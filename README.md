@@ -1,0 +1,415 @@
+<div align="center">
+
+<img src="media/logo.png" alt="Forza Motorsport 4ever" width="320">
+
+# Forza Motorsport 4*ever*
+
+**A static recompilation with the intent of building the ultimate version of the GOAT racing game, Forza Motorsport 4**
+
+![Platform](https://img.shields.io/badge/platform-Windows%20%2F%20Linux-0078D6)
+![License](https://img.shields.io/badge/licence-PolyForm%20Strict%201.0.0-lightgrey)
+![Status](https://img.shields.io/badge/status-beta-orange)
+
+</div>
+
+## Table of Contents
+
+1. [Overview](#overview)
+2. [Feature Tour](#feature-tour)
+   - [FM4 has never looked this good](#fm4-has-never-looked-this-good)
+   - [FM4 has never played so well](#fm4-has-never-played-so-well)
+   - [Built for your monitor](#built-for-your-monitor)
+   - [The greatest car list ever, made greater](#the-greatest-car-list-ever-made-greater)
+   - [Return of the Greats](#return-of-the-greats)
+   - [Play on the Go](#play-on-the-go)
+   - [Built for your input of choice](#built-for-your-input-of-choice)
+   - [Play Your Way](#play-your-way)
+   - [Continue the action](#continue-the-action)
+3. [The Return of Car Packs](#the-return-of-car-packs)
+4. [About the Game](#about-the-game)
+5. [Requirements](#requirements)
+6. [How to Install](#how-to-install)
+7. [How You Can Contribute](#how-you-can-contribute)
+8. [Roadmap](#roadmap)
+9. [License](#license)
+10. [Disclaimer](#disclaimer)
+11. [Changelog](#changelog)
+
+## Overview
+
+FM4ever is my take on the hottest gaming trend of 2026 (*so far), static recompilation. This started out as a
+personal experiment playing around with Opus 5.5, but honestly, seeing FM4 look and play this well
+is such an insanely awesome experience that it deserves to be shared.
+
+**You may be asking yourself, aren't there like nine FM4 recomps out there?**
+
+A fair question. We here at "Studio Exxistance" (heh) realize that you have a choice in your
+AI-assisted recomps. That's why I've brought my A-game to this, bringing key enhancements to the
+table, like native GPU rendering for fantastic performance and giving players the option to import an **absolute metric f**kton of content** from other Forza games. Additionally, since this will be the only recomp I'm going to bother with, it means I'll give all my attention to supporting it.
+
+## Feature Tour
+
+### FM4 has never looked this good
+
+Enjoy FM4 at higher resolutions than ever (up to 5k) with native Direct3D 12 or Vulkan rendering.
+
+<img src="media/resolution-slider.gif" alt="A slider sweeping across a race at Rally di Positano: 4K on one side, simulated 720p on the other" width="800">
+
+- Four graphics presets: LOW, DEFAULT (standard Xbox 360 presentation), ULTRA, and EXTREME. Or dial in every
+  setting yourself in true PC master race fashion
+- DLSS and FSR upscaling, with configurable base sesolution setting and FSR sharpening
+- HDR support, with peak and menu brightness adjustment
+- Up to 16x anisotropic filtering
+- Optional higher in-race car LODs, so that the cars look their best
+- Adjustable cockpit FOV either through settings or during a race
+
+---
+
+### FM4 has never played so well
+
+High frame rates extend throughout the game; now the dealership, replays, and more run at your chosen framerate. (And special care has been taken to ensure game
+physics remain in step with their original values for no physics wonkiness.)
+
+<img src="media/high-frame-rate.gif" alt="High frame rate racing with the performance overlay" width="800">
+
+---
+
+### Built for your monitor
+
+<img src="media/ultrawide-compare.gif" alt="16:9 widening out to 21:9, Le Mans Bugatti's starting grid" width="800">
+
+- Ultrawide monitor support (21:9 and 32:9), including the
+  race HUD, the title screen, and newly hand drawn menu textures throughout
+- Windowed, Borderless, and Exclusive Fullscreen display options. Alt + Enter flips between borderless fullscreen
+  and windowed
+- Window size, position and monitor are remembered
+- Proper 16:10 menu layouts as well, with taller 3D
+  scenes and full-size menus
+- VRR support (G-SYNC and FreeSync)
+- Screenshot support by pressing F12
+- Optional performance overlay with frame rate, frame time and VRR status
+- In-game benchmarking utility. Press a button, watch a 70 second replay with a full grid, get your
+  numbers at whatever graphical settings you're using, and optionally save a report
+
+<details>
+<summary>Benchmark utility</summary>
+
+<img src="media/benchmark.png" alt="In-game benchmark results: 120 fps average on a full grid at 4K" width="800">
+
+</details>
+
+---
+
+### The greatest car list ever, made greater
+
+Every unique car from Forza Motorsport 3, Forza Horizon, and Forza Horizon 2—and more—have been ported to FM4, with their own engine sounds, integrated dealership thumbnails, and balanced the FM4 way. Three new manufacturers (Bowler, Eagle and Alpine) join the
+dealership. DLC cars and ported cars also show
+up as opponents in career events.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="media/800cars-dark.png">
+    <img src="media/800cars.png" alt="800+ cars">
+  </picture>
+</p>
+
+<img src="media/manufacturers.gif" alt="Scrolling through the manufacturer select screen, past Alpine, Bowler and Eagle" width="800">
+
+---
+
+### Return of the Greats
+
+New York Circuit, Le Mans Bugatti, Rally di Positano, and Sidewinder Proving Grounds return from
+Forza Motorsport 3. Tokyo Circuit joins them from the original Forza Motorsport (2005). Five
+classic tracks revived with new FM4 textures.
+
+<img src="media/new-circuits.gif" alt="The pre-race camera pans of Tokyo Circuit, New York Circuit, Sidewinder Proving Grounds and Rally di Positano" width="800">
+
+---
+
+### Play on the Go
+
+FM4ever runs great on Steam Deck too, targeting the Deck's native 1280 x 800 resolution at 60 fps with a native Vulkan renderer.
+
+<img src="media/steam-deck.png" alt="Steam Deck showing FM4ever in a race: a Ferrari 458 Spider on the starting grid, race HUD filling the 16:10 screen" width="800">
+
+- A dedicated STEAM DECK graphics preset, so performance is tuned right out of the box
+- Menus and races fill the Deck's 16:10 screen properly with no black bars top and bottom
+- Installs as a single AppImage, with an option to add FM4ever straight to Steam via FM4ever Setup Installer
+
+---
+
+### Built for your input of choice
+
+FM4ever supports your input of choice - Xbox, PlayStation, or Nintendo controllers, keyboard and
+mouse, or even a wheel, with enhancements for each. Menu prompts and the CONTROLLER page itself
+switch automatically to match whatever device you're using.
+
+<img src="media/controllers.gif" alt="FM4ever's HOW TO PLAY pictures cycling through an Xbox pad, a DualSense, a Nintendo pad and a keyboard" width="800">
+
+- Support for PlayStation DualSense features:
+  - Adaptive triggers: the brake (L2) stays free for most of its pull, then firms up like a real
+    pedal at the end, with an ABS pulse under your finger while ABS is working (or a warning buzz
+    with ABS off, just before the wheels lock). The throttle (R2) stays light and steady, with a
+    faint ROAD FEEL buzz over kerbs, rumble strips, grass, gravel and cobbles. Each trigger: Off /
+    Weak / Medium / Strong; ABS pulse: Off / Low / Medium
+  - The light bar doubles as a shift light: green at low revs, orange near the redline, flashing red at it
+  - Not included (yet): HD haptics/audio, gyro, touchpad
+
+- Support for Xbox Series controller Impulse triggers
+	- Triggers pulse under the braking when ABS is engaged while the throttle trigger will buzz as wheelspin builds. Off by default.
+
+- Button prompts match each pad's own layout, including optional A/B swap for Nintendo controllers.
+
+- No controller, no problem. FM4 includes keyboard and mouse support with two ready-made key layouts, matching Forza Motorsport (2023)'s own defaults key for key, covering driving, menus, and the free cameras
+- Steering and pedals ramp like a real input, not an on/off toggle, with speed-sensitive steering you
+  can tune
+- Mouse look in the free cameras (dealership, garage, Extreme Camera, photo mode) and optional mouse
+  steering, if you'd rather skip the keyboard for driving
+- On-screen prompts switch to keyboard keys automatically when you're using one, matching whichever
+  layout you picked
+- A dedicated KEYBOARD + MOUSE page for keyboard layout, speed-sensitive steering, mouse look, mouse
+  sensitivity, and mouse steering
+- Experimental wheel and pedal support with force feedback via any SDL-compatible setup (Logitech,
+  Fanatec, Thrustmaster, and more), through FM4's own WHEEL LAYOUT page.
+
+---
+
+### Play Your Way
+
+New in-game **ENHANCEMENTS** menu bring key quality-of-life features to the game, allowing you to tailor your experience.
+
+<img src="media/enhancements.png" alt="The ENHANCEMENTS menu: Infinite Money, Garage Limit, Unlock All Events, Photo Camera, Real Wheels, Extreme Camera, Opening Logo Sound, Skip Logos and Title, Mute Achievements" width="800">
+
+- **Infinite Money** - cars and upgrades are free. Race winnings still count, so switching it off
+  brings back your own balance
+- **Garage Limit** - room for up to 2000 cars, up from the Xbox 360's 550
+- **Unlock All Events** - enter any career event whatever your driver level, with rewards and
+  progress as usual
+- **Extreme Camera** - see cars up close. Press Y in the dealership, the garage or your career home
+  and fly around the car, or go inside and take pics of the interiors
+- **Photo Camera** - set it to FREE and Photo Mode's camera goes anywhere: through cars and walls, and
+  into a fully drawn cockpit
+- **Real Wheels** - renders 3D wheels at speed rather than 2D cards, with per-object motion blur applied
+- **Opening Logo Sound** - mute the Turn 10/Microsoft and Dolby opening logos' sound (yeah, that was
+  necessary after listening to it 500 times while testing)
+- **Skip Logos and Title** - skip the opening logos and title screen entirely and jump straight to mode select
+- **Mute Achievements** - hide the achievement pop-up and its sound; achievements still unlock
+
+And more:
+
+- Unicorn cars are purchasable straight from the dealership
+- Bye-bye, car tokens: gone from the dealership for good
+- A proper on-screen keyboard for text entry, drawn in FM4's own style
+- A new ACHIEVEMENTS page under My Profile, along with the achievement pop-up redrawn in FM4's style
+- Automatic save backups every time you launch FM4ever
+
+And even original bug fixes:
+
+- Fixed original paint stripes bug that plagued FM3/4 (whatever color stripes were on a car when you
+  bought it would be stuck that way despite changing the paint color in the Paint Shop)
+- Fixed an original bug where certain cars' speedometer needles, like the 2005 Ford GT's, sank into
+  the gauge face at high speed
+
+<details>
+<summary>Extreme Camera</summary>
+
+<img src="media/extreme-camera.gif" alt="Flying the Extreme Camera around an Aston Martin Vanquish, into the interior" width="800">
+
+</details>
+
+<details>
+<summary>Dynamic controller prompts</summary>
+
+<img src="media/controller-prompts.gif" alt="The CONTROLLER LAYOUT page switching from an Xbox pad to a DualSense - the pad diagram and button prompts change to match" width="800">
+
+</details>
+
+<details>
+<summary>Achievements page</summary>
+
+<img src="media/achievements.png" alt="The ACHIEVEMENTS page under My Profile" width="800">
+
+</details>
+
+---
+
+### Continue the action
+
+Import your old Xbox 360 saves and pick up where you left off (this is like 95% of the reason I started this project).
+
+## The Return of Car Packs
+
+FM4 shipped sixteen DLC car packs back in the day. Remember the feeling of anticipation as you waited to see what cars would be announced?
+
+I'm
+bringing that back, in a way. If you own a Steam copy of **Forza Motorsport
+(2023)**, FM4ever will be able to backport select cars into FM4, reading straight from your
+own install (you don't even need to have unlocked those specific cars in it).
+
+FM4ever launches with the **Mid-engine Madness** car pack, giving players the ability to import the following cars from Forza Motorsport (2023):
+
+- 2015 Porsche Cayman GTS
+- 2017 Acura NSX
+- 2017 Alpine A110
+- 2021 Mercedes-AMG ONE
+- 2023 Lotus Emira 
+
+The plan is periodic "car packs" like this one, every month or so, giving players the ability to race and tune ever more new-to-FM4 cars.
+
+<img src="media/car-pack-1.png" alt="The Mid-engine Madness car pack: Porsche Cayman GTS, Acura NSX, Alpine A110, Mercedes-AMG ONE and Lotus Emira" width="800">
+
+## About the Game
+
+<div align="center">
+
+<table>
+<tr><td><b>Original Title</b></td><td>Forza Motorsport 4</td></tr>
+<tr><td><b>Original Platform</b></td><td>Xbox 360</td></tr>
+<tr><td><b>Developer</b></td><td>Turn 10 Studios</td></tr>
+<tr><td><b>Publisher</b></td><td>Microsoft Game Studios</td></tr>
+<tr><td><b>Original Release</b></td><td>October 2011</td></tr>
+</table>
+
+</div>
+
+## Requirements
+
+- Your own copy of Forza Motorsport 4: **Discs 1 and 2, and the latest title update.** No Microsoft
+  or Turn 10 assets are included with FM4ever; you gotta bring your own copy of the game, and FM4ever
+  only reads it.
+- A PC with a DirectX 12 or Vulkan-capable graphics card. DLSS needs a GeForce RTX card and your own copy of NVIDIA's
+  DLSS DLL (Setup has an optional panel to help you install it - FM4ever doesn't ship NVIDIA's DLL
+  itself, for licensing reasons); FSR runs on anything, no extra download needed. HDR needs an HDR
+  display with Windows' "Use HDR" turned on.
+- On Linux, a Vulkan-capable GPU. Steam Deck is supported out of the box, with its own
+  STEAM DECK graphics preset tuned for its screen and performance. HDR and frame generation aren't
+  available on Linux yet.
+- Everything else below is optional. A missing disc or pack just means those cars, tracks, or that
+  part of FM4's own car list, aren't installed.
+
+<details>
+<summary>Complete list of optional content</summary>
+
+- **Forza Motorsport 4 DLC** (16 packs) - the rest of FM4's car list and 2
+  bonus tracks, beyond what Discs 1 and 2 already give you:
+  - Launch Track Pack
+  - Limited Collector's Edition Pack
+  - November Speed Pack
+  - December IGN Pack
+  - January Jalopnik Pack
+  - Hyundai Veloster Bonus Pack
+  - February American Le Mans Series Pack
+  - March Pirelli Car Pack
+  - April Alpinestars Car Pack
+  - May TopGear Car Pack
+  - Porsche Expansion Pack
+  - Meguiar's Car Pack
+  - 2013 SRT Viper Pack
+  - July Car Pack
+  - August Playseat Car Pack
+  - September Pennzoil Car Pack
+- **Forza Motorsport 3** - 93 ported cars and 4 returning tracks
+  (New York Circuit, Le Mans Bugatti, Rally di Positano, Sidewinder Proving Grounds):
+  - Disc 1 and Disc 2 (the Ultimate Collection's two discs are supported too - its Disc 2 already
+    includes the Asian, European, American Car Packs and the Road Racing Track Pack)
+  - Title Update 4
+  - Disc 2's Asian, European, and American Car Packs, and the Road Racing Track Pack
+  - The Pre-Order Car Pack and the Hyundai Car Pack
+  - For 9 of them: the Exclusive Collector's Edition Pack, the Ultimate Collection Pack, and the
+    Road & Track Pack
+- **Forza Horizon** - 61 ported cars:
+  - The disc and its title update
+  - The October Car Pack, LCE: Day 1 DLC Pack, November Bondurant Car Pack, December IGN Car Pack,
+    January Recaro Car Pack, Honda Challenge Car Pack, February Jalopnik Car Pack, March
+    Meguiar's Car Pack, April TopGear Car Pack, and the 1000 Club Expansion Pack
+- **Forza Horizon 2 (Xbox 360 version)** - 15 ported cars:
+  - The disc only (the Xbox 360 release of Horizon 2 never got any DLC)
+- **Forza Horizon 2 Presents Fast & Furious (Xbox 360 version)** - 9 ported cars:
+  - The game itself (a standalone download - add its installed folder)
+- **Forza Motorsport (2005)** - Tokyo Circuit:
+  - The disc only
+
+</details>
+
+**Storage space**
+
+| Install | Needs | Approx. size |
+|---|---|---|
+| Base (FM4 only) | FM4 Discs 1 + 2 and the title update | ~11 GB |
+| Full (all ported content) | the above, plus every FM3/Horizon/Horizon 2/FM1 disc and DLC | ~18 GB+ |
+
+Plus room for the shader cache (grows with play) and staging space while installing (each content
+pack is staged, then moved, on the same drive).
+
+## How to Install
+
+### Windows
+
+1. Run the installer (`FM4ever-Setup.exe`). Keep the game closed while setup runs.
+2. **Install type.** Choose a **Normal** install (recommended: saves and packs go in your Windows user
+   folder, so they survive updates and reinstalls) or a **Portable** one (everything stays in one
+   folder, saves included).
+3. **Required game files.** Add your FM4 Disc 1, Disc 2 and the Title Update: disc images (.iso or
+   .zip), extracted folders, or the update file. US, European, Australian and Japanese discs are all
+   supported, including Rev 1 (Game of the Year) and the Essentials Edition. You can also drop files,
+   folders or a whole drive onto the window.
+4. **User profile.** Required. Create a new profile, or bring over your Xbox 360 career. Your garage, liveries, credits and progress will be carried over (and your original save file isn't modified).
+5. **Optional content.** Add any FM4 DLC you own, plus your other Forza games (see the
+   [complete list](#requirements)). Setup converts their cars and tracks for FM4ever. None of it is
+   required, but it's highly recommended for the complete experience.
+6. **Install.** Setup installs everything you added, and you're ready to race.
+
+Also in Setup's sidebar, any time: **NVIDIA DLSS** (add your own DLSS file for GeForce RTX cards, and
+frame generation's files), **App options** (text size, optionally
+check for new versions), and **Uninstall**.
+
+
+### Linux
+
+1. Run the AppImage; no package manager needed.
+2. Choose a normal or portable install, and the AppImage installs itself there.
+3. The same setup steps as Windows follow: required game files, user profile, optional content, then
+   install (steps 3-6 above).
+4. Optionally, add FM4ever to your Steam library from Setup's **App options**, so it starts from Game
+   Mode. On a Steam Deck, switch to desktop mode to do this.
+
+
+
+## How you can contribute
+
+I'm not just yeeting this into the wild. I plan to support it, fixing bugs and addressing player
+feedback.
+
+But to make this the best experience, I could use your help:
+
+- Report bugs
+- Suggest improvements
+
+## Roadmap
+
+- **Monthly car packs**: import new cars into FM4ever every month or so
+- **More tracks**: more classic Forza tracks ported into FM4ever, beyond the five available at launch
+- **A macOS version**
+
+## License
+
+FM4ever is free for noncommercial use and will never be sold. Code and docs are licensed
+under the **[PolyForm Strict License 1.0.0](LICENSE.md)**: you may run and study the code for
+noncommercial purposes, but distributing it or making changes or new works based on it isn't
+licensed, and neither is any commercial use - only this project distributes builds and the
+installer. NEVER PAY FOR THIS. NEVER DOWNLOAD IT FROM ANYWHERE BUT HERE.
+
+This does not cover Forza Motorsport 4 itself (Microsoft/Turn 10) or the third-party components
+listed in `THIRD-PARTY-NOTICES.txt`, each under its own license.
+
+## Disclaimer
+
+It goes without saying that this is an unofficial, fan-made project and is not affiliated with, endorsed by, or sponsored by
+Microsoft, Turn 10 Studios, or Playground Games in any way, shape, or form. "Forza", "Forza Motorsport" and "Forza Horizon" are
+trademarks of their respective owners.
+
+## Changelog
+
+**2026-10-22**
+- Initial Release
