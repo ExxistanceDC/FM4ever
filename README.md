@@ -298,6 +298,7 @@ The plan is periodic "car packs" like this one, every month or so, giving player
 | Forza Horizon 2 (Xbox 360 version) | 15 cars |
 | Forza Horizon 2 Presents Fast & Furious (Xbox 360 version) | 9 cars |
 | Forza Motorsport (2005) | Tokyo Circuit |
+| Forza Motorsport (2023) (Steam) | The Mid-engine Madness car pack: 5 cars |
 
 <details>
 <summary>Every supported disc and pack</summary>
@@ -347,8 +348,8 @@ The plan is periodic "car packs" like this one, every month or so, giving player
 
 | Install | Needs | Approx. size |
 |---|---|---|
-| Base (FM4 only) | FM4 Discs 1 + 2 and the title update | ~11 GB |
-| Full (all ported content) | the above, plus every FM3/Horizon/Horizon 2/FM1 disc and DLC | ~18 GB+ |
+| Base (FM4 only) | FM4 Discs 1 + 2 and the title update | ~12 GB |
+| Full (all optional content) | the above, plus FM4's DLC and every other game and pack in [Optional content](#optional-content) | ~19 GB |
 
 Plus room for the shader cache (grows with play) and staging space while installing (each content
 pack is staged, then moved, on the same drive).
