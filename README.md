@@ -288,8 +288,19 @@ The plan is periodic "car packs" like this one, every month or so, giving player
 - Everything else below is optional. A missing disc or pack just means those cars, tracks, or that
   part of FM4's own car list, aren't installed.
 
+### Optional content
+
+| Game | What you get |
+|---|---|
+| Forza Motorsport 4 DLC | The rest of FM4's car list and 2 bonus tracks |
+| Forza Motorsport 3 | 93 cars and 4 tracks: New York Circuit, Le Mans Bugatti, Rally di Positano, Sidewinder Proving Grounds |
+| Forza Horizon | 61 cars |
+| Forza Horizon 2 (Xbox 360 version) | 15 cars |
+| Forza Horizon 2 Presents Fast & Furious (Xbox 360 version) | 9 cars |
+| Forza Motorsport (2005) | Tokyo Circuit |
+
 <details>
-<summary>Complete list of optional content</summary>
+<summary>Every supported disc and pack</summary>
 
 - **Forza Motorsport 4 DLC** (16 packs) - the rest of FM4's car list and 2
   bonus tracks, beyond what Discs 1 and 2 already give you:
@@ -356,7 +367,7 @@ pack is staged, then moved, on the same drive).
    folders or a whole drive onto the window.
 4. **User profile.** Required. Create a new profile, or bring over your Xbox 360 career. Your garage, liveries, credits and progress will be carried over (and your original save file isn't modified).
 5. **Optional content.** Add any FM4 DLC you own, plus your other Forza games (see the
-   [complete list](#requirements)). Setup converts their cars and tracks for FM4ever. None of it is
+   [complete list](#optional-content)). Setup converts their cars and tracks for FM4ever. None of it is
    required, but it's highly recommended for the complete experience.
 6. **Install.** Setup installs everything you added, and you're ready to race.
 
