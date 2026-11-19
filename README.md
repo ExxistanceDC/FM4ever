@@ -70,7 +70,7 @@ Enjoy FM4 at higher resolutions than ever (up to 5k) with native Direct3D 12 or 
 High frame rates extend throughout the game; now the dealership, replays, and more run at your chosen framerate. (And special care has been taken to ensure game
 physics remain in step with their original values for no physics wonkiness.)
 
-<img src="media/high-frame-rate.gif" alt="High frame rate racing with the performance overlay" width="800">
+<img src="media/high-frame-rate.gif" alt="The same race clip side by side, chasing a Mazda RX-7 toward the mountains: 60 fps on the left, 120 fps on the right" width="800">
 
 ---
 
@@ -104,7 +104,7 @@ physics remain in step with their original values for no physics wonkiness.)
 
 Every unique car from Forza Motorsport 3, Forza Horizon, and Forza Horizon 2—and more—have been ported to FM4, with their own engine sounds, integrated dealership thumbnails, and balanced the FM4 way. Three new manufacturers (Bowler, Eagle and Alpine) join the
 dealership. DLC cars and ported cars also show
-up as opponents in career events.
+up as opponents in career events. (Of course, you can just have the stock FM4 experience as well.)
 
 <p align="center">
   <picture>
@@ -134,7 +134,7 @@ FM4ever runs great on Steam Deck too, targeting the Deck's native 1280 x 800 res
 <img src="media/steam-deck.png" alt="Steam Deck showing FM4ever in a race: a Ferrari 458 Spider on the starting grid, race HUD filling the 16:10 screen" width="800">
 
 - A dedicated STEAM DECK graphics preset, so performance is tuned right out of the box
-- Menus and races fill the Deck's 16:10 screen properly with no black bars top and bottom
+- Menus and races fill the Deck's screen properly so you get the full experience
 - Installs as a single AppImage, with an option to add FM4ever straight to Steam via FM4ever Setup Installer
 
 ---
@@ -148,10 +148,8 @@ switch automatically to match whatever device you're using.
 <img src="media/controllers.gif" alt="FM4ever's HOW TO PLAY pictures cycling through an Xbox pad, a DualSense, a Nintendo pad and a keyboard" width="800">
 
 - Support for PlayStation DualSense features:
-  - Adaptive triggers: the brake (L2) stays free for most of its pull, then firms up like a real
-    pedal at the end, with an ABS pulse under your finger while ABS is working (or a warning buzz
-    with ABS off, just before the wheels lock). The throttle (R2) stays light and steady, with a
-    faint ROAD FEEL buzz over kerbs, rumble strips, grass, gravel and cobbles. Each trigger: Off /
+  - Adaptive triggers: the brake (L2) will stay free for most of its pull, then firm up like a real
+    pedal at the end, with an ABS pulse under your finger while ABS is engaged. (If you've got with ABS off, you'll get a warning buzz just before the wheels lock). The throttle (R2) stays light and steady, and with the ROAD FEEL option, you'll get a slight buzz over kerbs, rumble strips, grass, gravel and cobbles. Options for each trigger: Off /
     Weak / Medium / Strong; ABS pulse: Off / Low / Medium
   - The light bar doubles as a shift light: green at low revs, orange near the redline, flashing red at it
   - Not included (yet): HD haptics/audio, gyro, touchpad
