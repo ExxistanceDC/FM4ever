@@ -45,7 +45,7 @@ is such an insanely awesome experience that it deserves to be shared.
 
 A fair question. We here at "Studio Exxistance" (heh) realize that you have a choice in your
 AI-assisted recomps. That's why I've brought my A-game to this, bringing key enhancements to the
-table, like native GPU rendering for fantastic performance and giving players the option to import an **absolute metric f**kton of content** from other Forza games. Additionally, since this will be the only recomp I'm going to bother with, it means I'll give all my attention to supporting it.
+table, like native GPU rendering for fantastic performance and giving players the option to import an **absolute metric f\*\*kton of content** from other Forza games. Additionally, since this will be the only recomp I'm going to bother with, it means I'll give all my attention to supporting it.
 
 ## Feature Tour
 
