@@ -149,7 +149,7 @@ switch automatically to match whatever device you're using.
 
 - Support for PlayStation DualSense features:
   - Adaptive triggers: the brake (L2) will stay free for most of its pull, then firm up like a real
-    pedal at the end, with an ABS pulse under your finger while ABS is engaged. (If you've got with ABS off, you'll get a warning buzz just before the wheels lock). The throttle (R2) stays light and steady, and with the ROAD FEEL option, you'll get a slight buzz over kerbs, rumble strips, grass, gravel and cobbles. Options for each trigger: Off /
+    pedal at the end, with an ABS pulse under your finger while ABS is engaged. (If you've got ABS off, you'll get a warning buzz just before the wheels lock). The throttle (R2) stays light and steady, and with the ROAD FEEL option, you'll get a slight buzz over kerbs, rumble strips, grass, gravel and cobbles. Options for each trigger: Off /
     Weak / Medium / Strong; ABS pulse: Off / Low / Medium
   - The light bar doubles as a shift light: green at low revs, orange near the redline, flashing red at it
   - Not included (yet): HD haptics/audio, gyro, touchpad
@@ -202,12 +202,13 @@ And more:
 - A new ACHIEVEMENTS page under My Profile, along with the achievement pop-up redrawn in FM4's style
 - Automatic save backups every time you launch FM4ever
 
-And even original bug fixes:
+And even original game bug fixes:
 
 - Fixed original paint stripes bug that plagued FM3/4 (whatever color stripes were on a car when you
   bought it would be stuck that way despite changing the paint color in the Paint Shop)
 - Fixed an original bug where certain cars' speedometer needles, like the 2005 Ford GT's, sank into
   the gauge face at high speed
+- Restored the beautiful mountains in Camino Viejo de Montserrat that were cut from FM3. The track shines again with the restored vistas.
 
 <details>
 <summary>Extreme Camera</summary>
