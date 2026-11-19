@@ -198,6 +198,8 @@ And more:
 
 - Unicorn cars are purchasable straight from the dealership
 - Bye-bye, car tokens: gone from the dealership for good
+- New paint room environments: press LT in the paint shop to paint your car in any of seven rooms, like The Hangar or
+  the TopGear Studio, instead of only The Spotlight. Your pick is saved.
 - A proper on-screen keyboard for text entry, drawn in FM4's own style
 - A new ACHIEVEMENTS page under My Profile, along with the achievement pop-up redrawn in FM4's style
 - Automatic save backups every time you launch FM4ever
