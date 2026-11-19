@@ -47,6 +47,8 @@ A fair question. We here at "Studio Exxistance" (heh) realize that you have a ch
 AI-assisted recomps. That's why I've brought my A-game to this, bringing key enhancements to the
 table, like native GPU rendering for fantastic performance and giving players the option to import an **absolute metric f\*\*kton of content** from other Forza games. Additionally, since this will be the only recomp I'm going to bother with, it means I'll give all my attention to supporting it.
 
+My vision for this is to make it an "OEM+" version of FM4, a version of FM4 that never stopped being supported and kept players entertaining for years on end.
+
 ## Feature Tour
 
 ### FM4 has never looked this good
