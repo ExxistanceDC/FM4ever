@@ -67,7 +67,7 @@ Enjoy FM4 at higher resolutions than ever (up to 5k) with native Direct3D 12 or 
 
 ### FM4 has never played so well
 
-High frame rates extend throughout the game; now the dealership, replays, and more run at your chosen framerate. (And special care has been taken to ensure game
+High frame rates extend throughout the game. Now the dealership, paint room, replays, and more, run at your chosen framerate. (And special care has been taken to ensure game
 physics remain in step with their original values for no physics wonkiness.)
 
 <img src="media/high-frame-rate.gif" alt="The same race clip side by side, chasing a Mazda RX-7 toward the mountains: 60 fps on the left, 120 fps on the right" width="800">
@@ -89,7 +89,7 @@ physics remain in step with their original values for no physics wonkiness.)
 - Screenshot support by pressing F12
 - Optional performance overlay with frame rate, frame time and VRR status
 - In-game benchmarking utility. Press a button, watch a 70 second replay with a full grid, get your
-  numbers at whatever graphical settings you're using, and optionally save a report
+  numbers at whatever graphical settings you're using. Optionally, you can save a report so you can see your performance over time.
 
 <details>
 <summary>Benchmark utility</summary>
@@ -121,7 +121,7 @@ up as opponents in career events. (Of course, you can just have the stock FM4 ex
 
 New York Circuit, Le Mans Bugatti, Rally di Positano, and Sidewinder Proving Grounds return from
 Forza Motorsport 3. Tokyo Circuit joins them from the original Forza Motorsport (2005). Five
-classic tracks revived with new FM4 textures.
+classic tracks revived with new FM4-specific textures.
 
 <img src="media/new-circuits.gif" alt="The pre-race camera pans of Tokyo Circuit, New York Circuit, Sidewinder Proving Grounds and Rally di Positano" width="800">
 
@@ -392,7 +392,7 @@ check for new versions), and **Uninstall**.
 I'm not just yeeting this into the wild. I plan to support it, fixing bugs and addressing player
 feedback.
 
-But to make this the best experience, I could use your help:
+But to make this the ultimate FM4 experience, I could use your help:
 
 - Report bugs
 - Suggest improvements
