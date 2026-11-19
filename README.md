@@ -371,9 +371,8 @@ pack is staged, then moved, on the same drive).
    required, but it's highly recommended for the complete experience.
 6. **Install.** Setup installs everything you added, and you're ready to race.
 
-Also in Setup's sidebar, any time: **NVIDIA DLSS** (add your own DLSS file for GeForce RTX cards, and
-frame generation's files), **App options** (text size, optionally
-check for new versions), and **Uninstall**.
+Additionally, Setup can turn on NVIDIA DLSS once you give it your own DLSS file, plus NVIDIA's frame generation files if you want frame generation (GeForce RTX 40 series or newer). Setup's sidebar also has **App options** (text size, optionally
+check for new versions) and **Uninstall**.
 
 
 ### Linux
