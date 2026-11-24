@@ -53,14 +53,14 @@ My vision for this is to make it an "OEM+" version of FM4, a version of FM4 that
 
 ### FM4 has never looked this good
 
-Enjoy FM4 at higher resolutions than ever (up to 5k) with native Direct3D 12 or Vulkan rendering.
+Enjoy FM4 at higher resolutions than ever (up to 5K) with native Direct3D 12 or Vulkan rendering.
 
 <img src="media/resolution-slider.gif" alt="A slider sweeping across a race at Rally di Positano: 4K on one side, simulated 720p on the other" width="800">
 
-- Four graphics presets: LOW, DEFAULT (standard Xbox 360 presentation), ULTRA, and EXTREME. Or dial in every
+- Four graphics presets: LOW, DEFAULT (the default Xbox 360 presentation), ULTRA, and EXTREME. Or dial in every
   setting yourself in true PC master race fashion
-- DLSS and FSR upscaling, with configurable base sesolution setting and FSR sharpening
-- HDR support, with peak and menu brightness adjustment
+- DLSS and FSR upscaling, with a configurable base resolution setting and FSR sharpening
+- HDR support with peak and menu brightness adjustment
 - Up to 16x anisotropic filtering
 - Optional higher in-race car LODs, so that the cars look their best
 - Adjustable cockpit FOV either through settings or during a race
@@ -69,7 +69,7 @@ Enjoy FM4 at higher resolutions than ever (up to 5k) with native Direct3D 12 or 
 
 ### FM4 has never played so well
 
-High frame rates extend throughout the game. Now the dealership, paint room, replays, and more, run at your chosen framerate. (And special care has been taken to ensure game
+High frame rates extend throughout the game. Now the dealership, paint room, replays, and more run at your chosen frame rate. (And special care has been taken to ensure game
 physics remain in step with their original values for no physics wonkiness.)
 
 <img src="media/high-frame-rate.gif" alt="The same race clip side by side, chasing a Mazda RX-7 toward the mountains: 60 fps on the left, 120 fps on the right" width="800">
@@ -80,15 +80,14 @@ physics remain in step with their original values for no physics wonkiness.)
 
 <img src="media/ultrawide-compare.gif" alt="16:9 widening out to 21:9, Le Mans Bugatti's starting grid" width="800">
 
-- Ultrawide monitor support (21:9 and 32:9), including the
-  race HUD, the title screen, and newly hand drawn menu textures throughout
+- Ultrawide monitor support (21:9 and 32:9) that extends to the menus, with newly hand-drawn menu textures throughout
 - Windowed, Borderless, and Exclusive Fullscreen display options. Alt + Enter flips between borderless fullscreen
   and windowed
-- Window size, position and monitor are remembered
+- Window size, position and monitor are all remembered
 - Proper 16:10 menu layouts as well, with taller 3D
   scenes and full-size menus
 - VRR support (G-SYNC and FreeSync)
-- Screenshot support by pressing F12
+- Full-resolution screenshot support by pressing F12
 - Optional performance overlay with frame rate, frame time and VRR status
 - In-game benchmarking utility. Press a button, watch a 70 second replay with a full grid, get your
   numbers at whatever graphical settings you're using. Optionally, you can save a report so you can see your performance over time.
@@ -104,7 +103,7 @@ physics remain in step with their original values for no physics wonkiness.)
 
 ### The greatest car list ever, made greater
 
-Every unique car from Forza Motorsport 3, Forza Horizon, and Forza Horizon 2—and more—have been ported to FM4, with their own engine sounds, integrated dealership thumbnails, and balanced the FM4 way. Three new manufacturers (Bowler, Eagle and Alpine) join the
+Every unique car from Forza Motorsport 3, Forza Horizon, and Forza Horizon 2—and more—has been ported to FM4, with their own engine sounds, integrated dealership thumbnails, and balanced the FM4 way. Three new manufacturers (Bowler, Eagle and Alpine) join the
 dealership. DLC cars and ported cars also show
 up as opponents in career events. (Of course, you can just have the stock FM4 experience as well.)
 
@@ -157,11 +156,11 @@ switch automatically to match whatever device you're using.
   - Not included (yet): HD haptics/audio, gyro, touchpad
 
 - Support for Xbox Series controller Impulse triggers
-	- Triggers pulse under the braking when ABS is engaged while the throttle trigger will buzz as wheelspin builds. Off by default.
+	- Triggers pulse under braking when ABS is engaged while the throttle trigger will buzz as wheelspin builds. Off by default.
 
 - Button prompts match each pad's own layout, including optional A/B swap for Nintendo controllers.
 
-- No controller, no problem. FM4 includes keyboard and mouse support with two ready-made key layouts, matching Forza Motorsport (2023)'s own defaults key for key, covering driving, menus, and the free cameras
+- No controller, no problem. FM4ever includes keyboard and mouse support with two ready-made key layouts, matching Forza Motorsport (2023)'s own defaults key for key, covering driving, menus, and the free cameras
 - Steering and pedals ramp like a real input, not an on/off toggle, with speed-sensitive steering you
   can tune
 - Mouse look in the free cameras (dealership, garage, Extreme Camera, photo mode) and optional mouse
@@ -177,7 +176,7 @@ switch automatically to match whatever device you're using.
 
 ### Play Your Way
 
-New in-game **ENHANCEMENTS** menu bring key quality-of-life features to the game, allowing you to tailor your experience.
+A new in-game **ENHANCEMENTS** menu brings key quality-of-life features to the game, allowing you to tailor your experience.
 
 <img src="media/enhancements.png" alt="The ENHANCEMENTS menu: Infinite Money, Garage Limit, Unlock All Events, Photo Camera, Real Wheels, Extreme Camera, Opening Logo Sound, Skip Logos and Title, Mute Achievements" width="800">
 
@@ -255,12 +254,14 @@ FM4ever launches with the **Mid-engine Madness** car pack, giving players the ab
 - 2015 Porsche Cayman GTS
 - 2017 Acura NSX
 - 2017 Alpine A110
+- 2018 Lamborghini Huracán Performante
+- 2020 Chevrolet Corvette Stingray
 - 2021 Mercedes-AMG ONE
 - 2023 Lotus Emira 
 
 The plan is periodic "car packs" like this one, every month or so, giving players the ability to race and tune ever more new-to-FM4 cars.
 
-<img src="media/car-pack-1.png" alt="The Mid-engine Madness car pack: Porsche Cayman GTS, Acura NSX, Alpine A110, Mercedes-AMG ONE and Lotus Emira" width="800">
+<img src="media/car-pack-1.png" alt="The Mid-engine Madness car pack: Porsche Cayman GTS, Acura NSX, Alpine A110, Lamborghini Huracán Performante, Chevrolet Corvette Stingray, Mercedes-AMG ONE and Lotus Emira" width="800">
 
 ## About the Game
 
@@ -301,7 +302,7 @@ The plan is periodic "car packs" like this one, every month or so, giving player
 | Forza Horizon 2 (Xbox 360 version) | 15 cars |
 | Forza Horizon 2 Presents Fast & Furious (Xbox 360 version) | 9 cars |
 | Forza Motorsport (2005) | Tokyo Circuit |
-| Forza Motorsport (2023) (Steam) | The Mid-engine Madness car pack: 5 cars |
+| Forza Motorsport (2023) (Steam) | The Mid-engine Madness car pack: 7 cars |
 
 <details>
 <summary>Every supported disc and pack</summary>
