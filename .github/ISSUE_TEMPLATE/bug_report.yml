@@ -10,7 +10,7 @@ body:
         1. In FM4ever, go to **My Profile > OPTIONS > DIAGNOSTICS**.
         2. Set **DIAGNOSTIC LOG** to **FULL** and save.
         3. Make the problem happen again, then close the game.
-        4. Attach the newest `fm4_<number>.log` from the `logs` folder (the highest number):
+        4. Drag the newest `fm4_<number>.log` into the "What happened?" box below. It's in the `logs` folder (the highest number):
            - **Windows:** `%LOCALAPPDATA%\FM4ever\logs`
            - **Steam Deck / Linux:** `~/.local/share/FM4ever/logs`
            - **Portable install:** the `logs` folder next to `FM4ever.exe`
@@ -21,7 +21,7 @@ body:
     id: what-happened
     attributes:
       label: What happened?
-      description: What went wrong, and what you expected instead.
+      description: What went wrong, and what you expected instead. Drag your log file, screenshots (F12 saves one) or a short clip in here too.
     validations:
       required: true
 
@@ -54,9 +54,3 @@ body:
         - Another emulator's folder
         - Modded or patched files
         - Not sure
-
-  - type: textarea
-    id: media
-    attributes:
-      label: Log file, screenshots or video
-      description: Drag your log file here, plus any screenshots or a short clip. F12 saves a screenshot to the `screenshots` folder beside the `logs` folder.
