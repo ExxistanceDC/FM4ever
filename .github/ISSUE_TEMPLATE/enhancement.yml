@@ -7,14 +7,6 @@ body:
       value: |
         Thanks for the idea. Please check the open issues first in case someone has already suggested it; if so, add your thoughts there instead.
 
-  - type: textarea
-    id: idea
-    attributes:
-      label: Your idea
-      description: What you'd like FM4ever to do.
-    validations:
-      required: true
-
   - type: dropdown
     id: area
     attributes:
@@ -32,7 +24,9 @@ body:
         - Something else
 
   - type: textarea
-    id: examples
+    id: idea
     attributes:
-      label: Examples
-      description: Screenshots, videos or links that show what you mean, for example how another game does it.
+      label: Your idea
+      description: What you'd like FM4ever to do.
+    validations:
+      required: true
