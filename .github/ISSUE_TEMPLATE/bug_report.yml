@@ -1,0 +1,62 @@
+name: Bug report
+description: Something in FM4ever doesn't work or looks wrong.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. To help me track the problem down, please turn on the diagnostic log before you reproduce it. The log tells me your FM4ever version, system, graphics card and settings, and leaves out personal details such as your user name and gamertag.
+
+        1. In FM4ever, go to **My Profile > OPTIONS > DIAGNOSTICS**.
+        2. Set **DIAGNOSTIC LOG** to **FULL** and save.
+        3. Make the problem happen again, then close the game.
+        4. Attach the newest `fm4_<number>.log` from the `logs` folder (the highest number):
+           - **Windows:** `%LOCALAPPDATA%\FM4ever\logs`
+           - **Steam Deck / Linux:** `~/.local/share/FM4ever/logs`
+           - **Portable install:** the `logs` folder next to `FM4ever.exe`
+
+        If the file is too large to attach, zip it first. You can set DIAGNOSTIC LOG back to OFF afterwards.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What went wrong, and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Where you were in the game and what you did, step by step (mode, car, track, menu).
+      placeholder: |
+        1. Free Play > Quick Race
+        2. Any car, Laguna Seca
+        3. ...
+    validations:
+      required: true
+
+  - type: input
+    id: no-log
+    attributes:
+      label: No log?
+      description: If you don't have a log, write your FM4ever version and whether you play on Windows or a Steam Deck.
+
+  - type: dropdown
+    id: game-files
+    attributes:
+      label: Where your Forza Motorsport 4 files came from
+      description: Problems are sometimes caused by modified game files (for example, pre-modded Xenia images).
+      options:
+        - My own disc
+        - A disc image (ISO)
+        - Another emulator's folder
+        - Modded or patched files
+        - Not sure
+
+  - type: textarea
+    id: media
+    attributes:
+      label: Log file, screenshots or video
+      description: Drag your log file here, plus any screenshots or a short clip. F12 saves a screenshot to the `screenshots` folder beside the `logs` folder.

@@ -1,0 +1,38 @@
+name: Enhancement idea
+description: An idea for something new in FM4ever, or a way to make something better.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Please check the open issues first in case someone has already suggested it; if so, add your thoughts there instead.
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What you'd like FM4ever to do.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Graphics and display
+        - Performance
+        - Controls and input
+        - Cars
+        - Tracks
+        - Menus and settings
+        - Sound
+        - Steam Deck / Linux
+        - FM4ever Setup
+        - Something else
+
+  - type: textarea
+    id: examples
+    attributes:
+      label: Examples
+      description: Screenshots, videos or links that show what you mean, for example how another game does it.
