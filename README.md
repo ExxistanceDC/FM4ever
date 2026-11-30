@@ -345,7 +345,7 @@ The plan is periodic "car packs" like this one, every month or so, giving player
 - **Forza Horizon 2 (Xbox 360 version)** - 15 ported cars:
   - The disc only (the Xbox 360 release of Horizon 2 never got any DLC)
 - **Forza Horizon 2 Presents Fast & Furious (Xbox 360 version)** - 9 ported cars:
-  - The game itself (a standalone download - add its installed folder)
+  - The game itself 
 - **Forza Motorsport (2005)** - Tokyo Circuit:
   - The disc only
 
