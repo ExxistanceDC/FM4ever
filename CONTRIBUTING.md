@@ -43,6 +43,7 @@ By opening a pull request, you confirm that:
 ### Tips for a smooth review
 
 - Keep each pull request to one change, and explain what it fixes and how you tested it.
+- If using AI to submit pull requests, make sure your AI drafts a 10,000 foot summary of the pull request. A human still has to make sense of what y'all are contributing.
 - FM4ever runs on Windows and Linux (including the Steam Deck); say which you tested, and keep both working.
 - Keep the original Xbox 360 behaviour as the default. New options should be off unless they fix a real bug.
 - Be patient: this is a hobby project, and every change gets tested before it's merged.
