@@ -426,7 +426,7 @@ But to make this the ultimate FM4 experience, I could use your help:
 	- yuiikale007
 
 - **Special Thanks**
-	- See Third Party Notices for all the various open source software that others have so graciously devoted their time and talent to, without which this project would not be possible.
+	- See Third Party Notices for all the various open source software to which others have so graciously devoted their time and talent, without which this project would not be possible.
 
 ## License
 
