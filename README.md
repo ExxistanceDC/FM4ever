@@ -31,9 +31,10 @@
 6. [How to Install](#how-to-install)
 7. [How You Can Contribute](#how-you-can-contribute)
 8. [Roadmap](#roadmap)
-9. [License](#license)
-10. [Disclaimer](#disclaimer)
-11. [Changelog](#changelog)
+9. [Credits](#credits)
+10. [License](#license)
+11. [Disclaimer](#disclaimer)
+12. [Changelog](#changelog)
 
 ## Overview
 
@@ -406,6 +407,24 @@ But to make this the ultimate FM4 experience, I could use your help:
 - **Monthly car packs**: import new cars into FM4ever every month or so
 - **More tracks**: more classic Forza tracks ported into FM4ever, beyond the five available at launch
 - **A macOS version**
+
+## Credits
+
+- **Project Lead**
+	- Exxistance
+
+- **Code/Renderer/General Decompilation**
+	- Monsieur Claude l'Opus de Fable
+
+- **New Textures/art**
+	- Exxistance
+	
+- **QA**
+	- Exxistance
+	- yuiikale007
+
+- **Special Thanks**
+	- See Third Party Notices for all the various open source software that others have so graciously devoted their time and talent to, without which this project would not be possible.
 
 ## License
 
