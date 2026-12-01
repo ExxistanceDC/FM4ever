@@ -7,7 +7,7 @@
 **A static recompilation with the intent of building the ultimate version of the GOAT racing game, Forza Motorsport 4**
 
 ![Platform](https://img.shields.io/badge/platform-Windows%20%2F%20Linux-0078D6)
-![License](https://img.shields.io/badge/licence-PolyForm%20Strict%201.0.0-lightgrey)
+![License](https://img.shields.io/badge/license-PolyForm%20Strict%201.0.0-lightgrey)
 ![Status](https://img.shields.io/badge/status-beta-orange)
 
 <a href="https://github.com/ExxistanceDC/FM4ever/issues/new/choose"><img src="media/beta-banner.svg" alt="FM4ever is currently in Beta. The first release is 0.7.0. While it's feature complete, I want to iron out any potential installer issues and major bugs before updating it to 1.0. Please report any issues that you may find." width="800"></a>
