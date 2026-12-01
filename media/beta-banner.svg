@@ -2,8 +2,8 @@
   <rect x="1" y="1" width="798" height="154" rx="14" fill="#C8102E" stroke="#8E0B20" stroke-width="2"/>
   <g font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" fill="#FFFFFF" text-anchor="middle">
     <text x="400" y="44" font-size="26" font-weight="700">FM4ever is currently in Beta</text>
-    <text x="400" y="76" font-size="17">The first release is 0.7.0. While it's feature complete for 1.0, I want to iron out</text>
-    <text x="400" y="100" font-size="17">any potential installer issues and major bugs before pushing out 1.0.</text>
+    <text x="400" y="76" font-size="17">The first release is 0.7.0. While it's feature complete, I want to iron out</text>
+    <text x="400" y="100" font-size="17">any potential installer issues and major bugs before updating it to 1.0.</text>
     <text x="400" y="124" font-size="17">Please report any issues that you may find.</text>
   </g>
 </svg>
