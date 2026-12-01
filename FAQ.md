@@ -10,7 +10,7 @@ images (.iso or .zip) and extracted folders both work.
 Not yet. It's on the [roadmap](README.md#roadmap).
 
 **Does FM4ever have online features?**
-Not currently, but it's a potential roadmap item. What would come back online first would likely be features like single player-focused features like Rivals, car clubs, Storefront, etc.
+Not currently, but it's a potential roadmap item. What would come back online first would likely be single-player-focused features like Rivals, car clubs and the Storefront.
 
 ## Setup and content
 
