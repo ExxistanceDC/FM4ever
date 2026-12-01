@@ -20,7 +20,7 @@ tracks; anything you don't add is simply left out. See the [optional content lis
 
 **How do the Forza Motorsport (2023) cars work?**
 If you own Forza Motorsport (2023) on Steam, Setup reads the cars for each FM4ever car pack straight from your
-install. You don't need to have unlocked those cars in that game.
+install. You don't need to have unlocked those cars in FM2023.
 
 **Do I need to keep my disc images after installing?**
 No. Setup copies FM4's files into the install, so you can delete your disc images afterwards. For other Forza games
@@ -68,7 +68,7 @@ No. The game's physics keep their original timing at any frame rate.
 
 **How do I check my performance?**
 Use the built-in benchmark: it plays a 70-second full-grid replay at your current settings and shows the results.
-You can also turn on the performance overlay.
+You can also turn on the performance overlay for live metrics.
 
 ## Problems and reporting
 
