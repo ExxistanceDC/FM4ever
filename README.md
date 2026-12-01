@@ -275,7 +275,7 @@ The plan is periodic "car packs" like this one, every month or so, giving player
 <tr><td><b>Original Platform</b></td><td>Xbox 360</td></tr>
 <tr><td><b>Developer</b></td><td>Turn 10 Studios</td></tr>
 <tr><td><b>Publisher</b></td><td>Microsoft Game Studios</td></tr>
-<tr><td><b>Original Release</b></td><td>October 2011</td></tr>
+<tr><td><b>Original Release</b></td><td>2011-10-11</td></tr>
 </table>
 
 </div>
@@ -403,6 +403,10 @@ But to make this the ultimate FM4 experience, I could use your help:
 
 - Report bugs
 - Suggest improvements
+- Contribute code through pull requests
+
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) first: it covers how to report issues, what a pull request can
+and can't include, and what you agree to when you send one.
 
 ## Roadmap
 
