@@ -295,8 +295,8 @@ The plan is periodic "car packs" like this one, every month or so, giving player
   itself, for licensing reasons); FSR runs on anything, no extra download needed. HDR needs an HDR
   display with Windows' "Use HDR" turned on.
 - On Linux, a Vulkan-capable GPU. Steam Deck is supported out of the box, with its own
-  STEAM DECK graphics preset tuned for its screen and performance. HDR and frame generation aren't
-  available on Linux yet.
+  STEAM DECK graphics preset tuned for its screen and performance. Frame generation isn't available
+  on Linux yet.
 - Everything else below is optional. A missing disc or pack just means those cars, tracks, or that
   part of FM4's own car list, aren't installed.
 
