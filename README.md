@@ -37,6 +37,7 @@
 10. [License](#license)
 11. [Disclaimer](#disclaimer)
 12. [Changelog](#changelog)
+13. [FAQ](FAQ.md)
 
 ## Overview
 
@@ -153,7 +154,7 @@ switch automatically to match whatever device you're using.
 
 - Support for PlayStation DualSense features:
   - Adaptive triggers: the brake (L2) will stay free for most of its pull, then firm up like a real
-    pedal at the end, with an ABS pulse under your finger while ABS is engaged. (If you've got ABS off, you'll get a warning buzz just before the wheels lock). The throttle (R2) stays light and steady, and with the ROAD FEEL option, you'll get a slight buzz over kerbs, rumble strips, grass, gravel and cobbles. Options for each trigger: Off /
+    pedal at the end, with an ABS pulse under your finger while ABS is engaged. (If you've got ABS off, you'll get a warning buzz just before the wheels lock). The throttle (R2) stays light and steady, and with the ROAD FEEL option, you'll get a slight buzz over curbs, rumble strips, grass, gravel and cobbles. Options for each trigger: Off /
     Weak / Medium / Strong; ABS pulse: Off / Low / Medium
   - The light bar doubles as a shift light: green at low revs, orange near the redline, flashing red at it
   - Not included (yet): HD haptics/audio, gyro, touchpad
@@ -202,8 +203,12 @@ And more:
 
 - Unicorn cars are purchasable straight from the dealership
 - Bye-bye, car tokens: gone from the dealership for good
-- New paint room environments: press LT in the paint shop to paint your car in any of seven rooms, like The Hangar or
-  the TopGear Studio, instead of only The Spotlight. Your pick is saved.
+- A brand-new, original homespace: The Photo Studio (Setup installs it as an optional extra)
+
+  <img src="media/photo-studio.png" alt="The Photo Studio: a black studio with two long softboxes overhead, a white flat and a gray scrim around a low round plinth" width="600">
+
+- New paint room environments: press LT in the paint shop to paint your car in any of eight rooms, like The Hangar,
+  the TopGear Studio or The Photo Studio, instead of only The Spotlight. Your pick is saved.
 - A proper on-screen keyboard for text entry, drawn in FM4's own style
 - A new ACHIEVEMENTS page under My Profile, along with the achievement pop-up redrawn in FM4's style
 - Automatic save backups every time you launch FM4ever
