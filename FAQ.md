@@ -10,7 +10,7 @@ images (.iso or .zip) and extracted folders both work.
 Not yet. It's on the [roadmap](README.md#roadmap).
 
 **Does FM4ever have online features?**
-Not currently, but it's a potential roadmap item. What would come back online first would likely be features like Rivals, car clubs, Storefront, etc.
+Not currently, but it's a potential roadmap item. What would come back online first would likely be features like single player-focused features like Rivals, car clubs, Storefront, etc.
 
 ## Setup and content
 
@@ -21,6 +21,11 @@ tracks; anything you don't add is simply left out. See the [optional content lis
 **How do the Forza Motorsport (2023) cars work?**
 If you own Forza Motorsport (2023) on Steam, Setup reads the cars for each FM4ever car pack straight from your
 install. You don't need to have unlocked those cars in that game.
+
+**Do I need to keep my disc images after installing?**
+No. Setup copies FM4's files into the install, so you can delete your disc images afterwards. For other Forza games
+you've imported, keep them only if you want future updates to those cars and tracks; Setup would need that particular
+game again to rebuild them.
 
 **Setup shows an update for a ported car or track, but it won't install it. Why?**
 Setup doesn't keep a copy of your other games. To rebuild a car or track with a newer version, it needs the game
@@ -65,10 +70,6 @@ No. The game's physics keep their original timing at any frame rate.
 Use the built-in benchmark: it plays a 70-second full-grid replay at your current settings and shows the results.
 You can also turn on the performance overlay.
 
-**Does it work on Steam Deck?**
-Yes, with its own STEAM DECK graphics preset, targeting 1280 x 800 at 60 fps. Setup can add FM4ever to your Steam
-library so it starts from Game Mode; do that from desktop mode.
-
 ## Problems and reporting
 
 **How do I report a bug?**
@@ -82,4 +83,4 @@ Absolutely. Diagnostic logging is turned OFF by default. Additionally, even if y
 and nothing about you or your PC is sent.
 
 **Can you implement XYZ feature?**
-I can try! One thing to bear in mind is that my approach to this project is "OEM+", meaning, the original intent of FM4 needs to be honored. So anything wildly outside that scope is not something I would be interested in adding. See [CONTRIBUTING.md](CONTRIBUTING.md).
+I can try! One thing to bear in mind is that my approach to this project is "OEM+", meaning, the original intent of FM4 needs to be honored. So anything wildly outside that scope is not something I would be interested in adding. See [CONTRIBUTING.md](CONTRIBUTING.md) for more info.
