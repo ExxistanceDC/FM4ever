@@ -290,13 +290,20 @@ The plan is periodic "car packs" like this one, every month or so, giving player
 - Your own copy of Forza Motorsport 4: **Discs 1 and 2, and the latest title update.** No Microsoft
   or Turn 10 assets are included with FM4ever; you gotta bring your own copy of the game, and FM4ever
   only reads it.
-- A PC with a DirectX 12 or Vulkan-capable graphics card. DLSS needs a GeForce RTX card and your own copy of NVIDIA's
-  DLSS DLL (Setup has an optional panel to help you install it - FM4ever doesn't ship NVIDIA's DLL
-  itself, for licensing reasons); FSR runs on anything, no extra download needed. HDR needs an HDR
-  display with Windows' "Use HDR" turned on.
-- On Linux, a Vulkan-capable GPU. Steam Deck is supported out of the box, with its own
-  STEAM DECK graphics preset tuned for its screen and performance. Frame generation isn't available
-  on Linux yet.
+- 64-bit Windows 10 (version 1607 or later) or Windows 11.
+- A 64-bit processor with SSE4.2: an Intel Core i3 / i5 / i7, AMD FX or Ryzen, or anything newer. FM4ever leans on
+  the processor more than the graphics card: four cores as quick as the Steam Deck's or better hold 60 fps.
+- A graphics card with DirectX 12 and Shader Model 6.0: a GeForce GTX 750 Ti / 900 series, Radeon RX 400 series,
+  Intel HD Graphics 500 series (6th-gen Core) or anything newer.
+  - Older cards (GeForce GTX 600 / 700, Radeon HD 7000 and R7 / R9 200 / 300) should run on DirectX 12 but
+    haven't been tested. 
+  - GeForce 400 / 500, Radeon HD 6000 and older, and Intel HD Graphics 4000 / 4600 and older can't run FM4ever.
+- DLSS needs a GeForce RTX card and your own copy of NVIDIA's DLSS DLL (Setup has an optional panel to help you
+  install it - FM4ever doesn't ship NVIDIA's DLL itself, for licensing reasons); FSR runs on anything, no extra
+  download needed. HDR needs an HDR display with Windows' "Use HDR" turned on.
+- On Linux, a graphics card and driver with Vulkan 1.3 (a recent Mesa or NVIDIA driver). Steam Deck is
+  supported out of the box, with its own STEAM DECK graphics preset tuned for its screen and performance.
+  Frame generation isn't available on Linux yet.
 - Everything else below is optional. A missing disc or pack just means those cars, tracks, or that
   part of FM4's own car list, aren't installed.
 
