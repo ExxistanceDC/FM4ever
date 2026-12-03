@@ -1,0 +1,34 @@
+From e54744927d2ab0b532f26382884343b145585a4b Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] kernel(xfile): the write callbacks before a file read into
+ physical memory as well
+
+A file read into guest physical memory wrote the buffer through the host's view and called the
+physical heap's write callbacks after it. A watcher that keeps a page's bytes from before a write
+(FM4ever's split command thread, copy-on-write for draws still queued) saw the new bytes
+there. The callbacks now come before the read too, as a guest write's fault comes before the write;
+the call after it stays, so watchers that re-read on invalidation see the file's bytes as before.
+---
+ src/system/xfile.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/src/system/xfile.cpp b/src/system/xfile.cpp
+index 37a4e20e..13b064cc 100644
+--- a/src/system/xfile.cpp
++++ b/src/system/xfile.cpp
+@@ -159,6 +159,12 @@ X_STATUS XFile::ReadInternal(uint32_t buffer_guest_address, uint32_t buffer_leng
+           if (buffer_physical_heap) {
+             memory()->ProvidePhysicalMemory(
+                 buffer_physical_heap->GetPhysicalAddress(buffer_guest_address), buffer_length);
++            // The write callbacks before the read as well as after it: like a guest write's fault, the
++            // first call comes while the buffer still holds its old bytes, so a watcher that keeps them
++            // (copy-on-write) keeps the right ones.
++            buffer_physical_heap->TriggerCallbacks(
++                rex::thread::global_critical_region::AcquireDirect(), buffer_guest_address,
++                buffer_length, true, true);
+           }
+           result = file_->ReadSync(
+               std::span<uint8_t>(
+-- 
+2.56.0.windows.1
+

@@ -1,0 +1,28 @@
+From 8c9c21ed0dc96cb662ee26ee5a798d66937c722f Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 01/43] build: compile lzxd.c from libmspack/libmspack/mspack
+
+cabextract/mspack is a directory of symlinks. Windows clones without symlink support check them out as plain-text stubs. Point MSPACK_DIR at the real sources (same fix as upstream PR 422).
+---
+ thirdparty/CMakeLists.txt | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/thirdparty/CMakeLists.txt b/thirdparty/CMakeLists.txt
+index f102b56..a0a5807 100644
+--- a/thirdparty/CMakeLists.txt
++++ b/thirdparty/CMakeLists.txt
+@@ -125,8 +125,9 @@ target_include_directories(aes128 PUBLIC
+ target_compile_options(aes128 PRIVATE -w)
+ 
+ # libmspack - LZX decompression (only lzxd.c needed for XEX decompression)
+-# Uses cabextract version which has all needed headers in one place
+-set(MSPACK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libmspack/cabextract/mspack")
++# cabextract/mspack is a directory of symlinks into libmspack/mspack; Windows clones without
++# symlink support check those out as plain-text stubs, so point at the real sources.
++set(MSPACK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libmspack/libmspack/mspack")
+ add_library(mspack STATIC
+     ${MSPACK_DIR}/lzxd.c
+ )
+-- 
+2.56.0.windows.1
+

@@ -1,0 +1,51 @@
+From d9941b04ff5a0baa441258d254db40628a87fdf9 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 24/43] kernel: an already loaded module is found by its
+ normalized path
+
+LoadUserModule compared the requested path with loaded modules' paths
+as raw strings, while recompiled modules are keyed by the normalized
+path (no device prefix, lowercase). A second XexLoadImage of a loaded
+module under another spelling passed the first check and then hit the
+recompiled-library one, which refused it as a duplicate: Forza
+Motorsport 4 loads XMediaFacade again after quitting a career race, got
+a failure, showed the dirty disc error and trapped. The loaded module is
+now returned, as XexLoadImage does for a module already loaded; the
+refusal message names the requested path.
+---
+ src/system/kernel_state.cpp | 11 +++++++++--
+ 1 file changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/src/system/kernel_state.cpp b/src/system/kernel_state.cpp
+index 697399c..6781e78 100644
+--- a/src/system/kernel_state.cpp
++++ b/src/system/kernel_state.cpp
+@@ -709,8 +709,14 @@ object_ref<UserModule> KernelState::LoadUserModule(const std::string_view raw_na
+   // can't hold the global lock across LoadFromFile or DllMain ATTACH.
+   {
+     auto global_lock = global_critical_region_.Acquire();
++    // A module already loaded under another spelling of the path (device prefix, case) is the
++    // same module (XexLoadImage returns it again); a raw comparison let such a second load reach
++    // the recompiled-library check below, which refused it (FM4 reloads XMediaFacade by another
++    // path after "Quit race" and showed the dirty disc error).
++    const std::string normalized_path = NormalizeGuestPath(path);
+     for (auto& existing_module : user_modules_) {
+-      if (existing_module->path() == path) {
++      if (existing_module->path() == path ||
++          NormalizeGuestPath(existing_module->path()) == normalized_path) {
+         return existing_module;
+       }
+     }
+@@ -752,7 +758,8 @@ object_ref<UserModule> KernelState::LoadUserModule(const std::string_view raw_na
+       auto global_lock = global_critical_region_.Acquire();
+       auto [lib_it, inserted] = module_libraries_.emplace(lib_key, rex::platform::DynamicLibrary{});
+       if (!inserted) {
+-        REXSYS_ERROR("Recompiled module '{}' already loaded; refusing duplicate load", lib_key);
++        REXSYS_ERROR("Recompiled module '{}' already loaded; refusing duplicate load (as '{}')",
++                     lib_key, path);
+         object_table()->ReleaseHandle(module->handle());
+         return nullptr;
+       }
+-- 
+2.56.0.windows.1
+

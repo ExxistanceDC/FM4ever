@@ -1,0 +1,189 @@
+From b1874d1a1d3d207734303e05b842347dafe14c21 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] filesystem: index directories for the case-insensitive
+ lookup; ASCII fast paths
+
+HostPathDevice::ResolvePath fell back to listing the whole directory for every name the exact
+stat did not find, under the VFS lock. A missing name (a probe) paid that on every lookup: with
+a profile's ~180 content packages, Forza Motorsport 4's per-package probes doubled its boot
+(42 s against 16 s) and slowed its race loads by 30 % (21.2 s against 16.3 s).
+The fallback now uses an index of the directory's entries by ASCII-folded name, listed once and
+listed again when the directory's write time changes (an entry added, removed or renamed), on
+every platform: case-sensitive file systems keep their case-insensitive lookup without a
+listing per miss. With it: boot 15.6 s, race load 17.1 s (16.1 s without the packages).
+
+utf8_equal_case and utf8_starts_with_case skip UTF-8 decoding when the strings are ASCII (the VFS
+compares every path with every mounted device and symbolic link). All unit tests pass.
+---
+ .../rex/filesystem/devices/host_path_device.h | 18 +++++++++
+ src/core/utf8.cpp                             | 38 ++++++++++++++++++
+ src/filesystem/devices/host_path_device.cpp   | 39 +++++++++++++++----
+ 3 files changed, 88 insertions(+), 7 deletions(-)
+
+diff --git a/include/rex/filesystem/devices/host_path_device.h b/include/rex/filesystem/devices/host_path_device.h
+index 48100be..99dfff6 100644
+--- a/include/rex/filesystem/devices/host_path_device.h
++++ b/include/rex/filesystem/devices/host_path_device.h
+@@ -11,8 +11,12 @@
+ 
+ #pragma once
+ 
++#include <mutex>
++#include <optional>
+ #include <string>
++#include <unordered_map>
+ 
++#include <rex/filesystem.h>
+ #include <rex/filesystem/device.h>
+ 
+ namespace rex::filesystem {
+@@ -49,6 +53,20 @@ class HostPathDevice : public Device {
+  private:
+   void PopulateEntry(HostPathEntry* parent_entry);
+ 
++  // The case-insensitive fallback of ResolvePath: the entry of `directory` whose name equals
++  // `name` ignoring ASCII case. From an index of the directory's host entries, listed once and
++  // listed again only when the directory's write time changes (an entry added, removed or
++  // renamed), so a name looked up again - a miss most of all - costs no directory listing.
++  std::optional<FileInfo> FindCaseInsensitive(const std::filesystem::path& directory,
++                                              std::string_view name);
++  struct DirectoryIndex {
++    bool built = false;
++    uint64_t write_timestamp = 0;
++    std::unordered_map<std::string, FileInfo> by_folded_name;  // utf8_lower_ascii(name)
++  };
++  std::mutex directory_index_mutex_;
++  std::unordered_map<std::string, DirectoryIndex> directory_index_;  // by host path (UTF-8)
++
+   std::string name_;
+   std::filesystem::path host_path_;
+   std::unique_ptr<Entry> root_entry_;
+diff --git a/src/core/utf8.cpp b/src/core/utf8.cpp
+index 4fcfd7b..586edb4 100644
+--- a/src/core/utf8.cpp
++++ b/src/core/utf8.cpp
+@@ -204,12 +204,39 @@ bool utf8_equal_z(const std::string_view left, const std::string_view right) {
+   return (left_it == left_end || *left_it == 0) && (right_it == right_end || *right_it == 0);
+ }
+ 
++// Plain ASCII: case-insensitive comparisons need no UTF-8 decoding (guest paths almost always are;
++// the VFS compares every path with every mounted device and symbolic link).
++static bool is_ascii(const std::string_view view) {
++  for (const char c : view) {
++    if (static_cast<unsigned char>(c) >= 0x80) {
++      return false;
++    }
++  }
++  return true;
++}
++
++static char lower_ascii_byte(const char c) {
++  return c >= 'A' && c <= 'Z' ? char(c - 'A' + 'a') : c;
++}
++
++static bool equal_ascii_bytes_case(const std::string_view left, const std::string_view right) {
++  for (size_t i = 0; i < left.size(); ++i) {
++    if (lower_ascii_byte(left[i]) != lower_ascii_byte(right[i])) {
++      return false;
++    }
++  }
++  return true;
++}
++
+ bool utf8_equal_case(const std::string_view left, const std::string_view right) {
+   if (!left.size()) {
+     return !right.size();
+   } else if (!right.size()) {
+     return false;
+   }
++  if (is_ascii(left) && is_ascii(right)) {
++    return left.size() == right.size() && equal_ascii_bytes_case(left, right);
++  }
+   auto [left_begin, left_end] = make_citer(left);
+   auto [right_begin, right_end] = make_citer(right);
+   return std::equal(left_begin, left_end, right_begin, right_end, equal_ascii_case);
+@@ -387,6 +414,17 @@ bool utf8_starts_with_case(const std::string_view haystack, const std::string_vi
+   } else if (haystack.empty()) {
+     return false;
+   }
++  // An ASCII needle: its code points are its bytes, and the haystack's first as many code points
++  // are its first as many bytes if those are ASCII.
++  if (is_ascii(needle)) {
++    if (haystack.size() < needle.size()) {
++      return false;
++    }
++    const std::string_view head = haystack.substr(0, needle.size());
++    if (is_ascii(head)) {
++      return equal_ascii_bytes_case(needle, head);
++    }
++  }
+ 
+   auto [haystack_begin, haystack_end] = make_citer(haystack);
+   auto [needle_begin, needle_end] = make_citer(needle);
+diff --git a/src/filesystem/devices/host_path_device.cpp b/src/filesystem/devices/host_path_device.cpp
+index f68b79a..cfd77ec 100644
+--- a/src/filesystem/devices/host_path_device.cpp
++++ b/src/filesystem/devices/host_path_device.cpp
+@@ -56,6 +56,30 @@ void HostPathDevice::Dump(string::StringBuffer* string_buffer) {
+   root_entry_->Dump(string_buffer, 0);
+ }
+ 
++std::optional<FileInfo> HostPathDevice::FindCaseInsensitive(const std::filesystem::path& directory,
++                                                            std::string_view name) {
++  FileInfo directory_info;
++  if (!rex::filesystem::GetInfo(directory, &directory_info)) {
++    return std::nullopt;
++  }
++  std::lock_guard lock(directory_index_mutex_);
++  DirectoryIndex& index = directory_index_[rex::path_to_utf8(directory)];
++  if (!index.built || index.write_timestamp != directory_info.write_timestamp) {
++    index.by_folded_name.clear();
++    for (auto& info : rex::filesystem::ListFiles(directory)) {
++      index.by_folded_name.emplace(rex::string::utf8_lower_ascii(rex::path_to_utf8(info.name)),
++                                   std::move(info));
++    }
++    index.write_timestamp = directory_info.write_timestamp;
++    index.built = true;
++  }
++  auto it = index.by_folded_name.find(rex::string::utf8_lower_ascii(name));
++  if (it == index.by_folded_name.end()) {
++    return std::nullopt;
++  }
++  return it->second;
++}
++
+ Entry* HostPathDevice::ResolvePath(const std::string_view path) {
+   // The filesystem will have stripped our prefix off already, so the path will
+   // be in the form:
+@@ -76,8 +100,8 @@ Entry* HostPathDevice::ResolvePath(const std::string_view path) {
+     auto* child = current_entry->GetChild(part);
+     if (!child) {
+       // Stat the exact name first: enumerating a directory of hundreds of
+-      // archives costs milliseconds a walk. Only casing mismatch reaches
+-      // the scan below.
++      // archives costs milliseconds a walk. Only casing mismatch (and a
++      // missing name) reaches the index below.
+       const auto exact_path = current_entry->host_path() / rex::to_path(part);
+       rex::filesystem::FileInfo exact_info;
+       if (rex::filesystem::GetInfo(exact_path, &exact_info)) {
+@@ -90,11 +114,12 @@ Entry* HostPathDevice::ResolvePath(const std::string_view path) {
+         continue;
+       }
+ 
+-      auto child_infos = rex::filesystem::ListFiles(current_entry->host_path());
+-      auto match = std::find_if(child_infos.begin(), child_infos.end(), [&](const auto& info) {
+-        return rex::string::utf8_equal_case(rex::path_to_utf8(info.name), part);
+-      });
+-      if (match == child_infos.end()) {
++      // Casing differs (or the name is missing): the directory's cached index, not a listing per
++      // lookup. Listing on every miss enumerated whole directories under the VFS lock - with a
++      // profile's ~180 content packages, Forza Motorsport 4's per-package probes slowed race
++      // loads by 30 % and doubled the boot.
++      const std::optional<FileInfo> match = FindCaseInsensitive(current_entry->host_path(), part);
++      if (!match) {
+         return nullptr;
+       }
+ 
+-- 
+2.56.0.windows.1
+

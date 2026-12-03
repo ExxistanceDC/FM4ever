@@ -1,0 +1,435 @@
+From 27ca83acd64c1f51e6b08396e0858c20657e3c17 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] vfs: a host-path device remembers the names a folder does not
+ hold
+
+- HostPathDevice::ResolvePath asked the host about every name its in-memory tree lacks: a stat of the
+  exact name, then the folder's write time for the case-insensitive index. Two host queries per miss,
+  ~200 us on Windows, every time the same missing name was asked about again under the same folder.
+- On a query_cacheable device (read-only, or marketplace content) a name found in none of a folder's
+  host entries, as given or in any casing, is now kept as missing (ResolveMissingChild, in the folder's
+  DirectoryIndex) and answered without the host while ContentGeneration stays put - the rule the VFS's
+  attribute cache keeps (patch 92): a mount, an unmount, a write through the VFS or a host-side change
+  to content drops every name kept. Devices that are not query_cacheable (saves) ask the host as before.
+- Forza Motorsport 4 asks each of a profile's ~220 content packages for each of its ~220 database
+  patches by name (<package>\media\db\patch\<n>_merge.slt, under a folder holding no media\): ~25,000
+  misses at the profile's load, each now one hash lookup after the package's first. The profile load
+  falls by ~4.5 s; every query and answer, and every file the game opens and reads up to the mode
+  select, are the same with and without (FM4ever).
+- HostPathDevice::set_missing_name_mode / missing_name_stats: on (the default), off (the host asked
+  every time) or verify (the host asked, and a kept name it holds after all counted and logged).
+  VirtualFileSystem::set_attribute_cache_mode, now out of line, sets it with the attribute cache's.
+  AttributeCacheMode moves to device.h. HostPathDevice's size is unchanged.
+- Unit tests: a missing name answered again in any casing and dropped at a change; nothing kept on a
+  device that is not cacheable; off and verify.
+---
+ include/rex/filesystem/device.h               |  12 +-
+ .../rex/filesystem/devices/host_path_device.h |  23 +++
+ include/rex/filesystem/vfs.h                  |   9 +-
+ src/filesystem/devices/host_path_device.cpp   | 144 ++++++++++++++----
+ src/filesystem/virtual_file_system.cpp        |   7 +
+ tests/unit/core/vfs_attribute_cache_test.cpp  |  79 ++++++++++
+ 6 files changed, 236 insertions(+), 38 deletions(-)
+
+diff --git a/include/rex/filesystem/device.h b/include/rex/filesystem/device.h
+index ebd7de6b..9bef2081 100644
+--- a/include/rex/filesystem/device.h
++++ b/include/rex/filesystem/device.h
+@@ -24,11 +24,19 @@ namespace rex::filesystem {
+ /// A count of the changes that can alter what a guest path resolves to or the attributes it
+ /// reports: devices and symbolic links registered or removed, entries created, deleted, renamed,
+ /// resized or given new attributes or times, writes to a device whose answers may be cached, and
+-/// host-side changes to mounted content. VirtualFileSystem's attribute cache drops its answers
+-/// whenever it moves.
++/// host-side changes to mounted content. VirtualFileSystem's attribute cache and HostPathDevice's
++/// missing names are dropped whenever it moves.
+ uint64_t ContentGeneration();
+ void NoteContentChange();
+ 
++/// What may be kept about query_cacheable devices while ContentGeneration stays put:
++/// VirtualFileSystem's file-attribute answers and HostPathDevice's missing names.
++enum class AttributeCacheMode : uint8_t {
++  kOff,     // every query resolved
++  kOn,      // answers on query_cacheable devices kept until ContentGeneration moves
++  kVerify,  // every query resolved and compared with the kept answer (a development check)
++};
++
+ class Device {
+  public:
+   explicit Device(const std::string_view mount_path);
+diff --git a/include/rex/filesystem/devices/host_path_device.h b/include/rex/filesystem/devices/host_path_device.h
+index 99dfff6e..f6a72d83 100644
+--- a/include/rex/filesystem/devices/host_path_device.h
++++ b/include/rex/filesystem/devices/host_path_device.h
+@@ -11,10 +11,12 @@
+ 
+ #pragma once
+ 
++#include <cstdint>
+ #include <mutex>
+ #include <optional>
+ #include <string>
+ #include <unordered_map>
++#include <unordered_set>
+ 
+ #include <rex/filesystem.h>
+ #include <rex/filesystem/device.h>
+@@ -50,6 +52,20 @@ class HostPathDevice : public Device {
+   uint32_t sectors_per_allocation_unit() const override { return 1; }
+   uint32_t bytes_per_sector() const override { return 0x200; }
+ 
++  /// Missing names on query_cacheable devices (ResolvePath): kOn answers a name already found in
++  /// none of a directory's host entries without asking the host again, while ContentGeneration
++  /// stays put; kOff always asks; kVerify always asks and compares. For every HostPathDevice;
++  /// VirtualFileSystem::set_attribute_cache_mode sets it.
++  static void set_missing_name_mode(AttributeCacheMode mode);
++  static AttributeCacheMode missing_name_mode();
++  struct MissingNameStats {
++    uint64_t answered = 0;    // lookups answered from a kept missing name (kOn)
++    uint64_t kept = 0;        // missing names kept
++    uint64_t verified = 0;    // kVerify: kept missing names checked against the host
++    uint64_t mismatches = 0;  // ... and found there after all
++  };
++  static MissingNameStats missing_name_stats();
++
+  private:
+   void PopulateEntry(HostPathEntry* parent_entry);
+ 
+@@ -63,7 +79,14 @@ class HostPathDevice : public Device {
+     bool built = false;
+     uint64_t write_timestamp = 0;
+     std::unordered_map<std::string, FileInfo> by_folded_name;  // utf8_lower_ascii(name)
++    // Names (utf8_lower_ascii) ResolvePath looked up here and found neither as given nor in any
++    // casing, valid while ContentGeneration() is missing_generation (query_cacheable devices).
++    uint64_t missing_generation = 0;
++    std::unordered_set<std::string> missing;
+   };
++  // ResolvePath's fallback for a name the in-memory tree lacks under `parent`: the host entry, or
++  // nullptr. Answers from, and adds to, the directory's missing names.
++  Entry* ResolveMissingChild(HostPathEntry* parent, std::string_view part);
+   std::mutex directory_index_mutex_;
+   std::unordered_map<std::string, DirectoryIndex> directory_index_;  // by host path (UTF-8)
+ 
+diff --git a/include/rex/filesystem/vfs.h b/include/rex/filesystem/vfs.h
+index bd9e3486..4631e0ac 100644
+--- a/include/rex/filesystem/vfs.h
++++ b/include/rex/filesystem/vfs.h
+@@ -45,12 +45,6 @@ struct PathAttributes {
+   bool operator==(const PathAttributes&) const = default;
+ };
+ 
+-enum class AttributeCacheMode : uint8_t {
+-  kOff,     // every query resolved
+-  kOn,      // answers on query_cacheable devices kept until ContentGeneration moves
+-  kVerify,  // every query resolved and compared with the kept answer (a development check)
+-};
+-
+ /// One QueryAttributes call, for an observer (development tools: a trace, the verify count).
+ struct AttributeQueryEvent {
+   std::string_view path;
+@@ -87,7 +81,8 @@ class VirtualFileSystem {
+   /// returned without the global lock. A miss is kept as well: a game asking again whether a
+   /// file exists on the disc or in a content package costs no host query.
+   PathAttributes QueryAttributes(const std::string_view path);
+-  void set_attribute_cache_mode(AttributeCacheMode mode) { attribute_cache_mode_.store(mode); }
++  /// Also sets the host-path devices' memory of missing names (HostPathDevice::ResolvePath).
++  void set_attribute_cache_mode(AttributeCacheMode mode);
+   AttributeCacheMode attribute_cache_mode() const { return attribute_cache_mode_.load(); }
+   /// Called after every QueryAttributes, outside the VFS's locks. Set before the guest runs.
+   void set_attribute_query_observer(std::function<void(const AttributeQueryEvent&)> observer) {
+diff --git a/src/filesystem/devices/host_path_device.cpp b/src/filesystem/devices/host_path_device.cpp
+index cfd77ec2..2c787102 100644
+--- a/src/filesystem/devices/host_path_device.cpp
++++ b/src/filesystem/devices/host_path_device.cpp
+@@ -12,6 +12,7 @@
+ #include <rex/filesystem/devices/host_path_entry.h>
+ 
+ #include <algorithm>
++#include <atomic>
+ 
+ #include <rex/filesystem.h>
+ #include <rex/filesystem/devices/host_path_device.h>
+@@ -80,6 +81,118 @@ std::optional<FileInfo> HostPathDevice::FindCaseInsensitive(const std::filesyste
+   return it->second;
+ }
+ 
++namespace {
++std::atomic<AttributeCacheMode> g_missing_name_mode{AttributeCacheMode::kOn};
++std::atomic<uint64_t> g_missing_answered{0};
++std::atomic<uint64_t> g_missing_kept{0};
++std::atomic<uint64_t> g_missing_verified{0};
++std::atomic<uint64_t> g_missing_mismatches{0};
++}  // namespace
++
++void HostPathDevice::set_missing_name_mode(AttributeCacheMode mode) {
++  g_missing_name_mode.store(mode);
++}
++
++AttributeCacheMode HostPathDevice::missing_name_mode() {
++  return g_missing_name_mode.load();
++}
++
++HostPathDevice::MissingNameStats HostPathDevice::missing_name_stats() {
++  MissingNameStats s;
++  s.answered = g_missing_answered.load(std::memory_order_relaxed);
++  s.kept = g_missing_kept.load(std::memory_order_relaxed);
++  s.verified = g_missing_verified.load(std::memory_order_relaxed);
++  s.mismatches = g_missing_mismatches.load(std::memory_order_relaxed);
++  return s;
++}
++
++Entry* HostPathDevice::ResolveMissingChild(HostPathEntry* parent, std::string_view part) {
++  // A name this directory was already found not to hold. The in-memory tree is the host's listing
++  // at mount plus what came through the VFS, so a name it lacks is asked of the host below - each
++  // time, before, and a miss costs two host queries (~200 us on Windows). A query_cacheable
++  // device's content does not change behind the VFS (the rule VirtualFileSystem's attribute cache
++  // keeps), and anything that could add a name - a mount, an unmount, a write, a host-side change
++  // to content - moves ContentGeneration, which drops every name kept. So while it stays put, a
++  // name found missing is missing still. Forza Motorsport 4 asks each of a profile's ~220 content
++  // packages for each of its ~220 database patches by name
++  // (`<package>\media\db\patch\<n>_merge.slt`, under a folder holding no `media`): ~25,000 such
++  // misses, ~6 s of its profile load.
++  const AttributeCacheMode mode = query_cacheable()
++                                      ? g_missing_name_mode.load(std::memory_order_relaxed)
++                                      : AttributeCacheMode::kOff;
++  std::string folded;
++  std::string directory_key;
++  uint64_t generation = 0;
++  bool kept_missing = false;
++  if (mode != AttributeCacheMode::kOff) {
++    folded = rex::string::utf8_lower_ascii(part);
++    directory_key = rex::path_to_utf8(parent->host_path());
++    generation = ContentGeneration();
++    std::lock_guard lock(directory_index_mutex_);
++    DirectoryIndex& index = directory_index_[directory_key];
++    if (index.missing_generation != generation) {
++      index.missing.clear();
++      index.missing_generation = generation;
++    }
++    kept_missing = index.missing.count(folded) != 0;
++  }
++  if (kept_missing && mode == AttributeCacheMode::kOn) {
++    g_missing_answered.fetch_add(1, std::memory_order_relaxed);
++    return nullptr;
++  }
++
++  // Stat the exact name first: enumerating a directory of hundreds of
++  // archives costs milliseconds a walk. Only casing mismatch (and a
++  // missing name) reaches the index below.
++  Entry* found = nullptr;
++  const auto exact_path = parent->host_path() / rex::to_path(part);
++  rex::filesystem::FileInfo exact_info;
++  if (rex::filesystem::GetInfo(exact_path, &exact_info)) {
++    auto* exact_child = HostPathEntry::Create(this, parent, exact_path, exact_info);
++    if (!exact_child) {
++      return nullptr;
++    }
++    parent->children_.push_back(std::unique_ptr<Entry>(exact_child));
++    found = exact_child;
++  } else {
++    // Casing differs (or the name is missing): the directory's cached index, not a listing per
++    // lookup. Listing on every miss enumerated whole directories under the VFS lock - with a
++    // profile's ~180 content packages, Forza Motorsport 4's per-package probes slowed race
++    // loads by 30 % and doubled the boot.
++    const std::optional<FileInfo> match = FindCaseInsensitive(parent->host_path(), part);
++    if (match) {
++      auto* new_child =
++          HostPathEntry::Create(this, parent, parent->host_path() / match->name, *match);
++      if (!new_child) {
++        return nullptr;
++      }
++      parent->children_.push_back(std::unique_ptr<Entry>(new_child));
++      found = new_child;
++    }
++  }
++
++  if (mode != AttributeCacheMode::kOff) {
++    std::lock_guard lock(directory_index_mutex_);
++    // Kept or compared only if nothing changed meanwhile (else the next lookup drops it anyway).
++    DirectoryIndex& index = directory_index_[directory_key];
++    if (ContentGeneration() == generation && index.missing_generation == generation) {
++      if (kept_missing) {
++        g_missing_verified.fetch_add(1, std::memory_order_relaxed);
++        if (found) {
++          if (g_missing_mismatches.fetch_add(1, std::memory_order_relaxed) < 20) {
++            REXFS_ERROR("HostPathDevice verify: '{}' in '{}' was kept as missing, the host has it",
++                        part, directory_key);
++          }
++          index.missing.erase(folded);
++        }
++      } else if (!found && index.missing.insert(folded).second) {
++        g_missing_kept.fetch_add(1, std::memory_order_relaxed);
++      }
++    }
++  }
++  return found;
++}
++
+ Entry* HostPathDevice::ResolvePath(const std::string_view path) {
+   // The filesystem will have stripped our prefix off already, so the path will
+   // be in the form:
+@@ -99,37 +212,10 @@ Entry* HostPathDevice::ResolvePath(const std::string_view path) {
+ 
+     auto* child = current_entry->GetChild(part);
+     if (!child) {
+-      // Stat the exact name first: enumerating a directory of hundreds of
+-      // archives costs milliseconds a walk. Only casing mismatch (and a
+-      // missing name) reaches the index below.
+-      const auto exact_path = current_entry->host_path() / rex::to_path(part);
+-      rex::filesystem::FileInfo exact_info;
+-      if (rex::filesystem::GetInfo(exact_path, &exact_info)) {
+-        auto* exact_child = HostPathEntry::Create(this, current_entry, exact_path, exact_info);
+-        if (!exact_child) {
+-          return nullptr;
+-        }
+-        current_entry->children_.push_back(std::unique_ptr<Entry>(exact_child));
+-        current_entry = static_cast<HostPathEntry*>(exact_child);
+-        continue;
+-      }
+-
+-      // Casing differs (or the name is missing): the directory's cached index, not a listing per
+-      // lookup. Listing on every miss enumerated whole directories under the VFS lock - with a
+-      // profile's ~180 content packages, Forza Motorsport 4's per-package probes slowed race
+-      // loads by 30 % and doubled the boot.
+-      const std::optional<FileInfo> match = FindCaseInsensitive(current_entry->host_path(), part);
+-      if (!match) {
+-        return nullptr;
+-      }
+-
+-      auto new_child = HostPathEntry::Create(this, current_entry,
+-                                             current_entry->host_path() / match->name, *match);
+-      if (!new_child) {
++      child = ResolveMissingChild(current_entry, part);
++      if (!child) {
+         return nullptr;
+       }
+-      child = new_child;
+-      current_entry->children_.push_back(std::unique_ptr<Entry>(new_child));
+     }
+ 
+     current_entry = static_cast<HostPathEntry*>(child);
+diff --git a/src/filesystem/virtual_file_system.cpp b/src/filesystem/virtual_file_system.cpp
+index 86ceb70f..2162ecb6 100644
+--- a/src/filesystem/virtual_file_system.cpp
++++ b/src/filesystem/virtual_file_system.cpp
+@@ -15,6 +15,7 @@
+ 
+ #include <chrono>
+ 
++#include <rex/filesystem/devices/host_path_device.h>
+ #include <rex/filesystem/devices/host_path_entry.h>
+ 
+ REXCVAR_DEFINE_BOOL(allow_game_relative_writes, false, "Filesystem",
+@@ -223,6 +224,12 @@ AttributeCacheStats VirtualFileSystem::attribute_cache_stats() {
+   return attribute_cache_stats_;
+ }
+ 
++void VirtualFileSystem::set_attribute_cache_mode(AttributeCacheMode mode) {
++  attribute_cache_mode_.store(mode);
++  // The same rule for the names a host-path device was found not to hold.
++  HostPathDevice::set_missing_name_mode(mode);
++}
++
+ Entry* VirtualFileSystem::ResolvePathOnDevice(const std::string_view path, bool* out_cacheable,
+                                               std::string* out_mount) {
+   auto global_lock = global_critical_region_.Acquire();
+diff --git a/tests/unit/core/vfs_attribute_cache_test.cpp b/tests/unit/core/vfs_attribute_cache_test.cpp
+index 3728647c..c456949c 100644
+--- a/tests/unit/core/vfs_attribute_cache_test.cpp
++++ b/tests/unit/core/vfs_attribute_cache_test.cpp
+@@ -110,6 +110,7 @@ TEST_CASE("VFS attribute cache verify mode compares every kept answer", "[filesy
+   CHECK(stats.hits == 0);
+   CHECK(stats.verified == 2);
+   CHECK(stats.mismatches == 0);
++  vfs.set_attribute_cache_mode(AttributeCacheMode::kOn);  // the device-wide mode too
+ }
+ 
+ TEST_CASE("VFS attribute cache keeps nothing for a writable device", "[filesystem][vfs]") {
+@@ -149,6 +150,84 @@ TEST_CASE("VFS attribute cache drops its answers on a change through the VFS",
+   CHECK(vfs.QueryAttributes("dlc:\\new.bin") == Resolved(vfs, "dlc:\\new.bin"));
+ }
+ 
++namespace {
++// The process-wide missing-name mode, back to its default when a test ends.
++struct MissingNameModeScope {
++  explicit MissingNameModeScope(AttributeCacheMode mode) {
++    HostPathDevice::set_missing_name_mode(mode);
++  }
++  ~MissingNameModeScope() { HostPathDevice::set_missing_name_mode(AttributeCacheMode::kOn); }
++};
++}  // namespace
++
++TEST_CASE("HostPathDevice answers a name found missing again without the host",
++          "[filesystem][vfs]") {
++  ScopedFolder folder("missing");
++  VirtualFileSystem vfs;
++  MissingNameModeScope scope(AttributeCacheMode::kOn);
++  Mount(vfs, folder, "\\Content", "dlc:", false, true);
++  const auto before = HostPathDevice::missing_name_stats();
++
++  CHECK(vfs.ResolvePath("dlc:\\dir\\media\\db\\patch\\1000_merge.slt") == nullptr);
++  CHECK(vfs.ResolvePath("dlc:\\dir\\media\\db\\patch\\2000_merge.slt") == nullptr);
++  CHECK(vfs.ResolvePath("dlc:\\DIR\\MEDIA\\x.bin") == nullptr);  // any casing
++  CHECK(vfs.ResolvePath("dlc:\\dir\\other.bin") == nullptr);     // another name: asked
++  CHECK(vfs.ResolvePath("dlc:\\file.bin") != nullptr);           // what exists, as ever
++  CHECK(vfs.ResolvePath("dlc:\\dir") != nullptr);
++  const auto s = HostPathDevice::missing_name_stats();
++  CHECK(s.kept - before.kept == 2);          // dir\media, dir\other.bin
++  CHECK(s.answered - before.answered == 2);  // the second patch, the upper-case path
++
++  // A change anywhere drops the names kept: a folder made since is found.
++  std::filesystem::create_directories(folder.root() / "dir" / "media");
++  rex::filesystem::NoteContentChange();
++  CHECK(vfs.ResolvePath("dlc:\\dir\\media") != nullptr);
++  CHECK(vfs.ResolvePath("dlc:\\dir\\media\\db") == nullptr);
++}
++
++TEST_CASE("HostPathDevice keeps no missing name on a device that is not cacheable",
++          "[filesystem][vfs]") {
++  ScopedFolder folder("missing_rw");
++  VirtualFileSystem vfs;
++  MissingNameModeScope scope(AttributeCacheMode::kOn);
++  Mount(vfs, folder, "\\Save", "save:", false, false);
++  const auto before = HostPathDevice::missing_name_stats();
++  CHECK(vfs.ResolvePath("save:\\dir\\new.bin") == nullptr);
++  folder.Write("dir/new.bin", "x");  // a host-side write, as a save device may see
++  CHECK(vfs.ResolvePath("save:\\dir\\new.bin") != nullptr);
++  CHECK(HostPathDevice::missing_name_stats().kept == before.kept);
++}
++
++TEST_CASE("HostPathDevice missing names: off asks the host each time, verify compares",
++          "[filesystem][vfs]") {
++  ScopedFolder folder("missing_modes");
++  VirtualFileSystem vfs;
++  Mount(vfs, folder, "\\Content", "dlc:", false, true);
++  {
++    vfs.set_attribute_cache_mode(AttributeCacheMode::kOff);  // sets the device mode too
++    MissingNameModeScope scope(AttributeCacheMode::kOff);
++    CHECK(HostPathDevice::missing_name_mode() == AttributeCacheMode::kOff);
++    const auto before = HostPathDevice::missing_name_stats();
++    CHECK(vfs.ResolvePath("dlc:\\dir\\late.bin") == nullptr);
++    folder.Write("dir/late.bin", "x");  // behind the VFS: seen, with nothing kept
++    CHECK(vfs.ResolvePath("dlc:\\dir\\late.bin") != nullptr);
++    CHECK(HostPathDevice::missing_name_stats().kept == before.kept);
++  }
++  {
++    MissingNameModeScope scope(AttributeCacheMode::kVerify);
++    const auto before = HostPathDevice::missing_name_stats();
++    CHECK(vfs.ResolvePath("dlc:\\dir\\later.bin") == nullptr);
++    CHECK(vfs.ResolvePath("dlc:\\dir\\later.bin") == nullptr);  // resolved and compared
++    folder.Write("dir/later.bin", "x");  // behind the VFS: verify still finds it, and says so
++    CHECK(vfs.ResolvePath("dlc:\\dir\\later.bin") != nullptr);
++    const auto s = HostPathDevice::missing_name_stats();
++    CHECK(s.answered == before.answered);
++    CHECK(s.verified - before.verified == 2);
++    CHECK(s.mismatches - before.mismatches == 1);
++  }
++  vfs.set_attribute_cache_mode(AttributeCacheMode::kOn);
++}
++
+ TEST_CASE("VFS attribute cache drops its answers on a mount", "[filesystem][vfs]") {
+   ScopedFolder disc("disc");
+   ScopedFolder dlc("dlc");
+-- 
+2.56.0.windows.1
+

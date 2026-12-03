@@ -1,0 +1,37 @@
+From 856b0a07dbf05863e9ec4690bb426c9ba0c70b55 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 19/43] graphics: GetGuestMemoryRanges ignores non-texture
+ fetch constants quietly
+
+TextureCache::GetGuestMemoryRanges went through
+BindingInfoFromFetchConstant, which warns about fetch constants that
+are not textures. GPU observers call it for every texture slot a draw's
+shaders name, and titles leave vertex fetch constants in slots a shader
+names but does not sample for that draw, so capture runs logged the
+warning thousands of times per second. Such slots have no texture
+memory; return empty ranges without logging.
+---
+ src/graphics/pipeline/texture/cache.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/src/graphics/pipeline/texture/cache.cpp b/src/graphics/pipeline/texture/cache.cpp
+index d82a7e8..83007f7 100644
+--- a/src/graphics/pipeline/texture/cache.cpp
++++ b/src/graphics/pipeline/texture/cache.cpp
+@@ -995,6 +995,13 @@ void TextureCache::GetGuestMemoryRanges(const xenos::xe_gpu_texture_fetch_t& fet
+                                         uint32_t* base_address_out, uint32_t* base_length_out,
+                                         uint32_t* mips_address_out, uint32_t* mips_length_out) {
+   *base_address_out = *base_length_out = *mips_address_out = *mips_length_out = 0;
++  // Not a texture (a shader may name a slot the title filled with vertex fetch constants): no
++  // memory, and no warning - BindingInfoFromFetchConstant would warn on every call.
++  if (fetch.type != xenos::FetchConstantType::kTexture &&
++      (fetch.type != xenos::FetchConstantType::kInvalidTexture ||
++       !REXCVAR_GET(gpu_allow_invalid_fetch_constants))) {
++    return;
++  }
+   TextureKey key;
+   BindingInfoFromFetchConstant(fetch, key, nullptr);
+   if (!key.is_valid) {
+-- 
+2.56.0.windows.1
+

@@ -1,0 +1,76 @@
+From 1a7e906afdf9b81c658697eeac6ae5b20aa0ac8a Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] input, ui: held buttons masked as the guest reads them;
+ pictures for ImGui dialogs
+
+- InputSystem: when a UI blocker or the guest device filter is released, the buttons masked until
+  let go are the ones the guest would read, not every device's: with the filter on, a button the
+  player holds (say B, closing the app's own page) no longer masks the same button of the app's
+  own pad, whose next press then reached the game as nothing.
+- ImGuiDrawer::CreateTexture: an ImmediateTexture from R8G8B8A8 rows for a dialog to draw (its
+  ImTextureID), so an app's dialogs can show pictures of their own.
+---
+ include/rex/ui/imgui_drawer.h | 10 ++++++++++
+ src/input/input_system.cpp    | 14 +++++++++-----
+ 2 files changed, 19 insertions(+), 5 deletions(-)
+
+diff --git a/include/rex/ui/imgui_drawer.h b/include/rex/ui/imgui_drawer.h
+index 30b6fb7..a6c0381 100644
+--- a/include/rex/ui/imgui_drawer.h
++++ b/include/rex/ui/imgui_drawer.h
+@@ -52,6 +52,16 @@ class ImGuiDrawer : public WindowInputListener, public UIDrawer {
+   // UI thread can skip the round trip entirely.
+   bool HasDialogs() const { return !dialogs_.empty(); }
+ 
++  // A picture for a dialog to draw (ImGui's ImTextureID is the ImmediateTexture*), from R8G8B8A8
++  // rows; null while no immediate drawer is attached. The dialog keeps it and lets it go before it
++  // closes.
++  std::unique_ptr<ImmediateTexture> CreateTexture(uint32_t width, uint32_t height,
++                                                  const uint8_t* rgba) {
++    if (!immediate_drawer_) return nullptr;
++    return immediate_drawer_->CreateTexture(width, height, ImmediateTextureFilter::kLinear, false,
++                                            rgba);
++  }
++
+   // The window the dialogs are drawn in (for its app context: UI thread calls).
+   Window* window() const { return window_; }
+ 
+diff --git a/src/input/input_system.cpp b/src/input/input_system.cpp
+index ce4be7f..d9e551a 100644
+--- a/src/input/input_system.cpp
++++ b/src/input/input_system.cpp
+@@ -364,10 +364,12 @@ void InputSystem::RemoveUIInputBlocker() {
+ 
+ void InputSystem::SetGuestDeviceFilter(std::function<bool(const DeviceInfo&)> filter) {
+   std::lock_guard lock(mutex_);
+-  if (!filter) {
++  const bool clearing = !filter;
++  guest_device_filter_ = std::move(filter);
++  if (clearing) {
++    // What the player holds as the game gets the devices back stays hidden from it.
+     MaskHeldButtons();
+   }
+-  guest_device_filter_ = std::move(filter);
+ }
+ 
+ bool InputSystem::GuestReads(DeviceId id) const {
+@@ -379,11 +381,13 @@ bool InputSystem::GuestReads(DeviceId id) const {
+ }
+ 
+ void InputSystem::MaskHeldButtons() {
+-  // Whatever is held right now stays masked until released, so the press that
+-  // dismissed the dialog is not also read as a press in the game.
++  // Whatever the guest would read as held right now stays masked until released, so the press
++  // that dismissed the dialog is not also read as a press in the game. Only what the guest reads:
++  // with a guest device filter, a button the player holds on another device must not mask the
++  // same button of the device the guest is kept on.
+   X_INPUT_STATE state = {};
+   for (uint32_t user_index = 0; user_index < kMaxGuestUsers; user_index++) {
+-    if (GetStateForUI(user_index, &state) == X_ERROR_SUCCESS) {
++    if (MergeState(user_index, true, &state) == X_ERROR_SUCCESS) {
+       consumed_buttons_[user_index] |= static_cast<uint16_t>(state.gamepad.buttons);
+     }
+   }
+-- 
+2.56.0.windows.1
+

@@ -1,0 +1,37 @@
+# Never commit game data, the toolchain, build output, generated translation, or captures.
+/Tools/
+/Game Files/
+/data/
+/out/
+/screenshots/
+/fm4/generated/*
+!/fm4/generated/rexglue.cmake
+/re/ghidra/
+captures/
+goldens/
+__pycache__/
+*.pyc
+
+*.iso
+*.xex
+*.xexp
+*.stfs
+*.pdb
+*.obj
+*.lib
+*.exp
+*.ilk
+*.dll
+*.exe
+*.dmp
+*.zip
+*.7z
+*.rdc
+*.wpix
+*.log
+# The release signing key: never in git, wherever it lands.
+*.fm4key
+# Third-party reference spreadsheets (e.g. ManteoMax's FM4 / Horizon car list at the root).
+*.xlsx
+# Outside testers' files (logs, settings, captures, videos): they hold testers' Xbox IDs and gamertags.
+/tester logs/

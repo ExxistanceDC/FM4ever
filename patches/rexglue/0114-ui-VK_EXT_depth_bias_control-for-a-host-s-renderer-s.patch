@@ -1,0 +1,74 @@
+From 34575bbd6a1079616f663dc3b344f87802b4319a Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 114/115] ui: VK_EXT_depth_bias_control for a host's renderer
+ sharing the device (vulkan_enable_all_features)
+
+With vulkan_enable_all_features the device also gets VK_EXT_depth_bias_control where it has it, with
+every feature of it. A renderer of the host's that keeps 24-bit unorm depth in D32_SFLOAT_S8_UINT
+images (devices without D24_UNORM_S8_UINT depth attachments: AMD's, the Steam Deck's RADV) sets its
+constant depth bias in 24-bit unorm units with it (VK_DEPTH_BIAS_REPRESENTATION_LEAST_REPRESENTABLE_
+VALUE_FORCE_UNORM_EXT), as on a D24 attachment. Without the setting nothing changes.
+---
+ include/rex/ui/vulkan/device.h  |  1 +
+ src/ui/vulkan/vulkan_device.cpp | 12 ++++++++++++
+ 2 files changed, 13 insertions(+)
+
+diff --git a/include/rex/ui/vulkan/device.h b/include/rex/ui/vulkan/device.h
+index 885f3d9..4f1cbb5 100644
+--- a/include/rex/ui/vulkan/device.h
++++ b/include/rex/ui/vulkan/device.h
+@@ -202,6 +202,7 @@ class VulkanDevice {
+     // Enabled with vulkan_enable_all_features only (for a host renderer sharing the device).
+     bool ext_EXT_conditional_rendering = false;  // #82
+     bool ext_EXT_sample_locations = false;       // #144
++    bool ext_EXT_depth_bias_control = false;     // #284
+   };
+ 
+   const Extensions& extensions() const { return extensions_; }
+diff --git a/src/ui/vulkan/vulkan_device.cpp b/src/ui/vulkan/vulkan_device.cpp
+index 361e576..3b1a65f 100644
+--- a/src/ui/vulkan/vulkan_device.cpp
++++ b/src/ui/vulkan/vulkan_device.cpp
+@@ -244,6 +244,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+       if (REXCVAR_GET(vulkan_enable_all_features)) {
+         XE_UI_VULKAN_STRUCT_EXTENSION(EXT_conditional_rendering)
+         XE_UI_VULKAN_STRUCT_EXTENSION(EXT_sample_locations)
++        // A host renderer keeping 24-bit unorm depth in a 32-bit float image (devices without
++        // D24_UNORM_S8_UINT) sets its depth bias in unorm units.
++        XE_UI_VULKAN_STRUCT_EXTENSION(EXT_depth_bias_control)
+       }
+     }
+     if (properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 1, 0)) {
+@@ -320,6 +323,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+   VulkanFeatures<VkPhysicalDeviceConditionalRenderingFeaturesEXT,
+                  VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_CONDITIONAL_RENDERING_FEATURES_EXT>
+       features_EXT_conditional_rendering;
++  VulkanFeatures<VkPhysicalDeviceDepthBiasControlFeaturesEXT,
++                 VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DEPTH_BIAS_CONTROL_FEATURES_EXT>
++      features_EXT_depth_bias_control;
+   const bool all_features = with_gpu_emulation && REXCVAR_GET(vulkan_enable_all_features);
+   VulkanFeatures<VkPhysicalDeviceVulkan13Features,
+                  VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES>
+@@ -362,6 +368,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+     if (device->extensions_.ext_EXT_conditional_rendering) {
+       features_EXT_conditional_rendering.Link(supported_features_2, device_create_info);
+     }
++    if (device->extensions_.ext_EXT_depth_bias_control) {
++      features_EXT_depth_bias_control.Link(supported_features_2, device_create_info);
++    }
+     if (properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 3, 0)) {
+       features_1_3.Link(supported_features_2, device_create_info);
+     } else {
+@@ -792,6 +801,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+       features_EXT_conditional_rendering.enabled.conditionalRendering =
+           features_EXT_conditional_rendering.supported.conditionalRendering;
+     }
++    if (device->extensions_.ext_EXT_depth_bias_control) {
++      enable_all(features_EXT_depth_bias_control);
++    }
+     REXLOG_INFO("* every supported feature (vulkan_enable_all_features)");
+   }
+ 
+-- 
+2.56.0.windows.1
+

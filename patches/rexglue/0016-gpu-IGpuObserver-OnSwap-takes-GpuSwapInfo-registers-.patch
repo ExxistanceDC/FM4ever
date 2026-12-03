@@ -1,0 +1,101 @@
+From 5f1a738e1fde14c4c76f76106de2c83c5fafbf72 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 16/43] gpu: IGpuObserver::OnSwap takes GpuSwapInfo (registers,
+ frontbuffer)
+
+OnSwap now receives the frontbuffer address and size from the swap
+packet, the register file at the swap - texture fetch constant 0 there
+describes the texture the backends present - and that texture's base
+level memory range (TextureCache::GetGuestMemoryRanges). An observer
+can then capture the presented image, e.g. as the reference a new
+renderer's output is compared against. Plugin ABI version 4.
+---
+ include/rex/system/gpu_plugin.h              |  5 +++--
+ include/rex/system/interfaces/gpu_observer.h | 18 +++++++++++++-----
+ src/graphics/command_processor.cpp           | 18 +++++++++++++++---
+ 3 files changed, 31 insertions(+), 10 deletions(-)
+
+diff --git a/include/rex/system/gpu_plugin.h b/include/rex/system/gpu_plugin.h
+index 48dddf4..cd14cca 100644
+--- a/include/rex/system/gpu_plugin.h
++++ b/include/rex/system/gpu_plugin.h
+@@ -29,8 +29,9 @@
+ namespace rex::system {
+ 
+ // Bump on any change to GpuCreateInfo or to the IGraphicsSystem interface.
+-// 2: IGraphicsSystem::AddObserver. 3: GpuDrawInfo memory ranges.
+-inline constexpr uint32_t kGpuPluginAbiVersion = 3;
++// 2: IGraphicsSystem::AddObserver. 3: GpuDrawInfo memory ranges. 4: IGpuObserver::OnSwap takes
++// GpuSwapInfo.
++inline constexpr uint32_t kGpuPluginAbiVersion = 4;
+ 
+ inline constexpr const char* kGpuCreateSymbol = "rex_gpu_create";
+ inline constexpr const char* kGpuAbiVersionSymbol = "rex_gpu_abi_version";
+diff --git a/include/rex/system/interfaces/gpu_observer.h b/include/rex/system/interfaces/gpu_observer.h
+index e8504f6..2a8e8e9 100644
+--- a/include/rex/system/interfaces/gpu_observer.h
++++ b/include/rex/system/interfaces/gpu_observer.h
+@@ -77,6 +77,18 @@ struct GpuDrawInfo {
+   bool is_resolve = false;  // RB_MODECONTROL selects an EDRAM copy
+ };
+ 
++// A frame being presented (VdSwap). Pointers are valid only for the duration of the call.
++struct GpuSwapInfo {
++  uint32_t frontbuffer_address = 0;  // guest physical, from the swap packet
++  uint32_t width = 0, height = 0;
++  // The register file at the swap. Texture fetch constant 0 (registers 0x4800-0x4805) describes
++  // the frontbuffer texture the backends present.
++  const uint32_t* registers = nullptr;
++  uint32_t register_count = 0;
++  // Guest memory of that texture's base level, as the texture cache would load it.
++  GpuMemoryRange frontbuffer_texture;
++};
++
+ // Receives, in command-stream order, what a GPU plugin's command processor executes: for tools and
+ // for renderers that record a frame while another backend draws it (A/B comparison). Every call
+ // comes from the command processor thread and must not block it for long. An observer must stay
+@@ -99,11 +111,7 @@ class IGpuObserver {
+   virtual void OnDraw(const GpuDrawInfo& draw) { (void)draw; }
+ 
+   // The guest presented a frame (VdSwap).
+-  virtual void OnSwap(uint32_t frontbuffer_physical_address, uint32_t width, uint32_t height) {
+-    (void)frontbuffer_physical_address;
+-    (void)width;
+-    (void)height;
+-  }
++  virtual void OnSwap(const GpuSwapInfo& swap) { (void)swap; }
+ };
+ 
+ }  // namespace rex::system
+diff --git a/src/graphics/command_processor.cpp b/src/graphics/command_processor.cpp
+index b8db666..aec3037 100644
+--- a/src/graphics/command_processor.cpp
++++ b/src/graphics/command_processor.cpp
+@@ -1118,9 +1118,21 @@ bool CommandProcessor::ExecutePacketType3_XE_SWAP(memory::RingBuffer* reader, ui
+   uint32_t frontbuffer_height = reader->ReadAndSwap<uint32_t>();
+   reader->AdvanceRead((count - 4) * sizeof(uint32_t));
+ 
+-  NotifyObservers([&](system::IGpuObserver& o) {
+-    o.OnSwap(frontbuffer_ptr, frontbuffer_width, frontbuffer_height);
+-  });
++  if (graphics_system_->observer_count()) {
++    system::GpuSwapInfo swap;
++    swap.frontbuffer_address = frontbuffer_ptr;
++    swap.width = frontbuffer_width;
++    swap.height = frontbuffer_height;
++    swap.registers = register_file_->values;
++    swap.register_count = RegisterFile::kRegisterCount;
++    uint32_t mips_address, mips_length;
++    swap.frontbuffer_texture.kind = system::GpuMemoryRange::Kind::kTextureBase;
++    TextureCache::GetGuestMemoryRanges(register_file_->GetTextureFetch(0),
++                                       &swap.frontbuffer_texture.address,
++                                       &swap.frontbuffer_texture.length, &mips_address,
++                                       &mips_length);
++    NotifyObservers([&](system::IGpuObserver& o) { o.OnSwap(swap); });
++  }
+   IssueSwap(frontbuffer_ptr, frontbuffer_width, frontbuffer_height);
+ 
+   if (const int32_t every = REXCVAR_GET(gpu_packet_stats); every > 0) {
+-- 
+2.56.0.windows.1
+

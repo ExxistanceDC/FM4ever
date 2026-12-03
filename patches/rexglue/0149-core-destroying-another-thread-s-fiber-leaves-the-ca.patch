@@ -1,0 +1,102 @@
+From f949b37d7e02848c6b87d2882ea91d29188ec9ea Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] core: destroying another thread's fiber leaves the caller's
+ own alone
+
+Fiber::Destroy cleared the calling thread's current fiber (and, on Windows, converted the
+calling thread back from a fiber) whenever the fiber destroyed was a thread's own - but a
+thread's fiber is destroyed by ~XThread on whichever thread drops the thread object's last
+reference. A guest thread that released a finished thread this way lost its own current
+fiber, and its next SwitchToFiber saved its context through a null pointer (Linux: a write
+to 0x80 in swapcontext; FM4 crashed loading a second race in one session). The caller's
+state is now touched only when the fiber destroyed is the one it runs on. With a unit test.
+---
+ src/core/fiber_posix.cpp       |  6 ++++--
+ src/core/fiber_win32.cpp       | 10 +++++++---
+ tests/unit/core/fiber_test.cpp | 25 +++++++++++++++++++++++++
+ 3 files changed, 36 insertions(+), 5 deletions(-)
+
+diff --git a/src/core/fiber_posix.cpp b/src/core/fiber_posix.cpp
+index 4fe1ca6f..ec4ec3ac 100644
+--- a/src/core/fiber_posix.cpp
++++ b/src/core/fiber_posix.cpp
+@@ -69,9 +69,11 @@ void Fiber::SwitchTo(Fiber* target) {
+ }
+ 
+ void Fiber::Destroy() {
+-  // Thread fibers are destroyed from the owning thread itself.
++  // A thread's own fiber may be destroyed from another thread (the thread object's last owner): the
++  // caller's current fiber is cleared only when it is this one - else the caller's next switch
++  // would save its context through a null pointer.
+   if (is_thread_fiber_) {
+-    tls_current_ = nullptr;
++    if (tls_current_ == this) tls_current_ = nullptr;
+   } else {
+     assert(this != tls_current_ && "Destroy called on the currently running fiber");
+   }
+diff --git a/src/core/fiber_win32.cpp b/src/core/fiber_win32.cpp
+index 5744a905..f9e4b11a 100644
+--- a/src/core/fiber_win32.cpp
++++ b/src/core/fiber_win32.cpp
+@@ -48,10 +48,14 @@ void Fiber::SwitchTo(Fiber* target) {
+ }
+ 
+ void Fiber::Destroy() {
+-  // Thread fibers are destroyed from the owning thread itself.
++  // A thread's own fiber may be destroyed from another thread (the thread object's last owner): only
++  // the thread running on it is converted back and loses its current fiber - never the caller of
++  // another thread's.
+   if (is_thread_fiber_) {
+-    ::ConvertFiberToThread();
+-    tls_current_ = nullptr;
++    if (tls_current_ == this) {
++      ::ConvertFiberToThread();
++      tls_current_ = nullptr;
++    }
+   } else {
+     assert(this != tls_current_ && "Destroy called on the currently running fiber");
+     ::DeleteFiber(handle_);
+diff --git a/tests/unit/core/fiber_test.cpp b/tests/unit/core/fiber_test.cpp
+index eed56185..359120f6 100644
+--- a/tests/unit/core/fiber_test.cpp
++++ b/tests/unit/core/fiber_test.cpp
+@@ -12,6 +12,8 @@
+ #include <catch2/catch_test_macros.hpp>
+ #include <rex/thread/fiber.h>
+ 
++#include <thread>
++
+ using rex::thread::Fiber;
+ 
+ // Globals - fiber entry functions cannot capture closures.
+@@ -43,3 +45,26 @@ TEST_CASE("rex::thread::Fiber - basic context switch", "[fiber]") {
+   s_main->Destroy();
+   s_main = nullptr;
+ }
++
++// A thread's fiber destroyed from another thread, as the thread object's last owner does: the
++// destroying thread keeps its own current fiber and can still switch.
++TEST_CASE("rex::thread::Fiber - another thread's fiber destroyed", "[fiber]") {
++  Fiber* other = nullptr;
++  std::thread worker([&other] { other = Fiber::ConvertCurrentThread(); });
++  worker.join();
++  REQUIRE(other != nullptr);
++
++  s_count = 0;
++  s_main = Fiber::ConvertCurrentThread();
++  other->Destroy();
++
++  auto* f = Fiber::Create(256 * 1024, counting_fiber, nullptr);
++  Fiber::SwitchTo(f);
++  REQUIRE(s_count == 1);
++  Fiber::SwitchTo(f);
++  REQUIRE(s_count == 2);
++
++  f->Destroy();
++  s_main->Destroy();
++  s_main = nullptr;
++}
+\ No newline at end of file
+-- 
+2.56.0.windows.1
+

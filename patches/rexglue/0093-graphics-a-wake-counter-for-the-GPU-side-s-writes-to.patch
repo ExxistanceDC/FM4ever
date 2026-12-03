@@ -1,0 +1,604 @@
+From 946b23efe43b215580a259b68cc7f0d8bd36f677 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] graphics: a wake counter for the GPU side's writes to guest
+ memory
+
+Guest code waits for the GPU by polling memory the command processor writes back (fences from
+EVENT_WRITE_SHD / MEM_WRITE, the ring buffer's read pointer, scratch registers) or that the
+guest's GPU interrupt callback writes (the vblank and swap counters). Forza Motorsport 4's render
+thread polls that way in D3D's wait for the GPU and spins a host core doing so: about 75 % of a
+core in a race, nearly all of it in menus.
+
+rex::thread::WakeCounter (rex/thread/wake_counter.h) is a count that writers move with Notify()
+and waiters sleep on with Wait(seen, timeout): Wait returns as soon as the count differs from the
+one the waiter read before its last test (at once if it already does), so a write after that read
+is never slept through; the timeout, a high-resolution waitable timer on Windows, is only a safety
+net. Notify costs an atomic add while nobody waits and wakes each armed waiter once. Waiters come
+from a fixed table that is only appended to and reused when their thread exits, so Notify scans it
+without locks.
+
+rex::graphics::GpuWrites() is that counter for the GPU side, in rexruntime so the plugin and the
+app share it. The command processor notifies it after the read pointer write-back, scratch
+register write-backs, REG_TO_MEM, MEM_WRITE, COND_WRITE's memory write, EVENT_WRITE_SHD,
+EVENT_WRITE_EXT and the fallback occlusion query write of EVENT_WRITE_ZPD; GraphicsSystem
+notifies it after every guest interrupt callback returns. An app can hook a guest polling loop
+and sleep between its tests until the next such write.
+
+Unit tests: wake_counter_test.cpp (a moved count returns at once, the timeout, a sleeping waiter
+woken, no notification lost between the read and the wait over 20,000 hand-offs, one Notify
+waking every waiter).
+
+Found by FM4ever (the render thread's waits sleep instead of spinning).
+---
+ include/rex/graphics/gpu_writes.h     |  26 ++++
+ include/rex/thread/wake_counter.h     |  61 +++++++++
+ src/core/CMakeLists.txt               |   7 +
+ src/core/wake_counter.cpp             | 183 ++++++++++++++++++++++++++
+ src/graphics/command_processor.cpp    |   9 ++
+ src/graphics/gpu_writes.cpp           |  21 +++
+ src/graphics/graphics_system.cpp      |   3 +
+ tests/unit/CMakeLists.txt             |   1 +
+ tests/unit/core/wake_counter_test.cpp |  98 ++++++++++++++
+ 9 files changed, 409 insertions(+)
+ create mode 100644 include/rex/graphics/gpu_writes.h
+ create mode 100644 include/rex/thread/wake_counter.h
+ create mode 100644 src/core/wake_counter.cpp
+ create mode 100644 src/graphics/gpu_writes.cpp
+ create mode 100644 tests/unit/core/wake_counter_test.cpp
+
+diff --git a/include/rex/graphics/gpu_writes.h b/include/rex/graphics/gpu_writes.h
+new file mode 100644
+index 0000000..a3aed68
+--- /dev/null
++++ b/include/rex/graphics/gpu_writes.h
+@@ -0,0 +1,26 @@
++/**
++ * @file        graphics/gpu_writes.h
++ * @brief       A wake counter for the GPU side's writes to guest memory
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ *
++ * @remarks     Guest code waits for the GPU by polling memory that the command processor writes
++ *              (fences written back by EVENT_WRITE_SHD / MEM_WRITE, the ring buffer's read
++ *              pointer, scratch registers) or that the guest's GPU interrupt callback writes
++ *              (the vblank and swap counters). The command processor and the interrupt dispatch
++ *              notify this counter after each such write, so a host hook can sleep a polling
++ *              guest thread until the next one (rex/thread/wake_counter.h).
++ */
++
++#pragma once
++
++#include <rex/thread/wake_counter.h>
++
++namespace rex::graphics {
++
++/// Notified after every command-processor write to guest memory (packets, the read pointer and
++/// scratch register write-backs) and after every guest interrupt callback returns.
++rex::thread::WakeCounter& GpuWrites();
++
++}  // namespace rex::graphics
+diff --git a/include/rex/thread/wake_counter.h b/include/rex/thread/wake_counter.h
+new file mode 100644
+index 0000000..6aa4d1b
+--- /dev/null
++++ b/include/rex/thread/wake_counter.h
+@@ -0,0 +1,61 @@
++/**
++ * @file        thread/wake_counter.h
++ * @brief       A count that writers move and waiters sleep on (the host side of a guest spin)
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ *
++ * @remarks     Guest code often waits by polling memory in a loop (a fence the GPU writes back,
++ *              a queue another thread fills), which burns a host core. A host hook can put the
++ *              poller to sleep between two tests instead, without changing what it tests: the
++ *              code that writes the polled memory calls Notify() after its write, and the
++ *              waiter, holding the count it read before its last test, calls Wait(seen) when
++ *              the test failed. Wait returns as soon as the count differs from `seen` (at once
++ *              if it already does), so no write that happened after that read can be slept
++ *              through; the guest's own test then runs again and decides. The timeout is only a
++ *              safety net (a writer that does not notify): it uses a high-resolution timer on
++ *              Windows, not the system tick.
++ */
++
++#pragma once
++
++#include <atomic>
++#include <chrono>
++#include <cstdint>
++
++namespace rex::thread {
++
++class WakeCounter {
++ public:
++  WakeCounter() = default;
++  WakeCounter(const WakeCounter&) = delete;
++  WakeCounter& operator=(const WakeCounter&) = delete;
++
++  /// The count of notifications so far (wraps). Read it before testing the condition.
++  uint32_t count() const { return count_.load(std::memory_order_seq_cst); }
++
++  /// After a write a waiter may be polling for: moves the count and wakes every thread in
++  /// Wait() on this counter. Costs an atomic add while no thread waits.
++  void Notify();
++
++  /// Sleeps until the count differs from `seen` (true; at once when it already does) or until
++  /// `timeout` passes (false). A thread waits on one counter at a time.
++  bool Wait(uint32_t seen, std::chrono::microseconds timeout);
++
++  struct Stats {
++    uint64_t waits = 0;     // Wait() calls that slept
++    uint64_t timeouts = 0;  // of them, ended by the timeout
++    uint64_t wakes = 0;     // threads woken by Notify()
++  };
++  Stats stats() const {
++    return {waits_.load(std::memory_order_relaxed), timeouts_.load(std::memory_order_relaxed),
++            wakes_.load(std::memory_order_relaxed)};
++  }
++
++ private:
++  std::atomic<uint32_t> count_{0};
++  std::atomic<uint32_t> armed_{0};  // threads inside Wait() on this counter
++  std::atomic<uint64_t> waits_{0}, timeouts_{0}, wakes_{0};
++};
++
++}  // namespace rex::thread
+diff --git a/src/core/CMakeLists.txt b/src/core/CMakeLists.txt
+index 3285f77..45fe33b 100644
+--- a/src/core/CMakeLists.txt
++++ b/src/core/CMakeLists.txt
+@@ -21,6 +21,7 @@ add_library(rexcore OBJECT
+     timer_queue.cpp
+     utf8.cpp
+     vec128.cpp
++    wake_counter.cpp
+ )
+ add_library(rex::core ALIAS rexcore)
+ 
+@@ -87,6 +88,12 @@ target_sources(rexcore PRIVATE
+     ${PROJECT_SOURCE_DIR}/src/graphics/pipeline/texture/conversion.cpp
+ )
+ 
++# The wake counter of the GPU side's writes to guest memory: notified by the rexgpu-xenos plugin,
++# waited on by the app's hooks, so one instance here in rexruntime.
++target_sources(rexcore PRIVATE
++    ${PROJECT_SOURCE_DIR}/src/graphics/gpu_writes.cpp
++)
++
+ # Xenos register and shader layer: register definitions, microcode parsing and analysis, the DXBC
+ # shader translator and draw state math (viewports, resolves). Stateless like the format layer,
+ # and shared so that GPU backends other than the rexgpu-xenos plugin can use them (one copy of
+diff --git a/src/core/wake_counter.cpp b/src/core/wake_counter.cpp
+new file mode 100644
+index 0000000..f6168a3
+--- /dev/null
++++ b/src/core/wake_counter.cpp
+@@ -0,0 +1,183 @@
++/**
++ * @file        core/wake_counter.cpp
++ * @brief       A count that writers move and waiters sleep on (rex/thread/wake_counter.h)
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ *
++ * @remarks     Each thread that waits gets a waiter (an auto-reset event and a high-resolution
++ *              timer on Windows; a mutex and condition variable elsewhere) from a fixed table
++ *              that is only ever appended to: a waiter is handed back for reuse when its thread
++ *              exits, never freed, so Notify() can scan the table without locks. A waiter is
++ *              armed for one counter while its thread is inside Wait(); Notify() disarms it
++ *              (a compare-exchange, so exactly one side does) and wakes it. The waiter arms
++ *              itself before it reads the count and the notifier moves the count before it
++ *              looks for armed waiters (both sequentially consistent), so a notification that
++ *              Wait() did not see in the count always finds the waiter armed.
++ */
++
++#include <rex/thread/wake_counter.h>
++
++#include <array>
++#include <thread>
++
++#if defined(_WIN32)
++#include <windows.h>
++#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
++#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
++#endif
++#else
++#include <condition_variable>
++#include <mutex>
++#endif
++
++namespace rex::thread {
++
++namespace {
++
++struct Waiter {
++  std::atomic<WakeCounter*> armed_for{nullptr};
++  std::atomic<bool> in_use{false};
++#if defined(_WIN32)
++  HANDLE event = nullptr;
++  HANDLE timer = nullptr;
++
++  Waiter() {
++    event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
++    timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
++                                   TIMER_ALL_ACCESS);
++    if (!timer) {
++      // Before Windows 10 1803: a plain timer (the system tick; the safety net only).
++      timer = CreateWaitableTimerExW(nullptr, nullptr, 0, TIMER_ALL_ACCESS);
++    }
++  }
++  void Signal() { SetEvent(event); }
++  // Blocks until Signal() or the timeout; true when signalled.
++  bool Block(std::chrono::microseconds timeout) {
++    LARGE_INTEGER due;
++    due.QuadPart = -int64_t(timeout.count()) * 10;  // 100 ns units, relative
++    if (timer && SetWaitableTimerEx(timer, &due, 0, nullptr, nullptr, nullptr, 0)) {
++      HANDLE handles[2] = {event, timer};
++      return WaitForMultipleObjects(2, handles, FALSE, INFINITE) == WAIT_OBJECT_0;
++    }
++    const DWORD ms = DWORD((timeout.count() + 999) / 1000);
++    return WaitForSingleObject(event, ms) == WAIT_OBJECT_0;
++  }
++  void Consume() { WaitForSingleObject(event, INFINITE); }
++#else
++  std::mutex mutex;
++  std::condition_variable cv;
++  bool signalled = false;
++
++  void Signal() {
++    {
++      std::lock_guard lock(mutex);
++      signalled = true;
++    }
++    cv.notify_one();
++  }
++  bool Block(std::chrono::microseconds timeout) {
++    std::unique_lock lock(mutex);
++    const bool woken = cv.wait_for(lock, timeout, [this] { return signalled; });
++    signalled = false;
++    return woken;
++  }
++  void Consume() {
++    std::unique_lock lock(mutex);
++    cv.wait(lock, [this] { return signalled; });
++    signalled = false;
++  }
++#endif
++};
++
++constexpr size_t kMaxWaiters = 64;
++std::array<std::atomic<Waiter*>, kMaxWaiters> g_waiters{};
++std::atomic<uint32_t> g_waiter_count{0};
++
++// The calling thread's waiter: a free one from the table, or a new one appended to it.
++struct ThreadWaiter {
++  Waiter* waiter = nullptr;
++  ~ThreadWaiter() {
++    if (waiter) waiter->in_use.store(false, std::memory_order_release);
++  }
++};
++thread_local ThreadWaiter t_waiter;
++
++Waiter* ThisThreadWaiter() {
++  if (t_waiter.waiter) return t_waiter.waiter;
++  const uint32_t count = g_waiter_count.load(std::memory_order_acquire);
++  for (uint32_t i = 0; i < count; ++i) {
++    Waiter* w = g_waiters[i].load(std::memory_order_acquire);
++    bool free = false;
++    if (w && w->in_use.compare_exchange_strong(free, true)) {
++      t_waiter.waiter = w;
++      return w;
++    }
++  }
++  auto* w = new Waiter();
++  w->in_use.store(true, std::memory_order_relaxed);
++  for (size_t i = 0; i < kMaxWaiters; ++i) {
++    Waiter* empty = nullptr;
++    if (g_waiters[i].compare_exchange_strong(empty, w)) {
++      uint32_t n = g_waiter_count.load(std::memory_order_relaxed);
++      while (n < i + 1 && !g_waiter_count.compare_exchange_weak(n, uint32_t(i + 1))) {
++      }
++      t_waiter.waiter = w;
++      return w;
++    }
++  }
++  delete w;  // the table is full: this thread yields instead of sleeping
++  return nullptr;
++}
++
++}  // namespace
++
++void WakeCounter::Notify() {
++  count_.fetch_add(1, std::memory_order_seq_cst);
++  if (armed_.load(std::memory_order_seq_cst) == 0) return;
++  const uint32_t count = g_waiter_count.load(std::memory_order_acquire);
++  for (uint32_t i = 0; i < count; ++i) {
++    Waiter* w = g_waiters[i].load(std::memory_order_acquire);
++    if (!w || w->armed_for.load(std::memory_order_relaxed) != this) continue;
++    WakeCounter* expected = this;
++    if (w->armed_for.compare_exchange_strong(expected, nullptr)) {
++      armed_.fetch_sub(1, std::memory_order_relaxed);
++      wakes_.fetch_add(1, std::memory_order_relaxed);
++      w->Signal();
++    }
++  }
++}
++
++bool WakeCounter::Wait(uint32_t seen, std::chrono::microseconds timeout) {
++  if (count_.load(std::memory_order_seq_cst) != seen) return true;
++  Waiter* w = ThisThreadWaiter();
++  if (!w) {
++    std::this_thread::yield();
++    return count_.load(std::memory_order_seq_cst) != seen;
++  }
++  w->armed_for.store(this, std::memory_order_seq_cst);
++  armed_.fetch_add(1, std::memory_order_seq_cst);
++  // Disarms this thread; false when a Notify() already did (its Signal() is then on the way).
++  auto disarm = [&] {
++    WakeCounter* expected = this;
++    if (w->armed_for.compare_exchange_strong(expected, nullptr)) {
++      armed_.fetch_sub(1, std::memory_order_relaxed);
++      return true;
++    }
++    return false;
++  };
++  if (count_.load(std::memory_order_seq_cst) != seen) {
++    if (!disarm()) w->Consume();
++    return true;
++  }
++  waits_.fetch_add(1, std::memory_order_relaxed);
++  if (w->Block(timeout)) return true;
++  if (!disarm()) {
++    w->Consume();
++    return true;
++  }
++  timeouts_.fetch_add(1, std::memory_order_relaxed);
++  return count_.load(std::memory_order_seq_cst) != seen;
++}
++
++}  // namespace rex::thread
+diff --git a/src/graphics/command_processor.cpp b/src/graphics/command_processor.cpp
+index 48e1188..508db3e 100644
+--- a/src/graphics/command_processor.cpp
++++ b/src/graphics/command_processor.cpp
+@@ -28,6 +28,7 @@
+ #include <rex/chrono/clock.h>
+ #include <rex/graphics/command_processor.h>
+ #include <rex/graphics/flags.h>
++#include <rex/graphics/gpu_writes.h>
+ #include <rex/graphics/graphics_system.h>
+ #include <rex/graphics/pipeline/texture/cache.h>
+ #include <rex/graphics/pipeline/texture/info.h>
+@@ -267,6 +268,7 @@ void CommandProcessor::WorkerThreadMain() {
+       memory_->ProvidePhysicalMemory(read_ptr_writeback_ptr_, 4);
+       memory::store_and_swap<uint32_t>(memory_->TranslatePhysical(read_ptr_writeback_ptr_),
+                                        read_ptr_index_);
++      GpuWrites().Notify();
+     }
+ 
+     // FIXME: We're supposed to process the WAIT_UNTIL register at this point,
+@@ -399,6 +401,7 @@ void CommandProcessor::WriteRegister(uint32_t index, uint32_t value) {
+       uint32_t mem_addr = scratch_addr + (scratch_reg * 4);
+       memory_->ProvidePhysicalMemory(mem_addr, 4);
+       memory::store_and_swap<uint32_t>(memory_->TranslatePhysical(mem_addr), value);
++      GpuWrites().Notify();
+     }
+   } else {
+     switch (index) {
+@@ -1464,6 +1467,7 @@ bool CommandProcessor::ExecutePacketType3_REG_TO_MEM(memory::RingBuffer* reader,
+   reg_val = GpuSwap(reg_val, endianness);
+   memory_->ProvidePhysicalMemory(mem_addr, 4);
+   memory::store(memory_->TranslatePhysical(mem_addr), reg_val);
++  GpuWrites().Notify();
+ 
+   return true;
+ }
+@@ -1481,6 +1485,7 @@ bool CommandProcessor::ExecutePacketType3_MEM_WRITE(memory::RingBuffer* reader,
+     memory::store(memory_->TranslatePhysical(addr), write_data);
+     write_addr += 4;
+   }
++  GpuWrites().Notify();
+ 
+   return true;
+ }
+@@ -1542,6 +1547,7 @@ bool CommandProcessor::ExecutePacketType3_COND_WRITE(memory::RingBuffer* reader,
+       write_data = GpuSwap(write_data, endianness);
+       memory_->ProvidePhysicalMemory(write_reg_addr, 4);
+       memory::store(memory_->TranslatePhysical(write_reg_addr), write_data);
++      GpuWrites().Notify();
+     } else {
+       // Register.
+       WriteRegister(write_reg_addr, write_data);
+@@ -1588,6 +1594,7 @@ bool CommandProcessor::ExecutePacketType3_EVENT_WRITE_SHD(memory::RingBuffer* re
+   data_value = GpuSwap(data_value, endianness);
+   memory_->ProvidePhysicalMemory(address, 4);
+   memory::store(memory_->TranslatePhysical(address), data_value);
++  GpuWrites().Notify();
+   return true;
+ }
+ 
+@@ -1617,6 +1624,7 @@ bool CommandProcessor::ExecutePacketType3_EVENT_WRITE_EXT(memory::RingBuffer* re
+   memory_->ProvidePhysicalMemory(address, sizeof(extents));
+   memory::copy_and_swap_16_unaligned(memory_->TranslatePhysical(address), extents,
+                                      rex::countof(extents));
++  GpuWrites().Notify();
+   return true;
+ }
+ 
+@@ -1654,6 +1662,7 @@ bool CommandProcessor::ExecutePacketType3_EVENT_WRITE_ZPD(memory::RingBuffer* re
+       pSampleCounts->ZPass_A = fake_sample_count;
+       pSampleCounts->Total_A = fake_sample_count;
+     }
++    GpuWrites().Notify();
+   }
+ 
+   return true;
+diff --git a/src/graphics/gpu_writes.cpp b/src/graphics/gpu_writes.cpp
+new file mode 100644
+index 0000000..576f338
+--- /dev/null
++++ b/src/graphics/gpu_writes.cpp
+@@ -0,0 +1,21 @@
++/**
++ * @file        graphics/gpu_writes.cpp
++ * @brief       A wake counter for the GPU side's writes to guest memory (rex/graphics/gpu_writes.h)
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ *
++ * @remarks     In rexruntime (rexcore), so the GPU plugin that notifies it and the app that waits
++ *              on it share one instance.
++ */
++
++#include <rex/graphics/gpu_writes.h>
++
++namespace rex::graphics {
++
++rex::thread::WakeCounter& GpuWrites() {
++  static rex::thread::WakeCounter counter;
++  return counter;
++}
++
++}  // namespace rex::graphics
+diff --git a/src/graphics/graphics_system.cpp b/src/graphics/graphics_system.cpp
+index ab7c164..0701c61 100644
+--- a/src/graphics/graphics_system.cpp
++++ b/src/graphics/graphics_system.cpp
+@@ -22,6 +22,7 @@
+ #include <rex/cvar.h>
+ #include <rex/graphics/command_processor.h>
+ #include <rex/graphics/flags.h>
++#include <rex/graphics/gpu_writes.h>
+ #include <rex/kernel/xboxkrnl/video.h>
+ #include <rex/logging.h>
+ #include <rex/stream.h>
+@@ -315,6 +316,8 @@ void GraphicsSystem::DispatchInterruptCallback(uint32_t source, uint32_t cpu) {
+   uint64_t args[] = {source, interrupt_callback_data_};
+   function_dispatcher_->ExecuteInterrupt(thread->thread_state(), interrupt_callback_, args,
+                                          rex::countof(args));
++  // The callback writes guest memory other guest threads poll (the vblank and swap counters).
++  GpuWrites().Notify();
+ }
+ 
+ void GraphicsSystem::MarkVblank() {
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index ad9dc11..845d82c 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -12,6 +12,7 @@ add_executable(unit_tests
+     core/hash_test.cpp
+     core/stream_test.cpp
+     core/chrono_test.cpp
++    core/wake_counter_test.cpp
+     ppc/import_function_test.cpp
+     ppc/stack_test.cpp
+     system/guest_path_test.cpp
+diff --git a/tests/unit/core/wake_counter_test.cpp b/tests/unit/core/wake_counter_test.cpp
+new file mode 100644
+index 0000000..1d321d4
+--- /dev/null
++++ b/tests/unit/core/wake_counter_test.cpp
+@@ -0,0 +1,98 @@
++/**
++ * @file        tests/unit/core/wake_counter_test.cpp
++ * @brief       Unit tests for rex::thread::WakeCounter
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#include <atomic>
++#include <chrono>
++#include <thread>
++#include <vector>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/thread/wake_counter.h>
++
++using namespace std::chrono_literals;
++using rex::thread::WakeCounter;
++
++TEST_CASE("WakeCounter: a moved count returns at once", "[wake_counter]") {
++  WakeCounter counter;
++  const uint32_t seen = counter.count();
++  counter.Notify();
++  const auto start = std::chrono::steady_clock::now();
++  REQUIRE(counter.Wait(seen, 1s));
++  REQUIRE(std::chrono::steady_clock::now() - start < 100ms);
++  REQUIRE(counter.stats().waits == 0);
++}
++
++TEST_CASE("WakeCounter: the timeout ends a wait nobody notifies", "[wake_counter]") {
++  WakeCounter counter;
++  const auto start = std::chrono::steady_clock::now();
++  REQUIRE_FALSE(counter.Wait(counter.count(), 2ms));
++  const auto took = std::chrono::steady_clock::now() - start;
++  REQUIRE(took >= 1ms);
++  REQUIRE(took < 500ms);
++  REQUIRE(counter.stats().timeouts == 1);
++}
++
++TEST_CASE("WakeCounter: Notify wakes a sleeping waiter", "[wake_counter]") {
++  WakeCounter counter;
++  const uint32_t seen = counter.count();
++  std::atomic<bool> woke{false};
++  std::thread waiter([&] { woke = counter.Wait(seen, 10s); });
++  // Until the waiter sleeps (or it gives up after 2 s).
++  for (int i = 0; i < 2000 && counter.stats().waits == 0; ++i) std::this_thread::sleep_for(1ms);
++  const auto start = std::chrono::steady_clock::now();
++  counter.Notify();
++  waiter.join();
++  REQUIRE(woke);
++  REQUIRE(std::chrono::steady_clock::now() - start < 1s);
++  REQUIRE(counter.stats().timeouts == 0);
++}
++
++TEST_CASE("WakeCounter: no notification is lost between the read and the wait", "[wake_counter]") {
++  // A consumer waits for each of a producer's notifications by the count it saw before testing;
++  // a lost wake would leave it asleep until the (long) timeout.
++  WakeCounter counter;
++  std::atomic<uint32_t> produced{0};
++  constexpr uint32_t kItems = 20000;
++  std::thread producer([&] {
++    for (uint32_t i = 1; i <= kItems; ++i) {
++      produced.store(i, std::memory_order_release);
++      counter.Notify();
++      if (i % 64 == 0) std::this_thread::yield();
++    }
++  });
++  uint32_t consumed = 0;
++  while (consumed < kItems) {
++    const uint32_t seen = counter.count();
++    const uint32_t now = produced.load(std::memory_order_acquire);
++    if (now != consumed) {
++      consumed = now;
++      continue;
++    }
++    counter.Wait(seen, 5s);
++  }
++  producer.join();
++  REQUIRE(counter.stats().timeouts == 0);
++}
++
++TEST_CASE("WakeCounter: one Notify wakes every waiter", "[wake_counter]") {
++  WakeCounter counter;
++  const uint32_t seen = counter.count();
++  constexpr int kThreads = 4;
++  std::atomic<int> woke{0};
++  std::vector<std::thread> threads;
++  for (int i = 0; i < kThreads; ++i) {
++    threads.emplace_back([&] {
++      if (counter.Wait(seen, 10s)) woke.fetch_add(1);
++    });
++  }
++  for (int i = 0; i < 2000 && counter.stats().waits < kThreads; ++i) std::this_thread::sleep_for(1ms);
++  counter.Notify();
++  for (auto& t : threads) t.join();
++  REQUIRE(woke == kThreads);
++}
+-- 
+2.56.0.windows.1
+

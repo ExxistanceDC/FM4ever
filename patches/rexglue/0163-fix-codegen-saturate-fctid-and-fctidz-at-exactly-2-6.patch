@@ -1,0 +1,156 @@
+From 7a39cb222b459dc1e63f1ee2337b95bedd20954d Mon Sep 17 00:00:00 2001
+From: Dean K Pearce <343323262+dean-k-pearce@users.noreply.github.com>
+Subject: [PATCH] fix(codegen): saturate fctid and fctidz at exactly 2^63
+
+2^63 is the first value that does not fit in a signed doubleword, but the
+range check used > against f64(LLONG_MAX), which rounds to 2^63, so 2^63
+itself went to cvtsd2si and came back as 0x8000000000000000. The manual
+and qemu-ppc64 give 0x7FFFFFFFFFFFFFFF. Compare >= 0x1p63 instead.
+
+Adds instr_fctid.s and fctidz cases in instr_fctixz.s, expected values
+from qemu-ppc64 -cpu power7.
+
+Ported to the v0.10.1 base from upstream rexglue-sdk commit
+c9f19382fd848e0e719f672b84a519beb2f5e5c1 (BSD 3-Clause License;
+Copyright (c) 2026, Tom Clay <tomc@tctechstuff.com>). On this base the builders are
+build_fctid / build_fctidz in src/codegen/builders/floating_point.cpp (the check read
+double(LLONG_MAX)). instr_fctid.s gains five cases: fctid of a quiet and a signalling
+NaN, of +/-infinity, and fctidz of +infinity.
+---
+ src/codegen/builders/floating_point.cpp |  4 +-
+ tests/ppc/asm/instr_fctid.s             | 60 +++++++++++++++++++++++++
+ tests/ppc/asm/instr_fctixz.s            | 31 +++++++++++++
+ 3 files changed, 93 insertions(+), 2 deletions(-)
+ create mode 100644 tests/ppc/asm/instr_fctid.s
+
+diff --git a/src/codegen/builders/floating_point.cpp b/src/codegen/builders/floating_point.cpp
+index 1ef91e26..7f4f7bc4 100644
+--- a/src/codegen/builders/floating_point.cpp
++++ b/src/codegen/builders/floating_point.cpp
+@@ -60,7 +60,7 @@ bool build_fctid(BuilderContext& ctx) {
+   ctx.emit_set_flush_mode(false);
+   ctx.println(
+       "\t{0}.s64 = std::isnan({1}.f64) ? int64_t(0x8000000000000000ULL) : "
+-      "({1}.f64 > double(LLONG_MAX)) ? LLONG_MAX : "
++      "({1}.f64 >= 0x1p63) ? LLONG_MAX : "
+       "simde_mm_cvtsd_si64(simde_mm_load_sd(&{1}.f64));",
+       ctx.f(ctx.insn.operands[0]), ctx.f(ctx.insn.operands[1]));
+   return true;
+@@ -70,7 +70,7 @@ bool build_fctidz(BuilderContext& ctx) {
+   ctx.emit_set_flush_mode(false);
+   ctx.println(
+       "\t{0}.s64 = std::isnan({1}.f64) ? int64_t(0x8000000000000000ULL) : "
+-      "({1}.f64 > double(LLONG_MAX)) ? LLONG_MAX : "
++      "({1}.f64 >= 0x1p63) ? LLONG_MAX : "
+       "simde_mm_cvttsd_si64(simde_mm_load_sd(&{1}.f64));",
+       ctx.f(ctx.insn.operands[0]), ctx.f(ctx.insn.operands[1]));
+   return true;
+diff --git a/tests/ppc/asm/instr_fctid.s b/tests/ppc/asm/instr_fctid.s
+new file mode 100644
+index 00000000..0c9db424
+--- /dev/null
++++ b/tests/ppc/asm/instr_fctid.s
+@@ -0,0 +1,60 @@
++test_fctid_sat_1:
++  #_ REGISTER_IN f0 0x43E0000000000000
++  fctid f1, f0
++  blr
++  #_ REGISTER_OUT f1 0x7FFFFFFFFFFFFFFF
++
++test_fctid_sat_2:
++  #_ REGISTER_IN f0 0x43E158E460913D00
++  fctid f1, f0
++  blr
++  #_ REGISTER_OUT f1 0x7FFFFFFFFFFFFFFF
++
++test_fctid_sat_3:
++  #_ REGISTER_IN f0 0x43DFFFFFFFFFFFFF
++  fctid f1, f0
++  blr
++  #_ REGISTER_OUT f1 0x7FFFFFFFFFFFFC00
++
++test_fctid_sat_4:
++  #_ REGISTER_IN f0 0xC3E0000000000000
++  fctid f1, f0
++  blr
++  #_ REGISTER_OUT f1 0x8000000000000000
++
++test_fctid_sat_5:
++  #_ REGISTER_IN f0 0xC3E158E460913D00
++  fctid f1, f0
++  blr
++  #_ REGISTER_OUT f1 0x8000000000000000
++
++# FM4ever: NaN and the infinities.
++test_fctid_qnan:
++  #_ REGISTER_IN f0 0x7FF8000000000000
++  fctid f1, f0
++  blr
++  #_ REGISTER_OUT f1 0x8000000000000000
++
++test_fctid_snan:
++  #_ REGISTER_IN f0 0x7FF4000000000000
++  fctid f1, f0
++  blr
++  #_ REGISTER_OUT f1 0x8000000000000000
++
++test_fctid_pos_inf:
++  #_ REGISTER_IN f0 0x7FF0000000000000
++  fctid f1, f0
++  blr
++  #_ REGISTER_OUT f1 0x7FFFFFFFFFFFFFFF
++
++test_fctid_neg_inf:
++  #_ REGISTER_IN f0 0xFFF0000000000000
++  fctid f1, f0
++  blr
++  #_ REGISTER_OUT f1 0x8000000000000000
++
++test_fctidz_pos_inf:
++  #_ REGISTER_IN f0 0x7FF0000000000000
++  fctidz f1, f0
++  blr
++  #_ REGISTER_OUT f1 0x7FFFFFFFFFFFFFFF
+\ No newline at end of file
+diff --git a/tests/ppc/asm/instr_fctixz.s b/tests/ppc/asm/instr_fctixz.s
+index b213aace..967339c3 100644
+--- a/tests/ppc/asm/instr_fctixz.s
++++ b/tests/ppc/asm/instr_fctixz.s
+@@ -190,3 +190,34 @@ test_fctidz_12:
+   blr
+   #_ REGISTER_OUT f0 0xfff4000000000000
+   #_ REGISTER_OUT f1 0x8000000000000000
++
++# Expected values: qemu-ppc64 -cpu power7
++test_fctidz_sat_1:
++  #_ REGISTER_IN f0 0x43E0000000000000
++  fctidz f1, f0
++  blr
++  #_ REGISTER_OUT f1 0x7FFFFFFFFFFFFFFF
++
++test_fctidz_sat_2:
++  #_ REGISTER_IN f0 0x43E158E460913D00
++  fctidz f1, f0
++  blr
++  #_ REGISTER_OUT f1 0x7FFFFFFFFFFFFFFF
++
++test_fctidz_sat_3:
++  #_ REGISTER_IN f0 0x43DFFFFFFFFFFFFF
++  fctidz f1, f0
++  blr
++  #_ REGISTER_OUT f1 0x7FFFFFFFFFFFFC00
++
++test_fctidz_sat_4:
++  #_ REGISTER_IN f0 0xC3E0000000000000
++  fctidz f1, f0
++  blr
++  #_ REGISTER_OUT f1 0x8000000000000000
++
++test_fctidz_sat_5:
++  #_ REGISTER_IN f0 0xC3E158E460913D00
++  fctidz f1, f0
++  blr
++  #_ REGISTER_OUT f1 0x8000000000000000
+-- 
+2.56.0.windows.1
+

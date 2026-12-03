@@ -1,0 +1,34 @@
+From cc6806771b30198888690fd6afbd958bc48f1a75 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 02/43] cmake: add REXGLUE_REGISTER_PACKAGE to gate the user
+ package registry write
+
+Defaults to ON (unchanged behaviour). Portable setups that locate the SDK via REXSDK can turn it off so installing writes nothing outside the install prefix.
+---
+ cmake/rexglue_install.cmake | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/cmake/rexglue_install.cmake b/cmake/rexglue_install.cmake
+index d9a64eb..ce63e46 100644
+--- a/cmake/rexglue_install.cmake
++++ b/cmake/rexglue_install.cmake
+@@ -191,6 +191,11 @@ install(EXPORT rexglueTargets
+ #
+ # Windows: HKCU\Software\Kitware\CMake\Packages\rexglue  (REG_SZ, value name = MD5 hash)
+ # Unix:    ~/.cmake/packages/rexglue/<hash>               (file containing prefix path)
++#
++# Portable setups that locate the SDK through REXSDK can turn this off so installing
++# leaves nothing behind outside the install prefix.
++option(REXGLUE_REGISTER_PACKAGE "Register the install prefix in the CMake user package registry" ON)
++if(REXGLUE_REGISTER_PACKAGE)
+ install(CODE [[
+     # Normalize path casing on Windows before hashing to avoid duplicate entries
+     if(CMAKE_HOST_WIN32)
+@@ -215,3 +220,4 @@ install(CODE [[
+     message(STATUS "Registered rexglue in CMake user package registry")
+     message(STATUS "  -> ${CMAKE_INSTALL_PREFIX}")
+ ]])
++endif()
+-- 
+2.56.0.windows.1
+

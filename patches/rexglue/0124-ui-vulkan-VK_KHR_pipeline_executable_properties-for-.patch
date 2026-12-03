@@ -1,0 +1,80 @@
+From 22658dc065b2601afe203d5836a605efceef04d3 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] ui/vulkan: VK_KHR_pipeline_executable_properties for a host
+ renderer, only while FM4_VULKAN_PIPELINE_STATS is set
+
+A test aid: with vulkan_enable_all_features and the environment variable FM4_VULKAN_PIPELINE_STATS set, the device also enables VK_KHR_pipeline_executable_properties with its feature (VulkanDevice::Extensions::ext_KHR_pipeline_executable_properties), so a renderer sharing the device can read each pipeline's driver statistics (on RADV, ACO's instruction, register and latency counts). Without the variable the device is created as before.
+---
+ include/rex/ui/vulkan/device.h  |  3 +++
+ src/ui/vulkan/vulkan_device.cpp | 13 +++++++++++++
+ 2 files changed, 16 insertions(+)
+
+diff --git a/include/rex/ui/vulkan/device.h b/include/rex/ui/vulkan/device.h
+index 4f1cbb5..1b91f4f 100644
+--- a/include/rex/ui/vulkan/device.h
++++ b/include/rex/ui/vulkan/device.h
+@@ -203,6 +203,9 @@ class VulkanDevice {
+     bool ext_EXT_conditional_rendering = false;  // #82
+     bool ext_EXT_sample_locations = false;       // #144
+     bool ext_EXT_depth_bias_control = false;     // #284
++    // Also only while the environment has FM4_VULKAN_PIPELINE_STATS (a test aid: the host renderer
++    // reads each pipeline's driver statistics).
++    bool ext_KHR_pipeline_executable_properties = false;  // #270
+   };
+ 
+   const Extensions& extensions() const { return extensions_; }
+diff --git a/src/ui/vulkan/vulkan_device.cpp b/src/ui/vulkan/vulkan_device.cpp
+index 3b1a65f..0e7d4b3 100644
+--- a/src/ui/vulkan/vulkan_device.cpp
++++ b/src/ui/vulkan/vulkan_device.cpp
+@@ -10,6 +10,7 @@
+  */
+ 
+ #include <algorithm>
++#include <cstdlib>
+ #include <cstring>
+ #include <string>
+ #include <unordered_map>
+@@ -247,6 +248,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+         // A host renderer keeping 24-bit unorm depth in a 32-bit float image (devices without
+         // D24_UNORM_S8_UINT) sets its depth bias in unorm units.
+         XE_UI_VULKAN_STRUCT_EXTENSION(EXT_depth_bias_control)
++        if (std::getenv("FM4_VULKAN_PIPELINE_STATS")) {
++          XE_UI_VULKAN_STRUCT_EXTENSION(KHR_pipeline_executable_properties)
++        }
+       }
+     }
+     if (properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 1, 0)) {
+@@ -326,6 +330,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+   VulkanFeatures<VkPhysicalDeviceDepthBiasControlFeaturesEXT,
+                  VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DEPTH_BIAS_CONTROL_FEATURES_EXT>
+       features_EXT_depth_bias_control;
++  VulkanFeatures<VkPhysicalDevicePipelineExecutablePropertiesFeaturesKHR,
++                 VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_EXECUTABLE_PROPERTIES_FEATURES_KHR>
++      features_KHR_pipeline_executable_properties;
+   const bool all_features = with_gpu_emulation && REXCVAR_GET(vulkan_enable_all_features);
+   VulkanFeatures<VkPhysicalDeviceVulkan13Features,
+                  VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES>
+@@ -371,6 +378,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+     if (device->extensions_.ext_EXT_depth_bias_control) {
+       features_EXT_depth_bias_control.Link(supported_features_2, device_create_info);
+     }
++    if (device->extensions_.ext_KHR_pipeline_executable_properties) {
++      features_KHR_pipeline_executable_properties.Link(supported_features_2, device_create_info);
++    }
+     if (properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 3, 0)) {
+       features_1_3.Link(supported_features_2, device_create_info);
+     } else {
+@@ -804,6 +814,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+     if (device->extensions_.ext_EXT_depth_bias_control) {
+       enable_all(features_EXT_depth_bias_control);
+     }
++    if (device->extensions_.ext_KHR_pipeline_executable_properties) {
++      enable_all(features_KHR_pipeline_executable_properties);
++    }
+     REXLOG_INFO("* every supported feature (vulkan_enable_all_features)");
+   }
+ 
+-- 
+2.56.0.windows.1
+

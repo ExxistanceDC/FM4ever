@@ -1,0 +1,164 @@
+From 7458ac1f787de5bdaccb28d778614317c09e7ae8 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 117/119] system: a write-watch fault's race check asks the
+ heap's records, not /proc/self/maps (Linux)
+
+MMIOHandler::ExceptionCallback checked under the global critical region whether another thread had already cleared the watch it hit, through memory::QueryProtect - on Linux a read and parse of /proc/self/maps, which with the guest's thousands of protected runs costs milliseconds of kernel time. Every write-watch fault paid it while holding the global lock: on the Steam Deck the guest's render thread spent a third of a core in the kernel and the GPU thread's re-watching waited 390 us a call. The memory system now answers from its own records (guest protection, write and read watches: PhysicalHeap::ExpectedHostAccess); only where those say the watch is gone, or for pages outside the guest physical views, the host's answer is read as before.
+---
+ include/rex/system/mmio_handler.h | 11 +++++++++++
+ include/rex/system/xmemory.h      |  9 +++++++++
+ src/system/mmio_handler.cpp       | 23 ++++++++++++++-------
+ src/system/xmemory.cpp            | 33 +++++++++++++++++++++++++++++++
+ 4 files changed, 69 insertions(+), 7 deletions(-)
+
+diff --git a/include/rex/system/mmio_handler.h b/include/rex/system/mmio_handler.h
+index 7ae42a8..4990cc1 100644
+--- a/include/rex/system/mmio_handler.h
++++ b/include/rex/system/mmio_handler.h
+@@ -59,6 +59,15 @@ class MMIOHandler {
+                                               void* access_violation_callback_context);
+   static MMIOHandler* global_handler();
+ 
++  // Whether the page at host_address still has the protection that makes this access fault, as the
++  // memory system's own records say (false: not known there). Linux has no cheap query of a page's
++  // protection (QueryProtect reads /proc/self/maps), so a fault's race check asks this first.
++  typedef bool (*WatchQuery)(void* context, void* host_address, bool is_write, bool* still_protected);
++  void SetWatchQuery(WatchQuery query, void* context) {
++    watch_query_ = query;
++    watch_query_context_ = context;
++  }
++
+   bool RegisterRange(uint32_t virtual_address, uint32_t mask, uint32_t size, void* context,
+                      MMIOReadCallback read_callback, MMIOWriteCallback write_callback);
+   MMIORange* LookupRange(uint32_t virtual_address);
+@@ -86,6 +95,8 @@ class MMIOHandler {
+ 
+   AccessViolationCallback access_violation_callback_;
+   void* access_violation_callback_context_;
++  WatchQuery watch_query_ = nullptr;
++  void* watch_query_context_ = nullptr;
+ 
+   static MMIOHandler* global_handler_;
+ 
+diff --git a/include/rex/system/xmemory.h b/include/rex/system/xmemory.h
+index 21fcb36..676026e 100644
+--- a/include/rex/system/xmemory.h
++++ b/include/rex/system/xmemory.h
+@@ -336,6 +336,13 @@ class PhysicalHeap : public BaseHeap {
+   // The access a host page of this view has without a read watch.
+   rex::memory::PageAccess UnwatchedHostPageAccess(uint32_t host_page_number) const;
+ 
++ public:
++  // The host access of the page holding guest virtual address irtual_address of this view, as the
++  // heap's records say (its guest protection, write and read watches).
++  rex::memory::PageAccess ExpectedHostAccess(uint32_t virtual_address) const;
++
++ protected:
++
+   // Allocation on these heaps delegates to parent_heap_, whose own reconcile
+   // pass takes the global critical region. Acquire whenever this heap or its
+   // parent will need it, so the ordering holds even for a heap whose own guest
+@@ -613,6 +620,8 @@ class Memory {
+   static bool AccessViolationCallbackThunk(
+       std::unique_lock<std::recursive_mutex> global_lock_locked_once, void* context,
+       void* host_address, bool is_write);
++  // MMIOHandler::WatchQuery: guest physical views only.
++  static bool WatchQueryThunk(void* context, void* host_address, bool is_write, bool* still_protected);
+ 
+   std::filesystem::path file_name_;
+   uint32_t system_page_size_ = 0;
+diff --git a/src/system/mmio_handler.cpp b/src/system/mmio_handler.cpp
+index 2b93005..76d2701 100644
+--- a/src/system/mmio_handler.cpp
++++ b/src/system/mmio_handler.cpp
+@@ -406,13 +406,22 @@ bool MMIOHandler::ExceptionCallback(arch::Exception* ex) {
+     // clears the watch we just hit).
+     // Do this under the lock so we don't introduce another race condition.
+     auto lock = global_critical_region_.Acquire();
+-    memory::PageAccess cur_access;
+-    size_t page_length = memory::page_size();
+-    memory::QueryProtect(fault_host_address, page_length, cur_access);
+-    if (cur_access != memory::PageAccess::kNoAccess &&
+-        (!is_write || cur_access != memory::PageAccess::kReadOnly)) {
+-      // Another thread has cleared this watch. Abort.
+-      return true;
++    // The memory system's records first (cheap); only where they say the watch is gone, or do not
++    // know the page, the host's own answer (on Linux a read of /proc/self/maps, milliseconds with
++    // the guest's many protected runs - once per write-watch fault it held this lock long enough to
++    // stall every guest thread and the GPU thread on the Steam Deck).
++    bool still_protected = false;
++    if (!watch_query_ ||
++        !watch_query_(watch_query_context_, fault_host_address, is_write, &still_protected) ||
++        !still_protected) {
++      memory::PageAccess cur_access;
++      size_t page_length = memory::page_size();
++      memory::QueryProtect(fault_host_address, page_length, cur_access);
++      if (cur_access != memory::PageAccess::kNoAccess &&
++          (!is_write || cur_access != memory::PageAccess::kReadOnly)) {
++        // Another thread has cleared this watch. Abort.
++        return true;
++      }
+     }
+     // The address is not found within any range, so either a write watch or an
+     // actual access violation.
+diff --git a/src/system/xmemory.cpp b/src/system/xmemory.cpp
+index d9cd030..bbfc653 100644
+--- a/src/system/xmemory.cpp
++++ b/src/system/xmemory.cpp
+@@ -238,6 +238,7 @@ bool Memory::Initialize() {
+     return false;
+   }
+   REXSYS_DEBUG("Installed MMIO handler for physical address translation");
++  mmio_handler_->SetWatchQuery(WatchQueryThunk, this);
+ 
+   // ?
+   uint32_t unk_phys_alloc;
+@@ -651,6 +652,25 @@ bool Memory::AccessViolationCallback(std::unique_lock<std::recursive_mutex> glob
+   return false;
+ }
+ 
++bool Memory::WatchQueryThunk(void* context, void* host_address, bool is_write,
++                             bool* still_protected) {
++  auto* self = static_cast<Memory*>(context);
++  if (reinterpret_cast<size_t>(host_address) < reinterpret_cast<size_t>(self->virtual_membase_) ||
++      reinterpret_cast<size_t>(host_address) >= reinterpret_cast<size_t>(self->physical_membase_)) {
++    return false;
++  }
++  const uint32_t virtual_address = self->HostToGuestVirtual(host_address);
++  const BaseHeap* heap = self->LookupHeap(virtual_address);
++  if (!heap || heap->heap_type() != memory::HeapType::kGuestPhysical) {
++    return false;
++  }
++  const rex::memory::PageAccess access =
++      static_cast<const PhysicalHeap*>(heap)->ExpectedHostAccess(virtual_address);
++  *still_protected = access == rex::memory::PageAccess::kNoAccess ||
++                     (is_write && access == rex::memory::PageAccess::kReadOnly);
++  return true;
++}
++
+ bool Memory::AccessViolationCallbackThunk(
+     std::unique_lock<std::recursive_mutex> global_lock_locked_once, void* context,
+     void* host_address, bool is_write) {
+@@ -2486,6 +2506,19 @@ bool PhysicalHeap::IsHostPageReadWatched(uint32_t host_page_number) const {
+           (uint64_t(1) << (host_page_number & 63))) != 0;
+ }
+ 
++rex::memory::PageAccess PhysicalHeap::ExpectedHostAccess(uint32_t virtual_address) const {
++  if (virtual_address < heap_base_ || virtual_address - heap_base_ >= heap_size_) {
++    return rex::memory::PageAccess::kNoAccess;
++  }
++  // Host pages counted as EnableAccessCallbacks counts them.
++  const uint32_t host_page_number =
++      (virtual_address - heap_base_ + host_address_offset()) / system_page_size_;
++  if (IsHostPageReadWatched(host_page_number)) {
++    return rex::memory::PageAccess::kNoAccess;
++  }
++  return UnwatchedHostPageAccess(host_page_number);
++}
++
+ rex::memory::PageAccess PhysicalHeap::UnwatchedHostPageAccess(uint32_t host_page_number) const {
+   const uint32_t guest_page_number =
+       rex::sat_sub(host_page_number * system_page_size_, host_address_offset()) >> page_size_shift_;
+-- 
+2.56.0.windows.1
+

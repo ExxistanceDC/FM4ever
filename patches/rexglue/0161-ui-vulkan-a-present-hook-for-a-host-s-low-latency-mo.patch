@@ -1,0 +1,525 @@
+From fa1a35822df05aa7a3f2b1d9d384cabeb18cf66a Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] ui/vulkan: a present hook for a host's low latency mode
+ (VK_NV_low_latency2)
+
+A host can layer NVIDIA's low latency mode over the Vulkan presenter's swapchain
+(rex/ui/vulkan/present_hook.h, SetVulkanPresentHook), as the Direct3D 12 presenter's hook lets
+it reach Reflex through Streamline:
+
+- the device: where the hook asks (WantsLowLatencyNv) and the physical device offers both,
+  VK_NV_low_latency2 and VK_KHR_present_id are enabled with the presentId feature (GPU
+  emulation devices made with vulkan_enable_all_features, API 1.2+; VulkanDevice::low_latency_nv
+  also needs timelineSemaphore);
+- the swapchain: made with VkSwapchainLatencyCreateInfoNV::latencyModeEnable while the hook
+  wants the mode (LowLatencySwapchain, asked at every paint: a change makes the swapchain again,
+  as a change of the present vsync setting does); the hook is told about each swapchain made and
+  when the presenter stops using one (before it is retired or destroyed);
+- the presents: on a low latency swapchain each has a VkPresentIdKHR of its own (the presenter's
+  count, from 1 per swapchain); the hook sees every present before and after vkQueuePresentKHR,
+  with the guest output's frame identity and whether it is its first present;
+- the swapchain's host synchronisation: the presenter holds the hook's mutex (SwapchainMutex)
+  around vkAcquireNextImageKHR and vkQueuePresentKHR on a low latency swapchain, so that the
+  hook's vkLatencySleepNV and vkGetLatencyTimingsNV, which need the swapchain externally
+  synchronised, can run on other threads under it (the Khronos validation layer's threading check:
+  no errors);
+- the Vulkan command processor gives the presenter an observer's frame identity
+  (SetGuestOutputFrameFromRefresher), as the Direct3D 12 one does.
+
+The extension's own calls (vkSetLatencySleepModeNV, vkLatencySleepNV, vkSetLatencyMarkerNV,
+vkGetLatencyTimingsNV) are the host's. Without a hook, or on a device without the extension,
+nothing changes.
+---
+ include/rex/ui/vulkan/device.h            |   4 +
+ include/rex/ui/vulkan/present_hook.h      |  73 +++++++++++++++
+ include/rex/ui/vulkan/presenter.h         |   9 +-
+ src/graphics/vulkan/command_processor.cpp |   7 +-
+ src/ui/vulkan/vulkan_device.cpp           |  49 ++++++++++
+ src/ui/vulkan/vulkan_presenter.cpp        | 103 ++++++++++++++++++++--
+ 6 files changed, 235 insertions(+), 10 deletions(-)
+ create mode 100644 include/rex/ui/vulkan/present_hook.h
+
+diff --git a/include/rex/ui/vulkan/device.h b/include/rex/ui/vulkan/device.h
+index 4b3ff3d0..925a6e67 100644
+--- a/include/rex/ui/vulkan/device.h
++++ b/include/rex/ui/vulkan/device.h
+@@ -218,6 +218,9 @@ class VulkanDevice {
+   const Extensions& extensions() const { return extensions_; }
+   // The host's extensions (host_extensions.h) enabled on this device: those the device offers.
+   const std::vector<std::string>& host_extensions() const { return host_extensions_; }
++  // VK_NV_low_latency2 and VK_KHR_present_id enabled, with the presentId and timelineSemaphore
++  // features (a present hook asked for them, present_hook.h).
++  bool low_latency_nv() const { return low_latency_nv_; }
+ 
+   VkDevice device() const { return device_; }
+ 
+@@ -315,6 +318,7 @@ class VulkanDevice {
+   Properties properties_;
+   Extensions extensions_;
+   std::vector<std::string> host_extensions_;
++  bool low_latency_nv_ = false;
+ 
+   VkDevice device_ = nullptr;
+ 
+diff --git a/include/rex/ui/vulkan/present_hook.h b/include/rex/ui/vulkan/present_hook.h
+new file mode 100644
+index 00000000..528806fb
+--- /dev/null
++++ b/include/rex/ui/vulkan/present_hook.h
+@@ -0,0 +1,73 @@
++/**
++ * @file        present_hook.h
++ * @brief       A host's layer over the Vulkan presenter's swapchain: low-latency markers
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#pragma once
++
++#include <cstdint>
++#include <mutex>
++
++#include <rex/ui/vulkan/api.h>
++
++namespace rex {
++namespace ui {
++namespace vulkan {
++
++class VulkanDevice;
++
++// A host's layer over the Vulkan presenter's swapchain, for NVIDIA's low latency mode
++// (VK_NV_low_latency2: the driver's sleep before each frame's work, and the frame's latency
++// markers). Set before the GPU backend starts (SetVulkanPresentHook): the device is made with the
++// extension where the hook asks for it, the swapchain is made with the low latency mode where the
++// hook wants it now (asked again at every paint: a change makes the swapchain again), and the
++// hook is told about each swapchain and sees every present. Calls come from the thread that
++// reconnects or paints at the time (the UI thread or the guest output thread, never two at once).
++class VulkanPresentHook {
++ public:
++  virtual ~VulkanPresentHook() = default;
++  // Asked once, before vkCreateDevice of a GPU emulation device made with
++  // vulkan_enable_all_features: VK_NV_low_latency2 and VK_KHR_present_id (with its presentId
++  // feature) are enabled where the device offers both (VulkanDevice::low_latency_nv).
++  virtual bool WantsLowLatencyNv() { return false; }
++  // Whether the swapchain should be made with VkSwapchainLatencyCreateInfoNV::latencyModeEnable
++  // (only where the device has the extension). Asked at every paint.
++  virtual bool LowLatencySwapchain() { return false; }
++  // After a swapchain was made (`low_latency`: with the low latency mode).
++  virtual void SwapchainCreated(const VulkanDevice& device, VkSwapchainKHR swapchain,
++                                bool low_latency) {
++    (void)device, (void)swapchain, (void)low_latency;
++  }
++  // The presenter stops using a swapchain: right before it is retired (a new one is made from it)
++  // or destroyed. The hook's own calls on it end here.
++  virtual void SwapchainRetiring(VkSwapchainKHR swapchain) { (void)swapchain; }
++  // A mutex the presenter holds around its vkAcquireNextImageKHR and vkQueuePresentKHR on a low
++  // latency swapchain, so that the hook's calls that need the swapchain externally synchronized
++  // (vkLatencySleepNV, vkGetLatencyTimingsNV) can be made from other threads under it. Null: none.
++  virtual std::mutex* SwapchainMutex() { return nullptr; }
++  struct Present {
++    VkSwapchainKHR swapchain = VK_NULL_HANDLE;
++    bool low_latency = false;  // the swapchain was made with the low latency mode
++    // The present's VkPresentIdKHR (on a low latency swapchain; 0 none): the presenter's own count.
++    uint64_t present_id = 0;
++    // The guest output painted: its identity (GpuSwapSource::frame_id; 0 none), and whether this
++    // is its first present.
++    uint64_t frame_id = 0;
++    bool new_frame = false;
++    bool ui_drawers = false;  // the UI drawers were drawn over it (a UI thread paint)
++  };
++  // Around vkQueuePresentKHR.
++  virtual void BeforePresent(const Present& present) { (void)present; }
++  virtual void AfterPresent(const Present& present, VkResult result) { (void)present, (void)result; }
++};
++
++// The hook (null: none). Set before the GPU backend starts.
++void SetVulkanPresentHook(VulkanPresentHook* hook);
++VulkanPresentHook* GetVulkanPresentHook();
++
++}  // namespace vulkan
++}  // namespace ui
++}  // namespace rex
+diff --git a/include/rex/ui/vulkan/presenter.h b/include/rex/ui/vulkan/presenter.h
+index 0d8e1b02..f33b68e1 100644
+--- a/include/rex/ui/vulkan/presenter.h
++++ b/include/rex/ui/vulkan/presenter.h
+@@ -376,7 +376,7 @@ class VulkanPresenter final : public Presenter {
+         VkSwapchainKHR old_swapchain, uint32_t& present_queue_family_out,
+         VkFormat& image_format_out, VkExtent2D& image_extent_out, bool& is_fifo_out,
+         bool& ui_surface_unusable_out, bool vsync, bool hdr10, bool& hdr10_out,
+-        bool& surface_offers_hdr10_out);
++        bool& surface_offers_hdr10_out, bool low_latency = false);
+     // The surface's HDR10 format (a 10-bit format in VK_COLOR_SPACE_HDR10_ST2084_EXT, the guest
+     // output's A2B10G10R10 first) among its formats, or nullptr where it offers none.
+     static const VkSurfaceFormatKHR* FindHdr10SurfaceFormat(
+@@ -449,6 +449,13 @@ class VulkanPresenter final : public Presenter {
+     bool surface_offers_hdr10 = false;
+     // The HDR metadata last given to the HDR10 swapchain (MaxCLL, MaxFALL; 0: none yet).
+     float swapchain_hdr10_metadata[2] = {};
++    // The present hook's low latency mode (present_hook.h): the swapchain was made with it (a
++    // change of the hook's wish makes it again); its presents' next VkPresentIdKHR.
++    bool swapchain_low_latency = false;
++    uint64_t swapchain_next_present_id = 1;
++    // The guest output last presented (VulkanPresentHook::Present::new_frame).
++    uint32_t last_presented_mailbox = UINT32_MAX;
++    uint64_t last_presented_frame_id = 0;
+     std::vector<VkImage> swapchain_images;
+     std::vector<SwapchainFramebuffer> swapchain_framebuffers;
+   };
+diff --git a/src/graphics/vulkan/command_processor.cpp b/src/graphics/vulkan/command_processor.cpp
+index d15021da..405f7733 100644
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -2445,15 +2445,20 @@ void VulkanCommandProcessor::IssueSwap(uint32_t frontbuffer_ptr, uint32_t frontb
+   // format (A2B10G10R10) - copied in as it is, without the gamma ramp or FXAA (both are for the
+   // guest's SDR frontbuffer), as the Direct3D 12 backend does.
+   const bool hdr10 = from_observer && observer_source.hdr10;
++  // The observer's frame identity (GpuSwapSource::frame_id) for the presenter's hook, as the
++  // Direct3D 12 backend gives it (no HUD-less copy here).
++  const uint64_t frame_id = from_observer ? observer_source.frame_id : 0;
+   presenter->RefreshGuestOutput(
+       guest_output_width, guest_output_height, display_width, display_height,
+       [this, presenter, guest_output_width, guest_output_height, frontbuffer_format,
+        swap_texture_view, swap_post_effect, swap_source_needs_rb_swap, observer_image,
+-       swap_texture_layout, hdr10](ui::Presenter::GuestOutputRefreshContext& context) -> bool {
++       swap_texture_layout, hdr10,
++       frame_id](ui::Presenter::GuestOutputRefreshContext& context) -> bool {
+         // In case the swap command is the only one in the frame.
+         if (!BeginSubmission(true)) {
+           return false;
+         }
++        presenter->SetGuestOutputFrameFromRefresher(frame_id, false);
+         // An observer's image: its writes (earlier submissions on this queue) made visible to
+         // the reads below; it stays in its layout.
+         if (observer_image != VK_NULL_HANDLE) {
+diff --git a/src/ui/vulkan/vulkan_device.cpp b/src/ui/vulkan/vulkan_device.cpp
+index ce486852..e577b012 100644
+--- a/src/ui/vulkan/vulkan_device.cpp
++++ b/src/ui/vulkan/vulkan_device.cpp
+@@ -24,6 +24,7 @@
+ #include <rex/test_switches.h>
+ #include <rex/ui/vulkan/device.h>
+ #include <rex/ui/vulkan/host_extensions.h>
++#include <rex/ui/vulkan/present_hook.h>
+ 
+ REXCVAR_DEFINE_BOOL(vulkan_require_fragment_stores_and_atomics, true, "UI/Vulkan",
+                     "Deprecated and ignored for parity; fragmentStoresAndAtomics is always "
+@@ -287,6 +288,17 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+     requested_extensions.emplace(host_extension_names[i], &host_extension_enabled[i]);
+   }
+ 
++  // A present hook's low latency mode (present_hook.h): VK_NV_low_latency2 and the
++  // VK_KHR_present_id it depends on, both or neither (requested below once the device is known to
++  // offer both).
++  bool ext_KHR_present_id = false;
++  bool ext_NV_low_latency2 = false;
++  const bool low_latency_wanted = with_gpu_emulation && with_swapchain &&
++                                  REXCVAR_GET(vulkan_enable_all_features) &&
++                                  properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 2, 0) &&
++                                  GetVulkanPresentHook() &&
++                                  GetVulkanPresentHook()->WantsLowLatencyNv();
++
+   std::vector<const char*> enabled_extensions;
+   {
+     uint32_t supported_extension_count = 0;
+@@ -306,6 +318,18 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+         return nullptr;
+       }
+       assert_true(supported_extension_count == supported_extensions.size());
++      if (low_latency_wanted) {
++        auto offered = [&supported_extensions](const char* name) {
++          return std::any_of(supported_extensions.cbegin(), supported_extensions.cend(),
++                             [name](const VkExtensionProperties& e) {
++                               return std::strcmp(e.extensionName, name) == 0;
++                             });
++        };
++        if (offered("VK_KHR_present_id") && offered("VK_NV_low_latency2")) {
++          requested_extensions.emplace("VK_KHR_present_id", &ext_KHR_present_id);
++          requested_extensions.emplace("VK_NV_low_latency2", &ext_NV_low_latency2);
++        }
++      }
+       for (const VkExtensionProperties& supported_extension : supported_extensions) {
+         const auto requested_extension_it =
+             requested_extensions.find(supported_extension.extensionName);
+@@ -325,6 +349,13 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+     const auto it = requested_extensions.find(name);
+     if (it != requested_extensions.cend() && *it->second) device->host_extensions_.push_back(name);
+   }
++  // (Either may have been requested first by the host's own list: its flag then holds the answer.)
++  const auto extension_enabled = [&requested_extensions](const char* name) {
++    const auto it = requested_extensions.find(name);
++    return it != requested_extensions.cend() && *it->second;
++  };
++  ext_KHR_present_id = extension_enabled("VK_KHR_present_id");
++  ext_NV_low_latency2 = extension_enabled("VK_NV_low_latency2");
+ 
+   if (with_swapchain && !device->extensions_.ext_KHR_swapchain) {
+     REXLOG_WARN("Vulkan device '{}' doesn't support swapchains", properties.deviceName);
+@@ -395,6 +426,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+   VulkanFeatures<VkPhysicalDeviceRobustness2FeaturesEXT,
+                  VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_EXT>
+       features_EXT_robustness2;
++  VulkanFeatures<VkPhysicalDevicePresentIdFeaturesKHR,
++                 VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR>
++      features_KHR_present_id;
+ 
+   if (get_physical_device_properties2_supported) {
+     if (properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 2, 0)) {
+@@ -451,8 +485,13 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+     if (device->extensions_.ext_EXT_robustness2) {
+       features_EXT_robustness2.Link(supported_features_2, device_create_info);
+     }
++    if (ext_KHR_present_id) {
++      features_KHR_present_id.Link(supported_features_2, device_create_info);
++    }
+     ifn.vkGetPhysicalDeviceProperties2(physical_device, &properties_2);
+     ifn.vkGetPhysicalDeviceFeatures2(physical_device, &supported_features_2);
++    // Present IDs (VkPresentIdKHR) for the low latency mode's presents.
++    features_KHR_present_id.enabled.presentId = features_KHR_present_id.supported.presentId;
+   }
+ 
+   uint32_t queue_family_count = 0;
+@@ -857,6 +896,16 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+     REXLOG_INFO("* every supported feature (vulkan_enable_all_features)");
+   }
+ 
++  // The present hook's low latency mode: the extension, present IDs and timeline semaphores (the
++  // driver's sleep signals one).
++  device->low_latency_nv_ = ext_NV_low_latency2 && ext_KHR_present_id &&
++                            features_KHR_present_id.enabled.presentId &&
++                            features_1_2.enabled.timelineSemaphore;
++  if (low_latency_wanted) {
++    REXLOG_INFO("* VK_NV_low_latency2 {}", device->low_latency_nv_ ? "enabled (with present IDs)"
++                                                                    : "not offered by the device");
++  }
++
+ #undef XE_UI_VULKAN_LIMIT
+ #undef XE_UI_VULKAN_ENUM_LIMIT
+ #undef XE_UI_VULKAN_FEATURE
+diff --git a/src/ui/vulkan/vulkan_presenter.cpp b/src/ui/vulkan/vulkan_presenter.cpp
+index 9c37850b..00e2e569 100644
+--- a/src/ui/vulkan/vulkan_presenter.cpp
++++ b/src/ui/vulkan/vulkan_presenter.cpp
+@@ -27,6 +27,7 @@
+ #include <rex/logging.h>
+ #include <rex/math.h>
+ #include <rex/platform.h>
++#include <rex/ui/vulkan/present_hook.h>
+ #include <rex/ui/vulkan/presenter.h>
+ #include <rex/ui/vulkan/util.h>
+ 
+@@ -84,8 +85,35 @@ bool PresentVsync() {
+   }
+   return vsync.load(std::memory_order_relaxed);
+ }
++
++std::atomic<VulkanPresentHook*> g_present_hook{nullptr};
++
++// The present hook wants the low latency mode on the swapchain now, and the device has it.
++bool LowLatencySwapchainWanted(const VulkanDevice* vulkan_device) {
++  VulkanPresentHook* const hook = GetVulkanPresentHook();
++  return hook && vulkan_device->low_latency_nv() && hook->LowLatencySwapchain();
++}
++
++void NotifySwapchainRetiring(VkSwapchainKHR swapchain) {
++  if (swapchain == VK_NULL_HANDLE) return;
++  if (VulkanPresentHook* const hook = GetVulkanPresentHook()) hook->SwapchainRetiring(swapchain);
++}
++
++// The present hook's lock over a low latency swapchain's acquire and present
++// (VulkanPresentHook::SwapchainMutex); none otherwise.
++std::unique_lock<std::mutex> LockSwapchainForHook(bool low_latency) {
++  VulkanPresentHook* const hook = low_latency ? GetVulkanPresentHook() : nullptr;
++  std::mutex* const mutex = hook ? hook->SwapchainMutex() : nullptr;
++  return mutex ? std::unique_lock<std::mutex>(*mutex) : std::unique_lock<std::mutex>();
++}
+ }  // namespace
+ 
++void SetVulkanPresentHook(VulkanPresentHook* hook) {
++  g_present_hook.store(hook, std::memory_order_release);
++}
++
++VulkanPresentHook* GetVulkanPresentHook() { return g_present_hook.load(std::memory_order_acquire); }
++
+ #if defined(REX_HAS_FIDELITYFX_RUNTIME) && REX_HAS_FIDELITYFX_RUNTIME
+ namespace {
+ 
+@@ -795,15 +823,19 @@ VulkanPresenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(Surface& new_su
+   // The retirement or destruction of the swapchain here will also cause
+   // awaiting completion of the usage of the swapchain and the surface on the
+   // GPU.
++  // The present hook's low latency mode (present_hook.h), where the device has it.
++  paint_context_.swapchain_low_latency = LowLatencySwapchainWanted(vulkan_device_);
+   if (paint_context_.vulkan_surface != VK_NULL_HANDLE) {
+     VkSwapchainKHR old_swapchain = paint_context_.PrepareForSwapchainRetirement();
++    NotifySwapchainRetiring(old_swapchain);
+     bool surface_unusable;
+     paint_context_.swapchain_vsync = PresentVsync();
+     paint_context_.swapchain = PaintContext::CreateSwapchainForVulkanSurface(
+         vulkan_device_, paint_context_.vulkan_surface, new_surface_width, new_surface_height,
+         old_swapchain, paint_context_.present_queue_family, new_swapchain_format,
+         paint_context_.swapchain_extent, paint_context_.swapchain_is_fifo, surface_unusable,
+-        paint_context_.swapchain_vsync, hdr10_wanted, new_swapchain_hdr10, surface_offers_hdr10);
++        paint_context_.swapchain_vsync, hdr10_wanted, new_swapchain_hdr10, surface_offers_hdr10,
++        paint_context_.swapchain_low_latency);
+     // Destroy the old swapchain that may be retired now.
+     if (old_swapchain != VK_NULL_HANDLE) {
+       dfn.vkDestroySwapchainKHR(device, old_swapchain, nullptr);
+@@ -909,7 +941,8 @@ VulkanPresenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(Surface& new_su
+         vulkan_device_, paint_context_.vulkan_surface, new_surface_width, new_surface_height,
+         VK_NULL_HANDLE, paint_context_.present_queue_family, new_swapchain_format,
+         paint_context_.swapchain_extent, paint_context_.swapchain_is_fifo, surface_unusable,
+-        paint_context_.swapchain_vsync, hdr10_wanted, new_swapchain_hdr10, surface_offers_hdr10);
++        paint_context_.swapchain_vsync, hdr10_wanted, new_swapchain_hdr10, surface_offers_hdr10,
++        paint_context_.swapchain_low_latency);
+     if (paint_context_.swapchain == VK_NULL_HANDLE) {
+       // Failed to create the swapchain for the new Vulkan surface - destroy the
+       // Vulkan surface.
+@@ -921,6 +954,15 @@ VulkanPresenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(Surface& new_su
+     // Successfully attached (at least for now).
+   }
+ 
++  // The present hook: the new swapchain; its present IDs start again.
++  paint_context_.swapchain_next_present_id = 1;
++  paint_context_.last_presented_mailbox = UINT32_MAX;
++  paint_context_.last_presented_frame_id = 0;
++  if (VulkanPresentHook* const hook = GetVulkanPresentHook()) {
++    hook->SwapchainCreated(*vulkan_device_, paint_context_.swapchain,
++                           paint_context_.swapchain_low_latency);
++  }
++
+   // HDR10: the swapchain's mode, and what the surface offers (surface_hdr10 for the host, which
+   // offers HDR only where it is). A surface that offers HDR10 but whose swapchain could not take it
+   // stays SDR for a while; one that does not offer it is not asked again until it does.
+@@ -1261,7 +1303,7 @@ VkSwapchainKHR VulkanPresenter::PaintContext::CreateSwapchainForVulkanSurface(
+     const VulkanDevice* vulkan_device, VkSurfaceKHR surface, uint32_t width, uint32_t height,
+     VkSwapchainKHR old_swapchain, uint32_t& present_queue_family_out, VkFormat& image_format_out,
+     VkExtent2D& image_extent_out, bool& is_fifo_out, bool& ui_surface_unusable_out, bool vsync,
+-    bool hdr10, bool& hdr10_out, bool& surface_offers_hdr10_out) {
++    bool hdr10, bool& hdr10_out, bool& surface_offers_hdr10_out, bool low_latency) {
+   ui_surface_unusable_out = false;
+   hdr10_out = false;
+   surface_offers_hdr10_out = false;
+@@ -1545,6 +1587,14 @@ VkSwapchainKHR VulkanPresenter::PaintContext::CreateSwapchainForVulkanSurface(
+   swapchain_create_info.presentMode = ChoosePresentMode(vsync, present_modes);
+   swapchain_create_info.clipped = VK_TRUE;
+   swapchain_create_info.oldSwapchain = old_swapchain;
++  // The present hook's low latency mode (VK_NV_low_latency2; the caller checked the device has it).
++  VkSwapchainLatencyCreateInfoNV latency_create_info = {
++      VK_STRUCTURE_TYPE_SWAPCHAIN_LATENCY_CREATE_INFO_NV};
++  latency_create_info.latencyModeEnable = VK_TRUE;
++  if (low_latency) {
++    latency_create_info.pNext = swapchain_create_info.pNext;
++    swapchain_create_info.pNext = &latency_create_info;
++  }
+   VkSwapchainKHR swapchain;
+   VkResult swapchain_create_result =
+       dfn.vkCreateSwapchainKHR(device, &swapchain_create_info, nullptr, &swapchain);
+@@ -1566,10 +1616,10 @@ VkSwapchainKHR VulkanPresenter::PaintContext::CreateSwapchainForVulkanSurface(
+   }
+   REXLOG_INFO(
+       "VulkanPresenter: Created {}x{} swapchain with format {}, color space "
+-      "{}, presentation mode {}",
++      "{}, presentation mode {}{}",
+       swapchain_create_info.imageExtent.width, swapchain_create_info.imageExtent.height,
+       uint32_t(swapchain_create_info.imageFormat), uint32_t(swapchain_create_info.imageColorSpace),
+-      uint32_t(swapchain_create_info.presentMode));
++      uint32_t(swapchain_create_info.presentMode), low_latency ? ", low latency mode" : "");
+ 
+   present_queue_family_out = queue_family_index_present;
+   image_format_out = swapchain_create_info.imageFormat;
+@@ -1603,6 +1653,7 @@ VkSwapchainKHR VulkanPresenter::PaintContext::PrepareForSwapchainRetirement() {
+ void VulkanPresenter::PaintContext::DestroySwapchainAndVulkanSurface() {
+   VkSwapchainKHR old_swapchain = PrepareForSwapchainRetirement();
+   if (old_swapchain != VK_NULL_HANDLE) {
++    NotifySwapchainRetiring(old_swapchain);
+     vulkan_device->functions().vkDestroySwapchainKHR(vulkan_device->device(), old_swapchain,
+                                                      nullptr);
+   }
+@@ -1747,6 +1798,10 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(bool execute_ui_draw
+   if (PresentVsync() != paint_context_.swapchain_vsync) {
+     return PaintResult::kNotPresentedConnectionOutdated;
+   }
++  // The present hook's low latency mode turned on or off: likewise.
++  if (LowLatencySwapchainWanted(vulkan_device_) != paint_context_.swapchain_low_latency) {
++    return PaintResult::kNotPresentedConnectionOutdated;
++  }
+   // The window moved to another display, or the displays changed (RequestSurfaceHdr10Recheck): the
+   // surface's HDR10 answer is found again - only then, not at every paint.
+   if (surface_hdr10_recheck_.load(std::memory_order_relaxed) &&
+@@ -1808,9 +1863,14 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(bool execute_ui_draw
+ 
+   VkSemaphore acquire_semaphore = paint_submission.acquire_semaphore();
+   uint32_t swapchain_image_index;
+-  VkResult acquire_result =
+-      dfn.vkAcquireNextImageKHR(device, paint_context_.swapchain, UINT64_MAX, acquire_semaphore,
+-                                VK_NULL_HANDLE, &swapchain_image_index);
++  VkResult acquire_result;
++  {
++    const std::unique_lock<std::mutex> hook_lock =
++        LockSwapchainForHook(paint_context_.swapchain_low_latency);
++    acquire_result =
++        dfn.vkAcquireNextImageKHR(device, paint_context_.swapchain, UINT64_MAX, acquire_semaphore,
++                                  VK_NULL_HANDLE, &swapchain_image_index);
++  }
+   switch (acquire_result) {
+     case VK_SUCCESS:
+     case VK_SUBOPTIMAL_KHR:
+@@ -1870,6 +1930,8 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(bool execute_ui_draw
+   GuestOutputProperties guest_output_properties;
+   GuestOutputPaintConfig guest_output_paint_config;
+   std::shared_ptr<GuestOutputImage> guest_output_image;
++  // The present hook's view of this present (present_hook.h).
++  VulkanPresentHook::Present hook_present;
+   {
+     uint32_t guest_output_mailbox_index;
+     std::unique_lock<std::mutex> guest_output_consumer_lock(ConsumeGuestOutput(
+@@ -1878,6 +1940,14 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(bool execute_ui_draw
+       assert_true(guest_output_images_[guest_output_mailbox_index].ever_successfully_refreshed);
+       guest_output_image = guest_output_images_[guest_output_mailbox_index].image;
+     }
++    if (guest_output_image) {
++      hook_present.frame_id = guest_output_properties.frame_id;
++      hook_present.new_frame =
++          guest_output_mailbox_index != paint_context_.last_presented_mailbox ||
++          guest_output_properties.frame_id != paint_context_.last_presented_frame_id;
++      paint_context_.last_presented_mailbox = guest_output_mailbox_index;
++      paint_context_.last_presented_frame_id = guest_output_properties.frame_id;
++    }
+     // Incremented the reference count of the guest output image - safe to leave
+     // the consumer critical section now as everything here either will be using
+     // the new reference or is exclusively owned by main target painting (and
+@@ -2477,12 +2547,29 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(bool execute_ui_draw
+   present_info.pSwapchains = &paint_context_.swapchain;
+   present_info.pImageIndices = &swapchain_image_index;
+   present_info.pResults = nullptr;
++  // The present hook (present_hook.h): on a low latency swapchain each present has an ID of its
++  // own (VK_KHR_present_id), as VK_NV_low_latency2 wants.
++  VulkanPresentHook* const hook = GetVulkanPresentHook();
++  hook_present.swapchain = paint_context_.swapchain;
++  hook_present.low_latency = paint_context_.swapchain_low_latency;
++  hook_present.ui_drawers = execute_ui_drawers;
++  VkPresentIdKHR present_id_info = {VK_STRUCTURE_TYPE_PRESENT_ID_KHR};
++  if (paint_context_.swapchain_low_latency) {
++    hook_present.present_id = paint_context_.swapchain_next_present_id++;
++    present_id_info.swapchainCount = 1;
++    present_id_info.pPresentIds = &hook_present.present_id;
++    present_info.pNext = &present_id_info;
++  }
++  if (hook) hook->BeforePresent(hook_present);
+   VkResult present_result;
+   {
++    const std::unique_lock<std::mutex> hook_lock =
++        LockSwapchainForHook(paint_context_.swapchain_low_latency);
+     const VulkanDevice::Queue::Acquisition queue_acquisition =
+         vulkan_device_->AcquireQueue(paint_context_.present_queue_family, 0);
+     present_result = dfn.vkQueuePresentKHR(queue_acquisition.queue(), &present_info);
+   }
++  if (hook) hook->AfterPresent(hook_present, present_result);
+   switch (present_result) {
+     case VK_SUCCESS:
+       return PaintResult::kPresented;
+-- 
+2.56.0.windows.1
+

@@ -1,0 +1,23 @@
+# Function boundaries in default.xex (0.0.4.8 = disc 0.0.0.8 + TU default.xexp) that ReXGlue's
+# analysis does not find by itself. Every entry comes from our own disassembly of the patched image
+# (data\images\default.bin, read with development tools).
+#
+# Frameless leaf functions have no .pdata entry. Those reached by tail branches from other code
+# (this-adjusting thunks, accessor stubs) are now promoted automatically by the merge phase (SDK
+# patch "codegen: promote tail-branch targets in unowned code"). What remains here are functions
+# with no branch reference at all (e.g. only reachable through a vtable the RTTI scan misses).
+
+[functions]
+# Frameless method (r3=this, r4=index, r5=out) in the .pdata gap 0x82B0E420-0x82B0E4F0: walks a list
+# at this+0x40, then stores an int or float by the entry's type field and returns 0 or 0x25. Discovery
+# only saw its tail block 0x82B0E49C as a function, leaving the shared return block 0x82B0E494
+# (targeted by the `b` at 0x82B0E4A4) ownerless. Starts right after the previous function's final
+# `b` at 0x82B0E41C; ends where discovered sub_82B0E4B0 begins.
+0x82B0E420 = { size = 0x90 }
+
+# XAPI SwitchToFiber body (hand-written asm, no .pdata): saves CR/LR/r1/r14-r31/f14-f31/FPSCR and
+# the VMX128 registers (stvx128) into the current fiber (KTHREAD+0x164), then loads the target's.
+# Entered only through the stub `b 0x82C85380` at 0x82C82C10 (see rexcrt.toml). It follows a
+# no-return KeBugCheck call at 0x82C8537C, so tail-branch promotion does not register it. Runs up to
+# .pdata 0x82C85790. Replaced at runtime by rexcrt_SwitchToFiber; compiled only so the stub resolves.
+0x82C85380 = { size = 0x410 }

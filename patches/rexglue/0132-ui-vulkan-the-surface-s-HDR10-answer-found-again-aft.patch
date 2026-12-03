@@ -1,0 +1,304 @@
+From b0d6b956ad7b6fb739d3ef6f28cbdfc1927d1cba Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] ui/vulkan: the surface's HDR10 answer found again after a
+ display change
+
+Patch 0131's Vulkan presenter learns whether its surface offers an HDR10 swapchain only when it makes
+one. On Windows the driver offers HDR10 to a window's surface only while that window's display has
+Windows HDR on, so a window moved from an SDR display to an HDR one, or a display whose HDR is
+turned on while the app runs, kept the old answer until the swapchain was made again (a resize, a
+vsync change, a restart).
+
+- Presenter::RequestSurfaceHdr10Recheck (any thread) asks for the answer again; the presenter's own
+  OnSurfaceMonitorUpdateFromUIThread (the window moved to another display) asks for it too.
+- The SDL window passes on SDL_EVENT_WINDOW_HDR_STATE_CHANGED (its display's HDR turned on or off;
+  on Windows SDL finds it at WM_DISPLAYCHANGE) and the SDL app context passes the display events
+  (added, removed, moved, desktop or current mode changed) to every window, both as a monitor
+  update of the same monitor (WindowSDL::HandleDisplayChange).
+- The Vulkan presenter reads the surface's formats at its next paint after such a request - only
+  then, nothing per frame - logs the answer ("VulkanPresenter: display change: the surface offers /
+  does not offer an HDR10 swapchain (BT.2020 PQ), as before / changed") and, where it changed,
+  passes it on (surface_hdr10). The host then sends HDR10 or SDR frames and the swapchain follows
+  them as before (one frame not shown at the switch); an HDR10 swapchain is kept until the frames
+  turn SDR. Making a swapchain answers a pending request. The HDR10 format choice is shared with
+  swapchain creation (FindHdr10SurfaceFormat).
+
+Direct3D 12 is unchanged (it re-picks its swap chain's colour space at every switch). SDR output and
+the swapchain choice when nothing changes are the same as before.
+---
+ include/rex/ui/presenter.h          | 10 ++++
+ include/rex/ui/vulkan/presenter.h   |  7 +++
+ include/rex/ui/window_sdl.h         |  3 +
+ src/ui/presenter.cpp                |  2 +
+ src/ui/vulkan/vulkan_presenter.cpp  | 90 +++++++++++++++++++++++------
+ src/ui/window_sdl.cpp               | 11 ++++
+ src/ui/windowed_app_context_sdl.cpp | 18 ++++++
+ 7 files changed, 123 insertions(+), 18 deletions(-)
+
+diff --git a/include/rex/ui/presenter.h b/include/rex/ui/presenter.h
+index 876fe186..c8a7e19f 100644
+--- a/include/rex/ui/presenter.h
++++ b/include/rex/ui/presenter.h
+@@ -420,6 +420,14 @@ class Presenter {
+   // (Direct3D 12). Any thread.
+   enum class SurfaceHdr10 { kUnknown, kNo, kYes };
+   SurfaceHdr10 surface_hdr10() const { return surface_hdr10_.load(std::memory_order_relaxed); }
++  // Find surface_hdr10 again: the window moved to another display, or the displays changed (an
++  // OS display change, the display's HDR turned on or off). The Vulkan presenter asks the surface
++  // for its formats at its next paint (only then, not every frame) and passes a changed answer on;
++  // its swap chain then follows the guest output's mode as usual. Direct3D 12: nothing to do. Any
++  // thread; OnSurfaceMonitorUpdateFromUIThread asks for it too.
++  void RequestSurfaceHdr10Recheck() {
++    surface_hdr10_recheck_.store(true, std::memory_order_relaxed);
++  }
+ 
+  protected:
+   enum class PaintResult {
+@@ -1003,6 +1011,8 @@ class Presenter {
+   std::atomic<float> hdr10_content_max_nits_{0.0f};
+   std::atomic<float> hdr10_content_average_nits_{0.0f};
+   std::atomic<SurfaceHdr10> surface_hdr10_{SurfaceHdr10::kUnknown};
++  // RequestSurfaceHdr10Recheck (taken by the implementation).
++  std::atomic<bool> surface_hdr10_recheck_{false};
+   // Whether a mailbox's image, as its refresher left it, is an HDR10 signal
+   // (SetGuestOutputHdr10FromRefresher).
+   bool GuestOutputIsHdr10(uint32_t mailbox_index) const {
+diff --git a/include/rex/ui/vulkan/presenter.h b/include/rex/ui/vulkan/presenter.h
+index 785e38b2..7cbf7166 100644
+--- a/include/rex/ui/vulkan/presenter.h
++++ b/include/rex/ui/vulkan/presenter.h
+@@ -372,6 +372,10 @@ class VulkanPresenter final : public Presenter {
+         VkFormat& image_format_out, VkExtent2D& image_extent_out, bool& is_fifo_out,
+         bool& ui_surface_unusable_out, bool vsync, bool hdr10, bool& hdr10_out,
+         bool& surface_offers_hdr10_out);
++    // The surface's HDR10 format (a 10-bit format in VK_COLOR_SPACE_HDR10_ST2084_EXT, the guest
++    // output's A2B10G10R10 first) among its formats, or nullptr where it offers none.
++    static const VkSurfaceFormatKHR* FindHdr10SurfaceFormat(
++        const std::vector<VkSurfaceFormatKHR>& surface_formats);
+ 
+     // Destroys the swapchain and its derivatives, nulls `swapchain` and returns
+     // the original swapchain object, if it existed, for use as oldSwapchain if
+@@ -516,6 +520,9 @@ class VulkanPresenter final : public Presenter {
+   }
+   // The HDR10 swapchain's metadata (VK_EXT_hdr_metadata) from SetHdr10ContentNits, when it changed.
+   void UpdateSwapchainHdrMetadata();
++  // RequestSurfaceHdr10Recheck, at a paint: the surface's formats asked for again, and
++  // surface_hdr10 updated where the answer changed.
++  void RecheckSurfaceHdr10();
+ 
+   // UI submission tracker with the submission index that can be given to UI
+   // drawers (accessible from the UI thread only, at any time).
+diff --git a/include/rex/ui/window_sdl.h b/include/rex/ui/window_sdl.h
+index 045a796d..91893215 100644
+--- a/include/rex/ui/window_sdl.h
++++ b/include/rex/ui/window_sdl.h
+@@ -43,6 +43,9 @@ class WindowSDL final : public Window {
+   void HandleMouseEvent(SDL_Event& event);
+   void HandleDropEvent(SDL_Event& event);
+   void HandlePaintEvent();
++  // A display changed (added, removed, moved, a mode change; or this window's display's HDR
++  // state).
++  void HandleDisplayChange();
+ 
+  protected:
+   uint32_t GetLatestDpiImpl() const override;
+diff --git a/src/ui/presenter.cpp b/src/ui/presenter.cpp
+index e5a96a91..1748a562 100644
+--- a/src/ui/presenter.cpp
++++ b/src/ui/presenter.cpp
+@@ -390,6 +390,8 @@ void Presenter::OnSurfaceMonitorUpdateFromUIThread(bool old_monitor_potentially_
+   }
+ 
+   UpdateSurfaceMonitorFromUIThread(old_monitor_potentially_disconnected);
++  // Another display, or the display changed: what the surface offers may differ (HDR10).
++  RequestSurfaceHdr10Recheck();
+ }
+ 
+ void Presenter::OnSurfaceResizeFromUIThread() {
+diff --git a/src/ui/vulkan/vulkan_presenter.cpp b/src/ui/vulkan/vulkan_presenter.cpp
+index 5a4d8db5..8c5a27b3 100644
+--- a/src/ui/vulkan/vulkan_presenter.cpp
++++ b/src/ui/vulkan/vulkan_presenter.cpp
+@@ -770,6 +770,8 @@ VulkanPresenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(Surface& new_su
+   const bool hdr10_wanted = hdr10_wanted_.load(std::memory_order_relaxed) && !Hdr10RecentlyFailed();
+   bool new_swapchain_hdr10 = false;
+   bool surface_offers_hdr10 = false;
++  // The surface's formats are read below: a pending display-change recheck is answered by that.
++  surface_hdr10_recheck_.store(false, std::memory_order_relaxed);
+ 
+   // ConnectOrReconnectToSurfaceFromUIThread may be called only for the
+   // ui::Surface of the current swapchain or when the old swapchain and
+@@ -1389,23 +1391,10 @@ VkSwapchainKHR VulkanPresenter::PaintContext::CreateSwapchainForVulkanSurface(
+   // on, gamescope with its HDR output on). The guest output's own A2B10G10R10 first.
+   const VkSurfaceFormatKHR sdr_image_format = image_format;
+   if (vulkan_device->vulkan_instance()->extensions().ext_EXT_swapchain_colorspace) {
+-    auto hdr10_format_it = surface_formats.cend();
+-    for (auto it = surface_formats.cbegin(); it != surface_formats.cend(); ++it) {
+-      if (it->colorSpace != VK_COLOR_SPACE_HDR10_ST2084_EXT) {
+-        continue;
+-      }
+-      if (it->format == VK_FORMAT_A2B10G10R10_UNORM_PACK32) {
+-        hdr10_format_it = it;
+-        break;
+-      }
+-      if (it->format == VK_FORMAT_A2R10G10B10_UNORM_PACK32 &&
+-          hdr10_format_it == surface_formats.cend()) {
+-        hdr10_format_it = it;
+-      }
+-    }
+-    surface_offers_hdr10_out = hdr10_format_it != surface_formats.cend();
++    const VkSurfaceFormatKHR* hdr10_format = FindHdr10SurfaceFormat(surface_formats);
++    surface_offers_hdr10_out = hdr10_format != nullptr;
+     if (hdr10 && surface_offers_hdr10_out) {
+-      image_format = *hdr10_format_it;
++      image_format = *hdr10_format;
+       hdr10_out = true;
+     }
+   }
+@@ -1670,18 +1659,83 @@ bool VulkanPresenter::GuestOutputImage::Initialize() {
+   return true;
+ }
+ 
++const VkSurfaceFormatKHR* VulkanPresenter::PaintContext::FindHdr10SurfaceFormat(
++    const std::vector<VkSurfaceFormatKHR>& surface_formats) {
++  const VkSurfaceFormatKHR* hdr10_format = nullptr;
++  for (const VkSurfaceFormatKHR& surface_format : surface_formats) {
++    if (surface_format.colorSpace != VK_COLOR_SPACE_HDR10_ST2084_EXT) {
++      continue;
++    }
++    if (surface_format.format == VK_FORMAT_A2B10G10R10_UNORM_PACK32) {
++      return &surface_format;
++    }
++    if (surface_format.format == VK_FORMAT_A2R10G10B10_UNORM_PACK32 && !hdr10_format) {
++      hdr10_format = &surface_format;
++    }
++  }
++  return hdr10_format;
++}
++
++void VulkanPresenter::RecheckSurfaceHdr10() {
++  if (paint_context_.vulkan_surface == VK_NULL_HANDLE ||
++      !vulkan_device_->vulkan_instance()->extensions().ext_EXT_swapchain_colorspace) {
++    return;
++  }
++  const VulkanInstance::Functions& ifn = vulkan_device_->vulkan_instance()->functions();
++  const VkPhysicalDevice physical_device = vulkan_device_->physical_device();
++  std::vector<VkSurfaceFormatKHR> surface_formats;
++  uint32_t surface_format_count = 0;
++  VkResult result = ifn.vkGetPhysicalDeviceSurfaceFormatsKHR(
++      physical_device, paint_context_.vulkan_surface, &surface_format_count, nullptr);
++  if (result == VK_SUCCESS && surface_format_count) {
++    surface_formats.resize(surface_format_count);
++    result = ifn.vkGetPhysicalDeviceSurfaceFormatsKHR(
++        physical_device, paint_context_.vulkan_surface, &surface_format_count,
++        surface_formats.data());
++    surface_formats.resize(surface_format_count);
++  }
++  if (result != VK_SUCCESS && result != VK_INCOMPLETE) {
++    // The surface may be on its way out (a reconnection follows); its answer stays as it was.
++    REXLOG_WARN("VulkanPresenter: display change: the surface's formats could not be read "
++                "(VkResult {})",
++                int(result));
++    return;
++  }
++  const bool offers_hdr10 = PaintContext::FindHdr10SurfaceFormat(surface_formats) != nullptr;
++  const bool changed = offers_hdr10 != paint_context_.surface_offers_hdr10;
++  REXLOG_INFO("VulkanPresenter: display change: the surface {} an HDR10 swapchain (BT.2020 PQ){}",
++              offers_hdr10 ? "offers" : "does not offer", changed ? ", changed" : ", as before");
++  if (!changed) {
++    return;
++  }
++  // The host follows (surface_hdr10); its HDR10 or SDR frames then take the swapchain to their
++  // mode below (one frame not shown). An HDR10 swapchain is kept until the frames turn SDR.
++  paint_context_.surface_offers_hdr10 = offers_hdr10;
++  surface_hdr10_.store(offers_hdr10 ? SurfaceHdr10::kYes : SurfaceHdr10::kNo,
++                       std::memory_order_relaxed);
++}
++
+ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(bool execute_ui_drawers) {
+   // The present vsync setting changed (PC DISPLAY > VSYNC): the swapchain is made again with the
+   // other present mode (a reconnection, as after a resize).
+   if (PresentVsync() != paint_context_.swapchain_vsync) {
+     return PaintResult::kNotPresentedConnectionOutdated;
+   }
++  // The window moved to another display, or the displays changed (RequestSurfaceHdr10Recheck): the
++  // surface's HDR10 answer is found again - only then, not at every paint.
++  if (surface_hdr10_recheck_.load(std::memory_order_relaxed) &&
++      surface_hdr10_recheck_.exchange(false, std::memory_order_relaxed)) {
++    RecheckSurfaceHdr10();
++  }
+   // HDR10 (SetGuestOutputHdr10FromRefresher): an image in the other mode than the swapchain's is
+   // painted after the UI thread has made the swapchain again in its mode (one frame is not shown) -
+-  // where the surface offers HDR10, and not for a while after an HDR10 swapchain was refused.
++  // where the surface offers HDR10 (or the swapchain is HDR10 already: the surface stopped
++  // offering it after a display change, and the host's frames turn SDR next), and not for a while
++  // after an HDR10 swapchain was refused.
+   {
+     const bool hdr10 = guest_output_hdr10_refreshed_.load(std::memory_order_relaxed) &&
+-                       paint_context_.surface_offers_hdr10 && !Hdr10RecentlyFailed();
++                       (paint_context_.surface_offers_hdr10 || paint_context_.swapchain_hdr10) &&
++                       !Hdr10RecentlyFailed();
+     if (hdr10 != paint_context_.swapchain_hdr10) {
+       hdr10_wanted_.store(hdr10, std::memory_order_relaxed);
+       return PaintResult::kNotPresentedConnectionOutdated;
+diff --git a/src/ui/window_sdl.cpp b/src/ui/window_sdl.cpp
+index 2c21da93..585ab911 100644
+--- a/src/ui/window_sdl.cpp
++++ b/src/ui/window_sdl.cpp
+@@ -718,6 +718,13 @@ void WindowSDL::HandlePaintEvent() {
+   OnPaint();
+ }
+ 
++void WindowSDL::HandleDisplayChange() {
++  // The same monitor as far as the window knows (a new one comes with
++  // SDL_EVENT_WINDOW_DISPLAY_CHANGED); the presenter finds what its surface offers again.
++  MonitorUpdateEvent e(this, false);
++  OnMonitorUpdate(e);
++}
++
+ void WindowSDL::HandleWindowEvent(SDL_Event& event) {
+   WindowDestructionReceiver destruction_receiver(this);
+   switch (event.type) {
+@@ -746,6 +753,10 @@ void WindowSDL::HandleWindowEvent(SDL_Event& event) {
+       FollowDisplayInFullscreen(destruction_receiver);
+       break;
+     }
++    case SDL_EVENT_WINDOW_HDR_STATE_CHANGED:
++      // The window's display turned HDR on or off (Windows: Use HDR, seen at WM_DISPLAYCHANGE).
++      HandleDisplayChange();
++      break;
+     case SDL_EVENT_WINDOW_FOCUS_GAINED:
+       OnFocusUpdate(true, destruction_receiver);
+       break;
+diff --git a/src/ui/windowed_app_context_sdl.cpp b/src/ui/windowed_app_context_sdl.cpp
+index dc0b4c2e..d88eb7e9 100644
+--- a/src/ui/windowed_app_context_sdl.cpp
++++ b/src/ui/windowed_app_context_sdl.cpp
+@@ -129,6 +129,24 @@ void SDLWindowedAppContext::ProcessEvent(SDL_Event& event) {
+     }
+     return;
+   }
++  if (event.type == SDL_EVENT_DISPLAY_ADDED || event.type == SDL_EVENT_DISPLAY_REMOVED ||
++      event.type == SDL_EVENT_DISPLAY_MOVED || event.type == SDL_EVENT_DISPLAY_DESKTOP_MODE_CHANGED ||
++      event.type == SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED) {
++    // A display was added, removed, moved or changed its mode (Windows: WM_DISPLAYCHANGE): every
++    // window's presenter checks its surface again (HDR10).
++    std::vector<SDL_WindowID> window_ids;
++    window_ids.reserve(windows_.size());
++    for (const auto& [id, window] : windows_) {
++      (void)window;
++      window_ids.push_back(id);
++    }
++    for (SDL_WindowID id : window_ids) {
++      if (WindowSDL* window = GetWindow(id)) {
++        window->HandleDisplayChange();
++      }
++    }
++    return;
++  }
+   switch (event.type) {
+     case SDL_EVENT_QUIT:
+       if (synchronously_handled_quit_events_ != 0) {
+-- 
+2.56.0.windows.1
+

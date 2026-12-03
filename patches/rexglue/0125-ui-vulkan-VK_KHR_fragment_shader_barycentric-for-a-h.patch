@@ -1,0 +1,72 @@
+From f314282fbb55a68c4d1ebd32679cca64a1c81535 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] ui/vulkan: VK_KHR_fragment_shader_barycentric for a host
+ renderer, only while FM4_VULKAN_WRAP_PS=1
+
+A test switch: with vulkan_enable_all_features and FM4_VULKAN_WRAP_PS=1 in the environment, the device also enables VK_KHR_fragment_shader_barycentric with its feature (VulkanDevice::Extensions::ext_KHR_fragment_shader_barycentric), so a renderer sharing the device can read a triangle's per-vertex values in its pixel shaders. Without it the device is created as before.
+---
+ include/rex/ui/vulkan/device.h  |  3 +++
+ src/ui/vulkan/vulkan_device.cpp | 12 ++++++++++++
+ 2 files changed, 15 insertions(+)
+
+diff --git a/include/rex/ui/vulkan/device.h b/include/rex/ui/vulkan/device.h
+index 1b91f4f..0678f09 100644
+--- a/include/rex/ui/vulkan/device.h
++++ b/include/rex/ui/vulkan/device.h
+@@ -206,6 +206,9 @@ class VulkanDevice {
+     // Also only while the environment has FM4_VULKAN_PIPELINE_STATS (a test aid: the host renderer
+     // reads each pipeline's driver statistics).
+     bool ext_KHR_pipeline_executable_properties = false;  // #270
++    // And only while FM4_VULKAN_WRAP_PS=1 (a test switch: the host renderer's wrap in its pixel shaders
++    // reads per-vertex inputs).
++    bool ext_KHR_fragment_shader_barycentric = false;  // #323
+   };
+ 
+   const Extensions& extensions() const { return extensions_; }
+diff --git a/src/ui/vulkan/vulkan_device.cpp b/src/ui/vulkan/vulkan_device.cpp
+index 0e7d4b3..545c28e 100644
+--- a/src/ui/vulkan/vulkan_device.cpp
++++ b/src/ui/vulkan/vulkan_device.cpp
+@@ -251,6 +251,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+         if (std::getenv("FM4_VULKAN_PIPELINE_STATS")) {
+           XE_UI_VULKAN_STRUCT_EXTENSION(KHR_pipeline_executable_properties)
+         }
++        if (const char* wrap = std::getenv("FM4_VULKAN_WRAP_PS"); wrap && std::atoi(wrap) == 1) {
++          XE_UI_VULKAN_STRUCT_EXTENSION(KHR_fragment_shader_barycentric)
++        }
+       }
+     }
+     if (properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 1, 0)) {
+@@ -333,6 +336,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+   VulkanFeatures<VkPhysicalDevicePipelineExecutablePropertiesFeaturesKHR,
+                  VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_EXECUTABLE_PROPERTIES_FEATURES_KHR>
+       features_KHR_pipeline_executable_properties;
++  VulkanFeatures<VkPhysicalDeviceFragmentShaderBarycentricFeaturesKHR,
++                 VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADER_BARYCENTRIC_FEATURES_KHR>
++      features_KHR_fragment_shader_barycentric;
+   const bool all_features = with_gpu_emulation && REXCVAR_GET(vulkan_enable_all_features);
+   VulkanFeatures<VkPhysicalDeviceVulkan13Features,
+                  VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES>
+@@ -381,6 +387,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+     if (device->extensions_.ext_KHR_pipeline_executable_properties) {
+       features_KHR_pipeline_executable_properties.Link(supported_features_2, device_create_info);
+     }
++    if (device->extensions_.ext_KHR_fragment_shader_barycentric) {
++      features_KHR_fragment_shader_barycentric.Link(supported_features_2, device_create_info);
++    }
+     if (properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 3, 0)) {
+       features_1_3.Link(supported_features_2, device_create_info);
+     } else {
+@@ -817,6 +826,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+     if (device->extensions_.ext_KHR_pipeline_executable_properties) {
+       enable_all(features_KHR_pipeline_executable_properties);
+     }
++    if (device->extensions_.ext_KHR_fragment_shader_barycentric) {
++      enable_all(features_KHR_fragment_shader_barycentric);
++    }
+     REXLOG_INFO("* every supported feature (vulkan_enable_all_features)");
+   }
+ 
+-- 
+2.56.0.windows.1
+

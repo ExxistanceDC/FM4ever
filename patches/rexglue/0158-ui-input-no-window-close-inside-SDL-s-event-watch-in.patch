@@ -1,0 +1,294 @@
+From 767ceb749f3c78527a4c05bec47811e164bad96c Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] ui/input: no window close inside SDL's event watch; input
+ drivers post to the UI thread unlocked
+
+SDL calls event watchers with its event-watch lock held, and every SDL_PushEvent, from any thread,
+waits for that lock (CallInUIThread, paint requests). The app context's watcher handled the
+SDL_EVENT_QUIT that SDL sends when the last window's close is requested synchronously, so the whole
+close (OnBeforeClose: focus loss, OnClosing listeners, title termination, thread joins) ran inside
+that lock. A guest thread polling input held the keyboard and mouse driver's mutex while posting a
+mouse capture update (SDL_PushEvent); the close, on the UI thread, waited for that mutex in
+MnkInputDriver::OnLostFocus. Neither moved and the process never quit after its window closed.
+
+- SDLWindowedAppContext::WatchEvent handles the quit request synchronously on macOS only, for
+  Cocoa's termination (as before there); elsewhere it is handled from the event queue, with no SDL
+  lock held. Nothing else in the watcher waits.
+- MnkInputDriver::QueueMouseCaptureUpdate reads the window under state_mutex_ and posts after
+  releasing it. The posted update reaches the driver through a link that DetachFromWindow cuts, so
+  an update landing after the detach does nothing (DetachFromWindow no longer runs the UI thread's
+  pending functions to drain it).
+- SDLInputDriver: wheel flushes and a removed wheel's close, queued under controllers_mutex_, are
+  posted when the lock is released (DrainAndLock returns a lock that posts them on release).
+---
+ include/rex/input/mnk/mnk_input_driver.h | 12 +++++++
+ include/rex/input/sdl/sdl_input_driver.h | 25 ++++++++++++-
+ src/input/mnk/mnk_input_driver.cpp       | 45 +++++++++++++++++-------
+ src/input/sdl/sdl_input_driver.cpp       | 30 +++++++++++++---
+ src/ui/windowed_app_context_sdl.cpp      | 12 +++++++
+ 5 files changed, 107 insertions(+), 17 deletions(-)
+
+diff --git a/include/rex/input/mnk/mnk_input_driver.h b/include/rex/input/mnk/mnk_input_driver.h
+index 77da095b..8318c105 100644
+--- a/include/rex/input/mnk/mnk_input_driver.h
++++ b/include/rex/input/mnk/mnk_input_driver.h
+@@ -19,6 +19,7 @@
+ #include <chrono>
+ #include <cstdint>
+ #include <functional>
++#include <memory>
+ #include <mutex>
+ #include <queue>
+ #include <string>
+@@ -113,6 +114,17 @@ class MnkInputDriver final : public InputDriver,
+   // Only the UI thread writes it, so only guest thread access needs the lock.
+   rex::ui::Window* attached_window_ = nullptr;
+ 
++  // What a queued capture update reaches the driver through. DetachFromWindow
++  // cuts it, so an update still queued then does nothing. The pointer is read
++  // and written on the UI thread only; the member itself is under state_mutex_.
++  struct CaptureLink {
++    MnkInputDriver* driver = nullptr;
++  };
++  std::shared_ptr<CaptureLink> capture_link_;
++
++  // Never held across a call into SDL or a post to the UI thread: the UI thread
++  // takes it in focus and close handling, which may run while SDL holds its own
++  // locks.
+   std::mutex state_mutex_;
+   bool key_down_[256] = {};
+ 
+diff --git a/include/rex/input/sdl/sdl_input_driver.h b/include/rex/input/sdl/sdl_input_driver.h
+index 13ae7ec3..673cb139 100644
+--- a/include/rex/input/sdl/sdl_input_driver.h
++++ b/include/rex/input/sdl/sdl_input_driver.h
+@@ -12,6 +12,8 @@
+ #pragma once
+ 
+ #include <atomic>
++#include <functional>
++#include <memory>
+ #include <mutex>
+ #include <optional>
+ #include <string>
+@@ -115,8 +117,28 @@ class SDLInputDriver final : public InputDriver, public rex::ui::WindowListener
+   void OnLostFocus(rex::ui::UISetupEvent& e) override;
+   void OnGotFocus(rex::ui::UISetupEvent& e) override;
+ 
++  // controllers_mutex_, held. Released, it posts the UI-thread work queued under it
++  // (QueueUiWorkLocked): a post reaches SDL_PushEvent, which waits for SDL's event-watch lock, so
++  // it is never made with the driver's lock held.
++  class DriverLock {
++   public:
++    explicit DriverLock(SDLInputDriver* driver) : driver_(driver), lock_(driver->controllers_mutex_) {}
++    DriverLock(DriverLock&& other) noexcept
++        : driver_(other.driver_), lock_(std::move(other.lock_)) {}
++    DriverLock(const DriverLock&) = delete;
++    DriverLock& operator=(const DriverLock&) = delete;
++    DriverLock& operator=(DriverLock&&) = delete;
++    ~DriverLock();
++
++   private:
++    SDLInputDriver* driver_;
++    std::unique_lock<std::mutex> lock_;
++  };
++
+   void HandleEvent(const SDL_Event& event);
+-  std::unique_lock<std::mutex> DrainAndLock();
++  DriverLock DrainAndLock();
++  // Work for the UI thread, posted once controllers_mutex_ is released.
++  void QueueUiWorkLocked(std::function<void()> work);
+   void ProcessEventLocked(const SDL_Event& event);
+   void OnJoystickDeviceAddedLocked(const SDL_Event& event);
+   void OnJoystickDeviceRemovedLocked(const SDL_Event& event);
+@@ -156,6 +178,7 @@ class SDLInputDriver final : public InputDriver, public rex::ui::WindowListener
+   std::vector<WheelExtra> wheel_extras_;
+   bool haptic_initialized_ = false;
+   std::mutex controllers_mutex_;
++  std::vector<std::function<void()>> ui_work_;  // under controllers_mutex_
+   std::mutex event_queue_mutex_;
+   std::vector<SDL_Event> pending_events_;
+   // Never rewound, so a handle held past a disconnect resolves to nothing.
+diff --git a/src/input/mnk/mnk_input_driver.cpp b/src/input/mnk/mnk_input_driver.cpp
+index 33d97bd3..59d980cb 100644
+--- a/src/input/mnk/mnk_input_driver.cpp
++++ b/src/input/mnk/mnk_input_driver.cpp
+@@ -364,6 +364,8 @@ void MnkInputDriver::OnWindowAvailable(rex::ui::Window* window) {
+     {
+       std::lock_guard lock(state_mutex_);
+       attached_window_ = window;
++      capture_link_ = std::make_shared<CaptureLink>(CaptureLink{this});
++      mouse_capture_update_queued_.store(false, std::memory_order_relaxed);
+     }
+     window->AddInputListener(this, window_z_order());
+     window->AddListener(this);
+@@ -380,13 +382,16 @@ void MnkInputDriver::DetachFromWindow() {
+     return;
+   }
+   window->app_context().CallInUIThreadSynchronous([this, window] {
+-    // Detach first so nothing new is queued, then run out what already was.
++    // Detach first so nothing new is queued. A capture update already queued
++    // finds its link cut and does nothing, so none has to be run out here.
++    std::shared_ptr<CaptureLink> link;
+     {
+       std::lock_guard lock(state_mutex_);
+       attached_window_ = nullptr;
++      link = std::move(capture_link_);
+     }
+-    if (mouse_capture_update_queued_.load(std::memory_order_relaxed)) {
+-      window->app_context().ExecutePendingFunctionsFromUIThread();
++    if (link) {
++      link->driver = nullptr;
+     }
+     ReleaseMouseCaptureFromUIThread(window);
+     window->RemoveInputListener(this);
+@@ -520,7 +525,7 @@ X_RESULT MnkInputDriver::GetDeviceState(DeviceId id, X_INPUT_STATE* out_state) {
+         out_state->gamepad.thumb_ry = pad.thumb_ry;
+       }
+     }
+-    // Outside the lock: queuing takes it again.
++    // Outside the lock: queuing takes it again, and reaches SDL.
+     QueueMouseCaptureUpdate(pad.capture_mouse && IsMouseLookActive());
+     return X_ERROR_SUCCESS;
+   }
+@@ -716,16 +721,32 @@ void MnkInputDriver::QueueMouseCaptureUpdate(bool should_capture) {
+   if (!mouse_capture_update_queued_.compare_exchange_strong(already_queued, true)) {
+     return;
+   }
+-  std::lock_guard lock(state_mutex_);
+-  if (!attached_window_) {
+-    mouse_capture_update_queued_.store(false, std::memory_order_relaxed);
+-    return;
++  rex::ui::WindowedAppContext* context = nullptr;
++  std::shared_ptr<CaptureLink> link;
++  {
++    std::lock_guard lock(state_mutex_);
++    if (attached_window_) {
++      context = &attached_window_->app_context();
++      link = capture_link_;
++    }
+   }
+-  // Deferred, not CallInUIThread: running inline would re-enter state_mutex_.
+-  attached_window_->app_context().CallInUIThreadDeferred([this] {
+-    mouse_capture_update_queued_.store(false, std::memory_order_relaxed);
+-    ApplyMouseCaptureFromUIThread();
++  // Posted with no lock held: the post reaches SDL_PushEvent, which waits for
++  // SDL's event-watch lock, and code on the UI thread may wait for state_mutex_
++  // (OnLostFocus) while SDL holds that lock for it. Deferred, not
++  // CallInUIThread, so the update never runs inside the guest's input read.
++  // The link, not the driver, is captured: an update landing after
++  // DetachFromWindow does nothing.
++  const bool posted = context && link && context->CallInUIThreadDeferred([link] {
++    MnkInputDriver* driver = link->driver;
++    if (!driver) {
++      return;
++    }
++    driver->mouse_capture_update_queued_.store(false, std::memory_order_relaxed);
++    driver->ApplyMouseCaptureFromUIThread();
+   });
++  if (!posted) {
++    mouse_capture_update_queued_.store(false, std::memory_order_relaxed);
++  }
+ }
+ 
+ void MnkInputDriver::ApplyMouseCaptureFromUIThread() {
+diff --git a/src/input/sdl/sdl_input_driver.cpp b/src/input/sdl/sdl_input_driver.cpp
+index 65ca9c0e..592d6e86 100644
+--- a/src/input/sdl/sdl_input_driver.cpp
++++ b/src/input/sdl/sdl_input_driver.cpp
+@@ -635,8 +635,9 @@ SDLInputDriver::WheelEntry* SDLInputDriver::FindWheel(DeviceId id) {
+ }
+ 
+ void SDLInputDriver::QueueWheelFlush(const std::shared_ptr<SdlWheel>& wheel) {
++  // Called under controllers_mutex_: posted when it is released.
+   if (attached_window_ && wheel->ClaimFlush()) {
+-    attached_window_->app_context().CallInUIThread([wheel]() { wheel->Flush(); });
++    QueueUiWorkLocked([wheel]() { wheel->Flush(); });
+   }
+ }
+ 
+@@ -898,19 +899,40 @@ void SDLInputDriver::HandleEvent(const SDL_Event& event) {
+   pending_events_.push_back(event);
+ }
+ 
+-std::unique_lock<std::mutex> SDLInputDriver::DrainAndLock() {
++SDLInputDriver::DriverLock SDLInputDriver::DrainAndLock() {
+   std::vector<SDL_Event> events;
+   {
+     std::lock_guard<std::mutex> guard(event_queue_mutex_);
+     events.swap(pending_events_);
+   }
+-  std::unique_lock<std::mutex> guard(controllers_mutex_);
++  DriverLock guard(this);
+   for (const auto& event : events) {
+     ProcessEventLocked(event);
+   }
+   return guard;
+ }
+ 
++SDLInputDriver::DriverLock::~DriverLock() {
++  if (!lock_.owns_lock()) {
++    return;  // moved from
++  }
++  std::vector<std::function<void()>> work;
++  work.swap(driver_->ui_work_);
++  rex::ui::Window* window = driver_->attached_window_;
++  lock_.unlock();
++  // Posted with no driver lock held: on the UI thread a close may take
++  // controllers_mutex_ (OnClosing) while SDL holds its own locks for it.
++  for (auto& item : work) {
++    if (window) {
++      window->app_context().CallInUIThread(std::move(item));
++    }
++  }
++}
++
++void SDLInputDriver::QueueUiWorkLocked(std::function<void()> work) {
++  ui_work_.push_back(std::move(work));
++}
++
+ void SDLInputDriver::ProcessEventLocked(const SDL_Event& event) {
+   switch (event.type) {
+     case SDL_EVENT_JOYSTICK_ADDED:
+@@ -993,7 +1015,7 @@ void SDLInputDriver::OnJoystickDeviceRemovedLocked(const SDL_Event& event) {
+       auto wheel = it->wheel;
+       wheels_.erase(it);
+       if (attached_window_) {
+-        attached_window_->app_context().CallInUIThread([wheel]() { wheel->Close(); });
++        QueueUiWorkLocked([wheel]() { wheel->Close(); });
+       }
+       return;
+     }
+diff --git a/src/ui/windowed_app_context_sdl.cpp b/src/ui/windowed_app_context_sdl.cpp
+index d88eb7e9..8ba4888e 100644
+--- a/src/ui/windowed_app_context_sdl.cpp
++++ b/src/ui/windowed_app_context_sdl.cpp
+@@ -199,6 +199,14 @@ void SDLWindowedAppContext::ProcessEvent(SDL_Event& event) {
+ }
+ 
+ bool SDLCALL SDLWindowedAppContext::WatchEvent(void* userdata, SDL_Event* event) {
++  // SDL calls event watchers with its event-watch lock held, and every
++  // SDL_PushEvent from any thread (CallInUIThread, paint requests) waits for
++  // that lock. Work done here therefore must not wait for anything another
++  // thread may hold while it pushes an event: a window close run from here
++  // (focus loss, OnClosing, thread joins) waited on input drivers' mutexes and
++  // on threads blocked in SDL_PushEvent, and the process never quit. Off macOS
++  // the quit request is handled from the queue (ProcessEvent), outside the lock.
++#if REX_PLATFORM_MAC
+   auto* context = static_cast<SDLWindowedAppContext*>(userdata);
+   if (event->type == SDL_EVENT_QUIT && SDL_IsMainThread() && context->IsInUIThread()) {
+     // Cocoa stops making Metal drawables available as part of its termination
+@@ -207,6 +215,10 @@ bool SDLCALL SDLWindowedAppContext::WatchEvent(void* userdata, SDL_Event* event)
+     ++context->synchronously_handled_quit_events_;
+     context->ProcessQuitRequest();
+   }
++#else
++  (void)userdata;
++  (void)event;
++#endif
+   return true;
+ }
+ 
+-- 
+2.56.0.windows.1
+

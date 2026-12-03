@@ -1,0 +1,768 @@
+From d88679a14aa6f61b6865b57c9bbc75684eae5771 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] ui: the window keeps its place - position, size, maximized -
+ across fullscreen and restarts
+
+The window had no position of its own: it opened centered on its display
+(or the monitor cvar's), and leaving fullscreen centered it again, so a
+window dragged elsewhere, or maximized, never came back there.
+
+Window keeps a desired place outside fullscreen: the client area's top-left
+corner (SetDesiredPosition / HasDesiredPosition / GetDesiredX / GetDesiredY,
+in SDL window coordinates: physical pixels on Windows and X11) and
+maximized (SetDesiredMaximized / IsDesiredMaximized), next to the desired
+logical size it had. The SDL window updates all three from the window as it
+is when it processes MOVED, RESIZED, MAXIMIZED and RESTORED - not from the
+events' data, which describe the way through a drag (queued until the drag
+ends on Windows) or into fullscreen - and only outside fullscreen,
+minimized and hidden; a maximized window keeps its normal place.
+WindowListener::OnPlacementChanged tells the listeners when it changes.
+
+- Opening: at the desired position (SDL_CreateWindowWithProperties), sized
+  at the DPI of the display there, maximized if desired; fullscreen goes to
+  that display. Without a position, as before (centered, monitor cvar).
+- Leaving fullscreen: back to the desired place - maximized, or the desired
+  size at the desired position - instead of centered. RefreshFullscreen on
+  a windowed window (a new fullscreen mode) no longer moves it.
+- A new desired size keeps a placed window's corner; FitWindowOnDisplay
+  moves the window only as far as it must to fit the display's usable area
+  (centering only a window never placed).
+- A window maximized on another display than its normal place (dragged to
+  that display's top edge), or a fullscreen window moved to another display
+  (Win+Shift+arrow), takes its normal place along, centered there.
+- A desired logical size that still gives the window's size is kept, so
+  converting back and forth at a scaled DPI does not creep by a pixel.
+
+New cvars window_position ("X,Y", empty = centered) and window_maximized
+(bool) set the place at start and live. ReXApp keeps window_position,
+window_maximized and window_width / window_height up to date as the user
+changes the place (their change callbacks muted meanwhile), so a config
+written later reopens the window where it was, and calls the new
+OnWindowPlacementChanged hook.
+---
+ include/rex/rex_app.h            |  11 ++
+ include/rex/ui/flags.h           |   2 +
+ include/rex/ui/window.h          |  45 ++++++
+ include/rex/ui/window_listener.h |   8 +
+ include/rex/ui/window_sdl.h      |  20 ++-
+ src/ui/rex_app.cpp               |  47 ++++++
+ src/ui/window.cpp                |  92 +++++++++++
+ src/ui/window_sdl.cpp            | 260 ++++++++++++++++++++++++++-----
+ 8 files changed, 443 insertions(+), 42 deletions(-)
+
+diff --git a/include/rex/rex_app.h b/include/rex/rex_app.h
+index cf6f9b1..173648a 100644
+--- a/include/rex/rex_app.h
++++ b/include/rex/rex_app.h
+@@ -225,6 +225,13 @@ class ReXApp : public ui::WindowedApp, public ui::WindowListener, public ui::Win
+   virtual void OnWindowMinimized() {}
+   virtual void OnWindowRestored() {}
+ 
++  /// The window's place outside fullscreen changed: the user moved, resized,
++  /// maximized or restored it. The window cvars (window_position,
++  /// window_width / window_height, window_maximized) already hold the new
++  /// place, so a config written now reopens the window there. See
++  /// WindowListener::OnPlacementChanged for how often it comes.
++  virtual void OnWindowPlacementChanged() {}
++
+   /// Creates the overlay toggled by bind_achievements. Override to replace the
+   /// built-in achievement UI. Returning nullptr disables the overlay.
+   virtual std::unique_ptr<ui::ImGuiDialog> CreateAchievementsOverlay();
+@@ -289,6 +296,7 @@ class ReXApp : public ui::WindowedApp, public ui::WindowListener, public ui::Win
+   void OnLostFocus(ui::UISetupEvent& e) override;
+   void OnMinimized(ui::UIEvent& e) override;
+   void OnRestored(ui::UIEvent& e) override;
++  void OnPlacementChanged(ui::UIEvent& e) override;
+ 
+   // WindowInputListener overrides
+   void OnKeyDown(ui::KeyEvent& e) override;
+@@ -305,6 +313,9 @@ class ReXApp : public ui::WindowedApp, public ui::WindowListener, public ui::Win
+   std::unique_ptr<ui::Window> window_;
+   std::thread module_thread_;
+   std::atomic<bool> shutting_down_{false};
++  // While OnPlacementChanged copies the window's place into its cvars: their change callbacks
++  // must not apply it back (window_width alone would resize the window to the old height).
++  bool mirroring_window_cvars_ = false;
+   std::unique_ptr<ui::ImmediateDrawer> immediate_drawer_;
+   std::unique_ptr<ui::ImGuiDrawer> imgui_drawer_;
+ 
+diff --git a/include/rex/ui/flags.h b/include/rex/ui/flags.h
+index a03cd53..636b709 100644
+--- a/include/rex/ui/flags.h
++++ b/include/rex/ui/flags.h
+@@ -32,6 +32,8 @@ REXCVAR_DECLARE(bool, fullscreen);
+ REXCVAR_DECLARE(bool, fullscreen_exclusive);
+ REXCVAR_DECLARE(std::string, fullscreen_mode);
+ REXCVAR_DECLARE(int32_t, monitor);
++REXCVAR_DECLARE(std::string, window_position);
++REXCVAR_DECLARE(bool, window_maximized);
+ REXCVAR_DECLARE(std::string, video_driver);
+ 
+ // Display (guest video mode; defined in src/ui/window.cpp)
+diff --git a/include/rex/ui/window.h b/include/rex/ui/window.h
+index 934184c..1fef7e1 100644
+--- a/include/rex/ui/window.h
++++ b/include/rex/ui/window.h
+@@ -261,6 +261,28 @@ class Window {
+                              uint32_t new_desired_logical_height);
+   static void ResolveConfiguredLogicalSize(uint32_t& width_out, uint32_t& height_out);
+ 
++  // The desired position of the window when it's neither maximized nor
++  // fullscreen: its client area's top-left corner on the desktop, in the
++  // platform's window coordinates (physical pixels on Windows and X11, points
++  // on macOS). Without one, the window is centered on its display. The window
++  // opens there and returns there from fullscreen, kept inside the display it
++  // lands on. The implementation updates it when the user moves the window.
++  bool HasDesiredPosition() const { return has_desired_position_; }
++  int32_t GetDesiredX() const { return desired_x_; }
++  int32_t GetDesiredY() const { return desired_y_; }
++  void SetDesiredPosition(int32_t new_x, int32_t new_y);
++  // Forgets the position: the window is centered the next time it's placed
++  // (opened, or back from fullscreen); it doesn't move now.
++  void ClearDesiredPosition() { has_desired_position_ = false; }
++  // The window_position cvar ("X,Y"); false if it's empty or not a position.
++  static bool ResolveConfiguredPosition(int32_t& x_out, int32_t& y_out);
++
++  // Whether the window is maximized when it's not fullscreen: it opens so and
++  // returns so from fullscreen. The implementation updates it when the user
++  // maximizes or restores the window.
++  bool IsDesiredMaximized() const { return desired_maximized_; }
++  void SetDesiredMaximized(bool new_maximized);
++
+   // 0 width or height may be returned even in case of an open window with a
+   // valid non-zero-area surface depending on the platform.
+   uint32_t GetActualPhysicalWidth() const { return HasActualState() ? actual_physical_width_ : 0; }
+@@ -527,6 +549,11 @@ class Window {
+   virtual void ApplyNewFullscreen() {}
+   virtual void ApplyNewMonitor() {}
+   virtual void ApplyNewDesiredLogicalSize() {}
++  // Only when the window is neither maximized nor fullscreen; otherwise the
++  // position is used when the window next returns to the normal state.
++  virtual void ApplyNewDesiredPosition() {}
++  // Not while fullscreen; the window returns maximized or not from it.
++  virtual void ApplyNewDesiredMaximized() {}
+   virtual void ApplyNewTitle() {}
+   // can_apply_state_in_current_phase whether the window is in a life cycle
+   // phase that would normally accept Apply calls (the native window surely
+@@ -601,6 +628,20 @@ class Window {
+     desired_logical_width_ = new_desired_logical_width;
+     desired_logical_height_ = new_desired_logical_height;
+   }
++  // For calling when the user (or the platform) has moved, resized, maximized
++  // or restored the window outside fullscreen: `maximized` is its state now,
++  // and `normal` its position and size if it's in the normal state (null when
++  // maximized, which keeps the normal placement it had). Stores them as the
++  // desired state and, if that has changed, sends OnPlacementChanged to the
++  // listeners.
++  struct NormalPlacement {
++    int32_t x;
++    int32_t y;
++    uint32_t logical_width;
++    uint32_t logical_height;
++  };
++  void OnPlacementUpdate(bool maximized, const NormalPlacement* normal,
++                         WindowDestructionReceiver& destruction_receiver);
+   // If the size of the client area is the same as the currently assumed one
+   // (the desired / last size for a newly opened / reopened window, the last
+   // actual size for an already open window), does nothing and returns false.
+@@ -719,6 +760,10 @@ class Window {
+ 
+   uint32_t desired_logical_width_ = 0;
+   uint32_t desired_logical_height_ = 0;
++  bool has_desired_position_ = false;
++  int32_t desired_x_ = 0;
++  int32_t desired_y_ = 0;
++  bool desired_maximized_ = false;
+   // Set by the implementation via OnActualSizeUpdate (from OpenImpl or from the
+   // platform resize handler).
+   uint32_t actual_physical_width_ = 0;
+diff --git a/include/rex/ui/window_listener.h b/include/rex/ui/window_listener.h
+index e0bbffb..0578318 100644
+--- a/include/rex/ui/window_listener.h
++++ b/include/rex/ui/window_listener.h
+@@ -38,6 +38,14 @@ class WindowListener {
+ 
+   virtual void OnDpiChanged(UISetupEvent&) {}
+   virtual void OnResize(UISetupEvent&) {}
++  // The window's place outside fullscreen has changed - the user moved,
++  // resized, maximized or restored it: Window::HasDesiredPosition /
++  // GetDesiredX / GetDesiredY, GetDesiredLogicalWidth / Height and
++  // IsDesiredMaximized give the new one. On Windows a drag usually ends in one
++  // (the events wait for the end of the move / size loop); elsewhere it may
++  // come many times during a drag, so a listener that writes files should wait
++  // for the changes to stop.
++  virtual void OnPlacementChanged(UIEvent&) {}
+ 
+   virtual void OnGotFocus(UISetupEvent&) {}
+   virtual void OnLostFocus(UISetupEvent&) {}
+diff --git a/include/rex/ui/window_sdl.h b/include/rex/ui/window_sdl.h
+index d30ac42..045a796 100644
+--- a/include/rex/ui/window_sdl.h
++++ b/include/rex/ui/window_sdl.h
+@@ -53,6 +53,8 @@ class WindowSDL final : public Window {
+   void ApplyNewFullscreen() override;
+   void ApplyNewMonitor() override;
+   void ApplyNewDesiredLogicalSize() override;
++  void ApplyNewDesiredPosition() override;
++  void ApplyNewDesiredMaximized() override;
+   void ApplyNewTitle() override;
+   void ApplyNewMouseCapture() override;
+   void ApplyNewMouseRelease() override;
+@@ -76,9 +78,23 @@ class WindowSDL final : public Window {
+ 
+   void ApplyFullscreenModeNow();
+   void CenterOnConfiguredDisplay();
++  // The desired logical size in SDL window coordinates on `display` (at its DPI; 0 = the window's
++  // own).
++  void DesiredWindowSize(SDL_DisplayID display, int& width, int& height) const;
++  // Windowed: the desired place - maximized, or the desired size at the desired position (centered
++  // without one) - inside the display's usable area.
++  void ApplyWindowedPlacement();
++  void PlaceNormalWindow();
+   // Windowed: keeps the whole window, frame and title bar, inside the display's usable area
+-  // (shrinking a client area too large for it) and centers it there.
+-  void FitWindowOnDisplay();
++  // (shrinking a client area too large for it); `center` centers it there, else it moves only as
++  // far as it must.
++  void FitWindowOnDisplay(bool center);
++  // If the desired normal place is on another display than `display`: that place centered on
++  // `display` (true).
++  bool NormalPlacementOnDisplay(SDL_DisplayID display, NormalPlacement& placement) const;
++  // The window's place as the user left it, as the desired state (outside fullscreen).
++  void TrackPlacement(WindowDestructionReceiver& destruction_receiver);
++  void FollowDisplayInFullscreen(WindowDestructionReceiver& destruction_receiver);
+   void ApplyCursorVisibilityNow();
+   void ApplyTextInputActiveNow();
+   void RearmCursorAutoHideTimer();
+diff --git a/src/ui/rex_app.cpp b/src/ui/rex_app.cpp
+index 20e1192..b362ee6 100644
+--- a/src/ui/rex_app.cpp
++++ b/src/ui/rex_app.cpp
+@@ -352,10 +352,22 @@ bool ReXApp::SetupPresentation() {
+     window_->SetFullscreen(true);
+   }
+   window_->SetMonitor(REXCVAR_GET(monitor));
++  // Where the window was (window_position, window_maximized): it opens there, also fullscreen on
++  // that display; a position wins over the monitor cvar.
++  {
++    int32_t x = 0, y = 0;
++    if (rex::ui::Window::ResolveConfiguredPosition(x, y)) {
++      window_->SetDesiredPosition(x, y);
++    }
++    window_->SetDesiredMaximized(REXCVAR_GET(window_maximized));
++  }
+ 
+   auto on_window_cvar = [this](const char* name, std::function<void(std::string_view)> apply) {
+     rex::cvar::RegisterChangeCallback(
+         name, [this, apply = std::move(apply)](std::string_view, std::string_view value) {
++          if (mirroring_window_cvars_) {
++            return;  // the window's own place, copied by OnPlacementChanged
++          }
+           app_context().CallInUIThread([this, apply, value = std::string(value)] {
+             if (window_) {
+               apply(value);
+@@ -381,6 +393,17 @@ bool ReXApp::SetupPresentation() {
+   };
+   on_window_cvar("window_width", apply_window_size);
+   on_window_cvar("window_height", apply_window_size);
++  on_window_cvar("window_position", [this](std::string_view) {
++    int32_t x = 0, y = 0;
++    if (rex::ui::Window::ResolveConfiguredPosition(x, y)) {
++      window_->SetDesiredPosition(x, y);
++    } else {
++      window_->ClearDesiredPosition();
++    }
++  });
++  on_window_cvar("window_maximized", [this](std::string_view value) {
++    window_->SetDesiredMaximized(rex::string::from_string<bool>(value, false));
++  });
+   on_window_cvar("resolution", [this, apply_window_size](std::string_view value) {
+     apply_window_size(value);
+     window_->RefreshFullscreen();
+@@ -584,6 +607,30 @@ void ReXApp::OnRestored(ui::UIEvent& e) {
+   OnWindowRestored();
+ }
+ 
++void ReXApp::OnPlacementChanged(ui::UIEvent& e) {
++  (void)e;
++  if (!window_) {
++    return;
++  }
++  // The cvars follow the window, so a config saved now reopens it where it is. Only changed values
++  // are set; their change callbacks are muted meanwhile (on_window_cvar).
++  auto mirror = [](const char* name, const std::string& value) {
++    if (rex::cvar::GetFlagByName(name) != value) {
++      rex::cvar::SetFlagByName(name, value);
++    }
++  };
++  mirroring_window_cvars_ = true;
++  mirror("window_width", std::to_string(window_->GetDesiredLogicalWidth()));
++  mirror("window_height", std::to_string(window_->GetDesiredLogicalHeight()));
++  mirror("window_position", window_->HasDesiredPosition()
++                                ? fmt::format("{},{}", window_->GetDesiredX(),
++                                              window_->GetDesiredY())
++                                : std::string());
++  mirror("window_maximized", window_->IsDesiredMaximized() ? "true" : "false");
++  mirroring_window_cvars_ = false;
++  OnWindowPlacementChanged();
++}
++
+ void ReXApp::OnDestroy() {
+   // Notify subclass before cleanup
+   OnShutdown();
+diff --git a/src/ui/window.cpp b/src/ui/window.cpp
+index 99b7e3f..4b4d982 100644
+--- a/src/ui/window.cpp
++++ b/src/ui/window.cpp
+@@ -10,7 +10,9 @@
+  */
+ 
+ #include <algorithm>
++#include <charconv>
+ #include <iterator>
++#include <string_view>
+ 
+ #include <rex/assert.h>
+ #include <rex/cvar.h>
+@@ -49,6 +51,17 @@ REXCVAR_DEFINE_INT32(monitor, 0, "UI/Window",
+                      "second monitor, etc.)")
+     .range(0, 16);
+ 
++// window_position, window_maximized and window_width / window_height follow the
++// window as the user moves, resizes or maximizes it (ReXApp keeps them up to
++// date), so a config saved later reopens the window where it was.
++REXCVAR_DEFINE_STRING(window_position, "", "UI/Window",
++                      "Where the window opens and returns to from fullscreen: its client area's "
++                      "top-left corner as X,Y in desktop pixels (physical; points on macOS), kept "
++                      "inside the display it lands on. Empty = centered on the display (monitor)");
++
++REXCVAR_DEFINE_BOOL(window_maximized, false, "UI/Window",
++                    "Open the window maximized, and return to it maximized from fullscreen");
++
+ REXCVAR_DEFINE_STRING(video_driver, "", "UI/Window",
+                       "SDL video driver to use, such as \"wayland\" or \"x11\". Empty picks "
+                       "SDL's default for the session")
+@@ -347,6 +360,85 @@ void Window::ResolveConfiguredLogicalSize(uint32_t& width_out, uint32_t& height_
+   height_out = uint32_t(std::clamp(configured_height, 1, 8192));
+ }
+ 
++void Window::SetDesiredPosition(int32_t new_x, int32_t new_y) {
++  if (has_desired_position_ && desired_x_ == new_x && desired_y_ == new_y) {
++    return;
++  }
++  has_desired_position_ = true;
++  desired_x_ = new_x;
++  desired_y_ = new_y;
++  if (!CanApplyState()) {
++    return;
++  }
++  WindowDestructionReceiver destruction_receiver(this);
++  ApplyNewDesiredPosition();
++  if (destruction_receiver.IsWindowDestroyedOrStateInapplicable()) {
++    return;
++  }
++}
++
++bool Window::ResolveConfiguredPosition(int32_t& x_out, int32_t& y_out) {
++  const std::string& text = REXCVAR_GET(window_position);
++  const size_t comma = text.find(',');
++  if (comma == std::string::npos) {
++    return false;
++  }
++  // Desktop coordinates fit in 16 bits on every platform (Windows packs them so in its messages).
++  auto parse = [](std::string_view s, int32_t& out) {
++    while (!s.empty() && s.front() == ' ') s.remove_prefix(1);
++    while (!s.empty() && s.back() == ' ') s.remove_suffix(1);
++    const auto result = std::from_chars(s.data(), s.data() + s.size(), out);
++    return result.ec == std::errc() && result.ptr == s.data() + s.size() && out >= -32768 &&
++           out <= 32767;
++  };
++  int32_t x = 0, y = 0;
++  if (!parse(std::string_view(text).substr(0, comma), x) ||
++      !parse(std::string_view(text).substr(comma + 1), y)) {
++    REXLOG_WARN("window_position '{}' is not X,Y: the window is centered", text);
++    return false;
++  }
++  x_out = x;
++  y_out = y;
++  return true;
++}
++
++void Window::SetDesiredMaximized(bool new_maximized) {
++  if (desired_maximized_ == new_maximized) {
++    return;
++  }
++  desired_maximized_ = new_maximized;
++  if (!CanApplyState()) {
++    return;
++  }
++  WindowDestructionReceiver destruction_receiver(this);
++  ApplyNewDesiredMaximized();
++  if (destruction_receiver.IsWindowDestroyedOrStateInapplicable()) {
++    return;
++  }
++}
++
++void Window::OnPlacementUpdate(bool maximized, const NormalPlacement* normal,
++                               WindowDestructionReceiver& destruction_receiver) {
++  bool changed = desired_maximized_ != maximized;
++  desired_maximized_ = maximized;
++  if (normal) {
++    changed |= !has_desired_position_ || desired_x_ != normal->x || desired_y_ != normal->y ||
++               desired_logical_width_ != normal->logical_width ||
++               desired_logical_height_ != normal->logical_height;
++    has_desired_position_ = true;
++    desired_x_ = normal->x;
++    desired_y_ = normal->y;
++    desired_logical_width_ = normal->logical_width;
++    desired_logical_height_ = normal->logical_height;
++  }
++  if (!changed) {
++    return;
++  }
++  UIEvent e(this);
++  SendEventToListeners([&e](auto listener) { listener->OnPlacementChanged(e); },
++                       destruction_receiver);
++}
++
+ void Window::SetTitle(const std::string_view new_title) {
+   if (title_ == new_title) {
+     return;
+diff --git a/src/ui/window_sdl.cpp b/src/ui/window_sdl.cpp
+index 35214f8..2c21da9 100644
+--- a/src/ui/window_sdl.cpp
++++ b/src/ui/window_sdl.cpp
+@@ -100,14 +100,29 @@ bool WindowSDL::OpenImpl() {
+   // SDL window coordinates are physical pixels on Windows and X11. Cocoa
+   // uses logical points and applies the backing scale itself.
+   SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN;
+-#if REX_PLATFORM_MAC
+-  int initial_width = int(GetDesiredLogicalWidth());
+-  int initial_height = int(GetDesiredLogicalHeight());
+-#else
+-  int initial_width = int(SizeToPhysical(GetDesiredLogicalWidth()));
+-  int initial_height = int(SizeToPhysical(GetDesiredLogicalHeight()));
+-#endif
+-  sdl_window_ = SDL_CreateWindow(GetTitle().c_str(), initial_width, initial_height, flags);
++  // A desired position opens the window there, at its size on that display -
++  // fullscreen goes to that display too. Without one SDL centers the window on
++  // the primary display (the monitor cvar may then move it).
++  const bool positioned = HasDesiredPosition();
++  SDL_DisplayID display = 0;
++  if (positioned) {
++    const SDL_Point corner = {GetDesiredX(), GetDesiredY()};
++    display = SDL_GetDisplayForPoint(&corner);
++  }
++  int initial_width = 0;
++  int initial_height = 0;
++  DesiredWindowSize(display, initial_width, initial_height);
++  SDL_PropertiesID props = SDL_CreateProperties();
++  SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, GetTitle().c_str());
++  SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, initial_width);
++  SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, initial_height);
++  SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, Sint64(flags));
++  if (positioned) {
++    SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X_NUMBER, GetDesiredX());
++    SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_Y_NUMBER, GetDesiredY());
++  }
++  sdl_window_ = SDL_CreateWindowWithProperties(props);
++  SDL_DestroyProperties(props);
+   if (!sdl_window_) {
+     REXLOG_ERROR("SDL_CreateWindow failed: {}", SDL_GetError());
+     return false;
+@@ -115,7 +130,13 @@ bool WindowSDL::OpenImpl() {
+   sdl_window_id_ = SDL_GetWindowID(sdl_window_);
+   sdl_app_context().RegisterWindow(sdl_window_id_, this);
+ 
+-  CenterOnConfiguredDisplay();
++  if (!positioned) {
++    CenterOnConfiguredDisplay();
++  }
++  if (IsDesiredMaximized()) {
++    // Hidden: SDL maximizes it when shown, before fullscreen, so leaving fullscreen returns to it.
++    SDL_MaximizeWindow(sdl_window_);
++  }
+ 
+   if (IsFullscreen()) {
+     ApplyFullscreenModeNow();
+@@ -133,7 +154,7 @@ bool WindowSDL::OpenImpl() {
+   SDL_ShowWindow(sdl_window_);
+   if (!IsFullscreen()) {
+     SDL_SyncWindow(sdl_window_);
+-    FitWindowOnDisplay();
++    FitWindowOnDisplay(!positioned);
+   }
+ 
+   // Actualize state for the common Window code. Listener dispatch is handled
+@@ -259,17 +280,82 @@ void WindowSDL::ApplyNewFullscreen() {
+   if (!sdl_window_) {
+     return;
+   }
++  const bool was_fullscreen = (SDL_GetWindowFlags(sdl_window_) & SDL_WINDOW_FULLSCREEN) != 0;
+   ApplyFullscreenModeNow();
+   SDL_SetWindowFullscreen(sdl_window_, IsFullscreen());
+-  if (!IsFullscreen()) {
+-    // A size requested while fullscreen was dropped (ApplyNewDesiredLogicalSize); apply it now
+-    // that the window is windowed again (it also brings the title bar back on screen).
++  if (!IsFullscreen() && was_fullscreen) {
++    // Back to the desired place - also a size requested while fullscreen (dropped by
++    // ApplyNewDesiredLogicalSize) - rather than where SDL restores it: a window opened fullscreen
++    // has no windowed rectangle of its own yet. It also brings the title bar back on screen. (A
++    // windowed window stays as it is: RefreshFullscreen comes for a new fullscreen mode too.)
++    SDL_SyncWindow(sdl_window_);
++    ApplyWindowedPlacement();
++  }
++}
++
++void WindowSDL::DesiredWindowSize(SDL_DisplayID display, int& width, int& height) const {
++#if REX_PLATFORM_MAC
++  (void)display;
++  width = int(GetDesiredLogicalWidth());
++  height = int(GetDesiredLogicalHeight());
++#else
++  // At the DPI of the display the window goes to (its own before it exists is the primary's).
++  uint32_t dpi = GetDpi();
++  if (display) {
++    const float scale = SDL_GetDisplayContentScale(display);
++    if (scale > 0.0f) {
++      dpi = uint32_t(scale * float(GetMediumDpi()) + 0.5f);
++    }
++  }
++  width = int(ConvertSizeDpi(GetDesiredLogicalWidth(), dpi, GetMediumDpi()));
++  height = int(ConvertSizeDpi(GetDesiredLogicalHeight(), dpi, GetMediumDpi()));
++#endif
++}
++
++void WindowSDL::ApplyWindowedPlacement() {
++  if (!sdl_window_ || IsFullscreen()) {
++    return;
++  }
++  const SDL_WindowFlags flags = SDL_GetWindowFlags(sdl_window_);
++  if (flags & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MINIMIZED)) {
++    return;
++  }
++  if (IsDesiredMaximized()) {
++    // Maximized already (SDL returns a window from fullscreen to it): on the display it is on.
++    if (!(flags & SDL_WINDOW_MAXIMIZED)) {
++      PlaceNormalWindow();  // where it returns to from maximized
++      SDL_MaximizeWindow(sdl_window_);
++      SDL_SyncWindow(sdl_window_);
++    }
++    return;
++  }
++  if (flags & SDL_WINDOW_MAXIMIZED) {
++    SDL_RestoreWindow(sdl_window_);
+     SDL_SyncWindow(sdl_window_);
+-    ApplyNewDesiredLogicalSize();
+   }
++  PlaceNormalWindow();
+ }
+ 
+-void WindowSDL::FitWindowOnDisplay() {
++void WindowSDL::PlaceNormalWindow() {
++  const bool positioned = HasDesiredPosition();
++  SDL_DisplayID display = 0;
++  if (positioned) {
++    const SDL_Point corner = {GetDesiredX(), GetDesiredY()};
++    display = SDL_GetDisplayForPoint(&corner);
++  }
++  int width = 0, height = 0;
++  DesiredWindowSize(display, width, height);
++  if (width > 0 && height > 0) {
++    SDL_SetWindowSize(sdl_window_, width, height);
++  }
++  if (positioned) {
++    SDL_SetWindowPosition(sdl_window_, GetDesiredX(), GetDesiredY());
++  }
++  SDL_SyncWindow(sdl_window_);
++  FitWindowOnDisplay(!positioned);
++}
++
++void WindowSDL::FitWindowOnDisplay(bool center) {
+   if (!sdl_window_ || (SDL_GetWindowFlags(sdl_window_) &
+                        (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MINIMIZED))) {
+     return;
+@@ -296,8 +382,106 @@ void WindowSDL::FitWindowOnDisplay() {
+     height = std::min(height, max_height);
+     SDL_SetWindowSize(sdl_window_, width, height);
+   }
+-  SDL_SetWindowPosition(sdl_window_, usable.x + left + (max_width - width) / 2,
+-                        usable.y + top + (max_height - height) / 2);
++  // The client area's corner: centered, or moved only as far as needed to bring the window in.
++  const int min_x = usable.x + left, max_x = min_x + max_width - width;
++  const int min_y = usable.y + top, max_y = min_y + max_height - height;
++  int x = 0, y = 0;
++  SDL_GetWindowPosition(sdl_window_, &x, &y);
++  const int new_x = center ? min_x + (max_width - width) / 2 : std::clamp(x, min_x, max_x);
++  const int new_y = center ? min_y + (max_height - height) / 2 : std::clamp(y, min_y, max_y);
++  if (new_x != x || new_y != y) {
++    SDL_SetWindowPosition(sdl_window_, new_x, new_y);
++  }
++}
++
++bool WindowSDL::NormalPlacementOnDisplay(SDL_DisplayID display, NormalPlacement& placement) const {
++  if (!display || !HasDesiredPosition()) {
++    return false;
++  }
++  int width = 0, height = 0;
++  DesiredWindowSize(0, width, height);
++  const SDL_Point middle = {GetDesiredX() + width / 2, GetDesiredY() + height / 2};
++  if (SDL_GetDisplayForPoint(&middle) == display) {
++    return false;
++  }
++  SDL_Rect usable = {};
++  if (!SDL_GetDisplayUsableBounds(display, &usable)) {
++    return false;
++  }
++  DesiredWindowSize(display, width, height);
++  placement.x = usable.x + std::max(0, (usable.w - width) / 2);
++  placement.y = usable.y + std::max(0, (usable.h - height) / 2);
++  placement.logical_width = GetDesiredLogicalWidth();
++  placement.logical_height = GetDesiredLogicalHeight();
++  return true;
++}
++
++void WindowSDL::TrackPlacement(WindowDestructionReceiver& destruction_receiver) {
++  // While fullscreen (also on the way in or out, when IsFullscreen already says where it is going)
++  // the window's rectangle is the display's, not the place it returns to.
++  if (!sdl_window_ || IsFullscreen()) {
++    return;
++  }
++  const SDL_WindowFlags flags = SDL_GetWindowFlags(sdl_window_);
++  if (flags & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) {
++    return;
++  }
++  NormalPlacement normal = {};
++  if (flags & SDL_WINDOW_MAXIMIZED) {
++    // Maximized on another display than its normal place (dragged to that display's top edge):
++    // it returns from maximized there, centered, as SDL does when leaving fullscreen.
++    const bool moved = NormalPlacementOnDisplay(SDL_GetDisplayForWindow(sdl_window_), normal);
++    OnPlacementUpdate(true, moved ? &normal : nullptr, destruction_receiver);
++    return;
++  }
++  int width = 0, height = 0;
++  SDL_GetWindowPosition(sdl_window_, &normal.x, &normal.y);
++  SDL_GetWindowSize(sdl_window_, &width, &height);
++  if (width <= 0 || height <= 0) {
++    return;
++  }
++#if REX_PLATFORM_MAC
++  // Cocoa reports the client size in logical points.
++  normal.logical_width = uint32_t(width);
++  normal.logical_height = uint32_t(height);
++#else
++  // The desired logical size stays if it still gives this size: converting back and forth would
++  // creep by a pixel at a scaled DPI.
++  normal.logical_width = SizeToPhysical(GetDesiredLogicalWidth()) == uint32_t(width)
++                             ? GetDesiredLogicalWidth()
++                             : SizeToLogical(uint32_t(width));
++  normal.logical_height = SizeToPhysical(GetDesiredLogicalHeight()) == uint32_t(height)
++                              ? GetDesiredLogicalHeight()
++                              : SizeToLogical(uint32_t(height));
++#endif
++  OnPlacementUpdate(false, &normal, destruction_receiver);
++}
++
++void WindowSDL::FollowDisplayInFullscreen(WindowDestructionReceiver& destruction_receiver) {
++  // A fullscreen window moved to another display (Win+Shift+arrow) takes its windowed place
++  // along: leaving fullscreen, or opening next time, shows it on that display.
++  if (!sdl_window_ || !IsFullscreen()) {
++    return;
++  }
++  NormalPlacement normal = {};
++  if (NormalPlacementOnDisplay(SDL_GetDisplayForWindow(sdl_window_), normal)) {
++    OnPlacementUpdate(IsDesiredMaximized(), &normal, destruction_receiver);
++  }
++}
++
++void WindowSDL::ApplyNewDesiredPosition() {
++  if (!sdl_window_ || IsFullscreen() ||
++      (SDL_GetWindowFlags(sdl_window_) &
++       (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MINIMIZED))) {
++    return;
++  }
++  SDL_SetWindowPosition(sdl_window_, GetDesiredX(), GetDesiredY());
++  SDL_SyncWindow(sdl_window_);
++  FitWindowOnDisplay(false);
++}
++
++void WindowSDL::ApplyNewDesiredMaximized() {
++  ApplyWindowedPlacement();
+ }
+ 
+ void WindowSDL::ApplyNewMonitor() {
+@@ -321,14 +505,13 @@ void WindowSDL::ApplyNewDesiredLogicalSize() {
+                        (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MINIMIZED))) {
+     return;
+   }
+-#if REX_PLATFORM_MAC
+-  SDL_SetWindowSize(sdl_window_, int(GetDesiredLogicalWidth()), int(GetDesiredLogicalHeight()));
+-#else
+-  SDL_SetWindowSize(sdl_window_, int(SizeToPhysical(GetDesiredLogicalWidth())),
+-                    int(SizeToPhysical(GetDesiredLogicalHeight())));
+-#endif
++  int width = 0, height = 0;
++  DesiredWindowSize(0, width, height);
++  SDL_SetWindowSize(sdl_window_, width, height);
+   SDL_SyncWindow(sdl_window_);
+-  FitWindowOnDisplay();
++  // The window keeps its corner where it was put, moving only as far as the new size needs to fit
++  // on the display; one never placed is centered.
++  FitWindowOnDisplay(!HasDesiredPosition());
+ }
+ 
+ void WindowSDL::CenterOnConfiguredDisplay() {
+@@ -542,23 +725,16 @@ void WindowSDL::HandleWindowEvent(SDL_Event& event) {
+       OnActualSizeUpdate(uint32_t(event.window.data1), uint32_t(event.window.data2),
+                          destruction_receiver);
+       break;
+-    case SDL_EVENT_WINDOW_RESIZED: {
+-      // Track the user-driven size as the desired size for the normal state
+-      // only (mirrors the Win32 WM_SIZE handling).
+-      SDL_WindowFlags flags = SDL_GetWindowFlags(sdl_window_);
+-      if (!(flags & (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MINIMIZED))) {
+-#if REX_PLATFORM_MAC
+-        // Cocoa reports the client size in logical points. Converting it from
+-        // the backing DPI a second time would halve the desired size on Retina
+-        // displays.
+-        OnDesiredLogicalSizeUpdate(uint32_t(event.window.data1), uint32_t(event.window.data2));
+-#else
+-        OnDesiredLogicalSizeUpdate(SizeToLogical(uint32_t(event.window.data1)),
+-                                   SizeToLogical(uint32_t(event.window.data2)));
+-#endif
+-      }
++    case SDL_EVENT_WINDOW_MOVED:
++    case SDL_EVENT_WINDOW_RESIZED:
++    case SDL_EVENT_WINDOW_MAXIMIZED:
++      // The user-driven position, size and maximized state, as the desired
++      // state for the normal windowed state (mirrors the Win32 WM_SIZE
++      // handling). Read from the window as it is now rather than from the
++      // event: the events of a drag queue up until it ends, and those of a
++      // move into or out of fullscreen describe the way there.
++      TrackPlacement(destruction_receiver);
+       break;
+-    }
+     case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED: {
+       UISetupEvent e(this);
+       OnDpiChanged(e, destruction_receiver);
+@@ -567,6 +743,7 @@ void WindowSDL::HandleWindowEvent(SDL_Event& event) {
+     case SDL_EVENT_WINDOW_DISPLAY_CHANGED: {
+       MonitorUpdateEvent e(this, true);
+       OnMonitorUpdate(e);
++      FollowDisplayInFullscreen(destruction_receiver);
+       break;
+     }
+     case SDL_EVENT_WINDOW_FOCUS_GAINED:
+@@ -584,6 +761,9 @@ void WindowSDL::HandleWindowEvent(SDL_Event& event) {
+       break;
+     case SDL_EVENT_WINDOW_RESTORED:
+       OnRestored(destruction_receiver);
++      if (!destruction_receiver.IsWindowDestroyed()) {
++        TrackPlacement(destruction_receiver);
++      }
+       break;
+     case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+       // SDL destroys nothing on its own; this is the veto point.
+-- 
+2.56.0.windows.1
+

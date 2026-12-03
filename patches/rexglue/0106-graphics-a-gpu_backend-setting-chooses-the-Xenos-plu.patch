@@ -1,0 +1,53 @@
+From eba8e6ea890fd808118d07d36f3ba3f0215be875 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] graphics: a gpu_backend setting chooses the Xenos plugin's
+ backend
+
+rex_gpu_create is asked for "any" by the hosts, and "any" means the first backend compiled in:
+D3D12 before Vulkan. gpu_backend (any | d3d12 | vulkan), a cvar defined in the plugin, now names the
+backend when the host asks for any; a plugin cvar takes its config value when the plugin loads (late
+registration replays pending values), before rex_gpu_create runs. The default, any, keeps D3D12 on
+Windows; a build with Vulkan alone (Linux) takes Vulkan. The chosen backend is logged.
+---
+ src/graphics/plugin_main.cpp | 13 ++++++++++++-
+ 1 file changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/src/graphics/plugin_main.cpp b/src/graphics/plugin_main.cpp
+index ec756d3..33f2e05 100644
+--- a/src/graphics/plugin_main.cpp
++++ b/src/graphics/plugin_main.cpp
+@@ -9,11 +9,20 @@
+  *              See LICENSE file in the project root for full license text.
+  */
+ 
++#include <string>
+ #include <string_view>
+ 
++#include <rex/cvar.h>
+ #include <rex/logging.h>
+ #include <rex/system/gpu_plugin.h>
+ 
++// Defined in the plugin: its config value reaches it when the plugin loads (late registration),
++// before rex_gpu_create runs.
++REXCVAR_DEFINE_STRING(gpu_backend, "any", "GPU",
++                      "GPU backend of the Xenos plugin when the host asks for any: any (the first "
++                      "compiled in, D3D12 before Vulkan), d3d12 or vulkan")
++    .allowed({"any", "d3d12", "vulkan"});
++
+ #if REX_HAS_D3D12
+ #include <rex/graphics/d3d12/graphics_system.h>
+ #endif
+@@ -37,7 +46,9 @@ extern "C" REX_GPU_PLUGIN_EXPORT rex::system::IGraphicsSystem* rex_gpu_create(
+     return nullptr;
+   }
+ 
+-  std::string_view backend = info->backend ? info->backend : "any";
++  std::string backend = info->backend ? info->backend : "any";
++  if (backend == "any") backend = REXCVAR_GET(gpu_backend);
++  REXLOG_INFO("rexgpu-xenos: backend '{}'", backend);
+ #if REX_HAS_D3D12
+   if (backend == "any" || backend == "d3d12") {
+     return new rex::graphics::d3d12::D3D12GraphicsSystem();
+-- 
+2.56.0.windows.1
+

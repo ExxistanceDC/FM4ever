@@ -1,0 +1,41 @@
+From a06763d66b73e0618a5b2e81b04882d46de3709a Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 48/49] graphics: an empty resolve rectangle reports no
+ destination
+
+GetResolveInfo returns true for a rectangle the scissor clips away entirely (predicated tiling:
+every tile pass replays the other tiles' resolves) without reaching the destination extent, which
+was left uninitialized. CommandProcessor::CollectObserverMemoryRanges then handed observers stack
+garbage as the resolve destination: in Forza Motorsport 4's race, the two empty resolves a frame
+reported a random 53-byte range and, depending on the stack, the real destination of the band
+resolved just before (1280x512 at 1B811000). The native renderer then treated that destination as
+written again and reloaded it from guest memory, which holds the delayed (a frame old) write-back:
+8 MB more uploads a frame, and later draws could sample the previous frame's band. The extent is
+now zero for an invalid or empty resolve, as callers expect.
+---
+ src/graphics/util/draw.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/graphics/util/draw.cpp b/src/graphics/util/draw.cpp
+index 00529b4..bfce1a9 100644
+--- a/src/graphics/util/draw.cpp
++++ b/src/graphics/util/draw.cpp
+@@ -770,9 +770,14 @@ bool GetResolveInfo(const RegisterFile& regs, const void* rectangle_vertices,
+                     bool fixed_rg16_truncated_to_minus_1_to_1,
+                     bool fixed_rgba16_truncated_to_minus_1_to_1, ResolveInfo& info_out) {
+   // Don't pass uninitialized values to shaders, not to leak data to frame
+-  // captures. Also initialize an invalid resolve to empty.
++  // captures. Also initialize an invalid resolve to empty - its destination too: an empty
++  // rectangle (below) returns true without reaching the extent calculation, and callers take a
++  // zero extent length as "writes nothing".
+   info_out.coordinate_info.packed = 0;
+   info_out.height_div_8 = 0;
++  info_out.copy_dest_base = 0;
++  info_out.copy_dest_extent_start = 0;
++  info_out.copy_dest_extent_length = 0;
+ 
+   auto rb_copy_control = regs.Get<reg::RB_COPY_CONTROL>();
+   info_out.rb_copy_control = rb_copy_control;
+-- 
+2.56.0.windows.1
+

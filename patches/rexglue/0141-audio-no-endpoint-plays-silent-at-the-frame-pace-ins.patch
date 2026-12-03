@@ -1,0 +1,456 @@
+From 96831c7a33a40185fb6785b40a16b7909e56bfd9 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] audio: no endpoint plays silent at the frame pace instead of
+ failing
+
+SDLAudioDriver::Initialize returned false when SDL had no playback endpoint (a Remote Desktop
+session with no client connected has none: "No default audio device available"), so
+XAudioRegisterRenderDriverClient failed. Forza Motorsport 4 carries on with a half-built XAudio2
+engine whose processing thread then calls a pure virtual function; the CRT's _purecall ends in
+KeBugCheck and the runtime's break (seen: guest stack 8276A0CC <- 82766924 <- 82765FDC
+<- 82C766D0 <- 82C5ED60 <- 82C5D788, 28 s into a boot).
+
+- Initialize always succeeds. Without an endpoint (SDL's audio init or the open failing) an
+  "Audio Endpoint" thread takes the queued frames at one per 256 samples at 48 kHz and frees a
+  semaphore count for each, as the endpoint's callback does, so the title's audio clock runs.
+- That thread looks for an endpoint every second and opens it when it appears (a Remote Desktop
+  client connecting brings "Remote Audio"); with SDL listing none it rebuilds SDL's device list
+  every 5 s, in case the system's notification never reached SDL.
+- With an endpoint open it checks every second that the endpoint is still live: one that goes
+  away (the session disconnecting) is closed and the default opened again, or the silent clock
+  takes over. A default-device change SDL migrates by itself is left to SDL.
+- The open path logs as before on the first try and stays quiet on retries; the transitions log
+  once each ("no audio endpoint", "audio endpoint available", "audio endpoint lost").
+
+New: tests/unit/audio/sdl_audio_driver_test.cpp (an audio driver SDL does not have: Initialize
+succeeds, 16 queued frames take at least 15 frame periods and free 16 counts, none without frames).
+---
+ include/rex/audio/sdl/sdl_audio_driver.h   |  22 +++
+ src/audio/sdl/sdl_audio_driver.cpp         | 190 +++++++++++++++++++--
+ tests/unit/CMakeLists.txt                  |   1 +
+ tests/unit/audio/sdl_audio_driver_test.cpp |  91 ++++++++++
+ 4 files changed, 293 insertions(+), 11 deletions(-)
+ create mode 100644 tests/unit/audio/sdl_audio_driver_test.cpp
+
+diff --git a/include/rex/audio/sdl/sdl_audio_driver.h b/include/rex/audio/sdl/sdl_audio_driver.h
+index f8949cae..f9a729db 100644
+--- a/include/rex/audio/sdl/sdl_audio_driver.h
++++ b/include/rex/audio/sdl/sdl_audio_driver.h
+@@ -11,9 +11,11 @@
+ 
+ #pragma once
+ 
++#include <atomic>
+ #include <mutex>
+ #include <queue>
+ #include <stack>
++#include <thread>
+ 
+ #include <rex/audio/audio_driver.h>
+ #include <rex/thread.h>
+@@ -35,11 +37,31 @@ class SDLAudioDriver : public AudioDriver {
+   static void SDLCallback(void* userdata, SDL_AudioStream* stream, int additional_amount,
+                           int total_amount);
+ 
++  // Opens the default playback endpoint into sdl_stream_ and starts it. False (nothing left
++  // open) when there is no endpoint or it cannot be opened; `quiet` keeps a retry out of the log.
++  bool OpenEndpoint(bool quiet);
++  void CloseEndpoint();
++  // The SDL device id of the physical endpoint sdl_stream_ plays on, 0 when unknown.
++  SDL_AudioDeviceID FindStreamEndpoint() const;
++  // Whether `endpoint` is among SDL's live (not disconnected) playback endpoints.
++  static bool EndpointLive(SDL_AudioDeviceID endpoint);
++  int CountEndpoints();
++  // Watches the endpoint: with none open it plays the queued frames to nowhere at the
++  // endpoint's pace, so the title's audio clock keeps running, and opens one when it appears;
++  // with one open it notices the endpoint going away (a Remote Desktop session disconnecting).
++  void EndpointThreadMain();
++  // Takes one queued frame as an endpoint would and frees its semaphore count.
++  void ConsumeFrameSilently();
++
+   rex::thread::Semaphore* semaphore_ = nullptr;
+ 
+   SDL_AudioStream* sdl_stream_ = nullptr;
+   bool sdl_initialized_ = false;
+   uint8_t sdl_device_channels_ = 0;
++  // Owned by the endpoint thread once it runs; Shutdown joins it before touching sdl_stream_.
++  SDL_AudioDeviceID stream_endpoint_ = 0;
++  std::thread endpoint_thread_;
++  std::atomic<bool> endpoint_thread_stop_{false};
+ 
+   static const uint32_t frame_frequency_ = 48000;
+   static const uint32_t frame_channels_ = 6;
+diff --git a/src/audio/sdl/sdl_audio_driver.cpp b/src/audio/sdl/sdl_audio_driver.cpp
+index 20a2cd84..8c90e6fa 100644
+--- a/src/audio/sdl/sdl_audio_driver.cpp
++++ b/src/audio/sdl/sdl_audio_driver.cpp
+@@ -11,6 +11,7 @@
+ 
+ #include <algorithm>
+ #include <array>
++#include <chrono>
+ #include <cstring>
+ 
+ #include <rex/assert.h>
+@@ -36,6 +37,21 @@ SDLAudioDriver::~SDLAudioDriver() {
+   assert_true(frames_unused_.empty());
+ }
+ 
++namespace {
++// One title frame (256 samples a channel at 48 kHz): 5.33 ms.
++constexpr std::chrono::nanoseconds kFramePeriod{256ll * 1000000000ll / 48000};
++// How often the endpoint thread looks for an endpoint (none open) or checks the open one.
++constexpr std::chrono::milliseconds kEndpointCheckInterval{1000};
++// With no endpoint at all, SDL's device list is rebuilt this often in case the system's
++// notifications never reached it (an endpoint that is created, not reactivated).
++constexpr std::chrono::milliseconds kAudioReinitInterval{5000};
++// A stall longer than this (a debugger break, a suspended session) restarts the silent clock
++// instead of catching up in a burst.
++constexpr std::chrono::milliseconds kSilentClockMaxLag{100};
++// The endpoint thread's longest sleep, so Shutdown's join is prompt.
++constexpr std::chrono::milliseconds kEndpointThreadMaxSleep{50};
++}  // namespace
++
+ bool SDLAudioDriver::Initialize() {
+   // Set audio category for proper OS audio handling
+   SDL_SetHint(SDL_HINT_AUDIO_CATEGORY, "playback");
+@@ -43,12 +59,25 @@ bool SDLAudioDriver::Initialize() {
+   // Set app name for audio device identification
+   SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING, "rexglue");
+ 
++  // No endpoint is no reason to fail: a title whose render driver client is refused carries on
++  // with a half-built audio engine (Forza Motorsport 4's XAudio2 thread then makes a pure virtual
++  // call and the title aborts). Without an endpoint the frames are played to nowhere at the
++  // endpoint's pace until one appears - a Remote Desktop session with no client connected has
++  // none, and one connecting brings its "Remote Audio" endpoint.
+   if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+-    REXAPU_ERROR("SDL_InitSubSystem(SDL_INIT_AUDIO) failed: {}", SDL_GetError());
+-    return false;
++    REXAPU_ERROR("SDL_InitSubSystem(SDL_INIT_AUDIO) failed: {}; audio runs silent",
++                 SDL_GetError());
++  } else {
++    sdl_initialized_ = true;
++    if (!OpenEndpoint(false)) {
++      REXAPU_WARN("no audio endpoint: audio runs silent until one appears");
++    }
+   }
+-  sdl_initialized_ = true;
++  endpoint_thread_ = std::thread([this]() { EndpointThreadMain(); });
++  return true;
++}
+ 
++bool SDLAudioDriver::OpenEndpoint(bool quiet) {
+   SDL_AudioSpec desired_spec = {};
+   SDL_AudioSpec obtained_spec = {};
+   desired_spec.freq = frame_frequency_;
+@@ -58,13 +87,18 @@ bool SDLAudioDriver::Initialize() {
+   sdl_stream_ = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &desired_spec,
+                                           SDLCallback, this);
+   if (!sdl_stream_) {
+-    REXAPU_ERROR("SDL_OpenAudioDeviceStream() failed: {}", SDL_GetError());
++    if (!quiet) {
++      REXAPU_ERROR("SDL_OpenAudioDeviceStream() failed: {}", SDL_GetError());
++    }
+     return false;
+   }
+ 
+   SDL_AudioDeviceID sdl_device = SDL_GetAudioStreamDevice(sdl_stream_);
+   if (!sdl_device) {
+-    REXAPU_ERROR("SDL_GetAudioStreamDevice() failed: {}", SDL_GetError());
++    if (!quiet) {
++      REXAPU_ERROR("SDL_GetAudioStreamDevice() failed: {}", SDL_GetError());
++    }
++    CloseEndpoint();
+     return false;
+   }
+ 
+@@ -83,12 +117,18 @@ bool SDLAudioDriver::Initialize() {
+     sdl_stream_ = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &desired_spec,
+                                             SDLCallback, this);
+     if (!sdl_stream_) {
+-      REXAPU_ERROR("SDL_OpenAudioDeviceStream() stereo fallback failed: {}", SDL_GetError());
++      if (!quiet) {
++        REXAPU_ERROR("SDL_OpenAudioDeviceStream() stereo fallback failed: {}", SDL_GetError());
++      }
+       return false;
+     }
+     sdl_device = SDL_GetAudioStreamDevice(sdl_stream_);
+     if (!sdl_device) {
+-      REXAPU_ERROR("SDL_GetAudioStreamDevice() failed after stereo fallback: {}", SDL_GetError());
++      if (!quiet) {
++        REXAPU_ERROR("SDL_GetAudioStreamDevice() failed after stereo fallback: {}",
++                     SDL_GetError());
++      }
++      CloseEndpoint();
+       return false;
+     }
+   }
+@@ -102,13 +142,140 @@ bool SDLAudioDriver::Initialize() {
+               static_cast<uint32_t>(obtained_spec.format), static_cast<int>(sdl_device_channels_));
+ 
+   if (!SDL_ResumeAudioDevice(sdl_device)) {
+-    REXAPU_ERROR("SDL_ResumeAudioDevice() failed: {}", SDL_GetError());
++    if (!quiet) {
++      REXAPU_ERROR("SDL_ResumeAudioDevice() failed: {}", SDL_GetError());
++    }
++    CloseEndpoint();
+     return false;
+   }
+ 
++  stream_endpoint_ = FindStreamEndpoint();
+   return true;
+ }
+ 
++void SDLAudioDriver::CloseEndpoint() {
++  if (sdl_stream_) {
++    // Returns once SDL's device thread is out of SDLCallback; no callback follows.
++    SDL_DestroyAudioStream(sdl_stream_);
++    sdl_stream_ = nullptr;
++  }
++  stream_endpoint_ = 0;
++}
++
++SDL_AudioDeviceID SDLAudioDriver::FindStreamEndpoint() const {
++  if (!sdl_stream_) {
++    return 0;
++  }
++  // The stream's device is a logical one; its name is its physical endpoint's.
++  const char* name = SDL_GetAudioDeviceName(SDL_GetAudioStreamDevice(sdl_stream_));
++  if (!name) {
++    return 0;
++  }
++  SDL_AudioDeviceID found = 0;
++  int count = 0;
++  SDL_AudioDeviceID* devices = SDL_GetAudioPlaybackDevices(&count);
++  for (int i = 0; devices && i < count; ++i) {
++    const char* device_name = SDL_GetAudioDeviceName(devices[i]);
++    if (device_name && std::strcmp(device_name, name) == 0) {
++      found = devices[i];
++      break;
++    }
++  }
++  SDL_free(devices);
++  return found;
++}
++
++void SDLAudioDriver::ConsumeFrameSilently() {
++  std::unique_lock<std::mutex> guard(frames_mutex_);
++  if (frames_queued_.empty()) {
++    return;  // As the endpoint's callback: silence, no count freed.
++  }
++  frames_unused_.push(frames_queued_.front());
++  frames_queued_.pop();
++  auto ret = semaphore_->Release(1, nullptr);
++  assert_true(ret);
++}
++
++bool SDLAudioDriver::EndpointLive(SDL_AudioDeviceID endpoint) {
++  int count = 0;
++  SDL_AudioDeviceID* devices = SDL_GetAudioPlaybackDevices(&count);
++  bool live = false;
++  for (int i = 0; devices && i < count; ++i) {
++    live = live || (endpoint && devices[i] == endpoint);
++  }
++  SDL_free(devices);
++  return live;
++}
++
++int SDLAudioDriver::CountEndpoints() {
++  int count = 0;
++  if (sdl_initialized_) {
++    SDL_free(SDL_GetAudioPlaybackDevices(&count));
++  }
++  return count;
++}
++
++void SDLAudioDriver::EndpointThreadMain() {
++  rex::thread::set_current_thread_name("Audio Endpoint");
++  using clock = std::chrono::steady_clock;
++  auto next_check = clock::now() + kEndpointCheckInterval;
++  auto next_reinit = clock::now() + kAudioReinitInterval;
++  auto next_frame = clock::now() + kFramePeriod;
++  while (!endpoint_thread_stop_) {
++    auto now = clock::now();
++    if (!sdl_stream_) {
++      // Play the queued frames to nowhere at the endpoint's pace.
++      if (now - next_frame > kSilentClockMaxLag) {
++        next_frame = now;
++      }
++      while (next_frame <= now) {
++        ConsumeFrameSilently();
++        next_frame += kFramePeriod;
++      }
++    }
++
++    if (now >= next_check) {
++      next_check = now + kEndpointCheckInterval;
++      if (!sdl_stream_) {
++        int count = CountEndpoints();
++        if (count == 0 && now >= next_reinit) {
++          // Rebuild SDL's device list; nothing of this driver is open on it.
++          next_reinit = now + kAudioReinitInterval;
++          if (sdl_initialized_) {
++            SDL_QuitSubSystem(SDL_INIT_AUDIO);
++          }
++          sdl_initialized_ = SDL_InitSubSystem(SDL_INIT_AUDIO);
++          count = CountEndpoints();
++        }
++        if (count > 0 && OpenEndpoint(true)) {
++          REXAPU_INFO("audio endpoint available: sound on");
++        }
++      } else if (!EndpointLive(stream_endpoint_)) {
++        // The endpoint went away (SDL plays the stream to nowhere meanwhile). Open the default
++        // again: the new one, also when SDL has already moved the stream there; else silence.
++        REXAPU_WARN("audio endpoint lost");
++        CloseEndpoint();
++        if (OpenEndpoint(true)) {
++          REXAPU_INFO("audio endpoint reopened");
++        } else {
++          REXAPU_WARN("no audio endpoint: audio runs silent until one appears");
++          next_frame = clock::now() + kFramePeriod;
++        }
++      }
++    }
++
++    // Short sleeps with an endpoint too, so Shutdown's join never waits long.
++    now = clock::now();
++    auto wake = std::min(next_check, now + kEndpointThreadMaxSleep);
++    if (!sdl_stream_) {
++      wake = std::min(wake, next_frame);
++    }
++    if (wake > now) {
++      rex::thread::Sleep(std::chrono::duration_cast<std::chrono::microseconds>(wake - now));
++    }
++  }
++}
++
+ void SDLAudioDriver::SubmitFrame(uint32_t frame_ptr) {
+   const auto input_frame = memory_->TranslateVirtual<float*>(frame_ptr);
+   float* output_frame;
+@@ -139,10 +306,11 @@ void SDLAudioDriver::SubmitFrame(uint32_t frame_ptr) {
+ }
+ 
+ void SDLAudioDriver::Shutdown() {
+-  if (sdl_stream_) {
+-    SDL_DestroyAudioStream(sdl_stream_);
+-    sdl_stream_ = nullptr;
++  endpoint_thread_stop_ = true;
++  if (endpoint_thread_.joinable()) {
++    endpoint_thread_.join();
+   }
++  CloseEndpoint();
+   if (sdl_initialized_) {
+     SDL_QuitSubSystem(SDL_INIT_AUDIO);
+     sdl_initialized_ = false;
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index 9227a15e..7f1c8bcd 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -21,6 +21,7 @@ add_executable(unit_tests
+     system/function_dispatcher_test.cpp
+     input/input_assignment_test.cpp
+     input/dualsense_test.cpp
++    audio/sdl_audio_driver_test.cpp
+     codegen/codegen_writer_test.cpp
+     codegen/output_partition_test.cpp
+     codegen/output_stamp_test.cpp
+diff --git a/tests/unit/audio/sdl_audio_driver_test.cpp b/tests/unit/audio/sdl_audio_driver_test.cpp
+new file mode 100644
+index 00000000..405c0e61
+--- /dev/null
++++ b/tests/unit/audio/sdl_audio_driver_test.cpp
+@@ -0,0 +1,91 @@
++/**
++ * @file        tests/unit/audio/sdl_audio_driver_test.cpp
++ * @brief       Unit tests for rex::audio::sdl::SDLAudioDriver without an audio endpoint
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#include <chrono>
++#include <cstdlib>
++#include <mutex>
++#include <thread>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/audio/sdl/sdl_audio_driver.h>
++#include <rex/thread.h>
++
++using namespace std::chrono_literals;
++
++namespace {
++
++class TestDriver : public rex::audio::sdl::SDLAudioDriver {
++ public:
++  using SDLAudioDriver::SDLAudioDriver;
++  bool silent() const { return sdl_stream_ == nullptr; }
++  void Queue(int count) {
++    std::lock_guard<std::mutex> guard(frames_mutex_);
++    for (int i = 0; i < count; ++i) {
++      frames_queued_.push(new float[frame_samples_]());
++    }
++  }
++  size_t queued() {
++    std::lock_guard<std::mutex> guard(frames_mutex_);
++    return frames_queued_.size();
++  }
++};
++
++void SetEnv(const char* name, const char* value) {
++#if defined(_WIN32)
++  _putenv_s(name, value);
++#else
++  setenv(name, value, 1);
++#endif
++}
++
++}  // namespace
++
++// No endpoint (a Remote Desktop session with no client connected; here an audio driver SDL does
++// not have): Initialize still succeeds, so the title's render driver client is registered, and the
++// queued frames are taken at one per 256 samples at 48 kHz, each freeing a semaphore count, as an
++// endpoint would.
++TEST_CASE("SDLAudioDriver: without an endpoint the frames play silent at the frame pace",
++          "[sdl_audio]") {
++  SetEnv("SDL_AUDIO_DRIVER", "rex-no-such-audio-driver");
++  auto semaphore = rex::thread::Semaphore::Create(0, 64);
++  TestDriver driver(nullptr, semaphore.get());
++  REQUIRE(driver.Initialize());
++  if (!driver.silent()) {
++    driver.Shutdown();
++    SKIP("SDL read its environment before this test; an endpoint opened");
++  }
++
++  constexpr int kFrames = 16;
++  const auto start = std::chrono::steady_clock::now();
++  driver.Queue(kFrames);
++  std::this_thread::sleep_for(40ms);
++  const size_t left_early = driver.queued();
++  CHECK(left_early >= 4);              // not drained at once
++  CHECK(left_early < size_t(kFrames));  // but the clock runs
++
++  while (driver.queued() > 0 && std::chrono::steady_clock::now() - start < 2s) {
++    std::this_thread::sleep_for(1ms);
++  }
++  const auto drained = std::chrono::steady_clock::now() - start;
++  REQUIRE(driver.queued() == 0);
++  // 16 frames are 15 frame periods (80 ms) apart at the least.
++  CHECK(drained >= 79ms);
++
++  int released = 0;
++  while (rex::thread::Wait(semaphore.get(), false, 0ms) == rex::thread::WaitResult::kSuccess) {
++    ++released;
++  }
++  CHECK(released == kFrames);
++
++  // Nothing queued: nothing more freed.
++  std::this_thread::sleep_for(30ms);
++  CHECK(rex::thread::Wait(semaphore.get(), false, 0ms) == rex::thread::WaitResult::kTimeout);
++
++  driver.Shutdown();
++}
+-- 
+2.56.0.windows.1
+

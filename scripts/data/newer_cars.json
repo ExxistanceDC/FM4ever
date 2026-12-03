@@ -1,0 +1,1722 @@
+{
+  "about": "Cars converted from the player's own copies of the newer Forza games by fm23car.py (Forza Motorsport 2023 on Steam). Ids allocated with fm23car.py allocate; names come from the shared strings pack (hzstrings.py), like the arcade cars'. `rev` (a whole number, 1 when absent) is the car's conversion revision: raised only in the commit that deliberately changes its built pack, on request; `rev_note` (optional) says in one plain sentence for the player what changed.",
+  "packs_about": "The car packs FM4ever Setup offers, one row each in Optional content's group of the source game (the content inventory reads them): `id` (the inventory row is fm2023.pack.<id>), `name` (the player's name for the pack), `game` (fm2023), `cars` (MediaNames of this file's cars, in shop order). A pack installs only when every one of its cars can be made (all or nothing). A car in no pack is never offered by setup; a car built for a pack not out yet is kept in a private registry instead (newer_registry.py), which is never staged. A later pack is one more entry.",
+  "packs": [
+    {
+      "id": "launch",
+      "name": "Mid-engine Madness Launch Pack",
+      "game": "fm2023",
+      "cars": [
+        "POR_CaymanGTS_15",
+        "ACU_NSX_16",
+        "REN_AlpineA110_17",
+        "LAM_HuracanP_18",
+        "CHE_Corvette_20",
+        "MER_AMGOne_21",
+        "LOT_Emira_23"
+      ],
+      "why": "The first pack of newer-Forza cars, the five mid-engined ones: the Huracan Performante '18 and the Corvette Stingray '20 join it, seven cars, in model-year order as the first five"
+    }
+  ],
+  "cars": [
+    {
+      "media": "ACU_NSX_16",
+      "signed_off": true,
+      "signed_off_why": "Frozen; changed since for the ride floor on the frozen ports that clip at full lowering, rev 7, and for the reversing lamps per car (material_overrides), rev 9. Frozen again: converter changes leave it byte-identical",
+      "brake_badge_fixes": false,
+      "brake_badge_fixes_why": "frozen before the calliper badge fixes (fm23car brake_badge_fixes): kept as frozen",
+      "rev": 9,
+      "rev_note": "Its reversing lamps light white when reversing; they no longer glow red with the brakes.",
+      "black_insides": true,
+      "black_insides_why": "FM4 culls back faces and this car's source bumpers are single-sided with nothing behind their intakes: the offline survey found 4 pixels of ground through or inside the bumper zones (front bumper 1, rear bumper 0, other parts 3; seven 400 x 225 views; the installed rev)",
+      "ride_floor": true,
+      "ride_floor_why": "At the Race springs' minimum the tyre tops reached the arch lips (0 / -1 mm); the floor keeps 5 mm",
+      "floor_clear_wheels": true,
+      "floor_clear_wheels_why": "the generated floor (the drop-shadow caster; FM2023 models no floor pan on this car) lies at the car's lowest point, model y -0.014, about 13 / 12 cm over the ground at the front / rear wheels, and cut through the tyres' lower part (found on a later port; to fixing it on the earlier ones): each tyre's footprint cut out of it",
+      "outside_labels": false,
+      "reverse_lights": false,
+      "material_overrides": [
+        {
+          "files": ["taillightl_a", "taillightr_a"],
+          "materials": ["lights_bump_CH1_Custom2"],
+          "fm4": "reverse_light_lod0",
+          "rgba": [238, 238, 236, 255],
+          "why": "the reversing lamps: an emitter on light channel 1 with a cool-white emissive (0.72, 0.79, 0.96), 51 LOD0 triangles a side at x +-0.40..0.51, where Lights.bin's ch1 _G_Reverse sits (x +-0.46). reverse_lights false (kept when the car was frozen) had built it tail-lamp red, lit with the brakes. Only this lamp: flipping reverse_lights would also catch the plate lamp and a channel-32 lens"
+        }
+      ],
+      "defrost_wires": true,
+      "defrost_wires_why": "the rear-window heater as FM4's wire geometry, as the Emira's",
+      "defrost_wires_last_cell": true,
+      "name": "2017 Acura NSX",
+      "game": "fm2023",
+      "source": "acu_nsx_16",
+      "source_why": "Forza Motorsport 2023's car zip media\\pcfamily\\cars\\acu_nsx_16.zip (FM2023 names it the 2017 Acura NSX); FM4 has only the first-generation NSX ('97 Acura, '92 / '05 NSX-R)",
+      "donor": "AUD_R8V10_10",
+      "donor_why": "the FM4 car closest to the second-generation NSX in layout and size: mid-engined, all-wheel drive, 1,620 kg, 44 % front, about 525 hp (the NSX: 1,725 kg, 42 %, 573 hp), wheelbase 2.648 m (the NSX 2.63); its rows are cloned (stock parts only) and the real NSX's figures laid over them (physics); its springs (scaled to the NSX's axle loads), anti-roll bars, dampers, tyre compound, aero parts, steering and collision stand in where the NSX's are not published",
+      "templates": "AUD_R8V10_10",
+      "templates_why": "the donor's own FM4 files (disc 1): file heads, part names FM4 draws, brakes, car attributes, shader settings, collision",
+      "year": 2017,
+      "text": {
+        "DisplayName": "NSX",
+        "ModelShort": "NSX '17"
+      },
+      "data_car": {
+        "MakeID": 1,
+        "MakeName": "_&857974790",
+        "CountryID": 10
+      },
+      "data_car_why": "Acura's make row and Japan, as FM4's own ACU_NSX_05 / ACU_NSX_97 have them",
+      "track_m": {"front": 1.654, "rear": 1.617},
+      "track_why": "Acura's spec sheet (A1): track 1,654 / 1,617 mm, each tyre's mid-plane at half of it (fm23car.wheel_corners). FM2023's wheel positions as the tyres' outer faces gave 1.657 / 1.599 m: the rear 1.8 cm narrow, its tyres 1.7 cm inside the arch lips, now 0.8",
+      "colours": "fm2023",
+      "colours_why": "To FM2023's own factory paints on the NSX too (ManufacturerColors.bin, fm23car.factory_colours) in place of the donor's",
+      "paddle_shift": true,
+      "paddle_shift_why": "(Acura: 9-speed DCT with paddle shifters); carattribs HasPaddleShifter 1",
+      "dash": "own",
+      "dash_why": "The cluster is FM2023's own page UI\\ACU_NSX_16.xaml converted into an FM4 scene (xamldash.py); \"borrowed\" would put back the LFA's reskinned scene",
+      "fm2023_sound": {
+        "bank": "v6_acu_nsxtypes",
+        "use": true,
+        "why": "use: the pick of the two candidate banks. JNC1 is the engine code of the 2016-2022 NSX's 3.5 litre twin-turbo hybrid V6; v6_acu_nsxtypes is the 2022 Type S's (the same family). By the bank name; the car -> bank link sits in FM2023's encrypted gamedb.slt, not read [I]"
+      },
+      "sound_donor": "JAG_XJ220_93",
+      "sound_why": "FM4 disc 1's XJ220 is a mid-engined 3.5 L twin-turbo V6 (banks 6T0_300ZX_EngAmb, 6T2_911T_Int, 6N3_ALFAGTV6_Exh); its engine and car-model audio tuning (ET / CMT), with the NSX's redline; FM4's own V6 composite, not a recording of the NSX",
+      "sound_et_why": "blowoffL2Choice: FM4's closest blow-off to the car's FM2023 ones by spectrum and decay",
+      "sound_et": {
+        "blowoffL2Choice": 1,
+        "audio_rpm_redline": 7450,
+        "num_cylinders": 6
+      },
+      "physics": {
+        "about": "the real 2017 NSX's figures on FM4's columns, applied to the stock rows clone_rows made from the donor; every value's source is",
+        "spec_sheet": "Acura, '2017 NSX Specifications and Features', (c) 2016 Acura, dealer PDF (6 pages): the source of the differential, anti-roll bars, steering, turbo and rotor figures below",
+        "Data_Car": {
+          "CurbWeight": 17.25,
+          "WeightDistribution": 0.42,
+          "NumGears": 8,
+          "FrontTireWidthMM": 245,
+          "FrontTireAspect": 35,
+          "FrontWheelDiameterIN": 19,
+          "RearTireWidthMM": 305,
+          "RearTireAspect": 30,
+          "RearWheelDiameterIN": 20,
+          "Time:0-60-sec": 3.1,
+          "Time:0-100-sec": 7.0,
+          "QuarterMileTime-sec": 11.2,
+          "QuarterMileSpeed-mph": 126.0,
+          "TopSpeed-mph": 191.0,
+          "BaseCost": 157800,
+          "CylinderID": 3,
+          "Displacement": 3493
+        },
+        "Data_Engine": {
+          "CylinderID": 3,
+          "Compression": 10.0,
+          "GasTankSize": 59.0,
+          "EngineName": "V6TT   -   Acura NSX '17"
+        },
+        "List_UpgradeCarBodyWeight": {
+          "Mass": 1725.0,
+          "InitialMass": 1725.0,
+          "CMBackFront": 0.42
+        },
+        "List_UpgradeDrivetrainTransmission": {
+          "GearShiftTime": 0.11,
+          "MomentInertia": 0.0098,
+          "FinalDriveRatio": 3.583,
+          "NumGears": 9,
+          "GearRatio0": -2.395,
+          "GearRatio1": 3.838,
+          "GearRatio2": 2.433,
+          "GearRatio3": 1.778,
+          "GearRatio4": 1.428,
+          "GearRatio5": 1.211,
+          "GearRatio6": 1.038,
+          "GearRatio7": 0.881,
+          "GearRatio8": 0.747
+        },
+        "ninth_gear_left_out": 0.634,
+        "List_UpgradeDrivetrainClutch": {
+          "ClutchInTime": 0.02,
+          "ClutchOutTime": 0.05
+        },
+        "clutch_torque_per_peak": 2.05,
+        "List_UpgradeDrivetrainDifferential": {
+          "RearToqueSplit": 0.87,
+          "FrontLimitedSlipTorqueAccel": 0.0
+        },
+        "front_diff_why": "the spec sheet: the front axle is the Twin Motor Unit, two independent motors (27 kW / 73 N m each) with no mechanical front differential; FM4's front LSD couples the front wheels (front = rear / 2 on all 679 FM4 stock rows), which the NSX's torque-vectoring front does not, so the front is open (0, as FM4's 106 open-diff cars). The centre stays the R8's 127.5: FM4 has no independently driven axle, and a light coupling lets the front keep pulling when the rears slip as the motors do (an open centre would tie the front's torque to the slipping rear's)",
+        "differential": {
+          "rear_drive_tbr": 2.0,
+          "rear_coast_tbr": 2.6,
+          "rear_preload_nm": 30,
+          "rear_accel_fm4": 1000.0
+        },
+        "differential_why": "the spec sheet: 'Limited-Slip Rear Differential: Wet multi-plate; Limited-Slip Rear Torque Bias: Drive 2.0, coast 2.6, 30 Nm pre-load' - lock (TBR - 1) / (TBR + 1) = 33 % / 44 %. Accel: FM4's tier above its 28 %-lock Porsches (997 GT3 / GT3 RS 850, 911 GT2 RS 1000; Cayman R 22 % 400). Decel = accel x 44 / 33 % (fm23car.py apply_physics). FM4 has no preload column",
+        "anti_roll_bars_mm": {
+          "front": [26.5, 3.5],
+          "rear": [25.0, 3.0]
+        },
+        "anti_roll_bars_why": "the spec sheet: front 26.5 x 3.5 mm, rear 25.0 x 3.0 mm hollow steel; OD^4 - ID^4 sets front : rear 1.339 (the R8's 1.50), the sum stays the donor's at the NSX's axle loads",
+        "steering_why": "not changed: the spec sheet's 12.9 : 1 to 11.07 : 1, 1.91 turns lock to lock and 12.1 m kerb to kerb (a mean road-wheel lock of about 30.4 degrees on the 2,630 mm wheelbase / 1,656 mm track; 343.8 degrees at the rim / 30.4 = 11.3 : 1, inside the published range) have no FM4 column: SteerMaxAngle is 42 / 36 / 30 by car type on 606 / 38 / 35 of 679 FM4 cars (the Hummer H1 and the Elise both 42 / 29), SteerMaxAngleFiltered a feel value (29 on 500 cars, lower on twitchy ones), carattribs SteeringWheelAngleOverride 0 on 272 of 311 (no rotation range)",
+        "turbo": {
+          "aspiration_type": 3,
+          "table": "List_UpgradeEngineTurboTwin",
+          "boost_bar": 1.05
+        },
+        "turbo_why": "the spec sheet: 'Twin-turbocharged DOHC 24-valve V-6; Turbocharger Type: Twin single vane; Maximum Boost Pressure 105 kPa (1.05 bar)'. FM4's List_Aspiration 3 = Twin Turbo; a stock twin-turbo row and stock intercooler as FM4's 83 stock twin-turbo cars (fm23car.py stock_turbo); the torque curve above stays the real one at full boost",
+        "brakes_why": "the spec sheet: standard front rotor 370 x 28 mm iron (14.6 in), carbon-ceramic option 380 x 33 mm (15.0 in), rear 360 mm (14.2 in) both; FM4 stores whole inches cut down (the MP4-12C's 370 mm front 14, the R8's / Carrera GT's 380 mm 14, the LFA's 360 mm rear 14), so FrontBrakeSize 14 for either rotor; the carbon-ceramic type stays (FM2023's model has those rotors)",
+        "List_UpgradeEngineCamshaft": {
+          "RedlineRPM": 7500.0
+        },
+        "start_rpm_per_redline": 0.636,
+        "List_UpgradeEngineDisplacement": {
+          "Disp": 3493
+        },
+        "List_UpgradeBrakes": {
+          "Level": 3,
+          "FrontBrakeSize": 14,
+          "FrontBrakeTypeID": 5,
+          "FrontCaliperPistons": 6,
+          "RearBrakeSize": 14,
+          "RearBrakeTypeID": 5,
+          "RearCaliperPistons": 4,
+          "GameFrictionScaleBraking": 1.01
+        },
+        "List_UpgradeCarBodyTireWidthFront": {
+          "FrontTireWidth": 245
+        },
+        "List_UpgradeCarBodyTireWidthRear": {
+          "RearTireWidth": 305
+        },
+        "List_UpgradeRimSizeFront": {
+          "FrontWheelDiameter": 19
+        },
+        "List_UpgradeRimSizeRear": {
+          "RearWheelDiameter": 20
+        },
+        "torque": {
+          "engine_nm": 550.5,
+          "engine_nm_rpm": [2000, 6000],
+          "engine_kw": 372.85,
+          "engine_kw_rpm": [6500, 7500],
+          "low_rpm_shape_from": "MCL_MP412C_11",
+          "motor_crank_nm": 147.8,
+          "electric_kw": 54.44,
+          "system_nm": 645.4,
+          "system_kw": 427.29,
+          "max_rpm": 9000,
+          "over_redline_drop_per_100rpm": 0.02,
+          "zero_throttle_nm": 150.0
+        },
+        "drag_from_top_speed": {
+          "top_speed_mph": 191.0,
+          "power_kw": 427.29
+        }
+      },
+      "upgrades": {
+        "engine_template": "NIS_GTRSpecV_10",
+        "engine_template_why": "FM4's car of the NSX's kind for the engine-keyed upgrade rows (fm4upgrades.py): a twin-turbo V6, all-wheel drive, and the same game-computed PI (S 663) as the stock NSX; its engine's stock levels (intake / exhaust / fuel / pistons 1, ignition / oil / displacement / cams 2, valves 0) and FM4's per-engine gain scale for it (intake race x1.0361 ... displacement x1.0771) are taken as they are; its race twin turbo's MaxScale 1.85 is the NSX's race turbo (FM4's most common race value for modern twin turbos), level 2 by FM4's 0.6 rule. The R8's engine rows are a naturally aspirated V10's (turbo kits as upgrades), so not used",
+        "body_template": "AUD_R8V10_10",
+        "body_template_why": "the donor: the NSX's drivetrain and body rows are the R8's scaled to the NSX, so its upgrade / stock ratios carry over (springs, bars, weight fractions 0.912 / 0.811, diffs, clutch, compounds, five tyre-width steps); FM4's own step rules where they exist (clutch, driveline, gearbox, flywheel, race gearbox). The stock DCT keeps its level 0 at 0.11 s: the game's PI depends on the gearbox's level (called level 2, as FM4 ties 0.11 s, the stock car computed 0.586442 instead of 0.589010), so the sport (level 2, 0.11 s, tunable final drive) and race gearboxes are offered and FM4's street box (0.16 s, slower than the DCT) is left out",
+        "rim_steps": 1,
+        "rim_steps_why": "the R8 has no rim-size upgrades; FM4's 19 / 20-inch supercars of the time get one inch (GT-R SpecV 20 -> 21, MP4-12C 19 / 20 -> 20 / 21), so 19 / 20 -> 20 / 21; FM4's aftermarket wheels (rim style) need no rows"
+      },
+      "kits": {
+        "about": "FM2023's visual upgrades for this car as FM4 body-kit parts (fm23car.py add_kits, fm4upgrades.kit_rows). FM2023's kit files are add-ons over the stock parts (a splitter, flares, a wing), except body_wide (a whole shell); FM4 shows the selected variant part and hides the stock one, so a variant keeps a copy of the stock part. FM4 has no wide-body category: the shell and the flares would go into the side-skirt slot (one choice gives the whole wide body); the wide kit's splitter and wing are their own front-bumper / wing choices. A slot entry with \"offer\": false stays here (its mapping kept) but is left out of the model and the rows, so the slot is stock only",
+        "slots": [
+          {"slot": "front_bumper", "part": "bumperFb", "level": 2, "keep_stock": true, "add": ["bumperf_wide[carbon]"],
+           "why": "the wide kit's carbon splitter (bumperF_wide's carbon_fiber meshes) over the stock bumper; FM4's sport bumper level (+20 lb front downforce)"},
+          {"slot": "front_bumper", "part": "bumperFrace", "level": 3, "keep_stock": true, "add": ["bumperf_race", "towhookf_race_002", "pinaerocatch_race"],
+           "why": "FM2023's race front: splitter and canards over the stock bumper, the front tow hook and the hood's aero catches (FM4 has no tow-hook or hood-pin category: they come with the race front); FM4's race bumper (Forza, 50-100 lb)"},
+          {"slot": "side_skirt", "part": "skirtLb,skirtRb", "level": 1, "keep_stock": true, "offer": false,
+           "offer_why": "FM2023's wide body: never offered; the side-skirt slot keeps only the stock row and body_a stays whole. The wide kit's carbon splitter and wing stay: neither touches the wide body's own panels",
+           "add": ["skirtl_wide", "skirtr_wide", "fenders_wide", "bumperf_wide[!carbon]", "bumperr_wide"], "replace": {"body_a": "body_wide"},
+           "why": "the wide body as one choice: body_wide's own triangles (the widened rear quarters) replace body_a's, and the front fender, bumper-corner, sill and rear-bumper flares go over the stock panels (offline renders: with fenders_a removed the front arch showed a hole, so fenders_wide is an add-on). The wheels stay on the stock track (FM4 has no body-kit track change), so they sit deeper in the flares than in FM2023"},
+          {"slot": "rear_wing", "part": "wingc", "level": 1, "keep_stock": true, "add": ["wing_a", "wingcustom_a"],
+           "option_why": "/ 'the real car does not have that middle spoiler. it was an all or nothing option' - the whole carbon decklid spoiler (FM2023's wing_a ducktail and its wingCustom_a ends) is this street wing; the stock car has none (FM2023's deck is finished under both: offline renders with neither file). Listing wing_a here loads it as a kit file, not the stock winga",
+           "why": "FM2023's custom wing option: the stock ducktail with its two outboard spoiler ends (wingCustom_a, x 0.47-0.86 m beside wing_a); FM4's street wing level (aero = stock)"},
+          {"slot": "rear_wing", "part": "wingb", "level": 2, "keep_stock": false, "add": ["wing_wide"],
+           "why": "the wide kit's wing (2.0 m across, made for the wide body: 3-4 cm over the stock body each side); FM4's sport wing level (+50 lb)"},
+          {"slot": "rear_wing", "part": "wingrace", "level": 3, "keep_stock": false, "add": ["wing_race", "towhookr_race_002"],
+           "why": "FM2023's race wing on its stands (replaces the ducktail, as FM4's race wings replace the stock wing) and the rear tow hook; FM4's race wing (Forza, 75-200 lb from the stock wing's 26 kg)"}
+        ],
+        "roll_cage": {"part": "cagerace", "add": ["rollcage_race"],
+          "why": "FM2023's roll cage as FM4's cagerace (cockpit file LOD0, the lower-LOD file 1-4), shown by FM4's race chassis upgrade (PartsString 136); the stock chassis is called level 2 with its values unchanged so the race chassis exists (FM4 has 4 stock-level-2 chassis at the NSX's 0.995 / 0.9975)"},
+        "left_out": {
+          "pillartrim_race": "the race interior trim FM2023 fits with the cage replaces the stock pillar trim inside FM4's always-drawn interior part: both would draw (no interior-trim category in FM4)"
+        }
+      },
+      "measured": {
+        "about": "the PI, class and five ratings the game computes for the owned stock car (fm4_debug_pi_log with fm4_debug_render_thumbnails on data\\user-test; the seven FM4 controls computed their stored PI); S 663. Remeasured after the spec-sheet round (stock twin turbo, rear diff, bar split, front rotor 14 in): the same PI and ratings to 1e-6 (five controls again exact)",
+        "Data_Car": {
+          "PerformanceIndex": 0.589025,
+          "ClassID": 6,
+          "SpeedRating": 8.395613,
+          "AccelerationRating": 8.360785,
+          "LaunchRating": 9.617119,
+          "BrakingRating": 5.768486,
+          "HandlingRating": 5.703204
+        }
+      },
+      "axles_fm2023": [
+        1.28,
+        -1.35
+      ],
+      "wheel_y_fm2023": [
+        0.212,
+        0.236
+      ],
+      "axles_why": "FM2023 model space (front +z): the wheel-arch openings of the outer skin's side silhouette span z 0.95-1.60 and -1.70 to -1.00 (centres 1.28 / -1.35, wheelbase 2.63 m as the real car); wheel-centre heights from the hub bones (hubLF 0.212, hubLR 0.236); the hub bones' rear z (-1.523) is not the arch centre",
+      "car_id": 1384,
+      "offer": 3101,
+      "offer_id": "4D53091048000568",
+      "package": "4d53091048000568",
+      "mapping_id": 13840,
+      "string_names": [
+        "IDS_DisplayName_1384",
+        "IDS_ModelShort_1384"
+      ]
+    },
+    {
+      "media": "POR_CaymanGTS_15",
+      "signed_off": true,
+      "signed_off_why": "Frozen; changed since for the ride floor on the frozen ports that clip at full lowering, rev 5, and for the reversing lamps per car (material_overrides; the rear fog lamp dark, unlit_lamp_channels), rev 7. Frozen again: converter changes leave it byte-identical",
+      "rev": 7,
+      "rev_note": "Its reversing lamps light white when reversing, and the rear fog lamp stays dark; neither glows red with the brakes any more.",
+      "black_insides": true,
+      "black_insides_why": "FM4 culls back faces and this car's source bumpers are single-sided with nothing behind their intakes: the offline survey found 756 pixels of ground through or inside the bumper zones (front bumper 755, rear bumper 1, other parts 0; seven 400 x 225 views; the installed rev)",
+      "ride_floor": true,
+      "ride_floor_why": "At the Race springs' minimum the tyre tops sat 15 / 11 mm inside the arch lips; the floor keeps 5 mm",
+      "outside_labels": false,
+      "reverse_lights": false,
+      "paint_badges": false,
+      "paint_badges_why": "frozen with its door 'GTS' plates on their own normals and AO (fm23car sticker_shading); the paint's would change its models",
+      "defrost_wires": true,
+      "defrost_wires_why": "the rear-window heater as FM4's wire geometry, as the Emira's",
+      "defrost_wires_last_cell": true,
+      "name": "2015 Porsche Cayman GTS",
+      "game": "fm2023",
+      "source": "por_caymangts_15",
+      "source_why": "Forza Motorsport 2023's car zip media\\pcfamily\\cars\\por_caymangts_15.zip (its avpins file names it POR_CaymanGTS_15): the 981-generation Cayman GTS with the seven-speed PDK (the shift gate texture reads P R N D / M + -, paddles on the steering wheel); FM4 has only the 987 Cayman R '12 (Porsche Expansion Pack)",
+      "donor": "POR_CaymanR_12",
+      "donor_why": "FM4's own Cayman R '12 (987.2, Porsche Expansion Pack, the player's downloads): the same mid-engined 3.4 litre direct-injection flat-six (3,436 cc, 12.5 : 1, 64 l tank), rear-wheel drive, 1,372 kg at 45 % front, the same 12 / 11-inch drilled brakes with four-piston callipers front and rear; its rows (stock parts only) stand in where the GTS's figures are not published (springs, dampers, bars, differential, steering, collision), Porsche's own figures laid over them",
+      "templates": "POR_CaymanR_12",
+      "templates_why": "the donor's own FM4 files (the Porsche Expansion Pack): file heads, brakes, car attributes (its Speed / Tach gauge ticks replaced by the GTS's dials'), shader settings, collision. The Cayman R's cockpit has both analog needles and a digital dash scene, as the GTS's",
+      "year": 2015,
+      "text": {
+        "DisplayName": "Cayman GTS",
+        "ModelShort": "Cayman GTS '15"
+      },
+      "data_car": {
+        "MakeID": 39,
+        "MakeName": "_&857972692",
+        "CountryID": 3
+      },
+      "data_car_why": "Porsche's make row and Germany, as FM4's own POR_CaymanR_12 has them",
+      "paddle_shift": true,
+      "paddle_shift_why": "the seven-speed PDK: FM2023's steering wheel carries paddleShifterL / R on their own bones and the shift gate is P R N D with M + / - (Textures\\shiftpatterns); carattribs HasPaddleShifter 1",
+      "dash": "own",
+      "dash_why": "the cluster is a hybrid, as the real 981's and FM4's own Cayman R's: analog tach (centre) and speedometer (left) needles on FM2023's dial faces, and a screen on the right that FM2023 draws from its page UI\\POR_CaymanGTS_15.xaml (speed, gear, fuel bar, clock, outside temperature, odometer / trip): the page is converted (xamldash.py) and the two needles become FM4's moving needles (gauges below)",
+      "gauges": {
+        "Tach": {
+          "bone": "boneTach",
+          "sweep_deg": 267.7,
+          "ticks": [[0.0, 0.0], [0.5, 4500.0], [1.0, 9000.0]],
+          "why": "the tach 0-9,000 rpm: its major marks on the emissive dial sheet lie every 29.7 degrees from -133.9 (0 rpm) to +133.7 (9,000; the red 8-9,000 marks measured on the red channel), evenly; turned in 3D about the needle's axis until its tip lands on each mark (needlesolve) the marks are 29.69-29.83 degrees apart, 9,000 at 267.7: linear. FM2023's needle rests on the 0 mark (-133.9). Bone boneTach (mesh tach_a)"
+        },
+        "Speed": {
+          "bone": "boneSpeed",
+          "sweep_deg": 166.8,
+          "ticks": [[0.0, 0.0], [0.132, 11.176], [0.2588, 22.352], [0.3863, 33.528], [0.5159, 44.704], [0.6458, 55.88], [0.7805, 67.056], [0.9175, 78.232], [1.0, 84.9376]],
+          "why": "the speedometer 0-190 mph (MPH on the face): major marks every 25 mph at -131.0, -110.2, -89.5, -68.6, -47.2, -25.6, -3.1, +19.9 and the 190 end at +33.8 degrees on the texture, FM2023's needle resting at -131.7. The dial's UV mapping is slightly uneven there (texture angles put the end 1.3 degrees short), so each mark is solved in 3D: the turn about the needle's axis that puts its tip on the mark (needlesolve) - 0.7, 22.0, 43.2, 64.4, 86.1, 107.7, 130.2, 153.1, 166.8 degrees: wider steps above 100 mph (22.5-23.0 a 25 mph step against 21.2-21.7 below), so every mark is a tick, param = turn / 166.8. FM4's Speed tick values are metres per second (FM4's own Cayman R: 84.9376 at its 190 mph end): 25 mph = 11.176 ... 190 mph = 84.9376. Bone boneSpeed (mesh speed_a)"
+        }
+      },
+      "gauges_why": "FM4 moves only speed, tach, fuel, boost and power needles; the GTS's analog ones are the tach and the speedometer (fuel is a bar on the screen page, converted with it). The Sport Chrono stopwatch on the dash (boneHour / boneMinute / boneSecond) stays where FM2023 rests its hands",
+      "colours": "fm2023",
+      "colours_why": "FM2023's own 15 factory paints for the GTS (ManufacturerColors.bin: carmine red, guards red, mahogany metallic, racing yellow, lime gold metallic, sapphire blue metallic, night blue metallic, black, jet black, graphite grey metallic, anthracite brown metallic, GT silver metallic, rhodium silver metallic, Carrara white metallic, white) in FM4's form (fm23car.factory_colours), in place of the Cayman R's five",
+      "part_map": {"trunkemblem_a": "winga"},
+      "part_map_why": "the engine lid's PORSCHE / Cayman GTS lettering in the stock wing part, so it goes with the GT wing (wingrace) as in FM2023; the swan-neck wing (wingb) carries a copy (its add_stock). It falls off with the wing in a crash (carattribs' wing drop)",
+      "track_m": {"front": 1.527, "rear": 1.539},
+      "track_why": "Porsche's sheet: track 60.1 / 60.6 in (1,527 / 1,539 mm), each tyre's mid-plane at half of it (fm23car.wheel_corners). FM2023's wheel positions taken as the tyres' outer faces gave 1.487 / 1.514 m, the front tyres 2.6 cm inside the arch lips; now the fronts 0.6 cm inside, the rears flush",
+      "material_overrides": [
+        {"files": ["bumperfcustom_a", "bumperf_a", "bodycustom_a", "bumperrcustom_a"], "materials": ["blkplastic_mgl"],
+         "fm4": "plastic2", "rgba": [11, 12, 11, 255],
+         "why": "Trim package which i hate. can we make the trim black plastic, non-gloss instead' - the front intake surrounds (bumperFCustom_a), the centre surround and lower lip (bumperF_a's black plastic), the side intakes (bodyCustom_a) and the rear diffuser (bumperRCustom_a), FM2023's medium-gloss black plastic (blkplastic_mgl, which maps to FM4's glossy black_glass), as FM4's own Cayman R '12 has its black lower trim: plastic2, texel (11, 12, 11, 255). The intake grilles and the window surrounds are left as they were"},
+        {"files": ["taillightc_a"], "materials": ["lbk_reverse_side", "lbk_standardch1_026_custom_Reverse"],
+         "fm4": "reverse_light_lod0", "rgba": [238, 238, 236, 255],
+         "why": "the reversing lamps: the centre strip's two white emitters on light channel 1 (emissive (1, 1, 1); 22 + 16 LOD0 triangles at x +-0.15, where Lights.bin's ch1 _G_Reverse records sit, x -0.124 / +0.130). reverse_lights false (kept when the car was frozen) had built them tail-lamp red, lit with the brakes; this override lights only them"}
+      ],
+      "unlit_lamp_channels": [25],
+      "unlit_lamp_channels_why": "the rear fog lamp in the centre strip (lbk_standardch1_026_custom_Fog, light channel 25, red emissive (0.58, 0, 0), 36 LOD0 triangles; the car's only channel-25 lamp) had built as a tail lamp lit with the brakes; FM4 has no fog-lamp state, so it stays dark, an unlit red lens as FM4's own fog lamps (the striped mid-engine port's rain lamp the same way)",
+      "damage_table": "aud_r8v10_10",
+      "damage_table_why": "'yes'. Its donor, FM4's own DLC Cayman R '12, ships a weak table - <DamageScalars> 1 / 25 / 200 mph (radius 0.3 / 0.5 / 3.5, damage 0.2 / 0.15 / 1.0) and no scrape damage (<DamageScrape> 500 / 500, radius 0, damage 0): a 40 mph hit gives damage 0.22 over 0.76 m against FM4's standard 0.95 over 1.45 m. The R8 V10's table, FM4's standard (247 of its 315 disc cars). Its bumper drops (F 0.4, R 0.3) are the donor's, unchanged",
+      "eye_raise_m": 0.025,
+      "eye_raise_why": "FM4's cockpit eyes sit 0.19-0.21 m above PartId 9 (FM4's own Cayman R '12: 0.18); FM2023's GTS seat camera 0.161: up 2.5 cm to about 0.19",
+      "eye_forward_m": 0.15,
+      "eye_forward_why": "FM2023's GTS seat camera (carLocator_seatCamLF, FM2023 z -0.475) sits inside the driver's headrest (z -0.53 to -0.44), 0.70 m behind PartId 9; FM4's eyes sit 0.45-0.50 m behind it (the Cayman R '12 0.45, the NSX 0.50). 15 cm forward puts the eye 11 cm ahead of the headrest's face, 0.55 m behind the grips",
+      "wheel_centres_from_height": {
+        "height_m": 1.285,
+        "centre_in_arches": true
+      },
+      "wheel_centres_why": "the car data file's wheels stand at one height (FM2023 y 0.2216 both): the rear tyre's top then touched the arch (the body against the tyre's cylinder: 0.0 cm over it, 0.4 cm behind; FM4's own Cayman R has 3-5 cm all round). Porsche's 1,285 mm height and each wheel centred on a circle fitted to its arch (arch_fit): front 0.3 cm down (its arch only 1.5 cm larger than the 235/35 R20 all round), rear 3.0 cm down (3.8 cm round the 265/35 R20); lengthwise both under 0.5 cm, so the data file's 2,474 mm wheelbase (Porsche 97.4 in) stands. The car then stands 1.266 / 1.304 m over the ground at the axles (Porsche 1,285)",
+      "fm2023_sound": {
+        "bank": "f6_por_cayman_gt4",
+        "use": true,
+        "why": "use: the pick of the two candidate banks. MA1 is Porsche's 9A1 direct-injection flat-six family, the 981 Cayman GTS's 3.4 litre (MA1.23); f6_por_cayman_gt4 is the GT4's 3.8. By the bank name (gamedb.slt not read) [I]"
+      },
+      "sound_donor": "POR_CaymanR_12",
+      "sound_why": "FM4's own Cayman R: the same family of 3.4 litre direct-injection flat-six (the 987.2's 9A1 against the 981 GTS's MA1), with the GTS's 7,800 rpm redline",
+      "sound_et": {
+        "audio_rpm_redline": 7800,
+        "num_cylinders": 6
+      },
+      "physics": {
+        "about": "Porsche's own technical sheet for the 2015 Cayman GTS over the donor's stock rows; every value's source",
+        "spec_sheet": "Porsche Cars North America, '2015 Boxster GTS and Cayman GTS Technical Specifications' (newsroom.porsche.com PDF, July 2014): 3.4 litre flat-six 97.0 x 77.5 mm, 12.5 : 1, 340 hp at 7,400 rpm, 280 lb-ft at 4,750-5,800 rpm, 7,800 rpm maximum; PDK 3.91 / 2.29 / 1.65 / 1.30 / 1.08 / 0.88 / 0.62, reverse 3.55, final drive 3.89; brakes 330 / 299 mm, four pistons front and rear; 235/35 ZR20 on 8J, 265/35 ZR20 on 9.5J; wheelbase 97.4 in, track 60.1 / 60.6 in, height 50.6 in, Cd 0.31; 16.9 gal; curb weight (PDK) 3,031 lb minimum; top speed (PDK) 175 mph; 0-60 4.3 s and the quarter mile 12.6 s with PDK and Sport Plus (Sport Chrono is standard on the GTS)",
+        "Data_Car": {
+          "CurbWeight": 13.75,
+          "NumGears": 7,
+          "FrontTireWidthMM": 235,
+          "FrontTireAspect": 35,
+          "FrontWheelDiameterIN": 20,
+          "RearTireWidthMM": 265,
+          "RearTireAspect": 35,
+          "RearWheelDiameterIN": 20,
+          "Time:0-60-sec": 4.3,
+          "QuarterMileTime-sec": 12.6,
+          "TopSpeed-mph": 175.0,
+          "BaseCost": 75200
+        },
+        "data_car_figures_why": "curb weight: the sheet's PDK minimum 3,031 lb = 1,375 kg (the DIN figure, 1,375 kg, the same); weight distribution not published: the donor's 45 % front kept; 0-60 / quarter mile with PDK and Sport Plus, as the GTS's standard Sport Chrono gives (FM2023's car has its stopwatch on the dash); 0-100 mph and the quarter-mile speed are not on the sheet: the donor's 10.2 s / 110.5 mph kept; BaseCost: the US MSRP, $75,200 (Autoblog, Consumer Guide, iSeeCars; without the $995 destination)",
+        "Data_Engine": {
+          "EngineName": "F6   -   Porsche Cayman GTS '15"
+        },
+        "engine_why": "displacement 3,436 cc, compression 12.5 and the 64 l (16.9 gal) tank are the donor's figures already",
+        "List_UpgradeCarBodyWeight": {
+          "Mass": 1375.0,
+          "InitialMass": 1375.0
+        },
+        "List_UpgradeDrivetrainTransmission": {
+          "Level": 1,
+          "GearShiftTime": 0.16,
+          "FinalDriveRatio": 3.89,
+          "NumGears": 8,
+          "GearRatio0": -3.55,
+          "GearRatio1": 3.91,
+          "GearRatio2": 2.29,
+          "GearRatio3": 1.65,
+          "GearRatio4": 1.3,
+          "GearRatio5": 1.08,
+          "GearRatio6": 0.88,
+          "GearRatio7": 0.62
+        },
+        "List_UpgradeDrivetrainClutch": {
+          "Level": 1,
+          "ClutchInTime": 0.02,
+          "ClutchOutTime": 0.05
+        },
+        "gearbox_why": "the sheet's PDK ratios and final drive; NumGears 8: FM4's gearbox rows count reverse (all of FM4's seven-speed rows store 8, the Panamera's PDK too; it was 7 earlier, found, so FM4 drove six of the seven gears); FM4's own PDK Porsche (the Panamera '10) stores its gearbox at level 1 with 0.16 s shifts and its clutch at level 1, 0.02 / 0.05 s (FM4 ties a gearbox's level to its shift time, 0.2 / 0.16 / 0.11 / 0.05 = levels 0-3), so the GTS's PDK does the same (the donor's manual: level 0, 0.2 s, clutch 0.15 / 0.3)",
+        "clutch_torque_per_peak": 2.5514,
+        "clutch_why": "the donor's clutch capacity over its peak torque (944 / 370 N m), at the GTS's 380",
+        "List_UpgradeEngineCamshaft": {
+          "RedlineRPM": 7800.0
+        },
+        "start_rpm_per_redline": 0.5619,
+        "start_rpm_why": "the donor's StartRPM over its redline (4,270.8 / 7,600)",
+        "torque": {
+          "engine_nm": 380.0,
+          "engine_nm_rpm": [4750, 5800],
+          "engine_kw": 250.0,
+          "engine_kw_rpm": [7400, 7800],
+          "power_peak_rpm": 7400,
+          "low_rpm_shape_from": "POR_CaymanR_12",
+          "motor_crank_nm": 0.0,
+          "electric_kw": 0.0,
+          "system_nm": 380.0,
+          "system_kw": 250.0,
+          "max_rpm": 8500,
+          "over_redline_drop_per_100rpm": 0.02,
+          "zero_throttle_nm": 191.232
+        },
+        "torque_why": "380 N m (280 lb-ft) flat from 4,750 to 5,800 rpm, then falling evenly to 250 kW (340 PS; Porsche's metric rating, the sheet's 340 hp) at 7,400 rpm, held to the 7,800 rpm maximum (power_peak_rpm; the min(torque, power) curve would have reached 250 kW at 6,283 rpm already); below 4,750 rpm (unpublished) the shape of FM4's Cayman R's own curve up to its peak (the same engine family: 370 N m at 4,700, 246 kW at 7,400); past 7,800 2 % a 100 rpm, as the donor's curve falls past its redline; engine braking the donor's (191.2 N m)",
+        "drag_from_top_speed": {
+          "top_speed_mph": 175.0,
+          "power_kw": 250.0
+        },
+        "drag_why": "the sheet's 175 mph (PDK) on 250 kW against the donor's 176 mph on its curve's 246.06 kW (the sheet's Cd 0.31 has no FM4 column of its own)",
+        "List_UpgradeCarBodyTireWidthFront": {
+          "FrontTireWidth": 235
+        },
+        "List_UpgradeCarBodyTireWidthRear": {
+          "RearTireWidth": 265
+        },
+        "List_UpgradeRimSizeFront": {
+          "FrontWheelDiameter": 20
+        },
+        "List_UpgradeRimSizeRear": {
+          "RearWheelDiameter": 20
+        },
+        "brakes_why": "the sheet's 330 / 299 mm steel rotors, four pistons front and rear: FM4's whole inches cut down are 12 / 11, the donor's own row (FrontBrakeSize 12, RearBrakeSize 11, 4 / 4 pistons, drilled), kept",
+        "chassis_why": "springs, dampers and anti-roll bars: the donor's at the GTS's axle loads (the GTS's PASM is 10 mm lower than the Cayman S's; no rates published); differential: the donor's mechanical limited slip (rear 400 / 50: FM4's Cayman R 22 % lock), as the GTS's option PTV carries one - FM2023's car does not say which; steering: the sheet's 16.5 : 1 - 12.37 : 1 and 36 ft have no FM4 column"
+      },
+      "upgrades": {
+        "engine_template": "POR_CaymanR_12",
+        "engine_template_why": "FM4's own Cayman R: the same naturally aspirated 3.4 flat-six, so its engine's stock levels and FM4's per-engine gain scale are this engine's (fm4upgrades.py)",
+        "body_template": "POR_CaymanR_12",
+        "body_template_why": "the donor: the same chassis layout, its upgrade / stock ratios (springs, bars, weight, diffs, clutch, compounds, tyre widths) carry over",
+        "rim_steps": 1,
+        "rim_steps_why": "the Cayman R's 19-inch rims step to 20 / 21 (rear); the GTS's 20-inch take one inch, 21, as the NSX's 19 / 20 and FM4's own 20-inch GT-R SpecV"
+      },
+      "kits": {
+        "about": "FM2023's visual upgrades for the GTS as FM4 body-kit parts (fm23car.py add_kits; offline renders): a race front (splitter and canards over the stock bumper, the front tow hook, hood pins), two big wings (wing_c, a GT wing on end plates; wing_race on swan-neck stands, with the rear tow hook) that replace the stock retracting spoiler (wing_a), the roll cage, and a wide body (the _c files) that is not offered. wing_b is a second copy of the stock spoiler (the same blade, fixed to the root bone): left out",
+        "slots": [
+          {"slot": "front_bumper", "part": "bumperFrace", "level": 3, "keep_stock": true, "add": ["bumperf_race", "towhookf_race", "hoodpin_race"],
+           "why": "FM2023's race front: a splitter and canards over the stock bumper, the front tow hook and the hood's pins (FM4 has no tow-hook or hood-pin category: they come with the race front, as on the NSX); FM4's race bumper (Forza, its race-aero formulas)"},
+          {"slot": "side_skirt", "part": "skirtLb,skirtRb", "level": 1, "keep_stock": false, "offer": false,
+           "offer_why": "FM2023's _c wide body: never offered. Its flares stand 6.1 cm (front) and 10.4 cm (rear) a side outside the stock body; its GT wing (wing_c) fits the narrow body and is offered on its own",
+           "add": ["skirtl_c", "skirtr_c", "fendersr_c"], "replace": {"bumperf_a": "bumperf_c", "bumperr_a": "bumperr_c", "fenders_a": "fendersf_c"},
+           "why": "the wide body as one choice (FM4 has no wide-body category): FM2023's _c front bumper, front fenders and rear bumper in place of the stock panels, the rear fender flares and sills over the stock body"},
+          {"slot": "rear_wing", "part": "wingb", "level": 2, "keep_stock": false, "add": ["wing_race", "towhookr_race"], "add_stock": ["trunkemblem_a"],
+           "maker": 492, "maker_why": "Forza (492), as the race kits; FM4 has no kit without a maker (every street / sport / race wing row carries one)",
+           "why": "FM2023's wing on swan-neck stands and the rear tow hook, replacing the stock spoiler: its first rear-wing option, so FM4's sport level (+50 lb), the car's own make as maker; it keeps the engine lid's lettering (add_stock: FM4 hides the stock wing part, which carries it, with every wing kit)"},
+          {"slot": "rear_wing", "part": "wingrace", "level": 3, "keep_stock": false, "add": ["wing_c"],
+           "why": "FM2023's GT wing on tall end plates and stands (wing_c), replacing the stock spoiler: its second rear-wing option, so FM4's race level (Forza, its race-aero formulas); without the engine lid's lettering, as FM2023 shows it with this wing"}
+        ],
+        "roll_cage": {"part": "cagerace", "add": ["rollcage_race"],
+          "why": "FM2023's roll cage as FM4's cagerace (cockpit file LOD0, the lower-LOD file 1-4), shown by FM4's race chassis upgrade (PartsString 136)"},
+        "left_out": {
+          "pillartrim_race": "the race interior trim FM2023 fits with the cage replaces the stock pillar trim inside FM4's always-drawn interior part: both would draw (no interior-trim category in FM4), as on the NSX",
+          "wing_b": "a second copy of the stock spoiler blade (wing_a's 1,278 paint triangles, fixed to the root bone without wing_a's lifting mechanism): nothing to offer"
+        }
+      },
+      "measured": {
+        "about": "the PI, class and five ratings the game computes for the owned stock car (fm4_debug_pi_log with fm4_debug_render_thumbnails=1274,1541 on data\\user-test, out\\logs\\cayman-gts-render-.log); the control, FM4's own Cayman R '12, computed its stored PI (0.439053) and ratings exactly. B 537 (the Cayman R: B 519); remeasured after Porsche's track (track_m, out\\logs\\fm2023-tracks-.log): 0.460145, B 538, handling 5.3140",
+        "Data_Car": {
+          "PerformanceIndex": 0.460145,
+          "ClassID": 5,
+          "SpeedRating": 7.042549,
+          "AccelerationRating": 7.653355,
+          "LaunchRating": 7.878825,
+          "BrakingRating": 5.249134,
+          "HandlingRating": 5.313958
+        }
+      },
+      "car_id": 1274,
+      "offer": 3103,
+      "offer_id": "4D530910480004FA",
+      "package": "4d530910480004fa",
+      "mapping_id": 12740,
+      "string_names": [
+        "IDS_DisplayName_1274",
+        "IDS_ModelShort_1274"
+      ]
+    },
+    {
+      "media": "REN_AlpineA110_17",
+      "wheel_edge_ring": true,
+      "wheel_edge_ring_why": "frozen with its tyre-placement ring at the face plane; its wheel edge reaches in front of it (found with the hybrid hypercar's 'wheels stick out of the tires'). On: (the rims stood 2.8 / 3.2 mm proud of the tyres)",
+      "signed_off": true,
+      "signed_off_why": "Changed for the reversing lamps per car (material_overrides), rev 9. Frozen again: converter changes leave it byte-identical",
+      "brake_badge_fixes": false,
+      "brake_badge_fixes_why": "frozen before the calliper badge fixes (fm23car brake_badge_fixes): kept as frozen",
+      "rev": 9,
+      "rev_note": "Its reversing lamps light white when reversing; they no longer glow red with the brakes.",
+      "black_insides": true,
+      "black_insides_why": "FM4 culls back faces and this car's source bumpers are single-sided with nothing behind their intakes: the offline survey found 3 pixels of ground through or inside the bumper zones (front bumper 3, rear bumper 0, other parts 0; seven 400 x 225 views; the installed rev)",
+      "floor_clear_wheels": true,
+      "floor_clear_wheels_why": "the generated floor (the drop-shadow caster; FM2023 models no floor pan on this car) lies at the car's lowest point, model y -0.018, about 9 / 11 cm over the ground at the front / rear wheels, and cut through the tyres' lower part (found on a later port; to fixing it on the earlier ones): each tyre's footprint cut out of it",
+      "outside_labels": false,
+      "name": "2017 Alpine A110",
+      "game": "fm2023",
+      "source": "ren_alpinea110_17",
+      "source_why": "Forza Motorsport 2023's car zip media\\pcfamily\\cars\\ren_alpinea110_17.zip (its avpins file and dash page name it REN_AlpineA110_17): the 2017 A110 (the launch Premiere Edition: 1.8 litre turbo four, 252 PS, the seven-speed Getrag dual-clutch gearbox, 18-inch wheels); new to FM4, which has none (FM4ever's FH2 port REN_AlpineA110_73 is the 1973 A110 1600S)",
+      "donor": "LOT_Evora_09",
+      "donor_why": "the FM4 car (disc 1) closest to the A110 in layout: a mid-engined, rear-wheel-drive aluminium coupe of the same years with double wishbones front and rear, as the A110's; 1,350 kg at 41 % front (the A110 1,103 kg at 44 %), wheelbase 2.575 m (2.419); its rows (stock parts only) stand in where Alpine's figures are not published (springs, dampers, bars, differential, steering, collision, aero), Alpine's own figures laid over them",
+      "templates": "LOT_Evora_09",
+      "templates_why": "the donor's own FM4 files (disc 1): file heads, brakes, car attributes, shader settings, collision",
+      "year": 2017,
+      "text": {
+        "DisplayName": "A110",
+        "ModelShort": "A110 '17"
+      },
+      "data_car": {
+        "MakeID": 109,
+        "CountryID": 2
+      },
+      "data_car_why": "Alpine, the make FM4ever added for FH2's 1973 A110 1600S (horizon_ports.json makes 109 ALP, country 2 = France, as FM4's Renaults)",
+      "part_maker": 237,
+      "part_maker_why": "FM4 has no Alpine part maker (and no Alpine car to read one off): Renault's (237, the maker FM4's own Renaults carry on all 43 of their performance rows with a maker) - Alpine is Renault's sports-car make, the A110's engine and gearbox are Renault Group parts",
+      "hands_spread": 0.42,
+      "hands_spread_why": "the player from a sheet of test builds: carattribs DriverHandsSteeringWheelOverride 0.42 in place of the donor Evora's 0.57, which held the hands wide and high, outside the rim; 0.42 puts them on the rim near 9 and 3 o'clock, FM4's own finger curl and DriverHandsOffset unchanged",
+      "paddle_shift": true,
+      "paddle_shift_why": "the seven-speed Getrag dual-clutch gearbox (EDC) with paddles behind the steering wheel; carattribs HasPaddleShifter 1",
+      "dash": "own",
+      "dash_why": "the A110's cluster is a screen: FM2023's page UI\\REN_AlpineA110_17.xaml (tach and speed needles drawn on the screen, gear, fuel, G meter, clock, outside temperature) converts whole (xamldash.py info: only the start-up storyboard is left out)",
+      "colours": "fm2023",
+      "colours_why": "FM2023's own factory paints for the A110 (ManufacturerColors.bin, fm23car.factory_colours), the rule",
+      "track_m": {"front": 1.556, "rear": 1.553},
+      "track_why": "the A110's track 1,556 / 1,553 mm (Carfolio's figures from Alpine's data; Japanese catalogue 1.56 / 1.55 m, carsensor.net; autoevolution 1,557 / 1,552), each tyre's mid-plane at half of it (fm23car.wheel_corners), checked against the arches",
+      "wheel_centres_from_height": {
+        "height_m": 1.252,
+        "centre_in_arches": true
+      },
+      "wheel_centres_why": "the car data file's wheels stand at one height (FM2023 y 0.1747 both) though the rear tyre (235/40 R18, radius 0.3226) is 1.2 cm taller than the front (205/40 R18, 0.3106): Alpine's 1,252 mm height and each wheel centred on a circle fitted to its arch (arch_fit, as the Cayman GTS): front 0.7 cm up, rear 1.2 cm down, 3.6 / 4.1 cm round the tyres (FM4's own Cayman R 3-5 cm)",
+      "eye_raise_m": 0.035,
+      "eye_raise_why": "FM4's cockpit eyes sit 0.18-0.21 m above PartId 9; FM2023's A110 seat camera (carLocator_seatCamLF) 0.151: up 3.5 cm to 0.186. Its distance, 0.43 m behind PartId 9, is FM4's (0.45-0.51; the seat camera sits ahead of the headrest), so no eye_forward_m",
+      "clear_marker_files": ["fenderssidemarkers_a", "fenderssidemarkersbulbs_a"],
+      "clear_marker_why": "FM2023's fender side-marker lenses are clear (glassFendersSideMarkers_a, glass tint (1, 1, 1); their 'gls_colored_00' had drawn red by its name, now clear by its tint), and these files' reflector and lamp pieces drew a side lamp's default amber: silver here. The amber bulb glass inside stays clear glass; the rear bumper's markers are red reflectors in FM2023 and stay red",
+      "material_overrides": [
+        {
+          "files": ["taillightl_a", "taillightr_a"],
+          "materials": ["lights_smooth_CH1"],
+          "fm4": "reverse_light_lod0",
+          "rgba": [238, 238, 236, 255],
+          "why": "the reversing lamps: an emitter on light channel 1 with a cool-white emissive (0.72, 0.79, 0.96), 4 LOD0 triangles a side at x +-0.40..0.43, where Lights.bin's ch1 lamp records sit (_G_Head_Xenon / _F_Reverse, x +-0.41). The converter's white test wants every channel over 0.9 and built it tail-lamp red, lit with the brakes (the striped mid-engine port's miss). The CHMSL file's lamp of the same name is another file, untouched"
+        }
+      ],
+      "damage_scale": 2.0,
+      "damage_scale_why": "at FM2023's morph x 4 (the 458 calibration) the A110's dents ran to the 10 cm cap (body 2.7 / 10 cm p50 / p90, rear bumper 7.8 / 10, a tail lamp 10 / 10); FM4's own LOT_Evora_09, the donor, has body 2.0 / 5.5, front bumper 2.5 / 4.3, tail lamps 2.5-4.1 / 3.1-4.7: x 2 puts the A110 in that range",
+      "fm2023_sound": {
+        "bank": "i4_ren_tcem5p",
+        "use": true,
+        "why": "use. TCe M5P is the A110's 1.8 litre turbo four. By the bank name (gamedb.slt not read) [I]"
+      },
+      "sound_donor": "REN_MeganeRS250_10",
+      "sound_why": "FM4's own Renault turbo four (disc 1): the Megane RS 250's 2.0 litre turbocharged inline-four, Renault Sport's engine family of the A110's 1.8 (M5P); its engine and car-model audio tuning with the A110's redline",
+      "sound_et_why": "blowoffL1Choice: FM4's closest blow-off to the car's FM2023 ones by spectrum and decay",
+      "sound_et": {
+        "blowoffL1Choice": 3,
+        "audio_rpm_redline": 6800,
+        "num_cylinders": 4
+      },
+      "physics": {
+        "about": "Alpine's figures for the 2017 A110 (Premiere Edition) over the donor's stock rows; every value's source",
+        "spec_sheet": "Alpine's launch figures (Geneva 2017; as published by PDLV's technical sheet, Wikipedia, GTPlanet and carsensor.net): 1,798 cc turbocharged inline-four (M5P), 252 PS (185 kW) at 6,000 rpm, 320 N m from 2,000 to 5,000 rpm; seven-speed Getrag dual-clutch (7DCT300); 1,103 kg kerb, 44 : 56; wheelbase 2,419 mm, track 1,556 / 1,553, height 1,252; 205/40 R18 and 235/40 R18; 296 mm ventilated rotors (320 mm option); 45 l tank; 250 km/h (limited), 0-100 km/h 4.5 s, 400 m 12.7 s; Premiere Edition 58,500 euros",
+        "Data_Car": {
+          "CurbWeight": 11.03,
+          "WeightDistribution": 0.44,
+          "NumGears": 7,
+          "FrontTireWidthMM": 205,
+          "FrontTireAspect": 40,
+          "FrontWheelDiameterIN": 18,
+          "RearTireWidthMM": 235,
+          "RearTireAspect": 40,
+          "RearWheelDiameterIN": 18,
+          "Time:0-60-sec": 4.5,
+          "QuarterMileTime-sec": 12.7,
+          "TopSpeed-mph": 155.0,
+          "BaseCost": 58500,
+          "CylinderID": 1,
+          "EngineConfigID": 3,
+          "Displacement": 1798
+        },
+        "data_car_figures_why": "kerb weight 1,103 kg (Alpine's figure with fluids; 1,080 kg without options and driver aids); 44 : 56 weight split (Alpine); 0-60: Alpine's 0-100 km/h 4.5 s; quarter mile: its 400 m 12.7 s; top speed 155 mph = its electronically limited 250 km/h; BaseCost: the Premiere Edition's 58,500 euros (never sold in the US); CylinderID 1 = four cylinders and EngineConfigID 3 = inline (List_EngineConfig 'I'), as FM4's Megane RS 250",
+        "Data_Engine": {
+          "CylinderID": 1,
+          "Compression": 9.0,
+          "GasTankSize": 45.0,
+          "EngineName": "I4T   -   Alpine A110 '17"
+        },
+        "engine_why": "compression 9.0 : 1 (Ultimate Specs and encyCARpedia's A110 R figure for the same M5P; encyCARpedia's 2017 page says 10.3), 45 l tank (Alpine)",
+        "List_UpgradeCarBodyWeight": {
+          "Mass": 1103.0,
+          "InitialMass": 1103.0,
+          "CMBackFront": 0.44
+        },
+        "List_UpgradeDrivetrainTransmission": {
+          "Level": 1,
+          "GearShiftTime": 0.16,
+          "FinalDriveRatio": 3.789,
+          "NumGears": 8,
+          "GearRatio0": -3.246,
+          "GearRatio1": 3.615,
+          "GearRatio2": 2.368,
+          "GearRatio3": 1.515,
+          "GearRatio4": 1.156,
+          "GearRatio5": 1.035,
+          "GearRatio6": 0.9423,
+          "GearRatio7": 0.7902
+        },
+        "List_UpgradeDrivetrainClutch": {
+          "Level": 1,
+          "ClutchInTime": 0.02,
+          "ClutchOutTime": 0.05
+        },
+        "gearbox_why": "the seven-speed Getrag 7DCT300 as the A110 S's Japanese catalogue lists it (the gearbox unchanged from the 252 PS car): 3.615 / 2.368 / 1.515 / 1.156 / 0.926 / 0.843 / 0.707, reverse 3.246, two final drives 3.789 / 4.235 (a dual-clutch box with two output shafts). FM4 has one final drive, so 3.789 and the gears on the 4.235 shaft scaled by 4.235 / 3.789: which gears sit on which shaft is not published - gears 1-4 on 3.789 and 5-7 on 4.235 is the only split whose steps fall evenly (1.53 1.56 1.31 1.12 1.10 1.19; the other gives a 1.40 step after fourth and 2,644 rpm at 120 km/h in seventh), with seventh at 6,160 rpm at the limited 250 km/h. NumGears 8: FM4's gearbox rows count reverse (seven forward gears = 8 on all 34 of FM4's seven-speed rows). Level 1 at 0.16 s with the clutch at level 1, 0.02 / 0.05 s, as FM4's own dual-clutch Porsche (the Panamera '10)",
+        "clutch_torque_per_peak": 2.5,
+        "clutch_why": "about the donor's capacity over its peak torque",
+        "List_UpgradeEngineCamshaft": {
+          "RedlineRPM": 6800.0
+        },
+        "start_rpm_per_redline": 0.55,
+        "start_rpm_why": "about the donor's StartRPM over its redline",
+        "List_UpgradeEngineDisplacement": {
+          "Disp": 1798
+        },
+        "torque": {
+          "engine_nm": 320.0,
+          "engine_nm_rpm": [2000, 5000],
+          "engine_kw": 185.0,
+          "engine_kw_rpm": [6000, 6800],
+          "power_peak_rpm": 6000,
+          "low_rpm_shape_from": "REN_MeganeRS250_10",
+          "motor_crank_nm": 0.0,
+          "electric_kw": 0.0,
+          "system_nm": 320.0,
+          "system_kw": 185.0,
+          "max_rpm": 8500,
+          "over_redline_drop_per_100rpm": 0.02,
+          "zero_throttle_nm": 120.0
+        },
+        "torque_why": "320 N m flat from 2,000 to 5,000 rpm, then falling evenly to 185 kW (252 PS) at 6,000 rpm (power_peak_rpm), held to the redline; below 2,000 rpm (unpublished) the shape of FM4's Megane RS 250's turbo four's curve; past the redline 2 % a 100 rpm",
+        "turbo": {
+          "aspiration_type": 2,
+          "table": "List_UpgradeEngineTurboSingle",
+          "boost_bar": 1.1
+        },
+        "turbo_why": "a single twin-scroll turbo (List_Aspiration 2 = Turbo); its stock boost is not published by Alpine: about 1.1 bar (Litchfield's tuning report, PistonHeads: standard about 1.1 bar, their map 1.35). FM4's stock single-turbo formulas (fm23car.stock_turbo), PowerMaxScale the sound donor's",
+        "brakes_why": "Alpine's 296 mm ventilated rotors front and rear (320 mm optional): FM4's whole inches cut down, 11; four-piston front callipers (Brembo), single-piston rear",
+        "List_UpgradeCarBodyTireWidthFront": {
+          "FrontTireWidth": 205
+        },
+        "List_UpgradeCarBodyTireWidthRear": {
+          "RearTireWidth": 235
+        },
+        "List_UpgradeRimSizeFront": {
+          "FrontWheelDiameter": 18
+        },
+        "List_UpgradeRimSizeRear": {
+          "RearWheelDiameter": 18
+        },
+        "List_UpgradeBrakes": {
+          "FrontBrakeSize": 11,
+          "FrontCaliperPistons": 4,
+          "RearBrakeSize": 11,
+          "RearCaliperPistons": 1
+        },
+        "chassis_why": "springs, dampers and anti-roll bars: the donor's at the A110's axle loads (no rates published); differential: the donor's (the A110 has an open differential with brake-based torque vectoring; FM4's Evora row kept until checked); steering: no FM4 column for the 11.4 m turning circle; drag: the donor's (the A110's 250 km/h is limited, so not a drag figure)"
+      },
+      "upgrades": {
+        "engine_template": "REN_MeganeRS250_10",
+        "engine_template_why": "FM4's Megane RS 250: a Renault Sport turbo four (single turbo), so its engine's stock levels, FM4's per-engine gain scale and race turbo suit the A110's 1.8 (fm4upgrades.py)",
+        "body_template": "LOT_Evora_09",
+        "body_template_why": "the donor: the same chassis layout (mid-engined, rear drive, double wishbones), its upgrade / stock ratios carry over"
+      },
+      "kits": {
+        "about": "FM2023's visual upgrades for the A110 as FM4 body-kit parts (fm23car.py add_kits; offline renders): a race front (splitter and canards over the stock bumper, the front tow hook, bonnet pins), a race wing on swan-neck stands with the rear tow hook (the stock car has no wing), the roll cage. No street / sport kits and no wide body in FM2023's files",
+        "slots": [
+          {"slot": "front_bumper", "part": "bumperFrace", "level": 3, "keep_stock": true, "add": ["bumperf_race", "towhookf_race", "hoodpin_race"],
+           "why": "FM2023's race front: a splitter and canards over the stock bumper, the front tow hook and the bonnet's pins (FM4 has no tow-hook or hood-pin category: they come with the race front, as on the NSX and the Cayman GTS); FM4's race bumper (Forza, its race-aero formulas)"},
+          {"slot": "rear_wing", "part": "wingrace", "level": 3, "keep_stock": false, "add": ["wing_race", "towhookr_race"],
+           "why": "FM2023's race wing (a GT wing on swan-neck stands over the engine cover) and the rear tow hook; the stock A110 has no wing; FM4's race wing (Forza, its race-aero formulas)"}
+        ],
+        "roll_cage": {"part": "cagerace", "add": ["rollcage_race"],
+          "why": "FM2023's roll cage as FM4's cagerace (cockpit file LOD0, the lower-LOD file 1-4), shown by FM4's race chassis upgrade (PartsString 136)"},
+        "left_out": {
+          "pillartrim_race": "the race interior trim FM2023 fits with the cage replaces the stock pillar trim inside FM4's always-drawn interior part: both would draw (no interior-trim category in FM4), as on the NSX and the Cayman GTS"
+        }
+      },
+      "measured": {
+        "about": "the PI, class and five ratings the game computes for the owned stock car (fm4_debug_pi_log with fm4_debug_render_thumbnails=1266,1099 on data\\user-test, out\\logs\\alpine-a110-render-b.log); the control, FM4's own Evora '09, computed its stored PI (0.410162) and ratings exactly. B 506 (the Evora: B 492)",
+        "Data_Car": {
+          "PerformanceIndex": 0.424677,
+          "ClassID": 5,
+          "SpeedRating": 5.837733,
+          "AccelerationRating": 7.332012,
+          "LaunchRating": 7.734079,
+          "BrakingRating": 5.286467,
+          "HandlingRating": 5.418766
+        }
+      },
+      "car_id": 1266,
+      "offer": 3104,
+      "offer_id": "4D530910480004F2",
+      "package": "4d530910480004f2",
+      "mapping_id": 12660,
+      "string_names": [
+        "IDS_DisplayName_1266",
+        "IDS_ModelShort_1266"
+      ]
+    },
+    {
+      "media": "MER_AMGOne_21",
+      "brake_labels": false,
+      "brake_labels_why": "frozen with its calliper lettering flat; calliper decals became the default: on, its callipers change - the call. Kept",
+      "brake_decals": false,
+      "brake_decals_why": "as brake_labels",
+      "signed_off": true,
+      "signed_off_why": "Changed for the reversing lamps per car (material_overrides), rev 8. Frozen again: converter changes leave it byte-identical",
+      "rev": 8,
+      "rev_note": "Its reversing lamps light white when reversing; they no longer glow red with the brakes.",
+      "black_insides": true,
+      "black_insides_why": "FM4 culls back faces and this car's source bumpers are single-sided with nothing behind their intakes: the offline survey found 2008 pixels of ground through or inside the bumper zones (front bumper 1783, rear bumper 0, other parts 225; seven 400 x 225 views; the installed rev)",
+      "floor_clear_wheels": true,
+      "floor_clear_wheels_why": "the generated floor (the drop-shadow caster; FM2023 models no floor pan on this car) lies at the car's lowest point, model y -0.019, about 10 / 10 cm over the ground at the front / rear wheels, and cut through the tyres' lower part (found on a later port; to fixing it on the earlier ones): each tyre's footprint cut out of it",
+      "reverse_lights": false,
+      "paint_badges": false,
+      "paint_badges_why": "frozen with the rear badge's lower-detail plates on their own normals and AO (fm23car sticker_shading); the paint's would change its models",
+      "name": "2021 Mercedes-AMG ONE",
+      "game": "fm2023",
+      "source": "mer_amgone_21",
+      "source_why": "Forza Motorsport 2023's car zip media\\pcfamily\\cars\\mer_amgone_21.zip (its car data file and dash page name it MER_AMGOne_21; FM2023 calls it the 2021 Mercedes-AMG ONE): the road car with the Formula 1 hybrid powertrain (1.6 litre turbo V6 with MGU-K and MGU-H, two electric motors on the front axle, a seven-speed automated manual gearbox); new to FM4",
+      "donor": "LAM_LP7004_12",
+      "donor_why": "the FM4 car closest to the AMG ONE in layout: the Aventador LP700-4 '12 (FM4's November Speed Pack download) - a mid-engined, all-wheel-drive carbon-monocoque car with pushrod suspension front and rear and a seven-speed single-clutch automated manual (ISR) gearbox, as the AMG ONE's; wheelbase 2.700 m (the AMG ONE 2.720), 255/35 R19 / 335/30 R20 tyres; its rows (stock parts only) stand in where Mercedes-AMG's figures are not published, Mercedes-AMG's own figures laid over them. A download, as the Cayman GTS's Cayman R: Setup needs the November Speed Pack on the player's FM4 to convert this car",
+      "templates": "LAM_LP7004_12",
+      "templates_why": "the donor's own FM4 files (from its package): file heads, brakes, car attributes, shader settings, collision",
+      "year": 2021,
+      "text": {
+        "DisplayName": "AMG ONE",
+        "ModelShort": "AMG ONE '21"
+      },
+      "data_car": {
+        "MakeID": 28,
+        "MakeName": "_&857988948",
+        "CountryID": 3
+      },
+      "data_car_why": "Mercedes-Benz's make row and Germany, as FM4's own MER_SLSAMG_11 / MER_C63AMG_12 have them",
+      "paddle_shift": true,
+      "paddle_shift_why": "the AMG ONE's seven-speed automated manual is shifted by paddles behind the steering wheel; carattribs HasPaddleShifter 1",
+      "dash": "own",
+      "dash_why": "the AMG ONE's cluster is a screen: FM2023's page UI\\MER_AMGOne_21.xaml converted into an FM4 scene (xamldash.py)",
+      "colours": "fm2023",
+      "colours_why": "FM2023's own factory paints for the AMG ONE (ManufacturerColors.bin, fm23car.factory_colours), the rule - here only as the base: its one paint is left out and FM2023 library paints added (colours_own, colours_extra)",
+      "colours_own": false,
+      "colours_extra": [
+        {
+          "paint": "CarPaint_Calibrated\\brilliantsilver_met_sub",
+          "why": "Hightech Silver (the default): FM2023's silver on its C32 AMG / C63 AMG Coupe"
+        },
+        {
+          "paint": "CarPaint_Calibrated\\graphitegrey_met_por",
+          "why": "Graphite Grey: FM2023's grey on its Mercedes-AMG GT4"
+        },
+        {
+          "paint": "CarPaint_Calibrated\\nogaroblue_pearl_aud",
+          "why": "Brilliant Blue: the nearest bright metallic blue in FM2023's library"
+        },
+        {
+          "paint": "CarPaint_Calibrated\\diamond_white_met_for",
+          "why": "Diamond White: FM2023's white on its C63 AMG Coupe / Mercedes-AMG GT4"
+        },
+        {
+          "paint": "CarPaint_Calibrated\\black_solid",
+          "why": "AMG Hyper Black: FM2023's black on its C63 AMG Coupe / E63 S"
+        },
+        {
+          "paint": "CarPaint_Calibrated\\hyperred_met_ast",
+          "why": "a brighter metallic red in place of FM2023's Patagonia red matte"
+        },
+        {
+          "paint": "CarPaint_Manual\\PatagoniaRedMatte",
+          "matte": true,
+          "rgb": [124, 23, 29],
+          "rgb_why": "FM2023's paint comes out 540F10, much darker than the photo's about A5202A, and a dark base holds whiter highlights back: halfway to it",
+          "why": "FM2023's own paint for this car, now that a factory matte can be given (colorshadersettings<n>.xml, as FM4's Reventon and Sesto Elemento)"
+        }
+      ],
+      "colours_extra_why": "Picked the five colours of the AMG ONE's (configurator-style) list, Hightech Silver first, and a brighter red in place of Patagonia red. Mercedes publishes no colour list for the AMG ONE (a dealer article names Patagonia Red, Hightech Silver, Graphite Grey, Brilliant Blue, Diamond White, each Magno or metallic; delivered cars are mostly black with a silver-star livery). FM2023 has no Mercedes-named paints: its Mercedes cars use other makes' library paints, so these are taken the same way, FM2023's own choice where it has one",
+      "fm2023_sound": {
+        "overrun": "exhaust",
+        "overrun_why": "Its overrun slot holds the exhaust's closed-throttle mix only; the generator's default is the whole mix",
+        "bank": "v6_mer_one",
+        "use": true,
+        "why": "the bank is named for the car and holds its hybrid motor loops. use: (after listening to the levelled previews). By the bank name (gamedb.slt not read) [I]"
+      },
+      "sound_donor": "HON_18_NSX_05",
+      "sound_why": "FM4 has no Formula 1-style turbo V6; its closest racing V6 on disc 1 is Takata Dome NSX '05 (JGTC GT500, 3.0 litre twin-turbo V6; banks 6N2_996_526_EngAmb, 6N3_350Z_526_Exh, 6N3_NSX_o409_Int): its engine and car-model audio tuning with the AMG ONE's redline; FM4's own composite, not a recording of the AMG ONE. The Lola B11/40's HPD twin-turbo V6 (HON_33_Lola_11) is a download whose banks disc 1 lacks; the XJ220's turbo V6 (the 2017 NSX's sound) is the other disc choice",
+      "sound_et": {
+        "audio_rpm_redline": 11000,
+        "num_cylinders": 6
+      },
+      "track_m": {
+        "front": 1.721,
+        "rear": 1.669
+      },
+      "track_why": "Mercedes-AMG's technical data: track 1,721 / 1,669 mm, each tyre's mid-plane at half of it (fm23car.wheel_corners), checked against the arches",
+      "wheel_centres_from_height": {
+        "height_m": 1.261,
+        "centre_in_arches": true
+      },
+      "wheel_centres_why": "the car data file's wheels stand at one height (FM2023 y 0.2500 both) though the rear tyre (335/30 R20, radius 0.3545) is 1.4 cm taller than the front (285/35 R19, 0.3410): Mercedes-AMG's 1,261 mm height and each wheel centred on a circle fitted to its arch (arch_fit, as the Cayman GTS and the A110): 3.0 cm round both tyres",
+      "eye_raise_m": 0.07,
+      "eye_forward_m": -0.15,
+      "eye_why": "FM2023's seat camera (carLocator_seatCamLF) sits 0.083 m above PartId 9 and 0.23 m behind it, about 5 cm above the steering wheel's top and 0.4 m ahead of the steeply reclined seat back (an offline side section); FM4's eyes sit 0.18-0.21 m above and 0.45-0.51 m behind PartId 9. Up 7 cm and back 15 cm: 0.15 m above and 0.38 m behind, about 0.17 m ahead of the headrest and under the roof - the cabin leaves no room for FM4's usual distance without the eye in the headrest",
+      "dash_screens": ["nav_a", "steeringwheel_a"],
+      "dash_screens_why": "The centre screen and the steering wheel's shift lights. Both meshes' UVs address their own regions of the car's one dash page (nav_a canvas x 1043-1276 y 221-716, steeringWheel_a x 47-1044 y 584-725)",
+      "dash_paths": true,
+      "dash_paths_why": "The horizontal rev sweep, four translucent polygons whose corners move with the tach",
+      "dash_static_texts": true,
+      "dash_static_texts_why": "No number in the centre screen's green box. The page's one static text (Text_DeltaTime_Static \"0.0\") was in the scene but FM4 did not draw it (F10 frame-9762: the dash target's green box empty, the bound texts drawn); its words go in the .fbf default text as well, and it shows (checked in game)",
+      "repainted_markings": {
+        "bumperflivery_a": {
+          "uv": [0.1720, 0.8330, 0.8150, 0.9510],
+          "rgb": [90, 90, 94],
+          "dilate": 2
+        }
+      },
+      "repainted_markings_why": "FM2023's own picture, the grille's wires one texel wide in the shape of the letters, in a dim grey, its lines 2 texels thicker so that the sheet's reduction and mips keep them",
+      "shader_settings": {
+        "badge": {"MinDiffuse": 0.7, "PaintScale": 1.0, "FresnelScalar": 0.0, "SpecularAmount": 0.0, "SpecularCubeScalar": 0.0, "SpecularAmount2": 0.0, "SpecularAmount3": 0.0}
+      },
+      "shader_settings_why": "The grille's AMG looks reflective. FM4's default badge is a mirror coat (Shared.zip Normal.xml: FresnelScalar 1.0, SpecularAmount 4, PaintScale 0.5); the markings on badge here are printed lettering: no shine at all, and with it nearly no light in the grille's shade (the picture's colour is a small part of badge's look), so MinDiffuse 0.7, FM4's own floor for a material's light",
+      "outside_details": true,
+      "outside_details_why": "And a black square in the nose. FM2023's screws, rivets and the latches' lock picture are quads cut out by their alpha (screw_015, circles_032, lock_004); drawn flat they were solid black / white squares. Baked as cut-out decals at every level (fm23car outside_detail)",
+      "metal_badges": {"trunkbadge_a": {"rgb": [200, 200, 204]}},
+      "metal_badges_why": "The real car's badge at the foot of the fin. FM2023's roundel (mer_badge_014) is mirror metal round a rough star and lettering, tinted 0.007; FM4's paint shader has no metal and the tint drew it black on the black strip. Its metal parts in FM4's chrome grey, the star and lettering in the tint",
+      "part_map": {"trunkbadge_a": "winga"},
+      "part_map_why": "FM2023 hangs the rear badge on the wing's bone (trunkBadge_a: bonewing): on `trunk` it would stay behind, floating, when the wing rises",
+      "moving_parts": {
+        "about": "FM2023's rig and motions in FM4's files (fm23rig.py): the wing in its six moving groups (FM4's own part names of that kind: the Veyron's winga_arm, _lower, _piston, the MP4-12C's _suspension) and the eight fender louvres, each its own part. FM2023's switch speeds are in its game code, so the wing and louvres use the speeds the wing had on the donor's trigger (up at 50 mph, down below 35); the airbrake's are FM2023's own (Animations\\MER_AMGOne_21.gsf: on at 60 mph with brake 0.5, off below 40 mph or brake 0.4)",
+        "source": "MER_AMGOne_21",
+        "lod1_copies": true,
+        "lod1_copies_why": "the wing's two pistons (boneWingPiston_001 / 002) are LOD0-only meshes, so they were missing from the lower-LOD file and never moved (FM4 moves only parts that file has): they stayed inside the deck when the wing rose. Found with the hybrid hypercar ; on: (amg_pistons_sheet.png)",
+        "fixed_parts": {"root_bonewing": "winga_fixed"},
+        "groups": [
+          {
+            "root": "root_winga_LOD0",
+            "rest": "Off",
+            "parts": {
+              "bonewing": "winga",
+              "boneWingHingeLowerAim": "winga_arm1",
+              "boneWingHinge_001": "winga_lower",
+              "boneWingHinge_002": "winga_suspension",
+              "boneWingPiston_001": "winga_piston",
+              "boneWingPiston_002": "winga_piston2"
+            },
+            "states": {
+              "Off": {"file": "wing_open", "at": "start"},
+              "Up": {"file": "wing_open", "at": "end"},
+              "Air": [{"file": "wing_open", "at": "end"}, {"file": "highSpeed_open", "at": "end"}]
+            },
+            "motions": [
+              {"trigger": "Off_to_Up", "file": "wing_open", "from": "Off", "to": "Up"},
+              {"trigger": "Up_to_Off", "file": "wing_close", "from": "Up", "to": "Off"},
+              {"trigger": "Up_to_Air", "file": "highSpeed_open", "from": "Up", "to": "Air"},
+              {"trigger": "Air_to_Up", "file": "highSpeed_close", "from": "Air", "to": "Up"}
+            ]
+          },
+          {
+            "root": "root_louvres",
+            "rest": "Closed",
+            "parts": {
+              "boneWingLF": "hooda_louvreL1",
+              "boneWingHingeLF_001": "hooda_louvreL2",
+              "boneWingHingeLF_002": "hooda_louvreL3",
+              "boneWingHingeLF_003": "hooda_louvreL4",
+              "boneWingRF": "hooda_louvreR1",
+              "boneWingHingeRF_001": "hooda_louvreR2",
+              "boneWingHingeRF_002": "hooda_louvreR3",
+              "boneWingHingeRF_003": "hooda_louvreR4"
+            },
+            "states": {
+              "Closed": {"file": "wingF_open", "at": "start"},
+              "Open": {"file": "wingF_open", "at": "end"}
+            },
+            "motions": [
+              {"trigger": "Closed_to_Open", "file": "wingF_open", "from": "Closed", "to": "Open"},
+              {"trigger": "Open_to_Closed", "file": "wingF_close", "from": "Open", "to": "Closed"}
+            ]
+          }
+        ],
+        "events": [
+          {
+            "name": "RearWing",
+            "default": "Off",
+            "states": {
+              "Off": [
+                {"target": "Up", "animation": "Off_to_Up", "duration": 1.0, "when": [["SpeedMPH", "GreaterOrEqual", 50.0]]}
+              ],
+              "Up": [
+                {"target": "Off", "animation": "Up_to_Off", "duration": 1.0, "when": [["SpeedMPH", "StrictlyLess", 35.0]]},
+                {"target": "Air", "animation": "Up_to_Air", "duration": 1.0, "when": [["SpeedMPH", "GreaterOrEqual", 60.0], ["BrakeInput", "GreaterOrEqual", 0.5]]}
+              ],
+              "Air": [
+                {"target": "Up", "animation": "Air_to_Up", "duration": 1.0, "when": [["BrakeInput", "StrictlyLess", 0.4]]},
+                {"target": "Up", "animation": "Air_to_Up", "duration": 1.0, "when": [["SpeedMPH", "StrictlyLess", 40.0]]}
+              ]
+            }
+          },
+          {
+            "name": "FrontAero",
+            "default": "Closed",
+            "states": {
+              "Closed": [
+                {"target": "Open", "animation": "Closed_to_Open", "duration": 1.0, "when": [["SpeedMPH", "GreaterOrEqual", 50.0]]}
+              ],
+              "Open": [
+                {"target": "Closed", "animation": "Open_to_Closed", "duration": 1.0, "when": [["SpeedMPH", "StrictlyLess", 35.0]]}
+              ]
+            }
+          }
+        ]
+      },
+      "moving_parts_why": "'pick up 228'",
+      "wheel_rivets": true,
+      "wheel_rivets_why": "The three squares round the centre badge should be little round divots (wheel_badge4, screw_metallic_ch1 with rivet_003's normal map and round alpha)",
+      "wheel_paint": [30, 30, 30],
+      "wheel_paint_why": "The spokes should match the carbon covers. FM2023's wheel is gloss-black spokes (wheel paint 58, 57, 57) with carbon inserts (detail2); FM4's wheel has no carbon, the inserts drew on inner_rim at (30, 30, 30), the spokes lighter on rim: both on rim at the inserts' (30, 30, 30)",
+      "damage_scale": 1.5,
+      "damage_scale_why": "at FM2023's morph x 4 (the 458 calibration) the AMG ONE's dents ran to the 10 cm cap (body 3.5 / 8.8 cm p50 / p90, front bumper 4.9 / 10, the right tail lamp 10 / 10); FM4's own LAM_LP7004_12, the donor, has body 1.2 / 2.7, front bumper 1.8 / 3.5, rear bumper 1.2 / 2.2: x 1.5 puts the AMG ONE in that range",
+      "material_overrides": [
+        {
+          "files": [
+            "body_a",
+            "trunk_a",
+            "wing_a",
+            "wingmirrorl_a",
+            "wingmirrorr_a"
+          ],
+          "materials": [
+            "carPaint_secondary"
+          ],
+          "fm4": "black_glass",
+          "rgba": [
+            8,
+            8,
+            10,
+            255
+          ],
+          "why": "FM2023's one factory paint scheme (ManufacturerColors.bin) gives the body Patagonia red matte and the secondary paint (the roof-scoop surround, the engine-cover frame, the active wing's edge and the mirror stalks) Alfa black solid, a gloss black: FM4 has one body colour, so the secondary is fixed gloss black (the converter's gloss-black texel) rather than following the player's paint"
+        },
+        {
+          "files": [
+            "taillightl_a",
+            "taillightr_a"
+          ],
+          "materials": [
+            "gls_clear"
+          ],
+          "fm4": "detail_glass_clear",
+          "rgba": [
+            233,
+            232,
+            233,
+            0
+          ],
+          "why": "Brake lights aren't working. A clear lens on FM2023's reflector material (lensLTL_a) over the upper LED strip (lights_smooth_CH1_001): the converter's opaque silver textured_reflector hid the lamp"
+        },
+        {
+          "files": [
+            "taillightl_a",
+            "taillightr_a"
+          ],
+          "materials": [
+            "lights_smooth_CH1"
+          ],
+          "fm4": "reverse_light_lod0",
+          "rgba": [
+            238,
+            238,
+            236,
+            255
+          ],
+          "why": "the reversing lamps: an emitter on light channel 1 with a white emissive (1, 1, 1), 39 LOD0 triangles a side at x +-0.46..0.56, beside Lights.bin's ch1 _G_Reverse records (x +-0.57). reverse_lights false (kept when the car was frozen) had built it tail-lamp red, lit with the brakes; this override lights only it (the upper strip's lights_smooth_CH1_001, channel 71, stays the running lamp)"
+        }
+      ],
+      "physics": {
+        "about": "Mercedes-AMG's figures for the AMG ONE over the donor's stock rows; every value's source",
+        "spec_sheet": "Mercedes-AMG's technical data for the AMG ONE (mercedes-amg.com technical-data table and the 2022 press kit, as reproduced by the classiccars journal, the German and English press releases and auto motor und sport's data sheet): 1,599 cc 90-degree V6 with a single turbo and MGU-H, 422 kW (574 PS) at 9,000 rpm, limiter 11,000 rpm, peak boost 3.5 bar; MGU-K 120 kW, two front-axle motors 120 kW each; system 782 kW (1,063 PS), torque 'not specified'; seven-speed automated manual (overall ratios 12.803 / 9.267 / 7.058 / 5.581 / 4.562 / 3.878 / 3.435, reverse 14.599); kerb weight 1,695 kg (DIN); wheelbase 2,720 mm, track 1,721 / 1,669, height 1,261; 285/35 ZR19 and 335/30 ZR20 Michelin Pilot Sport Cup 2 R; carbon-ceramic rotors 398 x 38 mm (six pistons) / 380 x 34 mm (four); 55 l; 352 km/h (limited), 0-100 km/h 2.9 s, 0-200 7.0 s; about 2.72 million US dollars",
+        "Data_Car": {
+          "CurbWeight": 16.95,
+          "WeightDistribution": 0.49,
+          "NumGears": 7,
+          "FrontTireWidthMM": 285,
+          "FrontTireAspect": 35,
+          "FrontWheelDiameterIN": 19,
+          "RearTireWidthMM": 335,
+          "RearTireAspect": 30,
+          "RearWheelDiameterIN": 20,
+          "Time:0-60-sec": 2.9,
+          "TopSpeed-mph": 219.0,
+          "BaseCost": 2720000,
+          "CylinderID": 3,
+          "EngineConfigID": 1,
+          "Displacement": 1599
+        },
+        "data_car_figures_why": "kerb weight 1,695 kg (Mercedes-AMG, DIN); weight split 49 % front: Mercedes-AMG publishes none - 49 % is the Forza games' own figure for this car (Forza Horizon 5 and 6 listings), the only one found (the donor's 43 % the alternative); 0-60: the published 0-100 km/h 2.9 s; top speed 219 mph = the electronically limited 352 km/h; BaseCost: about 2.72 million US dollars (press; Mercedes gives no price); CylinderID 3 = six, EngineConfigID 1 = V",
+        "Data_Engine": {
+          "CylinderID": 3,
+          "GasTankSize": 55.0,
+          "EngineName": "V6T   -   Mercedes-AMG ONE '21"
+        },
+        "engine_why": "55 l tank (Mercedes-AMG); compression not published (lowered from the Formula 1 engine's, Mercedes-AMG says): the donor's",
+        "List_UpgradeCarBodyWeight": {
+          "Mass": 1695.0,
+          "InitialMass": 1695.0,
+          "CMBackFront": 0.49
+        },
+        "List_UpgradeDrivetrainTransmission": {
+          "FinalDriveRatio": 4.0,
+          "NumGears": 8,
+          "GearRatio0": -3.6498,
+          "GearRatio1": 3.2008,
+          "GearRatio2": 2.3168,
+          "GearRatio3": 1.7645,
+          "GearRatio4": 1.3953,
+          "GearRatio5": 1.1405,
+          "GearRatio6": 0.9695,
+          "GearRatio7": 0.8588
+        },
+        "gearbox_why": "Mercedes-AMG publishes the seven gears as overall ratios (gear x final drive: 12.803 / 9.267 / 7.058 / 5.581 / 4.562 / 3.878 / 3.435, reverse 14.599) and no final drive of its own; FM4 keeps the two apart, so the donor's final drive 4.0 and each overall ratio divided by it - the overall ratios exact (seventh 9,050 rpm at the limited 352 km/h on the 335/30 R20's 0.3545 m). NumGears 8: FM4's gearbox rows count reverse. The donor Aventador's own seven-speed single-clutch automated manual keeps its level and shift time (level 1, 0.16 s), the AMG ONE's gearbox being of that kind",
+        "clutch_torque_per_peak": 1.92,
+        "clutch_why": "the donor's clutch capacity over its peak torque (1,328 / 690 N m)",
+        "List_UpgradeDrivetrainDifferential": {
+          "RearToqueSplit": 0.69,
+          "FrontLimitedSlipTorqueAccel": 0.0
+        },
+        "differential_why": "the power share of the axles: the rear's 542 kW (engine 422 + MGU-K 120) of the system's 782, the front's two motors 240 kW (Mercedes-AMG); the front axle has no mechanical differential (a motor and reduction gear per wheel, torque vectoring), so open as the 2017 NSX's; the rear differential (limited-slip, type not published) and the centre coupling the donor's",
+        "List_UpgradeEngineCamshaft": {
+          "RedlineRPM": 11000.0
+        },
+        "start_rpm_per_redline": 0.597,
+        "start_rpm_why": "the donor's StartRPM over its redline (5,078 / 8,500)",
+        "List_UpgradeEngineDisplacement": {
+          "Disp": 1599
+        },
+        "torque": {
+          "engine_nm": 447.8,
+          "engine_nm_rpm": [
+            5000,
+            9000
+          ],
+          "engine_kw": 422.0,
+          "engine_kw_rpm": [
+            9000,
+            11000
+          ],
+          "low_rpm_shape_from": "MCL_MP412C_11",
+          "motor_crank_nm": 601.2,
+          "electric_kw": 360.0,
+          "system_nm": 1049.0,
+          "system_kw": 782.0,
+          "max_rpm": 13000,
+          "over_redline_drop_per_100rpm": 0.02,
+          "zero_throttle_nm": 150.0
+        },
+        "torque_why": "Mercedes-AMG publishes no torque (engine, motors or system: 'not specified'); the system's 1,049 N m (774 lb-ft) is the estimate the player gave ('torque is estimated to be ~1,049 Nm / 774 lb-ft'). Engine: its 422 kW at 9,000 rpm as a torque plateau of 447.8 N m from 5,000 rpm (an estimate: the MGU-H spools the turbo, so a wide plateau), the power held to the 11,000 rpm limiter; below 5,000 the shape of FM4's MP4-12C twin-turbo V8. Electric: FM4 has one engine (as the 2017 NSX's, all motors at the crank): the 360 kW the MGU-K and the front motors add (782 less 422), at most 601.2 N m (1,049 less the engine's 447.8), so the system holds 1,049 N m from 5,000 to about 5,700 rpm, then the motors' power limit takes over and the system reaches the published 782 kW (1,063 PS) at 9,000 rpm and holds it to the limiter; FM4's own motor curves (the Tesla Roadster's, the Volt's) have this shape too: flat torque, then constant power. Past the limiter 2 % a 100 rpm",
+        "turbo": {
+          "aspiration_type": 2,
+          "table": "List_UpgradeEngineTurboSingle",
+          "boost_bar": 2.5,
+          "power_max_scale": 75.0,
+          "level": 2
+        },
+        "turbo_why": "a single turbo with an electric motor-generator on its shaft (MGU-H; List_Aspiration 2 = Turbo); Mercedes-AMG's peak boost 3.5 bar read as absolute, as Formula 1 quotes its boost (2.5 bar above the atmosphere) [I]. FM4's stock single-turbo formulas (fm23car.stock_turbo); PowerMaxScale 75, the median of FM4's stock single turbos since 2008 (the sound donor's is a twin); level 2, the engine template's stock turbo level (its race turbo above it)",
+        "brakes_why": "Mercedes-AMG's carbon-ceramic rotors 398 mm (six-piston callipers) front, 380 mm (four) rear: FM4's whole inches cut down, 15 / 14; type carbon",
+        "List_UpgradeCarBodyTireWidthFront": {
+          "FrontTireWidth": 285
+        },
+        "List_UpgradeCarBodyTireWidthRear": {
+          "RearTireWidth": 335
+        },
+        "List_UpgradeRimSizeFront": {
+          "FrontWheelDiameter": 19
+        },
+        "List_UpgradeRimSizeRear": {
+          "RearWheelDiameter": 20
+        },
+        "List_UpgradeBrakes": {
+          "Level": 3,
+          "FrontBrakeSize": 15,
+          "FrontBrakeTypeID": 5,
+          "FrontCaliperPistons": 6,
+          "RearBrakeSize": 14,
+          "RearBrakeTypeID": 5,
+          "RearCaliperPistons": 4,
+          "GameFrictionScaleBraking": 1.01
+        },
+        "chassis_why": "springs, dampers and anti-roll bars: the donor's at the AMG ONE's axle loads (no rates published; the AMG ONE's push-rod coil-overs, the Aventador's push-rods too); steering: no FM4 column for it (not published either); aero and drag: the donor's (the AMG ONE's active aero has no published downforce or drag figure, and its 352 km/h is a limiter)"
+      },
+      "upgrades": {
+        "engine_template": "AUD_2_SportQuattro_86",
+        "engine_template_why": "FM4 has no single-turbo hypercar engine; the Sport quattro S1's is a single-turbo racing engine, most parts at race level as stock (intake, exhaust, oil, flywheel 3; cams, fuel, pistons, ignition 2), as a Formula 1-derived engine would be, and its race turbo (MaxScale 2.31) is above the AMG ONE's stock 2.25, so FM4's engine-keyed upgrade rows (fm4upgrades.py) have something to offer",
+        "body_template": "LAM_LP7004_12",
+        "body_template_why": "the donor: the same layout (mid-engined, all-wheel drive, push-rod suspension, carbon tub), its upgrade / stock ratios carry over"
+      },
+      "kits": {
+        "about": "FM2023's visual upgrades for the AMG ONE as FM4 body-kit parts (fm23car.py add_kits; offline renders): a race front and a race wing. No street / sport kits, roll cage or wide body in FM2023's files",
+        "slots": [
+          {
+            "slot": "front_bumper",
+            "part": "bumperFrace",
+            "level": 3,
+            "keep_stock": true,
+            "add": [
+              "bumperf_race"
+            ],
+            "why": "FM2023's race front over the stock bumper; FM4's race bumper (Forza, its race-aero formulas)"
+          },
+          {
+            "slot": "rear_wing",
+            "part": "wingrace",
+            "level": 3,
+            "keep_stock": true,
+            "add": [
+              "wing_race"
+            ],
+            "why": "FM2023's race wing: a Gurney strip along the stock active wing's trailing edge (offline renders: on its own it is a thin flap in the air), so an add-on over a copy of the stock wing; FM4's race wing (Forza, its race-aero formulas)"
+          }
+        ],
+        "left_out": {}
+      },
+      "measured": {
+        "about": "the PI, class and five ratings the game computes for the owned stock car (fm4_debug_pi_log with fm4_debug_render_thumbnails=1265,1398 on data\\user-test, out\\logs\\amgone-render-c.log, with the system's 1,049 N m; 0.700408, R3 776); the control, FM4's own Aventador LP700-4 '12, computed its stored PI (0.631907) and ratings exactly. R3 777 (the Aventador: R3 709)",
+        "Data_Car": {
+          "PerformanceIndex": 0.701223,
+          "ClassID": 7,
+          "SpeedRating": 10.0,
+          "AccelerationRating": 10.0,
+          "LaunchRating": 9.972329,
+          "BrakingRating": 5.947898,
+          "HandlingRating": 6.03447
+        }
+      },
+      "car_id": 1265,
+      "offer": 3105,
+      "offer_id": "4D530910480004F1",
+      "package": "4d530910480004f1",
+      "mapping_id": 12650,
+      "string_names": [
+        "IDS_DisplayName_1265",
+        "IDS_ModelShort_1265"
+      ]
+    },
+    {
+      "media": "LOT_Emira_23",
+      "brake_labels": false,
+      "brake_labels_why": "frozen with its calliper lettering flat; calliper decals became the default: on, its callipers change - the call. Kept",
+      "brake_decals": false,
+      "brake_decals_why": "as brake_labels",
+      "signed_off": true,
+      "signed_off_why": "Frozen; changed since for the ride height raise_m and the ride floor, rev 7. Frozen again: converter changes leave it byte-identical",
+      "brake_badge_fixes": false,
+      "brake_badge_fixes_why": "frozen before the calliper badge fixes (fm23car brake_badge_fixes): kept as frozen",
+      "rev": 8,
+      "rev_note": "Its intakes and vents are black inside, like Forza 4's own cars: no more ground showing through them.",
+      "black_insides": true,
+      "black_insides_why": "FM4 culls back faces and this car's source bumpers are single-sided with nothing behind their intakes: the offline survey found 437 pixels of ground through or inside the bumper zones (front bumper 38, rear bumper 0, other parts 399; seven 400 x 225 views; the installed rev)",
+      "floor_clear_wheels": true,
+      "floor_clear_wheels_why": "the generated floor (the drop-shadow caster; FM2023 models no floor pan on this car) lies at the car's lowest point, model y -0.024, about 11 / 14 cm over the ground at the front / rear wheels, and cut through the tyres' lower part (found on a later port; to fixing it on the earlier ones): each tyre's footprint cut out of it",
+      "name": "2023 Lotus Emira",
+      "game": "fm2023",
+      "source": "lot_emira_23",
+      "source_why": "Forza Motorsport 2023's car zip media\\pcfamily\\cars\\lot_emira_23.zip (its car data file and dash page name it LOT_Emira_23): the 2023 Emira V6 First Edition (its badge pictures emira_first_edition_*), Lotus's supercharged 3.5 litre V6; new to FM4",
+      "donor": "LOT_Evora_09",
+      "donor_why": "FM4's own Lotus Evora '09 (disc 1), the Emira's forerunner: a mid-engined, rear-wheel-drive aluminium Lotus coupe on the same kind of bonded chassis with double wishbones front and rear and the same Toyota 2GR 3.5 litre V6 (naturally aspirated in the Evora); its rows (stock parts only) stand in where Lotus's figures are not published, Lotus's own figures laid over them",
+      "templates": "LOT_Evora_09",
+      "templates_why": "the donor's own FM4 files (disc 1): file heads, brakes, car attributes, shader settings, collision",
+      "year": 2023,
+      "text": {
+        "DisplayName": "Emira",
+        "ModelShort": "Emira '23"
+      },
+      "data_car": {
+        "MakeID": 24,
+        "CountryID": 9
+      },
+      "data_car_why": "Lotus's make row and England, as FM4's own Lotus cars (the Evora '09) have them",
+      "paddle_shift": false,
+      "paddle_shift_why": "FM2023 models the six-speed manual: a gated lever on the console (shifterAssy_a, its skeleton's anchor_shifter), no paddles on the steering wheel, the dash page's MaxGear 6; carattribs HasPaddleShifter 0",
+      "track_m": {"front": 1.624, "rear": 1.610},
+      "track_why": "the Emira's track 1,624 / 1,610 mm (CarExpert NZ's Emira listing; another listing 1,626 / 1; Lotus's own release gives none), each tyre's mid-plane at half of it (fm23car.wheel_corners), checked against the arches. FM2023's wheel transforms give 1,626 / 1,596",
+      "wheel_centres_from_height": {
+        "height_m": 1.225,
+        "centre_in_arches": true,
+        "raise_m": {"F": 0.020, "R": 0.018}
+      },
+      "wheel_centres_why": "the car data file's wheels stand at one height (FM2023 y 0.2305 both) though the rear tyre (295/30 R20, radius 0.3425) is taller than the front (245/35 R20, 0.3398): Lotus's 1,225 mm height and each wheel centred on a circle fitted to its arch (arch_fit, as the Cayman GTS, the A110 and the AMG ONE). raise_m: centred in their arches the car stood 24 mm over Lotus's height with 38 / 46 mm over the tyres; the wheels 20 / 18 mm up give about +5 mm and 18 / 28 mm (a rear three-quarter photo shows about 28)",
+      "ride_floor": true,
+      "ride_floor_why": "with the raise alone the Race springs' minimum put both tyre tops 13 mm inside the arch lips",
+      "eye_raise_m": 0.05,
+      "eye_forward_m": 0.17,
+      "eye_why": "FM2023's seat camera (carLocator_seatCamLF) sits 0.136 m above PartId 9 and 0.70 m behind it, a few cm in front of the headrest (an offline side section), as the Cayman GTS's; FM4's eyes sit 0.18-0.21 m above and 0.45-0.51 m behind PartId 9. Up 5 cm and forward 17 cm: 0.19 m above and 0.53 m behind, about 0.18 m under the headliner",
+      "damage_scale": 2.0,
+      "damage_scale_why": "at FM2023's morph x 4 (the 458 calibration) the Emira's dents ran to the 10 cm cap (the lod0 file 3.9 / 10 cm p50 / p90); FM4's own LOT_Evora_09, the donor, has body 2.0 / 5.5, front bumper 2.5 / 4.3: x 2, as the A110 on the same donor",
+      "badge_density": 4096,
+      "badge_density_why": "the 15 cm EMIRA FIRST EDITION plates (a 2048 x 512 picture) at the default 1024 per metre were 128 x 32 texels, the small line 4 texels tall; 4096 gives 512 x 128, DECAL_MAX_SIDE's limit, the nose roundel 256",
+      "defrost_wires": true,
+      "defrost_wires_why": "the rear-window heater as FM4's wire geometry (defrost_lines, as FM4's F430 and Cayman R '12), cut from FM2023's defrostlines picture",
+      "dash": "own",
+      "dash_why": "the Emira's cluster is a screen: FM2023's page UI\\LOT_Emira_23.xaml converted into an FM4 scene (xamldash.py)",
+      "colours": "fm2023",
+      "colours_why": "FM2023's own factory paints for the Emira (ManufacturerColors.bin, fm23car.factory_colours), the rule",
+      "fm2023_sound": {
+        "volume_adjustments": {"SuperChargerVolume": 0},
+        "bank": "v6_lot_2gr",
+        "use": true,
+        "why": "use. the Emira V6 First Edition's supercharged Toyota 2GR-FE. By the bank name (gamedb.slt not read) [I]"
+      },
+      "sound_donor": "LOT_Evora_09",
+      "sound_why": "the donor itself: FM4's Evora '09 has the same Toyota 2GR 3.5 litre V6 (naturally aspirated there); FM4 adds the supercharger's sound to any car whose engine has one (every engine tuning carries a SuperChargerVolume), so its engine and car-model audio tuning with the Emira's redline",
+      "sound_et": {
+        "audio_rpm_redline": 6800
+      },
+      "physics": {
+        "about": "Lotus's figures for the 2023 Emira V6 First Edition (six-speed manual) over the donor's stock rows; every value's source",
+        "spec_sheet": "Lotus's launch release and its technical table (2021-09-22, via theautochannel, motor1 and anyauto reprints; Lotus's own PDF could not be fetched): 3,456 cc supercharged V6 (Edelbrock 1740 Roots-type, charge-cooled), 400 hp (298 kW) at 6,800 rpm, 420 N m (manual), max engine speed 6,800 rpm; six-speed manual; 245/35 ZR20 and 295/30 ZR20; Cd 0.349; 180 mph (290 km/h), 0-100 km/h 4.3 s; GBP 75,995 / USD 93,900. Press and listings: 1,458 kg kerb (minimum), 60 l, two-piece drilled rotors 370 / 350 mm with AP Racing four-piston callipers, height 1,225 mm",
+        "Data_Car": {
+          "CurbWeight": 14.58,
+          "WeightDistribution": 0.39,
+          "NumGears": 6,
+          "FrontTireWidthMM": 245,
+          "FrontTireAspect": 35,
+          "FrontWheelDiameterIN": 20,
+          "RearTireWidthMM": 295,
+          "RearTireAspect": 30,
+          "RearWheelDiameterIN": 20,
+          "Time:0-60-sec": 4.3,
+          "QuarterMileTime-sec": 12.7,
+          "TopSpeed-mph": 180.0,
+          "BaseCost": 93900,
+          "CylinderID": 3,
+          "EngineConfigID": 1,
+          "Displacement": 3456
+        },
+        "data_car_figures_why": "kerb weight 1,458 kg (the minimum, CarExpert AU / carbuyer / cars-data, manual and automatic alike; Lotus's 1,405 kg is the lightest-Emira target, not the V6); weight split 39 : 61 - Lotus publishes none, an owner's scales read 38.9 / 61.1 (emiraforum; FH1's Evora S has 0.39 too); 0-60: Lotus's 0-100 km/h 4.3 s (manual; Car and Driver's manual First Edition 4.3 s to 60 mph); quarter mile: Car and Driver's 12.7 s; top speed 180 mph (Lotus); BaseCost: the US First Edition's 93,900 dollars (manual); CylinderID 3 = six, EngineConfigID 1 = V, as the Evora",
+        "Data_Engine": {
+          "CylinderID": 3,
+          "Compression": 10.0,
+          "GasTankSize": 60.0,
+          "EngineName": "V6DSC   -   Lotus Emira '23"
+        },
+        "engine_why": "compression about 10 : 1 (paultan; Lotus gives none; FH1's own supercharged 2GR in the Evora S 10.01, against the naturally aspirated Evora's 10.8); 60 l tank (carbuyer, CarExpert AU; other listings 58 / 52)",
+        "List_UpgradeCarBodyWeight": {
+          "Mass": 1458.0,
+          "InitialMass": 1458.0,
+          "CMBackFront": 0.39
+        },
+        "List_UpgradeDrivetrainTransmission": {
+          "FinalDriveRatio": 3.777,
+          "NumGears": 7,
+          "GearRatio0": -3.831,
+          "GearRatio1": 3.538,
+          "GearRatio2": 1.913,
+          "GearRatio3": 1.407,
+          "GearRatio4": 1.091,
+          "GearRatio5": 0.8313,
+          "GearRatio6": 0.7382
+        },
+        "gearbox_why": "Lotus publishes no ratios for the Emira [I]: the Aisin EA60 six-speed's close-ratio set as the Evora uses it (SELOC: 3.538 / 1.913 / 1.407 / 1.091 / 0.9697 / 0.8611, reverse 3.831, final drives 3.777 for gears 1-4 and 3.238 for 5-6 - the box has two output shafts); an Emira gear-speed table (emiraforum, Komo-Tec data) is exactly the Evora's at 7,200 rpm scaled to the Emira's 6,800, its steps the close-ratio set's. FM4 has one final drive: 3.777, fifth and sixth scaled by 3.238 / 3.777 (as the A110's). Sixth at 6,800 rpm 315 km/h, above the 290 km/h top speed (drag-limited). NumGears 7: FM4's gearbox rows count reverse. The donor's manual keeps its level and 0.2 s shifts",
+        "clutch_torque_per_peak": 2.66,
+        "clutch_why": "the donor's clutch capacity over its peak torque (910.4 / 342 N m)",
+        "List_UpgradeEngineCamshaft": {
+          "RedlineRPM": 6800.0
+        },
+        "start_rpm_per_redline": 0.54,
+        "start_rpm_why": "the donor's StartRPM over its redline (3,892 / 7,200)",
+        "List_UpgradeEngineDisplacement": {
+          "Disp": 3456
+        },
+        "torque": {
+          "engine_nm": 420.0,
+          "engine_nm_rpm": [3500, 6800],
+          "engine_kw": 298.0,
+          "engine_kw_rpm": [6800, 6800],
+          "low_rpm_shape_from": "AUD_S4_10",
+          "motor_crank_nm": 0.0,
+          "electric_kw": 0.0,
+          "system_nm": 420.0,
+          "system_kw": 298.0,
+          "max_rpm": 9000,
+          "over_redline_drop_per_100rpm": 0.02,
+          "zero_throttle_nm": 171.072
+        },
+        "torque_why": "420 N m (manual; Lotus) flat from 3,500 rpm (guideautoweb's 3,500-6,800 plateau; Lotus gives no rpm, other listings 2,700 / 3,700) to the 6,800 rpm limit, where it is the published 298 kW (400 hp); below 3,500 rpm the shape of FM4's Audi S4 '10, a supercharged V6 with the same kind of Roots / TVS blower; past the limit 2 % a 100 rpm; engine braking the donor's (the same V6)",
+        "turbo": {
+          "aspiration_type": 5,
+          "table": "List_UpgradeEngineDSC",
+          "boost_bar": 0.5,
+          "level": 1
+        },
+        "turbo_why": "a positive-displacement supercharger (Edelbrock 1740, Roots-type, charge-cooled; List_Aspiration 5 'DSC'), FM4's stock DSC rows (fm23car.stock_turbo, 29 of 29 FM4 cars) with a stock intercooler for the charge cooler; level 1 as 26 of FM4's 29. Its boost is not published [I]: 0.5 bar puts the stored (off-boost) curve at 350 N m, the naturally aspirated Evora's 2GR (FM4 342 N m), the boost making up the 420; FH1's own Evora S (350 PS, a smaller blower on the same engine) stores 0.374",
+        "brakes_why": "two-piece drilled rotors 370 x 32 mm front, 350 x 32 mm rear, AP Racing four-piston callipers front and rear (Lotus's V6 SE sheet, Jalopnik's First Edition test 14.6 / 13.7 in; Lotus's First Edition release says only two-piece rotors): FM4's whole inches cut down, 14 / 13, drilled",
+        "List_UpgradeCarBodyTireWidthFront": {
+          "FrontTireWidth": 245
+        },
+        "List_UpgradeCarBodyTireWidthRear": {
+          "RearTireWidth": 295
+        },
+        "List_UpgradeRimSizeFront": {
+          "FrontWheelDiameter": 20
+        },
+        "List_UpgradeRimSizeRear": {
+          "RearWheelDiameter": 20
+        },
+        "List_UpgradeBrakes": {
+          "FrontBrakeSize": 14,
+          "FrontBrakeTypeID": 3,
+          "FrontCaliperPistons": 4,
+          "RearBrakeSize": 13,
+          "RearBrakeTypeID": 3,
+          "RearCaliperPistons": 4
+        },
+        "drag_from_top_speed": {
+          "power_kw": 298.0,
+          "top_speed_mph": 180.0
+        },
+        "drag_why": "Lotus's 180 mph at 298 kW, below sixth gear's 6,800 rpm (315 km/h), so a drag figure: the donor's drag scaled to it (Lotus's Cd 0.349 has no FM4 column)",
+        "chassis_why": "springs, dampers and anti-roll bars: the donor's at the Emira's axle loads (no rates published; double wishbones and Bilstein dampers as the Evora); differential: the donor's limited-slip row (the First Edition's Drivers Pack has a limited-slip differential, its type and lock unpublished); steering: no FM4 column for the 10.9 m turning circle; aero: the donor's (no downforce published)"
+      },
+      "upgrades": {
+        "engine_template": "LOT_Evora_09",
+        "engine_template_why": "the donor: the same Toyota 2GR 3.5 litre V6 (naturally aspirated there), so its engine's stock levels, FM4's per-engine gain scale and camshaft steps suit the Emira's (fm4upgrades.py)",
+        "supercharger_template": "LOT_Exige240_06",
+        "supercharger_template_why": "FM4's own Lotus with a stock Roots-type supercharger: its race supercharger (M 1.5) - the race M FH1 gives its own supercharged 2GR (the Evora S) - prices and masses for the street / race supercharger rows; the Evora's own supercharger rows are conversions from naturally aspirated",
+        "body_template": "LOT_Evora_09",
+        "body_template_why": "the donor: the same chassis layout (mid-engined, rear drive, double wishbones), its upgrade / stock ratios carry over"
+      },
+      "kits": {
+        "about": "FM2023's visual upgrades for the Emira as FM4 body-kit parts (fm23car.py add_kits; offline renders *.png, r_cage2.png): a race front (splitter and canards over the stock bumper), a race wing on swan-neck stands (the stock car has none), the roll cage. No street / sport kits and no wide body in FM2023's files",
+        "slots": [
+          {"slot": "front_bumper", "part": "bumperFrace", "level": 3, "keep_stock": true, "add": ["bumperf_race"],
+           "why": "FM2023's race front: a splitter and canards over the stock bumper; FM4's race bumper (Forza, its race-aero formulas)"},
+          {"slot": "rear_wing", "part": "wingrace", "level": 3, "keep_stock": false, "add": ["wing_race"],
+           "why": "FM2023's race wing, a GT wing on swan-neck stands over the engine cover; the stock Emira has no wing; FM4's race wing (Forza, its race-aero formulas)"}
+        ],
+        "roll_cage": {"part": "cagerace", "add": ["rollcage_a"],
+          "why": "FM2023's roll cage (named rollCage_a here, not _race: a full cage the stock Emira does not have) as FM4's cagerace (cockpit file LOD0, the lower-LOD file 1-4), shown by FM4's race chassis upgrade (PartsString 136)"},
+        "left_out": {}
+      },
+      "measured": {
+        "about": "the PI, class and five ratings the game computes for the owned stock car (fm4_debug_pi_log with fm4_debug_render_thumbnails=1254,1099 on data\\user-test, out\\logs\\emira-render-a.log); the control, FM4's own Evora '09, computed its stored PI (0.410162) and ratings exactly. B 536 (the Evora: B 492). Updated later ride-height raise (out\\logs\\294-render-a.log, the Evora control exact again): 0.458031 -> 0.458071, still B 536",
+        "Data_Car": {
+          "PerformanceIndex": 0.458071,
+          "ClassID": 5,
+          "SpeedRating": 7.087511,
+          "AccelerationRating": 7.345397,
+          "LaunchRating": 8.289775,
+          "BrakingRating": 5.458956,
+          "HandlingRating": 5.498392
+        }
+      },
+      "car_id": 1254,
+      "offer": 3106,
+      "offer_id": "4D530910480004E6",
+      "package": "4d530910480004e6",
+      "mapping_id": 12540,
+      "string_names": [
+        "IDS_DisplayName_1254",
+        "IDS_ModelShort_1254"
+      ]
+    },
+    {
+      "media": "LAM_HuracanP_18",
+      "signed_off": true,
+      "brake_badge_fixes": false,
+      "brake_badge_fixes_why": "frozen before the calliper badge fixes (fm23car brake_badge_fixes): kept as frozen",
+      "name": "2018 Lamborghini Huracan Performante",
+      "game": "fm2023",
+      "source": "lam_huracanp_18",
+      "source_why": "Forza Motorsport 2023's car zip media\\pcfamily\\cars\\lam_huracanp_18.zip (its car data file and dash page name it LAM_HuracanP_18): the Huracan Performante (LP 640-4) coupe, the 5.2 litre V10, seven-speed dual-clutch and all-wheel drive; new to FM4 (FM4ever's Forza Horizon 2 Huracan LP 610-4, LAM_Huracan_15, is the base car, another body, aero and engine state)",
+      "donor": "LAM_Superleggera_07",
+      "donor_why": "FM4's own Gallardo Superleggera '07 (disc 1): Lamborghini's earlier lightweight V10 special on the Huracan's forerunner, a mid-engined, all-wheel-drive aluminium coupe with double wishbones front and rear and a Lamborghini V10 (5.0 litre there); its rows (stock parts only) stand in where Lamborghini's figures are not published, Lamborghini's own figures laid over them. Disc 1, so Setup needs no download for it",
+      "templates": "LAM_Superleggera_07",
+      "templates_why": "the donor's own FM4 files (disc 1): file heads, brakes, car attributes, shader settings, collision",
+      "year": 2018,
+      "text": {
+        "DisplayName": "Huracan Performante",
+        "ModelShort": "Huracan Performante '18"
+      },
+      "data_car": {
+        "MakeID": 21,
+        "CountryID": 4
+      },
+      "data_car_why": "Lamborghini's make row and Italy, as FM4's own Lamborghinis (the Superleggera '07) have them",
+      "paddle_shift": true,
+      "paddle_shift_why": "the Huracan's seven-speed LDF dual-clutch is shifted by paddles on the steering column (FM2023's steeringWheel_a carries them); carattribs HasPaddleShifter 1",
+      "dash": "own",
+      "dash_why": "the Huracan's cluster is a screen: FM2023's page UI\\LAM_HuracanP_18.xaml converted into an FM4 scene (xamldash.py)",
+      "colours": "fm2023",
+      "colours_why": "FM2023's own factory paints for the Performante (ManufacturerColors.bin, fm23car.factory_colours), the rule",
+      "rev": 4,
+      "rev_note": "Its intakes and vents are black inside, like Forza 4's own cars: no more ground showing through them.",
+      "black_insides": true,
+      "black_insides_why": "FM4 culls back faces and this car's source bumpers are single-sided with nothing behind their intakes: the offline survey found 526 pixels of ground through or inside the bumper zones (front bumper 526, rear bumper 0, other parts 0; seven 400 x 225 views; the installed rev)",
+      "floor_clear_wheels": true,
+      "floor_clear_wheels_why": "the generated floor (the drop-shadow caster; FM2023 models no floor pan on this car) lies at the car's lowest point, model y -0.033, about 10 / 10 cm over the ground at the front / rear wheels, and cut through the tyres' lower part (found on a later port; to fixing it on the earlier ones): each tyre's footprint cut out of it",
+      "fm2023_sound": {
+        "bank": "v10_lam_evo",
+        "use": true,
+        "why": "use. the Huracan EVO's 5.2 litre V10, the Performante's engine (v10_aud_5.2fsi is Audi's version of it). By the bank name (gamedb.slt not read) [I]"
+      },
+      "sound_donor": "LAM_Superleggera_07",
+      "sound_why": "the donor itself: FM4's Gallardo Superleggera '07 plays FM4's three Gallardo V10 banks (10N3_Gallardo_EngAmb, 10N1_Gallardo_Exh, 10N3_Gallardo_Int; all on disc 1), Lamborghini's V10 of the same family as the Performante's 5.2 (the Audi R8 V10 '10's mixes in BMW M5 banks); its engine and car-model audio tuning with the Performante's redline",
+      "sound_et": {
+        "audio_rpm_redline": 8500
+      },
+      "wheel_rivets": true,
+      "wheel_rivets_why": "the five lug nuts (lug: detail\\screw_metallic_ch1, screw_024's normal map and round alpha, a flat card at the bottom of each bore) as pictures on wheel_emblem; on inner_rim they drew as dark squares",
+      "hands_spread": 0.58,
+      "hands_spread_why": "(F10 frame-9737: each index finger past the rim's inner edge onto the spoke), then after 0.48 (1 cm each side): 'needs to go maybe 2cm more'. carattribs DriverHandsSteeringWheelOverride 0.58 in place of the donor Superleggera's 0.43: the hands' anchors 0.140 m apart on FM4's small steering clips, 0.529 on the large, so about 2.9 cm wider each side (and slightly higher, as the blend moves both); the rim's grips at 0.186 / 0.139 m",
+      "unlit_lamp_channels": [71],
+      "unlit_lamp_channels_why": "FM2023's turn / fog channel (71; the brake lamps 69): the rear fog lamp in the diffuser (taillightC_a's chrome emitter, 192 triangles) and each tail lamp's lbk_smoothchrome_custom_TURN / _Fog pieces (40 and 14 triangles); the real car's fog lamp lights only when switched on, never with the brakes. They had drawn tail_light and lit when braking; now unlit red reflectors, as the rear side markers on the same channel",
+      "forged_carbon": true,
+      "forged_carbon_why": "FM2023's forged composite (bumpers, the stock wing, engine bay, trunk liner, the race tow hook; the centre console and door cards inside) as pictures of FM2023's own forged maps on FM4's badge2 (outside) and wood (inside, as the Sesto Elemento's dash), box-projected at FM2023's 5 repeats per metre (fm23car forged_parts); the race kit's woven carbon stays carbon_fiber",
+      "shader_settings": {
+        "badge2": {"FresnelScalar": 0.35, "SpecularAmount": 1.0, "SpecularPower": 32.0},
+        "cockpit_wood": {"PaintScale": 0.5, "FresnelIndex": 1.3, "FresnelScalar": 0.07}
+      },
+      "shader_settings_why": "badge2 (FM4's default a full gloss: Fresnel 1.0, specular 4 at power 128) toned to a satin clear coat, as FM2023's forged carbon (base roughness 0.54) and the player's 'matte' ask; cockpit_wood as FM4's own Sesto Elemento sets it for its forged dash. A first setting, for the player's look",
+      "material_overrides": [
+        {
+          "files": ["skirtl_a", "skirtr_a"],
+          "materials": ["carpaint"],
+          "fm4": "black_glass",
+          "rgba": [8, 8, 10, 255],
+          "why": "(the sills from wheel to wheel with the side intakes' surround, skirtL/R_a's 806 paint triangles each; offline). FM2023 paints them in the body colour (carpaint, the door's parameters; no black in the stock sticker sheet): black at the player's ask, the valance's gloss black"
+        },
+        {
+          "files": ["bumperf_a"],
+          "materials": ["carPaint_secondary"],
+          "fm4": "black_glass",
+          "rgba": [8, 8, 10, 255],
+          "why": "FM2023's twelve factory paint schemes (ManufacturerColors.bin) all give the secondary paint (channel 0xf00: bumperF_a's lower valance, 3,900 triangles, the only file with it) Alfa black solid, a gloss black: FM4 has one body colour, so the secondary is fixed gloss black (the converter's gloss-black texel), as the 2021 AMG ONE's. On the body colour the valance drew orange"
+        }
+      ],
+      "part_map": {"wingcustom_a": "winga"},
+      "part_map_why": "the Performante's fixed carbon rear wing with its stands (wingCustom_a, 2,026 carbon triangles and the ALA sticker) is the stock wing on this car, on the painted deck wing_a (offline renders, r_kit_rear.png); the converter leaves wingcustom_a out by name, as the 2016 NSX's is a factory option",
+      "eye_raise_m": 0.024,
+      "eye_forward_m": 0.08,
+      "eye_why": "FM2023's seat camera (carLocator_seatCamLF) sits 0.166 m above PartId 9 and 0.55 m behind it, about 4 cm in front of the low, reclined seat's headrest (an offline side section); FM4's eyes sit 0.18-0.21 m above and 0.45-0.51 m behind PartId 9. Up 2.4 cm and forward 8 cm: 0.19 m above and 0.47 m behind, about 12 cm ahead of the headrest and 5 cm under the roof lining",
+      "track_m": {"front": 1.668, "rear": 1.620},
+      "track_why": "track 1,668 / 1,620 mm (lambocars' copy of Lamborghini's sheet, CarExpert, Cars.com 66 / 64 in), each tyre's mid-plane at half of it (fm23car.wheel_corners), checked against the arches",
+      "physics": {
+        "about": "Lamborghini's figures for the 2018 Huracan Performante (LP 640-4) over the donor's stock rows; every value's source",
+        "spec_sheet": "Lamborghini's Geneva 2017 release (via netcarshow, conceptcarz, gtspirit reprints) and a copy of its technical sheet (lambocars): 5,204 cc V10, 12.7 : 1, 640 CV (470 kW) at 8,000 rpm, 600 N m at 6,500 rpm with over 70 % of it from 1,000 rpm; dry weight 1,382 kg, 43 : 57; seven-speed LDF dual-clutch, Haldex all-wheel drive with a mechanical self-locking rear differential; 245/30 R20 and 305/30 R20 Pirelli P Zero Corsa; carbon-ceramic 380 x 38 mm (six pistons) / 356 x 32 mm (four); 83 l; over 325 km/h, 0-100 km/h 2.9 s; wheelbase 2,620, track 1,668 / 1,620, height 1,165 mm; USD 274,390",
+        "Data_Car": {
+          "CurbWeight": 15.55,
+          "WeightDistribution": 0.43,
+          "NumGears": 7,
+          "FrontTireWidthMM": 245,
+          "FrontTireAspect": 30,
+          "FrontWheelDiameterIN": 20,
+          "RearTireWidthMM": 305,
+          "RearTireAspect": 30,
+          "RearWheelDiameterIN": 20,
+          "Time:0-60-sec": 2.9,
+          "QuarterMileTime-sec": 10.2,
+          "TopSpeed-mph": 202.0,
+          "BaseCost": 274390,
+          "Displacement": 5204
+        },
+        "data_car_figures_why": "kerb weight 1,555 kg: Car and Driver's tested curb weight (3,429 lb, March 2018); Lamborghini publishes only the dry 1,382 kg (no fluids), 1,382 kg plus fluids being about 1,520-1,560; weight split 43 % front (Lamborghini, the dry car; the donor's 0.43 too); 0-60: Lamborghini's 0-100 km/h 2.9 s, as the earlier ports take the maker's figure (Car and Driver measured 2.3 s to 60 mph); quarter mile Car and Driver's 10.2 s; top speed 202 mph = Lamborghini's 'over 325 km/h'; BaseCost the US MSRP, 274,390 dollars; displacement 5,204 cc",
+        "Data_Engine": {
+          "Compression": 12.7,
+          "GasTankSize": 83.0,
+          "EngineName": "V10   -   Lamborghini Huracan Performante '18"
+        },
+        "engine_why": "compression 12.7 : 1 and the 83 l tank (lambocars' copy of Lamborghini's sheet, CarExpert, Cars.com 21 gal); the V10 cylinder and layout ids are the donor's already",
+        "List_UpgradeCarBodyWeight": {
+          "Mass": 1555.0,
+          "InitialMass": 1555.0,
+          "CMBackFront": 0.43
+        },
+        "List_UpgradeDrivetrainTransmission": {
+          "Level": 1,
+          "GearShiftTime": 0.16,
+          "FinalDriveRatio": 3.93,
+          "NumGears": 8,
+          "GearRatio0": -2.647,
+          "GearRatio1": 3.53,
+          "GearRatio2": 2.2,
+          "GearRatio3": 1.6,
+          "GearRatio4": 1.25,
+          "GearRatio5": 1.02,
+          "GearRatio6": 0.84,
+          "GearRatio7": 0.7
+        },
+        "List_UpgradeDrivetrainClutch": {
+          "Level": 1,
+          "ClutchInTime": 0.02,
+          "ClutchOutTime": 0.05
+        },
+        "gearbox_why": "Lamborghini publishes no ratios for the LDF; the Performante keeps the Huracan LP 610-4's box ('optimised for the higher output': software). These are Forza Horizon 2's own figures for its Huracan LP 610-4 (game data, the FH2 database FM4ever's LAM_Huracan_15 port is built from): 3.53 / 2.20 / 1.60 / 1.25 / 1.02 / 0.84 / 0.70, reverse 2.647, final drive 3.93 - the reverse and final drive are the two figures found published (2.65 / 3.94, ultimatespecs' LP 610-4 page). Seventh at 8,500 rpm 402 km/h, sixth 335: the top speed is drag-limited. NumGears 8: FM4's gearbox rows count reverse. Level 1 with 0.16 s shifts and the clutch at level 1, 0.02 / 0.05 s, as FM4's own dual-clutch Porsche (the Panamera '10's PDK) stores it and as FH2's own Huracan does (the donor's single-clutch e-gear: level 2, 0.11 s)",
+        "clutch_torque_per_peak": 2.1804,
+        "clutch_why": "the donor's clutch capacity over its peak torque (1,112 / 510 N m)",
+        "List_UpgradeEngineCamshaft": {
+          "RedlineRPM": 8500.0
+        },
+        "redline_why": "8,500 rpm: Lamborghini gives no limit for the Performante; the Huracan V10's 8,500 (press for the family) and Forza Horizon 2's own Huracan LP 610-4 (8,500); peak power at 8,000",
+        "start_rpm_per_redline": 0.5887,
+        "start_rpm_why": "the donor's StartRPM over its redline (4,768.4 / 8,100)",
+        "List_UpgradeEngineDisplacement": {
+          "Disp": 5204
+        },
+        "torque": {
+          "engine_nm": 600.0,
+          "engine_nm_rpm": [6500, 6500],
+          "engine_kw": 470.0,
+          "engine_kw_rpm": [8000, 8500],
+          "power_peak_rpm": 8000,
+          "low_rpm_shape_from": "LAM_Superleggera_07",
+          "motor_crank_nm": 0.0,
+          "electric_kw": 0.0,
+          "system_nm": 600.0,
+          "system_kw": 470.0,
+          "max_rpm": 10000,
+          "over_redline_drop_per_100rpm": 0.02,
+          "zero_throttle_nm": 191.532
+        },
+        "torque_why": "600 N m at 6,500 rpm (Lamborghini), falling evenly to 561 N m, the published 470 kW (640 CV), at 8,000 rpm (power_peak_rpm), the power held to the 8,500 rpm limit; below 6,500 rpm the shape of the donor's own Lamborghini V10 curve (73 % of the peak at 1,000 rpm: Lamborghini's 'more than 70 % of the torque from 1,000 rpm'); past the limit 2 % a 100 rpm; engine braking the donor's (the same V10 family)",
+        "brakes_why": "carbon-ceramic rotors 380 x 38 mm with six-piston callipers front, 356 x 32 mm with four rear (Lamborghini for the type and pistons; the sizes lambocars' sheet copy and the press): FM4's whole inches cut down, 14 / 14, type carbon (the donor's row is already carbon, level 3)",
+        "List_UpgradeCarBodyTireWidthFront": {
+          "FrontTireWidth": 245
+        },
+        "List_UpgradeCarBodyTireWidthRear": {
+          "RearTireWidth": 305
+        },
+        "List_UpgradeRimSizeFront": {
+          "FrontWheelDiameter": 20
+        },
+        "List_UpgradeRimSizeRear": {
+          "RearWheelDiameter": 20
+        },
+        "List_UpgradeBrakes": {
+          "FrontBrakeSize": 14,
+          "FrontBrakeTypeID": 5,
+          "FrontCaliperPistons": 6,
+          "RearBrakeSize": 14,
+          "RearBrakeTypeID": 5,
+          "RearCaliperPistons": 4
+        },
+        "drag_from_top_speed": {
+          "power_kw": 470.0,
+          "top_speed_mph": 202.0,
+          "donor_top_speed_mph": 196.0
+        },
+        "drag_why": "Lamborghini's 'over 325 km/h' (202 mph) at 470 kW against the donor's own maker figure, 315 km/h (196 mph: zeperfs 'according to the manufacturer', Autobytel 196, Top Gear 197): the donor's drag scaled to it (no Cd published; the fixed wing's drag is in the figure). Not against FM4's sheet for the donor (212.8 mph): FM4 runs its Lamborghinis 7-13 % over their maker figures (the LP570-4 216.7 against 202, the Aventador 233.4 against 217), and the first build's drag (247.2, against the sheet) held this car at the real 202 while its peers run over theirs (Speed rating 8.31)",
+        "chassis_why": "springs, dampers and anti-roll bars: the donor's at the Performante's axle loads (Lamborghini gives only +10 % vertical and +15 % roll stiffness over the LP 610-4, no rates); differential and split: the donor's (rear 850, front 425, centre 255; 70 % rear, the LP 610-4's Haldex nominal 30 : 70 as press gives it; the Performante's lock and split unpublished); steering: no FM4 column; aero: the donor's rows (ALA's '750 % more rear downforce than the Huracan' has no absolute figure)"
+      },
+      "upgrades": {
+        "engine_template": "LAM_Superleggera_07",
+        "engine_template_why": "the donor: Lamborghini's naturally aspirated V10 of the same family, so its engine's stock levels, FM4's per-engine gain scale and camshaft steps suit the Performante's (fm4upgrades.py)",
+        "body_template": "LAM_Superleggera_07",
+        "body_template_why": "the donor: the same layout (mid-engined, all-wheel drive, double wishbones), its upgrade / stock ratios carry over",
+        "rim_steps": 1,
+        "rim_steps_why": "the donor's 19-inch rims step to 20 / 21; the Performante's 20-inch take one inch, 21, as the Cayman GTS's and FM4's own 20-inch GT-R SpecV"
+      },
+      "kits": {
+        "about": "FM2023's visual upgrades for the Performante as FM4 body-kit parts (fm23car.py add_kits; offline renders, r_kit_rear.png, r_kit_side.png): a race front (splitter, canards, tow hook, hood pins over the stock bumper), a race wing (a GT wing on swan-neck stands on the painted deck, in place of the stock carbon wing) and the roll cage. No street / sport kits and no wide body in FM2023's files",
+        "slots": [
+          {"slot": "front_bumper", "part": "bumperFrace", "level": 3, "keep_stock": true, "add": ["bumperf_race", "towhookf_race", "hoodpin_race"],
+           "why": "FM2023's race front: a splitter and canards over the stock bumper, the front tow hook and the hood's pins (FM4 has no tow-hook or hood-pin category: they come with the race front, as on the NSX and the Cayman GTS); FM4's race bumper (Forza, its race-aero formulas)"},
+          {"slot": "rear_wing", "part": "wingrace", "level": 3, "keep_stock": false, "add": ["wing_race", "towhookr_race"], "add_stock": ["wing_a"],
+           "why": "FM2023's race wing on swan-neck stands and the rear tow hook, in place of the stock carbon wing (wingCustom_a); the stands stand on the painted deck wing_a, which the stock wing part carries, so the kit takes a copy of it (add_stock: FM4 hides the stock wing part with every wing kit); FM4's race wing (Forza, its race-aero formulas)"}
+        ],
+        "roll_cage": {"part": "cagerace", "add": ["rollcage_race"],
+          "why": "FM2023's roll cage as FM4's cagerace (cockpit file LOD0, the lower-LOD file 1-4), shown by FM4's race chassis upgrade (PartsString 136)"},
+        "left_out": {
+          "pillar_race": "the race interior trim FM2023 fits with the cage replaces the stock pillar trim inside FM4's always-drawn interior part: both would draw (no interior-trim category in FM4), as on the NSX and the Cayman GTS"
+        }
+      },
+      "measured": {
+        "about": "the PI, class and five ratings the game computes for the owned stock car (fm4_debug_pi_log with fm4_debug_render_thumbnails=1240,1004 on data\\user-test, out\\logs\\huracanp-render-b.log, after the drag against the donor's maker figure); the control, FM4's own Gallardo Superleggera '07, computed 0.599462 against its stored 0.599461 and its ratings. R3 718 (the first build, drag 247.2: R3 709, Speed rating 8.31; the Superleggera: S 674)",
+        "Data_Car": {
+          "PerformanceIndex": 0.64195,
+          "ClassID": 7,
+          "SpeedRating": 9.553768,
+          "AccelerationRating": 9.030293,
+          "LaunchRating": 9.814219,
+          "BrakingRating": 6.067884,
+          "HandlingRating": 6.110063
+        }
+      },
+      "car_id": 1240,
+      "offer": 3108,
+      "offer_id": "4D530910480004D8",
+      "package": "4d530910480004d8",
+      "mapping_id": 12400,
+      "string_names": [
+        "IDS_DisplayName_1240",
+        "IDS_ModelShort_1240"
+      ]
+    },
+    {
+      "media": "CHE_Corvette_20",
+      "rev": 4,
+      "rev_note": "It can now take the Corvette's high GT wing as a sport rear wing, and its stock ducktail comes off under either rear wing.",
+      "stripe_badges_cut": true,
+      "stripe_badges_cut_why": "Its 9 StripeColors rows (stripe_schemes) tint every opaque texel the paint shader shows, its emblems baked on the paint too (Corvette_086); the LOD0 badges now go on the cut-out badge material, which takes no tint. A change to a frozen car",
+      "black_insides": true,
+      "black_insides_why": "FM4 culls back faces and this car's source bumpers are single-sided with nothing behind their intakes: the offline survey found 17 pixels of ground through or inside the bumper zones (front bumper 1, rear bumper 16, other parts 0; seven 400 x 225 views; the installed rev)",
+      "signed_off": true,
+      "signed_off_why": "(rebuilt byte-identical to the installed pack first); the badge fix (rev 3, installed) looked at; released in the Mid-engine Madness Launch Pack, frozen at rev 3",
+      "name": "2020 Chevrolet Corvette Stingray",
+      "game": "fm2023",
+      "source": "che_corvette_20",
+      "source_why": "Forza Motorsport 2023's car zip media\\pcfamily\\cars\\che_corvette_20.zip (its dash page UI\\CHE_Corvette_20.xaml): the eighth-generation Corvette Stingray coupe, the first mid-engined Corvette, the LT2 6.2 litre naturally aspirated V8, an eight-speed dual-clutch gearbox and rear-wheel drive. New to FM4 (FM4's Corvettes are all front-engined, the newest the 2010 Grand Sport)",
+      "donor": "FER_F142_10",
+      "donor_why": "FM4's own 458 Italia '10 (disc 1): the closest FM4 car in layout and size - mid-engined, a naturally aspirated V8, a seven-speed dual-clutch gearbox with paddles, rear-wheel drive, 1,485 kg at 42 % front (the C8 about 1,530 kg at 40 %); its rows (stock parts only) stand in where Chevrolet's figures are not published, Chevrolet's own figures laid over them",
+      "templates": "FER_F142_10",
+      "templates_why": "the donor's own FM4 files (disc 1): file heads, brakes, car attributes, shader settings, collision",
+      "year": 2020,
+      "text": {
+        "DisplayName": "Corvette Stingray",
+        "ModelShort": "Corvette Stingray '20"
+      },
+      "data_car": {"MakeID": 9, "MakeName": "_&857975814", "CountryID": 10},
+      "data_car_why": "Chevrolet (FM4's make 9, its name string _&857975814) and the United States (country 10), as FM4's own Corvettes",
+      "paddle_shift": true,
+      "paddle_shift_why": "the Tremec eight-speed dual-clutch gearbox, shifted by paddles behind the wheel (no gear lever: a button-row selector)",
+      "dash": "own",
+      "dash_why": "the C8's 12-inch screen cluster: FM2023's page UI\\CHE_Corvette_20.xaml (tach, speed, gear, fuel, clock, temperature, trip, g-meter) converted into an FM4 scene (xamldash.py)",
+      "colours": "fm2023",
+      "colours_why": "FM2023's own factory paints for the C8 (ManufacturerColors.bin; fm23car.factory_colours), the rule",
+      "sound_donor": "CHE_CorvetteGS_10",
+      "sound_why": "FM4's own Corvette Grand Sport '10 (disc 1): the LS3 6.2 litre naturally aspirated pushrod V8, the LT2's forerunner; its engine tuning (ET / CMT) gives the gearbox and other blocks, FM2023's own bank the engine (fm2023_sound)",
+      "sound_et": {
+        "audio_rpm_redline": 6600
+      },
+      "sound_et_why": "audio_rpm_redline the LT2's 6,600 rpm limit",
+      "fm2023_sound": {
+        "bank": "v8_gm_lt",
+        "use": true,
+        "why": "FM2023's v8_gm_lt, the bank named for GM's LT small-block family (the LT2's); every bank's sample names searched: the C8's own recordings (VEH_CHE_CorvetteC8_2020_WB_052220_Engine, 800-6,000 rpm, an engine-bay loop only, no intake or exhaust) sit in v8_ari_h1 (the Ariel Atom V8's: played under F430 exhausts) and v8_ast_v8sc (unplayed); so by its name the bank FM2023 plays for the C8 [I: gamedb.slt not read]. use"
+      },
+      "upgrades": {
+        "engine_template": "CHE_CorvetteGS_10",
+        "engine_template_why": "FM4's own Corvette Grand Sport '10: the LS3 6.2 litre naturally aspirated pushrod V8, the LT2's forerunner; its engine's stock levels and FM4's per-engine gain scale (fm4upgrades.py)",
+        "body_template": "FER_F142_10",
+        "body_template_why": "the donor: the same layout (mid-engined V8, rear-wheel drive, dual-clutch)",
+        "rim_steps": 1,
+        "rim_steps_why": "the C8's 19 / 20-inch rims step one inch, as FM4's own 19 / 20-inch supercars"
+      },
+      "physics": {"about": "Chevrolet's figures for the 2020 Corvette Stingray with the Z51 performance package (FM2023's car: its rear spoiler, and the Z51's figures in the Forza listings) over the donor 458 Italia's stock rows; every value's source", "spec_sheet": "Chevrolet's 2020 Corvette Stingray specifications, order guide (29 Nov 2019) and release (6 Nov 2019): LT2 6.2 litre small-block V8, 6,162 cc, 103.25 x 92 mm, 11.5 : 1, dry sump (Z51); 495 hp (369 kW) at 6,450 rpm and 470 lb-ft (637 N m) at 5,150 with the Z51 performance exhaust (base 490 hp / 465 lb-ft); Tremec TR-9080 eight-speed dual-clutch 2.91 / 1.76 / 1.22 / 0.88 / 0.65 / 0.51 / 0.40 / 0.33, reverse 2.63, final drive 5.17 (Z51; base 4.89); rear-wheel drive, the Z51's electronic limited-slip differential; 1,530 kg dry, 3,577 lb (1,622 kg) Z51 kerb [S], 39.4 : 60.6; 245/35 ZR19 / 305/30 ZR20 on 19 x 8.5 / 20 x 11; Brembo four-piston, iron rotors 345 x 30 / 350 x 27 mm (Z51); 70 l; top speed 184 mph (Z51), 0-60 mph 2.9 s, quarter mile 11.2 s at 121 mph; Cd 0.322 (Z51); length 4,630, width 1,934, height 1,234, wheelbase 2,722, track 1,648 / 1,586 mm", "Data_Car": {"CurbWeight": 16.22, "WeightDistribution": 0.394, "NumGears": 8, "FrontTireWidthMM": 245, "FrontTireAspect": 35, "FrontWheelDiameterIN": 19, "RearTireWidthMM": 305, "RearTireAspect": 30, "RearWheelDiameterIN": 20, "Time:0-60-sec": 2.9, "Time:0-100-sec": 0.0, "QuarterMileTime-sec": 11.2, "QuarterMileSpeed-mph": 121.0, "TopSpeed-mph": 184.0, "BaseCost": 63900, "CylinderID": 4, "Displacement": 6162}, "data_car_figures_why": "kerb weight 1,622 kg: the Z51's listed 3,577 lb (Chevrolet publishes only the 1,530 kg dry weight; Car and Driver weighed 3,647 / 3,638 lb) [S]; 39.4 % front (Chevrolet); 0-60 mph 2.9 s and the quarter mile 11.2 s at 121 mph, Chevrolet's Z51 figures; 0-100 mph not published: 0; top speed 184 mph (Z51); BaseCost the 1LT's 58,900 dollars and the Z51 package's 5,000 (before destination); a V8 (CylinderID 4), 6,162 cc", "Data_Engine": {"CylinderID": 4, "Compression": 11.5, "GasTankSize": 70.0, "EngineName": "V8   -   Chevrolet Corvette Stingray"}, "engine_why": "compression 11.5 : 1 and the 70 l tank (Chevrolet)", "List_UpgradeCarBodyWeight": {"Mass": 1622.0, "InitialMass": 1622.0, "CMBackFront": 0.394}, "List_UpgradeDrivetrainTransmission": {"FinalDriveRatio": 5.17, "NumGears": 9, "GearRatio0": -2.63, "GearRatio1": 2.91, "GearRatio2": 1.76, "GearRatio3": 1.22, "GearRatio4": 0.88, "GearRatio5": 0.65, "GearRatio6": 0.51, "GearRatio7": 0.4, "GearRatio8": 0.33}, "gearbox_why": "Chevrolet's TR-9080 ratios, reverse 2.63 and the Z51's 5.17 final drive (3.55 x 1.46; SAE's figure, Chevrolet rounds it to 5.2): the 184 mph top speed falls in sixth near 6,000 rpm on the 305/30 R20 rear (seventh and eighth are overdrives). NumGears 9: FM4's gearbox rows count reverse. Level, shift and clutch times the donor's (the 458's dual-clutch: level 2, 0.11 s)", "clutch_torque_per_peak": 2.126, "clutch_why": "the donor 458 Italia's clutch capacity over its peak torque (1,148 / 540 N m)", "List_UpgradeEngineCamshaft": {"RedlineRPM": 6600.0}, "redline_why": "6,600 rpm: the LT2's fuel cut (SAE; the tach's red line starts at 6,500) [S]", "start_rpm_per_redline": 0.6755, "start_rpm_why": "the donor's StartRPM over its redline (6,079.4 / 9,000)", "List_UpgradeEngineDisplacement": {"Disp": 6162}, "torque": {"engine_nm": 637.0, "engine_nm_rpm": [5150, 5150], "engine_kw": 369.0, "engine_kw_rpm": [6450, 6450], "power_peak_rpm": 6450, "low_rpm_shape_from": "CHE_CorvetteGS_10", "motor_crank_nm": 0.0, "electric_kw": 0.0, "system_nm": 637.0, "system_kw": 369.0, "max_rpm": 8000, "over_redline_drop_per_100rpm": 0.02, "zero_throttle_nm": 268.0}, "torque_why": "Chevrolet's Z51 figures: 470 lb-ft (637 N m) at 5,150 rpm and 495 hp (369 kW) at 6,450 (power_peak_rpm: falling from the torque peak to the rated power's 546 N m there, then the power held to the 6,600 limit); below 5,150 the shape of FM4's own LS3 6.2 litre Corvette Grand Sport, the LT2's forerunner; engine braking the F40's 43.5 N m a litre at 6.162 litres [I]; max_rpm past the race camshaft's redline (7,600)", "List_UpgradeBrakes": {"Level": 1, "FrontBrakeSize": 13, "FrontBrakeTypeID": 3, "FrontCaliperPistons": 4, "RearBrakeSize": 13, "RearBrakeTypeID": 3, "RearCaliperPistons": 4, "GameFrictionScaleBraking": 1.0025}, "brakes_why": "the Z51's Brembo four-piston callipers on iron rotors, 345 / 350 mm (the order guide): FM4's whole inches cut down, 13 / 13; iron, level 1 and friction 1.0025 as FM4's own Corvette Grand Sport's stock Brembo row", "List_UpgradeCarBodyTireWidthFront": {"FrontTireWidth": 245}, "List_UpgradeCarBodyTireWidthRear": {"RearTireWidth": 305}, "List_UpgradeRimSizeFront": {"FrontWheelDiameter": 19}, "List_UpgradeRimSizeRear": {"RearWheelDiameter": 20}, "drag_from_top_speed": {"power_kw": 369.0, "top_speed_mph": 184.0, "donor_top_speed_mph": 202.0}, "drag_why": "Chevrolet's Z51 top speed, 184 mph (the base car's 194: the Z51's spoiler and splitter add drag; 'up to 400 lb of downforce'), at 369 kW against the donor 458 Italia's maker figure, 325 km/h (202 mph); Cd 0.322 (Z51) has no FM4 column", "chassis_why": "springs, dampers and anti-roll bars: the donor's at the C8's axle loads (Chevrolet publishes no rates); differential the donor's (the Z51's eLSD: no lock figures); steering 15.7 : 1: no FM4 column; aero the donor's rows"},
+      "damage_scale": 2.0,
+      "damage_scale_why": "FM2023's morph x 4 (the default) put the C8's rear bumper, wing and a tail lamp at the 10 cm cap (body p50 / p90 4.1 / 10.0, bumpers 5.5 / 10.0 and 10.0 / 10.0) against FM4's own 458 Italia's body 1.8 / 4.3 and bumpers 3.1 / 8.0 and 5.9 / 10.4: x 2 gives the body 2.2 / 5.7 and the bumpers 2.9 / 7.4 and 5.3 / 8.0, about the 458's (offline; no spikes)",
+      "track_m": {"front": 1.648, "rear": 1.586},
+      "track_why": "Chevrolet's sheet: track 1,648 / 1,586 mm, each tyre's mid-plane at half of it (fm23car.wheel_corners), checked against the arches",
+      "floor_clear_wheels": true,
+      "floor_clear_wheels_why": "set from the start on every port without its own floor pan (the mid-engine targa's 'weird black shadow floor issue'): each tyre's footprint cut out of the generated floor",
+      "wheel_centres_from_height": {"height_m": 1.234, "centre_in_arches": true},
+      "wheel_centres_why": "the car data file puts both axles at one height (y 0.1956) though the tyres differ by 1.9 cm in radius (245/35 R19 / 305/30 R20), the Cayman GTS's, the mid-engine targa's and the V12 hypercar's pattern (offline): each wheel centred on a circle fitted to its arch's upper part (arch_fit); Chevrolet's height, 1,234 mm, only seeds the fit",
+      "material_overrides": [{"files": ["headlightl_a", "headlightr_a"], "materials": ["lights_CH1Bump_CH1LMask"], "fm4": "head_light", "rgba": [238, 238, 236, 255], "why": "the low-beam projector lens (glass_projectorlens_ch1, light channel 13, family standard): drawn dark it reads as no low beam at night (the front-engine GT's and the V12 hypercar's); lit as the head lamp. The DRL light guides (lights_bump_CH1_a / _b, channel 15) are emitters: head_light already. Offline lamp dump"}, {"files": ["taillightchmsl_a"], "materials": ["lights_CH1Bump_CH1LMask"], "fm4": "tail_light_lod0", "rgba": [210, 18, 18, 255], "why": "the third brake lamp along the engine cover's trailing edge (glass_detailed_ch1 with a red emissive (0.578, 0.002, 0.002), no channel, under glassCHMSL_a's smoked cover): as glass it drew clear and never lit; FM4's own high stop lamps are tail_light_lod0 (the 458 Italia's wing lamp). The same material name is the reversing lamp in the tail units (an emitter on channel 1: reverse_light, left as it is)"}, {"files": ["doorhandlelf_a"], "materials": ["plastic_MGL"], "fm4": "black_glass", "rgba": [33, 33, 33, 255], "why": "the driver's door blade in the side intake (the hidden door handle): FM2023 tints it 0.042 against the right one's 0.030, which put it on the matte side of the converter's dark-plastic rule (sRGB 41 against 33, the line at 40) while the right one and the body's blade behind it are gloss black; the right one's finish and colour. Every other left / right pair converts alike"}, {"files": ["wing_a"], "materials": ["plastic_MGL"], "fm4": "body", "rgba": [255, 255, 255, 0], "why": "the Z51 rear spoiler: FM2023 draws it gloss black plastic (0.028); (Chevrolet paints the Z51 spoiler in the body colour, a carbon or black one optional): FM4's paint, a texel of alpha 0 as on the painted panels"}],
+      "tile_patterns": true,
+      "tile_patterns_why": "the door speaker grilles (speakerDoorLF / RF_a's speaker_custom_CH1, detail_metallic_ch1 with circles_020's mask) drew the perforation once, a few big circles: cut out repeat by repeat as FM2023 draws them (fm23car.tile_pattern), as the V12 hypercar's dash tweeters",
+      "colour_rgb": {"sharkgrey_met_peu": [100, 104, 106]},
+      "colour_rgb_why": "Shark Grey: the converted 3D4042 metallic (base 0.017, second colour 0.050, mix 0.9) sits under FM4's own dark greys (5D5B61 / 5D5F5D) and FM4's garage render drew the car near black; FM2023's menu swatch, 64686A, as the 918's silver",
+      "stripe_schemes": {"materials": ["carPaint_secondary"], "rgb": {"agategrey_met_por": [106, 105, 102], "darkmetalgrey_met_nis": [158, 160, 163]}},
+      "stripe_schemes_why": "the factory stripes (*Livery_a on carPaint_secondary: hood, roof, engine cover, bumpers, body) by paint scheme, ManufacturerColors.bin's livery slot (channel 0x2): Torch Red with agate grey, yellow with black, Grabber Blue with dark grey; bronze, shark grey and white NoDraw (no stripes). Each striped scheme offered striped (first) and plain, nine factory colours; a plain colour's stripe is its own paint (fm23car.STRIPE_SCHEMES). rgb: agate grey and dark metal grey are flop paints (a near-black base, a bright second colour mixed 0.07 / 0.14): the linear mix gave 454442 and 636567, far under FM2023's own menu swatches, taken instead (6A6966, 9EA0A3), as the 918's silver; abyss black's mix stays (0C0A11)",
+      "wheel_paint_materials": {"valve_stem": [172, 174, 178]},
+      "wheel_lip_material": "valve_stem",
+      "wheel_paint_materials_why": "the wheel: gloss black spokes (rim2, wheel paint 0.012) with a silver lip; FM2023's lip is a ring of sandblasted aluminium named valve_stem round the rim's edge (offline), which fell to FM4's inner_rim and drew dark: on FM4's rim in the converter's rim silver (RIM_SILVER), and the spinning lip (blur_lip) from it; FM2023's own `lip` is a gunmetal ring at the hub",
+      "dash_screens": ["nav_a"],
+      "dash_screens_why": "the centre infotainment screen (nav_a's digitalGauge_clearCoat, 2 triangles) shows the dash page's lower right (UV0 0.62-0.99 x 0.54-0.98: the radio panel, 795-1261 x 388-705 of the 1280 x 720 page); not in gaugeCluster_a, it was a blank screen",
+      "part_map": {"roof_a": "body", "rooflivery_a": "body", "trunklivery_a": "trunk", "bumperrlivery_a": "bumperRa"},
+      "part_map_why": "stock pieces in files the converter does not know (offline): roof_a the removable targa panel (without it the cabin is open to the sky); rooflivery_a, trunklivery_a and bumperRLivery_a the roof's, engine cover's and rear bumper's parts of the factory stripes on carPaint_secondary, as the body's, hood's and front bumper's that the converter already takes (in the body colour while no paint scheme has a second slot). Left out on purpose: the _b files (body, bumpers, fenders, skirts, doors, handles and wing_b's GT wing: FM2023's wide-body kit, offline b_3q.png), the US plate, the control arms",
+      "kits": {"about": "FM2023's visual upgrades for the C8 as FM4 body-kit parts (offline render, k_3qr.png): a race front (a splitter and canards over the stock bumper, the front tow hook, the bonnet's pins), a race GT wing on stands with the rear tow hook (the stock ducktail hidden under either wing), and a roll cage. The wide body (_b files) is never offered; its GT wing (wing_b) is, on its own, as a sport wing", "slots": [{"slot": "front_bumper", "part": "bumperFrace", "level": 3, "keep_stock": true, "add": ["bumperf_race", "towhookf_003_race", "pinpushpin_race"], "why": "FM2023's race front: a splitter and canards over the stock bumper, the front tow hook and the bonnet's pins; FM4's race bumper (Forza, its race-aero formulas)"}, {"slot": "rear_wing", "part": "wingrace", "level": 3, "keep_stock": false, "add": ["wing_race", "towhookr_003_race"], "why": "FM2023's race wing, a GT wing on stands, and the rear tow hook; FM4's race wing (Forza, its race-aero formulas) The stock ducktail (wing_a, FM4's winga) is hidden while it is fitted: the wing's feet stand on the engine lid (trunk_a, 1 cm) at x +-0.35, 6 cm or more from the ducktail, and the lid is whole under it"}, {"slot": "rear_wing", "part": "wingb", "level": 2, "keep_stock": false, "add": ["wing_b"], "why": "FM2023's wide kit's GT wing on its own: a carbon blade 1.69 m across on two uprights whose feet stand on the stock engine lid (trunk_a) at x +-0.36; the narrow body is 1.78 m across there, so nothing overhangs (offline). Sport level, Chevrolet's part maker (the car's own kit, FM4's rule for street / sport kits); listed after the race wing so no row id moves (the shop orders by level) The stock ducktail (wing_a, FM4's winga) is hidden while it is fitted: the wing's feet stand on the engine lid (trunk_a, 1 cm) at x +-0.35, 6 cm or more from the ducktail, and the lid is whole under it"}], "roll_cage": {"part": "cagerace", "add": ["rollcage_race"], "why": "FM2023's race cage as FM4's cagerace, shown by FM4's race chassis upgrade (PartsString 136)"}, "left_out": {"body_b": "FM2023's wide-body kit (the _b set): never offered", "bumperf_b": "FM2023's wide-body kit (the _b set): never offered", "bumperr_b": "FM2023's wide-body kit (the _b set): never offered", "doorhandlelf_b": "FM2023's wide-body kit (the _b set): never offered", "doorhandlerf_b": "FM2023's wide-body kit (the _b set): never offered", "doorlf_b": "FM2023's wide-body kit (the _b set): never offered", "doorrf_b": "FM2023's wide-body kit (the _b set): never offered", "fenders_b": "FM2023's wide-body kit (the _b set): never offered", "skirtl_b": "FM2023's wide-body kit (the _b set): never offered", "skirtr_b": "FM2023's wide-body kit (the _b set): never offered", "pillartrim_race": "the race interior trim FM2023 fits with the cage replaces the stock pillar trim inside FM4's always-drawn interior part: both would draw (no interior-trim category in FM4), as on the NSX and the Cayman GTS"}},
+      "kits_keep_stock_layout": ["wingb"],
+      "kits_keep_stock_layout_why": "the wide kit's GT wing (wingb) came after the car was frozen and released: it is laid out apart from the stock car (its colours in the grid's last cells, the black-inside zones without it), so the stock car and the race kits stay as they were; the race front, race wing and cage keep their original layout",
+      "measured": {"about": "the PI, class and five ratings the game computes for the owned stock car (the same run, out\\logs\\port-c8-render-a.log). A 599", "Data_Car": {"PerformanceIndex": 0.529124, "ClassID": 5, "SpeedRating": 8.258003, "AccelerationRating": 7.915615, "LaunchRating": 8.216269, "BrakingRating": 5.942844, "HandlingRating": 5.973347}},
+      "wheel_id": 11186,
+      "wheel_id_why": "pinned: its search from 11000 + 160 ended on 11183, the front-engine GT's (the search sees FM4's and the Horizon ports' wheels, not the other newer ports'); 11186, the next free (11184 FM4 / Horizon, 11185 the V12 hypercar's)",
+      "car_id": 1160,
+      "offer": 3116,
+      "offer_id": "4D53091048000488",
+      "package": "4d53091048000488",
+      "mapping_id": 11600,
+      "string_names": ["IDS_DisplayName_1160_A1", "IDS_ModelShort_1160_A1"]
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+From 92d31602090e0d74469d01c0a18323214f4625e0 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] ui/vulkan: extensions a host asks for on the instance and the
+ device the backend makes
+
+A host's renderer that shares the GPU emulation device can name extensions of its own
+(rex/ui/vulkan/host_extensions.h, SetHostExtensions): asked right before vkCreateInstance, and
+before vkCreateDevice of a GPU emulation device made with vulkan_enable_all_features; the names
+the implementation offers are enabled, the others skipped, and the device lists the ones it
+enabled (VulkanDevice::host_extensions).
+
+Needed by NVIDIA NGX (DLSS on Vulkan): its programming guide, section 2.3.1, "Applications
+utilizing the Vulkan API must identify Vulkan Device / Instance Extensions required for NGX
+Feature support using the GetFeatureDeviceExtensionRequirements and
+GetFeatureInstanceExtensionRequirements APIs", and "The application must enable the instance and
+device extensions as queried" (DLSS SDK 310.9.1, nvsdk_ngx_vk.h: both to be called before the
+VkInstance / VkDevice are created). The backend itself is unchanged when no host sets them.
+---
+ include/rex/ui/vulkan/device.h          |  4 +++
+ include/rex/ui/vulkan/host_extensions.h | 41 +++++++++++++++++++++++++
+ src/ui/vulkan/vulkan_device.cpp         | 18 +++++++++++
+ src/ui/vulkan/vulkan_instance.cpp       | 17 ++++++++++
+ 4 files changed, 80 insertions(+)
+ create mode 100644 include/rex/ui/vulkan/host_extensions.h
+
+diff --git a/include/rex/ui/vulkan/device.h b/include/rex/ui/vulkan/device.h
+index 59ec70bb..4b3ff3d0 100644
+--- a/include/rex/ui/vulkan/device.h
++++ b/include/rex/ui/vulkan/device.h
+@@ -12,6 +12,7 @@
+ 
+ #include <memory>
+ #include <mutex>
++#include <string>
+ #include <vector>
+ 
+ #include <rex/ui/vulkan/instance.h>
+@@ -215,6 +216,8 @@ class VulkanDevice {
+   };
+ 
+   const Extensions& extensions() const { return extensions_; }
++  // The host's extensions (host_extensions.h) enabled on this device: those the device offers.
++  const std::vector<std::string>& host_extensions() const { return host_extensions_; }
+ 
+   VkDevice device() const { return device_; }
+ 
+@@ -311,6 +314,7 @@ class VulkanDevice {
+ 
+   Properties properties_;
+   Extensions extensions_;
++  std::vector<std::string> host_extensions_;
+ 
+   VkDevice device_ = nullptr;
+ 
+diff --git a/include/rex/ui/vulkan/host_extensions.h b/include/rex/ui/vulkan/host_extensions.h
+new file mode 100644
+index 00000000..cc5b070b
+--- /dev/null
++++ b/include/rex/ui/vulkan/host_extensions.h
+@@ -0,0 +1,41 @@
++/**
++ * @file        host_extensions.h
++ * @brief       Extensions a host asks for on the instance and the device the Vulkan backend makes
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#pragma once
++
++#include <string>
++#include <vector>
++
++#include <rex/ui/vulkan/api.h>
++
++namespace rex {
++namespace ui {
++namespace vulkan {
++
++// Extensions a host's own renderer that shares the GPU emulation device needs on the VkInstance and
++// the VkDevice this backend makes, beyond what the backend enables for itself. Some must be enabled
++// when the instance or the device is created: a vendor library's, for example (NVIDIA NGX, for DLSS
++// on Vulkan, names its own through NVSDK_NGX_VULKAN_GetFeatureInstanceExtensionRequirements and
++// NVSDK_NGX_VULKAN_GetFeatureDeviceExtensionRequirements, to be called before the instance and the
++// device exist).
++//
++// Set by the host before the GPU backend starts. `instance` is asked once, right before
++// vkCreateInstance; `device` right before vkCreateDevice of a GPU emulation device made with
++// vulkan_enable_all_features. Either may be null. A name the implementation (or the physical device)
++// does not offer is skipped; one the backend enables anyway is enabled once.
++struct HostExtensions {
++  std::vector<std::string> (*instance)() = nullptr;
++  std::vector<std::string> (*device)(VkInstance instance, VkPhysicalDevice physical_device) = nullptr;
++};
++
++void SetHostExtensions(const HostExtensions& extensions);
++const HostExtensions& GetHostExtensions();
++
++}  // namespace vulkan
++}  // namespace ui
++}  // namespace rex
+diff --git a/src/ui/vulkan/vulkan_device.cpp b/src/ui/vulkan/vulkan_device.cpp
+index f1ce114a..ce486852 100644
+--- a/src/ui/vulkan/vulkan_device.cpp
++++ b/src/ui/vulkan/vulkan_device.cpp
+@@ -23,6 +23,7 @@
+ #include <rex/string.h>
+ #include <rex/test_switches.h>
+ #include <rex/ui/vulkan/device.h>
++#include <rex/ui/vulkan/host_extensions.h>
+ 
+ REXCVAR_DEFINE_BOOL(vulkan_require_fragment_stores_and_atomics, true, "UI/Vulkan",
+                     "Deprecated and ignored for parity; fragmentStoresAndAtomics is always "
+@@ -274,6 +275,18 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+ #undef XE_UI_VULKAN_STRUCT_PROMOTED_EXTENSION
+ #undef XE_UI_VULKAN_LOCAL_PROMOTED_EXTENSION
+ 
++  // The host renderer's own (host_extensions.h), for a device it shares, where the device offers
++  // them. One the backend requests anyway keeps the backend's flag.
++  std::vector<std::string> host_extension_names;
++  if (with_gpu_emulation && REXCVAR_GET(vulkan_enable_all_features) && GetHostExtensions().device) {
++    host_extension_names =
++        GetHostExtensions().device(vulkan_instance->instance(), physical_device);
++  }
++  std::unique_ptr<bool[]> host_extension_enabled(new bool[host_extension_names.size() + 1]());
++  for (size_t i = 0; i < host_extension_names.size(); ++i) {
++    requested_extensions.emplace(host_extension_names[i], &host_extension_enabled[i]);
++  }
++
+   std::vector<const char*> enabled_extensions;
+   {
+     uint32_t supported_extension_count = 0;
+@@ -308,6 +321,11 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+     }
+   }
+ 
++  for (const std::string& name : host_extension_names) {
++    const auto it = requested_extensions.find(name);
++    if (it != requested_extensions.cend() && *it->second) device->host_extensions_.push_back(name);
++  }
++
+   if (with_swapchain && !device->extensions_.ext_KHR_swapchain) {
+     REXLOG_WARN("Vulkan device '{}' doesn't support swapchains", properties.deviceName);
+     return nullptr;
+diff --git a/src/ui/vulkan/vulkan_instance.cpp b/src/ui/vulkan/vulkan_instance.cpp
+index cdc7e909..2bbf573d 100644
+--- a/src/ui/vulkan/vulkan_instance.cpp
++++ b/src/ui/vulkan/vulkan_instance.cpp
+@@ -18,6 +18,7 @@
+ #include <rex/cvar.h>
+ #include <rex/logging.h>
+ #include <rex/platform.h>
++#include <rex/ui/vulkan/host_extensions.h>
+ #include <rex/ui/vulkan/instance.h>
+ #include <rex/ui/vulkan/presenter.h>
+ 
+@@ -31,6 +32,14 @@ namespace rex {
+ namespace ui {
+ namespace vulkan {
+ 
++namespace {
++HostExtensions host_extensions;
++}  // namespace
++
++void SetHostExtensions(const HostExtensions& extensions) { host_extensions = extensions; }
++
++const HostExtensions& GetHostExtensions() { return host_extensions; }
++
+ std::unique_ptr<VulkanInstance> VulkanInstance::Create(const bool with_surface,
+                                                        const bool try_enable_validation) {
+   std::unique_ptr<VulkanInstance> vulkan_instance(new VulkanInstance());
+@@ -171,6 +180,14 @@ std::unique_ptr<VulkanInstance> VulkanInstance::Create(const bool with_surface,
+ #endif
+   }
+ 
++  // The host's own (host_extensions.h), where the implementation offers them.
++  const std::vector<std::string> host_extension_names =
++      GetHostExtensions().instance ? GetHostExtensions().instance() : std::vector<std::string>();
++  std::unique_ptr<bool[]> host_extension_enabled(new bool[host_extension_names.size() + 1]());
++  for (size_t i = 0; i < host_extension_names.size(); ++i) {
++    requested_extensions.emplace(host_extension_names[i], &host_extension_enabled[i]);
++  }
++
+   std::vector<const char*> enabled_extensions;
+ 
+   std::vector<VkExtensionProperties> supported_implementation_extensions;
+-- 
+2.56.0.windows.1
+

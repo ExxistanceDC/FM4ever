@@ -1,0 +1,105 @@
+From 3cd82351b92a85ded556a7565355152fbd02da3d Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] system: one thunk per function and pool
+
+AllocateThunk handed out a new thunk for every lookup. Forza Motorsport 4's movie decoder
+resolves an XMediaFacade export (ordinal 6) through XexGetProcedureAddress for every frame it
+decodes, so about nine minutes of menu video used up the 64 KB pool (16384 thunks); the next
+lookup returned 0 and the game called it ("Thunk address space exhausted", then a call to guest
+address 0). A function now keeps the thunk it got in that pool, as an export has one address on
+the console. Unit test: 32768 lookups of one function return one thunk; other functions and
+other pools still get their own.
+---
+ include/rex/system/function_dispatcher.h      |  2 ++
+ src/system/function_dispatcher.cpp            |  9 +++++
+ .../unit/system/function_dispatcher_test.cpp  | 34 +++++++++++++++++++
+ 3 files changed, 45 insertions(+)
+
+diff --git a/include/rex/system/function_dispatcher.h b/include/rex/system/function_dispatcher.h
+index 916f3d6..7293586 100644
+--- a/include/rex/system/function_dispatcher.h
++++ b/include/rex/system/function_dispatcher.h
+@@ -122,6 +122,8 @@ class FunctionDispatcher : public IModuleRegistrar {
+     uint32_t image_size;
+     uint32_t next_thunk_address;
+     uint32_t thunk_limit;
++    // The thunk already handed out for each function in this pool.
++    std::unordered_map<::PPCFunc*, uint32_t> thunks;
+   };
+ 
+   ModuleTableInfo* FindModuleByAddress(uint32_t guest_address);
+diff --git a/src/system/function_dispatcher.cpp b/src/system/function_dispatcher.cpp
+index bd43109..b7cb074 100644
+--- a/src/system/function_dispatcher.cpp
++++ b/src/system/function_dispatcher.cpp
+@@ -303,6 +303,14 @@ uint32_t FunctionDispatcher::AllocateThunk(::PPCFunc* func, uint32_t caller_addr
+     }
+   }
+ 
++  // One thunk per function and pool, as an export has one address on the console. Callers ask
++  // again for the same export: Forza Motorsport 4's movie decoder resolves an XMediaFacade
++  // export (ordinal 6) for every frame it decodes, and a new thunk each time used up the 64 KB
++  // pool (16384 thunks) after about nine minutes of menu video; the next lookup returned 0 and
++  // the game called it.
++  if (auto it = mod->thunks.find(func); it != mod->thunks.end()) {
++    return it->second;
++  }
+   if (mod->next_thunk_address >= mod->thunk_limit) {
+     REXLOG_ERROR("Thunk address space exhausted for module at {:08X}", mod->code_base);
+     return 0;
+@@ -313,6 +321,7 @@ uint32_t FunctionDispatcher::AllocateThunk(::PPCFunc* func, uint32_t caller_addr
+     mod->next_thunk_address -= 4;
+     return 0;
+   }
++  mod->thunks.emplace(func, addr);
+   return addr;
+ }
+ 
+diff --git a/tests/unit/system/function_dispatcher_test.cpp b/tests/unit/system/function_dispatcher_test.cpp
+index 88617f2..e5fb097 100644
+--- a/tests/unit/system/function_dispatcher_test.cpp
++++ b/tests/unit/system/function_dispatcher_test.cpp
+@@ -56,6 +56,40 @@ TEST_CASE("FunctionDispatcher: caller_address routes thunk to caller's module po
+   CHECK(dispatcher.GetFunction(thunk_b) == &DummyFn);
+ }
+ 
++namespace {
++void OtherFn(PPCContext&, uint8_t*) {}
++}  // namespace
++
++TEST_CASE("FunctionDispatcher: AllocateThunk reuses the thunk of a function in the same pool",
++          "[runtime][dispatcher]") {
++  // A game may resolve the same export over and over (once per decoded movie frame): a new thunk
++  // per lookup would exhaust the pool.
++  auto& memory = GetTestMemory();
++  rex::runtime::ExportResolver resolver;
++  rex::runtime::FunctionDispatcher dispatcher(&memory, &resolver);
++
++  constexpr uint32_t kModA = 0x8A000000u;
++  constexpr uint32_t kModB = 0x8B000000u;
++  constexpr uint32_t kCodeSize = 0x10000u;
++  constexpr uint32_t kImageSize = 0x100000u;
++  REQUIRE(dispatcher.InitializeFunctionTable(kModA, kCodeSize, kModA, kImageSize));
++  REQUIRE(dispatcher.InitializeFunctionTable(kModB, kCodeSize, kModB, kImageSize));
++
++  const uint32_t first = dispatcher.AllocateThunk(&DummyFn, kModA + 0x100);
++  REQUIRE(first != 0);
++  for (uint32_t i = 0; i < 2 * rex::runtime::FunctionDispatcher::kThunkReserveSize / 4; ++i) {
++    REQUIRE(dispatcher.AllocateThunk(&DummyFn, kModA + 0x200) == first);
++  }
++  const uint32_t other = dispatcher.AllocateThunk(&OtherFn, kModA + 0x100);
++  CHECK(other != 0);
++  CHECK(other != first);
++  CHECK(dispatcher.GetFunction(other) == &OtherFn);
++  // Another module's pool gets its own thunk.
++  const uint32_t in_b = dispatcher.AllocateThunk(&DummyFn, kModB + 0x100);
++  CHECK(in_b >= kModB + kCodeSize);
++  CHECK(in_b != first);
++}
++
+ TEST_CASE("FunctionDispatcher: AllocateThunk(0) uses the entrypoint pool only when explicit",
+           "[runtime][dispatcher]") {
+   // caller_address=0 is reserved for host-initiated allocations that have no
+-- 
+2.56.0.windows.1
+

@@ -1,0 +1,88 @@
+From a81ed8818bd70b685c81ccbf574fd6da1b3c59c3 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 34/43] graphics: an observer can render draws itself (the
+ backend skips them)
+
+IGpuObserver::RendersDraws(), asked after OnDraw for every draw (resolves
+included): true when the observer rendered it and made its guest-visible
+results available (a resolve's output in guest memory, as readback_resolve
+would), so the backend does not execute it. For a native renderer presenting
+its own frames through GetSwapSource: with both backends drawing, the command
+processor thread spent ~24 ms per FM4 race frame (12.6 ms Xenos alone).
+---
+ include/rex/graphics/command_processor.h     |  2 ++
+ include/rex/system/interfaces/gpu_observer.h |  6 ++++++
+ src/graphics/command_processor.cpp           | 12 +++++++++++-
+ 3 files changed, 19 insertions(+), 1 deletion(-)
+
+diff --git a/include/rex/graphics/command_processor.h b/include/rex/graphics/command_processor.h
+index 3f5446b..cbd24b4 100644
+--- a/include/rex/graphics/command_processor.h
++++ b/include/rex/graphics/command_processor.h
+@@ -300,6 +300,8 @@ class CommandProcessor {
+   // PM4_EVENT_WRITE_ZPD at RB_SAMPLE_COUNT_ADDR: tells the observers; true when one claims the
+   // event (it writes the sample counters; the backend must not).
+   bool ObserverClaimsOcclusionQuery();
++  // After OnDraw: true when an observer rendered the draw itself (the backend must not).
++  bool ObserverRendersDraws();
+   // Fills the constant/fetch usage of a shader for observers, analyzing it if needed.
+   void GetShaderUsage(Shader& shader, system::GpuShaderUsage* usage);
+   string::StringBuffer observer_ucode_disasm_buffer_;
+diff --git a/include/rex/system/interfaces/gpu_observer.h b/include/rex/system/interfaces/gpu_observer.h
+index 5c8b3b7..d48942f 100644
+--- a/include/rex/system/interfaces/gpu_observer.h
++++ b/include/rex/system/interfaces/gpu_observer.h
+@@ -132,6 +132,12 @@ class IGpuObserver {
+   // A draw packet that passed predication, before the backend executes it.
+   virtual void OnDraw(const GpuDrawInfo& draw) { (void)draw; }
+ 
++  // Asked after OnDraw for every draw (resolves included): true when the observer rendered it
++  // itself and made its guest-visible results available (a resolve's output in guest memory, as
++  // readback_resolve would), so the backend skips it. For a native renderer presenting its own
++  // frames; it answers the same for a whole frame, and false again once it can no longer render.
++  virtual bool RendersDraws() { return false; }
++
+   // PM4_VIZ_QUERY: begin or end viz query `id` (0-63). Between them, draws with PA_SC_VIZ_QUERY
+   // enabled count towards it. The backends answer every query "visible".
+   virtual void OnVizQuery(uint32_t id, bool end) {
+diff --git a/src/graphics/command_processor.cpp b/src/graphics/command_processor.cpp
+index c405bf4..deb1f97 100644
+--- a/src/graphics/command_processor.cpp
++++ b/src/graphics/command_processor.cpp
+@@ -668,6 +668,14 @@ bool CommandProcessor::ObserverClaimsOcclusionQuery() {
+   return claimed;
+ }
+ 
++bool CommandProcessor::ObserverRendersDraws() {
++  bool renders = false;
++  NotifyObservers([&](system::IGpuObserver& o) {
++    if (o.RendersDraws()) renders = true;
++  });
++  return renders;
++}
++
+ bool CommandProcessor::GetObserverSwapSource(system::GpuSwapSource& source) {
+   if (!graphics_system_) return false;
+   const uint32_t count = graphics_system_->observer_count();
+@@ -1611,6 +1619,7 @@ bool CommandProcessor::ExecutePacketType3Draw(memory::RingBuffer* reader, uint32
+     const bool viz_query_test = viz_query.viz_query_ena && viz_query.kill_pix_post_hi_z;
+     bool major_mode_explicit =
+         xenos::IsMajorModeExplicit(vgt_draw_initiator.major_mode, vgt_draw_initiator.prim_type);
++    bool observer_rendered = false;
+     if (graphics_system_->observer_count()) {
+       system::GpuDrawInfo info;
+       info.registers = register_file_->values;
+@@ -1641,8 +1650,9 @@ bool CommandProcessor::ExecutePacketType3Draw(memory::RingBuffer* reader, uint32
+       info.viz_query_test = viz_query_test;
+       CollectObserverMemoryRanges(info);
+       NotifyObservers([&](system::IGpuObserver& o) { o.OnDraw(info); });
++      observer_rendered = ObserverRendersDraws();
+     }
+-    if (!viz_query_test) {
++    if (!viz_query_test && !observer_rendered) {
+       // TODO(Triang3l): Don't drop the draw call completely if the vertex
+       // shader has memexport.
+       // TODO(Triang3l || JoelLinn): Handle this properly in the render
+-- 
+2.56.0.windows.1
+

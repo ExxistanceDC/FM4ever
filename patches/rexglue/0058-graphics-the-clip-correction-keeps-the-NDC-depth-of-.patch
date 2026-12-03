@@ -1,0 +1,91 @@
+From 06fb10d3197f123d6cbee539a9f31a12e4ccd708 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] graphics: the clip correction keeps the NDC depth of far
+ vertices only
+
+With bit 1 of the enable word, only a vertex in front of the eye (w > 0) at an
+NDC depth of at least kClipCorrection [5].w keeps it (z' = z * w' / w); every
+other vertex takes the corrected depth. Keeping every vertex's depth let ground
+sliding under a moving camera carry the depth of where it was drawn: a road just
+behind a car came out in front of it. A threshold near 1 still keeps geometry
+drawn on the far plane (a sky) from being pushed past it; 0 keeps every vertex
+in front of the eye, as before.
+---
+ .../pipeline/shader/dxbc_translator.h         |  9 ++++---
+ .../pipeline/shader/dxbc_translator.cpp       | 26 +++++++++++++------
+ 2 files changed, 23 insertions(+), 12 deletions(-)
+
+diff --git a/include/rex/graphics/pipeline/shader/dxbc_translator.h b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+index 3b20dcf..a9c48fa 100644
+--- a/include/rex/graphics/pipeline/shader/dxbc_translator.h
++++ b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+@@ -199,16 +199,17 @@ class DxbcShaderTranslator : public ShaderTranslator {
+     kFetchConstants,
+     kDescriptorIndices,
+     // Only with set_clip_correction: float4 [6] - rows 0-3 a matrix, [4].x the enable word (as
+-    // bits: 1 = apply it, 2 = keep the NDC depth), [4].yzw the vertex eye shift, [5].xyz the pixel
+-    // eye shift (set_eye_lanes).
++    // bits: 1 = apply it, 2 = keep the NDC depth from [5].w on), [4].yzw the vertex eye shift,
++    // [5].xyz the pixel eye shift (set_eye_lanes).
+     kClipCorrection,
+   };
+ 
+   // Clip correction (frame interpolation, a native renderer redrawing a frame with its objects and
+   // camera moved): vertex and domain shaders multiply their guest clip-space position (after W,
+   // XY/W and Z/W are undone, and after user clip planes, before the NDC scale and offset) by the
+-  // matrix in kClipCorrection when its enable word is nonzero; with bit 1 of the enable word set,
+-  // z becomes z * w' / w instead (the vertex keeps its NDC depth). The host binds kClipCorrection to
++  // matrix in kClipCorrection when its enable word is nonzero; with bit 1 of the enable word set, a
++  // vertex with w > 0 and an NDC depth (z / w) of at least [5].w keeps it - z becomes z * w' / w
++  // (geometry on the far plane stays there). The host binds kClipCorrection to
+   // every draw (e.g. as root constants), the enable word 0 for the original frame. Off by default
+   // (shaders then declare no such constant buffer).
+   void set_clip_correction(bool enable) { clip_correction_ = enable; }
+diff --git a/src/graphics/pipeline/shader/dxbc_translator.cpp b/src/graphics/pipeline/shader/dxbc_translator.cpp
+index 60f04f5..efa6a23 100644
+--- a/src/graphics/pipeline/shader/dxbc_translator.cpp
++++ b/src/graphics/pipeline/shader/dxbc_translator.cpp
+@@ -975,22 +975,32 @@ void DxbcShaderTranslator::CompleteVertexOrDomainShader() {
+                            uint32_t(CbufferRegister::kClipCorrection), row, swizzle);
+     };
+     a_.OpIf(true, correction(4, dxbc::Src::kXXXX));
+-    for (uint32_t i : {0u, 1u, 3u}) {
++    for (uint32_t i : {0u, 1u, 2u, 3u}) {
+       a_.OpDP4(dxbc::Dest::R(temp, UINT32_C(1) << i), dxbc::Src::R(system_temp_position_),
+                correction(i, dxbc::Src::kXYZW));
+     }
+-    // Bit 1 of the enable word: keep the NDC depth (z' = z * w' / w) - geometry on the far plane
+-    // stays there, and draws moved differently keep the depth order they were drawn with.
+-    a_.OpAnd(dxbc::Dest::R(temp, 0b0100), correction(4, dxbc::Src::kXXXX), dxbc::Src::LU(2));
+-    a_.OpIf(true, dxbc::Src::R(temp, dxbc::Src::kZZZZ));
++    // Bit 1 of the enable word: a vertex in front of the eye at an NDC depth of at least [5].w
++    // keeps that depth (z' = z * w' / w) - geometry on the far plane stays there rather than being
++    // moved past it. Nearer ones take the corrected depth.
++    uint32_t keep_temp = PushSystemTemp();
++    a_.OpAnd(dxbc::Dest::R(keep_temp, 0b0001), correction(4, dxbc::Src::kXXXX), dxbc::Src::LU(2));
++    a_.OpIf(true, dxbc::Src::R(keep_temp, dxbc::Src::kXXXX));
++    a_.OpMul(dxbc::Dest::R(keep_temp, 0b0010), correction(5, dxbc::Src::kWWWW),
++             dxbc::Src::R(system_temp_position_, dxbc::Src::kWWWW));
++    a_.OpGE(dxbc::Dest::R(keep_temp, 0b0010), dxbc::Src::R(system_temp_position_, dxbc::Src::kZZZZ),
++            dxbc::Src::R(keep_temp, dxbc::Src::kYYYY));
++    a_.OpLT(dxbc::Dest::R(keep_temp, 0b0100), dxbc::Src::LF(0.0f),
++            dxbc::Src::R(system_temp_position_, dxbc::Src::kWWWW));
++    a_.OpAnd(dxbc::Dest::R(keep_temp, 0b0010), dxbc::Src::R(keep_temp, dxbc::Src::kYYYY),
++             dxbc::Src::R(keep_temp, dxbc::Src::kZZZZ));
++    a_.OpIf(true, dxbc::Src::R(keep_temp, dxbc::Src::kYYYY));
+     a_.OpDiv(dxbc::Dest::R(temp, 0b0100), dxbc::Src::R(temp, dxbc::Src::kWWWW),
+              dxbc::Src::R(system_temp_position_, dxbc::Src::kWWWW));
+     a_.OpMul(dxbc::Dest::R(temp, 0b0100), dxbc::Src::R(temp, dxbc::Src::kZZZZ),
+              dxbc::Src::R(system_temp_position_, dxbc::Src::kZZZZ));
+-    a_.OpElse();
+-    a_.OpDP4(dxbc::Dest::R(temp, 0b0100), dxbc::Src::R(system_temp_position_),
+-             correction(2, dxbc::Src::kXYZW));
+     a_.OpEndIf();
++    a_.OpEndIf();
++    PopSystemTemp();
+     a_.OpMov(dxbc::Dest::R(system_temp_position_), dxbc::Src::R(temp));
+     a_.OpEndIf();
+   }
+-- 
+2.56.0.windows.1
+

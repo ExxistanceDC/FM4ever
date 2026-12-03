@@ -1,0 +1,118 @@
+From 10b5747232352a11c790b078f040b66ac398a588 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] dxbc: texture fetches sample the unsigned SRV first; the sign
+ switch behind one branch
+
+Each tfetch sampled its unsigned SRV inside `if (not every fetched component is signed)` and its signed SRV inside `if (any is signed)`, then ran a switch on every component's sign (biased, PWL gamma) - uniform branches between all the samples of a shader. Now the unsigned SRV is sampled unconditionally, and the component switches sit behind one `if (any sign of this fetch constant is not unsigned)`. The results are the same: where every fetched component is signed, the signed sample replaces each of them (movc by is_signed), so the unsigned sample's value is never used; where every sign is unsigned, no case of the switch matched. FM4_DEBUG_FETCH_SIGN_BRANCHES=1 gives the previous form (read once per process; DxbcShaderTranslator::IsTextureFetchUnsignedFirst). Modifications and their version are unchanged.
+---
+ .../pipeline/shader/dxbc_translator.h         |  6 +++
+ .../pipeline/shader/dxbc_translator_fetch.cpp | 39 ++++++++++++++++++-
+ 2 files changed, 43 insertions(+), 2 deletions(-)
+
+diff --git a/include/rex/graphics/pipeline/shader/dxbc_translator.h b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+index f93dcc1..3831dc6 100644
+--- a/include/rex/graphics/pipeline/shader/dxbc_translator.h
++++ b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+@@ -608,6 +608,12 @@ class DxbcShaderTranslator : public ShaderTranslator {
+   // state of the translator.
+   std::vector<uint8_t> CreateDepthOnlyPixelShader();
+ 
++  // Whether texture fetches sample the unsigned SRV unconditionally and branch only for the
++  // signed sample and the sign decoding, rather than sampling each SRV inside its own `if`
++  // (the same results; fewer branches between the samples). True unless
++  // FM4_DEBUG_FETCH_SIGN_BRANCHES=1 (a test aid); constant for the process.
++  static bool IsTextureFetchUnsignedFirst();
++
+   // Common functions useful not only for the translator, but also for render
+   // target reinterpretation.
+ 
+diff --git a/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp b/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp
+index 7f4ee22..56ca9e3 100644
+--- a/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp
++++ b/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp
+@@ -11,6 +11,7 @@
+ 
+ #include <algorithm>
+ #include <cmath>
++#include <cstdlib>
+ #include <memory>
+ #include <sstream>
+ 
+@@ -557,8 +558,19 @@ uint32_t DxbcShaderTranslator::FindOrAddSamplerBinding(uint32_t fetch_constant,
+   return uint32_t(sampler_bindings_.size() - 1);
+ }
+ 
++bool DxbcShaderTranslator::IsTextureFetchUnsignedFirst() {
++  // FM4_DEBUG_FETCH_SIGN_BRANCHES=1 (test aid): the previous form, the unsigned sample inside an
++  // `if` of its own and every component's sign switch unguarded. Read once a process.
++  static const bool unsigned_first = [] {
++    const char* value = std::getenv("FM4_DEBUG_FETCH_SIGN_BRANCHES");
++    return !(value && std::atoi(value) != 0);
++  }();
++  return unsigned_first;
++}
++
+ void DxbcShaderTranslator::ProcessTextureFetchInstruction(
+     const ParsedTextureFetchInstruction& instr) {
++  const bool unsigned_first = IsTextureFetchUnsignedFirst();
+   if (emit_source_map_) {
+     instruction_disassembly_buffer_.Reset();
+     instr.Disassemble(&instruction_disassembly_buffer_);
+@@ -1843,7 +1855,13 @@ void DxbcShaderTranslator::ProcessTextureFetchInstruction(
+           }
+           // Always 3 coordinate components (1D and 2D are padded to 2D arrays,
+           // 3D and cube have 3 coordinate dimensions).
+-          a_.OpIf(false, is_all_signed_src);
++          // Unsigned-first fetches: the unsigned SRV is sampled unconditionally. Where every
++          // fetched component is signed, the signed sample below replaces each of them, so the
++          // result is the same as when the unsigned sample is skipped (the renderer binds a null
++          // view there then).
++          if (!unsigned_first) {
++            a_.OpIf(false, is_all_signed_src);
++          }
+           {
+             // Sample the unsigned texture.
+             if (bindless_resources_used_) {
+@@ -1874,7 +1892,9 @@ void DxbcShaderTranslator::ProcessTextureFetchInstruction(
+                            dxbc::Src::R(coord_and_sampler_temp), 3, srv_unsigned, sampler, lod_src);
+             }
+           }
+-          a_.OpEndIf();
++          if (!unsigned_first) {
++            a_.OpEndIf();
++          }
+           a_.OpIf(true, is_any_signed_src);
+           {
+             // Sample the signed texture.
+@@ -1956,6 +1976,17 @@ void DxbcShaderTranslator::ProcessTextureFetchInstruction(
+     // sampler filtering).
+     if (instr.opcode == FetchOpcode::kTextureFetch) {
+       assert_true(signs_temp != UINT32_MAX);
++      // Unsigned-first fetches: the per-component sign switch only where any sign of this fetch
++      // constant is not unsigned (0), one uniform branch; with every sign 0 each switch below
++      // does nothing.
++      if (unsigned_first) {
++        uint32_t signs_any_temp = PushSystemTemp();
++        a_.OpAnd(dxbc::Dest::R(signs_any_temp, 0b0001), signs_uint_src,
++                 dxbc::Src::LU(uint32_t(0xFF) << signs_shift));
++        a_.OpIf(true, dxbc::Src::R(signs_any_temp, dxbc::Src::kXXXX));
++        // Release signs_any_temp.
++        PopSystemTemp();
++      }
+       for (uint32_t i = 0; i < 4; ++i) {
+         if (!(used_result_nonzero_components & (1 << i))) {
+           continue;
+@@ -1976,6 +2007,10 @@ void DxbcShaderTranslator::ProcessTextureFetchInstruction(
+         a_.OpBreak();
+         a_.OpEndSwitch();
+       }
++      if (unsigned_first) {
++        // Close the any-sign check.
++        a_.OpEndIf();
++      }
+ 
+       // Fixed-point components fetched as integers (num_format 1): the host SRV is normalized, so
+       // scale back to the integer the guest reads - only for 16 bits per component (k_16,
+-- 
+2.56.0.windows.1
+

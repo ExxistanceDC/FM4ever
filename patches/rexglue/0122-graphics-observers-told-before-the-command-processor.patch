@@ -1,0 +1,70 @@
+From c2f078833b7a724ad9cb6685c15bc4b77e8c8b9b Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] graphics: observers told before the command processor sleeps
+ (WAIT_REG_MEM, an empty ring)
+
+IGpuObserver::OnCommandProcessorWait(reason), called on the command processor's thread once per wait before it sleeps: in a WAIT_REG_MEM whose value is not there yet (kWaitRegMem) and when it has executed everything the guest wrote (kRingEmpty). An observer that records GPU work of its own can hand it to the GPU there, so that the GPU works while this thread waits - as the Xbox 360's GPU has executed every packet before a wait when it reaches it. Forza Motorsport 4's stream waits for the vblank this way; with the recorded tail left unsubmitted the Steam Deck's GPU went idle and its clock dropped. No change for the SDK's own backends.
+---
+ include/rex/system/interfaces/gpu_observer.h |  9 +++++++++
+ src/graphics/command_processor.cpp           | 11 +++++++++++
+ 2 files changed, 20 insertions(+)
+
+diff --git a/include/rex/system/interfaces/gpu_observer.h b/include/rex/system/interfaces/gpu_observer.h
+index 6a96056..e66baa6 100644
+--- a/include/rex/system/interfaces/gpu_observer.h
++++ b/include/rex/system/interfaces/gpu_observer.h
+@@ -206,6 +206,15 @@ class IGpuObserver {
+     (void)source;
+     return false;
+   }
++
++  // The command processor is about to wait: `reason` kWaitRegMem - a WAIT_REG_MEM whose value is
++  // not there yet (it sleeps until the guest writes it, e.g. a stream's wait for the vblank);
++  // kRingEmpty - it has executed everything the guest has written so far. An observer that records
++  // GPU work may hand what it holds to the GPU here, so that the GPU works while this thread waits
++  // (the Xbox 360's GPU has executed every packet before a wait when it reaches it). Called on the
++  // command processor's thread, once per wait, before it sleeps.
++  enum class WaitReason : uint32_t { kWaitRegMem = 0, kRingEmpty = 1 };
++  virtual void OnCommandProcessorWait(WaitReason reason) { (void)reason; }
+ };
+ 
+ }  // namespace rex::system
+diff --git a/src/graphics/command_processor.cpp b/src/graphics/command_processor.cpp
+index 288b11c..88f912e 100644
+--- a/src/graphics/command_processor.cpp
++++ b/src/graphics/command_processor.cpp
+@@ -238,6 +238,9 @@ void CommandProcessor::WorkerThreadMain() {
+       // We've run out of commands to execute.
+       // We spin here waiting for new ones, as the overhead of waiting on our
+       // event is too high.
++      NotifyObservers([](system::IGpuObserver& o) {
++        o.OnCommandProcessorWait(system::IGpuObserver::WaitReason::kRingEmpty);
++      });
+       PrepareForWait();
+       uint32_t loop_count = 0;
+       do {
+@@ -1325,6 +1328,7 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(memory::RingBuffer* reade
+   const auto wait_start = log_waits ? std::chrono::steady_clock::now()
+                                     : std::chrono::steady_clock::time_point{};
+   uint32_t sleeps = 0;
++  bool observers_told = false;
+ 
+   bool matched = false;
+   do {
+@@ -1370,6 +1374,13 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(memory::RingBuffer* reade
+     if (!matched) {
+       // Wait.
+       if (wait >= 0x100) {
++        if (!observers_told) {
++          // Once per wait: observers may hand their recorded work to the GPU first.
++          observers_told = true;
++          NotifyObservers([](system::IGpuObserver& o) {
++            o.OnCommandProcessorWait(system::IGpuObserver::WaitReason::kWaitRegMem);
++          });
++        }
+         PrepareForWait();
+         if (!REXCVAR_GET(vsync)) {
+           // User wants it fast and dangerous.
+-- 
+2.56.0.windows.1
+

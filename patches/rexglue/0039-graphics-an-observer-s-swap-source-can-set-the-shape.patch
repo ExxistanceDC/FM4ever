@@ -1,0 +1,55 @@
+From a6d7d71c0db9fc9caac37833833990398fc61fae Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 39/43] graphics: an observer's swap source can set the shape
+ the frame is shown at
+
+A native renderer presenting an anamorphic ultrawide frame (3D views rendered squeezed into the
+guest's 16:9 targets) has it shown wider than the guest video mode: GpuSwapSource display_width /
+display_height, 0 = the video mode's shape as before.
+---
+ include/rex/system/interfaces/gpu_observer.h | 3 +++
+ src/graphics/d3d12/command_processor.cpp     | 6 ++++++
+ 2 files changed, 9 insertions(+)
+
+diff --git a/include/rex/system/interfaces/gpu_observer.h b/include/rex/system/interfaces/gpu_observer.h
+index d48942f..96c41a9 100644
+--- a/include/rex/system/interfaces/gpu_observer.h
++++ b/include/rex/system/interfaces/gpu_observer.h
+@@ -109,6 +109,9 @@ struct GpuSwapSource {
+   uint32_t width = 0, height = 0;
+   // xenos::TextureFormat of the guest frontbuffer: which gamma ramp the backend applies.
+   uint32_t guest_format = 0;
++  // The shape the frame is shown at (only the ratio matters), e.g. wider than the guest video
++  // mode for an anamorphic ultrawide frame; 0 = the guest video mode's.
++  uint32_t display_width = 0, display_height = 0;
+ };
+ 
+ // Receives, in command-stream order, what a GPU plugin's command processor executes: for tools and
+diff --git a/src/graphics/d3d12/command_processor.cpp b/src/graphics/d3d12/command_processor.cpp
+index 5636a22..2335db7 100644
+--- a/src/graphics/d3d12/command_processor.cpp
++++ b/src/graphics/d3d12/command_processor.cpp
+@@ -1924,7 +1924,9 @@ void D3D12CommandProcessor::IssueSwap(uint32_t frontbuffer_ptr, uint32_t frontbu
+   ID3D12Resource* swap_texture_resource = nullptr;
+   // An observer rendering the frame itself on this device (a native renderer) may supply it.
+   system::GpuSwapSource observer_source;
++  bool from_observer = false;
+   if (GetObserverSwapSource(observer_source)) {
++    from_observer = true;
+     swap_texture_resource = static_cast<ID3D12Resource*>(observer_source.resource);
+     swap_texture_srv_desc = {};
+     swap_texture_srv_desc.Format = DXGI_FORMAT(observer_source.srv_format);
+@@ -2004,6 +2006,10 @@ void D3D12CommandProcessor::IssueSwap(uint32_t frontbuffer_ptr, uint32_t frontbu
+   kernel::xboxkrnl::VdQueryVideoMode(&video_mode);
+   uint32_t display_width = std::max(uint32_t(1), uint32_t(video_mode.display_width));
+   uint32_t display_height = std::max(uint32_t(1), uint32_t(video_mode.display_height));
++  if (from_observer && observer_source.display_width && observer_source.display_height) {
++    display_width = observer_source.display_width;
++    display_height = observer_source.display_height;
++  }
+ 
+   presenter->RefreshGuestOutput(
+       guest_output_width, guest_output_height, display_width, display_height,
+-- 
+2.56.0.windows.1
+

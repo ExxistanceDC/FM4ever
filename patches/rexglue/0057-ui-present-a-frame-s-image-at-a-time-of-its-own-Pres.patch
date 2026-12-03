@@ -1,0 +1,349 @@
+From a636e440c7b2c3f702489be4bde55aea185e2ac6 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] ui: present a frame's image at a time of its own
+ (PresentNextAt)
+
+Frame interpolation without vsync presented the in-between image and the
+frame's image back to back. GpuSwapSource::interpolated_frame_delay_ns
+asks for the frame's image that long after the in-between one;
+IssueSwap passes it to Presenter::PresentNextAt, and when the guest
+output thread paints, a thread of the presenter presents the image at
+that time (high-resolution timer, then yielding) while the command
+processor carries on. A newer RefreshGuestOutput presents an image
+still waiting first, so none is dropped or reordered. Derived presenters
+stop the thread first in their destructors (StopDeferredPresents).
+---
+ include/rex/system/interfaces/gpu_observer.h |   4 +
+ include/rex/ui/presenter.h                   |  26 ++++
+ src/graphics/d3d12/command_processor.cpp     |  16 +-
+ src/ui/d3d12/d3d12_presenter.cpp             |   1 +
+ src/ui/presenter.cpp                         | 152 +++++++++++++++----
+ src/ui/vulkan/vulkan_presenter.cpp           |   1 +
+ 6 files changed, 170 insertions(+), 30 deletions(-)
+
+diff --git a/include/rex/system/interfaces/gpu_observer.h b/include/rex/system/interfaces/gpu_observer.h
+index 382b312..a21afd3 100644
+--- a/include/rex/system/interfaces/gpu_observer.h
++++ b/include/rex/system/interfaces/gpu_observer.h
+@@ -116,6 +116,10 @@ struct GpuSwapSource {
+   // mapping as `resource`, in the same kind of state), presented first; this frame follows with
+   // the next present, a display refresh later with vsync. Null: none.
+   void* interpolated = nullptr;
++  // With `interpolated`: how long after the in-between image this frame's image is presented, by
++  // the presenter's own thread (Presenter::PresentNextAt) so the command processor does not wait.
++  // For presents the display does not space (vsync off); 0: at once.
++  uint64_t interpolated_frame_delay_ns = 0;
+ };
+ 
+ // Receives, in command-stream order, what a GPU plugin's command processor executes: for tools and
+diff --git a/include/rex/ui/presenter.h b/include/rex/ui/presenter.h
+index 1abf9ba..5224e43 100644
+--- a/include/rex/ui/presenter.h
++++ b/include/rex/ui/presenter.h
+@@ -13,6 +13,7 @@
+ #include <algorithm>
+ #include <array>
+ #include <atomic>
++#include <chrono>
+ #include <climits>
+ #include <cmath>
+ #include <condition_variable>
+@@ -391,7 +392,20 @@ class Presenter {
+   // latency at one frame when the guest output thread runs ahead. Any thread.
+   void KeepNextPresentQueued() { keep_next_present_queued_.store(true, std::memory_order_relaxed); }
+ 
++  // The image of the next RefreshGuestOutput is presented at `at` by a thread of the presenter,
++  // not at once by the guest output thread, which returns without waiting (frame interpolation
++  // without vsync: the frame's image half a frame after its in-between one). Only while the guest
++  // output thread paints (no UI drawers, no implicit vsync); otherwise as without it. A later
++  // RefreshGuestOutput presents an image still waiting first, so none is dropped or reordered.
++  // Guest output thread.
++  void PresentNextAt(std::chrono::steady_clock::time_point at) {
++    present_next_at_ = at.time_since_epoch().count();
++  }
++
+  protected:
++  // Ends the thread of PresentNextAt (an image still waiting is not presented). Derived presenters
++  // call it first in their destructors, before what painting uses is destroyed.
++  void StopDeferredPresents();
+   // Whether the present now made keeps the queued ones (KeepNextPresentQueued); clears the request.
+   bool TakeKeepNextPresentQueued() {
+     return keep_next_present_queued_.exchange(false, std::memory_order_relaxed);
+@@ -957,6 +971,18 @@ class Presenter {
+   // Successful presents (PaintAndPresent), see present_count().
+   std::atomic<uint64_t> present_count_{0};
+   std::atomic<bool> keep_next_present_queued_{false};
++  // PresentNextAt: the time asked for the next refresh (steady_clock ticks, 0: none; guest output
++  // thread only), and the image waiting for its time (0: none) with the thread presenting it.
++  int64_t present_next_at_ = 0;
++  std::mutex deferred_present_mutex_;
++  std::condition_variable deferred_present_condition_;
++  int64_t deferred_present_at_ = 0;
++  bool deferred_present_shutdown_ = false;
++  std::thread deferred_present_thread_;
++  void DeferredPresentThread();
++  // Presents the guest output image now, as RefreshGuestOutput's trigger does (paint_mode_mutex_
++  // taken here).
++  void PresentGuestOutputNow();
+   // Their times: present n at [n % kPresentTimeHistory] (PresentTimesAfter).
+   mutable std::mutex present_times_mutex_;
+   std::array<int64_t, kPresentTimeHistory> present_times_{};
+diff --git a/src/graphics/d3d12/command_processor.cpp b/src/graphics/d3d12/command_processor.cpp
+index 329801c..916bbf7 100644
+--- a/src/graphics/d3d12/command_processor.cpp
++++ b/src/graphics/d3d12/command_processor.cpp
+@@ -10,6 +10,7 @@
+  */
+ 
+ #include <algorithm>
++#include <chrono>
+ #include <cstdarg>
+ #include <cstring>
+ #include <sstream>
+@@ -2013,13 +2014,21 @@ void D3D12CommandProcessor::IssueSwap(uint32_t frontbuffer_ptr, uint32_t frontbu
+ 
+   // Frame interpolation: an observer's in-between image (GpuSwapSource::interpolated) is
+   // refreshed and presented first, in a submission of its own within the frame; the frame's
+-  // image follows with the next present, which keeps the first queued.
++  // image follows with the next present, which keeps the first queued - or, with a delay
++  // (interpolated_frame_delay_ns), is presented that long after the in-between one by the
++  // presenter's thread.
+   ID3D12Resource* const sources[] = {
+       from_observer ? static_cast<ID3D12Resource*>(observer_source.interpolated) : nullptr,
+       swap_texture_resource};
++  std::chrono::steady_clock::time_point interpolated_presented{};
+   for (ID3D12Resource* source : sources) {
+     if (!source) continue;
+     const bool frame_end = source == swap_texture_resource;
++    if (frame_end && interpolated_presented != std::chrono::steady_clock::time_point{} &&
++        observer_source.interpolated_frame_delay_ns) {
++      presenter->PresentNextAt(interpolated_presented +
++                               std::chrono::nanoseconds(observer_source.interpolated_frame_delay_ns));
++    }
+     presenter->RefreshGuestOutput(
+         guest_output_width, guest_output_height, display_width, display_height,
+         [this, &swap_texture_srv_desc, frontbuffer_format, swap_texture_resource = source,
+@@ -2285,7 +2294,10 @@ void D3D12CommandProcessor::IssueSwap(uint32_t frontbuffer_ptr, uint32_t frontbu
+           EndSubmission(frame_end);
+           return true;
+         });
+-    if (!frame_end && BeginSubmission(true)) presenter->KeepNextPresentQueued();
++    if (!frame_end) {
++      interpolated_presented = std::chrono::steady_clock::now();
++      if (BeginSubmission(true)) presenter->KeepNextPresentQueued();
++    }
+   }
+ 
+   // End the frame even if did not present for any reason (the image refresher
+diff --git a/src/ui/d3d12/d3d12_presenter.cpp b/src/ui/d3d12/d3d12_presenter.cpp
+index fa7b6d0..65768a2 100644
+--- a/src/ui/d3d12/d3d12_presenter.cpp
++++ b/src/ui/d3d12/d3d12_presenter.cpp
+@@ -56,6 +56,7 @@ namespace shaders {
+ }  // namespace shaders
+ 
+ D3D12Presenter::~D3D12Presenter() {
++  StopDeferredPresents();
+   // Await completion of the usage of everything before destroying anything.
+   // From most likely the latest to most likely the earliest to be signaled, so
+   // just one sleep will likely be needed.
+diff --git a/src/ui/presenter.cpp b/src/ui/presenter.cpp
+index 930f6bb..0da9b59 100644
+--- a/src/ui/presenter.cpp
++++ b/src/ui/presenter.cpp
+@@ -288,6 +288,8 @@ Presenter::~Presenter() {
+   // it if needed.
+   assert_false(is_executing_ui_drawers_);
+ 
++  StopDeferredPresents();
++
+ #if REX_PLATFORM_WIN32
+   if (dxgi_ui_tick_thread_.joinable()) {
+     {
+@@ -547,10 +549,113 @@ void Presenter::PaintFromUIThread(bool force_paint) {
+   }
+ }
+ 
++void Presenter::StopDeferredPresents() {
++  {
++    std::lock_guard<std::mutex> lock(deferred_present_mutex_);
++    deferred_present_shutdown_ = true;
++    deferred_present_at_ = 0;
++  }
++  deferred_present_condition_.notify_all();
++  if (deferred_present_thread_.joinable()) deferred_present_thread_.join();
++}
++
++void Presenter::DeferredPresentThread() {
++  using Clock = std::chrono::steady_clock;
++#if REX_PLATFORM_WIN32
++  // Waits shorter than the system timer's tick need a high-resolution timer (Windows 10 1803+).
++  HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
++                                        TIMER_ALL_ACCESS);
++#endif
++  std::unique_lock<std::mutex> lock(deferred_present_mutex_);
++  for (;;) {
++    deferred_present_condition_.wait(
++        lock, [this] { return deferred_present_shutdown_ || deferred_present_at_ != 0; });
++    if (deferred_present_shutdown_) break;
++    const int64_t at = deferred_present_at_;
++    lock.unlock();
++    // Until the time: a timer for all but the last half millisecond, then yielding.
++    for (;;) {
++      const auto left = Clock::duration(at) - Clock::now().time_since_epoch();
++      if (left <= Clock::duration::zero()) break;
++      if (left > std::chrono::microseconds(500)) {
++        const auto wait = left - std::chrono::microseconds(500);
++#if REX_PLATFORM_WIN32
++        LARGE_INTEGER due;
++        due.QuadPart =
++            -std::max<int64_t>(1, std::chrono::duration_cast<std::chrono::nanoseconds>(wait).count() / 100);
++        if (timer && SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE)) {
++          WaitForSingleObject(timer, INFINITE);
++          continue;
++        }
++#endif
++        std::this_thread::sleep_for(wait);
++      } else {
++        std::this_thread::yield();
++      }
++    }
++    // Presented meanwhile by a newer refresh (RefreshGuestOutput), or shut down: nothing to do.
++    // Otherwise present it, holding the lock so a newer refresh waits for this present.
++    lock.lock();
++    if (deferred_present_shutdown_) break;
++    if (deferred_present_at_ != at) continue;
++    deferred_present_at_ = 0;
++    PresentGuestOutputNow();
++  }
++#if REX_PLATFORM_WIN32
++  if (timer) CloseHandle(timer);
++#endif
++}
++
++void Presenter::PresentGuestOutputNow() {
++  // Trigger the presentation on the host.
++  PaintResult paint_result = PaintResult::kNotPresented;
++  {
++    std::lock_guard<std::mutex> paint_mode_mutex_lock(paint_mode_mutex_);
++    switch (paint_mode_) {
++      case PaintMode::kNone:
++        // Neither painting nor window paint requesting is accessible.
++        break;
++      case PaintMode::kUIThreadOnRequest:
++        // Only window paint requesting is accessible.
++        RequestPaintOrConnectionRecoveryViaWindow(true);
++        break;
++      case PaintMode::kGuestOutputThreadImmediately:
++        // Both painting and window paint requesting are accessible.
++        if (surface_paint_connection_state_ == SurfacePaintConnectionState::kConnectedPaintable) {
++          paint_result = PaintAndPresent(false);
++          if (surface_paint_connection_state_ == SurfacePaintConnectionState::kConnectedOutdated) {
++            RequestPaintOrConnectionRecoveryViaWindow(true);
++          }
++        }
++        break;
++    }
++  }
++  // Handle GPU loss when not in the middle of the function anymore, and
++  // lifecycle management from the GPU loss callback is fine on the UI thread.
++  if (host_gpu_loss_callback_) {
++    if (paint_result == PaintResult::kGpuLostResponsible) {
++      host_gpu_loss_callback_(true, false);
++    } else if (paint_result == PaintResult::kGpuLostExternally) {
++      host_gpu_loss_callback_(false, false);
++    }
++  }
++}
++
+ bool Presenter::RefreshGuestOutput(
+     uint32_t frontbuffer_width, uint32_t frontbuffer_height, uint32_t display_aspect_ratio_x,
+     uint32_t display_aspect_ratio_y,
+     std::function<bool(GuestOutputRefreshContext& context)> refresher) {
++  // An image still waiting for its time (PresentNextAt) goes out first, so none is replaced
++  // unseen.
++  {
++    std::lock_guard<std::mutex> lock(deferred_present_mutex_);
++    if (deferred_present_at_ != 0) {
++      deferred_present_at_ = 0;
++      PresentGuestOutputNow();
++    }
++  }
++  const int64_t present_at = std::exchange(present_next_at_, 0);
++
+   GuestOutputProperties& writable_properties =
+       guest_output_properties_[guest_output_mailbox_writable_];
+   writable_properties.frontbuffer_width = frontbuffer_width;
+@@ -614,38 +719,29 @@ bool Presenter::RefreshGuestOutput(
+     guest_output_mailbox_writable_ = (3 - last_acquired - guest_output_mailbox_writable_) % 3;
+   }
+ 
+-  // Trigger the presentation on the host.
+-  PaintResult paint_result = PaintResult::kNotPresented;
+-  {
++  // Present it: at the time asked (PresentNextAt) by the presenter's thread when this thread
++  // paints and the time is still ahead, else now.
++  bool deferred = false;
++  if (present_at > std::chrono::steady_clock::now().time_since_epoch().count()) {
+     std::lock_guard<std::mutex> paint_mode_mutex_lock(paint_mode_mutex_);
+-    switch (paint_mode_) {
+-      case PaintMode::kNone:
+-        // Neither painting nor window paint requesting is accessible.
+-        break;
+-      case PaintMode::kUIThreadOnRequest:
+-        // Only window paint requesting is accessible.
+-        RequestPaintOrConnectionRecoveryViaWindow(true);
+-        break;
+-      case PaintMode::kGuestOutputThreadImmediately:
+-        // Both painting and window paint requesting are accessible.
+-        if (surface_paint_connection_state_ == SurfacePaintConnectionState::kConnectedPaintable) {
+-          paint_result = PaintAndPresent(false);
+-          if (surface_paint_connection_state_ == SurfacePaintConnectionState::kConnectedOutdated) {
+-            RequestPaintOrConnectionRecoveryViaWindow(true);
+-          }
+-        }
+-        break;
+-    }
++    deferred = paint_mode_ == PaintMode::kGuestOutputThreadImmediately &&
++               surface_paint_connection_state_ == SurfacePaintConnectionState::kConnectedPaintable;
+   }
+-  // Handle GPU loss when not in the middle of the function anymore, and
+-  // lifecycle management from the GPU loss callback is fine on the UI thread.
+-  if (host_gpu_loss_callback_) {
+-    if (paint_result == PaintResult::kGpuLostResponsible) {
+-      host_gpu_loss_callback_(true, false);
+-    } else if (paint_result == PaintResult::kGpuLostExternally) {
+-      host_gpu_loss_callback_(false, false);
++  if (deferred) {
++    {
++      std::lock_guard<std::mutex> lock(deferred_present_mutex_);
++      if (deferred_present_shutdown_) {
++        deferred = false;
++      } else {
++        if (!deferred_present_thread_.joinable()) {
++          deferred_present_thread_ = std::thread(&Presenter::DeferredPresentThread, this);
++        }
++        deferred_present_at_ = present_at;
++      }
+     }
++    deferred_present_condition_.notify_all();
+   }
++  if (!deferred) PresentGuestOutputNow();
+ 
+   return is_active;
+ }
+diff --git a/src/ui/vulkan/vulkan_presenter.cpp b/src/ui/vulkan/vulkan_presenter.cpp
+index 23645ef..4d58ef2 100644
+--- a/src/ui/vulkan/vulkan_presenter.cpp
++++ b/src/ui/vulkan/vulkan_presenter.cpp
+@@ -190,6 +190,7 @@ bool VulkanPresenter::PaintContext::Submission::Initialize() {
+ }
+ 
+ VulkanPresenter::~VulkanPresenter() {
++  StopDeferredPresents();
+   // Destroy the swapchain after its images are not used for drawing anymore.
+   // This is a confusing part in Vulkan, as vkQueuePresentKHR doesn't signal a
+   // fence clearly indicating when it's safe to destroy a swapchain, so we
+-- 
+2.56.0.windows.1
+

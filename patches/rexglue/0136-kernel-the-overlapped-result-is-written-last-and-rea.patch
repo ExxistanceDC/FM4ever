@@ -1,0 +1,108 @@
+From 6e2b1ce69f4c7d5e65102a3b7ac34b4d30fd33a2 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] kernel: the overlapped result is written last and read once,
+ atomically
+
+Hand port of the XAM_OVERLAPPED part of upstream c0070f84 ("use atomics for overlapped results,
+spinlock owners and GPU completion words", development).
+
+KernelState::CompleteOverlappedEx wrote the result word first and the extended error and length
+after it. A title that polls the result (XHasOverlappedIoCompleted, on another thread) could see
+the request complete and read the length before it was written. Now:
+- XOverlappedSetResult is a release store, XOverlappedGetResult an acquire load
+  (std::atomic_ref on the guest word);
+- CompleteOverlappedEx writes the extended error and the length, then the result;
+- XamGetOverlappedResult reads the result once through XOverlappedGetResult (before: two plain
+  reads, the second of which could see a different value), and again after the event wait.
+
+Not taken from c0070f84: the spinlock owner words (KeKfAcquireSpinLock already uses
+rex::platform::atomic_cas / atomic_store_release here, the same operations) and the GPU
+completion words (the command processor's plain stores to guest memory after its own work; x86-64
+keeps stores in order, and this base's command processor carries many local patches that the
+rewrite would touch for no change in ordering on x86-64).
+---
+ include/rex/system/xio.h    | 10 ++++++++--
+ src/kernel/xam/xam_msg.cpp  | 10 ++++++----
+ src/system/kernel_state.cpp |  4 +++-
+ 3 files changed, 17 insertions(+), 7 deletions(-)
+
+diff --git a/include/rex/system/xio.h b/include/rex/system/xio.h
+index a74ef418..7551fbc7 100644
+--- a/include/rex/system/xio.h
++++ b/include/rex/system/xio.h
+@@ -12,6 +12,8 @@
+ 
+ #pragma once
+ 
++#include <atomic>
++
+ #include <rex/memory.h>
+ #include <rex/system/xtypes.h>
+ 
+@@ -44,13 +46,17 @@ struct XAM_OVERLAPPED {
+   be<uint32_t> extended_error;      // 0x18
+ };
+ 
++// The result word is what a title polls (XHasOverlappedIoCompleted reads it until it is no longer
++// ERROR_IO_PENDING) while another thread completes the request, so it is read and written
++// atomically: an acquire load, and a release store made after the length and extended error
++// (upstream c0070f84).
+ inline uint32_t XOverlappedGetResult(void* ptr) {
+   auto p = reinterpret_cast<uint32_t*>(ptr);
+-  return memory::load_and_swap<uint32_t>(&p[0]);
++  return rex::byte_swap(std::atomic_ref<uint32_t>(p[0]).load(std::memory_order_acquire));
+ }
+ inline void XOverlappedSetResult(void* ptr, uint32_t value) {
+   auto p = reinterpret_cast<uint32_t*>(ptr);
+-  memory::store_and_swap<uint32_t>(&p[0], value);
++  std::atomic_ref<uint32_t>(p[0]).store(rex::byte_swap(value), std::memory_order_release);
+ }
+ inline uint32_t XOverlappedGetLength(void* ptr) {
+   auto p = reinterpret_cast<uint32_t*>(ptr);
+diff --git a/src/kernel/xam/xam_msg.cpp b/src/kernel/xam/xam_msg.cpp
+index 704eb0ca..f3afc429 100644
+--- a/src/kernel/xam/xam_msg.cpp
++++ b/src/kernel/xam/xam_msg.cpp
+@@ -105,16 +105,18 @@ u32 XMsgCompleteIORequest_entry(ppc_ptr_t<XAM_OVERLAPPED> overlapped_ptr, u32 re
+ 
+ u32 XamGetOverlappedResult_entry(ppc_ptr_t<XAM_OVERLAPPED> overlapped_ptr, mapped_u32 length_ptr,
+                                  u32 unknown) {
+-  uint32_t result;
+-  if (overlapped_ptr->result != X_ERROR_IO_PENDING) {
+-    result = overlapped_ptr->result;
++  // The result is read once, atomically, before the length (upstream c0070f84): the request may
++  // complete on another thread between two plain reads.
++  uint32_t result = XOverlappedGetResult(overlapped_ptr.host_address());
++  if (result != X_ERROR_IO_PENDING) {
++    // Complete.
+   } else if (!overlapped_ptr->event) {
+     result = X_ERROR_IO_INCOMPLETE;
+   } else {
+     auto ev = REX_KERNEL_OBJECTS()->LookupObject<XEvent>(overlapped_ptr->event);
+     result = ev->Wait(3, 1, 0, nullptr);
+     if (XSUCCEEDED(result)) {
+-      result = overlapped_ptr->result;
++      result = XOverlappedGetResult(overlapped_ptr.host_address());
+     } else {
+       result = xboxkrnl::xeRtlNtStatusToDosError(result);
+     }
+diff --git a/src/system/kernel_state.cpp b/src/system/kernel_state.cpp
+index c60d88d5..417b0aa8 100644
+--- a/src/system/kernel_state.cpp
++++ b/src/system/kernel_state.cpp
+@@ -1222,9 +1222,11 @@ void KernelState::CompleteOverlapped(uint32_t overlapped_ptr, X_RESULT result) {
+ void KernelState::CompleteOverlappedEx(uint32_t overlapped_ptr, X_RESULT result,
+                                        uint32_t extended_error, uint32_t length) {
+   auto ptr = memory()->TranslateVirtual(overlapped_ptr);
+-  XOverlappedSetResult(ptr, result);
++  // The result last: a title polling it may read the length and extended error as soon as it
++  // stops being ERROR_IO_PENDING (upstream c0070f84).
+   XOverlappedSetExtendedError(ptr, extended_error);
+   XOverlappedSetLength(ptr, length);
++  XOverlappedSetResult(ptr, result);
+   X_HANDLE event_handle = XOverlappedGetEvent(ptr);
+   if (event_handle) {
+     auto ev = object_table()->LookupObject<XEvent>(event_handle);
+-- 
+2.56.0.windows.1
+

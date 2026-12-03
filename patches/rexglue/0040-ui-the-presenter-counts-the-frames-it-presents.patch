@@ -1,0 +1,56 @@
+From a50c5838c412132279ef66eecf22c5b61c7153a8 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 40/43] ui: the presenter counts the frames it presents
+
+Presenter::present_count(): successful PaintAndPresent calls from either thread, readable from any
+thread - what a host overlay such as RTSS counts. With UI drawers the UI thread repaints at the
+display's refresh rate and once more for every new guest frame, so it can exceed the guest's frame
+rate (180/s for 60 fps on a 120 Hz display). Used by FM4's performance overlay.
+---
+ include/rex/ui/presenter.h | 8 ++++++++
+ src/ui/presenter.cpp       | 3 +++
+ 2 files changed, 11 insertions(+)
+
+diff --git a/include/rex/ui/presenter.h b/include/rex/ui/presenter.h
+index afb4a30..77cc7c8 100644
+--- a/include/rex/ui/presenter.h
++++ b/include/rex/ui/presenter.h
+@@ -374,6 +374,11 @@ class Presenter {
+   // Requests (re)painting with the UI if there's UI to draw.
+   void RequestUIPaintFromUIThread();
+ 
++  // Frames presented to the host surface so far (from the UI thread and the guest output thread):
++  // what a host overlay such as RTSS counts. With UI drawers the UI thread repaints at the
++  // display's refresh rate, so this can exceed the guest's frame rate. Any thread.
++  uint64_t present_count() const { return present_count_.load(std::memory_order_relaxed); }
++
+  protected:
+   enum class PaintResult {
+     kPresented,
+@@ -933,6 +938,9 @@ class Presenter {
+   // repaint request anyway.
+   std::atomic<bool> ui_thread_paint_requested_{false};
+ 
++  // Successful presents (PaintAndPresent), see present_count().
++  std::atomic<uint64_t> present_count_{0};
++
+   std::mutex guest_output_paint_config_mutex_;
+   // UI thread: writable, guest output thread: read-only.
+   GuestOutputPaintConfig guest_output_paint_config_;
+diff --git a/src/ui/presenter.cpp b/src/ui/presenter.cpp
+index 7360ed9..5e57ff6 100644
+--- a/src/ui/presenter.cpp
++++ b/src/ui/presenter.cpp
+@@ -1498,6 +1498,9 @@ Presenter::PaintResult Presenter::PaintAndPresent(bool execute_ui_drawers) {
+   assert_false(execute_ui_drawers && !is_in_ui_thread_paint_);
+   assert_true(surface_paint_connection_state_ == SurfacePaintConnectionState::kConnectedPaintable);
+   PaintResult result = PaintAndPresentImpl(execute_ui_drawers);
++  if (result == PaintResult::kPresented || result == PaintResult::kPresentedSuboptimal) {
++    present_count_.fetch_add(1, std::memory_order_relaxed);
++  }
+   switch (result) {
+     case PaintResult::kPresented:
+       surface_paint_connection_was_optimal_at_successful_paint_ = true;
+-- 
+2.56.0.windows.1
+

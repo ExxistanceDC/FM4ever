@@ -1,0 +1,27 @@
+From a11d8913d0a1b27489cac9e139edd1139fd8bad4 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] graphics: observers' texture range cache with 4096 entries
+
+A Forza Motorsport 4 race frame samples more distinct texture fetch constants than 512 slots hold
+(about 560 textures, several thousand draws): with 512, GetGuestMemoryRanges was still 1.7% of the
+command processor thread; with 4096 (about 180 KB) it is 0.1%.
+---
+ include/rex/graphics/command_processor.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/include/rex/graphics/command_processor.h b/include/rex/graphics/command_processor.h
+index 5f5e9a0..b9644c2 100644
+--- a/include/rex/graphics/command_processor.h
++++ b/include/rex/graphics/command_processor.h
+@@ -318,7 +318,7 @@ class CommandProcessor {
+     uint32_t fetch[6] = {};
+     uint32_t base_address = 0, base_length = 0, mips_address = 0, mips_length = 0;
+   };
+-  std::array<ObserverTextureRanges, 512> observer_texture_ranges_{};
++  std::array<ObserverTextureRanges, 4096> observer_texture_ranges_{};
+ 
+   Shader* active_vertex_shader_ = nullptr;
+   Shader* active_pixel_shader_ = nullptr;
+-- 
+2.56.0.windows.1
+

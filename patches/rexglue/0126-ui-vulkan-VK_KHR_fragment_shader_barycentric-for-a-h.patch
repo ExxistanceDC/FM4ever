@@ -1,0 +1,44 @@
+From 37dee7067e639e41900ac5e9dc4c5ba7b194f447 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] ui/vulkan: VK_KHR_fragment_shader_barycentric for a host
+ renderer by default
+
+The host renderer now wraps interpolated coordinates in its pixel shaders by default (it reads a triangle's per-vertex values), so in vulkan_enable_all_features mode the device enables VK_KHR_fragment_shader_barycentric with its feature wherever it has it, unless FM4_VULKAN_WRAP_PS asks for another form than 1 (0: the renderer's geometry shader; 2: its derivative form).
+---
+ include/rex/ui/vulkan/device.h  | 4 ++--
+ src/ui/vulkan/vulkan_device.cpp | 4 +++-
+ 2 files changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/include/rex/ui/vulkan/device.h b/include/rex/ui/vulkan/device.h
+index 0678f09..a6d2ca1 100644
+--- a/include/rex/ui/vulkan/device.h
++++ b/include/rex/ui/vulkan/device.h
+@@ -206,8 +206,8 @@ class VulkanDevice {
+     // Also only while the environment has FM4_VULKAN_PIPELINE_STATS (a test aid: the host renderer
+     // reads each pipeline's driver statistics).
+     bool ext_KHR_pipeline_executable_properties = false;  // #270
+-    // And only while FM4_VULKAN_WRAP_PS=1 (a test switch: the host renderer's wrap in its pixel shaders
+-    // reads per-vertex inputs).
++    // And unless FM4_VULKAN_WRAP_PS asks for another form than 1 (the host renderer's wrap in its pixel
++    // shaders reads per-vertex inputs).
+     bool ext_KHR_fragment_shader_barycentric = false;  // #323
+   };
+ 
+diff --git a/src/ui/vulkan/vulkan_device.cpp b/src/ui/vulkan/vulkan_device.cpp
+index 545c28e..6141d8c 100644
+--- a/src/ui/vulkan/vulkan_device.cpp
++++ b/src/ui/vulkan/vulkan_device.cpp
+@@ -251,7 +251,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+         if (std::getenv("FM4_VULKAN_PIPELINE_STATS")) {
+           XE_UI_VULKAN_STRUCT_EXTENSION(KHR_pipeline_executable_properties)
+         }
+-        if (const char* wrap = std::getenv("FM4_VULKAN_WRAP_PS"); wrap && std::atoi(wrap) == 1) {
++        // The host renderer's cylindrical wrap in its pixel shaders (its default), unless
++        // FM4_VULKAN_WRAP_PS asks for another form.
++        if (const char* wrap = std::getenv("FM4_VULKAN_WRAP_PS"); !wrap || !*wrap || std::atoi(wrap) == 1) {
+           XE_UI_VULKAN_STRUCT_EXTENSION(KHR_fragment_shader_barycentric)
+         }
+       }
+-- 
+2.56.0.windows.1
+

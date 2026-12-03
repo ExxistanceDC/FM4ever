@@ -1,0 +1,391 @@
+From 380f351542a5fbbaa4c1a3ce9b035cdd75266426 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] dxbc: precise reversed depth from the projection rows'
+ difference
+
+A vertex shader whose position Z and W are written only by two consecutive unpredicated dp4s of
+two absolute float constants with one other operand (dp4 oPos.z, c130, r1 / dp4 oPos.w, c131, r1)
+is recognised in Shader::AnalyzeUcode (Shader::position_zw_dp4). When the viewport turns depth
+around (ndc_scale.z == -ndc_offset.z), the host depth ndc_offset.z * (W - Z) is computed as
+dp4(row W - row Z, operand): the rows are close, so their difference is exact, where W - Z from the
+two rounded products loses most of its bits at large world coordinates and coplanar decals fight
+for depth at a distance (Suzuka's far grandstand signs).
+
+Applied at run time only when the pair ran, W is W (kSysFlag_WNotReciprocal), Z is not Z/W
+(kSysFlag_ZDividedByW) and no clip correction is enabled; otherwise the depth is unchanged. Shaders
+without the pair translate as before. DXBC only (the SPIR-V translator is unchanged).
+---
+ .../pipeline/shader/dxbc_translator.h         |  6 ++
+ include/rex/graphics/pipeline/shader/shader.h | 27 +++++
+ .../rex/graphics/pipeline/shader/translator.h |  6 ++
+ .../pipeline/shader/dxbc_translator.cpp       | 54 ++++++++++
+ .../pipeline/shader/dxbc_translator_alu.cpp   | 27 +++++
+ src/graphics/pipeline/shader/translator.cpp   | 99 +++++++++++++++++++
+ 6 files changed, 219 insertions(+)
+
+diff --git a/include/rex/graphics/pipeline/shader/dxbc_translator.h b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+index 0c4c85d..f93dcc1 100644
+--- a/include/rex/graphics/pipeline/shader/dxbc_translator.h
++++ b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+@@ -866,6 +866,9 @@ class DxbcShaderTranslator : public ShaderTranslator {
+   void StartPixelShader();
+ 
+   void CompleteVertexOrDomainShader();
++  // Shader::position_zw_dp4: at the pair's second `dp4`, W - Z from the difference of the rows
++  // into system_temp_precise_depth_.x, and .y = 1 (it was computed this invocation).
++  void StorePrecisePositionDepth(const ParsedAluInstruction& instr);
+   // For RTV, adds the sample to coverage_temp.coverage_temp_component if it
+   // passes alpha to mask (or, if initialize == true (for the first sample
+   // tested), overwrites the output to initialize it).
+@@ -1152,6 +1155,9 @@ class DxbcShaderTranslator : public ShaderTranslator {
+   // Position in vertex shaders (because viewport and W transformations can be
+   // applied in the end of the shader).
+   uint32_t system_temp_position_;
++  // Shader::position_zw_dp4 (vertex shaders that have the pair, else UINT32_MAX): x the precise
++  // W - Z, y nonzero once x was computed.
++  uint32_t system_temp_precise_depth_ = UINT32_MAX;
+   // Special exports in vertex shaders.
+   uint32_t system_temp_point_size_edge_flag_kill_vertex_;
+   // ROV only - 4 persistent VGPRs when writing to color targets, 2 VGPRs when
+diff --git a/include/rex/graphics/pipeline/shader/shader.h b/include/rex/graphics/pipeline/shader/shader.h
+index 4cf3854..293d3fb 100644
+--- a/include/rex/graphics/pipeline/shader/shader.h
++++ b/include/rex/graphics/pipeline/shader/shader.h
+@@ -909,6 +909,24 @@ class Shader {
+   // True if the current shader has any `kill` instructions.
+   bool kills_pixels() const { return kills_pixels_; }
+ 
++  // A vertex shader whose position Z and W are written only by two consecutive unpredicated
++  // `dp4`s of two absolute float constants (the projection's Z and W rows) with one and the same
++  // other operand, e.g. `dp4 oPos.z, c130, r1` / `dp4 oPos.w, c131, r1`. A host whose viewport
++  // turns depth around (z' = w - z) can then take W - Z as dp4(row W - row Z, operand): the rows
++  // are close, so their difference is exact, where the difference of the two rounded products
++  // loses most of its bits at large coordinates (distant decals fighting for depth).
++  struct PositionZWDp4 {
++    bool found = false;
++    // Instruction address (in instructions, as ParsedExecInstruction::instruction_address) of the
++    // second of the two `dp4`s.
++    uint32_t second_address = UINT32_MAX;
++    // The operand index (0 or 1) of the constant in both instructions.
++    uint32_t constant_operand = 0;
++    InstructionOperand z_constant;
++    InstructionOperand w_constant;
++  };
++  const PositionZWDp4& position_zw_dp4() const { return position_zw_dp4_; }
++
+   // True if the shader has any texture-related instructions (any fetch
+   // instructions other than vertex fetch) writing any non-constant components.
+   bool uses_texture_fetch_instruction_results() const {
+@@ -1017,6 +1035,11 @@ class Shader {
+   bool uses_texture_fetch_instruction_results_ = false;
+   bool writes_depth_ = false;
+ 
++  PositionZWDp4 position_zw_dp4_;
++  // Analysis of position_zw_dp4_: instructions writing position Z or W, pairs found.
++  uint32_t position_zw_writes_ = 0;
++  uint32_t position_zw_pairs_ = 0;
++
+   // Memory export eM write info for each control flow instruction, if there are
+   // any eM writes in the shader.
+   std::vector<ControlFlowMemExportInfo> cf_memexport_info_;
+@@ -1046,6 +1069,10 @@ class Shader {
+                                      string::StringBuffer& ucode_disasm_buffer);
+   void GatherAluInstructionInformation(const ucode::AluInstruction& op, uint32_t exec_cf_index,
+                                        string::StringBuffer& ucode_disasm_buffer);
++  // position_zw_dp4_: `previous` is the ALU instruction just before `instr` in the same exec
++  // (nullptr when there is none or a fetch came between).
++  void GatherPositionZWDp4(const ParsedAluInstruction& instr, uint32_t address,
++                           const ParsedAluInstruction* previous);
+   void GatherOperandInformation(const InstructionOperand& operand);
+   void GatherFetchResultInformation(const InstructionResult& result);
+   void GatherAluResultInformation(const InstructionResult& result, uint32_t exec_cf_index);
+diff --git a/include/rex/graphics/pipeline/shader/translator.h b/include/rex/graphics/pipeline/shader/translator.h
+index 340ced5..fcc2644 100644
+--- a/include/rex/graphics/pipeline/shader/translator.h
++++ b/include/rex/graphics/pipeline/shader/translator.h
+@@ -56,6 +56,10 @@ class ShaderTranslator {
+   // modification bits.
+   virtual uint32_t GetModificationRegisterCount() const { return xenos::kMaxShaderTempRegisters; }
+ 
++  // Address (in instructions) of the ALU instruction being processed, UINT32_MAX outside
++  // ProcessAluInstruction.
++  uint32_t current_alu_instruction_address() const { return current_alu_instruction_address_; }
++
+   // True if the current shader is a vertex shader.
+   bool is_vertex_shader() const { return current_shader().type() == xenos::ShaderType::kVertex; }
+   // True if the current shader is a pixel shader.
+@@ -149,6 +153,8 @@ class ShaderTranslator {
+ 
+   // Kept for supporting vfetch_mini.
+   ucode::VertexFetchInstruction previous_vfetch_full_;
++
++  uint32_t current_alu_instruction_address_ = UINT32_MAX;
+ };
+ 
+ }  // namespace rex::graphics
+diff --git a/src/graphics/pipeline/shader/dxbc_translator.cpp b/src/graphics/pipeline/shader/dxbc_translator.cpp
+index ccffd90..2775b55 100644
+--- a/src/graphics/pipeline/shader/dxbc_translator.cpp
++++ b/src/graphics/pipeline/shader/dxbc_translator.cpp
+@@ -145,6 +145,7 @@ void DxbcShaderTranslator::Reset() {
+ 
+   system_temp_count_current_ = 0;
+   system_temp_count_max_ = 0;
++  system_temp_precise_depth_ = UINT32_MAX;
+ 
+   cf_exec_bool_constant_ = kCfExecBoolConstantNone;
+   cf_exec_predicated_ = false;
+@@ -839,6 +840,9 @@ void DxbcShaderTranslator::StartTranslation() {
+     // override it.
+     a_.OpMov(dxbc::Dest::R(system_temp_point_size_edge_flag_kill_vertex_, 0b0001),
+              dxbc::Src::LF(-1.0f));
++    if (current_shader().position_zw_dp4().found) {
++      system_temp_precise_depth_ = PushSystemTemp(0b0011);
++    }
+   } else if (is_pixel_shader()) {
+     if (edram_rov_used_) {
+       // Will be initialized unconditionally.
+@@ -1046,6 +1050,56 @@ void DxbcShaderTranslator::CompleteVertexOrDomainShader() {
+            dxbc::Src::R(system_temp_position_, dxbc::Src::kWWWW),
+            dxbc::Src::R(system_temp_position_));
+ 
++  // Precise reversed depth (Shader::position_zw_dp4). Host z = ndc_scale.z * z + ndc_offset.z * w,
++  // which for ndc_scale.z == -ndc_offset.z (a viewport turning depth around) is
++  // ndc_offset.z * (w - z): taken from the W - Z computed from the difference of the projection
++  // rows when the pair ran and nothing changed Z or W since - W is W (kSysFlag_WNotReciprocal),
++  // Z is not Z/W (kSysFlag_ZDividedByW) and no clip correction applies. Otherwise unchanged.
++  if (system_temp_precise_depth_ != UINT32_MAX) {
++    uint32_t precise_temp = PushSystemTemp();
++    a_.OpAnd(dxbc::Dest::R(precise_temp, 0b0001), flags_src,
++             dxbc::Src::LU(kSysFlag_WNotReciprocal));
++    a_.OpINE(dxbc::Dest::R(precise_temp, 0b0001), dxbc::Src::R(precise_temp, dxbc::Src::kXXXX),
++             dxbc::Src::LU(0));
++    a_.OpAnd(dxbc::Dest::R(precise_temp, 0b0010), flags_src, dxbc::Src::LU(kSysFlag_ZDividedByW));
++    a_.OpIEq(dxbc::Dest::R(precise_temp, 0b0010), dxbc::Src::R(precise_temp, dxbc::Src::kYYYY),
++             dxbc::Src::LU(0));
++    a_.OpAnd(dxbc::Dest::R(precise_temp, 0b0001), dxbc::Src::R(precise_temp, dxbc::Src::kXXXX),
++             dxbc::Src::R(precise_temp, dxbc::Src::kYYYY));
++    dxbc::Src ndc_scale_z(LoadSystemConstant(SystemConstants::Index::kNDCScale,
++                                             offsetof(SystemConstants, ndc_scale) + sizeof(float) * 2,
++                                             dxbc::Src::kXXXX));
++    dxbc::Src ndc_offset_z(LoadSystemConstant(
++        SystemConstants::Index::kNDCOffset,
++        offsetof(SystemConstants, ndc_offset) + sizeof(float) * 2, dxbc::Src::kXXXX));
++    a_.OpAdd(dxbc::Dest::R(precise_temp, 0b0010), ndc_scale_z, ndc_offset_z);
++    a_.OpEq(dxbc::Dest::R(precise_temp, 0b0010), dxbc::Src::R(precise_temp, dxbc::Src::kYYYY),
++            dxbc::Src::LF(0.0f));
++    a_.OpAnd(dxbc::Dest::R(precise_temp, 0b0001), dxbc::Src::R(precise_temp, dxbc::Src::kXXXX),
++             dxbc::Src::R(precise_temp, dxbc::Src::kYYYY));
++    a_.OpAnd(dxbc::Dest::R(precise_temp, 0b0001), dxbc::Src::R(precise_temp, dxbc::Src::kXXXX),
++             dxbc::Src::R(system_temp_precise_depth_, dxbc::Src::kYYYY));
++    if (clip_correction_) {
++      if (cbuffer_index_clip_correction_ == kBindingIndexUnallocated) {
++        cbuffer_index_clip_correction_ = cbuffer_count_++;
++      }
++      a_.OpIEq(dxbc::Dest::R(precise_temp, 0b0010),
++               dxbc::Src::CB(cbuffer_index_clip_correction_,
++                             uint32_t(CbufferRegister::kClipCorrection), 4, dxbc::Src::kXXXX),
++               dxbc::Src::LU(0));
++      a_.OpAnd(dxbc::Dest::R(precise_temp, 0b0001), dxbc::Src::R(precise_temp, dxbc::Src::kXXXX),
++               dxbc::Src::R(precise_temp, dxbc::Src::kYYYY));
++    }
++    a_.OpMul(dxbc::Dest::R(precise_temp, 0b0010), ndc_offset_z,
++             dxbc::Src::R(system_temp_precise_depth_, dxbc::Src::kXXXX));
++    a_.OpMovC(dxbc::Dest::R(system_temp_position_, 0b0100),
++              dxbc::Src::R(precise_temp, dxbc::Src::kXXXX),
++              dxbc::Src::R(precise_temp, dxbc::Src::kYYYY),
++              dxbc::Src::R(system_temp_position_, dxbc::Src::kZZZZ));
++    // Release precise_temp.
++    PopSystemTemp();
++  }
++
+   if (motion_temp != UINT32_MAX) {
+     // The previous position into host clip space likewise; both out, this one without the jitter.
+     a_.OpMul(dxbc::Dest::R(motion_temp, 0b0111), dxbc::Src::R(motion_temp),
+diff --git a/src/graphics/pipeline/shader/dxbc_translator_alu.cpp b/src/graphics/pipeline/shader/dxbc_translator_alu.cpp
+index 66834e5..e337378 100644
+--- a/src/graphics/pipeline/shader/dxbc_translator_alu.cpp
++++ b/src/graphics/pipeline/shader/dxbc_translator_alu.cpp
+@@ -928,6 +928,27 @@ void DxbcShaderTranslator::ProcessScalarAluOperation(
+   PopSystemTemp(operand_temps);
+ }
+ 
++void DxbcShaderTranslator::StorePrecisePositionDepth(const ParsedAluInstruction& instr) {
++  const Shader::PositionZWDp4& pair = current_shader().position_zw_dp4();
++  uint32_t operand_temps = 0;
++  bool temp_pushed = false;
++  dxbc::Src w_row = LoadOperand(pair.w_constant, 0b1111, temp_pushed);
++  operand_temps += uint32_t(temp_pushed);
++  dxbc::Src z_row = LoadOperand(pair.z_constant, 0b1111, temp_pushed);
++  operand_temps += uint32_t(temp_pushed);
++  dxbc::Src vector =
++      LoadOperand(instr.vector_operands[pair.constant_operand ^ 1], 0b1111, temp_pushed);
++  operand_temps += uint32_t(temp_pushed);
++  // The rows' difference (exact where the rows are within a factor of 2 of each other), then its
++  // dot product with the operand: W - Z without the cancellation of two large rounded products.
++  uint32_t row_temp = PushSystemTemp();
++  a_.OpAdd(dxbc::Dest::R(row_temp), w_row, -z_row);
++  a_.OpDP4(dxbc::Dest::R(system_temp_precise_depth_, 0b0001), dxbc::Src::R(row_temp), vector);
++  a_.OpMov(dxbc::Dest::R(system_temp_precise_depth_, 0b0010), dxbc::Src::LU(UINT32_MAX));
++  // Release row_temp and the operand temporaries.
++  PopSystemTemp(1 + operand_temps);
++}
++
+ void DxbcShaderTranslator::ProcessAluInstruction(const ParsedAluInstruction& instr,
+                                                  uint8_t memexport_eM_potentially_written_before) {
+   if (instr.IsNop()) {
+@@ -951,6 +972,12 @@ void DxbcShaderTranslator::ProcessAluInstruction(const ParsedAluInstruction& ins
+   ProcessScalarAluOperation(instr, memexport_eM_potentially_written_before,
+                             predicate_written_scalar);
+ 
++  // Before the results are stored: the operands as the instruction read them.
++  if (system_temp_precise_depth_ != UINT32_MAX &&
++      current_alu_instruction_address() == current_shader().position_zw_dp4().second_address) {
++    StorePrecisePositionDepth(instr);
++  }
++
+   StoreResult(instr.vector_and_constant_result,
+               dxbc::Src::R(system_temp_result_, vector_result_swizzle),
+               instr.GetMemExportStreamConstant() != UINT32_MAX);
+diff --git a/src/graphics/pipeline/shader/translator.cpp b/src/graphics/pipeline/shader/translator.cpp
+index e472251..7c9a3a8 100644
+--- a/src/graphics/pipeline/shader/translator.cpp
++++ b/src/graphics/pipeline/shader/translator.cpp
+@@ -185,6 +185,11 @@ void Shader::AnalyzeUcode(string::StringBuffer& ucode_disasm_buffer) {
+   }
+   ucode_disassembly_ = ucode_disasm_buffer.to_string();
+ 
++  // position_zw_dp4_ holds only when the pair is the shader's only writer of position Z and W.
++  if (position_zw_pairs_ != 1 || position_zw_writes_ != 2) {
++    position_zw_dp4_ = PositionZWDp4();
++  }
++
+   if (constant_register_map_.float_dynamic_addressing) {
+     // All potentially can be referenced.
+     constant_register_map_.float_count = 256;
+@@ -344,6 +349,9 @@ void Shader::GatherExecInformation(const ParsedExecInstruction& instr,
+                                    string::StringBuffer& ucode_disasm_buffer) {
+   instr.Disassemble(&ucode_disasm_buffer);
+   uint32_t sequence = instr.sequence;
++  // position_zw_dp4_: the ALU instruction before, within this exec.
++  ParsedAluInstruction previous_alu;
++  bool previous_alu_valid = false;
+   for (uint32_t instr_offset = instr.instruction_address;
+        instr_offset < instr.instruction_address + instr.instruction_count;
+        ++instr_offset, sequence >>= 2) {
+@@ -360,13 +368,102 @@ void Shader::GatherExecInformation(const ParsedExecInstruction& instr,
+         GatherTextureFetchInformation(op.texture_fetch(), unique_texture_bindings,
+                                       ucode_disasm_buffer);
+       }
++      previous_alu_valid = false;
+     } else {
+       auto& op = *reinterpret_cast<const AluInstruction*>(op_ptr);
+       GatherAluInstructionInformation(op, instr.dword_index, ucode_disasm_buffer);
++      if (type() == xenos::ShaderType::kVertex) {
++        ParsedAluInstruction alu;
++        ParseAluInstruction(op, type(), alu);
++        GatherPositionZWDp4(alu, instr_offset, previous_alu_valid ? &previous_alu : nullptr);
++        previous_alu = alu;
++        previous_alu_valid = true;
++      }
+     }
+   }
+ }
+ 
++namespace {
++// The written position component (2: Z, 3: W) of a `dp4` that may start or end a
++// PositionZWDp4 pair, and the index of its absolute float constant operand; false otherwise.
++bool PositionZWDp4Candidate(const ParsedAluInstruction& instr, uint32_t* component,
++                            uint32_t* constant_operand) {
++  const InstructionResult& result = instr.vector_and_constant_result;
++  if (instr.vector_opcode != ucode::AluVectorOpcode::kDp4 || instr.is_predicated ||
++      result.storage_target != InstructionStorageTarget::kPosition || result.is_clamped ||
++      // (The scalar result shares the export destination; only its own write mask counts.)
++      (instr.scalar_result.storage_target == InstructionStorageTarget::kPosition &&
++       instr.scalar_result.GetUsedWriteMask())) {
++    return false;
++  }
++  const uint32_t mask = result.GetUsedWriteMask();
++  if (mask != 0b0100 && mask != 0b1000) {
++    return false;
++  }
++  *component = mask == 0b0100 ? 2 : 3;
++  if (result.components[*component] < SwizzleSource::kX ||
++      result.components[*component] > SwizzleSource::kW) {
++    return false;
++  }
++  for (uint32_t i = 0; i < 2; ++i) {
++    const InstructionOperand& operand = instr.vector_operands[i];
++    if (operand.storage_source == InstructionStorageSource::kConstantFloat &&
++        operand.storage_addressing_mode == InstructionStorageAddressingMode::kAbsolute) {
++      *constant_operand = i;
++      // The other operand: not dynamically addressed.
++      return instr.vector_operands[i ^ 1].storage_addressing_mode ==
++             InstructionStorageAddressingMode::kAbsolute;
++    }
++  }
++  return false;
++}
++}  // namespace
++
++void Shader::GatherPositionZWDp4(const ParsedAluInstruction& instr, uint32_t address,
++                                 const ParsedAluInstruction* previous) {
++  // Every instruction writing position Z or W counts (vector or scalar result).
++  for (const InstructionResult* result : {&instr.vector_and_constant_result, &instr.scalar_result}) {
++    if (result->storage_target == InstructionStorageTarget::kPosition &&
++        (result->GetUsedWriteMask() & 0b1100)) {
++      ++position_zw_writes_;
++      break;
++    }
++  }
++  uint32_t component, constant_operand, previous_component, previous_constant_operand;
++  if (!previous || !PositionZWDp4Candidate(instr, &component, &constant_operand) ||
++      !PositionZWDp4Candidate(*previous, &previous_component, &previous_constant_operand) ||
++      component == previous_component || constant_operand != previous_constant_operand) {
++    return;
++  }
++  const InstructionOperand& constant = instr.vector_operands[constant_operand];
++  const InstructionOperand& previous_constant = previous->vector_operands[constant_operand];
++  const InstructionOperand& vector = instr.vector_operands[constant_operand ^ 1];
++  const InstructionOperand& previous_vector = previous->vector_operands[constant_operand ^ 1];
++  // The same swizzle and modifiers on both constants, the same other operand in both.
++  InstructionOperand constant_as_previous = constant;
++  constant_as_previous.storage_index = previous_constant.storage_index;
++  if (constant_as_previous.GetIdenticalComponents(previous_constant) != 0b1111 ||
++      vector.GetIdenticalComponents(previous_vector) != 0b1111) {
++    return;
++  }
++  // The first instruction's scalar result must not change the other operand before the second
++  // reads it.
++  if (vector.storage_source == InstructionStorageSource::kRegister &&
++      previous->scalar_result.storage_target == InstructionStorageTarget::kRegister &&
++      previous->scalar_result.GetUsedWriteMask() &&
++      (previous->scalar_result.storage_index == vector.storage_index ||
++       previous->scalar_result.storage_addressing_mode !=
++           InstructionStorageAddressingMode::kAbsolute)) {
++    return;
++  }
++  ++position_zw_pairs_;
++  position_zw_dp4_.found = true;
++  position_zw_dp4_.second_address = address;
++  position_zw_dp4_.constant_operand = constant_operand;
++  position_zw_dp4_.z_constant = component == 2 ? constant : previous_constant;
++  position_zw_dp4_.w_constant = component == 3 ? constant : previous_constant;
++}
++
+ void Shader::GatherVertexFetchInformation(const VertexFetchInstruction& op,
+                                           VertexFetchInstruction& previous_vfetch_full,
+                                           string::StringBuffer& ucode_disasm_buffer) {
+@@ -905,7 +1002,9 @@ void ShaderTranslator::TranslateExecInstructions(const ParsedExecInstruction& in
+       auto& op = *reinterpret_cast<const AluInstruction*>(op_ptr);
+       ParsedAluInstruction alu_instr;
+       ParseAluInstruction(op, current_shader().type(), alu_instr);
++      current_alu_instruction_address_ = instr_offset;
+       ProcessAluInstruction(alu_instr, eM_potentially_written_before);
++      current_alu_instruction_address_ = UINT32_MAX;
+       if (alu_instr.vector_and_constant_result.storage_target ==
+               InstructionStorageTarget::kExportData &&
+           alu_instr.vector_and_constant_result.GetUsedWriteMask()) {
+-- 
+2.56.0.windows.1
+

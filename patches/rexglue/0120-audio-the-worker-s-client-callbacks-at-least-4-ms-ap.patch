@@ -1,0 +1,71 @@
+From cfc651afc848a200d16a10321c718c8292b3ad80 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] audio: the worker's client callbacks at least 4 ms apart
+ (Linux)
+
+PipeWire takes four 256-sample frames at once (its 1,024-sample quantum), so the SDL callback freed four semaphore counts at once and the audio worker ran four guest callbacks back to back. Forza Motorsport 4's callback waits for its mixer thread's answer and then copies a frame that thread writes between callbacks: back to back, it copied the frame from four callbacks before, and the output repeated a 21 ms block (a drone). Linux's 1 ms wait poll used to space the callbacks by accident; since WaitMultiple wakes at once they are spaced here: at least 4 ms between callback starts, under a frame's 5.33 ms, so the queue still refills faster than it plays. Measured on the Steam Deck (benchmark replay, the speaker monitor recorded): chunks repeating at a 1,024-sample lag 45-57 % -> 0 %, the frames handed over identical to the one four before 83 % -> 0, no new gaps, 31.9 frames/s as before; the worker stays asleep (1.8 % of a core, 77 % with the old poll). Windows and macOS unchanged.
+---
+ src/audio/audio_system.cpp | 26 ++++++++++++++++++++++++++
+ 1 file changed, 26 insertions(+)
+
+diff --git a/src/audio/audio_system.cpp b/src/audio/audio_system.cpp
+index 7a711a8..a016e41 100644
+--- a/src/audio/audio_system.cpp
++++ b/src/audio/audio_system.cpp
+@@ -18,6 +18,7 @@
+ #include <rex/logging.h>
+ #include <rex/math.h>
+ #include <rex/memory/ring_buffer.h>
++#include <rex/platform.h>
+ #include <rex/stream.h>
+ #include <rex/string/buffer.h>
+ #include <rex/system/thread_state.h>
+@@ -44,6 +45,18 @@ namespace rex::audio {
+ 
+ namespace {
+ constexpr std::chrono::milliseconds kWorkerShutdownTimeout{500};
++
++#if REX_PLATFORM_LINUX
++// The least time between two client callbacks' starts (FM4ever). The Xbox 360 asks for a
++// frame (256 samples) every 5.33 ms; a host device that takes several frames at once (PipeWire's
++// 1,024-sample quantum: four) frees as many semaphore counts at once, and the worker then ran the
++// callbacks back to back. A game whose callback hands over a frame its own mixer thread writes
++// between callbacks (Forza Motorsport 4) then copies a frame not yet written - the one from four
++// callbacks before, a 21 ms loop. Linux's 1 ms wait poll used to space the callbacks by accident;
++// since WaitMultiple wakes at once (core, Linux) they need spacing here. 4 ms stays under a frame's
++// 5.33 ms, so the queue still refills faster than it plays. Windows and macOS: unchanged.
++constexpr std::chrono::microseconds kMinCallbackInterval{4000};
++#endif
+ }  // namespace
+ 
+ AudioSystem::AudioSystem(runtime::FunctionDispatcher* function_dispatcher)
+@@ -102,6 +115,9 @@ void AudioSystem::WorkerThreadMain() {
+ 
+   // Main run loop.
+   uint32_t diag_pump_count = 0;
++#if REX_PLATFORM_LINUX
++  auto last_callback_start = std::chrono::steady_clock::time_point{};
++#endif
+   while (worker_running_) {
+     // These handles signify the number of submitted samples. Once we reach
+     // 64 samples, we wait until our audio backend releases a semaphore
+@@ -146,6 +162,16 @@ void AudioSystem::WorkerThreadMain() {
+         }
+         SCOPE_profile_cpu_i("apu", "rex::audio::AudioSystem->client_callback");
+         uint64_t args[] = {client_callback_arg};
++#if REX_PLATFORM_LINUX
++        {
++          const auto due = last_callback_start + kMinCallbackInterval;
++          const auto now = std::chrono::steady_clock::now();
++          if (now < due) {
++            rex::thread::Sleep(std::chrono::duration_cast<std::chrono::microseconds>(due - now));
++          }
++          last_callback_start = std::chrono::steady_clock::now();
++        }
++#endif
+         function_dispatcher_->Execute(worker_thread_->thread_state(), client_callback, args,
+                                       rex::countof(args));
+         if (diag_pump_count < 10) {
+-- 
+2.56.0.windows.1
+

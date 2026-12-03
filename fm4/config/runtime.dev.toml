@@ -1,0 +1,55 @@
+# The development tree's settings over the player's config: scripts\run\Write-RuntimeConfig.ps1
+# writes out\fm4\fm4.toml as fm4\config\runtime.toml with these lines in place of its own (a key set
+# here replaces the player file's line), @ROOT@ -> the project root. Never shipped: the end-user build
+# (FM4EVER_DEV_TOOLS=OFF) has no developer tools, and its fm4.toml is runtime.toml alone
+# (a development check makes sure none of these keys reach it).
+
+# --- Paths ---------------------------------------------------------------------------------
+game_data_root = "@ROOT@/data/extracted/disc1"
+update_data_root = "@ROOT@/data/update/tu00000008/disc001"
+user_data_root = "@ROOT@/data/user"
+cache_root = "@ROOT@/data/cache"
+fm4_disc2_packages = "@ROOT@/data/extracted/disc2/content/0000000000000000/4d530910/00000002"
+# Downloaded content (car / track packs as STFS packages, any folder layout below it); each is
+# installed into the content store of the profile in use on the first run that finds it.
+fm4_dlc_packages = "@ROOT@/data/dlc"
+
+# --- Logging -------------------------------------------------------------------------------
+# The full log, one file, not capped.
+log_level = "info"
+# Manual sessions log here (appended); scripted runs log to fm4-run.log instead.
+log_file = "@ROOT@/out/logs/fm4-player.log"
+
+# Screenshots: F12 (bind_screenshot) saves the frame on screen here as a PNG, at the rendered
+# resolution and without the performance overlay.
+fm4_screenshot_dir = "@ROOT@/screenshots"
+
+# PC GRAPHICS > RUN BENCHMARK: its replays (one replay package per folder: the
+# replay theater's DatabaseReservedName4001 index and the replay; not in git, data\benchmark\), and
+# where it writes its results (<date> <time>.txt, a frames CSV, history.csv).
+fm4_benchmark_replays = "@ROOT@/data/benchmark"
+fm4_benchmark_dir = "@ROOT@/out/benchmarks"
+
+# Ultrawide: wider versions of full-screen pictures (the player's art, not in git), drawn
+# instead of the stretched originals on screens wider than 16:9.
+fm4_wide_art_dir = "@ROOT@/data/art/ultrawide"
+
+# --- Developer tools (the development build only, FM4EVER_DEV_TOOLS) -------------------------
+# Frame-rate readout in the log (added for race test), every second so a dip shows.
+fm4_fps_report_seconds = 1
+# Frame pacing in the log every 10 s: how evenly the game's frames and the presents came.
+# fm4_frame_pacing_csv = "pacing.csv" also writes every interval next to the log, for plotting.
+fm4_frame_pacing_seconds = 10
+# Hitch report: each frame over 25 ms during 60 fps play, with what it did.
+fm4_hitch_report_ms = 25
+# F9 profiles every thread for this long ([profile] lines in the log).
+fm4_profile_threads_seconds = 30
+# Frame capture for bug reports: F10 writes the next frame to out\logs\frame-<N>.fpk (~100-150 MB each)
+# and the native frame as shadow-<N>-ours.bmp. Only that frame is recorded (no cost otherwise).
+fm4_renderer_capture = true
+fm4_renderer_dump_on_f10 = true
+# Shift+F10 records the next 5 s (fm4_renderer_sequence_seconds; at most 600 frames,
+# fm4_renderer_sequence_max_frames) as a frame sequence for offline replay (fpk bench) into
+# out\logs\seq-<frame>\: ~130 MB, then 4-9 MB a frame (2.5-5.5 GB at 120 fps). Refused when it would
+# leave under 5 GB free; delete the folder once looked at.
+fm4_renderer_sequence_on_key = true

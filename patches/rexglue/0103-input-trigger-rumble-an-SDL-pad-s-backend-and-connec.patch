@@ -1,0 +1,295 @@
+From 4501ed5b842523c375e48a92f8313d14da85942c Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] input: trigger rumble, an SDL pad's backend and connection,
+ SDL hints from the app
+
+DeviceInfo carries what SDL knows of a pad: the joystick backend that opened it (the driver letter
+in its GUID: XInput, RawInput, HIDAPI, WGI, GameInput, ...), its device path, the connection (wired /
+wireless, Bluetooth from the path) and its rumble capabilities, trigger_rumble included
+(SDL_PROP_GAMEPAD_CAP_TRIGGER_RUMBLE_BOOLEAN).
+
+InputDriver::SetDeviceTriggerRumble / InputSystem::SetTriggerRumble drive an Xbox One / Series
+pad's trigger motors (SDL_RumbleGamepadTriggers), apart from the guest's rumble; SDL's refusal is
+logged with its reason. InputSystem::Devices lists the devices the last query saw.
+
+SetSdlInputHint sets an SDL hint for the input driver (SDL_SetHint), for the joystick backend hints
+SDL reads when the gamepad subsystem starts, such as SDL_JOYSTICK_RAWINPUT. Nothing changes unless
+an app calls it.
+---
+ include/rex/input/device.h               | 18 ++++++
+ include/rex/input/input_driver.h         |  8 +++
+ include/rex/input/input_system.h         | 14 +++++
+ include/rex/input/sdl/sdl_input_driver.h |  8 +++
+ src/input/input_system.cpp               | 23 +++++++
+ src/input/sdl/sdl_input_driver.cpp       | 77 ++++++++++++++++++++++++
+ 6 files changed, 148 insertions(+)
+
+diff --git a/include/rex/input/device.h b/include/rex/input/device.h
+index 5ab288b..90ba5e7 100644
+--- a/include/rex/input/device.h
++++ b/include/rex/input/device.h
+@@ -40,6 +40,15 @@ enum class PadType : uint8_t {
+   kGameCube,
+ };
+ 
++/// How a device reaches the PC, as far as its driver can tell. SDL reports wired / wireless; a
++/// Bluetooth device is recognised by its device path.
++enum class Connection : uint8_t {
++  kUnknown = 0,
++  kWired,
++  kWireless,
++  kBluetooth,
++};
++
+ struct DeviceInfo {
+   DeviceId id = DeviceId::kInvalid;
+   uint32_t ordinal = 0;  // connection order, assigned by InputSystem
+@@ -50,6 +59,15 @@ struct DeviceInfo {
+   PadType pad_type = PadType::kUnknown;
+   uint16_t vendor = 0;   // USB vendor id, 0 when unknown
+   uint16_t product = 0;  // USB product id, 0 when unknown
++  // The SDL driver's view of the device: the joystick backend that opened it ("XInput",
++  // "RawInput", "HIDAPI", "WGI", "GameInput", "Virtual", ...; empty for other drivers), its device
++  // path (empty when unknown), the connection, and the motors SDL can drive (its capability
++  // properties; trigger_rumble = an Xbox One / Series pad's trigger motors).
++  std::string backend;
++  std::string path;
++  Connection connection = Connection::kUnknown;
++  bool rumble = false;
++  bool trigger_rumble = false;
+ };
+ 
+ }  // namespace rex::input
+diff --git a/include/rex/input/input_driver.h b/include/rex/input/input_driver.h
+index adfe1f3..7a2ddfc 100644
+--- a/include/rex/input/input_driver.h
++++ b/include/rex/input/input_driver.h
+@@ -60,6 +60,14 @@ class InputDriver {
+   virtual X_RESULT SetDevicePadEffects(DeviceId /*id*/, const PadEffects& /*effects*/) {
+     return X_ERROR_FUNCTION_FAILED;
+   }
++  /// Runs the trigger motors (an Xbox One / Series pad's) at `left` / `right` (0-65535) for
++  /// `duration_ms`, independently of the guest's rumble; each call replaces the previous one and
++  /// zeros stop them. X_ERROR_FUNCTION_FAILED where the device, or the way it is connected, has
++  /// no trigger motors the driver can reach.
++  virtual X_RESULT SetDeviceTriggerRumble(DeviceId /*id*/, uint16_t /*left*/, uint16_t /*right*/,
++                                          uint32_t /*duration_ms*/) {
++    return X_ERROR_FUNCTION_FAILED;
++  }
+ 
+   virtual void OnWindowAvailable(rex::ui::Window* /*window*/) {}
+ 
+diff --git a/include/rex/input/input_system.h b/include/rex/input/input_system.h
+index 2aa524a..fb9ddb2 100644
+--- a/include/rex/input/input_system.h
++++ b/include/rex/input/input_system.h
+@@ -97,6 +97,14 @@ class InputSystem : public system::IInputSystem {
+   /// X_ERROR_DEVICE_NOT_CONNECTED for one the last query did not see.
+   X_RESULT SetPadEffects(DeviceId id, const PadEffects& effects);
+ 
++  /// The device's trigger motors (InputDriver::SetDeviceTriggerRumble).
++  /// X_ERROR_DEVICE_NOT_CONNECTED for a device the last query did not see.
++  X_RESULT SetTriggerRumble(DeviceId id, uint16_t left, uint16_t right, uint32_t duration_ms);
++
++  /// The devices the last query saw, by ordinal (synthetic ones included). It does not enumerate
++  /// the drivers again.
++  std::vector<DeviceInfo> Devices();
++
+  private:
+   using JoystickValue = std::pair<uint16_t, uint16_t>;
+   /// Re-enumerates every driver and notifies the assignment when the set
+@@ -157,4 +165,10 @@ class InputSystem : public system::IInputSystem {
+ /// In tool mode, only the NOP driver is added.
+ std::unique_ptr<InputSystem> CreateDefaultInputSystem(bool tool_mode);
+ 
++/// Sets an SDL hint (SDL_SetHint) for the SDL input driver, such as SDL_JOYSTICK_RAWINPUT. The
++/// joystick backend hints are read when the driver starts SDL's gamepad subsystem, so set them
++/// before the window is attached. An environment variable of the same name wins over it. False
++/// when SDL refused it (that environment variable set).
++bool SetSdlInputHint(const char* name, const char* value);
++
+ }  // namespace rex::input
+diff --git a/include/rex/input/sdl/sdl_input_driver.h b/include/rex/input/sdl/sdl_input_driver.h
+index 1489472..1b40a56 100644
+--- a/include/rex/input/sdl/sdl_input_driver.h
++++ b/include/rex/input/sdl/sdl_input_driver.h
+@@ -14,6 +14,7 @@
+ #include <atomic>
+ #include <mutex>
+ #include <optional>
++#include <string>
+ #include <vector>
+ 
+ #include <rex/input/input_driver.h>
+@@ -42,6 +43,8 @@ class SDLInputDriver final : public InputDriver, public rex::ui::WindowListener
+   X_RESULT GetDeviceKeystroke(DeviceId id, uint32_t flags,
+                               X_INPUT_KEYSTROKE* out_keystroke) override;
+   X_RESULT SetDevicePadEffects(DeviceId id, const PadEffects& effects) override;
++  X_RESULT SetDeviceTriggerRumble(DeviceId id, uint16_t left, uint16_t right,
++                                  uint32_t duration_ms) override;
+   void OnWindowAvailable(rex::ui::Window* window) override;
+ 
+  private:
+@@ -83,6 +86,11 @@ class SDLInputDriver final : public InputDriver, public rex::ui::WindowListener
+     uint32_t focus_seen = 0;       // focus_count_ when they were
+     uint8_t rumble_low = 0, rumble_high = 0;  // the guest's rumble, as SDL holds it
+     uint64_t rumble_ms = 0;
++
++    // Read once when the pad is opened (DeviceInfo's backend, path; Bluetooth from the path).
++    std::string backend;
++    std::string path;
++    bool bluetooth = false;
+   };
+ 
+   // WindowListener
+diff --git a/src/input/input_system.cpp b/src/input/input_system.cpp
+index bb92877..f5cf220 100644
+--- a/src/input/input_system.cpp
++++ b/src/input/input_system.cpp
+@@ -236,6 +236,19 @@ X_RESULT InputSystem::SetPadEffects(DeviceId id, const PadEffects& effects) {
+   return driver ? driver->SetDevicePadEffects(id, effects) : X_ERROR_DEVICE_NOT_CONNECTED;
+ }
+ 
++X_RESULT InputSystem::SetTriggerRumble(DeviceId id, uint16_t left, uint16_t right,
++                                       uint32_t duration_ms) {
++  std::lock_guard lock(mutex_);
++  auto* driver = DriverForDevice(id);
++  return driver ? driver->SetDeviceTriggerRumble(id, left, right, duration_ms)
++                : X_ERROR_DEVICE_NOT_CONNECTED;
++}
++
++std::vector<DeviceInfo> InputSystem::Devices() {
++  std::lock_guard lock(mutex_);
++  return devices_;
++}
++
+ X_RESULT InputSystem::GetCapabilities(uint32_t user_index, uint32_t flags,
+                                       X_INPUT_CAPABILITIES* out_caps) {
+   SCOPE_profile_cpu_f("hid");
+@@ -697,4 +710,14 @@ std::unique_ptr<InputSystem> CreateDefaultInputSystem(bool tool_mode) {
+   return input;
+ }
+ 
++bool SetSdlInputHint(const char* name, const char* value) {
++  if (!SDL_SetHint(name, value)) {
++    REXLOG_WARN("SDL input: hint {} = {} not set: {}", name ? name : "?", value ? value : "?",
++                SDL_GetError());
++    return false;
++  }
++  REXLOG_INFO("SDL input: hint {} = {}", name, value ? value : "(default)");
++  return true;
++}
++
+ }  // namespace rex::input
+diff --git a/src/input/sdl/sdl_input_driver.cpp b/src/input/sdl/sdl_input_driver.cpp
+index dd7ddd7..ffdf00a 100644
+--- a/src/input/sdl/sdl_input_driver.cpp
++++ b/src/input/sdl/sdl_input_driver.cpp
+@@ -157,6 +157,40 @@ uint8_t SdlTypeToXInputSubType(SDL_JoystickType t, const char* name) {
+   }
+ }
+ 
++// The joystick backend that opened a device: SDL writes its driver's letter into byte 14 of the
++// GUID (SDL_joystick.c, SDL_IsJoystickXInput and the checks beside it); DirectInput and the
++// platforms' own joystick drivers leave it 0.
++std::string BackendName(SDL_GUID guid) {
++  switch (guid.data[14]) {
++    case 'x':
++      return "XInput";
++    case 'r':
++      return "RawInput";
++    case 'h':
++      return "HIDAPI";
++    case 'w':
++      return "WGI";
++    case 'g':
++      return "GameInput";
++    case 'v':
++      return "Virtual";
++    case 'm':
++      return "MFi";
++    case 0:
++      return "system";
++    default:
++      return std::string("'") + static_cast<char>(guid.data[14]) + "'";
++  }
++}
++
++// A Bluetooth device's path names the Bluetooth bus or the HID service it is reached through
++// (classic HID 0x1124, HID over GATT 0x1812); SDL's connection state says only "wireless".
++bool PathIsBluetooth(const char* path) {
++  return NameContainsCI(path, "bthenum") || NameContainsCI(path, "bthledevice") ||
++         NameContainsCI(path, "00001124-0000-1000-8000-00805f9b34fb") ||
++         NameContainsCI(path, "00001812-0000-1000-8000-00805f9b34fb");
++}
++
+ uint8_t GamepadSubType(SDL_Gamepad* gamepad) {
+   return SdlTypeToXInputSubType(SDL_GetJoystickType(SDL_GetGamepadJoystick(gamepad)),
+                                 SDL_GetGamepadName(gamepad));
+@@ -350,6 +384,25 @@ void SDLInputDriver::EnumerateDevices(std::vector<DeviceInfo>& out) {
+     info.pad_type = PadTypeOf(SDL_GetGamepadType(controller.sdl));
+     info.vendor = SDL_GetGamepadVendor(controller.sdl);
+     info.product = SDL_GetGamepadProduct(controller.sdl);
++    info.backend = controller.backend;
++    info.path = controller.path;
++    switch (SDL_GetGamepadConnectionState(controller.sdl)) {
++      case SDL_JOYSTICK_CONNECTION_WIRED:
++        info.connection = Connection::kWired;
++        break;
++      case SDL_JOYSTICK_CONNECTION_WIRELESS:
++        info.connection = Connection::kWireless;
++        break;
++      default:
++        break;
++    }
++    if (controller.bluetooth) {
++      info.connection = Connection::kBluetooth;
++    }
++    const SDL_PropertiesID props = SDL_GetGamepadProperties(controller.sdl);
++    info.rumble = SDL_GetBooleanProperty(props, SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN, false);
++    info.trigger_rumble =
++        SDL_GetBooleanProperty(props, SDL_PROP_GAMEPAD_CAP_TRIGGER_RUMBLE_BOOLEAN, false);
+     out.push_back(info);
+   }
+ }
+@@ -464,6 +517,26 @@ X_RESULT SDLInputDriver::SetDevicePadEffects(DeviceId id, const PadEffects& effe
+   return X_ERROR_SUCCESS;
+ }
+ 
++X_RESULT SDLInputDriver::SetDeviceTriggerRumble(DeviceId id, uint16_t left, uint16_t right,
++                                                uint32_t duration_ms) {
++  if (!sdl_events_initialized_ || !SDL_Gamepad_initialized_) {
++    return X_ERROR_DEVICE_NOT_CONNECTED;
++  }
++  auto guard = DrainAndLock();
++  auto controller = FindController(id);
++  if (!controller) {
++    return X_ERROR_DEVICE_NOT_CONNECTED;
++  }
++  if (!SDL_RumbleGamepadTriggers(controller->sdl, left, right,
++                                 std::min(duration_ms, kRumbleDurationMs))) {
++    const char* name = SDL_GetGamepadName(controller->sdl);
++    REXLOG_WARN("SDL trigger rumble: \"{}\" ({}) did not take it: {}", name ? name : "?",
++                controller->backend, SDL_GetError());
++    return X_ERROR_FUNCTION_FAILED;
++  }
++  return X_ERROR_SUCCESS;
++}
++
+ bool SDLInputDriver::SendDualSenseLocked(ControllerState& state, bool lights, bool triggers) {
+   if (!state.dualsense || (!lights && !triggers)) {
+     return false;
+@@ -792,6 +865,10 @@ void SDLInputDriver::OnControllerDeviceAddedLocked(const SDL_Event& event) {
+   state.sdl = controller;
+   state.id = AllocateDeviceId();
+   state.state_changed = true;  // XInput starts with packet_number = 1
++  state.backend = BackendName(SDL_GetJoystickGUID(SDL_GetGamepadJoystick(controller)));
++  const char* path = SDL_GetGamepadPath(controller);
++  state.path = path ? path : "";
++  state.bluetooth = PathIsBluetooth(path);
+   UpdateXCapabilities(state);
+   controllers_.push_back(state);
+ 
+-- 
+2.56.0.windows.1
+

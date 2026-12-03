@@ -1,0 +1,1072 @@
+From c7f71423c6b6a65d943bc7e490f6d1bf684964a7 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] audio/sdl: the endpoint watcher never reopens onto a device
+ SDL has lost
+
+SDL 3 keeps a playback device its backend has given up on (WASAPI: a device
+error it cannot recover from) as a "zombie": out of the live list, and still
+the default for as long as the system names no new default. When the system
+still has the endpoint, nothing names a new one. An open of the default then
+lands on the zombie: SDL pretends to open it, the open succeeds at once, and,
+with nothing else open on it, there is no device thread, so the stream is
+never asked for data. The endpoint watcher (patch "audio: no endpoint plays
+silent at the frame pace") closed the stream of a lost endpoint and opened the
+default again, onto the zombie: the reopened endpoint was missing from the
+list a second later, so it reopened once a second, and the title's audio
+queue stopped (Forza Motorsport 4: no more XMA decodes, no sound).
+
+The watcher's decisions move to EndpointWatch (rex/audio/sdl/endpoint_watch.h),
+apart from SDL behind a small port so tests drive them with a scripted device
+list:
+- an open counts only when its endpoint is in SDL's live list; one that lands
+  on an endpoint missing from it is closed at once (OpenResult::kUnlisted);
+- that, no endpoint at all, or a stall rebuilds SDL's device list (its audio
+  subsystem restarted, nothing of the driver open), at most every 5 s, then
+  opens the fresh default;
+- an open endpoint that is listed but not asked for data for two checks is
+  closed as stalled (SDL listing the lost endpoint again under a new id while
+  its default stays on the zombie);
+- an endpoint that keeps failing within 30 s of opening is tried again after
+  0, 5, 10, 20, 40, then 60 s, not every second;
+- unchanged: no endpoint plays the frames silent at the frame pace and never
+  fails; a lost endpoint whose default SDL has moved reopens once on the new
+  default; an endpoint appearing is found.
+
+A developer test switch, TestSwitch::kAudioEndpointLoss, makes SDL mark every
+audio device lost a given number of seconds after the start, as its WASAPI
+backend does, so the recovery can be run in a title.
+
+tests/unit/audio/endpoint_watch_test.cpp: the recorded sequences (a device
+lost inside SDL with others present, right after the start, as the only one,
+listed again under a new id), a default unplugged, Remote Desktop's endpoint
+going and coming, an endpoint failing again and again, the failure count
+reset.
+---
+ include/rex/audio/sdl/endpoint_watch.h   | 104 +++++++
+ include/rex/audio/sdl/sdl_audio_driver.h |  35 ++-
+ include/rex/test_switch_names.h          |   2 +
+ include/rex/test_switches.h              |   4 +
+ src/audio/CMakeLists.txt                 |   1 +
+ src/audio/sdl/endpoint_watch.cpp         | 125 ++++++++
+ src/audio/sdl/sdl_audio_driver.cpp       | 167 ++++++++---
+ tests/unit/CMakeLists.txt                |   1 +
+ tests/unit/audio/endpoint_watch_test.cpp | 353 +++++++++++++++++++++++
+ 9 files changed, 745 insertions(+), 47 deletions(-)
+ create mode 100644 include/rex/audio/sdl/endpoint_watch.h
+ create mode 100644 src/audio/sdl/endpoint_watch.cpp
+ create mode 100644 tests/unit/audio/endpoint_watch_test.cpp
+
+diff --git a/include/rex/audio/sdl/endpoint_watch.h b/include/rex/audio/sdl/endpoint_watch.h
+new file mode 100644
+index 00000000..0dfa421d
+--- /dev/null
++++ b/include/rex/audio/sdl/endpoint_watch.h
+@@ -0,0 +1,104 @@
++/**
++ * @file        rex/audio/sdl/endpoint_watch.h
++ * @brief       The SDL audio driver's endpoint watcher: when to reopen, rebuild or wait
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#pragma once
++
++#include <chrono>
++
++namespace rex::audio::sdl {
++
++// The decisions of SDLAudioDriver's endpoint thread, kept apart from SDL so a test can drive them
++// with a scripted device list. Step runs once a check interval (a second).
++//
++// SDL keeps a playback endpoint it has marked lost (a backend error, an unplug) as a "zombie": out
++// of its live list, still taking a stream's data at the endpoint's pace while a stream stays open
++// on it. When the system still has the endpoint, no notification brings it back, and SDL's default
++// stays on the zombie: a new open of the default lands on it, succeeds at once, and, as nothing of
++// it is open any more, has no device thread - the stream is never asked for data, so the title's
++// audio queue stops. Only rebuilding SDL's device list (restarting its audio subsystem) finds the
++// endpoint again. The watcher therefore:
++//   - takes an open as good only when its endpoint is in SDL's live list;
++//   - closes an open endpoint that leaves the list (lost) or stops asking for data (stalled), and
++//     plays the title's frames silent meanwhile;
++//   - after a loss reopens the default at once (a default SDL has moved to a new endpoint); an open
++//     that lands on an endpoint missing from the list, a stall, or no endpoint at all leads to a
++//     rebuild of SDL's device list, at most every kRebuildInterval;
++//   - holds further tries off for a while when an endpoint keeps failing soon after it opens.
++class EndpointWatch {
++ public:
++  using Clock = std::chrono::steady_clock;
++
++  enum class OpenResult {
++    kOpened,    // open, on an endpoint in SDL's live list
++    kFailed,    // nothing opened (no endpoint, or the backend refused it)
++    kUnlisted,  // SDL opened it on an endpoint missing from its live list; closed again
++  };
++
++  enum class Event {
++    kAvailable,  // an endpoint opened while the audio ran silent
++    kLost,       // the open endpoint left SDL's live list
++    kStalled,    // the open endpoint stopped asking for audio
++    kUnlisted,   // the default opened on an endpoint SDL has lost: its device list is rebuilt
++    kReopened,   // after a loss or a stall, an endpoint opened within the same check
++    kSilent,     // after a loss or a stall, nothing open: the audio runs silent
++    kHeld,       // the endpoint keeps failing: the next try waits (hold)
++  };
++
++  // What the watcher acts on: the driver's SDL calls, or a test's script.
++  class Port {
++   public:
++    virtual ~Port() = default;
++    // Opens the default playback endpoint (see OpenResult).
++    virtual OpenResult WatchOpen() = 0;
++    virtual void WatchClose() = 0;
++    // Whether the open endpoint is in SDL's live list.
++    virtual bool WatchListed() = 0;
++    // Whether SDL asked the open endpoint's stream for data since the last call.
++    virtual bool WatchPulled() = 0;
++    // The number of endpoints in SDL's live list.
++    virtual int WatchCountEndpoints() = 0;
++    // Rebuilds SDL's device list; nothing of the driver is open.
++    virtual void WatchRebuild() = 0;
++    virtual void WatchNote(Event event, Clock::duration hold) = 0;
++  };
++
++  static constexpr Clock::duration kRebuildInterval = std::chrono::seconds(5);
++  // An endpoint that stays this long resets the count of failures in a row.
++  static constexpr Clock::duration kSettle = std::chrono::seconds(30);
++  // Checks in a row without a request for data that make an open endpoint stalled.
++  static constexpr int kStallChecks = 2;
++  static constexpr Clock::duration kMaxHold = std::chrono::seconds(60);
++
++  // The pause before the next try after `failures` failures in a row: none after the first, then
++  // 5 s, doubling up to kMaxHold.
++  static Clock::duration HoldAfter(int failures);
++
++  // The state Initialize left: an endpoint open (from the live list) or none.
++  void Start(bool open, Clock::time_point now);
++  // One check.
++  void Step(Port& port, Clock::time_point now);
++
++  bool open() const { return open_; }
++  int failures() const { return failures_; }
++
++ private:
++  void Drop(Port& port, Clock::time_point now);
++  void Opened(Clock::time_point now);
++  // Opens the default; true when open. Notes an endpoint SDL has lost and asks for a rebuild.
++  bool TryOpen(Port& port, Clock::time_point now);
++
++  bool open_ = false;
++  Clock::time_point opened_at_{};
++  int unpulled_checks_ = 0;
++  int failures_ = 0;
++  Clock::time_point hold_until_{};
++  bool rebuild_wanted_ = false;
++  Clock::time_point next_rebuild_{};
++};
++
++}  // namespace rex::audio::sdl
+diff --git a/include/rex/audio/sdl/sdl_audio_driver.h b/include/rex/audio/sdl/sdl_audio_driver.h
+index f9a729db..0c88d935 100644
+--- a/include/rex/audio/sdl/sdl_audio_driver.h
++++ b/include/rex/audio/sdl/sdl_audio_driver.h
+@@ -12,19 +12,21 @@
+ #pragma once
+ 
+ #include <atomic>
++#include <cstdint>
+ #include <mutex>
+ #include <queue>
+ #include <stack>
+ #include <thread>
+ 
+ #include <rex/audio/audio_driver.h>
++#include <rex/audio/sdl/endpoint_watch.h>
+ #include <rex/thread.h>
+ 
+ #include <SDL3/SDL.h>
+ 
+ namespace rex::audio::sdl {
+ 
+-class SDLAudioDriver : public AudioDriver {
++class SDLAudioDriver : public AudioDriver, protected EndpointWatch::Port {
+  public:
+   SDLAudioDriver(memory::Memory* memory, rex::thread::Semaphore* semaphore);
+   ~SDLAudioDriver() override;
+@@ -37,22 +39,35 @@ class SDLAudioDriver : public AudioDriver {
+   static void SDLCallback(void* userdata, SDL_AudioStream* stream, int additional_amount,
+                           int total_amount);
+ 
+-  // Opens the default playback endpoint into sdl_stream_ and starts it. False (nothing left
+-  // open) when there is no endpoint or it cannot be opened; `quiet` keeps a retry out of the log.
+-  bool OpenEndpoint(bool quiet);
++  // Opens the default playback endpoint into sdl_stream_ and starts it. Anything but kOpened
++  // leaves nothing open: kFailed when there is no endpoint or it cannot be opened, kUnlisted when
++  // SDL put it on an endpoint missing from its live list (see EndpointWatch). `quiet` keeps a
++  // retry out of the log.
++  EndpointWatch::OpenResult OpenEndpoint(bool quiet);
+   void CloseEndpoint();
+-  // The SDL device id of the physical endpoint sdl_stream_ plays on, 0 when unknown.
++  // The SDL device id of the physical endpoint sdl_stream_ plays on, 0 when it is not in SDL's
++  // live list.
+   SDL_AudioDeviceID FindStreamEndpoint() const;
+   // Whether `endpoint` is among SDL's live (not disconnected) playback endpoints.
+   static bool EndpointLive(SDL_AudioDeviceID endpoint);
+   int CountEndpoints();
+-  // Watches the endpoint: with none open it plays the queued frames to nowhere at the
+-  // endpoint's pace, so the title's audio clock keeps running, and opens one when it appears;
+-  // with one open it notices the endpoint going away (a Remote Desktop session disconnecting).
++  // Watches the endpoint (EndpointWatch): with none open it plays the queued frames to nowhere at
++  // the endpoint's pace, so the title's audio clock keeps running, and opens one when it appears;
++  // with one open it notices the endpoint going away (a Remote Desktop session disconnecting) or
++  // no longer asking for audio.
+   void EndpointThreadMain();
+   // Takes one queued frame as an endpoint would and frees its semaphore count.
+   void ConsumeFrameSilently();
+ 
++  // EndpointWatch::Port, on the endpoint thread.
++  EndpointWatch::OpenResult WatchOpen() override;
++  void WatchClose() override;
++  bool WatchListed() override;
++  bool WatchPulled() override;
++  int WatchCountEndpoints() override;
++  void WatchRebuild() override;
++  void WatchNote(EndpointWatch::Event event, EndpointWatch::Clock::duration hold) override;
++
+   rex::thread::Semaphore* semaphore_ = nullptr;
+ 
+   SDL_AudioStream* sdl_stream_ = nullptr;
+@@ -60,6 +75,10 @@ class SDLAudioDriver : public AudioDriver {
+   uint8_t sdl_device_channels_ = 0;
+   // Owned by the endpoint thread once it runs; Shutdown joins it before touching sdl_stream_.
+   SDL_AudioDeviceID stream_endpoint_ = 0;
++  EndpointWatch watch_;
++  // SDLCallback's calls, and the count the watcher last saw.
++  std::atomic<uint32_t> stream_pulls_{0};
++  uint32_t stream_pulls_seen_ = 0;
+   std::thread endpoint_thread_;
+   std::atomic<bool> endpoint_thread_stop_{false};
+ 
+diff --git a/include/rex/test_switch_names.h b/include/rex/test_switch_names.h
+index 8293b414..d2b18a24 100644
+--- a/include/rex/test_switch_names.h
++++ b/include/rex/test_switch_names.h
+@@ -27,6 +27,8 @@ inline const char* TestSwitchVariable(TestSwitch which) {
+       return "FM4_VULKAN_PIPELINE_STATS";
+     case TestSwitch::kVulkanWrapPs:
+       return "FM4_VULKAN_WRAP_PS";
++    case TestSwitch::kAudioEndpointLoss:
++      return "FM4_DEBUG_AUDIO_ENDPOINT_LOSS";
+     case TestSwitch::kXmaStreamStats:
+       return "FM4_DEBUG_XMA_STREAM_STATS";
+     case TestSwitch::kRegisterLines:
+diff --git a/include/rex/test_switches.h b/include/rex/test_switches.h
+index b5734ffc..767395bd 100644
+--- a/include/rex/test_switches.h
++++ b/include/rex/test_switches.h
+@@ -34,6 +34,10 @@ enum class TestSwitch : uint32_t {
+   // XmaContext: count stream starts, ends and error-4 stays and log the totals every 10 s; the
+   // decoder's output is unchanged.
+   kXmaStreamStats,
++  // SDLAudioDriver: the number of seconds after the start at which SDL marks every audio device
++  // lost while the system keeps them, as its WASAPI backend does after a device error (the endpoint
++  // watcher must find the endpoint again); once a run.
++  kAudioEndpointLoss,
+   // CommandProcessor: per draw, the register file's 64-byte lines written and changed since the
+   // previous draw, into the file the switch names (graphics/register_line_stats.h); read-only.
+   kRegisterLines,
+diff --git a/src/audio/CMakeLists.txt b/src/audio/CMakeLists.txt
+index d55f16ab..868d4d6e 100644
+--- a/src/audio/CMakeLists.txt
++++ b/src/audio/CMakeLists.txt
+@@ -14,6 +14,7 @@ add_library(rexaudio OBJECT
+     # SDL backend
+     sdl/sdl_audio_system.cpp
+     sdl/sdl_audio_driver.cpp
++    sdl/endpoint_watch.cpp
+ )
+ add_library(rex::audio ALIAS rexaudio)
+ 
+diff --git a/src/audio/sdl/endpoint_watch.cpp b/src/audio/sdl/endpoint_watch.cpp
+new file mode 100644
+index 00000000..acbc15b7
+--- /dev/null
++++ b/src/audio/sdl/endpoint_watch.cpp
+@@ -0,0 +1,125 @@
++/**
++ * @file        audio/sdl/endpoint_watch.cpp
++ * @brief       The SDL audio driver's endpoint watcher: when to reopen, rebuild or wait
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#include <rex/audio/sdl/endpoint_watch.h>
++
++namespace rex::audio::sdl {
++
++EndpointWatch::Clock::duration EndpointWatch::HoldAfter(int failures) {
++  if (failures <= 1) {
++    return Clock::duration::zero();
++  }
++  if (failures - 2 >= 4) {
++    return kMaxHold;
++  }
++  const Clock::duration hold = std::chrono::seconds(5) * (1 << (failures - 2));
++  return hold < kMaxHold ? hold : kMaxHold;
++}
++
++void EndpointWatch::Start(bool open, Clock::time_point now) {
++  open_ = open;
++  opened_at_ = now;
++  unpulled_checks_ = 0;
++  failures_ = 0;
++  hold_until_ = now;
++  rebuild_wanted_ = false;
++  // SDL has just listed its endpoints.
++  next_rebuild_ = now + kRebuildInterval;
++}
++
++void EndpointWatch::Opened(Clock::time_point now) {
++  open_ = true;
++  opened_at_ = now;
++  unpulled_checks_ = 0;
++  rebuild_wanted_ = false;
++}
++
++void EndpointWatch::Drop(Port& port, Clock::time_point now) {
++  port.WatchClose();
++  open_ = false;
++  unpulled_checks_ = 0;
++  failures_ = now - opened_at_ >= kSettle ? 1 : failures_ + 1;
++  hold_until_ = now + HoldAfter(failures_);
++}
++
++bool EndpointWatch::TryOpen(Port& port, Clock::time_point now) {
++  switch (port.WatchOpen()) {
++    case OpenResult::kOpened:
++      Opened(now);
++      return true;
++    case OpenResult::kUnlisted:
++      if (!rebuild_wanted_) {
++        port.WatchNote(Event::kUnlisted, Clock::duration::zero());
++      }
++      rebuild_wanted_ = true;
++      return false;
++    case OpenResult::kFailed:
++      break;
++  }
++  return false;
++}
++
++void EndpointWatch::Step(Port& port, Clock::time_point now) {
++  const bool was_open = open_;
++  bool dropped = false;
++  bool tried = false;
++  if (open_) {
++    const bool listed = port.WatchListed();
++    const bool pulled = port.WatchPulled();
++    if (!listed) {
++      port.WatchNote(Event::kLost, Clock::duration::zero());
++      Drop(port, now);
++      dropped = true;
++      // The default again at once: SDL may have moved it to another endpoint already.
++      if (now >= hold_until_) {
++        tried = true;
++        TryOpen(port, now);
++      }
++    } else if (pulled) {
++      unpulled_checks_ = 0;
++    } else if (++unpulled_checks_ >= kStallChecks) {
++      port.WatchNote(Event::kStalled, Clock::duration::zero());
++      Drop(port, now);
++      dropped = true;
++      rebuild_wanted_ = true;
++    }
++    if (!dropped) {
++      return;
++    }
++  }
++
++  if (!open_ && now >= hold_until_) {
++    // While a rebuild is wanted, SDL's default is not trusted: only an open after the rebuild.
++    if (!rebuild_wanted_ && !tried && port.WatchCountEndpoints() > 0) {
++      TryOpen(port, now);
++    }
++    if (!open_ && now >= next_rebuild_ && (rebuild_wanted_ || port.WatchCountEndpoints() == 0)) {
++      next_rebuild_ = now + kRebuildInterval;
++      rebuild_wanted_ = false;
++      port.WatchRebuild();
++      if (port.WatchCountEndpoints() > 0) {
++        TryOpen(port, now);
++      }
++    }
++  }
++
++  if (dropped) {
++    if (open_) {
++      port.WatchNote(Event::kReopened, Clock::duration::zero());
++    } else {
++      port.WatchNote(Event::kSilent, Clock::duration::zero());
++      if (now < hold_until_) {
++        port.WatchNote(Event::kHeld, hold_until_ - now);
++      }
++    }
++  } else if (!was_open && open_) {
++    port.WatchNote(Event::kAvailable, Clock::duration::zero());
++  }
++}
++
++}  // namespace rex::audio::sdl
+diff --git a/src/audio/sdl/sdl_audio_driver.cpp b/src/audio/sdl/sdl_audio_driver.cpp
+index 8c90e6fa..1cf559ca 100644
+--- a/src/audio/sdl/sdl_audio_driver.cpp
++++ b/src/audio/sdl/sdl_audio_driver.cpp
+@@ -23,8 +23,22 @@
+ #include <rex/dbg.h>
+ #include <rex/logging.h>
+ #include <rex/perf/counter.h>
++#include <rex/test_switches.h>
+ #include <SDL3/SDL.h>
+ 
++#include <cstdlib>
++#include <vector>
++
++// TestSwitch::kAudioEndpointLoss: SDL's own entry points for a device its backend has lost
++// (src/audio/SDL_sysaudio.h; SDL is linked statically).
++struct SDL_AudioDevice;
++extern "C" {
++void SDL_AudioDeviceDisconnected(SDL_AudioDevice* device);
++SDL_AudioDevice* SDL_FindPhysicalAudioDeviceByCallback(bool (*callback)(SDL_AudioDevice* device,
++                                                                        void* userdata),
++                                                       void* userdata);
++}
++
+ REXCVAR_DEFINE_BOOL(audio_mute, false, "Audio", "Mute audio output");
+ 
+ namespace rex::audio::sdl {
+@@ -42,14 +56,26 @@ namespace {
+ constexpr std::chrono::nanoseconds kFramePeriod{256ll * 1000000000ll / 48000};
+ // How often the endpoint thread looks for an endpoint (none open) or checks the open one.
+ constexpr std::chrono::milliseconds kEndpointCheckInterval{1000};
+-// With no endpoint at all, SDL's device list is rebuilt this often in case the system's
+-// notifications never reached it (an endpoint that is created, not reactivated).
+-constexpr std::chrono::milliseconds kAudioReinitInterval{5000};
+ // A stall longer than this (a debugger break, a suspended session) restarts the silent clock
+ // instead of catching up in a burst.
+ constexpr std::chrono::milliseconds kSilentClockMaxLag{100};
+ // The endpoint thread's longest sleep, so Shutdown's join is prompt.
+ constexpr std::chrono::milliseconds kEndpointThreadMaxSleep{50};
++
++// TestSwitch::kAudioEndpointLoss: SDL marks every audio device lost while the system keeps them,
++// as its WASAPI backend does after a device error.
++void MarkAudioDevicesLostInSdl() {
++  std::vector<SDL_AudioDevice*> devices;
++  SDL_FindPhysicalAudioDeviceByCallback(
++      [](SDL_AudioDevice* device, void* userdata) {
++        static_cast<std::vector<SDL_AudioDevice*>*>(userdata)->push_back(device);
++        return false;
++      },
++      &devices);
++  for (SDL_AudioDevice* device : devices) {
++    SDL_AudioDeviceDisconnected(device);
++  }
++}
+ }  // namespace
+ 
+ bool SDLAudioDriver::Initialize() {
+@@ -69,15 +95,17 @@ bool SDLAudioDriver::Initialize() {
+                  SDL_GetError());
+   } else {
+     sdl_initialized_ = true;
+-    if (!OpenEndpoint(false)) {
++    if (OpenEndpoint(false) != EndpointWatch::OpenResult::kOpened) {
+       REXAPU_WARN("no audio endpoint: audio runs silent until one appears");
+     }
+   }
++  watch_.Start(sdl_stream_ != nullptr, EndpointWatch::Clock::now());
+   endpoint_thread_ = std::thread([this]() { EndpointThreadMain(); });
+   return true;
+ }
+ 
+-bool SDLAudioDriver::OpenEndpoint(bool quiet) {
++EndpointWatch::OpenResult SDLAudioDriver::OpenEndpoint(bool quiet) {
++  using OpenResult = EndpointWatch::OpenResult;
+   SDL_AudioSpec desired_spec = {};
+   SDL_AudioSpec obtained_spec = {};
+   desired_spec.freq = frame_frequency_;
+@@ -90,7 +118,7 @@ bool SDLAudioDriver::OpenEndpoint(bool quiet) {
+     if (!quiet) {
+       REXAPU_ERROR("SDL_OpenAudioDeviceStream() failed: {}", SDL_GetError());
+     }
+-    return false;
++    return OpenResult::kFailed;
+   }
+ 
+   SDL_AudioDeviceID sdl_device = SDL_GetAudioStreamDevice(sdl_stream_);
+@@ -99,7 +127,7 @@ bool SDLAudioDriver::OpenEndpoint(bool quiet) {
+       REXAPU_ERROR("SDL_GetAudioStreamDevice() failed: {}", SDL_GetError());
+     }
+     CloseEndpoint();
+-    return false;
++    return OpenResult::kFailed;
+   }
+ 
+   if (!SDL_GetAudioDeviceFormat(sdl_device, &obtained_spec, NULL)) {
+@@ -120,7 +148,7 @@ bool SDLAudioDriver::OpenEndpoint(bool quiet) {
+       if (!quiet) {
+         REXAPU_ERROR("SDL_OpenAudioDeviceStream() stereo fallback failed: {}", SDL_GetError());
+       }
+-      return false;
++      return OpenResult::kFailed;
+     }
+     sdl_device = SDL_GetAudioStreamDevice(sdl_stream_);
+     if (!sdl_device) {
+@@ -129,10 +157,19 @@ bool SDLAudioDriver::OpenEndpoint(bool quiet) {
+                      SDL_GetError());
+       }
+       CloseEndpoint();
+-      return false;
++      return OpenResult::kFailed;
+     }
+   }
+ 
++  // SDL's default may be an endpoint it has marked lost: the open succeeds, but that endpoint is
++  // out of its live list and, with nothing else open on it, its stream is never asked for data
++  // (see EndpointWatch).
++  stream_endpoint_ = FindStreamEndpoint();
++  if (!stream_endpoint_) {
++    CloseEndpoint();
++    return OpenResult::kUnlisted;
++  }
++
+   // The endpoint layout decides which mix the callback runs, and it is the
+   // first thing worth knowing when a report says the balance is wrong on one
+   // speaker setup and right on another.
+@@ -141,16 +178,15 @@ bool SDLAudioDriver::OpenEndpoint(bool quiet) {
+               device_name ? device_name : "?", obtained_spec.channels, obtained_spec.freq,
+               static_cast<uint32_t>(obtained_spec.format), static_cast<int>(sdl_device_channels_));
+ 
++  stream_pulls_seen_ = stream_pulls_.load(std::memory_order_relaxed);
+   if (!SDL_ResumeAudioDevice(sdl_device)) {
+     if (!quiet) {
+       REXAPU_ERROR("SDL_ResumeAudioDevice() failed: {}", SDL_GetError());
+     }
+     CloseEndpoint();
+-    return false;
++    return OpenResult::kFailed;
+   }
+-
+-  stream_endpoint_ = FindStreamEndpoint();
+-  return true;
++  return OpenResult::kOpened;
+ }
+ 
+ void SDLAudioDriver::CloseEndpoint() {
+@@ -215,14 +251,86 @@ int SDLAudioDriver::CountEndpoints() {
+   return count;
+ }
+ 
++EndpointWatch::OpenResult SDLAudioDriver::WatchOpen() {
++  if (!sdl_initialized_) {
++    return EndpointWatch::OpenResult::kFailed;
++  }
++  return OpenEndpoint(true);
++}
++
++void SDLAudioDriver::WatchClose() {
++  CloseEndpoint();
++}
++
++bool SDLAudioDriver::WatchListed() {
++  return EndpointLive(stream_endpoint_);
++}
++
++bool SDLAudioDriver::WatchPulled() {
++  const uint32_t pulls = stream_pulls_.load(std::memory_order_relaxed);
++  const bool pulled = pulls != stream_pulls_seen_;
++  stream_pulls_seen_ = pulls;
++  return pulled;
++}
++
++int SDLAudioDriver::WatchCountEndpoints() {
++  return CountEndpoints();
++}
++
++void SDLAudioDriver::WatchRebuild() {
++  // Nothing of this driver is open on SDL's audio subsystem here.
++  if (sdl_initialized_) {
++    SDL_QuitSubSystem(SDL_INIT_AUDIO);
++  }
++  sdl_initialized_ = SDL_InitSubSystem(SDL_INIT_AUDIO);
++}
++
++void SDLAudioDriver::WatchNote(EndpointWatch::Event event, EndpointWatch::Clock::duration hold) {
++  using Event = EndpointWatch::Event;
++  switch (event) {
++    case Event::kAvailable:
++      REXAPU_INFO("audio endpoint available: sound on");
++      break;
++    case Event::kLost:
++      REXAPU_WARN("audio endpoint lost");
++      break;
++    case Event::kStalled:
++      REXAPU_WARN("audio endpoint stopped asking for audio: closed");
++      break;
++    case Event::kUnlisted:
++      REXAPU_WARN("audio endpoint: the default is one SDL has lost; its device list is rebuilt");
++      break;
++    case Event::kReopened:
++      REXAPU_INFO("audio endpoint reopened");
++      break;
++    case Event::kSilent:
++      REXAPU_WARN("no audio endpoint: audio runs silent until one appears");
++      break;
++    case Event::kHeld:
++      REXAPU_WARN("audio endpoint failed {} times in a row: next try in {} s", watch_.failures(),
++                  std::chrono::duration_cast<std::chrono::seconds>(hold).count());
++      break;
++  }
++}
++
+ void SDLAudioDriver::EndpointThreadMain() {
+   rex::thread::set_current_thread_name("Audio Endpoint");
+   using clock = std::chrono::steady_clock;
+   auto next_check = clock::now() + kEndpointCheckInterval;
+-  auto next_reinit = clock::now() + kAudioReinitInterval;
+   auto next_frame = clock::now() + kFramePeriod;
++  auto loss_at = clock::time_point::max();
++  if (const char* loss = rex::GetTestSwitch(rex::TestSwitch::kAudioEndpointLoss)) {
++    loss_at = clock::now() + std::chrono::seconds(std::atoi(loss));
++  }
+   while (!endpoint_thread_stop_) {
+     auto now = clock::now();
++    if (now >= loss_at) {
++      loss_at = clock::time_point::max();
++      REXAPU_WARN("test switch: SDL marks every audio device lost");
++      if (sdl_initialized_) {
++        MarkAudioDevicesLostInSdl();
++      }
++    }
+     if (!sdl_stream_) {
+       // Play the queued frames to nowhere at the endpoint's pace.
+       if (now - next_frame > kSilentClockMaxLag) {
+@@ -236,31 +344,11 @@ void SDLAudioDriver::EndpointThreadMain() {
+ 
+     if (now >= next_check) {
+       next_check = now + kEndpointCheckInterval;
+-      if (!sdl_stream_) {
+-        int count = CountEndpoints();
+-        if (count == 0 && now >= next_reinit) {
+-          // Rebuild SDL's device list; nothing of this driver is open on it.
+-          next_reinit = now + kAudioReinitInterval;
+-          if (sdl_initialized_) {
+-            SDL_QuitSubSystem(SDL_INIT_AUDIO);
+-          }
+-          sdl_initialized_ = SDL_InitSubSystem(SDL_INIT_AUDIO);
+-          count = CountEndpoints();
+-        }
+-        if (count > 0 && OpenEndpoint(true)) {
+-          REXAPU_INFO("audio endpoint available: sound on");
+-        }
+-      } else if (!EndpointLive(stream_endpoint_)) {
+-        // The endpoint went away (SDL plays the stream to nowhere meanwhile). Open the default
+-        // again: the new one, also when SDL has already moved the stream there; else silence.
+-        REXAPU_WARN("audio endpoint lost");
+-        CloseEndpoint();
+-        if (OpenEndpoint(true)) {
+-          REXAPU_INFO("audio endpoint reopened");
+-        } else {
+-          REXAPU_WARN("no audio endpoint: audio runs silent until one appears");
+-          next_frame = clock::now() + kFramePeriod;
+-        }
++      const bool was_open = sdl_stream_ != nullptr;
++      watch_.Step(*this, now);
++      if (was_open && !sdl_stream_) {
++        // SDL played the closed stream until now: the silent clock starts here.
++        next_frame = clock::now() + kFramePeriod;
+       }
+     }
+ 
+@@ -334,6 +422,7 @@ void SDLAudioDriver::SDLCallback(void* userdata, SDL_AudioStream* stream, int ad
+     return;
+   }
+   const auto driver = static_cast<SDLAudioDriver*>(userdata);
++  driver->stream_pulls_.fetch_add(1, std::memory_order_relaxed);
+   const int sample_count =
+       static_cast<int>(channel_samples_ * std::max<uint8_t>(driver->sdl_device_channels_, 1));
+   const int len = static_cast<int>(sizeof(float) * sample_count);
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index f60093cc..64876d8d 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -27,6 +27,7 @@ add_executable(unit_tests
+     input/input_assignment_test.cpp
+     input/dualsense_test.cpp
+     audio/sdl_audio_driver_test.cpp
++    audio/endpoint_watch_test.cpp
+     audio/xma_loop_test.cpp
+     codegen/codegen_writer_test.cpp
+     codegen/output_partition_test.cpp
+diff --git a/tests/unit/audio/endpoint_watch_test.cpp b/tests/unit/audio/endpoint_watch_test.cpp
+new file mode 100644
+index 00000000..40a3796e
+--- /dev/null
++++ b/tests/unit/audio/endpoint_watch_test.cpp
+@@ -0,0 +1,353 @@
++/**
++ * @file        tests/unit/audio/endpoint_watch_test.cpp
++ * @brief       Unit tests for rex::audio::sdl::EndpointWatch against a scripted SDL device list
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#include <chrono>
++#include <string>
++#include <vector>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/audio/sdl/endpoint_watch.h>
++
++using rex::audio::sdl::EndpointWatch;
++using Event = EndpointWatch::Event;
++using OpenResult = EndpointWatch::OpenResult;
++using namespace std::chrono_literals;
++
++namespace {
++
++// SDL's playback devices as SDL 3 keeps them (measured on WASAPI): a device SDL marks
++// lost becomes a "zombie" - out of the live list, kept as the default until the system names a
++// new default. A stream open on a device when it is lost keeps being asked for data at the
++// device's pace. A new open of the default on a zombie succeeds at once and, with nothing else open
++// on it, has no device thread: its stream is never asked for data. Rebuilding the list (restarting
++// SDL's audio subsystem) lists what the system has, with new ids.
++class FakeSdl : public EndpointWatch::Port {
++ public:
++  struct Device {
++    int id;
++    std::string name;
++    bool zombie;
++    bool threaded;  // a device thread runs (opened before it became a zombie)
++  };
++
++  explicit FakeSdl(std::vector<std::string> system) : system_(std::move(system)) { Rebuild(); }
++
++  // --- what the system and SDL do ---
++
++  // SDL marks the default device lost; the system still has it (a backend error).
++  void LoseDefaultInSdlOnly() { Find(default_)->zombie = true; }
++  // SDL also lists the lost endpoint again under a new id (it came back), the default unmoved.
++  void RelistLostDefault() { devices_.push_back({next_id_++, Find(default_)->name, false, false}); }
++  // The system removes `name`; it names `new_default` (if any) the default and SDL moves the
++  // streams opened as default there.
++  void Unplug(const std::string& name, const std::string& new_default) {
++    std::erase(system_, name);
++    for (auto& device : devices_) {
++      if (device.name == name && !device.zombie) {
++        device.zombie = true;
++      }
++    }
++    if (!new_default.empty()) {
++      for (auto& device : devices_) {
++        if (device.name == new_default && !device.zombie) {
++          default_ = device.id;
++          if (stream_open_) {
++            stream_device_ = device.id;
++            stream_threaded_ = true;
++          }
++        }
++      }
++    }
++  }
++  // The system gets a new endpoint SDL does not hear about (only a rebuild lists it).
++  void PlugUnnotified(const std::string& name) { system_.push_back(name); }
++
++  // --- EndpointWatch::Port ---
++
++  OpenResult WatchOpen() override {
++    ++opens;
++    Device* device = Find(default_);
++    if (!device) {
++      return OpenResult::kFailed;
++    }
++    // The driver's check: the stream's endpoint name among the live devices.
++    if (!ListedByName(device->name)) {
++      return OpenResult::kUnlisted;
++    }
++    stream_open_ = true;
++    stream_device_ = device->id;
++    endpoint_ = LiveIdByName(device->name);
++    stream_threaded_ = !device->zombie || device->threaded;
++    if (!device->zombie) {
++      device->threaded = true;
++    }
++    return OpenResult::kOpened;
++  }
++  void WatchClose() override {
++    stream_open_ = false;
++    if (Device* device = Find(stream_device_)) {
++      device->threaded = false;  // the last logical device closed: the thread is joined
++    }
++  }
++  bool WatchListed() override {
++    const Device* device = Find(endpoint_);
++    return device && !device->zombie;
++  }
++  bool WatchPulled() override { return stream_open_ && stream_threaded_; }
++  int WatchCountEndpoints() override {
++    int count = 0;
++    for (const auto& device : devices_) {
++      count += device.zombie ? 0 : 1;
++    }
++    return count;
++  }
++  void WatchRebuild() override {
++    ++rebuilds;
++    Rebuild();
++  }
++  void WatchNote(Event event, EndpointWatch::Clock::duration) override { events.push_back(event); }
++
++  bool playing() const { return stream_open_ && stream_threaded_; }
++  std::string playing_on() {
++    const Device* device = Find(stream_device_);
++    return stream_open_ && device ? device->name : std::string();
++  }
++
++  int opens = 0;
++  int rebuilds = 0;
++  std::vector<Event> events;
++
++ private:
++  void Rebuild() {
++    devices_.clear();
++    for (const auto& name : system_) {
++      devices_.push_back({next_id_++, name, false, false});
++    }
++    default_ = devices_.empty() ? 0 : devices_.front().id;
++  }
++  Device* Find(int id) {
++    for (auto& device : devices_) {
++      if (device.id == id) {
++        return &device;
++      }
++    }
++    return nullptr;
++  }
++  bool ListedByName(const std::string& name) const { return LiveIdByName(name) != 0; }
++  int LiveIdByName(const std::string& name) const {
++    for (const auto& device : devices_) {
++      if (!device.zombie && device.name == name) {
++        return device.id;
++      }
++    }
++    return 0;
++  }
++
++  std::vector<std::string> system_;
++  std::vector<Device> devices_;
++  int next_id_ = 1;
++  int default_ = 0;
++  bool stream_open_ = false;
++  int stream_device_ = 0;
++  int endpoint_ = 0;
++  bool stream_threaded_ = false;
++};
++
++struct Run {
++  FakeSdl& sdl;
++  EndpointWatch watch;
++  EndpointWatch::Clock::time_point now{};
++  // Checks once a second as the driver's thread does; counts the seconds the stream was open but
++  // not asked for data (the title's audio queue stopped).
++  int stalled_seconds = 0;
++
++  explicit Run(FakeSdl& fake) : sdl(fake) {
++    now = EndpointWatch::Clock::time_point{} + 1000s;
++    REQUIRE(sdl.WatchOpen() == OpenResult::kOpened);
++    sdl.opens = 0;
++    watch.Start(true, now);
++  }
++  void Seconds(int seconds) {
++    for (int i = 0; i < seconds; ++i) {
++      now += 1s;
++      watch.Step(sdl, now);
++      if (watch.open() && !sdl.playing()) {
++        ++stalled_seconds;
++      }
++    }
++  }
++};
++
++const std::vector<std::string> kPcEndpoints = {
++    "Speakers (High Definition Audio Device)", "Headphones (USB Audio Device)",
++    "Monitor 1 (High Definition Audio Device)", "Monitor 2 (High Definition Audio Device)"};
++
++}  // namespace
++
++TEST_CASE("EndpointWatch: hold-off after repeated failures", "[sdl_audio]") {
++  CHECK(EndpointWatch::HoldAfter(0) == 0s);
++  CHECK(EndpointWatch::HoldAfter(1) == 0s);
++  CHECK(EndpointWatch::HoldAfter(2) == 5s);
++  CHECK(EndpointWatch::HoldAfter(3) == 10s);
++  CHECK(EndpointWatch::HoldAfter(4) == 20s);
++  CHECK(EndpointWatch::HoldAfter(5) == 40s);
++  CHECK(EndpointWatch::HoldAfter(6) == 60s);
++  CHECK(EndpointWatch::HoldAfter(100) == 60s);
++}
++
++// Seen in benchmark runs: SDL marked the open endpoint lost while Windows kept it. The earlier
++// watcher closed the stream and opened the default again, which landed on the lost device: the open
++// succeeded at once, the endpoint was not listed, so a second later it was "lost" again - about
++// 100 times a run - and the reopened stream was never asked for data, so the title's audio stopped.
++// Now the open on the lost device is refused, SDL's device list is rebuilt and the endpoint opens
++// again, once.
++TEST_CASE("EndpointWatch: an endpoint SDL loses while the system keeps it opens again once",
++          "[sdl_audio]") {
++  FakeSdl sdl(kPcEndpoints);
++  Run run(sdl);
++  run.Seconds(17);
++  CHECK(sdl.events.empty());
++
++  sdl.LoseDefaultInSdlOnly();
++  run.Seconds(120);
++  CHECK(sdl.events == std::vector<Event>{Event::kLost, Event::kUnlisted, Event::kReopened});
++  CHECK(sdl.rebuilds == 1);
++  CHECK(sdl.opens == 2);  // the refused one on the lost device, then the one after the rebuild
++  CHECK(run.watch.open());
++  CHECK(sdl.playing());
++  CHECK(sdl.playing_on() == kPcEndpoints[0]);
++  CHECK(run.stalled_seconds == 0);
++}
++
++// A loss 2 s after the start (seen in the second such run): SDL's device list is rebuilt no
++// sooner than 5 s after the start; the frames play silent until then.
++TEST_CASE("EndpointWatch: a loss right after the start waits for the first rebuild",
++          "[sdl_audio]") {
++  FakeSdl sdl(kPcEndpoints);
++  Run run(sdl);
++  run.Seconds(1);
++  sdl.LoseDefaultInSdlOnly();
++  run.Seconds(1);
++  CHECK(sdl.events == std::vector<Event>{Event::kLost, Event::kUnlisted, Event::kSilent});
++  CHECK_FALSE(run.watch.open());
++  run.Seconds(60);
++  CHECK(sdl.events ==
++        std::vector<Event>{Event::kLost, Event::kUnlisted, Event::kSilent, Event::kAvailable});
++  CHECK(sdl.rebuilds == 1);
++  CHECK(sdl.playing());
++  CHECK(run.stalled_seconds == 0);
++}
++
++// The lost endpoint was the only one: the same, through the no-endpoint path.
++TEST_CASE("EndpointWatch: the only endpoint lost in SDL while the system keeps it", "[sdl_audio]") {
++  FakeSdl sdl({kPcEndpoints[0]});
++  Run run(sdl);
++  run.Seconds(10);
++  sdl.LoseDefaultInSdlOnly();
++  run.Seconds(60);
++  CHECK(sdl.events == std::vector<Event>{Event::kLost, Event::kUnlisted, Event::kReopened});
++  CHECK(sdl.rebuilds == 1);
++  CHECK(sdl.playing());
++  CHECK(run.stalled_seconds == 0);
++}
++
++// SDL lists the lost endpoint again under a new id while its default stays on the lost one: the
++// name check passes, but the stream on the lost device is never asked for data. It is closed as
++// stalled and SDL's device list rebuilt.
++TEST_CASE("EndpointWatch: a stream that is never asked for data is closed and the list rebuilt",
++          "[sdl_audio]") {
++  FakeSdl sdl(kPcEndpoints);
++  Run run(sdl);
++  run.Seconds(10);
++  sdl.LoseDefaultInSdlOnly();
++  sdl.RelistLostDefault();
++  run.Seconds(60);
++  CHECK(sdl.events == std::vector<Event>{Event::kLost, Event::kReopened, Event::kStalled,
++                                         Event::kSilent, Event::kHeld, Event::kAvailable});
++  CHECK(sdl.rebuilds == 1);
++  CHECK(sdl.playing());
++  // The seconds before the stall verdict.
++  CHECK(run.stalled_seconds == EndpointWatch::kStallChecks);
++}
++
++// A real loss, the system naming another default (headphones unplugged): SDL moves the stream to
++// the new default; the watcher reopens once, on the new default (as before).
++TEST_CASE("EndpointWatch: an unplugged default reopens on the new default", "[sdl_audio]") {
++  FakeSdl sdl(kPcEndpoints);
++  Run run(sdl);
++  run.Seconds(10);
++  sdl.Unplug(kPcEndpoints[0], kPcEndpoints[2]);
++  run.Seconds(60);
++  CHECK(sdl.events == std::vector<Event>{Event::kLost, Event::kReopened});
++  CHECK(sdl.rebuilds == 0);
++  CHECK(sdl.playing_on() == kPcEndpoints[2]);
++  CHECK(run.stalled_seconds == 0);
++}
++
++// Remote Desktop: the session's only endpoint goes away with the client (as before): the frames
++// play silent, SDL's list is rebuilt every 5 s, quietly, and the endpoint a client brings is
++// opened.
++TEST_CASE("EndpointWatch: no endpoint plays silent and opens the one that appears", "[sdl_audio]") {
++  FakeSdl sdl({"Remote Audio"});
++  Run run(sdl);
++  run.Seconds(10);
++  sdl.Unplug("Remote Audio", "");
++  run.Seconds(60);
++  CHECK(sdl.events == std::vector<Event>{Event::kLost, Event::kUnlisted, Event::kSilent});
++  CHECK_FALSE(run.watch.open());
++  CHECK(sdl.rebuilds >= 11);
++  CHECK(sdl.rebuilds <= 13);
++  sdl.PlugUnnotified("Remote Audio");
++  run.Seconds(6);
++  CHECK(sdl.events.back() == Event::kAvailable);
++  CHECK(sdl.playing());
++  CHECK(run.stalled_seconds == 0);
++}
++
++// An endpoint that keeps failing soon after each open (another program taking it, a driver
++// resetting): the tries spread out to one a minute instead of one a second.
++TEST_CASE("EndpointWatch: an endpoint that keeps failing is tried less and less often",
++          "[sdl_audio]") {
++  FakeSdl sdl(kPcEndpoints);
++  Run run(sdl);
++  int lost = 0;
++  int open_for = 0;
++  for (int second = 0; second < 600; ++second) {
++    // Lost two seconds after every open.
++    open_for = run.watch.open() ? open_for + 1 : 0;
++    if (open_for >= 2) {
++      open_for = 0;
++      sdl.LoseDefaultInSdlOnly();
++      ++lost;
++    }
++    run.Seconds(1);
++  }
++  CHECK(lost <= 16);  // one a second for 10 minutes was 600
++  CHECK(run.watch.failures() >= 6);
++  CHECK(run.stalled_seconds == 0);
++  bool held = false;
++  for (Event event : sdl.events) {
++    held = held || event == Event::kHeld;
++  }
++  CHECK(held);
++}
++
++// An endpoint that ran a while counts as a fresh start: its loss reopens at once again.
++TEST_CASE("EndpointWatch: an endpoint that stayed resets the failure count", "[sdl_audio]") {
++  FakeSdl sdl(kPcEndpoints);
++  Run run(sdl);
++  for (int i = 0; i < 3; ++i) {
++    run.Seconds(40);
++    sdl.LoseDefaultInSdlOnly();
++    run.Seconds(1);
++    CHECK(run.watch.failures() == 1);
++    CHECK(run.watch.open());
++  }
++  CHECK(sdl.rebuilds == 3);
++}
+-- 
+2.56.0.windows.1
+

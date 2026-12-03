@@ -1,0 +1,27 @@
+From 71b44e2cb1e0c6cfb8362ada3fb4e60dc68125d2 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 21/43] system: GpuDrawInfo shader microcode is in host byte
+ order
+
+The observer passes the microcode the SDK's Shader keeps, which it
+stores byte-swapped to host order, not the guest's big-endian dwords.
+---
+ include/rex/system/interfaces/gpu_observer.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/include/rex/system/interfaces/gpu_observer.h b/include/rex/system/interfaces/gpu_observer.h
+index 2a8e8e9..88f6a29 100644
+--- a/include/rex/system/interfaces/gpu_observer.h
++++ b/include/rex/system/interfaces/gpu_observer.h
+@@ -58,7 +58,7 @@ struct GpuDrawInfo {
+   uint32_t index_format = 0;        // xenos::IndexFormat: 0 = 16-bit, 1 = 32-bit
+   uint32_t index_endianness = 0;    // xenos::Endian
+ 
+-  // Shaders bound for the draw (microcode as stored by the guest, big-endian dwords); null if
++  // Shaders bound for the draw (microcode as the SDK's Shader keeps it: host byte order); null if
+   // none is bound.
+   const uint32_t* vertex_shader_ucode = nullptr;
+   uint32_t vertex_shader_dwords = 0;
+-- 
+2.56.0.windows.1
+

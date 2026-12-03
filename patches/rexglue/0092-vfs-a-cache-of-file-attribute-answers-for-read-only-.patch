@@ -1,0 +1,871 @@
+From 9ec936d53479f833e0aba8503683c344bddb0da4 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] vfs: a cache of file-attribute answers for read-only devices
+ and marketplace content
+
+NtQueryFullAttributesFile resolved every query through VirtualFileSystem::ResolvePath: the guest
+path canonicalised, every symbolic link and every device compared case-insensitively (a profile
+with ~150 content packages has as many of each), then the device walked, and for a missing name
+two host queries (the exact name, then the folder's write time for the case-insensitive index).
+All of it under the global critical region, which the object table shares: other threads' event
+and handle calls waited for it. Forza Motorsport 4's manufacturer select asks, for each make's
+logo, whether a loose copy exists in every mounted DLC package (two spellings each): ~400 misses
+a list step, ~13-18 ms of its game thread.
+
+VirtualFileSystem::QueryAttributes keeps the answer (found or missing, and the fields the query
+reports) for a path on a query_cacheable device, keyed on the exact path text, and returns a
+kept answer without the global lock. A device is query_cacheable when it is read-only (the game
+and update partitions, disc images, read-only STFS) or its owner says so: ContentPackage marks
+marketplace content (XContentType 2), which a game only reads. Paths on other devices (saves,
+the profile, cache partitions, the null device) are never kept, nor queries relative to a
+directory handle.
+
+Kept answers are dropped whenever ContentGeneration moves. It counts devices and symbolic links
+registered or removed; entries created, deleted or renamed through the VFS (also when the host
+operation failed part-way); truncation, SetLength, new attributes or times, and a size change
+seen by HostPathEntry::update; writes to a query_cacheable device; and ContentManager's host-side
+work in content folders (CreateContent, SetContentThumbnail, DeleteContent,
+UnmountAndDeleteContent, InstallContent), before and after. A store is given up when the count
+moved during the query.
+
+AttributeCacheMode kOff resolves every query as before; kVerify resolves every query and
+compares it with the kept answer (AttributeCacheStats.mismatches); an observer sees every query
+(a development trace). Unit tests: vfs_attribute_cache_test.cpp.
+
+Found by FM4ever: with the cache, a manufacturer-select step's longest game-loop
+iteration went from 25.6 to 10.8 ms (median of 60 steps). The verify mode compared ~113,000 kept
+answers with resolved ones over a menu flip run and a benchmark run: no difference.
+---
+ include/rex/filesystem/device.h              |  16 ++
+ include/rex/filesystem/vfs.h                 |  70 ++++++++
+ src/filesystem/device.cpp                    |  14 ++
+ src/filesystem/devices/host_path_entry.cpp   |  13 +-
+ src/filesystem/devices/host_path_file.cpp    |   7 +
+ src/filesystem/entry.cpp                     |   9 +-
+ src/filesystem/virtual_file_system.cpp       | 128 ++++++++++++++
+ src/kernel/xboxkrnl/xboxkrnl_io.cpp          |  40 +++--
+ src/system/xam/content_manager.cpp           |  19 +++
+ tests/unit/CMakeLists.txt                    |   1 +
+ tests/unit/core/vfs_attribute_cache_test.cpp | 165 +++++++++++++++++++
+ 11 files changed, 467 insertions(+), 15 deletions(-)
+ create mode 100644 tests/unit/core/vfs_attribute_cache_test.cpp
+
+diff --git a/include/rex/filesystem/device.h b/include/rex/filesystem/device.h
+index 8edc796..ebd7de6 100644
+--- a/include/rex/filesystem/device.h
++++ b/include/rex/filesystem/device.h
+@@ -11,6 +11,7 @@
+ 
+ #pragma once
+ 
++#include <cstdint>
+ #include <memory>
+ #include <string>
+ 
+@@ -20,6 +21,14 @@
+ 
+ namespace rex::filesystem {
+ 
++/// A count of the changes that can alter what a guest path resolves to or the attributes it
++/// reports: devices and symbolic links registered or removed, entries created, deleted, renamed,
++/// resized or given new attributes or times, writes to a device whose answers may be cached, and
++/// host-side changes to mounted content. VirtualFileSystem's attribute cache drops its answers
++/// whenever it moves.
++uint64_t ContentGeneration();
++void NoteContentChange();
++
+ class Device {
+  public:
+   explicit Device(const std::string_view mount_path);
+@@ -30,6 +39,12 @@ class Device {
+   const std::string& mount_path() const { return mount_path_; }
+   virtual bool is_read_only() const { return true; }
+ 
++  /// Whether VirtualFileSystem may cache answers about this device's paths: a read-only device,
++  /// or one its owner never writes through (a marketplace content package). Writes through the
++  /// VFS still count as changes (NoteContentChange), so a cached answer is never stale.
++  bool query_cacheable() const { return query_cacheable_ || is_read_only(); }
++  void set_query_cacheable(bool cacheable) { query_cacheable_ = cacheable; }
++
+   virtual void Dump(string::StringBuffer* string_buffer) = 0;
+   /// Resolves a guest-relative path against the device. An empty @p path is
+   /// the documented alias for the device root and returns the root entry.
+@@ -47,6 +62,7 @@ class Device {
+  protected:
+   rex::thread::global_critical_region global_critical_region_;
+   std::string mount_path_;
++  bool query_cacheable_ = false;
+ };
+ 
+ }  // namespace rex::filesystem
+diff --git a/include/rex/filesystem/vfs.h b/include/rex/filesystem/vfs.h
+index 96f86fe..bd9e348 100644
+--- a/include/rex/filesystem/vfs.h
++++ b/include/rex/filesystem/vfs.h
+@@ -11,8 +11,13 @@
+ 
+ #pragma once
+ 
++#include <atomic>
++#include <cstdint>
++#include <functional>
+ #include <memory>
++#include <mutex>
+ #include <string>
++#include <string_view>
+ #include <unordered_map>
+ #include <vector>
+ 
+@@ -26,6 +31,42 @@ REXCVAR_DECLARE(bool, allow_game_relative_writes);
+ 
+ namespace rex::filesystem {
+ 
++/// A path's attributes as NtQueryFullAttributesFile reports them (its change time is the write
++/// time).
++struct PathAttributes {
++  uint64_t create_timestamp = 0;
++  uint64_t access_timestamp = 0;
++  uint64_t write_timestamp = 0;
++  uint64_t allocation_size = 0;
++  uint64_t size = 0;
++  uint32_t attributes = 0;
++  bool found = false;
++
++  bool operator==(const PathAttributes&) const = default;
++};
++
++enum class AttributeCacheMode : uint8_t {
++  kOff,     // every query resolved
++  kOn,      // answers on query_cacheable devices kept until ContentGeneration moves
++  kVerify,  // every query resolved and compared with the kept answer (a development check)
++};
++
++/// One QueryAttributes call, for an observer (development tools: a trace, the verify count).
++struct AttributeQueryEvent {
++  std::string_view path;
++  std::string_view device;  // the mount path the path resolved to; empty when from the cache
++  bool cacheable = false;   // that device is query_cacheable
++  PathAttributes answer;
++  bool from_cache = false;  // answered from the cache (kOn)
++  bool verified = false;    // kVerify: a kept answer was compared with the resolved one
++  bool mismatch = false;    // ... and they differed
++  uint64_t elapsed_ns = 0;
++};
++
++struct AttributeCacheStats {
++  uint64_t queries = 0, hits = 0, stores = 0, verified = 0, mismatches = 0, flushes = 0;
++};
++
+ class VirtualFileSystem {
+  public:
+   VirtualFileSystem();
+@@ -40,6 +81,20 @@ class VirtualFileSystem {
+ 
+   Entry* ResolvePath(const std::string_view path);
+ 
++  /// Resolves @p path (as ResolvePath) and returns its attributes, or found = false. Answers for
++  /// paths on a query_cacheable device are kept, keyed on the exact path text, until
++  /// ContentGeneration moves (a mount, an unmount, a change through the VFS); a kept answer is
++  /// returned without the global lock. A miss is kept as well: a game asking again whether a
++  /// file exists on the disc or in a content package costs no host query.
++  PathAttributes QueryAttributes(const std::string_view path);
++  void set_attribute_cache_mode(AttributeCacheMode mode) { attribute_cache_mode_.store(mode); }
++  AttributeCacheMode attribute_cache_mode() const { return attribute_cache_mode_.load(); }
++  /// Called after every QueryAttributes, outside the VFS's locks. Set before the guest runs.
++  void set_attribute_query_observer(std::function<void(const AttributeQueryEvent&)> observer) {
++    attribute_query_observer_ = std::move(observer);
++  }
++  AttributeCacheStats attribute_cache_stats();
++
+   Entry* CreatePath(const std::string_view path, uint32_t attributes);
+   bool DeletePath(const std::string_view path);
+ 
+@@ -54,6 +109,21 @@ class VirtualFileSystem {
+   std::unordered_map<std::string, std::string> symlinks_;
+ 
+   bool ResolveSymbolicLink(const std::string_view path, std::string& result);
++  // ResolvePath, also telling whether the device found is query_cacheable and, when
++  // @p out_mount is given, its mount path (both taken under the global lock).
++  Entry* ResolvePathOnDevice(const std::string_view path, bool* out_cacheable,
++                             std::string* out_mount);
++
++  struct PathHash {
++    using is_transparent = void;
++    size_t operator()(std::string_view s) const { return std::hash<std::string_view>{}(s); }
++  };
++  std::atomic<AttributeCacheMode> attribute_cache_mode_{AttributeCacheMode::kOn};
++  std::function<void(const AttributeQueryEvent&)> attribute_query_observer_;
++  std::mutex attribute_cache_mutex_;  // the members below
++  std::unordered_map<std::string, PathAttributes, PathHash, std::equal_to<>> attribute_cache_;
++  uint64_t attribute_cache_generation_ = 0;
++  AttributeCacheStats attribute_cache_stats_;
+ };
+ 
+ }  // namespace rex::filesystem
+diff --git a/src/filesystem/device.cpp b/src/filesystem/device.cpp
+index 98ed5eb..59457ac 100644
+--- a/src/filesystem/device.cpp
++++ b/src/filesystem/device.cpp
+@@ -12,8 +12,22 @@
+ #include <rex/filesystem/device.h>
+ #include <rex/logging.h>
+ 
++#include <atomic>
++
+ namespace rex::filesystem {
+ 
++namespace {
++std::atomic<uint64_t> g_content_generation{0};
++}  // namespace
++
++uint64_t ContentGeneration() {
++  return g_content_generation.load(std::memory_order_acquire);
++}
++
++void NoteContentChange() {
++  g_content_generation.fetch_add(1, std::memory_order_acq_rel);
++}
++
+ Device::Device(const std::string_view mount_path) : mount_path_(mount_path) {}
+ Device::~Device() = default;
+ 
+diff --git a/src/filesystem/devices/host_path_entry.cpp b/src/filesystem/devices/host_path_entry.cpp
+index 6650400..2b22a3d 100644
+--- a/src/filesystem/devices/host_path_entry.cpp
++++ b/src/filesystem/devices/host_path_entry.cpp
+@@ -75,6 +75,7 @@ bool HostPathEntry::Truncate() {
+   if (is_read_only() || (attributes_ & kFileAttributeDirectory)) {
+     return false;
+   }
++  NoteContentChange();
+   auto file_handle = rex::filesystem::FileHandle::OpenExisting(
+       host_path_, FileAccess::kGenericWrite,
+       static_cast<HostPathDevice*>(device_)->allow_share_delete());
+@@ -157,8 +158,12 @@ void HostPathEntry::update() {
+     return;
+   }
+   if (file_info.type == rex::filesystem::FileInfo::Type::kFile) {
+-    size_ = file_info.total_size;
+-    allocation_size_ = rex::round_up(file_info.total_size, device()->bytes_per_sector());
++    const size_t allocation_size = rex::round_up(file_info.total_size, device()->bytes_per_sector());
++    if (size_ != file_info.total_size || allocation_size_ != allocation_size) {
++      size_ = file_info.total_size;
++      allocation_size_ = allocation_size;
++      NoteContentChange();
++    }
+   }
+ }
+ 
+@@ -167,6 +172,7 @@ bool HostPathEntry::SetAttributes(uint64_t attributes) {
+     return false;
+   }
+   attributes_ = static_cast<uint32_t>(attributes);
++  NoteContentChange();
+   return true;
+ }
+ 
+@@ -175,6 +181,7 @@ bool HostPathEntry::SetCreateTimestamp(uint64_t timestamp) {
+     return false;
+   }
+   create_timestamp_ = timestamp;
++  NoteContentChange();
+   return true;
+ }
+ 
+@@ -183,6 +190,7 @@ bool HostPathEntry::SetAccessTimestamp(uint64_t timestamp) {
+     return false;
+   }
+   access_timestamp_ = timestamp;
++  NoteContentChange();
+   return true;
+ }
+ 
+@@ -191,6 +199,7 @@ bool HostPathEntry::SetWriteTimestamp(uint64_t timestamp) {
+     return false;
+   }
+   write_timestamp_ = timestamp;
++  NoteContentChange();
+   return true;
+ }
+ 
+diff --git a/src/filesystem/devices/host_path_file.cpp b/src/filesystem/devices/host_path_file.cpp
+index 4c57a18..336cc99 100644
+--- a/src/filesystem/devices/host_path_file.cpp
++++ b/src/filesystem/devices/host_path_file.cpp
+@@ -9,6 +9,7 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include <rex/filesystem/device.h>
+ #include <rex/filesystem/devices/host_path_entry.h>
+ #include <rex/filesystem/devices/host_path_file.h>
+ 
+@@ -44,6 +45,11 @@ X_STATUS HostPathFile::WriteSync(std::span<const uint8_t> buffer, size_t byte_of
+     return X_STATUS_ACCESS_DENIED;
+   }
+ 
++  // A write changes no entry field (update() does, and counts it), but a device whose answers
++  // may be cached is not expected to be written at all: count it.
++  if (entry_ && entry_->device()->query_cacheable()) {
++    NoteContentChange();
++  }
+   if (file_handle_->Write(byte_offset, buffer.data(), buffer.size(), out_bytes_written)) {
+     return X_STATUS_SUCCESS;
+   } else {
+@@ -56,6 +62,7 @@ X_STATUS HostPathFile::SetLength(size_t length) {
+     return X_STATUS_ACCESS_DENIED;
+   }
+ 
++  NoteContentChange();
+   if (file_handle_->SetLength(length)) {
+     return X_STATUS_SUCCESS;
+   } else {
+diff --git a/src/filesystem/entry.cpp b/src/filesystem/entry.cpp
+index 163c257..c285b4a 100644
+--- a/src/filesystem/entry.cpp
++++ b/src/filesystem/entry.cpp
+@@ -12,7 +12,7 @@
+ #include <algorithm>
+ 
+ #include <rex/filesystem.h>
+-#include <rex/filesystem/device.h>
++#include <rex/filesystem/device.h>  // NoteContentChange
+ #include <rex/filesystem/entry.h>
+ #include <rex/string.h>
+ 
+@@ -101,9 +101,11 @@ Entry* Entry::CreateEntry(const std::string_view name, uint32_t attributes) {
+   }
+   auto entry = CreateEntryInternal(name, attributes);
+   if (!entry) {
++    NoteContentChange();  // the host may hold it all the same
+     return nullptr;
+   }
+   children_.push_back(std::move(entry));
++  NoteContentChange();
+   // TODO(benvanik): resort? would break iteration?
+   Touch();
+   return children_.back().get();
+@@ -118,6 +120,7 @@ bool Entry::Delete(Entry* entry) {
+     return false;
+   }
+   if (!DeleteEntryInternal(entry)) {
++    NoteContentChange();  // the host may have removed part of it
+     return false;
+   }
+   for (auto it = children_.begin(); it != children_.end(); ++it) {
+@@ -126,6 +129,7 @@ bool Entry::Delete(Entry* entry) {
+       break;
+     }
+   }
++  NoteContentChange();
+   Touch();
+   return true;
+ }
+@@ -145,6 +149,8 @@ X_STATUS Entry::Rename(const std::filesystem::path& file_path) {
+   }
+ 
+   X_STATUS status = RenameEntryInternal(path_parts);
++  // Even a failed host rename may have moved something.
++  NoteContentChange();
+   if (status != X_STATUS_SUCCESS) {
+     return status;
+   }
+@@ -153,6 +159,7 @@ X_STATUS Entry::Rename(const std::filesystem::path& file_path) {
+   absolute_path_ = rex::string::utf8_join_guest_paths(device_->mount_path(), guest_path);
+   path_ = guest_path;
+   name_ = rex::path_to_utf8(file_path.filename());
++  NoteContentChange();
+   return X_STATUS_SUCCESS;
+ }
+ 
+diff --git a/src/filesystem/virtual_file_system.cpp b/src/filesystem/virtual_file_system.cpp
+index 682b23d..86ceb70 100644
+--- a/src/filesystem/virtual_file_system.cpp
++++ b/src/filesystem/virtual_file_system.cpp
+@@ -13,6 +13,8 @@
+ #include <rex/logging.h>
+ #include <rex/string.h>
+ 
++#include <chrono>
++
+ #include <rex/filesystem/devices/host_path_entry.h>
+ 
+ REXCVAR_DEFINE_BOOL(allow_game_relative_writes, false, "Filesystem",
+@@ -34,6 +36,7 @@ VirtualFileSystem::~VirtualFileSystem() {
+ bool VirtualFileSystem::RegisterDevice(std::unique_ptr<Device> device) {
+   auto global_lock = global_critical_region_.Acquire();
+   devices_.emplace_back(std::move(device));
++  NoteContentChange();
+   return true;
+ }
+ 
+@@ -43,6 +46,7 @@ bool VirtualFileSystem::UnregisterDevice(const std::string_view path) {
+     if ((*it)->mount_path() == path) {
+       REXFS_DEBUG("Unregistered device: {}", (*it)->mount_path());
+       devices_.erase(it);
++      NoteContentChange();
+       return true;
+     }
+   }
+@@ -53,6 +57,7 @@ bool VirtualFileSystem::RegisterSymbolicLink(const std::string_view path,
+                                              const std::string_view target) {
+   auto global_lock = global_critical_region_.Acquire();
+   symlinks_.insert({std::string(path), std::string(target)});
++  NoteContentChange();
+   REXFS_DEBUG("Registered symbolic link: {} => {}", path, target);
+ 
+   return true;
+@@ -69,6 +74,7 @@ bool VirtualFileSystem::UnregisterSymbolicLink(const std::string_view path) {
+   REXFS_DEBUG("Unregistered symbolic link: {} => {}", it->first, it->second);
+ 
+   symlinks_.erase(it);
++  NoteContentChange();
+   return true;
+ }
+ 
+@@ -103,6 +109,122 @@ bool VirtualFileSystem::ResolveSymbolicLink(const std::string_view path, std::st
+ }
+ 
+ Entry* VirtualFileSystem::ResolvePath(const std::string_view path) {
++  return ResolvePathOnDevice(path, nullptr, nullptr);
++}
++
++namespace {
++// More distinct paths than a game asks about: past it the cache starts again.
++constexpr size_t kAttributeCacheMaxEntries = size_t(1) << 16;
++
++PathAttributes AttributesOf(const Entry* entry) {
++  PathAttributes a;
++  if (!entry) {
++    return a;
++  }
++  a.create_timestamp = entry->create_timestamp();
++  a.access_timestamp = entry->access_timestamp();
++  a.write_timestamp = entry->write_timestamp();
++  a.allocation_size = entry->allocation_size();
++  a.size = entry->size();
++  a.attributes = entry->attributes();
++  a.found = true;
++  return a;
++}
++}  // namespace
++
++PathAttributes VirtualFileSystem::QueryAttributes(const std::string_view path) {
++  const AttributeCacheMode mode = attribute_cache_mode_.load(std::memory_order_relaxed);
++  const bool observed = static_cast<bool>(attribute_query_observer_);
++  const auto start = observed ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
++  AttributeQueryEvent event;
++  event.path = path;
++  auto notify = [&]() {
++    if (observed) {
++      event.elapsed_ns = uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
++                                      std::chrono::steady_clock::now() - start)
++                                      .count());
++      attribute_query_observer_(event);
++    }
++  };
++
++  // The kept answer, if any. ContentGeneration is read under the cache's lock: a change counted
++  // after it makes the store below give up, and the next lookup drops everything kept.
++  PathAttributes kept;
++  bool have_kept = false;
++  uint64_t generation = 0;
++  {
++    std::lock_guard lock(attribute_cache_mutex_);
++    ++attribute_cache_stats_.queries;
++    if (mode != AttributeCacheMode::kOff) {
++      generation = ContentGeneration();
++      if (attribute_cache_generation_ != generation) {
++        if (!attribute_cache_.empty()) {
++          attribute_cache_.clear();
++          ++attribute_cache_stats_.flushes;
++        }
++        attribute_cache_generation_ = generation;
++      }
++      auto it = attribute_cache_.find(path);
++      if (it != attribute_cache_.end()) {
++        kept = it->second;
++        have_kept = true;
++        if (mode == AttributeCacheMode::kOn) {
++          ++attribute_cache_stats_.hits;
++        }
++      }
++    }
++  }
++  if (have_kept && mode == AttributeCacheMode::kOn) {
++    event.answer = kept;
++    event.from_cache = true;
++    notify();
++    return kept;
++  }
++
++  // As NtQueryFullAttributesFile always did: resolve, then read the entry's fields.
++  bool cacheable = false;
++  std::string mount;
++  Entry* entry = ResolvePathOnDevice(path, &cacheable, observed ? &mount : nullptr);
++  const PathAttributes answer = AttributesOf(entry);
++  event.device = mount;
++  event.cacheable = cacheable;
++  event.answer = answer;
++
++  if (mode != AttributeCacheMode::kOff && (have_kept || cacheable)) {
++    std::lock_guard lock(attribute_cache_mutex_);
++    const bool unchanged =
++        ContentGeneration() == generation && attribute_cache_generation_ == generation;
++    if (have_kept) {
++      // kVerify: the kept answer must be the one just resolved, unless something changed
++      // meanwhile (then the kept answer is dropped at the next lookup anyway).
++      if (unchanged) {
++        ++attribute_cache_stats_.verified;
++        event.verified = true;
++        if (kept != answer) {
++          ++attribute_cache_stats_.mismatches;
++          event.mismatch = true;
++        }
++      }
++    } else if (unchanged) {
++      if (attribute_cache_.size() >= kAttributeCacheMaxEntries) {
++        attribute_cache_.clear();
++        ++attribute_cache_stats_.flushes;
++      }
++      attribute_cache_.emplace(std::string(path), answer);
++      ++attribute_cache_stats_.stores;
++    }
++  }
++  notify();
++  return answer;
++}
++
++AttributeCacheStats VirtualFileSystem::attribute_cache_stats() {
++  std::lock_guard lock(attribute_cache_mutex_);
++  return attribute_cache_stats_;
++}
++
++Entry* VirtualFileSystem::ResolvePathOnDevice(const std::string_view path, bool* out_cacheable,
++                                              std::string* out_mount) {
+   auto global_lock = global_critical_region_.Acquire();
+ 
+   // Resolve relative paths
+@@ -130,6 +252,12 @@ Entry* VirtualFileSystem::ResolvePath(const std::string_view path) {
+   }
+ 
+   const auto& device = *it;
++  if (out_cacheable) {
++    *out_cacheable = device->query_cacheable();
++  }
++  if (out_mount) {
++    *out_mount = device->mount_path();
++  }
+   auto relative_path = normalized_path.substr(device->mount_path().size());
+   auto* entry = device->ResolvePath(relative_path);
+ 
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_io.cpp b/src/kernel/xboxkrnl/xboxkrnl_io.cpp
+index fba9281..de63f00 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_io.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_io.cpp
+@@ -560,19 +560,35 @@ u32 NtQueryFullAttributesFile_entry(ppc_ptr_t<X_OBJECT_ATTRIBUTES> obj_attribs,
+     return X_STATUS_OBJECT_NAME_INVALID;
+   }
+ 
+-  // Resolve the file using the virtual file system.
+-  auto entry = REX_KERNEL_FS()->ResolvePath(target_path);
+-  if (entry) {
++  // Resolve the file using the virtual file system. The answer may come from its cache (only for
++  // the disc, the update and marketplace content, dropped at any mount, unmount or change); a
++  // query relative to a directory handle is always resolved, as before.
++  rex::filesystem::PathAttributes attributes;
++  if (root_file) {
++    auto entry = REX_KERNEL_FS()->ResolvePath(target_path);
++    if (entry) {
++      attributes.create_timestamp = entry->create_timestamp();
++      attributes.access_timestamp = entry->access_timestamp();
++      attributes.write_timestamp = entry->write_timestamp();
++      attributes.allocation_size = entry->allocation_size();
++      attributes.size = entry->size();
++      attributes.attributes = entry->attributes();
++      attributes.found = true;
++    }
++  } else {
++    attributes = REX_KERNEL_FS()->QueryAttributes(target_path);
++  }
++  if (attributes.found) {
+     // Found.
+-    file_info->creation_time = entry->create_timestamp();
+-    file_info->last_access_time = entry->access_timestamp();
+-    file_info->last_write_time = entry->write_timestamp();
+-    file_info->change_time = entry->write_timestamp();
+-    file_info->allocation_size = entry->allocation_size();
+-    file_info->end_of_file = entry->size();
+-    file_info->attributes = entry->attributes();
+-
+-    REXKRNL_IMPORT_RESULT("NtQueryFullAttributesFile", "0x0 size={}", (uint64_t)entry->size());
++    file_info->creation_time = attributes.create_timestamp;
++    file_info->last_access_time = attributes.access_timestamp;
++    file_info->last_write_time = attributes.write_timestamp;
++    file_info->change_time = attributes.write_timestamp;
++    file_info->allocation_size = attributes.allocation_size;
++    file_info->end_of_file = attributes.size;
++    file_info->attributes = attributes.attributes;
++
++    REXKRNL_IMPORT_RESULT("NtQueryFullAttributesFile", "0x0 size={}", attributes.size);
+     return X_STATUS_SUCCESS;
+   }
+ 
+diff --git a/src/system/xam/content_manager.cpp b/src/system/xam/content_manager.cpp
+index 87eb57e..61a9084 100644
+--- a/src/system/xam/content_manager.cpp
++++ b/src/system/xam/content_manager.cpp
+@@ -40,6 +40,17 @@ static const char* kGameContentHeaderDirName = "Headers";
+ 
+ static int content_device_id_ = 0;
+ 
++namespace {
++// Host-side writes to content folders, which a mounted package's device would not see: counted as
++// changes before and after, so no file-attribute answer kept about them outlives them.
++struct HostContentChange {
++  HostContentChange() { rex::filesystem::NoteContentChange(); }
++  ~HostContentChange() { rex::filesystem::NoteContentChange(); }
++  HostContentChange(const HostContentChange&) = delete;
++  HostContentChange& operator=(const HostContentChange&) = delete;
++};
++}  // namespace
++
+ ContentPackage::ContentPackage(KernelState* kernel_state, const std::string_view root_name,
+                                const XCONTENT_AGGREGATE_DATA& data,
+                                const std::filesystem::path& package_path)
+@@ -50,6 +61,9 @@ ContentPackage::ContentPackage(KernelState* kernel_state, const std::string_view
+   auto fs = kernel_state_->file_system();
+   auto device = std::make_unique<rex::filesystem::HostPathDevice>(device_path_, package_path, false,
+                                                                   /*allow_share_delete=*/true);
++  // Marketplace content (DLC, the disc's add-on packages) is read-only on the console: its
++  // file-attribute answers may be cached. Writes through the VFS still invalidate them.
++  device->set_query_cacheable(data.content_type == XContentType::kMarketplaceContent);
+   device->Initialize();
+   fs->RegisterDevice(std::move(device));
+   fs->RegisterSymbolicLink(root_name_ + ":", device_path_);
+@@ -275,6 +289,7 @@ X_RESULT ContentManager::CreateContent(const std::string_view root_name, uint64_
+   if (std::filesystem::exists(package_path)) {
+     return X_ERROR_ALREADY_EXISTS;
+   }
++  const HostContentChange change;  // a new folder under the content root
+   if (!std::filesystem::create_directories(package_path)) {
+     return X_ERROR_ACCESS_DENIED;
+   }
+@@ -358,6 +373,7 @@ X_RESULT ContentManager::GetContentThumbnail(uint64_t xuid, const XCONTENT_AGGRE
+ X_RESULT ContentManager::SetContentThumbnail(uint64_t xuid, const XCONTENT_AGGREGATE_DATA& data,
+                                              std::vector<uint8_t> buffer) {
+   auto global_lock = global_critical_region_.Acquire();
++  const HostContentChange change;  // a host write into the package's folder
+   auto package_path = ResolvePackagePath(xuid, data);
+   std::filesystem::create_directories(package_path);
+   if (std::filesystem::exists(package_path)) {
+@@ -373,6 +389,7 @@ X_RESULT ContentManager::SetContentThumbnail(uint64_t xuid, const XCONTENT_AGGRE
+ 
+ X_RESULT ContentManager::DeleteContent(uint64_t xuid, const XCONTENT_AGGREGATE_DATA& data) {
+   auto global_lock = global_critical_region_.Acquire();
++  const HostContentChange change;  // a host-side delete of the package's folder
+ 
+   if (IsContentOpen(data)) {
+     // TODO(Gliniak): Get real error code for this case.
+@@ -427,6 +444,7 @@ X_RESULT ContentManager::UnmountAndDeleteContent(uint64_t xuid,
+   delete package;
+ 
+   // Delete phase: remove package directory and .header file
++  const HostContentChange change;
+   auto package_path = ResolvePackagePath(xuid, data);
+ 
+   uint64_t used_xuid = (data.xuid != uint64_t(-1) && data.xuid != 0) ? uint64_t(data.xuid) : xuid;
+@@ -599,6 +617,7 @@ static X_RESULT ExtractEntry(rex::filesystem::Entry* entry,
+ }
+ 
+ X_RESULT ContentManager::InstallContent(const std::filesystem::path& package_path) {
++  const HostContentChange change;  // extracts into a content folder
+   if (!std::filesystem::exists(package_path)) {
+     return X_ERROR_FILE_NOT_FOUND;
+   }
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index 5716697..ad9dc11 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -8,6 +8,7 @@ add_executable(unit_tests
+     core/fiber_test.cpp
+     core/filesystem_test.cpp
+     core/vfs_overwrite_test.cpp
++    core/vfs_attribute_cache_test.cpp
+     core/hash_test.cpp
+     core/stream_test.cpp
+     core/chrono_test.cpp
+diff --git a/tests/unit/core/vfs_attribute_cache_test.cpp b/tests/unit/core/vfs_attribute_cache_test.cpp
+new file mode 100644
+index 0000000..3728647
+--- /dev/null
++++ b/tests/unit/core/vfs_attribute_cache_test.cpp
+@@ -0,0 +1,165 @@
++#include <array>
++#include <cstdint>
++#include <filesystem>
++#include <memory>
++#include <span>
++#include <string>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/filesystem.h>
++#include <rex/filesystem/devices/host_path_device.h>
++#include <rex/filesystem/entry.h>
++#include <rex/filesystem/vfs.h>
++
++using rex::X_STATUS;
++using rex::filesystem::AttributeCacheMode;
++using rex::filesystem::FileAccess;
++using rex::filesystem::FileAction;
++using rex::filesystem::FileDisposition;
++using rex::filesystem::HostPathDevice;
++using rex::filesystem::PathAttributes;
++using rex::filesystem::VirtualFileSystem;
++
++namespace {
++
++class ScopedFolder {
++ public:
++  explicit ScopedFolder(std::string_view name) {
++    root_ = std::filesystem::temp_directory_path() /
++            ("rexglue_vfs_attr_" + std::string(name) + "_" + std::to_string(counter_++));
++    std::error_code ec;
++    std::filesystem::remove_all(root_, ec);
++    std::filesystem::create_directories(root_ / "dir", ec);
++    Write("file.bin", "ABCDEFGH");
++  }
++  ~ScopedFolder() {
++    std::error_code ec;
++    std::filesystem::remove_all(root_, ec);
++  }
++  void Write(std::string_view name, std::string_view text) const {
++    FILE* file = rex::filesystem::OpenFile(root_ / name, "wb");
++    REQUIRE(file != nullptr);
++    fwrite(text.data(), 1, text.size(), file);
++    fclose(file);
++  }
++  const std::filesystem::path& root() const { return root_; }
++
++ private:
++  static int counter_;
++  std::filesystem::path root_;
++};
++
++int ScopedFolder::counter_ = 0;
++
++void Mount(VirtualFileSystem& vfs, const ScopedFolder& folder, std::string_view device,
++           std::string_view link, bool read_only, bool cacheable) {
++  auto d = std::make_unique<HostPathDevice>(device, folder.root(), read_only, true);
++  d->set_query_cacheable(cacheable);
++  REQUIRE(d->Initialize());
++  REQUIRE(vfs.RegisterDevice(std::move(d)));
++  REQUIRE(vfs.RegisterSymbolicLink(link, device));
++}
++
++PathAttributes Resolved(VirtualFileSystem& vfs, std::string_view path) {
++  PathAttributes a;
++  if (auto* entry = vfs.ResolvePath(path)) {
++    a.create_timestamp = entry->create_timestamp();
++    a.access_timestamp = entry->access_timestamp();
++    a.write_timestamp = entry->write_timestamp();
++    a.allocation_size = entry->allocation_size();
++    a.size = entry->size();
++    a.attributes = entry->attributes();
++    a.found = true;
++  }
++  return a;
++}
++
++}  // namespace
++
++TEST_CASE("VFS attribute cache answers as ResolvePath does on a read-only device",
++          "[filesystem][vfs]") {
++  ScopedFolder folder("ro");
++  VirtualFileSystem vfs;
++  Mount(vfs, folder, "\\Disc", "disc:", true, false);
++
++  for (std::string_view path : {"disc:\\file.bin", "disc:\\FILE.BIN", "disc:\\dir",
++                                "disc:\\missing.bin", "disc:\\dir\\missing\\deeper.bin"}) {
++    const PathAttributes first = vfs.QueryAttributes(path);
++    const PathAttributes second = vfs.QueryAttributes(path);
++    CHECK(first == Resolved(vfs, path));
++    CHECK(second == first);
++  }
++  CHECK(vfs.QueryAttributes("disc:\\file.bin").size == 8);
++  CHECK_FALSE(vfs.QueryAttributes("disc:\\missing.bin").found);
++  const auto stats = vfs.attribute_cache_stats();
++  CHECK(stats.stores == 5);
++  CHECK(stats.hits == 7);
++}
++
++TEST_CASE("VFS attribute cache verify mode compares every kept answer", "[filesystem][vfs]") {
++  ScopedFolder folder("verify");
++  VirtualFileSystem vfs;
++  Mount(vfs, folder, "\\Disc", "disc:", true, false);
++  vfs.set_attribute_cache_mode(AttributeCacheMode::kVerify);
++  vfs.QueryAttributes("disc:\\file.bin");
++  vfs.QueryAttributes("disc:\\file.bin");
++  vfs.QueryAttributes("disc:\\missing.bin");
++  vfs.QueryAttributes("disc:\\missing.bin");
++  const auto stats = vfs.attribute_cache_stats();
++  CHECK(stats.hits == 0);
++  CHECK(stats.verified == 2);
++  CHECK(stats.mismatches == 0);
++}
++
++TEST_CASE("VFS attribute cache keeps nothing for a writable device", "[filesystem][vfs]") {
++  ScopedFolder folder("rw");
++  VirtualFileSystem vfs;
++  Mount(vfs, folder, "\\Save", "save:", false, false);
++  vfs.QueryAttributes("save:\\missing.bin");
++  folder.Write("missing.bin", "x");  // a host-side write, as a writable device may see
++  CHECK(vfs.QueryAttributes("save:\\missing.bin").found);
++  CHECK(vfs.attribute_cache_stats().stores == 0);
++}
++
++TEST_CASE("VFS attribute cache drops its answers on a change through the VFS",
++          "[filesystem][vfs]") {
++  ScopedFolder folder("content");
++  VirtualFileSystem vfs;
++  // A content package: writable underneath, marked cacheable by its owner.
++  Mount(vfs, folder, "\\Content", "dlc:", false, true);
++
++  CHECK_FALSE(vfs.QueryAttributes("dlc:\\new.bin").found);
++  rex::filesystem::File* file = nullptr;
++  FileAction action = FileAction::kDoesNotExist;
++  REQUIRE(vfs.OpenFile(nullptr, "dlc:\\new.bin", FileDisposition::kCreate,
++                       FileAccess::kGenericWrite, false, true, &file,
++                       &action) == X_STATUS_SUCCESS);
++  CHECK(vfs.QueryAttributes("dlc:\\new.bin").found);
++
++  const uint64_t before = rex::filesystem::ContentGeneration();
++  const std::array<uint8_t, 3> payload{'a', 'b', 'c'};
++  size_t written = 0;
++  REQUIRE(file->WriteSync(std::span<const uint8_t>(payload), 0, &written) == X_STATUS_SUCCESS);
++  CHECK(rex::filesystem::ContentGeneration() != before);
++  file->Destroy();
++
++  REQUIRE(vfs.DeletePath("dlc:\\new.bin"));
++  CHECK_FALSE(vfs.QueryAttributes("dlc:\\new.bin").found);
++  CHECK(vfs.QueryAttributes("dlc:\\new.bin") == Resolved(vfs, "dlc:\\new.bin"));
++}
++
++TEST_CASE("VFS attribute cache drops its answers on a mount", "[filesystem][vfs]") {
++  ScopedFolder disc("disc");
++  ScopedFolder dlc("dlc");
++  VirtualFileSystem vfs;
++  Mount(vfs, disc, "\\Disc", "disc:", true, false);
++  CHECK(vfs.QueryAttributes("disc:\\file.bin").found);
++  CHECK_FALSE(vfs.QueryAttributes("dlc:\\file.bin").found);  // no device: never kept
++  Mount(vfs, dlc, "\\Dlc", "dlc:", true, false);
++  CHECK(vfs.QueryAttributes("dlc:\\file.bin").found);
++  REQUIRE(vfs.UnregisterSymbolicLink("dlc:"));
++  REQUIRE(vfs.UnregisterDevice("\\Dlc"));
++  CHECK_FALSE(vfs.QueryAttributes("dlc:\\file.bin").found);
++  CHECK(vfs.attribute_cache_stats().flushes >= 2);
++}
+-- 
+2.56.0.windows.1
+

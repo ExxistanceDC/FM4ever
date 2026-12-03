@@ -1,0 +1,58 @@
+From 794541f86905d4d691ea972785a871274a841b95 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] ui: the app can title its window (ReXApp::GetWindowTitle)
+
+The main window's title comes from a virtual ReXApp::GetWindowTitle, set when
+the window is created. The default is unchanged: the app's name and the SDK
+build stamp (REXGLUE_BUILD_TITLE). An app with its own name and version can
+show those instead without the window first appearing with the SDK's title.
+---
+ include/rex/rex_app.h | 4 ++++
+ src/ui/rex_app.cpp    | 9 ++++++---
+ 2 files changed, 10 insertions(+), 3 deletions(-)
+
+diff --git a/include/rex/rex_app.h b/include/rex/rex_app.h
+index 9672d33..cf6f9b1 100644
+--- a/include/rex/rex_app.h
++++ b/include/rex/rex_app.h
+@@ -99,6 +99,10 @@ class ReXApp : public ui::WindowedApp, public ui::WindowListener, public ui::Win
+   /// Called before Runtime::Setup(). Override to modify backend config.
+   virtual void OnPreSetup(RuntimeConfig& config) {}
+ 
++  /// The main window's title, set when the window is created (after OnPreSetup). Default: the
++  /// app's name and the SDK build stamp (REXGLUE_BUILD_TITLE).
++  virtual std::string GetWindowTitle() const;
++
+   /// Called before Runtime::LoadXexImage(). Override to modify xex image.
+   virtual void OnLoadXexImage(std::string& xex_image) {}
+ 
+diff --git a/src/ui/rex_app.cpp b/src/ui/rex_app.cpp
+index 07296e4..20e1192 100644
+--- a/src/ui/rex_app.cpp
++++ b/src/ui/rex_app.cpp
+@@ -303,6 +303,11 @@ bool ReXApp::ConstructRuntime(const PathConfig& paths) {
+   return true;
+ }
+ 
++std::string ReXApp::GetWindowTitle() const {
++  // The SDK build stamp by default.
++  return std::string(GetName()) + " " + REXGLUE_BUILD_TITLE;
++}
++
+ bool ReXApp::SetupPresentation() {
+   config_.gpu_plugin = REXCVAR_GET(gpu_plugin);
+   config_.audio_factory = REX_AUDIO_BACKEND(rex::audio::sdl::SDLAudioSystem);
+@@ -338,9 +343,7 @@ bool ReXApp::SetupPresentation() {
+     return false;
+   }
+ 
+-  // Set window title with SDK build stamp
+-  std::string title = std::string(GetName()) + " " + REXGLUE_BUILD_TITLE;
+-  window_->SetTitle(title);
++  window_->SetTitle(GetWindowTitle());
+ 
+   window_->AddListener(this);
+   window_->AddInputListener(this, 0);
+-- 
+2.56.0.windows.1
+

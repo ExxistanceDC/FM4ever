@@ -1,0 +1,95 @@
+From de24022df4c57d33a445747533fc4787b4b6d5e1 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 32/43] graphics: delayed resolve readback keeps one buffer
+ pair per pass
+
+readback_resolve = "fast" keeps a double-buffered readback per resolve
+destination and hands the CPU the other buffer. A destination resolved
+several times in one frame (a ping-pong blur: FM4's car select bake
+resolves 12485000 five times in a row; one pass per view) therefore got
+the previous pass's data - often from earlier the same frame - rather
+than the same pass of the last frame. The CPU (and captures of guest
+memory) saw another pass's result.
+
+The occurrence of a destination within the frame is now part of the
+readback key (bits 26-31 of the length half; resolves are far below
+64 MB): pass k gets pass k of the last frame, and a pass not seen
+recently waits for its copy (patch 31). D3D12 and Vulkan; the race keeps
+~60 fps.
+---
+ include/rex/graphics/d3d12/command_processor.h  | 4 ++++
+ include/rex/graphics/vulkan/command_processor.h | 3 +++
+ src/graphics/d3d12/command_processor.cpp        | 9 +++++++++
+ src/graphics/vulkan/command_processor.cpp       | 7 +++++++
+ 4 files changed, 23 insertions(+)
+
+diff --git a/include/rex/graphics/d3d12/command_processor.h b/include/rex/graphics/d3d12/command_processor.h
+index 96d362b..a56346a 100644
+--- a/include/rex/graphics/d3d12/command_processor.h
++++ b/include/rex/graphics/d3d12/command_processor.h
+@@ -647,6 +647,10 @@ class D3D12CommandProcessor : public CommandProcessor {
+   uint32_t readback_buffer_size_ = 0;
+   std::unordered_map<uint64_t, ReadbackBuffer> readback_buffers_;
+   std::unordered_map<uint64_t, ReadbackBuffer> memexport_readback_buffers_;
++  // Resolves to each destination so far this frame (readback_buffers_ keeps one buffer pair per
++  // destination and occurrence, so a delayed readback returns the same pass of the last frame).
++  std::unordered_map<uint64_t, uint32_t> readback_occurrences_;
++  uint64_t readback_occurrences_frame_ = 0;
+ 
+   static constexpr uint32_t kMaxOcclusionQueries = 8192;
+   Microsoft::WRL::ComPtr<ID3D12QueryHeap> occlusion_query_heap_;
+diff --git a/include/rex/graphics/vulkan/command_processor.h b/include/rex/graphics/vulkan/command_processor.h
+index 696ff48..4a346a0 100644
+--- a/include/rex/graphics/vulkan/command_processor.h
++++ b/include/rex/graphics/vulkan/command_processor.h
+@@ -749,6 +749,9 @@ class VulkanCommandProcessor : public CommandProcessor {
+   uint64_t vertex_buffers_in_sync_[2] = {};
+   std::unordered_map<uint64_t, ReadbackBuffer> readback_buffers_;
+   std::unordered_map<uint64_t, ReadbackBuffer> memexport_readback_buffers_;
++  // Resolves to each destination so far this frame (see the D3D12 backend).
++  std::unordered_map<uint64_t, uint32_t> readback_occurrences_;
++  uint64_t readback_occurrences_frame_ = 0;
+ 
+   // The current dynamic state of the graphics pipeline bind point. Note that
+   // binding any pipeline to the bind point with static state (even if it's
+diff --git a/src/graphics/d3d12/command_processor.cpp b/src/graphics/d3d12/command_processor.cpp
+index 30e41d4..5636a22 100644
+--- a/src/graphics/d3d12/command_processor.cpp
++++ b/src/graphics/d3d12/command_processor.cpp
+@@ -2923,6 +2923,15 @@ bool D3D12CommandProcessor::IssueCopy_ReadbackResolvePath() {
+ 
+   bool is_scaled = texture_cache_->IsDrawResolutionScaled();
+   uint64_t resolve_key = MakeReadbackResolveKey(written_address, written_length);
++  // A destination resolved several times in a frame (blur passes, one pass per view) gets a buffer
++  // pair per pass: otherwise a delayed readback hands the CPU the previous pass's data. The pass
++  // number goes into bits 26-31 of the length half (resolves are far below 64 MB).
++  if (readback_occurrences_frame_ != frame_current_) {
++    readback_occurrences_.clear();
++    readback_occurrences_frame_ = frame_current_;
++  }
++  const uint32_t occurrence = std::min(readback_occurrences_[resolve_key]++, uint32_t(63));
++  resolve_key ^= uint64_t(occurrence) << 26;
+   ReadbackBuffer& rb = readback_buffers_[resolve_key];
+   // Delayed readback gives the CPU the previous copy to this destination: a frame or two old for
+   // a copy the guest makes every frame (or alternates between buffers), but for one made again
+diff --git a/src/graphics/vulkan/command_processor.cpp b/src/graphics/vulkan/command_processor.cpp
+index 39edf59..eb36b17 100644
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -4479,6 +4479,13 @@ bool VulkanCommandProcessor::IssueCopy_ReadbackResolvePath() {
+ 
+   bool is_scaled = texture_cache_->IsDrawResolutionScaled();
+   uint64_t resolve_key = MakeReadbackResolveKey(written_address, written_length);
++  // One buffer pair per destination and pass within the frame (see the D3D12 backend).
++  if (readback_occurrences_frame_ != frame_current_) {
++    readback_occurrences_.clear();
++    readback_occurrences_frame_ = frame_current_;
++  }
++  const uint32_t occurrence = std::min(readback_occurrences_[resolve_key]++, uint32_t(63));
++  resolve_key ^= uint64_t(occurrence) << 26;
+   ReadbackBuffer& readback = readback_buffers_[resolve_key];
+   // Only copies repeated within the last few frames are delayed (see the D3D12 backend).
+   const bool repeated_every_frame = readback.last_used_frame + 8 >= frame_current_;
+-- 
+2.56.0.windows.1
+

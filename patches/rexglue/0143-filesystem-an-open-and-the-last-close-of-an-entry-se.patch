@@ -1,0 +1,275 @@
+From 12f3f6ff899ac478369e9c79838a1e950883b93a Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 143/145] filesystem: an open and the last close of an entry
+ set for deletion are one step apart
+
+VirtualFileSystem::OpenFile looked an entry up and opened it without the global critical region,
+holding a plain pointer, while File::~File lowered the open count first and took the region only
+afterwards to carry out a pending delete. Between the two another thread's open could
+- take the entry the close was about to delete (a use after free), or
+- find the count at zero with the delete still pending, open the entry and so stop the delete,
+  leaving the flag set: its own close then deleted the file it had just written.
+The game deletes garage thumbnails at every profile save (open, set for deletion, close) while
+other guest threads open files.
+
+- OpenFile holds the global critical region from the lookup until the new File has counted
+  itself open on the entry.
+- File::~File takes the region before it lowers the count, so the count reaching zero and the
+  pending delete are one step: an open sees the delete either still pending (X_STATUS_DELETE_PENDING,
+  as NT answers) or done (the name free).
+- Entry::SetForDeletion sets the flag under the region too.
+- HostPathEntry::DeleteEntryInternal deletes the entry's own host path. It joined the parent's
+  folder and the entry's name, so after a rename into another folder (the entry stays under its
+  old parent in the tree) a delete on close looked in the old folder and left the file.
+
+New in tests/unit/core/vfs_delete_on_close_test.cpp: an open while the last close waits for the
+region is refused and the close then deletes the file (on the previous code the open was let in,
+the file stayed and the next close would have deleted the new one); writes and deletes on one
+thread against opens on another, the tree and the host agreeing at the end; a file renamed into
+another folder, then deleted on close.
+---
+ include/rex/filesystem/entry.h               |   9 +-
+ src/filesystem/devices/host_path_entry.cpp   |   6 +-
+ src/filesystem/entry.cpp                     |  17 ++-
+ src/filesystem/virtual_file_system.cpp       |   7 ++
+ tests/unit/core/vfs_delete_on_close_test.cpp | 111 +++++++++++++++++++
+ 5 files changed, 142 insertions(+), 8 deletions(-)
+
+diff --git a/include/rex/filesystem/entry.h b/include/rex/filesystem/entry.h
+index b9cbac72..dc04b659 100644
+--- a/include/rex/filesystem/entry.h
++++ b/include/rex/filesystem/entry.h
+@@ -79,7 +79,9 @@ enum FileAttributeFlags : uint32_t {
+ 
+ // The files open on an entry. Each File holds it, so a File closed after its entry is gone (its
+ // device unmounted under an open handle) finds `entry` null instead of reading a freed Entry.
+-// `entry` is cleared, and read for a delete on close, under the global critical region.
++// `entry` is cleared, and read for a delete on close, under the global critical region; a File's
++// close lowers `open_files` under it too (File::~File), as VirtualFileSystem::OpenFile holds it
++// until its File has raised the count.
+ struct EntryOpenState {
+   std::atomic<uint32_t> open_files{0};
+   Entry* entry = nullptr;
+@@ -110,7 +112,10 @@ class Entry {
+   virtual bool SetWriteTimestamp([[maybe_unused]] uint64_t timestamp) { return false; }
+   // NT delete on close (FileDispositionInformation, FILE_DELETE_ON_CLOSE): the entry is deleted
+   // when the last File open on it is destroyed (File::~File). A directory goes only if empty then.
+-  void SetForDeletion(bool delete_on_close) { delete_on_close_ = delete_on_close; }
++  void SetForDeletion(bool delete_on_close) {
++    auto global_lock = global_critical_region_.Acquire();
++    delete_on_close_ = delete_on_close;
++  }
+   // Files open on this entry now.
+   uint32_t open_files() const { return open_state_->open_files.load(std::memory_order_acquire); }
+ 
+diff --git a/src/filesystem/devices/host_path_entry.cpp b/src/filesystem/devices/host_path_entry.cpp
+index 063981b1..3c2b5140 100644
+--- a/src/filesystem/devices/host_path_entry.cpp
++++ b/src/filesystem/devices/host_path_entry.cpp
+@@ -124,7 +124,11 @@ std::unique_ptr<Entry> HostPathEntry::CreateEntryInternal(const std::string_view
+ }
+ 
+ bool HostPathEntry::DeleteEntryInternal(Entry* entry) {
+-  auto full_path = host_path_ / rex::to_path(entry->name());
++  // The entry's own host path: a rename (RenameEntryInternal) moves the host file, possibly to
++  // another folder, and keeps the entry under this parent in the tree.
++  const auto* host_entry = dynamic_cast<const HostPathEntry*>(entry);
++  auto full_path =
++      host_entry ? host_entry->host_path() : host_path_ / rex::to_path(entry->name());
+   std::error_code ec;  // avoid exception on remove/remove_all failure
+   if (entry->attributes() & kFileAttributeDirectory) {
+     // Delete entire directory and contents.
+diff --git a/src/filesystem/entry.cpp b/src/filesystem/entry.cpp
+index 576624b3..58f11f92 100644
+--- a/src/filesystem/entry.cpp
++++ b/src/filesystem/entry.cpp
+@@ -66,15 +66,22 @@ File::File(uint32_t file_access, Entry* entry) : file_access_(file_access), entr
+ }
+ 
+ File::~File() {
+-  if (!open_state_ || open_state_->open_files.fetch_sub(1, std::memory_order_acq_rel) != 1) {
++  if (!open_state_) {
+     return;
+   }
+-  // The last file open on the entry. Its subclass's host handle is closed by now (members go
+-  // before the base), so a host file can be removed. A File opened meanwhile keeps the entry.
++  // The count goes down and a pending delete is carried out in one step under the global
++  // critical region, which VirtualFileSystem::OpenFile holds from its lookup until its File is
++  // counted: an open never sees the last handle gone with the entry still there, so it never
++  // takes an entry this close is about to delete, nor reopens one set for deletion (its own
++  // close would then delete what it wrote).
+   auto global_lock = rex::thread::global_critical_region::AcquireDirect();
++  if (open_state_->open_files.fetch_sub(1, std::memory_order_acq_rel) != 1) {
++    return;
++  }
++  // The last file open on the entry. Its subclass's host handle is closed by now (members go
++  // before the base), so a host file can be removed.
+   Entry* entry = open_state_->entry;
+-  if (entry && entry->delete_on_close() &&
+-      open_state_->open_files.load(std::memory_order_acquire) == 0) {
++  if (entry && entry->delete_on_close()) {
+     entry->DeleteOnClose();
+   }
+ }
+diff --git a/src/filesystem/virtual_file_system.cpp b/src/filesystem/virtual_file_system.cpp
+index f490a5b4..24f2c2a7 100644
+--- a/src/filesystem/virtual_file_system.cpp
++++ b/src/filesystem/virtual_file_system.cpp
+@@ -345,6 +345,13 @@ X_STATUS VirtualFileSystem::OpenFile(Entry* root_entry, const std::string_view p
+     desired_access |= FileAccess::kFileReadData | FileAccess::kFileWriteData;
+   }
+ 
++  // The whole open under the global critical region: the entry found below is a plain pointer,
++  // and the last close of an entry set for deletion (File::~File) deletes it under the same
++  // region. Held from the lookup until the new File counts itself open on the entry, so the
++  // entry cannot go meanwhile, and a pending delete is either still pending (refused below) or
++  // done (the name is free).
++  auto global_lock = global_critical_region_.Acquire();
++
+   // Lookup host device/parent path.
+   // If no device or parent, fail.
+   Entry* parent_entry = nullptr;
+diff --git a/tests/unit/core/vfs_delete_on_close_test.cpp b/tests/unit/core/vfs_delete_on_close_test.cpp
+index bc0f6e34..c8a1f59e 100644
+--- a/tests/unit/core/vfs_delete_on_close_test.cpp
++++ b/tests/unit/core/vfs_delete_on_close_test.cpp
+@@ -7,11 +7,14 @@
+ // RemoveDirectory). With the deletion never carried out, the old image stayed beside the new one
+ // and the game, which takes a folder's picture by the name "image*", showed it as corrupted.
+ 
++#include <atomic>
++#include <chrono>
+ #include <filesystem>
+ #include <memory>
+ #include <set>
+ #include <string>
+ #include <string_view>
++#include <thread>
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
+@@ -20,6 +23,7 @@
+ #include <rex/filesystem/entry.h>
+ #include <rex/filesystem/file.h>
+ #include <rex/filesystem/vfs.h>
++#include <rex/thread/mutex.h>
+ 
+ using rex::X_STATUS;
+ using rex::filesystem::FileAccess;
+@@ -193,6 +197,113 @@ TEST_CASE("VFS delete on close: a photo saved over the same name holds one pictu
+   CHECK(store.vfs().ResolvePath("photo:\\PinkLambo")->child_count() == 3);
+ }
+ 
++TEST_CASE("VFS delete on close: an open racing the last close never takes the entry",
++          "[filesystem][vfs]") {
++  ScopedPhotoStore store;
++  rex::filesystem::File* deleter = store.Open("photo:\\loose.dat");
++  deleter->entry()->SetForDeletion(true);
++
++  // The last close starts on another thread while this one holds the global critical region,
++  // as an open on another guest thread does from its lookup until its File is counted.
++  std::atomic<bool> closed{false};
++  std::thread closer;
++  {
++    auto global_lock = rex::thread::global_critical_region::AcquireDirect();
++    closer = std::thread([&] {
++      deleter->Destroy();
++      closed.store(true);
++    });
++    // Time for the close to reach the region (it cannot pass it).
++    std::this_thread::sleep_for(std::chrono::milliseconds(50));
++    CHECK_FALSE(closed.load());
++    // The close has not counted itself out: the delete is still pending, and the open is refused
++    // instead of taking an entry the close deletes once the region is free.
++    rex::filesystem::File* late = nullptr;
++    FileAction action = FileAction::kOpened;
++    CHECK(store.vfs().OpenFile(nullptr, "photo:\\loose.dat", FileDisposition::kOverwriteIf,
++                               FileAccess::kGenericWrite, false, true, &late,
++                               &action) == X_STATUS_DELETE_PENDING);
++    CHECK(late == nullptr);
++  }
++  closer.join();
++  CHECK(closed.load());
++  CHECK_FALSE(std::filesystem::exists(store.root() / "loose.dat"));
++  CHECK(store.vfs().ResolvePath("photo:\\loose.dat") == nullptr);
++
++  // Written again under the name: a new file, which its own close keeps.
++  CHECK(store.Create("photo:\\loose.dat", FileDisposition::kOverwriteIf) == X_STATUS_SUCCESS);
++  CHECK(std::filesystem::exists(store.root() / "loose.dat"));
++  CHECK(store.vfs().ResolvePath("photo:\\loose.dat") != nullptr);
++}
++
++TEST_CASE("VFS delete on close: opens and deletes on two threads", "[filesystem][vfs]") {
++  // One thread writes and deletes a thumbnail over and over (as a profile save does), the other
++  // opens it whenever it can. Every open is refused, finds nothing or gets the live entry; at the
++  // end the tree and the host agree.
++  ScopedPhotoStore store;
++  constexpr std::string_view kPath = "photo:\\thumb.dat";
++  constexpr int kRounds = 300;
++  std::atomic<bool> done{false};
++  std::atomic<int> unexpected{0};
++
++  std::thread opener([&] {
++    while (!done.load()) {
++      rex::filesystem::File* file = nullptr;
++      FileAction action = FileAction::kDoesNotExist;
++      const X_STATUS status = store.vfs().OpenFile(nullptr, kPath, FileDisposition::kOpen,
++                                                   FileAccess::kGenericRead, false, true, &file,
++                                                   &action);
++      if (status == X_STATUS_SUCCESS) {
++        if (!file || file->entry()->open_files() == 0) {
++          unexpected.fetch_add(1);
++        }
++        if (file) {
++          file->Destroy();
++        }
++      } else if (status != X_STATUS_NO_SUCH_FILE && status != X_STATUS_DELETE_PENDING) {
++        unexpected.fetch_add(1);
++      }
++    }
++  });
++
++  for (int round = 0; round < kRounds; ++round) {
++    rex::filesystem::File* file = nullptr;
++    FileAction action = FileAction::kDoesNotExist;
++    X_STATUS status = store.vfs().OpenFile(nullptr, kPath, FileDisposition::kOverwriteIf,
++                                           FileAccess::kGenericWrite, false, true, &file, &action);
++    if (status == X_STATUS_DELETE_PENDING) {
++      continue;  // the last round's delete waits for the opener's handle
++    }
++    if (status != X_STATUS_SUCCESS || !file) {
++      unexpected.fetch_add(1);
++      continue;
++    }
++    file->entry()->SetForDeletion(true);
++    file->Destroy();
++  }
++  done.store(true);
++  opener.join();
++
++  CHECK(unexpected.load() == 0);
++  const bool on_host = std::filesystem::exists(store.root() / "thumb.dat");
++  const bool in_tree = store.vfs().ResolvePath(kPath) != nullptr;
++  CHECK(on_host == in_tree);
++  CHECK_FALSE(on_host);  // every round's delete is carried out by the last close
++}
++
++TEST_CASE("VFS delete on close: a file renamed into another folder is deleted where it is",
++          "[filesystem][vfs]") {
++  ScopedPhotoStore store;
++  rex::filesystem::File* file = store.Open("photo:\\loose.dat");
++  REQUIRE(file->entry()->Rename("photo:\\PinkLambo\\moved.dat") == X_STATUS_SUCCESS);
++  REQUIRE(std::filesystem::exists(store.root() / "PinkLambo" / "moved.dat"));
++  file->entry()->SetForDeletion(true);
++  file->Destroy();
++  CHECK_FALSE(std::filesystem::exists(store.root() / "PinkLambo" / "moved.dat"));
++  CHECK_FALSE(std::filesystem::exists(store.root() / "loose.dat"));
++  CHECK(store.HostNames("PinkLambo").size() == 3);  // the photo's own files kept
++}
++
+ TEST_CASE("VFS delete on close: a file closed after its device is gone", "[filesystem][vfs]") {
+   ScopedPhotoStore store;
+   rex::filesystem::File* file = store.Open("photo:\\loose.dat");
+-- 
+2.56.0.windows.1
+

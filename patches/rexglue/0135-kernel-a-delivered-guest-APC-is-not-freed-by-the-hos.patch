@@ -1,0 +1,58 @@
+From e3f3b63af9ddea525f6db15cb7fc22cf384100ef Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] kernel: a delivered guest APC is not freed by the host
+
+Hand port of upstream 4c26323f ("stop freeing guest APCs after they are delivered", development,
+). XThread::DeliverAPCs freed every APC whose kernel routine is not the dummy one with
+SystemHeapFree after its normal routine ran. Such an APC is the title's (KeInitializeApc /
+KeInsertQueueApc on its own memory), and its kernel routine owns it - it commonly frees or reuses
+it - so the host free was a possible double free, or a free of memory the system heap never gave
+out. Only the APCs the host queues itself (EnqueueApc, the dummy kernel routine, system heap
+memory) are freed, before their normal routine as before; RundownAPCs already did the same.
+
+FM4 (default.xex and both facades) imports neither KeInitializeApc nor KeInsertQueueApc, so its
+APCs are all host-queued and nothing changes for it; the fix is for correctness of the runtime.
+Upstream's test rides on its kernel test fixture, which this base does not have.
+---
+ src/system/xthread.cpp | 10 ++++------
+ 1 file changed, 4 insertions(+), 6 deletions(-)
+
+diff --git a/src/system/xthread.cpp b/src/system/xthread.cpp
+index 77bce256..bca00521 100644
+--- a/src/system/xthread.cpp
++++ b/src/system/xthread.cpp
+@@ -730,7 +730,6 @@ void XThread::DeliverAPCs() {
+     PERF_counter_inc(kApcQueueDepth);
+     XAPC* apc = user_apc_queue.HeadObject(mem);
+     uint32_t apc_ptr = mem->HostToGuestVirtual(apc);
+-    bool needs_freeing = apc->kernel_routine != XAPC::kDummyKernelRoutine;
+ 
+     util::XeRemoveEntryList(&apc->list_entry, mem);
+     apc->enqueued = 0;
+@@ -753,8 +752,11 @@ void XThread::DeliverAPCs() {
+         REXSYS_ERROR("DeliverAPCs: kernel_routine {:08X} not found", uint32_t(apc->kernel_routine));
+       }
+     } else {
++      // Only an APC the host queued (EnqueueApc, the dummy kernel routine) is the host's to free.
++      // A guest APC (KeInitializeApc / KeInsertQueueApc) lives in the title's memory: its kernel
++      // routine owns it and commonly frees or reuses it, so it is never freed here (upstream
++      // 4c26323f; RundownAPCs already frees only the dummy-routine ones).
+       mem->SystemHeapFree(apc_ptr);
+-      needs_freeing = false;
+     }
+ 
+     uint32_t normal_routine = memory::load_and_swap<uint32_t>(scratch_ptr + 0);
+@@ -775,10 +777,6 @@ void XThread::DeliverAPCs() {
+     REXSYS_DEBUG("Completed delivery of APC to {:08X} ({:08X}, {:08X}, {:08X})", normal_routine,
+                  normal_context, arg1, arg2);
+ 
+-    if (needs_freeing) {
+-      mem->SystemHeapFree(apc_ptr);
+-    }
+-
+     old_irql = kernel::xboxkrnl::xeKeKfAcquireSpinLock(ctx, &kthread->apc_lock);
+   }
+ 
+-- 
+2.56.0.windows.1
+

@@ -1,0 +1,227 @@
+From 6601e8b2b097b39f5fce72c8691dad55fd41d2b2 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] graphics: context register writes in bulk, set-bit range
+ scans, registers_unchanged for observers
+
+src/graphics/command_processor.cpp, d3d12 / vulkan command_processor.cpp, graphics_system.cpp,
+command_processor.h, gpu_observer.h. Three changes to the command processor's per-packet and
+per-draw path, none of which changes the register file or what observers are given:
+
+- WriteRegisterRangeFromRing stores a range inside the context registers (0x2000 up to the
+  shader constants) with copy_and_swap directly. Every backend's WriteRegistersFromMem passes
+  such ranges on to the base class, which stores them in bulk the same way; the virtual calls
+  are left out. Most type-0 packets and SET_CONSTANT register writes are such ranges.
+- CollectObserverMemoryRanges visits the set bits of the vertex fetch and texture fetch masks
+  only, in ascending order: the same ranges in the same order as testing all 96 / 32 indices.
+- GpuDrawInfo::registers_unchanged: no register was written since the previous draw the
+  observers saw, apart from this draw's own VGT_DRAW_INITIATOR, VGT_DMA_BASE and VGT_DMA_SIZE.
+  Every register store counts (WriteRegister, the WriteRegistersFromMem overrides and the bulk
+  path, MakeCoherent; GraphicsSystem::WriteRegister for the CPU's MMIO writes through an atomic),
+  even of the same value. An observer can then reuse what it derived from the previous draw's
+  registers.
+
+Found by FM4ever (the command thread's CPU per draw): the register writes were ~8 % of
+the thread, the range scan ~3 %. FM4ever's executor checked the registers_unchanged claims of a
+whole benchmark replay (~70,000) against a copy of the registers: none was false.
+---
+ include/rex/graphics/command_processor.h     | 10 +++++
+ include/rex/system/interfaces/gpu_observer.h |  5 +++
+ src/graphics/command_processor.cpp           | 42 ++++++++++++++++++--
+ src/graphics/d3d12/command_processor.cpp     |  1 +
+ src/graphics/graphics_system.cpp             |  1 +
+ src/graphics/vulkan/command_processor.cpp    |  1 +
+ 6 files changed, 56 insertions(+), 4 deletions(-)
+
+diff --git a/include/rex/graphics/command_processor.h b/include/rex/graphics/command_processor.h
+index b9644c2..9476753 100644
+--- a/include/rex/graphics/command_processor.h
++++ b/include/rex/graphics/command_processor.h
+@@ -123,6 +123,10 @@ class CommandProcessor {
+ 
+   void UpdateWritePointer(uint32_t value);
+ 
++  // The CPU wrote a GPU register (GraphicsSystem::WriteRegister, any thread): the next draw's
++  // GpuDrawInfo::registers_unchanged is false.
++  void NoteRegisterWrittenByCpu() { cpu_register_writes_.fetch_add(1, std::memory_order_relaxed); }
++
+   void ExecutePacket(uint32_t ptr, uint32_t count);
+ 
+   bool is_paused() const { return paused_; }
+@@ -258,6 +262,12 @@ class CommandProcessor {
+   std::unique_ptr<rex::thread::Event> write_ptr_index_event_;
+   std::atomic<uint32_t> write_ptr_index_;
+ 
++  // Register writes so far (this thread's, and the CPU's), and both as of the last draw the
++  // observers saw: GpuDrawInfo::registers_unchanged.
++  uint64_t register_writes_ = 0;
++  std::atomic<uint64_t> cpu_register_writes_{0};
++  uint64_t register_writes_at_draw_ = UINT64_MAX, cpu_register_writes_at_draw_ = UINT64_MAX;
++
+   // Some titles submit writes beyond the emulated register file range in PM4
+   // packets. Preserve these values so dependent packet logic can still observe
+   // them instead of dropping the write entirely.
+diff --git a/include/rex/system/interfaces/gpu_observer.h b/include/rex/system/interfaces/gpu_observer.h
+index 544d37d..08bf9d6 100644
+--- a/include/rex/system/interfaces/gpu_observer.h
++++ b/include/rex/system/interfaces/gpu_observer.h
+@@ -46,6 +46,11 @@ struct GpuDrawInfo {
+   // The whole register file (host-endian), as the backend sees it for this draw.
+   const uint32_t* registers = nullptr;
+   uint32_t register_count = 0;
++  // No register was written since the previous draw the observers saw, except this draw's own
++  // VGT_DRAW_INITIATOR, VGT_DMA_BASE and VGT_DMA_SIZE: the register file holds the previous draw's
++  // values but those. False whenever in doubt (the first draw; any register write in between, even
++  // of the same value, by a packet or by the CPU).
++  bool registers_unchanged = false;
+ 
+   uint32_t primitive_type = 0;  // xenos::PrimitiveType
+   uint32_t index_count = 0;     // VGT_DRAW_INITIATOR.num_indices
+diff --git a/src/graphics/command_processor.cpp b/src/graphics/command_processor.cpp
+index d646a68..48e1188 100644
+--- a/src/graphics/command_processor.cpp
++++ b/src/graphics/command_processor.cpp
+@@ -10,6 +10,7 @@
+  */
+ 
+ #include <algorithm>
++#include <bit>
+ #include <chrono>
+ #include <cinttypes>
+ #include <cmath>
+@@ -361,6 +362,7 @@ uint32_t CommandProcessor::ReadRegisterValue(uint32_t index) const {
+ }
+ 
+ void CommandProcessor::WriteRegister(uint32_t index, uint32_t value) {
++  ++register_writes_;
+   RegisterFile& regs = *register_file_;
+   if (index >= RegisterFile::kRegisterCount) {
+     auto [it, inserted] = extended_register_values_.insert_or_assign(index, value);
+@@ -523,6 +525,7 @@ void CommandProcessor::WriteRegister(uint32_t index, uint32_t value) {
+ 
+ void CommandProcessor::WriteRegistersFromMem(uint32_t start_index, uint32_t* base,
+                                              uint32_t num_registers) {
++  ++register_writes_;
+   // Context registers (0x2000 up to the shader constants) have no side effects in WriteRegister
+   // (only the scratch, coherency and gamma ramp registers below do, and the backends' constant
+   // ranges above): stored in bulk.
+@@ -543,6 +546,24 @@ void CommandProcessor::WriteRegisterRangeFromRing(memory::RingBuffer* ring, uint
+     return;
+   }
+   memory::RingBuffer::ReadRange range = ring->BeginRead(size_t(num_registers) * sizeof(uint32_t));
++  // Context registers (0x2000 up to the shader constants) are stored in bulk by
++  // WriteRegistersFromMem in every backend (the backends' overrides only act on the constant ranges
++  // and pass the rest on unchanged): the same copy without the virtual calls - most type-0 packets
++  // and SET_CONSTANT register writes are such ranges.
++  if (base >= 0x2000 && base + num_registers <= XE_GPU_REG_SHADER_CONSTANT_000_X) {
++    ++register_writes_;
++    if (range.first_length != 0) {
++      memory::copy_and_swap(register_file_->values + base, reinterpret_cast<const uint32_t*>(range.first),
++                            range.first_length / sizeof(uint32_t));
++    }
++    if (range.second_length != 0) {
++      memory::copy_and_swap(register_file_->values + base + range.first_length / sizeof(uint32_t),
++                            reinterpret_cast<const uint32_t*>(range.second),
++                            range.second_length / sizeof(uint32_t));
++    }
++    ring->EndRead(range);
++    return;
++  }
+   if (range.first_length != 0) {
+     uint32_t first_count = uint32_t(range.first_length / sizeof(uint32_t));
+     WriteRegistersFromMem(base, reinterpret_cast<uint32_t*>(const_cast<uint8_t*>(range.first)),
+@@ -643,6 +664,7 @@ void CommandProcessor::MakeCoherent() {
+                base_host + size_host, size_host, action);
+ 
+   // Mark coherent.
++  ++register_writes_;
+   regs_volatile[XE_GPU_REG_COHER_STATUS_HOST] = 0;
+ }
+ 
+@@ -753,9 +775,11 @@ void CommandProcessor::CollectObserverMemoryRanges(system::GpuDrawInfo& info) {
+     add(Kind::kIndexBuffer, 0, info.index_base, info.index_length_bytes);
+   }
+   // Vertex buffers the vertex shader fetches from.
++  // (Set bits only, in ascending order: the same ranges in the same order as testing every index.)
+   const system::GpuShaderUsage& vs = info.vertex_shader_usage;
+-  for (uint32_t i = 0; i < 96; ++i) {
+-    if ((vs.vertex_fetch[i >> 5] >> (i & 31)) & 1) {
++  for (uint32_t word = 0; word < 3; ++word) {
++    for (uint32_t bits = vs.vertex_fetch[word]; bits; bits &= bits - 1) {
++      const uint32_t i = word * 32 + uint32_t(std::countr_zero(bits));
+       const xenos::xe_gpu_vertex_fetch_t fetch = regs.GetVertexFetch(i);
+       add(Kind::kVertexBuffer, i, fetch.address << 2, fetch.size << 2);
+     }
+@@ -764,8 +788,9 @@ void CommandProcessor::CollectObserverMemoryRanges(system::GpuDrawInfo& info) {
+   // the fetch constant alone (and on whether invalid ones are allowed): remembered by its dwords.
+   const uint32_t textures = vs.texture_fetch | info.pixel_shader_usage.texture_fetch;
+   const bool allow_invalid = REXCVAR_GET(gpu_allow_invalid_fetch_constants);
+-  for (uint32_t i = 0; i < 32; ++i) {
+-    if ((textures >> i) & 1) {
++  for (uint32_t texture_bits = textures; texture_bits; texture_bits &= texture_bits - 1) {
++    const uint32_t i = uint32_t(std::countr_zero(texture_bits));
++    {
+       const uint32_t* fetch = &regs.values[XE_GPU_REG_SHADER_CONSTANT_FETCH_00_0 + i * 6];
+       uint64_t hash = 0;
+       for (uint32_t d = 0; d < 6; ++d) {
+@@ -1648,6 +1673,11 @@ bool CommandProcessor::ExecutePacketType3Draw(memory::RingBuffer* reader, uint32
+     REXGPU_ERROR("{}: Packet too small, can't read VGT_DRAW_INITIATOR", opcode_name);
+     return false;
+   }
++  // Whether any register was written since the last draw the observers saw (before this draw's
++  // own writes below).
++  const uint64_t cpu_register_writes = cpu_register_writes_.load(std::memory_order_relaxed);
++  const bool registers_unchanged = register_writes_ == register_writes_at_draw_ &&
++                                   cpu_register_writes == cpu_register_writes_at_draw_;
+   reg::VGT_DRAW_INITIATOR vgt_draw_initiator;
+   vgt_draw_initiator.value = reader->ReadAndSwap<uint32_t>();
+   --count_remaining;
+@@ -1755,6 +1785,10 @@ bool CommandProcessor::ExecutePacketType3Draw(memory::RingBuffer* reader, uint32
+       }
+       info.viz_query_condition = viz_query_condition;
+       info.viz_query_test = viz_query_test;
++      info.registers_unchanged = registers_unchanged;
++      // This draw's own register writes are part of what the next one compares with.
++      register_writes_at_draw_ = register_writes_;
++      cpu_register_writes_at_draw_ = cpu_register_writes;
+       CollectObserverMemoryRanges(info);
+       NotifyObservers([&](system::IGpuObserver& o) { o.OnDraw(info); });
+       observer_rendered = ObserverRendersDraws();
+diff --git a/src/graphics/d3d12/command_processor.cpp b/src/graphics/d3d12/command_processor.cpp
+index 1dd27d5..bf033e8 100644
+--- a/src/graphics/d3d12/command_processor.cpp
++++ b/src/graphics/d3d12/command_processor.cpp
+@@ -1808,6 +1808,7 @@ void D3D12CommandProcessor::WriteRegister(uint32_t index, uint32_t value) {
+ 
+ void D3D12CommandProcessor::WriteRegistersFromMem(uint32_t start_index, uint32_t* base,
+                                                   uint32_t num_registers) {
++  ++register_writes_;  // GpuDrawInfo::registers_unchanged
+   if (!num_registers) {
+     return;
+   }
+diff --git a/src/graphics/graphics_system.cpp b/src/graphics/graphics_system.cpp
+index 6f79171..ab7c164 100644
+--- a/src/graphics/graphics_system.cpp
++++ b/src/graphics/graphics_system.cpp
+@@ -278,6 +278,7 @@ void GraphicsSystem::WriteRegister(uint32_t addr, uint32_t value) {
+ 
+   assert_true(r < RegisterFile::kRegisterCount);
+   register_file_.values[r] = value;
++  if (command_processor_) command_processor_->NoteRegisterWrittenByCpu();
+ }
+ 
+ void GraphicsSystem::InitializeRingBuffer(uint32_t ptr, uint32_t size_log2) {
+diff --git a/src/graphics/vulkan/command_processor.cpp b/src/graphics/vulkan/command_processor.cpp
+index eb36b17..6e92999 100644
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -2167,6 +2167,7 @@ void VulkanCommandProcessor::WriteRegister(uint32_t index, uint32_t value) {
+ 
+ void VulkanCommandProcessor::WriteRegistersFromMem(uint32_t start_index, uint32_t* base,
+                                                    uint32_t num_registers) {
++  ++register_writes_;  // GpuDrawInfo::registers_unchanged
+   if (!num_registers) {
+     return;
+   }
+-- 
+2.56.0.windows.1
+

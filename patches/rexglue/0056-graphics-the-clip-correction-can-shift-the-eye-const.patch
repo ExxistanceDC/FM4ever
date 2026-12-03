@@ -1,0 +1,145 @@
+From 665a7a060026463007a1185929fc74ad5a455337 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] graphics: the clip correction can shift the eye constants
+
+A redrawn frame with its camera moved still shades view-dependent terms
+(view vectors, fog, reflections) from the eye the game passed in float
+constants. set_eye_lanes names three (register, component) lanes per
+stage; with set_clip_correction, absolutely addressed reads of them get
+kClipCorrection [4].yzw (vertex and domain shaders) or [5].xyz (pixel
+shaders) added. kClipCorrection grows to six float4s; the host sets
+zeros for the original frame.
+---
+ .../pipeline/shader/dxbc_translator.h         | 24 ++++++++++---
+ .../pipeline/shader/dxbc_translator.cpp       | 35 +++++++++++++++----
+ 2 files changed, 48 insertions(+), 11 deletions(-)
+
+diff --git a/include/rex/graphics/pipeline/shader/dxbc_translator.h b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+index f8447f0..3b20dcf 100644
+--- a/include/rex/graphics/pipeline/shader/dxbc_translator.h
++++ b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+@@ -198,8 +198,9 @@ class DxbcShaderTranslator : public ShaderTranslator {
+     kBoolLoopConstants,
+     kFetchConstants,
+     kDescriptorIndices,
+-    // Only with set_clip_correction: float4 [5] - rows 0-3 a matrix, [4].x the enable word (as
+-    // bits: 1 = apply it, 2 = keep the NDC depth).
++    // Only with set_clip_correction: float4 [6] - rows 0-3 a matrix, [4].x the enable word (as
++    // bits: 1 = apply it, 2 = keep the NDC depth), [4].yzw the vertex eye shift, [5].xyz the pixel
++    // eye shift (set_eye_lanes).
+     kClipCorrection,
+   };
+ 
+@@ -212,6 +213,20 @@ class DxbcShaderTranslator : public ShaderTranslator {
+   // (shaders then declare no such constant buffer).
+   void set_clip_correction(bool enable) { clip_correction_ = enable; }
+ 
++  // Eye shift (with set_clip_correction): where a game passes its camera position to shaders in
++  // float constants, three lanes (register, component), a redrawn frame's view-dependent shading -
++  // view vectors, fog - can follow the moved camera: absolutely addressed reads of those lanes get
++  // kClipCorrection [4].yzw added in vertex and domain shaders, [5].xyz in pixel shaders. The host
++  // sets zeros for the original frame. A register of UINT32_MAX: no lane.
++  struct EyeLanes {
++    uint32_t constant[3] = {UINT32_MAX, UINT32_MAX, UINT32_MAX};
++    uint32_t component[3] = {};
++  };
++  void set_eye_lanes(const EyeLanes& vertex, const EyeLanes& pixel) {
++    eye_lanes_vertex_ = vertex;
++    eye_lanes_pixel_ = pixel;
++  }
++
+   // Some are referenced in xenos_draw.hlsli - check it too when updating!
+   enum : uint32_t {
+     kSysFlag_SharedMemoryIsUAV_Shift,
+@@ -972,10 +987,8 @@ class DxbcShaderTranslator : public ShaderTranslator {
+     kUint4,
+     // Render target clamping ranges.
+     kFloat4Array4,
+-    // User clip planes.
++    // User clip planes, clip correction.
+     kFloat4Array6,
+-    // Clip correction.
+-    kFloat4Array5,
+     // Float constants - size written dynamically.
+     kFloat4ConstantArray,
+     // Bool constants, texture signedness, front/back stencil, render target
+@@ -1016,6 +1029,7 @@ class DxbcShaderTranslator : public ShaderTranslator {
+   uint32_t cbuffer_index_descriptor_indices_;
+   uint32_t cbuffer_index_clip_correction_;
+   bool clip_correction_ = false;
++  EyeLanes eye_lanes_vertex_, eye_lanes_pixel_;
+ 
+   struct SystemConstantRdef {
+     const char* name;
+diff --git a/src/graphics/pipeline/shader/dxbc_translator.cpp b/src/graphics/pipeline/shader/dxbc_translator.cpp
+index aa39415..60f04f5 100644
+--- a/src/graphics/pipeline/shader/dxbc_translator.cpp
++++ b/src/graphics/pipeline/shader/dxbc_translator.cpp
+@@ -1380,6 +1380,32 @@ dxbc::Src DxbcShaderTranslator::LoadOperand(const InstructionOperand& operand,
+       }
+       src = dxbc::Src::CB(cbuffer_index_float_constants_,
+                           uint32_t(CbufferRegister::kFloatConstants), index);
++      // The eye shift (set_eye_lanes) added to the eye position's lanes of this register.
++      if (clip_correction_ &&
++          operand.storage_addressing_mode == InstructionStorageAddressingMode::kAbsolute) {
++        const EyeLanes& lanes = is_pixel_shader() ? eye_lanes_pixel_ : eye_lanes_vertex_;
++        uint32_t temp = UINT32_MAX;
++        for (uint32_t i = 0; i < 3; ++i) {
++          if (lanes.constant[i] != operand.storage_index) continue;
++          if (temp == UINT32_MAX) {
++            if (cbuffer_index_clip_correction_ == kBindingIndexUnallocated) {
++              cbuffer_index_clip_correction_ = cbuffer_count_++;
++            }
++            temp = PushSystemTemp();
++            temp_pushed_out = true;
++            a_.OpMov(dxbc::Dest::R(temp), src);
++            src = dxbc::Src::R(temp);
++          }
++          // Vertex: [4].yzw; pixel: [5].xyz.
++          const uint32_t shift_lane = is_pixel_shader() ? 5 * 4 + i : 4 * 4 + 1 + i;
++          const uint32_t component = lanes.component[i] & 3;
++          a_.OpAdd(dxbc::Dest::R(temp, UINT32_C(1) << component),
++                   dxbc::Src::R(temp).Select(component),
++                   dxbc::Src::CB(cbuffer_index_clip_correction_,
++                                 uint32_t(CbufferRegister::kClipCorrection), shift_lane >> 2)
++                       .Select(shift_lane & 3));
++        }
++      }
+     } break;
+     default:
+       assert_unhandled_case(operand.storage_source);
+@@ -1944,9 +1970,6 @@ const DxbcShaderTranslator::ShaderRdefType
+         // kFloat4Array6
+         {nullptr, dxbc::RdefVariableClass::kVector, dxbc::RdefVariableType::kFloat, 1, 4, 6,
+          ShaderRdefTypeIndex::kFloat4},
+-        // kFloat4Array5
+-        {nullptr, dxbc::RdefVariableClass::kVector, dxbc::RdefVariableType::kFloat, 1, 4, 5,
+-         ShaderRdefTypeIndex::kFloat4},
+         // kFloat4ConstantArray - float constants - size written dynamically.
+         {nullptr, dxbc::RdefVariableClass::kVector, dxbc::RdefVariableType::kFloat, 1, 4, 0,
+          ShaderRdefTypeIndex::kFloat4},
+@@ -2238,10 +2261,10 @@ void DxbcShaderTranslator::WriteResourceDefinition() {
+     auto& constant_clip_correction = *reinterpret_cast<dxbc::RdefVariable*>(
+         shader_object_.data() + constant_position_dwords_clip_correction);
+     constant_clip_correction.name_ptr = constant_name_ptr_clip_correction;
+-    constant_clip_correction.size_bytes = sizeof(float) * 4 * 5;
++    constant_clip_correction.size_bytes = sizeof(float) * 4 * 6;
+     constant_clip_correction.flags = dxbc::kRdefVariableFlagUsed;
+     constant_clip_correction.type_ptr =
+-        types_ptr + sizeof(dxbc::RdefType) * uint32_t(ShaderRdefTypeIndex::kFloat4Array5);
++        types_ptr + sizeof(dxbc::RdefType) * uint32_t(ShaderRdefTypeIndex::kFloat4Array6);
+     constant_clip_correction.start_texture = UINT32_MAX;
+     constant_clip_correction.start_sampler = UINT32_MAX;
+   }
+@@ -3229,7 +3252,7 @@ void DxbcShaderTranslator::WriteShaderCode() {
+     ao_.OpDclConstantBuffer(dxbc::Src::CB(dxbc::Src::Dcl, cbuffer_index_clip_correction_,
+                                           uint32_t(CbufferRegister::kClipCorrection),
+                                           uint32_t(CbufferRegister::kClipCorrection)),
+-                            5);
++                            6);
+   }
+ 
+   // Samplers.
+-- 
+2.56.0.windows.1
+

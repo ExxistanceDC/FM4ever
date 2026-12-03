@@ -1,0 +1,51 @@
+From b98068f2f380abc5fb3efc9116a407172bebbdad Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] graphics: the standard MSAA sample positions as header
+ constants
+
+kD3D10StandardSamplePositions2x / 4x were data defined in rexcore (util/draw.cpp) and read by the
+SPIR-V translator in the GPU plugin. With the Vulkan backend on, the plugin's link fails on Windows:
+export-all exports the arrays from rexruntime.dll, but data does not import without dllimport. As
+inline constexpr in util/draw.h every user has its own copy, and nothing crosses the DLL boundary.
+No existing binary imports them (the D3D12 path reads them inside rexcore).
+---
+ include/rex/graphics/util/draw.h | 7 +++++--
+ src/graphics/util/draw.cpp       | 4 ----
+ 2 files changed, 5 insertions(+), 6 deletions(-)
+
+diff --git a/include/rex/graphics/util/draw.h b/include/rex/graphics/util/draw.h
+index 2fb851e..3c37093 100644
+--- a/include/rex/graphics/util/draw.h
++++ b/include/rex/graphics/util/draw.h
+@@ -103,8 +103,11 @@ bool IsRasterizationPotentiallyDone(const RegisterFile& regs, bool primitive_pol
+ 
+ // Direct3D 10.1+ standard sample positions, also used in Vulkan, for
+ // calculations related to host MSAA, in 1/16th of a pixel.
+-extern const int8_t kD3D10StandardSamplePositions2x[2][2];
+-extern const int8_t kD3D10StandardSamplePositions4x[4][2];
++// https://docs.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_standard_multisample_quality_levels
++// Header constants: the GPU plugin reads them too, and data does not cross rexruntime.dll's
++// boundary without dllimport.
++inline constexpr int8_t kD3D10StandardSamplePositions2x[2][2] = {{4, 4}, {-4, -4}};
++inline constexpr int8_t kD3D10StandardSamplePositions4x[4][2] = {{-2, -6}, {6, -2}, {-6, 2}, {2, 6}};
+ 
+ reg::RB_DEPTHCONTROL GetNormalizedDepthControl(const RegisterFile& regs);
+ 
+diff --git a/src/graphics/util/draw.cpp b/src/graphics/util/draw.cpp
+index bfce1a9..efeda2d 100644
+--- a/src/graphics/util/draw.cpp
++++ b/src/graphics/util/draw.cpp
+@@ -85,10 +85,6 @@ reg::RB_DEPTHCONTROL GetNormalizedDepthControl(const RegisterFile& regs) {
+   return depthcontrol;
+ }
+ 
+-// https://docs.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_standard_multisample_quality_levels
+-const int8_t kD3D10StandardSamplePositions2x[2][2] = {{4, 4}, {-4, -4}};
+-const int8_t kD3D10StandardSamplePositions4x[4][2] = {{-2, -6}, {6, -2}, {-6, 2}, {2, 6}};
+-
+ void GetPreferredFacePolygonOffset(const RegisterFile& regs, bool primitive_polygonal,
+                                    float& scale_out, float& offset_out) {
+   float scale = 0.0f, offset = 0.0f;
+-- 
+2.56.0.windows.1
+

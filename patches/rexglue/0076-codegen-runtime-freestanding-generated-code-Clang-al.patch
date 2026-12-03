@@ -1,0 +1,1039 @@
+From b858afa2d2fe3d985e757f5fa08b8b763f067715 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] codegen, runtime: freestanding generated code (Clang alone,
+ no C or C++ library)
+
+A manifest with [project] freestanding = true gets generated code that needs no C or C++
+library and no SDK runtime headers, so Clang and its own headers can build a module alone,
+linked only against the runtime:
+- the PPC headers the generated code includes (rex/ppc/context.h, intrinsics.h, func.h,
+  rex/platform/fpscr.h, rex/image_info.h) use no C++ library any more: builtins and the new
+  rex/base_types.h (the u8 .. f64 aliases, which rex/types.h now takes from it);
+- rex/ppc/guest_runtime.h: the runtime's plain C interface (src/system/guest_runtime.cpp) for
+  what the hosted code does inline: MMIO, traps, unimplemented instructions, the time base, the
+  global lock (one count for every module), setjmp buffers, registration, and the C library
+  functions the compiler may call (memset ... log2f; the module maps them with /alternatename);
+- the pch, register and module-registry templates have a freestanding variant (setjmp through
+  __builtin_setjmp; the few std:: names as builtins), and dll_targets.cmake skips its targets
+  when REXGLUE_EXTERNAL_GUEST_BUILD is set.
+Without the option the generated code is byte-identical to before (checked on a 509-file
+project). generate_exception_handlers cannot be combined with it (SEH needs the C runtime).
+---
+ include/rex/base_types.h                      |  51 +++++
+ include/rex/codegen/config.h                  |   3 +
+ include/rex/image_info.h                      |   2 +-
+ include/rex/platform/fpscr.h                  |   6 +-
+ include/rex/ppc/context.h                     |  39 ++--
+ include/rex/ppc/func.h                        |   4 +-
+ include/rex/ppc/guest_runtime.h               |  78 ++++++++
+ include/rex/ppc/intrinsics.h                  |  20 +-
+ include/rex/types.h                           |  29 +--
+ .../codegen/_pch_freestanding_headers.inja    |  71 +++++++
+ .../codegen/_pch_freestanding_misc.inja       |  45 +++++
+ .../codegen/_pch_freestanding_mmio.inja       |  65 +++++++
+ .../templates/codegen/dll_targets_cmake.inja  |   3 +-
+ .../codegen/module_registry_cpp.inja          |  13 +-
+ resources/templates/codegen/pch_h.inja        |  12 +-
+ resources/templates/codegen/register_cpp.inja |   9 +-
+ src/codegen/codegen_writer.cpp                |   1 +
+ src/codegen/manifest.cpp                      |  17 ++
+ src/codegen/project_recompiler.cpp            |   2 +
+ src/system/CMakeLists.txt                     |   1 +
+ src/system/guest_runtime.cpp                  | 175 ++++++++++++++++++
+ 21 files changed, 576 insertions(+), 70 deletions(-)
+ create mode 100644 include/rex/base_types.h
+ create mode 100644 include/rex/ppc/guest_runtime.h
+ create mode 100644 resources/templates/codegen/_pch_freestanding_headers.inja
+ create mode 100644 resources/templates/codegen/_pch_freestanding_misc.inja
+ create mode 100644 resources/templates/codegen/_pch_freestanding_mmio.inja
+ create mode 100644 src/system/guest_runtime.cpp
+
+diff --git a/include/rex/base_types.h b/include/rex/base_types.h
+new file mode 100644
+index 0000000..a39a19e
+--- /dev/null
++++ b/include/rex/base_types.h
+@@ -0,0 +1,51 @@
++/**
++ * @file        base_types.h
++ * @brief       The fixed-width type aliases alone, with no C++ library: what the
++ *              PPC context and the generated code need (rex/types.h has the rest)
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#pragma once
++
++#include <stddef.h>
++#include <stdint.h>
++
++namespace rex {
++
++using u8 = uint8_t;
++using u16 = uint16_t;
++using u32 = uint32_t;
++using u64 = uint64_t;
++
++using i8 = int8_t;
++using i16 = int16_t;
++using i32 = int32_t;
++using i64 = int64_t;
++
++using f32 = float;
++using f64 = double;
++
++}  // namespace rex
++
++using u8 = rex::u8;
++using i8 = rex::i8;
++using u16 = rex::u16;
++using i16 = rex::i16;
++using u32 = rex::u32;
++using i32 = rex::i32;
++using u64 = rex::u64;
++using i64 = rex::i64;
++using f32 = rex::f32;
++using f64 = rex::f64;
++
++// Memory copies in headers the freestanding generated code includes (no <cstring>).
++#if defined(__clang__) || defined(__GNUC__)
++#define REX_MEMCPY(dst, src, size) __builtin_memcpy((dst), (src), (size))
++#define REX_MEMSET(dst, value, size) __builtin_memset((dst), (value), (size))
++#else
++#include <string.h>
++#define REX_MEMCPY(dst, src, size) memcpy((dst), (src), (size))
++#define REX_MEMSET(dst, value, size) memset((dst), (value), (size))
++#endif
+diff --git a/include/rex/codegen/config.h b/include/rex/codegen/config.h
+index 8200139..832bce4 100644
+--- a/include/rex/codegen/config.h
++++ b/include/rex/codegen/config.h
+@@ -97,6 +97,9 @@ struct RecompilerConfig {
+   bool nonArgumentRegistersAsLocalVariables = false;
+   bool nonVolatileRegistersAsLocalVariables = false;
+   bool generateExceptionHandlers = false;  ///< Generate SEH exception handler wrappers
++  /// Generated code for Clang alone: no C or C++ library, no SDK runtime headers; it calls the
++  /// runtime through rex/ppc/guest_runtime.h. From the manifest's [project] freestanding.
++  bool freestanding = false;
+ 
+   // === Analysis tuning (optional) ===
+   uint32_t maxJumpExtension = 65536;  ///< Max bytes to extend function for jump table targets
+diff --git a/include/rex/image_info.h b/include/rex/image_info.h
+index e511437..211888e 100644
+--- a/include/rex/image_info.h
++++ b/include/rex/image_info.h
+@@ -11,7 +11,7 @@
+ 
+ #pragma once
+ 
+-#include <rex/types.h>
++#include <rex/base_types.h>
+ 
+ struct PPCFuncMapping;
+ 
+diff --git a/include/rex/platform/fpscr.h b/include/rex/platform/fpscr.h
+index c2c4fd4..ab26080 100644
+--- a/include/rex/platform/fpscr.h
++++ b/include/rex/platform/fpscr.h
+@@ -11,9 +11,13 @@
+ 
+ #pragma once
+ 
++// No C++ library in freestanding code (rex/ppc/context.h). A hosted build still includes <cmath>
++// first: SIMDe's maths picks std:: functions in C++ and expects it.
++#if __STDC_HOSTED__
+ #include <cmath>
++#endif
+ 
+-#include <rex/types.h>
++#include <rex/base_types.h>
+ 
+ #include <simde/x86/sse.h>
+ 
+diff --git a/include/rex/ppc/context.h b/include/rex/ppc/context.h
+index 0ede542..1992e8b 100644
+--- a/include/rex/ppc/context.h
++++ b/include/rex/ppc/context.h
+@@ -13,13 +13,12 @@
+ 
+ #pragma once
+ 
+-#include <bit>
+-#include <cstdint>
+-#include <cstring>
++// No C++ library: the freestanding generated code includes this (builtins instead).
++#include <stdint.h>
+ 
++#include <rex/base_types.h>
+ #include <rex/platform/fpscr.h>
+ #include <rex/ppc/func.h>
+-#include <rex/types.h>
+ 
+ #include <simde/x86/avx.h>
+ #include <simde/x86/sse.h>
+@@ -29,10 +28,10 @@
+ // Pack/Unpack Constants (NORMPACKED32 - 2:10:10:10 format)
+ //=============================================================================
+ 
+-constexpr float kPack2101010_Min10 = std::bit_cast<float>(0x403FFE01u);
+-constexpr float kPack2101010_Max10 = std::bit_cast<float>(0x404001FFu);
+-constexpr float kPack2101010_Min2 = std::bit_cast<float>(0x40400000u);
+-constexpr float kPack2101010_Max2 = std::bit_cast<float>(0x40400003u);
++constexpr float kPack2101010_Min10 = __builtin_bit_cast(float, 0x403FFE01u);
++constexpr float kPack2101010_Max10 = __builtin_bit_cast(float, 0x404001FFu);
++constexpr float kPack2101010_Min2 = __builtin_bit_cast(float, 0x40400000u);
++constexpr float kPack2101010_Max2 = __builtin_bit_cast(float, 0x40400003u);
+ 
+ namespace rex::ppc {
+ 
+@@ -448,32 +447,32 @@ struct alignas(0x40) PPCContext {
+       64 * sizeof(PPCVRegister) + 3 * sizeof(PPCCRRegister) + sizeof(PPCFPSCRRegister);
+ 
+   inline void SaveNonVolatiles(uint8_t* dst) const {
+-    std::memcpy(dst, &r14, 18 * sizeof(PPCRegister));
++    REX_MEMCPY(dst, &r14, 18 * sizeof(PPCRegister));
+     dst += 18 * sizeof(PPCRegister);
+-    std::memcpy(dst, &f14, 18 * sizeof(PPCRegister));
++    REX_MEMCPY(dst, &f14, 18 * sizeof(PPCRegister));
+     dst += 18 * sizeof(PPCRegister);
+-    std::memcpy(dst, &v14, 18 * sizeof(PPCVRegister));
++    REX_MEMCPY(dst, &v14, 18 * sizeof(PPCVRegister));
+     dst += 18 * sizeof(PPCVRegister);
+-    std::memcpy(dst, &v64, 64 * sizeof(PPCVRegister));
++    REX_MEMCPY(dst, &v64, 64 * sizeof(PPCVRegister));
+     dst += 64 * sizeof(PPCVRegister);
+-    std::memcpy(dst, &cr2, 3 * sizeof(PPCCRRegister));
++    REX_MEMCPY(dst, &cr2, 3 * sizeof(PPCCRRegister));
+     dst += 3 * sizeof(PPCCRRegister);
+-    std::memcpy(dst, &fpscr, sizeof(PPCFPSCRRegister));
++    REX_MEMCPY(dst, &fpscr, sizeof(PPCFPSCRRegister));
+   }
+ 
+   inline void RestoreNonVolatiles(const uint8_t* src) {
+-    std::memcpy(&r14, src, 18 * sizeof(PPCRegister));
++    REX_MEMCPY(&r14, src, 18 * sizeof(PPCRegister));
+     src += 18 * sizeof(PPCRegister);
+-    std::memcpy(&f14, src, 18 * sizeof(PPCRegister));
++    REX_MEMCPY(&f14, src, 18 * sizeof(PPCRegister));
+     src += 18 * sizeof(PPCRegister);
+-    std::memcpy(&v14, src, 18 * sizeof(PPCVRegister));
++    REX_MEMCPY(&v14, src, 18 * sizeof(PPCVRegister));
+     src += 18 * sizeof(PPCVRegister);
+-    std::memcpy(&v64, src, 64 * sizeof(PPCVRegister));
++    REX_MEMCPY(&v64, src, 64 * sizeof(PPCVRegister));
+     src += 64 * sizeof(PPCVRegister);
+-    std::memcpy(&cr2, src, 3 * sizeof(PPCCRRegister));
++    REX_MEMCPY(&cr2, src, 3 * sizeof(PPCCRRegister));
+     src += 3 * sizeof(PPCCRRegister);
+     PPCFPSCRRegister saved_fpscr;
+-    std::memcpy(&saved_fpscr, src, sizeof(PPCFPSCRRegister));
++    REX_MEMCPY(&saved_fpscr, src, sizeof(PPCFPSCRRegister));
+     fpscr.restoreGuestBits(saved_fpscr.csr);
+   }
+ };
+diff --git a/include/rex/ppc/func.h b/include/rex/ppc/func.h
+index 0f3d05e..d4875c4 100644
+--- a/include/rex/ppc/func.h
++++ b/include/rex/ppc/func.h
+@@ -14,8 +14,8 @@
+ 
+ #pragma once
+ 
+-#include <cstddef>
+-#include <cstdint>
++#include <stddef.h>
++#include <stdint.h>
+ 
+ //=============================================================================
+ // PPCFunc Type Definition
+diff --git a/include/rex/ppc/guest_runtime.h b/include/rex/ppc/guest_runtime.h
+new file mode 100644
+index 0000000..3ecfbc4
+--- /dev/null
++++ b/include/rex/ppc/guest_runtime.h
+@@ -0,0 +1,78 @@
++/**
++ * @file        ppc/guest_runtime.h
++ * @brief       The runtime's plain C interface for freestanding generated code
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ *
++ * @remarks     A project whose manifest sets [project] freestanding = true gets generated code
++ *              that needs no C or C++ library and no SDK runtime headers: Clang (or GCC) and
++ *              its own headers can build it alone, linking only against the runtime. Everything
++ *              the generated code needs from the runtime goes through these functions (and
++ *              rex::runtime::ResolveIndirectFunction, rex/ppc/func.h). No C++ library here.
++ */
++
++#pragma once
++
++#include <stddef.h>
++#include <stdint.h>
++
++struct PPCContext;
++using PPCFunc = void(PPCContext& ctx, uint8_t* base);
++
++namespace rex::runtime {
++class IModuleRegistrar;
++}
++namespace rex::system {
++class KernelState;
++}
++
++extern "C" {
++
++// MMIO (rex::runtime::MMIOHandler::global_handler()->CheckLoad / CheckStore).
++void rexrt_mmio_store(uint32_t address, uint32_t value);
++uint32_t rexrt_mmio_load(uint32_t address);
++
++// tw / td traps (service traps 20 / 26 log the guest's string).
++void rexrt_trap(PPCContext* ctx, uint8_t* base, uint16_t trap_type);
++
++// An instruction the code generator could not translate (throws, as the hosted code did).
++[[noreturn]] void rexrt_unimplemented(uint32_t address, const char* message);
++
++// mftb: the guest's 50 MHz time base.
++uint64_t rexrt_query_guest_tick_count();
++
++// mtmsrd r13 / mtmsrd rX / mfmsr: the global critical region, with one count for every module.
++void rexrt_global_lock_enter();
++void rexrt_global_lock_leave();
++uint64_t rexrt_global_lock_check();  // 0x8000 when no guest code holds it, else 0
++
++// setjmp / longjmp: this thread's buffer for a guest jmp_buf address (created), or nullptr if
++// setjmp never ran for it; the value longjmp passes (setjmp's return after the jump).
++void** rexrt_jmpbuf(uint32_t guest_buf_address);
++void** rexrt_jmpbuf_find(uint32_t guest_buf_address);
++void rexrt_jmpval_set(int value);
++int rexrt_jmpval_take();
++[[noreturn]] void rexrt_abort();
++
++// Registration of a module's functions (ReXModule_Register) and of the DLL modules
++// (RegisterRecompiledModules), without the C++ classes.
++bool rexrt_registrar_set_function(rex::runtime::IModuleRegistrar* registrar, uint32_t guest_address,
++                                  PPCFunc* host);
++void rexrt_register_recompiled_module(rex::system::KernelState* kernel_state, const char* pe_name,
++                                      const char* guest_path, const char* shared_lib_name);
++
++// The C library functions the compiler may call by itself (struct copies, dcbz, maths without an
++// instruction): the generated code's link maps memset -> rexrt_memset and so on (Windows), so a
++// module needs no C runtime of its own.
++void* rexrt_memset(void* dst, int value, size_t size);
++void* rexrt_memcpy(void* dst, const void* src, size_t size);
++void* rexrt_memmove(void* dst, const void* src, size_t size);
++int rexrt_memcmp(const void* a, const void* b, size_t size);
++double rexrt_fma(double a, double b, double c);
++float rexrt_fmaf(float a, float b, float c);
++double rexrt_sqrt(double x);
++float rexrt_sqrtf(float x);
++float rexrt_log2f(float x);
++
++}  // extern "C"
+diff --git a/include/rex/ppc/intrinsics.h b/include/rex/ppc/intrinsics.h
+index 3c2fe09..617deca 100644
+--- a/include/rex/ppc/intrinsics.h
++++ b/include/rex/ppc/intrinsics.h
+@@ -13,9 +13,11 @@
+ 
+ #pragma once
+ 
+-#include <climits>
++// No C++ library in freestanding code; a hosted build includes <cmath> first for SIMDe (fpscr.h).
++#include <limits.h>
++#if __STDC_HOSTED__
+ #include <cmath>
+-#include <cstring>
++#endif
+ 
+ #include <simde/x86/avx.h>
+ #include <simde/x86/avx2.h>
+@@ -26,7 +28,7 @@
+ #include <arm_neon.h>
+ #endif
+ 
+-#include <rex/types.h>
++#include <rex/base_types.h>
+ 
+ namespace rex::ppc {
+ 
+@@ -290,8 +292,8 @@ inline simde__m128i simde_mm_vslo(simde__m128i a, simde__m128i b) {
+ #if defined(__x86_64__) || defined(_M_X64)
+   alignas(16) uint8_t src[16], dst[16];
+   simde_mm_store_si128((simde__m128i*)src, a);
+-  memset(dst, 0, sizeof(dst));
+-  memcpy(dst + shift_bytes, src, 16 - shift_bytes);
++  REX_MEMSET(dst, 0, sizeof(dst));
++  REX_MEMCPY(dst + shift_bytes, src, 16 - shift_bytes);
+   return simde_mm_load_si128((simde__m128i*)dst);
+ #elif defined(__aarch64__) || defined(_M_ARM64)
+   // ARM64 NEON implementation using memory for conversion
+@@ -299,7 +301,7 @@ inline simde__m128i simde_mm_vslo(simde__m128i a, simde__m128i b) {
+   uint8_t dst[16] = {0};
+ 
+   simde_mm_store_si128((simde__m128i*)src, a);
+-  memcpy(dst + shift_bytes, src, 16 - shift_bytes);
++  REX_MEMCPY(dst + shift_bytes, src, 16 - shift_bytes);
+ 
+   return simde_mm_load_si128((simde__m128i*)dst);
+ #else
+@@ -321,8 +323,8 @@ inline simde__m128i simde_mm_vsro(simde__m128i a, simde__m128i b) {
+ #if defined(__x86_64__) || defined(_M_X64)
+   alignas(16) uint8_t src[16], dst[16];
+   simde_mm_store_si128((simde__m128i*)src, a);
+-  memset(dst, 0, sizeof(dst));
+-  memcpy(dst, src + shift_bytes, 16 - shift_bytes);
++  REX_MEMSET(dst, 0, sizeof(dst));
++  REX_MEMCPY(dst, src + shift_bytes, 16 - shift_bytes);
+   return simde_mm_load_si128((simde__m128i*)dst);
+ #elif defined(__aarch64__) || defined(_M_ARM64)
+   // ARM64 NEON implementation using memory for conversion
+@@ -330,7 +332,7 @@ inline simde__m128i simde_mm_vsro(simde__m128i a, simde__m128i b) {
+   uint8_t dst[16] = {0};
+ 
+   simde_mm_store_si128((simde__m128i*)src, a);
+-  memcpy(dst, src + shift_bytes, 16 - shift_bytes);
++  REX_MEMCPY(dst, src + shift_bytes, 16 - shift_bytes);
+ 
+   return simde_mm_load_si128((simde__m128i*)dst);
+ #else
+diff --git a/include/rex/types.h b/include/rex/types.h
+index 5581440..ecdb531 100644
+--- a/include/rex/types.h
++++ b/include/rex/types.h
+@@ -21,6 +21,7 @@
+ #include <type_traits>
+ 
+ #include <rex/assert.h>
++#include <rex/base_types.h>
+ #include <rex/platform.h>
+ 
+ // Check for mixed endian
+@@ -116,22 +117,9 @@ template <typename T>
+ inline constexpr bool is_be_type_v = is_be_type<T>::value;
+ 
+ //=============================================================================
+-// Basic Integer Types
++// Basic Integer Types (u8 .. f64: rex/base_types.h)
+ //=============================================================================
+ 
+-using u8 = uint8_t;
+-using u16 = uint16_t;
+-using u32 = uint32_t;
+-using u64 = uint64_t;
+-
+-using i8 = int8_t;
+-using i16 = int16_t;
+-using i32 = int32_t;
+-using i64 = int64_t;
+-
+-using f32 = float;
+-using f64 = double;
+-
+ static_assert(sizeof(f32) == 4, "float must be 4 bytes");
+ static_assert(sizeof(f64) == 8, "double must be 8 bytes");
+ 
+@@ -382,20 +370,9 @@ struct mapped_ptr_inner_type<MappedPtr<T>> {
+ }  // namespace rex
+ 
+ //=============================================================================
+-// Global Namespace Exports
++// Global Namespace Exports (u8 .. f64: rex/base_types.h)
+ //=============================================================================
+ 
+-using u8 = rex::u8;
+-using i8 = rex::i8;
+-using u16 = rex::u16;
+-using i16 = rex::i16;
+-using u32 = rex::u32;
+-using i32 = rex::i32;
+-using u64 = rex::u64;
+-using i64 = rex::i64;
+-using f32 = rex::f32;
+-using f64 = rex::f64;
+-
+ using be_u16 = rex::be_u16;
+ using be_u32 = rex::be_u32;
+ using be_u64 = rex::be_u64;
+diff --git a/resources/templates/codegen/_pch_freestanding_headers.inja b/resources/templates/codegen/_pch_freestanding_headers.inja
+new file mode 100644
+index 0000000..1cbfdaf
+--- /dev/null
++++ b/resources/templates/codegen/_pch_freestanding_headers.inja
+@@ -0,0 +1,71 @@
++// Freestanding ([project] freestanding = true): Clang or GCC and their own headers build this
++// code alone, with no C or C++ library and no SDK runtime headers. The PPC context and helpers
++// come from freestanding-clean SDK headers; everything else is a plain C call into the runtime
++// (rex/ppc/guest_runtime.h) or a compiler builtin.
++
++#if defined(__APPLE__) && defined(__MACH__)
++#define REX_PLATFORM_MAC 1
++#define REX_PLATFORM_WIN32 0
++#elif defined(_WIN32)
++#define REX_PLATFORM_MAC 0
++#define REX_PLATFORM_WIN32 1
++#else
++#define REX_PLATFORM_MAC 0
++#define REX_PLATFORM_WIN32 0
++#endif
++#if defined(_M_ARM64) || defined(__aarch64__)
++#define REX_ARCH_ARM64 1
++#else
++#define REX_ARCH_ARM64 0
++#endif
++
++#include <stddef.h>
++#include <stdint.h>
++
++#include <rex/image_info.h>
++#include <rex/ppc/context.h>
++#include <rex/ppc/func.h>
++#include <rex/ppc/guest_runtime.h>
++#include <rex/ppc/intrinsics.h>
++
++#if __STDC_HOSTED__
++// Compiled hosted after all (a build with the C++ library): the library has these names.
++#include <atomic>
++#include <cmath>
++#include <cstring>
++#else
++// The few C++ library names the generated code spells, as builtins. There is no C++ library in
++// a freestanding build, so nothing else defines them.
++namespace std {
++inline double fma(double a, double b, double c) { return __builtin_fma(a, b, c); }
++inline float fma(float a, float b, float c) { return __builtin_fmaf(a, b, c); }
++inline bool isnan(double x) { return __builtin_isnan(x); }
++inline bool isnan(float x) { return __builtin_isnan(x); }
++enum memory_order { memory_order_seq_cst = __ATOMIC_SEQ_CST };
++inline void atomic_thread_fence(memory_order) { __atomic_thread_fence(__ATOMIC_SEQ_CST); }
++}  // namespace std
++inline double sqrt(double x) { return __builtin_sqrt(x); }
++
++// What the compiler or the generated code may call by name; the runtime provides them.
++extern "C" {
++void* memset(void* dst, int value, size_t size);
++void* memcpy(void* dst, const void* src, size_t size);
++void* memmove(void* dst, const void* src, size_t size);
++int memcmp(const void* a, const void* b, size_t size);
++float log2f(float x);
++}
++#if defined(_WIN32)
++// The module links no C runtime: these names go to the runtime's exports, and the floating-point
++// marker the compiler references is defined here once.
++#pragma comment(linker, "/alternatename:memset=rexrt_memset")
++#pragma comment(linker, "/alternatename:memcpy=rexrt_memcpy")
++#pragma comment(linker, "/alternatename:memmove=rexrt_memmove")
++#pragma comment(linker, "/alternatename:memcmp=rexrt_memcmp")
++#pragma comment(linker, "/alternatename:fma=rexrt_fma")
++#pragma comment(linker, "/alternatename:fmaf=rexrt_fmaf")
++#pragma comment(linker, "/alternatename:sqrt=rexrt_sqrt")
++#pragma comment(linker, "/alternatename:sqrtf=rexrt_sqrtf")
++#pragma comment(linker, "/alternatename:log2f=rexrt_log2f")
++extern "C" __declspec(selectany) int _fltused = 0;
++#endif
++#endif
+\ No newline at end of file
+diff --git a/resources/templates/codegen/_pch_freestanding_misc.inja b/resources/templates/codegen/_pch_freestanding_misc.inja
+new file mode 100644
+index 0000000..8138872
+--- /dev/null
++++ b/resources/templates/codegen/_pch_freestanding_misc.inja
+@@ -0,0 +1,45 @@
++//=============================================================================
++// Misc
++//=============================================================================
++
++#define REX_UNIMPLEMENTED(addr, opcode) \
++  rexrt_unimplemented((addr), "Unimplemented PPC instruction: " opcode)
++
++#define REX_QUERY_TIMEBASE() rexrt_query_guest_tick_count()
++
++//=============================================================================
++// Setjmp/Longjmp
++//
++// The compiler's own setjmp runs in the calling function's frame; the per-thread
++// buffers live in the runtime. __builtin_setjmp returns 1 after a jump, so the
++// value longjmp passes goes through the runtime. Unlike the C library's longjmp
++// it does not unwind the host frames it skips (guest code has no destructors).
++//=============================================================================
++
++#define ppc_setjmp(guest_buf_addr) \
++  (__builtin_setjmp(rexrt_jmpbuf((guest_buf_addr))) ? rexrt_jmpval_take() : 0)
++
++[[noreturn]] __attribute__((noinline)) inline void ppc_longjmp(u32 guest_buf_addr, int val) {
++  void** buf = rexrt_jmpbuf_find(guest_buf_addr);
++  if (!buf) {
++    rexrt_abort();
++  }
++  rexrt_jmpval_set(val ? val : 1);
++  __builtin_longjmp(buf, 1);
++}
++
++//=============================================================================
++// Trap Handling
++//=============================================================================
++
++inline void ppc_trap(PPCContext& ctx, u8* base, u16 trap_type) {
++  rexrt_trap(&ctx, base, trap_type);
++}
++
++//=============================================================================
++// Interrupt Locks (one count in the runtime for every module)
++//=============================================================================
++
++#define REX_CHECK_GLOBAL_LOCK() rexrt_global_lock_check()
++#define REX_ENTER_GLOBAL_LOCK() rexrt_global_lock_enter()
++#define REX_LEAVE_GLOBAL_LOCK() rexrt_global_lock_leave()
+diff --git a/resources/templates/codegen/_pch_freestanding_mmio.inja b/resources/templates/codegen/_pch_freestanding_mmio.inja
+new file mode 100644
+index 0000000..387fb15
+--- /dev/null
++++ b/resources/templates/codegen/_pch_freestanding_mmio.inja
+@@ -0,0 +1,65 @@
++#define REX_IS_MMIO_ADDR(addr) ((addr) >= 0x7F000000u && (addr) < 0x80000000u)
++
++#define REX_MM_STORE_U8(addr, val)                                                   \
++  do {                                                                               \
++    u32 _mmio_addr = (addr);                                                         \
++    if (REX_IS_MMIO_ADDR(_mmio_addr)) {                                              \
++      rexrt_mmio_store(_mmio_addr, static_cast<u32>(val));                           \
++    } else {                                                                         \
++      *(volatile u8*)(base + _mmio_addr + REX_PHYS_HOST_OFFSET(_mmio_addr)) = (val); \
++    }                                                                                \
++  } while (0)
++
++#define REX_MM_STORE_U16(addr, val)                                              \
++  do {                                                                           \
++    u32 _mmio_addr = (addr);                                                     \
++    if (REX_IS_MMIO_ADDR(_mmio_addr)) {                                          \
++      rexrt_mmio_store(_mmio_addr, static_cast<u32>(val));                       \
++    } else {                                                                     \
++      *(volatile u16*)(base + _mmio_addr + REX_PHYS_HOST_OFFSET(_mmio_addr)) =   \
++          __builtin_bswap16(val);                                                \
++    }                                                                            \
++  } while (0)
++
++#define REX_MM_STORE_U32(addr, val)                                              \
++  do {                                                                           \
++    u32 _mmio_addr = (addr);                                                     \
++    if (REX_IS_MMIO_ADDR(_mmio_addr)) {                                          \
++      rexrt_mmio_store(_mmio_addr, static_cast<u32>(val));                       \
++    } else {                                                                     \
++      *(volatile u32*)(base + _mmio_addr + REX_PHYS_HOST_OFFSET(_mmio_addr)) =   \
++          __builtin_bswap32(val);                                                \
++    }                                                                            \
++  } while (0)
++
++#define REX_MM_STORE_U64(addr, val)                                              \
++  do {                                                                           \
++    u32 _mmio_addr = (addr);                                                     \
++    if (REX_IS_MMIO_ADDR(_mmio_addr)) {                                          \
++      u64 _v64 = static_cast<u64>(val);                                          \
++      rexrt_mmio_store(_mmio_addr, static_cast<u32>(_v64 >> 32));                \
++      rexrt_mmio_store(_mmio_addr + 4, static_cast<u32>(_v64));                  \
++    } else {                                                                     \
++      *(volatile u64*)(base + _mmio_addr + REX_PHYS_HOST_OFFSET(_mmio_addr)) =   \
++          __builtin_bswap64(val);                                                \
++    }                                                                            \
++  } while (0)
++
++#define REX_MM_LOAD_U8(addr)                                         \
++  (REX_IS_MMIO_ADDR(addr) ? static_cast<u8>(rexrt_mmio_load(addr))   \
++                          : *(volatile u8*)(base + (addr) + REX_PHYS_HOST_OFFSET(addr)))
++
++#define REX_MM_LOAD_U16(addr)                                        \
++  (REX_IS_MMIO_ADDR(addr)                                            \
++       ? static_cast<u16>(rexrt_mmio_load(addr))                     \
++       : __builtin_bswap16(*(volatile u16*)(base + (addr) + REX_PHYS_HOST_OFFSET(addr))))
++
++#define REX_MM_LOAD_U32(addr)                                        \
++  (REX_IS_MMIO_ADDR(addr)                                            \
++       ? rexrt_mmio_load(addr)                                       \
++       : __builtin_bswap32(*(volatile u32*)(base + (addr) + REX_PHYS_HOST_OFFSET(addr))))
++
++#define REX_MM_LOAD_U64(addr)                                                               \
++  (REX_IS_MMIO_ADDR(addr)                                                                   \
++       ? ((static_cast<u64>(rexrt_mmio_load(addr)) << 32) | rexrt_mmio_load((addr) + 4))    \
++       : __builtin_bswap64(*(volatile u64*)(base + (addr) + REX_PHYS_HOST_OFFSET(addr))))
+diff --git a/resources/templates/codegen/dll_targets_cmake.inja b/resources/templates/codegen/dll_targets_cmake.inja
+index d2fa537..12d8fc0 100644
+--- a/resources/templates/codegen/dll_targets_cmake.inja
++++ b/resources/templates/codegen/dll_targets_cmake.inja
+@@ -3,7 +3,8 @@
+ 
+ {% for mod in dll_modules %}
+ # DLL module: {{ mod.target_name }}
+-if(EXISTS "{{ cmake_var("CMAKE_CURRENT_SOURCE_DIR") }}/{{ mod.output_dir }}/sources.cmake")
++{% if freestanding %}# Freestanding code may be built outside CMake (set REXGLUE_EXTERNAL_GUEST_BUILD): Clang alone.
++if(NOT REXGLUE_EXTERNAL_GUEST_BUILD AND EXISTS "{{ cmake_var("CMAKE_CURRENT_SOURCE_DIR") }}/{{ mod.output_dir }}/sources.cmake"){% else %}if(EXISTS "{{ cmake_var("CMAKE_CURRENT_SOURCE_DIR") }}/{{ mod.output_dir }}/sources.cmake"){% endif %}
+     set(_REXGLUE_RESTORE_GENERATED_SOURCES FALSE)
+     if(DEFINED GENERATED_SOURCES)
+         set(_REXGLUE_PREVIOUS_GENERATED_SOURCES {{ cmake_var("GENERATED_SOURCES") }})
+diff --git a/resources/templates/codegen/module_registry_cpp.inja b/resources/templates/codegen/module_registry_cpp.inja
+index e52471a..689994c 100644
+--- a/resources/templates/codegen/module_registry_cpp.inja
++++ b/resources/templates/codegen/module_registry_cpp.inja
+@@ -2,7 +2,17 @@
+ // ReXGlue Generated - {{ project }} Module Registry
+ //=============================================================================
+ 
+-#include <rex/system/kernel_state.h>
++{% if freestanding %}#include "{{ project }}_init.h"
++
++void RegisterRecompiledModules(rex::system::KernelState* kernel_state) {
++{% for mod in dll_modules %}
++  rexrt_register_recompiled_module(kernel_state,
++      "{{ mod.pe_name }}",
++      "{{ mod.guest_path }}",
++      "{{ mod.shared_lib_name }}");
++{% endfor %}
++}
++{% else %}#include <rex/system/kernel_state.h>
+ 
+ void RegisterRecompiledModules(rex::system::KernelState* kernel_state) {
+ {% for mod in dll_modules %}
+@@ -12,3 +22,4 @@ void RegisterRecompiledModules(rex::system::KernelState* kernel_state) {
+       "{{ mod.shared_lib_name }}");
+ {% endfor %}
+ }
++{% endif %}
+\ No newline at end of file
+diff --git a/resources/templates/codegen/pch_h.inja b/resources/templates/codegen/pch_h.inja
+index 68274d2..8a4c3e9 100644
+--- a/resources/templates/codegen/pch_h.inja
++++ b/resources/templates/codegen/pch_h.inja
+@@ -29,7 +29,7 @@
+ // SDK Headers
+ //=============================================================================
+ 
+-#include <rex/ppc.h>
++{% if freestanding %}{% include "codegen/_pch_freestanding_headers.inja" %}{% else %}#include <rex/ppc.h>
+ #include <rex/image_info.h>
+ #include <rex/logging.h>
+ #include <rex/chrono/clock.h>
+@@ -44,7 +44,7 @@
+ #include <stdexcept>
+ #include <string_view>
+ #include <unordered_map>
+-
++{% endif %}
+ //=============================================================================
+ // Image Info
+ //=============================================================================
+@@ -150,7 +150,8 @@ extern PPCFuncMapping PPCFuncMappings[];
+ // MMIO
+ //=============================================================================
+ 
+-#define REX_IS_MMIO_ADDR(addr) ((addr) >= 0x7F000000u && (addr) < 0x80000000u)
++{% if freestanding %}{% include "codegen/_pch_freestanding_mmio.inja" %}
++{% else %}#define REX_IS_MMIO_ADDR(addr) ((addr) >= 0x7F000000u && (addr) < 0x80000000u)
+ 
+ #define REX_MM_STORE_U8(addr, val)                                                         \
+   do {                                                                                     \
+@@ -238,7 +239,7 @@ extern PPCFuncMapping PPCFuncMappings[];
+          })                                                                          \
+        : __builtin_bswap64(*(volatile u64*)(base + (addr) + REX_PHYS_HOST_OFFSET(addr))))
+ 
+-//=============================================================================
++{% endif %}//=============================================================================
+ // Function Dispatch
+ //=============================================================================
+ 
+@@ -253,7 +254,7 @@ extern PPCFuncMapping PPCFuncMappings[];
+ #define REX_SET_FLUSH_MODE(enable) \
+   do { if (enable) ctx.fpscr.enableFlushMode(); else ctx.fpscr.disableFlushMode(); } while (0)
+ 
+-//=============================================================================
++{% if freestanding %}{% include "codegen/_pch_freestanding_misc.inja" %}{% else %}//=============================================================================
+ // Misc
+ //=============================================================================
+ 
+@@ -333,3 +334,4 @@ inline std::atomic<i32>& ppc_global_lock_count_() {
+     assert(old_count_ >= 1 && "LeaveGlobalLock called without matching EnterGlobalLock"); \
+     rex::thread::global_critical_region::mutex().unlock();                                \
+   } while (0)
++{% endif %}
+\ No newline at end of file
+diff --git a/resources/templates/codegen/register_cpp.inja b/resources/templates/codegen/register_cpp.inja
+index 457d0d6..aef08ae 100644
+--- a/resources/templates/codegen/register_cpp.inja
++++ b/resources/templates/codegen/register_cpp.inja
+@@ -3,16 +3,17 @@
+ //=============================================================================
+ 
+ #include "{{ project }}_init.h"
+-#include <rex/system/function_dispatcher.h>
+-
++{% if not freestanding %}#include <rex/system/function_dispatcher.h>
++{% endif %}
+ // Registration walks PPCFuncMappings (emitted in {{ project }}_init.cpp with the same
+ // function filter) instead of emitting one SetFunction call per function: a single
+ // function with hundreds of thousands of calls exhausts the compiler's memory.
+ static void RegisterFromMappings(rex::runtime::IModuleRegistrar* registrar) {
+   for (const PPCFuncMapping* m = PPCFuncMappings; m->guest != 0; ++m) {
+     if (m->host) {
+-      registrar->SetFunction(static_cast<uint32_t>(m->guest), m->host);
+-    }
++{% if freestanding %}      rexrt_registrar_set_function(registrar, static_cast<uint32_t>(m->guest), m->host);
++{% else %}      registrar->SetFunction(static_cast<uint32_t>(m->guest), m->host);
++{% endif %}    }
+   }
+ }
+ 
+diff --git a/src/codegen/codegen_writer.cpp b/src/codegen/codegen_writer.cpp
+index a0484fb..f48abe9 100644
+--- a/src/codegen/codegen_writer.cpp
++++ b/src/codegen/codegen_writer.cpp
+@@ -101,6 +101,7 @@ nlohmann::json buildTemplateData(const rex::codegen::CodegenContext& ctx,
+       {"thunk_reserve_size", fmt::format("0x{:X}", 0x10000u)},
+       {"has_dll_modules", ctx.hasDllModules()},
+       {"is_dll", ctx.isDllModule()},
++      {"freestanding", cfg.freestanding},
+       {"config_flags", configFlags},
+       {"functions", functionsJson},
+       {"recomp_files", nlohmann::json::array()},
+diff --git a/src/codegen/manifest.cpp b/src/codegen/manifest.cpp
+index 4065fdb..c1b201f 100644
+--- a/src/codegen/manifest.cpp
++++ b/src/codegen/manifest.cpp
+@@ -147,6 +147,23 @@ std::optional<ManifestConfig> ManifestConfig::Load(const std::filesystem::path&
+     }
+   }
+ 
++  // [project] freestanding = true: every binary's code for Clang alone (rex/ppc/guest_runtime.h).
++  if ((*project)["freestanding"].value_or(false)) {
++    manifest.entrypoint.recompiler.freestanding = true;
++    for (auto& binary : manifest.modules) {
++      binary.recompiler.freestanding = true;
++    }
++    bool seh = manifest.entrypoint.recompiler.generateExceptionHandlers;
++    for (const auto& binary : manifest.modules) {
++      seh = seh || binary.recompiler.generateExceptionHandlers;
++    }
++    if (seh) {
++      REXLOG_ERROR("Manifest [project] freestanding cannot be combined with "
++                   "generate_exception_handlers (SEH needs the C runtime): {}", path.string());
++      return std::nullopt;
++    }
++  }
++
+   return manifest;
+ }
+ 
+diff --git a/src/codegen/project_recompiler.cpp b/src/codegen/project_recompiler.cpp
+index 240bcb0..7c1a007 100644
+--- a/src/codegen/project_recompiler.cpp
++++ b/src/codegen/project_recompiler.cpp
+@@ -487,6 +487,7 @@ Result<void> ProjectRecompiler::Run(const ProjectRecompilerOptions& opts) {
+   {
+     nlohmann::json registryData;
+     registryData["project"] = manifest_.projectName;
++    registryData["freestanding"] = manifest_.entrypoint.recompiler.freestanding;
+ 
+     auto& dllArray = registryData["dll_modules"];
+     dllArray = nlohmann::json::array();
+@@ -526,6 +527,7 @@ Result<void> ProjectRecompiler::Run(const ProjectRecompilerOptions& opts) {
+   {
+     nlohmann::json dllTargetsData;
+     dllTargetsData["project"] = manifest_.projectName;
++    dllTargetsData["freestanding"] = manifest_.entrypoint.recompiler.freestanding;
+     auto& dllTargetsArray = dllTargetsData["dll_modules"];
+     dllTargetsArray = nlohmann::json::array();
+     for (size_t i = 0; i < dllModules.size(); ++i) {
+diff --git a/src/system/CMakeLists.txt b/src/system/CMakeLists.txt
+index fc46d86..faad4ff 100644
+--- a/src/system/CMakeLists.txt
++++ b/src/system/CMakeLists.txt
+@@ -21,6 +21,7 @@ set(REXSYSTEM_SOURCES
+     xobject.cpp
+     xmodule.cpp
+     guest_path.cpp
++    guest_runtime.cpp
+ 
+     # Utilities
+     util/object_table.cpp
+diff --git a/src/system/guest_runtime.cpp b/src/system/guest_runtime.cpp
+new file mode 100644
+index 0000000..0a865f8
+--- /dev/null
++++ b/src/system/guest_runtime.cpp
+@@ -0,0 +1,175 @@
++/**
++ * @file        system/guest_runtime.cpp
++ * @brief       The runtime's plain C interface for freestanding generated code
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ *
++ * @remarks     rex/ppc/guest_runtime.h. These are what the hosted generated code
++ *              (codegen/pch_h.inja without freestanding) does inline with the C++ library
++ *              and the SDK headers.
++ */
++
++#include <rex/ppc/guest_runtime.h>
++
++#include <array>
++#include <atomic>
++#include <cmath>
++#include <cstdlib>
++#include <cstring>
++#include <stdexcept>
++#include <string>
++#include <string_view>
++#include <unordered_map>
++
++#include <rex/chrono/clock.h>
++#include <rex/logging.h>
++#include <rex/platform.h>
++#include <rex/ppc/context.h>
++#include <rex/system/function_dispatcher.h>
++#include <rex/system/kernel_state.h>
++#include <rex/system/mmio_handler.h>
++#include <rex/thread/mutex.h>
++
++namespace {
++
++// The hosted code's per-module inline counter, here once for all modules.
++std::atomic<int32_t> g_global_lock_count{0};
++
++struct JmpState {
++  std::unordered_map<uint32_t, std::array<void*, 5>> buffers;  // node-based: addresses stay put
++  int value = 0;
++};
++JmpState& Jmp() {
++  static thread_local JmpState state;
++  return state;
++}
++
++}  // namespace
++
++extern "C" {
++
++void rexrt_mmio_store(uint32_t address, uint32_t value) {
++  rex::runtime::MMIOHandler::global_handler()->CheckStore(address, value);
++}
++
++uint32_t rexrt_mmio_load(uint32_t address) {
++  uint32_t value = 0;
++  rex::runtime::MMIOHandler::global_handler()->CheckLoad(address, &value);
++  return value;
++}
++
++void rexrt_trap(PPCContext* ctx, uint8_t* base, uint16_t trap_type) {
++  switch (trap_type) {
++    case 20:
++    case 26: {
++      const uint32_t address = ctx->r3.u32;
++#if REX_PLATFORM_WIN32 || (REX_PLATFORM_MAC && REX_ARCH_ARM64)
++      const uint32_t host_offset = address >= 0xE0000000u ? 0x1000u : 0u;
++#else
++      const uint32_t host_offset = 0;
++#endif
++      std::string_view str(reinterpret_cast<const char*>(base + address + host_offset),
++                           ctx->r4.u16);
++      REXCPU_DEBUG("(service trap) {}", str);
++      break;
++    }
++    case 0:
++    case 22:
++      REXCPU_WARN("tw/td trap hit (type {})", trap_type);
++      break;
++    case 25:
++      break;
++    default:
++      REXCPU_WARN("Unknown trap type {}", trap_type);
++      break;
++  }
++}
++
++void rexrt_unimplemented(uint32_t address, const char* message) {
++  REXCPU_ERROR("{} at {:08X}", message, address);
++  throw std::runtime_error(message);
++}
++
++uint64_t rexrt_query_guest_tick_count() {
++  return rex::chrono::Clock::QueryGuestTickCount();
++}
++
++void rexrt_global_lock_enter() {
++  rex::thread::global_critical_region::mutex().lock();
++  g_global_lock_count.fetch_add(1);
++}
++
++void rexrt_global_lock_leave() {
++  g_global_lock_count.fetch_sub(1);
++  rex::thread::global_critical_region::mutex().unlock();
++}
++
++uint64_t rexrt_global_lock_check() {
++  auto lock = rex::thread::global_critical_region::AcquireDirect();
++  return g_global_lock_count.load() ? 0 : 0x8000;
++}
++
++void** rexrt_jmpbuf(uint32_t guest_buf_address) {
++  return Jmp().buffers[guest_buf_address].data();
++}
++
++void** rexrt_jmpbuf_find(uint32_t guest_buf_address) {
++  auto& buffers = Jmp().buffers;
++  auto it = buffers.find(guest_buf_address);
++  return it == buffers.end() ? nullptr : it->second.data();
++}
++
++void rexrt_jmpval_set(int value) {
++  Jmp().value = value;
++}
++
++int rexrt_jmpval_take() {
++  const int value = Jmp().value;
++  Jmp().value = 0;
++  return value;
++}
++
++void rexrt_abort() {
++  std::abort();
++}
++
++bool rexrt_registrar_set_function(rex::runtime::IModuleRegistrar* registrar, uint32_t guest_address,
++                                  PPCFunc* host) {
++  return registrar->SetFunction(guest_address, host);
++}
++
++void rexrt_register_recompiled_module(rex::system::KernelState* kernel_state, const char* pe_name,
++                                      const char* guest_path, const char* shared_lib_name) {
++  kernel_state->RegisterRecompiledModule(pe_name, guest_path, shared_lib_name);
++}
++
++void* rexrt_memset(void* dst, int value, size_t size) {
++  return std::memset(dst, value, size);
++}
++void* rexrt_memcpy(void* dst, const void* src, size_t size) {
++  return std::memcpy(dst, src, size);
++}
++void* rexrt_memmove(void* dst, const void* src, size_t size) {
++  return std::memmove(dst, src, size);
++}
++int rexrt_memcmp(const void* a, const void* b, size_t size) {
++  return std::memcmp(a, b, size);
++}
++double rexrt_fma(double a, double b, double c) {
++  return std::fma(a, b, c);
++}
++float rexrt_fmaf(float a, float b, float c) {
++  return std::fma(a, b, c);
++}
++double rexrt_sqrt(double x) {
++  return std::sqrt(x);
++}
++float rexrt_sqrtf(float x) {
++  return std::sqrt(x);
++}
++float rexrt_log2f(float x) {
++  return std::log2(x);
++}
++
++}  // extern "C"
+-- 
+2.56.0.windows.1
+

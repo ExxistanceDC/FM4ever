@@ -1,0 +1,381 @@
+From 431b401b49d70fc16c28cf5216d8f7ae2dc7645b Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] codegen: vupkd3d128 and fctiw / fctiwz edge cases as the
+ hardware gives them
+
+Hand port of the builder changes of upstream 57b701b5 ("match hardware in vupkd3d128 and fctiwz
+and run all assembly tests", development, closes upstream) and the fctiw line of 80c6aba8
+("fix AltiVec decoding, vpkd3d128 packing and fctiw NaN results"). Both only change results for
+edge inputs; every other input gives the same bits as before.
+
+vupkd3d128:
+- NORMSHORT2 / NORMSHORT4: a field at its minimum (-32768) gives the quiet NaN 0x7FC00000 instead
+  of 3.0f - 32768 * 2^-22 (the existing test test_vupkd3d128_short2_3 already expected it).
+- NORMPACKED32: -512 gives the NaN for y and z as well as x.
+- NORMPACKED64: the 3.0+X form from guest elements 2-3 (host u64[0]) with w as 0x3F800000 OR the
+  4 bits, like NORMPACKED32; before, the fields were taken from host u64[1] and converted to
+  floats as integers. FM4 does not use this format (its 362 vupkd3d128 sites are D3DCOLOR,
+  NORMSHORT2, FLOAT16_2 and FLOAT16_4).
+- NORMSHORT4 / NORMPACKED32 / NORMPACKED64 build the result in the temporary and copy it once, as
+  the other formats do.
+
+fctiw / fctiwz: a NaN gives 0xFFFFFFFF80000000 (INT_MIN sign extended, as an out-of-range negative
+value already did) instead of 0x0000000080000000. The low word, which stfiwx stores, is the same.
+
+Tests from upstream (dolphin-emu hwtests results for fctiwz): instr_fctixz.s with its NaN cases
+enabled, instr_vupkd3d128.s with the minimum-field and NORMPACKED64 cases (57b701b5), and the new
+instr_fctiw.s (80c6aba8).
+
+Not taken: the parser change of test_spec.cpp in 57b701b5 (run every test of a file whatever its
+directive order; this base's parser already reads the files this series adds).
+---
+ src/codegen/builders/floating_point.cpp |  4 +-
+ src/codegen/builders/vector.cpp         | 70 ++++++++++-----------
+ tests/ppc/asm/instr_fctiw.s             | 27 ++++++++
+ tests/ppc/asm/instr_fctixz.s            | 62 +++++++++---------
+ tests/ppc/asm/instr_vupkd3d128.s        | 84 +++++++++++++++++++++++++
+ 5 files changed, 177 insertions(+), 70 deletions(-)
+ create mode 100644 tests/ppc/asm/instr_fctiw.s
+
+diff --git a/src/codegen/builders/floating_point.cpp b/src/codegen/builders/floating_point.cpp
+index 17022416..1ef91e26 100644
+--- a/src/codegen/builders/floating_point.cpp
++++ b/src/codegen/builders/floating_point.cpp
+@@ -79,7 +79,7 @@ bool build_fctidz(BuilderContext& ctx) {
+ bool build_fctiw(BuilderContext& ctx) {
+   ctx.emit_set_flush_mode(false);
+   ctx.println(
+-      "\t{0}.s64 = std::isnan({1}.f64) ? int64_t(0x80000000U) : "
++      "\t{0}.s64 = std::isnan({1}.f64) ? int64_t(INT_MIN) : "
+       "({1}.f64 >= double(INT_MAX)) ? INT_MAX : "
+       "simde_mm_cvtsd_si32(simde_mm_load_sd(&{1}.f64));",
+       ctx.f(ctx.insn.operands[0]), ctx.f(ctx.insn.operands[1]));
+@@ -89,7 +89,7 @@ bool build_fctiw(BuilderContext& ctx) {
+ bool build_fctiwz(BuilderContext& ctx) {
+   ctx.emit_set_flush_mode(false);
+   ctx.println(
+-      "\t{0}.s64 = std::isnan({1}.f64) ? int64_t(0x80000000U) : "
++      "\t{0}.s64 = std::isnan({1}.f64) ? int64_t(INT_MIN) : "
+       "({1}.f64 >= double(INT_MAX)) ? INT_MAX : "
+       "simde_mm_cvttsd_si32(simde_mm_load_sd(&{1}.f64));",
+       ctx.f(ctx.insn.operands[0]), ctx.f(ctx.insn.operands[1]));
+diff --git a/src/codegen/builders/vector.cpp b/src/codegen/builders/vector.cpp
+index 2e0070ae..3b9f34b0 100644
+--- a/src/codegen/builders/vector.cpp
++++ b/src/codegen/builders/vector.cpp
+@@ -13,6 +13,7 @@
+ #include "helpers.h"
+ 
+ #include <cmath>
++#include <utility>
+ 
+ #include <simde/x86/sse.h>
+ 
+@@ -1397,11 +1398,14 @@ bool build_vupkd3d128(BuilderContext& ctx) {
+       ctx.println("\t{} = {};", ctx.v(ctx.insn.operands[0]), ctx.v_temp());
+       break;
+ 
++    // The SHORT and NORM formats give 0x40400000 (3.0f) plus the field sign extended, and a field
++    // at its minimum (-32768, -512, -524288) gives the quiet NaN 0x7FC00000, as the hardware does
++    // (upstream 57b701b5, tests/ppc/asm/instr_vupkd3d128.s).
+     case 1:  // NORMSHORT2 - unpack 2 shorts to floats (3.0+X form)
+       for (size_t i = 0; i < 2; i++) {
+-        ctx.println("\t{}.f32 = 3.0f;", ctx.temp());
+-        ctx.println("\t{}.s32 += {}.s16[{}];", ctx.temp(), ctx.v(ctx.insn.operands[1]), 1 - i);
+-        ctx.println("\t{}.f32[{}] = {}.f32;", ctx.v_temp(), 3 - i, ctx.temp());
++        auto vSrc = ctx.v(ctx.insn.operands[1]);
++        ctx.println("\t{}.s32[{}] = {}.s16[{}] == -32768 ? 0x7FC00000 : 0x40400000 + {}.s16[{}];",
++                    ctx.v_temp(), 3 - i, vSrc, 1 - i, vSrc, 1 - i);
+       }
+       ctx.println("\t{}.f32[1] = 0.0f;", ctx.v_temp());
+       ctx.println("\t{}.f32[0] = 1.0f;", ctx.v_temp());
+@@ -1416,22 +1420,17 @@ bool build_vupkd3d128(BuilderContext& ctx) {
+       //         z --> Guest element 2 (host u32[1]), w --> Guest element 3 (host u32[0])
+       auto vSrc = ctx.v(ctx.insn.operands[1]);
+       auto vDst = ctx.v(ctx.insn.operands[0]);
+-      // x (bits 0-9) - sign extend from 10 bits --> Guest element 0 (host u32[3])
+-      ctx.println("\t{}.s32 = ({}.s32[0] << 22) >> 22;", ctx.temp(), vSrc);
+-      ctx.println("\t{}.s32[0] = {}.s32 == -512 ? 0x7FC00000 : ({}.s32 + 0x40400000);",
+-                  ctx.v_temp(), ctx.temp(), ctx.temp());
+-      ctx.println("\t{}.u32[3] = {}.u32[0];", vDst, ctx.v_temp());
+-      // y (bits 10-19) - sign extend from 10 bits --> Guest element 1 (host u32[2])
+-      ctx.println("\t{}.s32 = ({}.s32[0] << 12) >> 22;", ctx.temp(), vSrc);
+-      ctx.println("\t{}.s32[0] = {}.s32 + 0x40400000;", ctx.v_temp(), ctx.temp());
+-      ctx.println("\t{}.u32[2] = {}.u32[0];", vDst, ctx.v_temp());
+-      // z (bits 20-29) - sign extend from 10 bits --> Guest element 2 (host u32[1])
+-      ctx.println("\t{}.s32 = ({}.s32[0] << 2) >> 22;", ctx.temp(), vSrc);
+-      ctx.println("\t{}.s32[0] = {}.s32 + 0x40400000;", ctx.v_temp(), ctx.temp());
+-      ctx.println("\t{}.u32[1] = {}.u32[0];", vDst, ctx.v_temp());
++      // x (bits 0-9), y (bits 10-19), z (bits 20-29), each sign extended from 10 bits, to host
++      // u32[3], u32[2], u32[1]; -512 gives the NaN for every field, not only x.
++      constexpr std::pair<int, size_t> kFields[] = {{22, 3}, {12, 2}, {2, 1}};
++      for (const auto& [shift, dstIdx] : kFields) {
++        ctx.println("\t{}.s32 = ({}.s32[0] << {}) >> 22;", ctx.temp(), vSrc, shift);
++        ctx.println("\t{}.s32[{}] = {}.s32 == -512 ? 0x7FC00000 : {}.s32 + 0x40400000;",
++                    ctx.v_temp(), dstIdx, ctx.temp(), ctx.temp());
++      }
+       // w (bits 30-31) - 2 bits, convert to 1.0+w form --> Guest element 3 (host u32[0])
+       ctx.println("\t{}.u32[0] = ({}.u32[0] >> 30) | 0x3F800000;", ctx.v_temp(), vSrc);
+-      ctx.println("\t{}.u32[0] = {}.u32[0];", vDst, ctx.v_temp());
++      ctx.println("\t{} = {};", vDst, ctx.v_temp());
+       break;
+     }
+ 
+@@ -1464,13 +1463,13 @@ bool build_vupkd3d128(BuilderContext& ctx) {
+     {
+       // Unpack 4 shorts from Guest elements 2-3 (host u16[0-3]) to 4 floats
+       // Guest element order is reversed in host arrays
++      auto vSrc = ctx.v(ctx.insn.operands[1]);
+       for (size_t i = 0; i < 4; i++) {
+-        size_t srcIdx = 3 - i;  // Read from u16 indices 3, 2, 1, 0 (guest shorts 0, 1, 2, 3)
+-        size_t dstIdx = 3 - i;  // Write to f32 indices 3, 2, 1, 0 (Guest elements 0, 1, 2, 3)
+-        ctx.println("\t{}.f32 = 3.0f;", ctx.temp());
+-        ctx.println("\t{}.s32 += {}.s16[{}];", ctx.temp(), ctx.v(ctx.insn.operands[1]), srcIdx);
+-        ctx.println("\t{}.f32[{}] = {}.f32;", ctx.v(ctx.insn.operands[0]), dstIdx, ctx.temp());
++        size_t idx = 3 - i;  // u16 index 3, 2, 1, 0 (guest shorts 0-3) to u32 index 3, 2, 1, 0
++        ctx.println("\t{}.s32[{}] = {}.s16[{}] == -32768 ? 0x7FC00000 : 0x40400000 + {}.s16[{}];",
++                    ctx.v_temp(), idx, vSrc, idx, vSrc, idx);
+       }
++      ctx.println("\t{} = {};", ctx.v(ctx.insn.operands[0]), ctx.v_temp());
+       break;
+     }
+ 
+@@ -1501,20 +1500,19 @@ bool build_vupkd3d128(BuilderContext& ctx) {
+     {
+       auto vSrc = ctx.v(ctx.insn.operands[1]);
+       auto vDst = ctx.v(ctx.insn.operands[0]);
+-      // Format: w(4 bits):z(20 bits):y(20 bits):x(20 bits) in 64 bits
+-      // x, y, z --> floats, w --> float
+-      ctx.println("\t{}.u64[0] = {}.u64[1];", ctx.v_temp(), vSrc);
+-      // x (bits 0-19) - sign extend from 20 bits
+-      ctx.println("\t{}.s32 = (int32_t({}.u64[0] << 44) >> 44);", ctx.temp(), ctx.v_temp());
+-      ctx.println("\t{}.f32[0] = float({}.s32);", vDst, ctx.temp());
+-      // y (bits 20-39) - sign extend from 20 bits
+-      ctx.println("\t{}.s32 = (int32_t({}.u64[0] << 24) >> 44);", ctx.temp(), ctx.v_temp());
+-      ctx.println("\t{}.f32[1] = float({}.s32);", vDst, ctx.temp());
+-      // z (bits 40-59) - sign extend from 20 bits
+-      ctx.println("\t{}.s32 = (int32_t({}.u64[0] << 4) >> 44);", ctx.temp(), ctx.v_temp());
+-      ctx.println("\t{}.f32[2] = float({}.s32);", vDst, ctx.temp());
+-      // w (bits 60-63) - 4 bits
+-      ctx.println("\t{}.f32[3] = float({}.u64[0] >> 60);", vDst, ctx.v_temp());
++      // Format: w(4 bits):z(20 bits):y(20 bits):x(20 bits) in guest elements 2-3 (host u64[0]).
++      // x, y, z in the 3.0+X form like NORMPACKED32 (sign extended from 20 bits, -524288 the
++      // NaN) to host u32[3], u32[2], u32[1]; w as 0x3F800000 OR the 4 bits to host u32[0]
++      // (upstream 57b701b5; before, the integers were converted to floats from host u64[1]).
++      constexpr std::pair<int, size_t> kFields[] = {{44, 3}, {24, 2}, {4, 1}};
++      for (const auto& [shift, dstIdx] : kFields) {
++        ctx.println("\t{}.s32 = int32_t(int64_t({}.u64[0] << {}) >> 44);", ctx.temp(), vSrc,
++                    shift);
++        ctx.println("\t{}.s32[{}] = {}.s32 == -524288 ? 0x7FC00000 : {}.s32 + 0x40400000;",
++                    ctx.v_temp(), dstIdx, ctx.temp(), ctx.temp());
++      }
++      ctx.println("\t{}.u32[0] = uint32_t({}.u64[0] >> 60) | 0x3F800000;", ctx.v_temp(), vSrc);
++      ctx.println("\t{} = {};", vDst, ctx.v_temp());
+       break;
+     }
+ 
+diff --git a/tests/ppc/asm/instr_fctiw.s b/tests/ppc/asm/instr_fctiw.s
+new file mode 100644
+index 00000000..1adf3099
+--- /dev/null
++++ b/tests/ppc/asm/instr_fctiw.s
+@@ -0,0 +1,27 @@
++test_fctiw_nan_quiet:
++  #_ REGISTER_IN f0 0x7FF8000000000000
++  fctiw f1, f0
++  blr
++  #_ REGISTER_OUT f0 0x7FF8000000000000
++  #_ REGISTER_OUT f1 0xFFFFFFFF80000000
++
++test_fctiw_nan_negative:
++  #_ REGISTER_IN f0 0xFFF8000000000000
++  fctiw f1, f0
++  blr
++  #_ REGISTER_OUT f0 0xFFF8000000000000
++  #_ REGISTER_OUT f1 0xFFFFFFFF80000000
++
++test_fctiw_nan_signaling:
++  #_ REGISTER_IN f0 0x7FF0000000000001
++  fctiw f1, f0
++  blr
++  #_ REGISTER_OUT f0 0x7FF0000000000001
++  #_ REGISTER_OUT f1 0xFFFFFFFF80000000
++
++test_fctiw_nan_payload:
++  #_ REGISTER_IN f0 0xFFFFFFFFFFFFFFFF
++  fctiw f1, f0
++  blr
++  #_ REGISTER_OUT f0 0xFFFFFFFFFFFFFFFF
++  #_ REGISTER_OUT f1 0xFFFFFFFF80000000
+diff --git a/tests/ppc/asm/instr_fctixz.s b/tests/ppc/asm/instr_fctixz.s
+index 4f132a68..b213aace 100644
+--- a/tests/ppc/asm/instr_fctixz.s
++++ b/tests/ppc/asm/instr_fctixz.s
+@@ -79,22 +79,21 @@ test_fctiwz_10:
+   #_ REGISTER_OUT f0 0xfff0000000000000
+   #_ REGISTER_OUT f1 0xFFFFFFFF80000000
+ 
+-# TODO(DrChat): Xenia doesn't handle NaNs yet.
+-# # QNaN
+-# test_fctiwz_11:
+-#   #_ REGISTER_IN f0 0xfff8000000000000
+-#   fctiwz f1, f0
+-#   blr
+-#   #_ REGISTER_OUT f0 0xfff8000000000000
+-#   #_ REGISTER_OUT f1 0xFFFFFFFF80000000
+-# 
+-# # SNaN
+-# test_fctiwz_12:
+-#   #_ REGISTER_IN f0 0xfff4000000000000
+-#   fctiwz f1, f0
+-#   blr
+-#   #_ REGISTER_OUT f0 0xfff4000000000000
+-#   #_ REGISTER_OUT f1 0xFFFFFFFF80000000
++# QNaN
++test_fctiwz_11:
++  #_ REGISTER_IN f0 0xfff8000000000000
++  fctiwz f1, f0
++  blr
++  #_ REGISTER_OUT f0 0xfff8000000000000
++  #_ REGISTER_OUT f1 0xFFFFFFFF80000000
++
++# SNaN
++test_fctiwz_12:
++  #_ REGISTER_IN f0 0xfff4000000000000
++  fctiwz f1, f0
++  blr
++  #_ REGISTER_OUT f0 0xfff4000000000000
++  #_ REGISTER_OUT f1 0xFFFFFFFF80000000
+ 
+ # +0
+ test_fctidz_1:
+@@ -176,19 +175,18 @@ test_fctidz_10:
+   #_ REGISTER_OUT f0 0xfff0000000000000
+   #_ REGISTER_OUT f1 0x8000000000000000
+ 
+-# TODO(DrChat): Xenia doesn't handle NaNs yet.
+-# # QNaN
+-# test_fctidz_11:
+-#   #_ REGISTER_IN f0 0xfff8000000000000
+-#   fctidz f1, f0
+-#   blr
+-#   #_ REGISTER_OUT f0 0xfff8000000000000
+-#   #_ REGISTER_OUT f1 0x8000000000000000
+-# 
+-# # SNaN
+-# test_fctidz_12:
+-#   #_ REGISTER_IN f0 0xfff4000000000000
+-#   fctidz f1, f0
+-#   blr
+-#   #_ REGISTER_OUT f0 0xfff4000000000000
+-#   #_ REGISTER_OUT f1 0x8000000000000000
++# QNaN
++test_fctidz_11:
++  #_ REGISTER_IN f0 0xfff8000000000000
++  fctidz f1, f0
++  blr
++  #_ REGISTER_OUT f0 0xfff8000000000000
++  #_ REGISTER_OUT f1 0x8000000000000000
++
++# SNaN
++test_fctidz_12:
++  #_ REGISTER_IN f0 0xfff4000000000000
++  fctidz f1, f0
++  blr
++  #_ REGISTER_OUT f0 0xfff4000000000000
++  #_ REGISTER_OUT f1 0x8000000000000000
+diff --git a/tests/ppc/asm/instr_vupkd3d128.s b/tests/ppc/asm/instr_vupkd3d128.s
+index b16b299d..65ccc5f4 100644
+--- a/tests/ppc/asm/instr_vupkd3d128.s
++++ b/tests/ppc/asm/instr_vupkd3d128.s
+@@ -78,3 +78,87 @@ test_vupkd3d128_uint_2101010_2:
+   .long 0x18681FF0
+   blr
+   #_ REGISTER_OUT v3 [7FC00000, 40400000, 40400000, 3F800001]
++
++test_vupkd3d128_short2_4:
++  #_ REGISTER_IN v3 [00000000, 00000000, 00000000, 80008000]
++  # vupkd3d128 v3, v3, 1
++  .long 0x18641FF0
++  blr
++  #_ REGISTER_OUT v3 [7FC00000, 7FC00000, 00000000, 3F800000]
++
++test_vupkd3d128_short2_5:
++  #_ REGISTER_IN v3 [FFFFFFFF, FFFFFFFF, FFFFFFFF, FFFFFFFF]
++  # vupkd3d128 v3, v3, 1
++  .long 0x18641FF0
++  blr
++  #_ REGISTER_OUT v3 [403FFFFF, 403FFFFF, 00000000, 3F800000]
++
++test_vupkd3d128_short4_1:
++  #_ REGISTER_IN v3 [00000000, 00000000, 00008000, 00000000]
++  # vupkd3d128 v3, v3, 4
++  .long 0x18701FF0
++  blr
++  #_ REGISTER_OUT v3 [40400000, 7FC00000, 40400000, 40400000]
++
++test_vupkd3d128_short4_2:
++  #_ REGISTER_IN v3 [00000000, 00000000, 80008000, 00000000]
++  # vupkd3d128 v3, v3, 4
++  .long 0x18701FF0
++  blr
++  #_ REGISTER_OUT v3 [7FC00000, 7FC00000, 40400000, 40400000]
++
++test_vupkd3d128_short4_3:
++  #_ REGISTER_IN v3 [FFFFFFFF, FFFFFFFF, FFFFFFFF, FFFFFFFF]
++  # vupkd3d128 v3, v3, 4
++  .long 0x18701FF0
++  blr
++  #_ REGISTER_OUT v3 [403FFFFF, 403FFFFF, 403FFFFF, 403FFFFF]
++
++test_vupkd3d128_uint_2101010_3:
++  #_ REGISTER_IN v3 [00000000, 00000000, 00000000, 20000000]
++  # vupkd3d128 v3, v3, 2
++  .long 0x18681FF0
++  blr
++  #_ REGISTER_OUT v3 [40400000, 40400000, 7FC00000, 3F800000]
++
++test_vupkd3d128_uint_2101010_4:
++  #_ REGISTER_IN v3 [00000000, 00000000, 00000000, 7E007E00]
++  # vupkd3d128 v3, v3, 2
++  .long 0x18681FF0
++  blr
++  #_ REGISTER_OUT v3 [7FC00000, 4040001F, 403FFFE0, 3F800001]
++
++test_vupkd3d128_uint_2101010_5:
++  #_ REGISTER_IN v3 [7FFF7FFF, 7FFF7FFF, 7FFF7FFF, 7FFF7FFF]
++  # vupkd3d128 v3, v3, 2
++  .long 0x18681FF0
++  blr
++  #_ REGISTER_OUT v3 [403FFFFF, 403FFFDF, 403FFFFF, 3F800001]
++
++test_vupkd3d128_normpacked64_0:
++  #_ REGISTER_IN v3 [3C003C00, FFFF0000, FED75123, 00000001]
++  # vupkd3d128 v3, v3, 6
++  .long 0x18781FF0
++  blr
++  #_ REGISTER_OUT v3 [40400001, 40423000, 403ED751, 3F80000F]
++
++test_vupkd3d128_normpacked64_1:
++  #_ REGISTER_IN v3 [00000000, 00000000, 00000080, 00000000]
++  # vupkd3d128 v3, v3, 6
++  .long 0x18781FF0
++  blr
++  #_ REGISTER_OUT v3 [40400000, 7FC00000, 40400000, 3F800000]
++
++test_vupkd3d128_normpacked64_2:
++  #_ REGISTER_IN v3 [000003FF, 00000080, 00000080, 0000FFFF]
++  # vupkd3d128 v3, v3, 6
++  .long 0x18781FF0
++  blr
++  #_ REGISTER_OUT v3 [4040FFFF, 7FC00000, 40400000, 3F800000]
++
++test_vupkd3d128_normpacked64_3:
++  #_ REGISTER_IN v3 [000001FF, 000001FF, 000001FF, 000001FF]
++  # vupkd3d128 v3, v3, 6
++  .long 0x18781FF0
++  blr
++  #_ REGISTER_OUT v3 [404001FF, 403FF000, 40400001, 3F800000]
+-- 
+2.56.0.windows.1
+

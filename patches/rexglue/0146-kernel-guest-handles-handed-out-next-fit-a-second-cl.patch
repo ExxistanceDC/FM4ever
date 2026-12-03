@@ -1,0 +1,544 @@
+From 2e7eb6170d2459354e4adf3bc907503334b125cd Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] kernel: guest handles handed out next fit; a second close
+ fails; modules out of reach of title closes
+
+- ObjectTable::FindFreeSlot hands out the slot after the last one handed out (next fit) instead of
+  the lowest free one, so a slot freed by a close is not given out again until the scan has gone
+  round the whole table. A title closing a handle it already closed then finds an empty slot.
+  Before, the slot had usually been given to the next object created (often within a millisecond),
+  and the stale close took that object out of the table.
+- ReleaseHandle on an empty slot returns X_STATUS_INVALID_HANDLE (its count went below zero and
+  the close reported success). ReleaseGuestHandle / RemoveGuestHandle (NtClose, rexcrt CloseHandle,
+  NtDuplicateObject's DUPLICATE_CLOSE_SOURCE) log such a close, the first 16, with the guest stack.
+- A title close or ObDereferenceObject that resolves to a module is refused with a warning: a title
+  never holds a module handle (the HMODULE is the loader entry).
+- XModule::GetFromHModule checks the stashed handle against the loader entry and otherwise finds the
+  module by its loader entry (KernelState::GetModuleByHModule). XexUnloadImage and
+  XexGetProcedureAddress log an HMODULE that names no loaded module; UnloadUserModule and
+  XObject::RetainHandle / ReleaseHandle no longer read handles_[0] when the list is empty.
+
+FM4 closes a handle twice each time the main menu is entered again (CloseHandle from 0x82944438,
+called from 0x828C7AA4, about 20 ms after SpeechFacade loads). With the slot reused at once, that
+close could take out SpeechFacade's module entry: XexUnloadImage then failed silently, the module
+stayed loaded, and the next entry's XexLoadImage returned it while XexGetProcedureAddress could not
+find it, so the speech set-up called a null export.
+
+Tests: object_table_test (stale close after reuse, next-fit wrap past 16K slots, module refusal).
+---
+ include/rex/system/kernel_state.h        |   2 +
+ include/rex/system/util/object_table.h   |  12 +++
+ src/kernel/crt/file.cpp                  |   2 +-
+ src/kernel/xboxkrnl/xboxkrnl_modules.cpp |   4 +
+ src/kernel/xboxkrnl/xboxkrnl_ob.cpp      |   9 +-
+ src/system/kernel_state.cpp              |  22 +++-
+ src/system/util/object_table.cpp         |  88 +++++++++++++++-
+ src/system/xmodule.cpp                   |  23 +++-
+ src/system/xobject.cpp                   |  23 ++++
+ tests/unit/kernel/object_table_test.cpp  | 129 +++++++++++++++++++++++
+ 10 files changed, 303 insertions(+), 11 deletions(-)
+
+diff --git a/include/rex/system/kernel_state.h b/include/rex/system/kernel_state.h
+index 9b9cf9eb..2756919a 100644
+--- a/include/rex/system/kernel_state.h
++++ b/include/rex/system/kernel_state.h
+@@ -239,6 +239,8 @@ class KernelState {
+   void UnregisterUserModule(UserModule* module);
+   bool IsKernelModule(const std::string_view name);
+   object_ref<XModule> GetModule(const std::string_view name, bool user_only = false);
++  // The loaded module (kernel or user) whose loader entry is at this guest address, or null.
++  object_ref<XModule> GetModuleByHModule(uint32_t hmodule_ptr);
+ 
+   object_ref<XThread> LaunchModule(object_ref<UserModule> module);
+   object_ref<XThread> PrepareModuleLaunch(object_ref<UserModule> module);
+diff --git a/include/rex/system/util/object_table.h b/include/rex/system/util/object_table.h
+index df9bad43..dd61cf1a 100644
+--- a/include/rex/system/util/object_table.h
++++ b/include/rex/system/util/object_table.h
+@@ -37,6 +37,18 @@ class ObjectTable {
+   X_STATUS RetainHandle(X_HANDLE handle);
+   X_STATUS ReleaseHandle(X_HANDLE handle);
+   X_STATUS RemoveHandle(X_HANDLE handle);
++  // ReleaseHandle / RemoveHandle on a title's behalf (NtClose, NtDuplicateObject's
++  // DUPLICATE_CLOSE_SOURCE). A handle that names a module is refused with
++  // X_STATUS_INVALID_HANDLE: see IsGuestCloseRefused.
++  X_STATUS ReleaseGuestHandle(X_HANDLE handle);
++  X_STATUS RemoveGuestHandle(X_HANDLE handle);
++  // Modules are in the table for the host's bookkeeping only (XModule::GetFromHModule's fast
++  // path). A title names a module by its HMODULE, the loader entry, and lets go of it with
++  // XexUnloadImage, never through a handle; a title's close or dereference that lands on a module
++  // is a stale handle value whose slot the module has since taken (freed slots are reused at
++  // once). On the console that value names nothing, so it fails instead of taking the module out
++  // of the table. Logs a warning when it refuses.
++  static bool IsGuestCloseRefused(const XObject* object, X_HANDLE handle, const char* what);
+ 
+   bool Save(stream::ByteStream* stream);
+   bool Restore(stream::ByteStream* stream);
+diff --git a/src/kernel/crt/file.cpp b/src/kernel/crt/file.cpp
+index 1fe75ab9..ffe91e0c 100644
+--- a/src/kernel/crt/file.cpp
++++ b/src/kernel/crt/file.cpp
+@@ -238,7 +238,7 @@ u32 CloseHandle_entry(u32 hObject) {
+   uint32_t h = static_cast<uint32_t>(hObject);
+   if (h == kInvalidHandleValue || h == 0)
+     return 0;
+-  auto status = REX_KERNEL_OBJECTS()->ReleaseHandle(h);
++  auto status = REX_KERNEL_OBJECTS()->ReleaseGuestHandle(h);
+   if (XFAILED(status)) {
+     REXKRNL_WARN("rexcrt_CloseHandle: unknown handle {:#x}", h);
+     return 0;
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_modules.cpp b/src/kernel/xboxkrnl/xboxkrnl_modules.cpp
+index 4a9f81c2..f6494f4f 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_modules.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_modules.cpp
+@@ -124,6 +124,7 @@ u32 XexLoadImage_entry(mapped_string module_name, u32 module_flags, u32 min_vers
+ u32 XexUnloadImage_entry(mapped_void hmodule) {
+   auto module = XModule::GetFromHModule(REX_KERNEL_STATE(), hmodule);
+   if (!module) {
++    REXKRNL_WARN("XexUnloadImage: {:08X} is not a loaded module", hmodule.guest_address());
+     return X_STATUS_INVALID_HANDLE;
+   }
+   if (module->module_type() == XModule::ModuleType::kKernelModule) {
+@@ -192,6 +193,9 @@ u32 XexGetProcedureAddress_entry(mapped_void hmodule, u32 ordinal, mapped_u32 ou
+       *out_function_ptr = 0;
+       result = X_STATUS_DRIVER_ENTRYPOINT_NOT_FOUND;
+     }
++  } else {
++    REXKRNL_WARN("XexGetProcedureAddress: {:08X} is not a loaded module (ordinal {:X}, caller {:08X})",
++                 hmodule.guest_address(), ordinal, caller_address);
+   }
+ 
+   return result;
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_ob.cpp b/src/kernel/xboxkrnl/xboxkrnl_ob.cpp
+index 9fb6b713..e61e019a 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_ob.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_ob.cpp
+@@ -165,7 +165,10 @@ u32 ObDereferenceObject_entry(u32 native_ptr) {
+ 
+   auto object = XObject::GetNativeObject<XObject>(
+       REX_KERNEL_STATE(), REX_KERNEL_MEMORY()->TranslateVirtual(native_ptr));
+-  if (object) {
++  if (object && !util::ObjectTable::IsGuestCloseRefused(object.get(), object->handles().empty()
++                                                                         ? 0
++                                                                         : object->handle(),
++                                                        "ObDereferenceObject")) {
+     object->ReleaseHandle();
+   }
+ 
+@@ -251,7 +254,7 @@ u32 NtDuplicateObject_entry(u32 handle, mapped_u32 new_handle_ptr, u32 options)
+ 
+   if (options == 1 /* DUPLICATE_CLOSE_SOURCE */) {
+     // Always close the source object.
+-    REX_KERNEL_OBJECTS()->RemoveHandle(handle);
++    REX_KERNEL_OBJECTS()->RemoveGuestHandle(handle);
+   }
+ 
+   return result;
+@@ -259,7 +262,7 @@ u32 NtDuplicateObject_entry(u32 handle, mapped_u32 new_handle_ptr, u32 options)
+ 
+ u32 NtClose_entry(u32 handle) {
+   REXKRNL_IMPORT_TRACE("NtClose", "handle={:#x}", (uint32_t)handle);
+-  auto result = REX_KERNEL_OBJECTS()->ReleaseHandle(handle);
++  auto result = REX_KERNEL_OBJECTS()->ReleaseGuestHandle(handle);
+   REXKRNL_IMPORT_RESULT("NtClose", "{:#x}", result);
+   return result;
+ }
+diff --git a/src/system/kernel_state.cpp b/src/system/kernel_state.cpp
+index 417b0aa8..d62b7539 100644
+--- a/src/system/kernel_state.cpp
++++ b/src/system/kernel_state.cpp
+@@ -584,6 +584,24 @@ object_ref<XModule> KernelState::GetModule(const std::string_view name, bool use
+   return nullptr;
+ }
+ 
++object_ref<XModule> KernelState::GetModuleByHModule(uint32_t hmodule_ptr) {
++  if (!hmodule_ptr) {
++    return nullptr;
++  }
++  auto global_lock = global_critical_region_.Acquire();
++  for (auto& kernel_module : kernel_modules_) {
++    if (kernel_module->hmodule_ptr() == hmodule_ptr) {
++      return retain_object<XModule>(kernel_module.get());
++    }
++  }
++  for (auto& user_module : user_modules_) {
++    if (user_module->hmodule_ptr() == hmodule_ptr) {
++      return retain_object<XModule>(user_module.get());
++    }
++  }
++  return nullptr;
++}
++
+ object_ref<XThread> KernelState::PrepareModuleLaunch(object_ref<UserModule> module) {
+   if (!module->is_executable()) {
+     return nullptr;
+@@ -947,7 +965,9 @@ void KernelState::UnloadUserModule(const object_ref<UserModule>& module, bool ca
+       found_module = true;
+     }
+ 
+-    if (found_module) {
++    // A module whose table entry was already removed (see XModule::GetFromHModule) has no handle
++    // left to release; handle() would read past the end of its empty handle list.
++    if (found_module && !module->handles().empty()) {
+       object_table()->ReleaseHandle(module->handle());
+     }
+   }
+diff --git a/src/system/util/object_table.cpp b/src/system/util/object_table.cpp
+index 6fbabd2c..d5d2d274 100644
+--- a/src/system/util/object_table.cpp
++++ b/src/system/util/object_table.cpp
+@@ -10,7 +10,9 @@
+  */
+ 
+ #include <algorithm>
++#include <atomic>
+ #include <cstring>
++#include <string>
+ 
+ #include <rex/logging.h>
+ #include <rex/stream.h>
+@@ -44,13 +46,19 @@ void ObjectTable::Reset() {
+ }
+ 
+ X_STATUS ObjectTable::FindFreeSlot(uint32_t* out_slot) {
+-  // Find a free slot.
++  // Find a free slot: the next one after the slot handed out last (next fit), not the lowest free
++  // one. A slot freed by a close is then not handed out again until the scan has gone round the
++  // whole table, so a title's second close of a handle it already closed finds the slot empty and
++  // fails (X_STATUS_INVALID_HANDLE), as a stale handle should. Reusing the slot at once let such a
++  // close take out whatever object had just been given it: FM4 closed a handle twice and took
++  // SpeechFacade's module entry this way, then called a null export.
+   uint32_t slot = last_free_entry_;
+   uint32_t scan_count = 0;
+   while (scan_count < table_capacity_) {
+     ObjectTableEntry& entry = table_[slot];
+-    if (!entry.object) {
++    if (!entry.object && slot != 0) {
+       *out_slot = slot;
++      last_free_entry_ = (slot + 1) % table_capacity_;
+       return X_STATUS_SUCCESS;
+     }
+     scan_count++;
+@@ -69,7 +77,8 @@ X_STATUS ObjectTable::FindFreeSlot(uint32_t* out_slot) {
+   }
+ 
+   // Never allow 0 handles.
+-  slot = ++last_free_entry_;
++  slot = std::max(last_free_entry_, 1u);
++  last_free_entry_ = slot + 1;
+   *out_slot = slot;
+ 
+   return X_STATUS_SUCCESS;
+@@ -161,7 +170,9 @@ X_STATUS ObjectTable::ReleaseHandle(X_HANDLE handle) {
+   auto global_lock = global_critical_region_.Acquire();
+ 
+   ObjectTableEntry* entry = LookupTable(handle);
+-  if (!entry) {
++  // An empty slot: the handle was closed already (its count would otherwise go below zero and the
++  // close report success).
++  if (!entry || !entry->object) {
+     return X_STATUS_INVALID_HANDLE;
+   }
+ 
+@@ -214,6 +225,75 @@ X_STATUS ObjectTable::RemoveHandle(X_HANDLE handle) {
+   return X_STATUS_SUCCESS;
+ }
+ 
++// The calling guest thread's call stack (the back chain at r1, each caller's return address 8
++// bytes below its frame), so a log line names the code that closed a handle it no longer owned.
++static std::string GuestCallers() {
++  auto* thread = XThread::GetCurrentThread();
++  if (!thread || !thread->thread_state() || !thread->thread_state()->context()) {
++    return "-";
++  }
++  const auto* context = thread->thread_state()->context();
++  std::string callers = fmt::format("{:08X}", static_cast<uint32_t>(context->lr));
++  auto* memory = thread->memory();
++  auto on_stack = [](uint32_t a) { return a >= 0x70000000u && a < 0x80000000u && !(a & 3); };
++  uint32_t frame = context->r1.u32;
++  for (int i = 0; i < 12 && on_stack(frame); ++i) {
++    uint32_t back_chain = memory->TranslateVirtual<rex::be<uint32_t>*>(frame)->get();
++    if (!on_stack(back_chain) || back_chain <= frame) break;
++    uint32_t lr = memory->TranslateVirtual<rex::be<uint32_t>*>(back_chain - 8)->get();
++    if (lr < 0x82000000u || lr >= 0x90000000u) break;
++    callers += fmt::format(" <- {:08X}", lr);
++    frame = back_chain;
++  }
++  return callers;
++}
++
++bool ObjectTable::IsGuestCloseRefused(const XObject* object, X_HANDLE handle, const char* what) {
++  if (!object || object->type() != XObject::Type::Module) {
++    return false;
++  }
++  REXSYS_WARN("{} of handle {:08X} refused: it names a module, which a title never holds a handle "
++              "to (a stale handle value; guest stack {})",
++              what, handle, GuestCallers());
++  return true;
++}
++
++// A title's close of a handle value whose slot is empty: closed already. Reported (the first few),
++// with the closer's stack.
++static void ReportStaleGuestClose(X_HANDLE handle, const char* what) {
++  static std::atomic<int> reported{0};
++  if (reported.fetch_add(1) < 16) {
++    REXSYS_WARN("{} of handle {:08X}, which names nothing (closed already; guest stack {})", what,
++                handle, GuestCallers());
++  }
++}
++
++X_STATUS ObjectTable::ReleaseGuestHandle(X_HANDLE handle) {
++  auto global_lock = global_critical_region_.Acquire();
++  ObjectTableEntry* entry = LookupTable(handle);
++  if (entry && IsGuestCloseRefused(entry->object, handle, "Close")) {
++    return X_STATUS_INVALID_HANDLE;
++  }
++  if (entry && !entry->object) {
++    ReportStaleGuestClose(handle, "Close");
++    return X_STATUS_INVALID_HANDLE;
++  }
++  return ReleaseHandle(handle);
++}
++
++X_STATUS ObjectTable::RemoveGuestHandle(X_HANDLE handle) {
++  auto global_lock = global_critical_region_.Acquire();
++  ObjectTableEntry* entry = LookupTable(handle);
++  if (entry && IsGuestCloseRefused(entry->object, handle, "Close (DUPLICATE_CLOSE_SOURCE)")) {
++    return X_STATUS_INVALID_HANDLE;
++  }
++  if (entry && !entry->object) {
++    ReportStaleGuestClose(handle, "Close (DUPLICATE_CLOSE_SOURCE)");
++    return X_STATUS_INVALID_HANDLE;
++  }
++  return RemoveHandle(handle);
++}
++
+ std::vector<object_ref<XObject>> ObjectTable::GetAllObjects() {
+   auto lock = global_critical_region_.Acquire();
+   std::vector<object_ref<XObject>> results;
+diff --git a/src/system/xmodule.cpp b/src/system/xmodule.cpp
+index 91cf6579..7dc2d3c0 100644
+--- a/src/system/xmodule.cpp
++++ b/src/system/xmodule.cpp
+@@ -58,8 +58,27 @@ X_STATUS XModule::GetSection(const std::string_view name, uint32_t* out_section_
+ }
+ 
+ object_ref<XModule> XModule::GetFromHModule(KernelState* kernel_state, void* hmodule) {
+-  // Grab the object from our stashed kernel handle
+-  return kernel_state->object_table()->LookupObject<XModule>(GetHandleFromHModule(hmodule));
++  if (!hmodule) {
++    return nullptr;
++  }
++  // The handle stashed in the loader entry is a fast path only. A module's object-table entry can
++  // be lost while the module stays loaded (a title closing a stale handle value whose slot the
++  // module has since taken), and the slot may then belong to another object; the HMODULE, the
++  // loader entry itself, is what names the module. FM4: speech set-up called through a null
++  // export after XexUnloadImage had failed this lookup and left SpeechFacade loaded.
++  uint32_t guest_hmodule = kernel_state->memory()->HostToGuestVirtual(hmodule);
++  auto module =
++      kernel_state->object_table()->LookupObject<XModule>(GetHandleFromHModule(hmodule));
++  if (module && module->hmodule_ptr() == guest_hmodule) {
++    return module;
++  }
++  module = kernel_state->GetModuleByHModule(guest_hmodule);
++  if (module) {
++    REXSYS_WARN("Module '{}' (HMODULE {:08X}) has lost its object-table handle {:08X}: found by "
++                "its loader entry",
++                module->name(), guest_hmodule, GetHandleFromHModule(hmodule));
++  }
++  return module;
+ }
+ 
+ uint32_t XModule::GetHandleFromHModule(void* hmodule) {
+diff --git a/src/system/xobject.cpp b/src/system/xobject.cpp
+index d358f399..4a770647 100644
+--- a/src/system/xobject.cpp
++++ b/src/system/xobject.cpp
+@@ -9,9 +9,11 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include <atomic>
+ #include <vector>
+ 
+ #include <rex/chrono/clock.h>
++#include <rex/logging.h>
+ #include <rex/stream.h>
+ #include <rex/system/kernel_state.h>
+ #include <rex/system/util/string_utils.h>  // For TranslateAnsiStringAddress
+@@ -79,11 +81,32 @@ XObject::Type XObject::type() const {
+   return type_;
+ }
+ 
++// An object whose last handle was already released has an empty handle list; handles_[0] would read
++// the handle value it had, whose slot may now hold another object (taking that object's reference,
++// or taking it out of the table). Nothing to retain or release then.
++static bool NoHandleLeft(XObject* object, const char* what) {
++  if (!object->handles().empty()) {
++    return false;
++  }
++  static std::atomic<int> reported{0};
++  if (reported.fetch_add(1) < 8) {
++    REXSYS_WARN("{} on an object with no handle left (type {}): ignored", what,
++                static_cast<uint32_t>(object->type()));
++  }
++  return true;
++}
++
+ void XObject::RetainHandle() {
++  if (NoHandleLeft(this, "RetainHandle")) {
++    return;
++  }
+   kernel_state_->object_table()->RetainHandle(handles_[0]);
+ }
+ 
+ bool XObject::ReleaseHandle() {
++  if (NoHandleLeft(this, "ReleaseHandle")) {
++    return false;
++  }
+   // FIXME: Return true when handle is actually released.
+   return kernel_state_->object_table()->ReleaseHandle(handles_[0]) == X_STATUS_SUCCESS;
+ }
+diff --git a/tests/unit/kernel/object_table_test.cpp b/tests/unit/kernel/object_table_test.cpp
+index 4bb82ab9..8812ab68 100644
+--- a/tests/unit/kernel/object_table_test.cpp
++++ b/tests/unit/kernel/object_table_test.cpp
+@@ -551,6 +551,135 @@ TEST_CASE("ObjectTable GetAllObjects returns all objects", "[kernel][object_tabl
+   table.Reset();
+ }
+ 
++// =============================================================================
++// ObjectTable guest closes (NtClose and friends) and modules
++// =============================================================================
++
++// An object of the module type (an XModule needs a KernelState; the table only reads the type).
++class TestModuleObject : public XObject {
++ public:
++  static constexpr Type kObjectType = Type::Module;
++  TestModuleObject() : XObject(Type::Module) {}
++};
++
++TEST_CASE("ObjectTable guest close of a module's handle is refused", "[kernel][object_table]") {
++  InitTestLogging();
++
++  ObjectTable table;
++  auto* module = new TestModuleObject();
++  X_HANDLE handle = 0;
++  table.AddHandle(module, &handle);
++
++  // A stale handle value whose slot a module has since taken: the module stays in the table.
++  CHECK(table.ReleaseGuestHandle(handle) == X_STATUS_INVALID_HANDLE);
++  CHECK(table.RemoveGuestHandle(handle) == X_STATUS_INVALID_HANDLE);
++  CHECK(table.LookupObject<XObject>(handle).get() == module);
++  CHECK(module->handles().size() == 1);
++
++  // The host's own release (UnloadUserModule) still takes it out.
++  CHECK(table.ReleaseHandle(handle) == X_STATUS_SUCCESS);
++  CHECK(table.LookupObject<XObject>(handle).get() == nullptr);
++
++  module->Release();
++  table.Reset();
++}
++
++TEST_CASE("ObjectTable guest close of another object's handle releases it",
++          "[kernel][object_table]") {
++  InitTestLogging();
++  DestructorCountReset reset;
++
++  ObjectTable table;
++  auto* obj = new TestObject();
++  X_HANDLE handle = 0;
++  table.AddHandle(obj, &handle);
++  obj->Release();  // the table's reference only
++
++  CHECK(table.ReleaseGuestHandle(handle) == X_STATUS_SUCCESS);
++  CHECK(table.LookupObject<XObject>(handle).get() == nullptr);
++  CHECK(TestObject::destructor_count == 1);
++
++  auto* obj2 = new TestObject();
++  X_HANDLE handle2 = 0;
++  table.AddHandle(obj2, &handle2);
++  obj2->Release();
++  CHECK(table.RemoveGuestHandle(handle2) == X_STATUS_SUCCESS);
++  CHECK(TestObject::destructor_count == 2);
++
++  table.Reset();
++}
++
++TEST_CASE("ObjectTable does not hand a freed slot out again at once", "[kernel][object_table]") {
++  InitTestLogging();
++  DestructorCountReset reset;
++
++  ObjectTable table;
++  auto* first = new TestObject();
++  X_HANDLE stale = 0;
++  table.AddHandle(first, &stale);
++  first->Release();
++  CHECK(table.ReleaseGuestHandle(stale) == X_STATUS_SUCCESS);  // closed: the slot is free
++
++  // The next objects take the following slots, not the freed one.
++  auto* module = new TestModuleObject();
++  auto* other = new TestObject();
++  X_HANDLE module_handle = 0, other_handle = 0;
++  table.AddHandle(module, &module_handle);
++  table.AddHandle(other, &other_handle);
++  CHECK(module_handle != stale);
++  CHECK(other_handle != stale);
++
++  // A second close of the stale value fails and touches nothing.
++  CHECK(table.ReleaseGuestHandle(stale) == X_STATUS_INVALID_HANDLE);
++  CHECK(table.ReleaseHandle(stale) == X_STATUS_INVALID_HANDLE);
++  CHECK(table.LookupObject<XObject>(module_handle).get() == module);
++  CHECK(table.LookupObject<XObject>(other_handle).get() == other);
++
++  module->Release();
++  other->Release();
++  table.Reset();
++}
++
++TEST_CASE("ObjectTable next-fit slots wrap round the table and never hand out slot 0",
++          "[kernel][object_table]") {
++  InitTestLogging();
++  DestructorCountReset reset;
++
++  ObjectTable table;
++  auto* kept = new TestObject();  // one object held throughout, its slot never handed out again
++  X_HANDLE kept_handle = 0;
++  table.AddHandle(kept, &kept_handle);
++
++  // Well past the first table size (16K slots): open and close, as a title's file churn does.
++  bool all_valid = true;
++  for (int i = 0; i < 40000; ++i) {
++    auto* obj = new TestObject();
++    X_HANDLE handle = 0;
++    if (table.AddHandle(obj, &handle) != X_STATUS_SUCCESS || handle == XObject::kHandleBase ||
++        handle == kept_handle) {
++      all_valid = false;
++    }
++    obj->Release();
++    table.ReleaseHandle(handle);
++  }
++  CHECK(all_valid);
++  CHECK(TestObject::destructor_count == 40000);
++  CHECK(table.LookupObject<XObject>(kept_handle).get() == kept);
++
++  kept->Release();
++  table.Reset();
++}
++
++TEST_CASE("ObjectTable IsGuestCloseRefused only refuses modules", "[kernel][object_table]") {
++  InitTestLogging();
++
++  TestObject plain;
++  TestModuleObject module;
++  CHECK_FALSE(ObjectTable::IsGuestCloseRefused(nullptr, 0, "test"));
++  CHECK_FALSE(ObjectTable::IsGuestCloseRefused(&plain, 0, "test"));
++  CHECK(ObjectTable::IsGuestCloseRefused(&module, 0, "test"));
++}
++
+ // =============================================================================
+ // TODO: Tests requiring kernel integration
+ // =============================================================================
+-- 
+2.56.0.windows.1
+

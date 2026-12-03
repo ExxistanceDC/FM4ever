@@ -1,0 +1,87 @@
+From 2b502d62111fac6c7c71106c4e39baa626329dfb Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 145/145] graphics, ui, core: room for sixteen GPU observers;
+ the HUD-less wish read once; sleep timers closed
+
+- GraphicsSystem::kMaxObservers 8 -> 16. FM4ever has nine registration sites (some in its
+  development build only), and a registration past the cap is refused, so the last one's feature
+  silently did nothing; the comment said five.
+- D3D12Presenter::RefreshGuestOutputImpl reads the present hook's WantsHudless once. Read twice, a
+  change between the reads could hand the refresher a HUD-less copy that was not made at this
+  image's size.
+- threading::Sleep (Windows): the high-resolution waitable timer kept per thread is closed when the
+  thread exits; before, every thread that slept below 4 ms left one handle behind.
+---
+ include/rex/graphics/graphics_system.h |  5 +++--
+ src/core/threading_win.cpp             | 14 ++++++++++++--
+ src/ui/d3d12/d3d12_presenter.cpp       |  6 ++++--
+ 3 files changed, 19 insertions(+), 6 deletions(-)
+
+diff --git a/include/rex/graphics/graphics_system.h b/include/rex/graphics/graphics_system.h
+index c72faee6..b913a63a 100644
+--- a/include/rex/graphics/graphics_system.h
++++ b/include/rex/graphics/graphics_system.h
+@@ -139,8 +139,9 @@ class GraphicsSystem : public system::IGraphicsSystem {
+ 
+   std::atomic_flag host_gpu_loss_reported_;
+ 
+-  // fm4 registers 5 at most (frame timing, native renderer, screenshot key, frame recorder, F10).
+-  static constexpr uint32_t kMaxObservers = 8;
++  // Room to spare: a host may register one per feature (FM4ever has nine registration sites, some
++  // in its development build only). A registration past the cap is refused and logged.
++  static constexpr uint32_t kMaxObservers = 16;
+   std::mutex observers_mutex_;  // serializes AddObserver
+   std::atomic<system::IGpuObserver*> observers_[kMaxObservers] = {};
+   std::atomic<uint32_t> observer_count_{0};
+diff --git a/src/core/threading_win.cpp b/src/core/threading_win.cpp
+index ca603f1c..284ecc1c 100644
+--- a/src/core/threading_win.cpp
++++ b/src/core/threading_win.cpp
+@@ -102,8 +102,18 @@ void Sleep(std::chrono::microseconds duration) {
+   // the system timer, so Sleep(1 ms) took about 2.2 ms - the GPU command processor's polls
+   // (WAIT_REG_MEM) woke that late after the guest's value was set.
+   if (duration < std::chrono::milliseconds(4)) {
+-    thread_local HANDLE timer = CreateWaitableTimerExW(
+-        nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
++    // Closed when the thread exits.
++    struct ThreadTimer {
++      HANDLE handle = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
++                                             TIMER_ALL_ACCESS);
++      ~ThreadTimer() {
++        if (handle) {
++          CloseHandle(handle);
++        }
++      }
++    };
++    thread_local ThreadTimer thread_timer;
++    const HANDLE timer = thread_timer.handle;
+     LARGE_INTEGER due;
+     due.QuadPart = -static_cast<LONGLONG>(duration.count()) * 10;  // relative, 100 ns units
+     if (timer && SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE)) {
+diff --git a/src/ui/d3d12/d3d12_presenter.cpp b/src/ui/d3d12/d3d12_presenter.cpp
+index c8612286..22f99def 100644
+--- a/src/ui/d3d12/d3d12_presenter.cpp
++++ b/src/ui/d3d12/d3d12_presenter.cpp
+@@ -643,7 +643,9 @@ bool D3D12Presenter::RefreshGuestOutputImpl(
+   // the hook wants one (made, or remade at a new size, after the GPU is done with the old one).
+   Microsoft::WRL::ComPtr<ID3D12Resource>& hudless_ref = guest_output_hudless_resources_[mailbox_index];
+   D3D12PresentHook* const hook = GetD3D12PresentHook();
+-  if (hook && hook->WantsHudless()) {
++  // Read once: the refresher gets the copy only when it was made at this image's size just below.
++  const bool wants_hudless = hook && hook->WantsHudless();
++  if (wants_hudless) {
+     if (hudless_ref) {
+       const D3D12_RESOURCE_DESC desc = hudless_ref->GetDesc();
+       if (desc.Width != frontbuffer_width || desc.Height != frontbuffer_height) {
+@@ -664,7 +666,7 @@ bool D3D12Presenter::RefreshGuestOutputImpl(
+   }
+   D3D12GuestOutputRefreshContext context(
+       is_8bpc_out_ref, guest_output_resource_ref.second.Get(),
+-      hook && hook->WantsHudless() ? hudless_ref.Get() : nullptr);
++      wants_hudless ? hudless_ref.Get() : nullptr);
+   bool refresher_succeeded = refresher(context);
+   // Even if the refresher has returned false, it still might have submitted
+   // some commands referencing the resource. It's better to put an excessive
+-- 
+2.56.0.windows.1
+

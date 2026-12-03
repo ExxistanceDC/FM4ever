@@ -1,0 +1,89 @@
+From 874cc3c7eabb3ab9ff1f3c7b34ea51739d895a5f Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 49/49] graphics: observers' texture ranges remembered by fetch
+ constant
+
+CollectObserverMemoryRanges worked out every sampled texture's guest layout for every draw
+(TextureCache::GetGuestMemoryRanges, about 4.6% of the command processor thread in a Forza
+Motorsport 4 race with the native renderer). The ranges depend on the fetch constant alone (and
+gpu_allow_invalid_fetch_constants): a 512-entry direct-mapped cache by the fetch constant's six
+dwords returns them for the fetch constants seen lately.
+---
+ include/rex/graphics/command_processor.h | 11 ++++++++++
+ src/graphics/command_processor.cpp       | 28 +++++++++++++++++++-----
+ 2 files changed, 33 insertions(+), 6 deletions(-)
+
+diff --git a/include/rex/graphics/command_processor.h b/include/rex/graphics/command_processor.h
+index cbd24b4..5f5e9a0 100644
+--- a/include/rex/graphics/command_processor.h
++++ b/include/rex/graphics/command_processor.h
+@@ -11,6 +11,7 @@
+ 
+ #pragma once
+ 
++#include <array>
+ #include <atomic>
+ #include <cstring>
+ #include <functional>
+@@ -308,6 +309,16 @@ class CommandProcessor {
+   // Fills info.memory_ranges (into observer_memory_ranges_) and info.is_resolve.
+   void CollectObserverMemoryRanges(system::GpuDrawInfo& info);
+   std::vector<system::GpuMemoryRange> observer_memory_ranges_;
++  // The guest memory of texture fetch constants seen lately (TextureCache::GetGuestMemoryRanges
++  // works out the texture's layout, which is slow, and every draw asks again for the textures of
++  // the last ones): direct-mapped by the fetch constant's dwords.
++  struct ObserverTextureRanges {
++    bool valid = false;
++    bool allow_invalid = false;  // gpu_allow_invalid_fetch_constants then
++    uint32_t fetch[6] = {};
++    uint32_t base_address = 0, base_length = 0, mips_address = 0, mips_length = 0;
++  };
++  std::array<ObserverTextureRanges, 512> observer_texture_ranges_{};
+ 
+   Shader* active_vertex_shader_ = nullptr;
+   Shader* active_pixel_shader_ = nullptr;
+diff --git a/src/graphics/command_processor.cpp b/src/graphics/command_processor.cpp
+index 76c3016..4d59f27 100644
+--- a/src/graphics/command_processor.cpp
++++ b/src/graphics/command_processor.cpp
+@@ -757,15 +757,31 @@ void CommandProcessor::CollectObserverMemoryRanges(system::GpuDrawInfo& info) {
+       add(Kind::kVertexBuffer, i, fetch.address << 2, fetch.size << 2);
+     }
+   }
+-  // Textures either shader samples, as the texture cache would load them.
++  // Textures either shader samples, as the texture cache would load them. The ranges depend on
++  // the fetch constant alone (and on whether invalid ones are allowed): remembered by its dwords.
+   const uint32_t textures = vs.texture_fetch | info.pixel_shader_usage.texture_fetch;
++  const bool allow_invalid = REXCVAR_GET(gpu_allow_invalid_fetch_constants);
+   for (uint32_t i = 0; i < 32; ++i) {
+     if ((textures >> i) & 1) {
+-      uint32_t base_address, base_length, mips_address, mips_length;
+-      TextureCache::GetGuestMemoryRanges(regs.GetTextureFetch(i), &base_address, &base_length,
+-                                         &mips_address, &mips_length);
+-      add(Kind::kTextureBase, i, base_address, base_length);
+-      add(Kind::kTextureMips, i, mips_address, mips_length);
++      const uint32_t* fetch = &regs.values[XE_GPU_REG_SHADER_CONSTANT_FETCH_00_0 + i * 6];
++      uint64_t hash = 0;
++      for (uint32_t d = 0; d < 6; ++d) {
++        hash = (hash ^ fetch[d]) * 0x9E3779B97F4A7C15ull;
++        hash ^= hash >> 29;
++      }
++      ObserverTextureRanges& entry =
++          observer_texture_ranges_[size_t(hash) & (observer_texture_ranges_.size() - 1)];
++      if (!entry.valid || entry.allow_invalid != allow_invalid ||
++          std::memcmp(entry.fetch, fetch, sizeof(entry.fetch)) != 0) {
++        TextureCache::GetGuestMemoryRanges(regs.GetTextureFetch(i), &entry.base_address,
++                                           &entry.base_length, &entry.mips_address,
++                                           &entry.mips_length);
++        std::memcpy(entry.fetch, fetch, sizeof(entry.fetch));
++        entry.allow_invalid = allow_invalid;
++        entry.valid = true;
++      }
++      add(Kind::kTextureBase, i, entry.base_address, entry.base_length);
++      add(Kind::kTextureMips, i, entry.mips_address, entry.mips_length);
+     }
+   }
+   // Where a resolve writes (at guest resolution; host scaling does not change guest memory).
+-- 
+2.56.0.windows.1
+

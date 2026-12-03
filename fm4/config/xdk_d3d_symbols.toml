@@ -1,0 +1,187 @@
+# XDK D3D (2.0.20764) and engine render functions in default.xex 0.0.4.8 (TU-patched image).
+# Our own analysis only. `role` says what the function does; `xdk_name` is filled in only once the
+# XDK symbol is proven. confidence: high = behaviour confirmed at run time (fm4_gpu_survey),
+# medium = static evidence only, low = guess.
+#
+# Tools: development tools (callers, the PM4 packets a function builds),
+# fm4\src\gpu\survey.cpp (calls per frame, callers, threads).
+#
+# Run-time facts (survey, title screen and menus, ~60 fps):
+#   - One render thread (guest thread E) issues every draw and the swap.
+#   - D3D device observed at 0x40056A80 (heap allocation; do not hard-code).
+
+[[function]]
+address = 0x8237F598
+role = "swap/present: kicks the frame to the GPU"
+evidence = "calls VdGetSystemCommandBuffer (8237F7EC) and VdSwap (8237F920); exactly 1 call per frame on thread E, r3 = device; only caller at run time is sub_822AF908 (+0x48)"
+confidence = "high"
+
+[[function]]
+address = 0x82310B30
+role = "draw, indexed (DRAW_INDX with index buffer)"
+xdk_name = "D3DDevice_DrawIndexedVertices"
+evidence = "builds DRAW_INDX (4 dwords) + EVENT_WRITE_EXT + SET_BIN_MASK_LO; 50-85 calls/frame in menus from 82339CB8, 82357008 (+ 822F2EB8, 822F3254, 82906420); r3 = device, r4 = primitive type (4/6/13), r5 = base vertex, r6 = start index, r7 = index count"
+confidence = "high"
+
+[[function]]
+address = 0x8233A718
+role = "draw, non-indexed (DRAW_INDX auto-index)"
+xdk_name = "D3DDevice_DrawVertices"
+evidence = "builds DRAW_INDX (2 dwords) + EVENT_WRITE_EXT + SET_BIN_MASK_LO; 17-45 calls/frame from 8233A2E0, 82901894, 82953910; r3 = device, r4 = primitive type (8 rect list, 13 quad list), r5 = start vertex, r6 = vertex count"
+confidence = "high"
+
+[[function]]
+address = 0x8234CD90
+role = "draw, non-indexed, rare (inline vertex data?)"
+evidence = "builds DRAW_INDX (2 dwords); 0.4-2 calls/frame from 822B9084 and 82380E64 (inside the swap function)"
+confidence = "medium"
+
+[[function]]
+address = 0x8234D600
+role = "draw, indexed, unused so far"
+evidence = "builds DRAW_INDX (4 dwords) + tiling packets; 0 calls in menus"
+confidence = "low"
+
+[[function]]
+address = 0x826EE420
+role = "internal draw with an embedded shader (IM_LOAD_IMMEDIATE), device init time"
+evidence = "builds INVALIDATE_STATE + IM_LOAD_IMMEDIATE + DRAW_INDX; 1 call at start-up from sub_826FA7F8"
+confidence = "medium"
+
+[[function]]
+address = 0x82343170
+role = "per-draw shader state flush: loads shader microcode"
+evidence = "builds IM_LOAD (x3) + SET_CONSTANT2 + WAIT_FOR_IDLE; called from inside the draw functions (82310BC0, 8233A7A4, 8234CE60, 823103A4)"
+confidence = "high"
+
+[[function]]
+address = 0x823430C0
+role = "shader constant upload (LOAD_ALU_CONSTANT)"
+evidence = "builds LOAD_ALU_CONSTANT; called only from sub_82343170 (82343344, 82343590), ~2 per draw"
+confidence = "high"
+
+[[function]]
+address = 0x8230FFE0
+role = "tiling/state packet writer (SET_BIN_MASK + SET_CONSTANT2)"
+evidence = "120-180 calls/frame from 822FEBF0, 823108E4, 822EBED4, 822B9BA0; r3 varies (4 distinct objects), so r3 is not always the device"
+confidence = "medium"
+
+[[function]]
+address = 0x823102C8
+role = "pending-state flush for a shader: writes the dirty constants the shader uses into the command stream"
+evidence = "r4 = shader object (Common & 0xF = 9; type 0xA goes to sub_82370E10); ANDs the object's 64-bit constant-usage masks (+0x18..+0x38) with the device dirty masks (device+0x00..+0x28), then sub_82310928(device, 0x4000, device+0x780) writes dirty float constants as type-0 packets from the device's constant shadow; ~630-714 calls/frame in the race, only from sub_82310A78"
+confidence = "medium"
+
+[[function]]
+address = 0x82382590
+role = "tiling bin select (SET_BIN_SELECT_LO/HI)"
+evidence = "1 call/frame from inside the swap function (8237FCF8) + 823744D0"
+confidence = "medium"
+
+[[function]]
+address = 0x823488E0
+role = "resolve/copy path? (IM_LOAD_IMMEDIATE + EVENT_WRITE + WAIT_REG_MEM + SET_BIN_MASK)"
+evidence = "5-30 calls/frame, only from 822E1B84"
+confidence = "low"
+
+[[function]]
+address = 0x826EE778
+role = "occlusion query begin (VIZ_QUERY)"
+evidence = "builds VIZ_QUERY; 2-4 calls/frame from game code 82901754, paired with sub_826EE858"
+confidence = "medium"
+
+[[function]]
+address = 0x826EE858
+role = "occlusion query end (VIZ_QUERY)"
+evidence = "builds VIZ_QUERY; 2-4 calls/frame from game code 829018AC"
+confidence = "medium"
+
+[[function]]
+address = 0x822DA868
+role = "emits INDIRECT_BUFFER_PFD / INDIRECT_BUFFER into the current D3D segment (command-buffer call)"
+evidence = "pm4scan; ~70 calls/frame in the race from 826F3788 (thread F) and 826EA510 (thread E); fewer than the ~90 depth-1 + 450-900 depth-2 buffers the GPU runs, so other emitters exist"
+confidence = "medium"
+
+[[function]]
+address = 0x8237F598
+role = "(see above) swap"
+evidence = "r4 alternates 82DDABC8 / 82DDAB94 (front/back buffer objects); parameters carry 0x0BADF00D filler"
+confidence = "high"
+
+[[function]]
+address = 0x8230FFE0
+role = "(see above) called with the screen rect"
+evidence = "r5..r10 = 0, 0x500, 0x2D0, 0x500, 0x2D0, 0x02D00500: a 1280x720 rect (also 512x288); ~485 calls/frame in the race"
+confidence = "medium"
+
+[[function]]
+address = 0x826EA920
+role = "ring buffer initialisation"
+evidence = "calls VdInitializeRingBuffer, VdEnableRingBufferRPtrWriteBack, VdSetSystemCommandBufferGpuIdentifierAddress; builds ME_INIT"
+confidence = "high"
+
+[[function]]
+address = 0x826FA7F8
+role = "GPU hardware initialisation (device creation path)"
+evidence = "calls sub_826FA1D8 (VdInitializeEngines, VdSetGraphicsInterruptCallback), sub_826EA920 (ring buffer), sub_8238E3B8 (VdRetrainEDRAM); caller sub_826EE598"
+confidence = "medium"
+
+[[function]]
+address = 0x826EE598
+role = "device creation (Direct3D_CreateDevice candidate)"
+evidence = "calls sub_826FA7F8 (hardware init) and sub_822D0818"
+confidence = "low"
+
+[[function]]
+address = 0x822A8108
+role = "occlusion query Issue(query, flags): flags 2 = begin, 1 = end; type 9 = occlusion, 10 = event"
+xdk_name = "D3DQuery_Issue"
+evidence = "begin: query+0x94 = band count (dev+0x332C when predicated tiling is on, dev+0x2B3C bit 0x20, else 1), then sub_822A7F40(dev, query, 1); end: writes the finished marker 0xFFFFFEED into the last band's end record +0x10/+0x14 (GPU MEM_WRITE while recording, else stw), then sub_822A7F40(dev, query, 0). The only code that loads 0xFFFFFEED (scan of .text)"
+confidence = "high"
+
+[[function]]
+address = 0x822A7F40
+role = "occlusion query ZPD emitter (sub_822A8108): RB_SAMPLE_COUNT_ADDR per band, one EVENT_WRITE_ZPD"
+evidence = "band record = query+0x1C[band] + 0x20 * r5 (r5 = 1 begin, 0 end): each band's 0x40-byte block holds the end record at +0x00 and the begin record at +0x20. With more than one band: SET_BIN_MASK_LO = 3 << 2*band and a predicated SET_CONSTANT2 RB_SAMPLE_COUNT_ADDR per band, mask restored from dev+0x3304/+0x3308, then one unpredicated EVENT_WRITE_ZPD (0xC0005B00, initiator 0x15). Run time (FM4_DEBUG_SAMPLE_COUNTS): per frame, band 0 begin, its test draw, band 0 end, then band 1's in its own tiling pass"
+confidence = "high"
+[[function]]
+address = 0x8239AE78
+role = "occlusion query GetData: sums each band's end - begin ZPass counts"
+xdk_name = "D3DQuery_GetData"
+evidence = "loops band = 0 .. query+0x94 over the blocks at query+0x1C[band]: result += end ZPass_A/B (+0x10/+0x14) - begin ZPass_A/B (+0x30/+0x34), byte-reversed loads (the records are little-endian); not finished while the last band's end record still holds 0xFFFFFEED (cmpwi at 8239B090/8239B098)"
+confidence = "medium"
+
+# Shader creation (fm4\src\gpu\shader_loads.cpp).
+[[function]]
+address = 0x826EC998
+role = "create a pixel shader from microcode: object + physical copy of the program"
+xdk_name = "D3DDevice_CreatePixelShader"
+evidence = "r3 = function (word 1 cached size, word 2 physical size); allocates 0x28 + cached bytes, copies the cached part to +0x28 (sub_8233D1E0), allocates write-combined physical memory (sub_823E7A48, 0xB580...), memcpy of the physical part, then sub_826EC448; returns the object. Run time: the XXH3 of the program it points at matches the hash of 197 of 198 pixel shaders drawn in a benchmark session"
+confidence = "high"
+
+[[function]]
+address = 0x826EC448
+role = "register a pixel shader's physical memory: Common = 7 (D3DRTYPE_PIXELSHADER), ReferenceCount 1, +0x14 = 0xFFFF0000, +0x18 = physical memory"
+xdk_name = "XGRegisterPixelShader"
+evidence = "only caller sub_826EC998; the IM_LOAD of a pixel shader in sub_82343170 reads +0x18 plus the program record's offset (+0x28) and size (+0x2C), the record at object + [object+0x40]"
+confidence = "medium"
+
+[[function]]
+address = 0x826ECB80
+role = "create a vertex shader from microcode (object 0x368 + cached part, two 0x1A0 pass records)"
+xdk_name = "D3DDevice_CreateVertexShader"
+evidence = "the same shape as sub_826EC998 with a 0x340-byte larger object; registers through sub_826ECA88 (Common = 6, +0x20 = physical memory)"
+confidence = "medium"
+
+[[function]]
+address = 0x826F2610
+role = "bind a vertex shader to a vertex declaration: patches its vertex fetches in place, sets +0x368 bit 0x40"
+xdk_name = "D3DVertexShader_Bind"
+evidence = "r3 = shader, r5 = declaration, r6 = strides, r7 = pixel shader; sub_826F2368 / sub_826F1BB8 patch the program at [+0x20] + record +0x368; 13 game callers. Run time: the XXH3 of the patched program (+0x20 + record +0x368, record +0x36C bytes, record = object + [object + 0x380 + 8 * pass]) matches 101 of 122 vertex shaders drawn"
+confidence = "high"
+
+[[function]]
+address = 0x826F24B8
+role = "a vertex shader drawn without a bind: copied into the command stream (IM_LOAD_IMMEDIATE) and patched there for the draw's declaration"
+evidence = "builds 0xC0003B00 / 0xC0002B00 packets, memcpy of the program from the physical memory into the ring, then sub_826F2368 / sub_826F1BB8 on the copy; called from sub_82343170 when sub_823536C0 says the shader is not bound for the declaration"
+confidence = "medium"

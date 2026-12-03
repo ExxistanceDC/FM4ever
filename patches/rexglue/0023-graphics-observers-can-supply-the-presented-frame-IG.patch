@@ -1,0 +1,134 @@
+From 74c77a83c1c09076d5b3145436e0fa29cdd4668b Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 23/43] graphics: observers can supply the presented frame
+ (IGpuObserver::GetSwapSource, D3D12)
+
+A renderer that records the frame itself as an observer (a native
+renderer running alongside the emulated one) can have its frame shown:
+right after OnSwap, D3D12CommandProcessor::IssueSwap asks observers for a
+GpuSwapSource - an ID3D12Resource on the backend's device, readable by
+compute shaders, with its view format, component mapping, size and the
+guest frontbuffer format - and presents it instead of the texture cache's
+swap texture. The gamma ramp, FXAA and the presenter are unchanged. The
+observer reaches the device and direct queue through
+IGraphicsSystem::provider() and submits its work before returning.
+---
+ include/rex/graphics/command_processor.h     |  2 ++
+ include/rex/system/interfaces/gpu_observer.h | 22 ++++++++++++++++++++
+ src/graphics/command_processor.cpp           | 14 +++++++++++++
+ src/graphics/d3d12/command_processor.cpp     | 21 ++++++++++++++++---
+ 4 files changed, 56 insertions(+), 3 deletions(-)
+
+diff --git a/include/rex/graphics/command_processor.h b/include/rex/graphics/command_processor.h
+index 6ba7031..589d961 100644
+--- a/include/rex/graphics/command_processor.h
++++ b/include/rex/graphics/command_processor.h
+@@ -295,6 +295,8 @@ class CommandProcessor {
+   // Calls fn(system::IGpuObserver&) for every observer registered on the graphics system.
+   template <typename Fn>
+   void NotifyObservers(Fn&& fn);
++  // The frame an observer supplies to present instead of the backend's (the first that does).
++  bool GetObserverSwapSource(system::GpuSwapSource& source);
+   // Fills the constant/fetch usage of a shader for observers, analyzing it if needed.
+   void GetShaderUsage(Shader& shader, system::GpuShaderUsage* usage);
+   string::StringBuffer observer_ucode_disasm_buffer_;
+diff --git a/include/rex/system/interfaces/gpu_observer.h b/include/rex/system/interfaces/gpu_observer.h
+index 88f6a29..5074d7b 100644
+--- a/include/rex/system/interfaces/gpu_observer.h
++++ b/include/rex/system/interfaces/gpu_observer.h
+@@ -89,6 +89,20 @@ struct GpuSwapInfo {
+   GpuMemoryRange frontbuffer_texture;
+ };
+ 
++// A frame an observer rendered itself, for the backend to present instead of its own frontbuffer.
++// The observer renders on the backend's device and queue (IGraphicsSystem::provider()), and has
++// submitted the work producing the texture before returning it.
++struct GpuSwapSource {
++  // D3D12: an ID3D12Resource* 2D texture (mip 0 is read) in a state compute shaders can read
++  // (NON_PIXEL_SHADER_RESOURCE included).
++  void* resource = nullptr;
++  uint32_t srv_format = 0;   // DXGI_FORMAT of the view
++  uint32_t srv_mapping = 0;  // D3D12 Shader4ComponentMapping of the view
++  uint32_t width = 0, height = 0;
++  // xenos::TextureFormat of the guest frontbuffer: which gamma ramp the backend applies.
++  uint32_t guest_format = 0;
++};
++
+ // Receives, in command-stream order, what a GPU plugin's command processor executes: for tools and
+ // for renderers that record a frame while another backend draws it (A/B comparison). Every call
+ // comes from the command processor thread and must not block it for long. An observer must stay
+@@ -112,6 +126,14 @@ class IGpuObserver {
+ 
+   // The guest presented a frame (VdSwap).
+   virtual void OnSwap(const GpuSwapInfo& swap) { (void)swap; }
++
++  // Asked by backends that support it right after OnSwap, when presenting: an observer that fills
++  // `source` and returns true supplies the frame shown (the first one does). The backend still
++  // applies the guest's gamma ramp and its presentation settings.
++  virtual bool GetSwapSource(GpuSwapSource& source) {
++    (void)source;
++    return false;
++  }
+ };
+ 
+ }  // namespace rex::system
+diff --git a/src/graphics/command_processor.cpp b/src/graphics/command_processor.cpp
+index 28daf44..5021880 100644
+--- a/src/graphics/command_processor.cpp
++++ b/src/graphics/command_processor.cpp
+@@ -652,6 +652,20 @@ void CommandProcessor::NotifyObservers(Fn&& fn) {
+   }
+ }
+ 
++bool CommandProcessor::GetObserverSwapSource(system::GpuSwapSource& source) {
++  if (!graphics_system_) return false;
++  const uint32_t count = graphics_system_->observer_count();
++  for (uint32_t i = 0; i < count; ++i) {
++    system::IGpuObserver* observer = graphics_system_->observer(i);
++    source = {};
++    if (observer && observer->GetSwapSource(source) && source.resource && source.width &&
++        source.height) {
++      return true;
++    }
++  }
++  return false;
++}
++
+ void CommandProcessor::GetShaderUsage(Shader& shader, system::GpuShaderUsage* usage) {
+   // Backends analyze a shader when they first draw with it, on this thread; doing it a moment
+   // earlier changes nothing for them (AnalyzeUcode runs once).
+diff --git a/src/graphics/d3d12/command_processor.cpp b/src/graphics/d3d12/command_processor.cpp
+index 19874a5..27c7dde 100644
+--- a/src/graphics/d3d12/command_processor.cpp
++++ b/src/graphics/d3d12/command_processor.cpp
+@@ -1916,9 +1916,24 @@ void D3D12CommandProcessor::IssueSwap(uint32_t frontbuffer_ptr, uint32_t frontbu
+   D3D12_SHADER_RESOURCE_VIEW_DESC swap_texture_srv_desc;
+   xenos::TextureFormat frontbuffer_format;
+   uint32_t frontbuffer_width_unscaled = 0, frontbuffer_height_unscaled = 0;
+-  ID3D12Resource* swap_texture_resource =
+-      texture_cache_->RequestSwapTexture(swap_texture_srv_desc, frontbuffer_format,
+-                                         &frontbuffer_width_unscaled, &frontbuffer_height_unscaled);
++  ID3D12Resource* swap_texture_resource = nullptr;
++  // An observer rendering the frame itself on this device (a native renderer) may supply it.
++  system::GpuSwapSource observer_source;
++  if (GetObserverSwapSource(observer_source)) {
++    swap_texture_resource = static_cast<ID3D12Resource*>(observer_source.resource);
++    swap_texture_srv_desc = {};
++    swap_texture_srv_desc.Format = DXGI_FORMAT(observer_source.srv_format);
++    swap_texture_srv_desc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
++    swap_texture_srv_desc.Shader4ComponentMapping = observer_source.srv_mapping;
++    swap_texture_srv_desc.Texture2D.MipLevels = 1;
++    frontbuffer_format = xenos::TextureFormat(observer_source.guest_format);
++    frontbuffer_width_unscaled = observer_source.width;
++    frontbuffer_height_unscaled = observer_source.height;
++  } else {
++    swap_texture_resource = texture_cache_->RequestSwapTexture(
++        swap_texture_srv_desc, frontbuffer_format, &frontbuffer_width_unscaled,
++        &frontbuffer_height_unscaled);
++  }
+   if (!swap_texture_resource) {
+     // Dump texture fetch constant 0 for debugging
+     const auto& regs = *register_file_;
+-- 
+2.56.0.windows.1
+

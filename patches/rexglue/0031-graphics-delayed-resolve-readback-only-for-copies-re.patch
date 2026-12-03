@@ -1,0 +1,76 @@
+From 0dac5a491124105127017e0530bf3b4c42b06e21 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 31/43] graphics: delayed resolve readback only for copies
+ repeated recently
+
+readback_resolve = "fast" hands the CPU the previous copy to the same
+destination (double buffered, no wait). For a copy the guest makes every
+frame, or alternates between two buffers, that is a frame or two old. For
+a copy made again after a gap (up to the 60-frame eviction age) it is an
+older scene's data: in FM4 the road at the start line was missing after
+the track camera in Free Play, and came back with "full" (player test,
+).
+
+Now a copy is delayed only when its destination was also copied within
+the last 8 frames; otherwise it waits for the copy (as "full" does, and as
+fast already did on a readback buffer miss). D3D12 and Vulkan. The race
+keeps ~60 fps (a 1-frame window halved it: FM4 alternates buffers).
+---
+ src/graphics/d3d12/command_processor.cpp  | 10 +++++++++-
+ src/graphics/vulkan/command_processor.cpp |  5 ++++-
+ 2 files changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/src/graphics/d3d12/command_processor.cpp b/src/graphics/d3d12/command_processor.cpp
+index 32d0f12..30e41d4 100644
+--- a/src/graphics/d3d12/command_processor.cpp
++++ b/src/graphics/d3d12/command_processor.cpp
+@@ -2924,6 +2924,13 @@ bool D3D12CommandProcessor::IssueCopy_ReadbackResolvePath() {
+   bool is_scaled = texture_cache_->IsDrawResolutionScaled();
+   uint64_t resolve_key = MakeReadbackResolveKey(written_address, written_length);
+   ReadbackBuffer& rb = readback_buffers_[resolve_key];
++  // Delayed readback gives the CPU the previous copy to this destination: a frame or two old for
++  // a copy the guest makes every frame (or alternates between buffers), but for one made again
++  // after a gap it is an older scene's data (FM4: road missing at the start line after the track
++  // camera). Only copies repeated within the last few frames are delayed.
++  constexpr uint64_t kDelayedReadbackMaxAgeFrames = 8;
++  const bool repeated_every_frame =
++      rb.last_used_frame + kDelayedReadbackMaxAgeFrames >= frame_current_;
+   rb.last_used_frame = frame_current_;
+ 
+   uint32_t write_index = rb.current_index;
+@@ -3091,7 +3098,8 @@ bool D3D12CommandProcessor::IssueCopy_ReadbackResolvePath() {
+ 
+   ReadbackResolveMode readback_mode = GetReadbackResolveMode(REXCVAR_GET(d3d12_readback_resolve));
+   bool use_delayed_sync =
+-      readback_mode == ReadbackResolveMode::kFast || readback_mode == ReadbackResolveMode::kSome;
++      (readback_mode == ReadbackResolveMode::kFast && repeated_every_frame) ||
++      readback_mode == ReadbackResolveMode::kSome;
+   uint32_t read_index = write_index;
+   if (use_delayed_sync) {
+     read_index = 1 - write_index;
+diff --git a/src/graphics/vulkan/command_processor.cpp b/src/graphics/vulkan/command_processor.cpp
+index 014e8da..39edf59 100644
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -4480,6 +4480,8 @@ bool VulkanCommandProcessor::IssueCopy_ReadbackResolvePath() {
+   bool is_scaled = texture_cache_->IsDrawResolutionScaled();
+   uint64_t resolve_key = MakeReadbackResolveKey(written_address, written_length);
+   ReadbackBuffer& readback = readback_buffers_[resolve_key];
++  // Only copies repeated within the last few frames are delayed (see the D3D12 backend).
++  const bool repeated_every_frame = readback.last_used_frame + 8 >= frame_current_;
+   readback.last_used_frame = frame_current_;
+   uint32_t write_index = readback.current_index;
+   uint32_t readback_size = AlignReadbackBufferSize(written_length);
+@@ -4655,7 +4657,8 @@ bool VulkanCommandProcessor::IssueCopy_ReadbackResolvePath() {
+                           VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_HOST_READ_BIT);
+ 
+   bool use_delayed_sync =
+-      readback_mode == ReadbackResolveMode::kFast || readback_mode == ReadbackResolveMode::kSome;
++      (readback_mode == ReadbackResolveMode::kFast && repeated_every_frame) ||
++      readback_mode == ReadbackResolveMode::kSome;
+   uint32_t read_index = write_index;
+   if (use_delayed_sync) {
+     read_index = 1 - write_index;
+-- 
+2.56.0.windows.1
+

@@ -1,0 +1,1048 @@
+From 61e65294aff8070222d3e05790ba9ef353f6bdc6 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] ui: HDR10 output for an observer's frames
+
+An observer that renders the frames itself can hand the presenter the final HDR10 signal
+(GpuSwapSource::hdr10: BT.2020, PQ, R10G10B10A2). The D3D12 refresher copies such an image
+into the guest output without the gamma ramp or FXAA and marks it HDR10
+(Presenter::SetGuestOutputHdr10FromRefresher); the paint then reconnects with the swap chain
+in the image's mode - R10G10B10A2 in DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020, or back to
+B8G8R8A8 sRGB - dropping one frame at the switch. A swap chain that refuses the HDR10 colour
+space stays SDR, and is asked again after 5 seconds. Paint pipelines for the HDR10 format; no
+dithering on it. The immediate drawer (overlays, notifications) draws with a PQ-encoding pixel
+shader at a UI white level (Presenter::SetHdr10UiWhiteNits, default 203 nits).
+
+Observers also get the guest's gamma ramps at the swap (GpuSwapInfo::gamma_ramp_pwl /
+gamma_ramp_table), so an HDR picture's SDR part can match the SDR frame.
+
+Nothing changes for SDR: without an HDR10 image the swap chain is created and painted as
+before, without a colour-space call.
+---
+ .../rex/graphics/d3d12/command_processor.h    |   2 +
+ include/rex/system/interfaces/gpu_observer.h  |  13 +
+ include/rex/ui/d3d12/d3d12_immediate_drawer.h |   4 +
+ include/rex/ui/d3d12/d3d12_presenter.h        |  41 +-
+ include/rex/ui/presenter.h                    |  28 ++
+ src/graphics/command_processor.cpp            |   4 +
+ src/graphics/d3d12/command_processor.cpp      |  43 ++-
+ src/ui/d3d12/d3d12_immediate_drawer.cpp       |  33 +-
+ src/ui/d3d12/d3d12_presenter.cpp              | 108 +++++-
+ src/ui/presenter.cpp                          |   4 +-
+ .../bytecode/d3d12_5_1/immediate_hdr10_ps.h   | 365 ++++++++++++++++++
+ src/ui/shaders/immediate_hdr10.ps.hlsl        |  34 ++
+ 12 files changed, 658 insertions(+), 21 deletions(-)
+ create mode 100644 src/ui/shaders/bytecode/d3d12_5_1/immediate_hdr10_ps.h
+ create mode 100644 src/ui/shaders/immediate_hdr10.ps.hlsl
+
+diff --git a/include/rex/graphics/d3d12/command_processor.h b/include/rex/graphics/d3d12/command_processor.h
+index 4f29266..07cbb68 100644
+--- a/include/rex/graphics/d3d12/command_processor.h
++++ b/include/rex/graphics/d3d12/command_processor.h
+@@ -232,6 +232,8 @@ class D3D12CommandProcessor : public CommandProcessor {
+     uint32_t guest_width, guest_height, display_width, display_height;
+     bool frame_end;
+     std::chrono::steady_clock::time_point at;
++    // An observer's HDR10 image (GpuSwapSource::hdr10): copied as it is, no gamma ramp or FXAA.
++    bool hdr10 = false;
+   };
+   // Refreshes the presenter's guest output from `image` (gamma, FXAA) and presents it.
+   bool RefreshSwapImage(const SwapImage& image);
+diff --git a/include/rex/system/interfaces/gpu_observer.h b/include/rex/system/interfaces/gpu_observer.h
+index 467d57f..70e6739 100644
+--- a/include/rex/system/interfaces/gpu_observer.h
++++ b/include/rex/system/interfaces/gpu_observer.h
+@@ -95,6 +95,12 @@ struct GpuSwapInfo {
+   uint32_t register_count = 0;
+   // Guest memory of that texture's base level, as the texture cache would load it.
+   GpuMemoryRange frontbuffer_texture;
++  // The gamma ramps the guest set (the backends apply one when presenting): 128 PWL entries of
++  // red, green, blue reg::DC_LUT_PWL_DATA (base in bits 0-15, delta in 16-31; for 2_10_10_10
++  // frontbuffers), and the 256-entry reg::DC_LUT_30_COLOR table (for 8_8_8_8 ones). Null when the
++  // backend does not say.
++  const uint32_t* gamma_ramp_pwl = nullptr;
++  const uint32_t* gamma_ramp_table = nullptr;
+ };
+ 
+ // A frame an observer rendered itself, for the backend to present instead of its own frontbuffer.
+@@ -126,6 +132,13 @@ struct GpuSwapSource {
+   // observer's own waits (IGraphicsSystem::PresentDueSwapImages). For presents the display does
+   // not space (vsync off); 0: at once (several in-between images need it).
+   uint64_t interpolated_frame_delay_ns = 0;
++  // HDR10 output: the images (`resource` and the in-between ones) hold the final signal for an
++  // HDR10 display - BT.2020 primaries, SMPTE ST 2084 (PQ) encoded, red in the lowest bits of
++  // DXGI_FORMAT_R10G10B10A2_UNORM (srv_mapping is not applied) - in the state
++  // NON_PIXEL_SHADER_RESOURCE | PIXEL_SHADER_RESOURCE, and are copied as they are (no gamma ramp)
++  // onto a swap chain in that format and colour space. false: SDR, the guest's frontbuffer through
++  // its gamma ramp.
++  bool hdr10 = false;
+ };
+ 
+ // Receives, in command-stream order, what a GPU plugin's command processor executes: for tools and
+diff --git a/include/rex/ui/d3d12/d3d12_immediate_drawer.h b/include/rex/ui/d3d12/d3d12_immediate_drawer.h
+index ef511e0..65b7b0a 100644
+--- a/include/rex/ui/d3d12/d3d12_immediate_drawer.h
++++ b/include/rex/ui/d3d12/d3d12_immediate_drawer.h
+@@ -112,6 +112,10 @@ class D3D12ImmediateDrawer final : public ImmediateDrawer {
+ 
+   Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline_triangle_;
+   Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline_line_;
++  // Into an HDR10 swap chain (D3D12UIDrawContext::hdr10): the PQ-encoding pixel shader.
++  Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline_triangle_hdr10_;
++  Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline_line_hdr10_;
++  bool hdr10_ = false;  // the current Begin's
+ 
+   Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> sampler_heap_;
+   D3D12_CPU_DESCRIPTOR_HANDLE sampler_heap_cpu_start_;
+diff --git a/include/rex/ui/d3d12/d3d12_presenter.h b/include/rex/ui/d3d12/d3d12_presenter.h
+index 83d09f7..0025e11 100644
+--- a/include/rex/ui/d3d12/d3d12_presenter.h
++++ b/include/rex/ui/d3d12/d3d12_presenter.h
+@@ -12,6 +12,8 @@
+ #pragma once
+ 
+ #include <array>
++#include <atomic>
++#include <chrono>
+ #include <memory>
+ #include <utility>
+ 
+@@ -27,20 +29,29 @@ class D3D12UIDrawContext final : public UIDrawContext {
+  public:
+   D3D12UIDrawContext(Presenter& presenter, uint32_t render_target_width,
+                      uint32_t render_target_height, ID3D12GraphicsCommandList* command_list,
+-                     UINT64 submission_index_current, UINT64 submission_index_completed)
++                     UINT64 submission_index_current, UINT64 submission_index_completed,
++                     bool hdr10 = false, float hdr10_white_nits = 203.0f)
+       : UIDrawContext(presenter, render_target_width, render_target_height),
+         command_list_(command_list),
+         submission_index_current_(submission_index_current),
+-        submission_index_completed_(submission_index_completed) {}
++        submission_index_completed_(submission_index_completed),
++        hdr10_(hdr10),
++        hdr10_white_nits_(hdr10_white_nits) {}
+ 
+   ID3D12GraphicsCommandList* command_list() const { return command_list_.Get(); }
+   UINT64 submission_index_current() const { return submission_index_current_; }
+   UINT64 submission_index_completed() const { return submission_index_completed_; }
++  // The render target is an HDR10 swap chain buffer (D3D12Presenter::kSwapChainFormatHdr10, PQ):
++  // UI colours are drawn at hdr10_white_nits.
++  bool hdr10() const { return hdr10_; }
++  float hdr10_white_nits() const { return hdr10_white_nits_; }
+ 
+  private:
+   Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> command_list_;
+   UINT64 submission_index_current_;
+   UINT64 submission_index_completed_;
++  bool hdr10_;
++  float hdr10_white_nits_;
+ };
+ 
+ class D3D12Presenter final : public Presenter {
+@@ -53,6 +64,11 @@ class D3D12Presenter final : public Presenter {
+ 
+   // The format used internally by Windows composition.
+   static constexpr DXGI_FORMAT kSwapChainFormat = DXGI_FORMAT_B8G8R8A8_UNORM;
++  // HDR10 output (Presenter::SetGuestOutputHdr10FromRefresher): the guest output holds the PQ
++  // signal in its own 10-bit format, painted onto a swap chain of this format in this colour space.
++  static constexpr DXGI_FORMAT kSwapChainFormatHdr10 = DXGI_FORMAT_R10G10B10A2_UNORM;
++  static constexpr DXGI_COLOR_SPACE_TYPE kSwapChainColorSpaceHdr10 =
++      DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020;
+ 
+   // The callback must use the main direct queue of the provider.
+   class D3D12GuestOutputRefreshContext final : public GuestOutputRefreshContext {
+@@ -251,6 +267,8 @@ class D3D12Presenter final : public Presenter {
+     uint32_t swap_chain_width = 0;
+     uint32_t swap_chain_height = 0;
+     bool swap_chain_allows_tearing = false;
++    // kSwapChainFormatHdr10 in kSwapChainColorSpaceHdr10, else kSwapChainFormat (sRGB).
++    bool swap_chain_hdr10 = false;
+     Microsoft::WRL::ComPtr<IDXGISwapChain3> swap_chain;
+     std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, kSwapChainBufferCount> swap_chain_buffers;
+   };
+@@ -289,6 +307,25 @@ class D3D12Presenter final : public Presenter {
+       guest_output_paint_intermediate_pipelines_;
+   std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, size_t(GuestOutputPaintEffect::kCount)>
+       guest_output_paint_final_pipelines_;
++  // The same writing to an HDR10 swap chain (kSwapChainFormatHdr10).
++  std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, size_t(GuestOutputPaintEffect::kCount)>
++      guest_output_paint_final_pipelines_hdr10_;
++  // The swap chain in the colour space of `hdr10` (false if it cannot present in it).
++  bool SetSwapChainColorSpace(bool hdr10);
++  // A swap chain refused the HDR10 colour space (the display is SDR after all): HDR10 guest
++  // output is painted onto an SDR swap chain for a few seconds before it is tried again. Any
++  // thread.
++  std::atomic<int64_t> hdr10_failed_at_{0};  // steady_clock ticks, 0: never
++  void NoteHdr10Failure() {
++    hdr10_failed_at_.store(std::chrono::steady_clock::now().time_since_epoch().count(),
++                           std::memory_order_relaxed);
++  }
++  bool Hdr10RecentlyFailed() const {
++    const int64_t at = hdr10_failed_at_.load(std::memory_order_relaxed);
++    return at && std::chrono::steady_clock::now().time_since_epoch() -
++                         std::chrono::steady_clock::duration(at) <
++                     std::chrono::seconds(5);
++  }
+ 
+   // The first is the refresher submission tracker fence value at which the
+   // guest output texture was last refreshed, the second is the reference to the
+diff --git a/include/rex/ui/presenter.h b/include/rex/ui/presenter.h
+index 5224e43..e02e8e8 100644
+--- a/include/rex/ui/presenter.h
++++ b/include/rex/ui/presenter.h
+@@ -402,6 +402,20 @@ class Presenter {
+     present_next_at_ = at.time_since_epoch().count();
+   }
+ 
++  // HDR10 output. Called by a RefreshGuestOutput refresher: the image it writes is an HDR10 signal
++  // (BT.2020, PQ; the guest output's 10-bit format), which is painted onto an HDR10 swap chain - the
++  // swap chain changes format and colour space when the images do (a frame is dropped at the
++  // switch). Not called: SDR, as before.
++  void SetGuestOutputHdr10FromRefresher(bool hdr10) {
++    guest_output_properties_[guest_output_mailbox_writable_].hdr10 = hdr10;
++  }
++  // Whether the swap chain is in HDR10 now (any thread; for logs and tests).
++  bool IsSwapChainHdr10() const { return swap_chain_hdr10_.load(std::memory_order_relaxed); }
++  // On an HDR10 swap chain, the brightness of the UI drawers' white (overlays, notifications), in
++  // nits: SDR UI colours are shown at this level (any thread; default 203, ITU-R BT.2408's).
++  void SetHdr10UiWhiteNits(float nits) { hdr10_ui_white_nits_.store(nits, std::memory_order_relaxed); }
++  float hdr10_ui_white_nits() const { return hdr10_ui_white_nits_.load(std::memory_order_relaxed); }
++
+  protected:
+   // Ends the thread of PresentNextAt (an image still waiting is not presented). Derived presenters
+   // call it first in their destructors, before what painting uses is destroyed.
+@@ -442,6 +456,9 @@ class Presenter {
+     uint32_t display_aspect_ratio_x;
+     uint32_t display_aspect_ratio_y;
+     bool is_8bpc;
++    // The image is an HDR10 signal (SetGuestOutputHdr10FromRefresher): painted onto an HDR10
++    // swap chain.
++    bool hdr10;
+ 
+     GuestOutputProperties() { SetToInactive(); }
+ 
+@@ -456,6 +473,7 @@ class Presenter {
+       display_aspect_ratio_x = 0;
+       display_aspect_ratio_y = 0;
+       is_8bpc = false;
++      hdr10 = false;
+     }
+   };
+ 
+@@ -970,6 +988,16 @@ class Presenter {
+ 
+   // Successful presents (PaintAndPresent), see present_count().
+   std::atomic<uint64_t> present_count_{0};
++  // HDR10 (SetGuestOutputHdr10FromRefresher): the UI white level.
++  std::atomic<float> hdr10_ui_white_nits_{203.0f};
++
++ protected:
++  // HDR10: the mode the guest output last painted asked for (the implementation reconnects to the
++  // surface with it), and the swap chain's (set by the implementation).
++  std::atomic<bool> hdr10_wanted_{false};
++  std::atomic<bool> swap_chain_hdr10_{false};
++
++ private:
+   std::atomic<bool> keep_next_present_queued_{false};
+   // PresentNextAt: the time asked for the next refresh (steady_clock ticks, 0: none; guest output
+   // thread only), and the image waiting for its time (0: none) with the thread presenting it.
+diff --git a/src/graphics/command_processor.cpp b/src/graphics/command_processor.cpp
+index 3407b8c..93a1c90 100644
+--- a/src/graphics/command_processor.cpp
++++ b/src/graphics/command_processor.cpp
+@@ -1242,6 +1242,10 @@ bool CommandProcessor::ExecutePacketType3_XE_SWAP(memory::RingBuffer* reader, ui
+                                        &swap.frontbuffer_texture.address,
+                                        &swap.frontbuffer_texture.length, &mips_address,
+                                        &mips_length);
++    static_assert(sizeof(reg::DC_LUT_PWL_DATA) == sizeof(uint32_t) &&
++                  sizeof(reg::DC_LUT_30_COLOR) == sizeof(uint32_t));
++    swap.gamma_ramp_pwl = &gamma_ramp_pwl_rgb_[0][0].value;
++    swap.gamma_ramp_table = &gamma_ramp_256_entry_table_[0].value;
+     NotifyObservers([&](system::IGpuObserver& o) { o.OnSwap(swap); });
+   }
+   IssueSwap(frontbuffer_ptr, frontbuffer_width, frontbuffer_height);
+diff --git a/src/graphics/d3d12/command_processor.cpp b/src/graphics/d3d12/command_processor.cpp
+index 923cd2b..27476c0 100644
+--- a/src/graphics/d3d12/command_processor.cpp
++++ b/src/graphics/d3d12/command_processor.cpp
+@@ -2029,7 +2029,8 @@ void D3D12CommandProcessor::IssueSwap(uint32_t frontbuffer_ptr, uint32_t frontbu
+   const bool queue = from_observer && observer_source.interpolated_more[0] && delay.count();
+   SwapImage image = {nullptr,          swap_texture_srv_desc, frontbuffer_format,
+                      guest_output_width, guest_output_height,   display_width,
+-                     display_height,     false,                 {}};
++                     display_height,     false,                 {},
++                     from_observer && observer_source.hdr10};
+   std::chrono::steady_clock::time_point next_present{};
+   for (ID3D12Resource* source : sources) {
+     if (!source) continue;
+@@ -2068,13 +2069,49 @@ bool D3D12CommandProcessor::RefreshSwapImage(const SwapImage& image) {
+   const uint32_t guest_output_width = image.guest_width, guest_output_height = image.guest_height;
+   ID3D12Resource* const source = image.source;
+   const bool frame_end = image.frame_end;
++  const bool hdr10 = image.hdr10;
+   return presenter->RefreshGuestOutput(
+       guest_output_width, guest_output_height, image.display_width, image.display_height,
+-      [this, &swap_texture_srv_desc, frontbuffer_format, swap_texture_resource = source,
+-       guest_output_width, guest_output_height, frame_end](ui::Presenter::GuestOutputRefreshContext& context) -> bool {
++      [this, presenter, &swap_texture_srv_desc, frontbuffer_format, swap_texture_resource = source,
++       guest_output_width, guest_output_height, frame_end,
++       hdr10](ui::Presenter::GuestOutputRefreshContext& context) -> bool {
+         const ui::d3d12::D3D12Provider& provider = GetD3D12Provider();
+         ID3D12Device* device = provider.GetDevice();
+ 
++        // An observer's HDR10 image (GpuSwapSource::hdr10): the final signal already, in the guest
++        // output's format - copied in, without the gamma ramp or FXAA (both are for the guest's
++        // SDR frontbuffer).
++        if (hdr10) {
++          presenter->SetGuestOutputHdr10FromRefresher(true);
++          context.SetIs8bpc(false);
++          ID3D12Resource* guest_output_resource =
++              static_cast<ui::d3d12::D3D12Presenter::D3D12GuestOutputRefreshContext&>(context)
++                  .resource_uav_capable();
++          constexpr D3D12_RESOURCE_STATES kSourceState =
++              D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE |
++              D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
++          PushTransitionBarrier(swap_texture_resource, kSourceState,
++                                D3D12_RESOURCE_STATE_COPY_SOURCE);
++          PushTransitionBarrier(guest_output_resource,
++                                ui::d3d12::D3D12Presenter::kGuestOutputInternalState,
++                                D3D12_RESOURCE_STATE_COPY_DEST);
++          SubmitBarriers();
++          D3D12_TEXTURE_COPY_LOCATION dest = {};
++          dest.pResource = guest_output_resource;
++          dest.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
++          D3D12_TEXTURE_COPY_LOCATION copy_source = dest;
++          copy_source.pResource = swap_texture_resource;
++          const D3D12_BOX box = {0, 0, 0, guest_output_width, guest_output_height, 1};
++          deferred_command_list_.D3DCopyTextureRegion(&dest, 0, 0, 0, &copy_source, &box);
++          PushTransitionBarrier(swap_texture_resource, D3D12_RESOURCE_STATE_COPY_SOURCE,
++                                kSourceState);
++          PushTransitionBarrier(guest_output_resource, D3D12_RESOURCE_STATE_COPY_DEST,
++                                ui::d3d12::D3D12Presenter::kGuestOutputInternalState);
++          SubmitBarriers();
++          EndSubmission(frame_end);
++          return true;
++        }
++
+         SwapPostEffect swap_post_effect = GetActualSwapPostEffect();
+         bool use_fxaa = swap_post_effect == SwapPostEffect::kFxaa ||
+                         swap_post_effect == SwapPostEffect::kFxaaExtreme;
+diff --git a/src/ui/d3d12/d3d12_immediate_drawer.cpp b/src/ui/d3d12/d3d12_immediate_drawer.cpp
+index ce654c8..fa9edc1 100644
+--- a/src/ui/d3d12/d3d12_immediate_drawer.cpp
++++ b/src/ui/d3d12/d3d12_immediate_drawer.cpp
+@@ -25,6 +25,7 @@ namespace rex::ui::d3d12 {
+ 
+ // Generated with `xb buildshaders`.
+ namespace shaders {
++#include "../shaders/bytecode/d3d12_5_1/immediate_hdr10_ps.h"
+ #include "../shaders/bytecode/d3d12_5_1/immediate_ps.h"
+ #include "../shaders/bytecode/d3d12_5_1/immediate_vs.h"
+ }  // namespace shaders
+@@ -98,12 +99,13 @@ bool D3D12ImmediateDrawer::Initialize() {
+     root_parameter.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+   }
+   {
++    // The coordinate space (vertex shader), and the HDR10 pixel shader's UI white.
+     auto& root_parameter = root_parameters[size_t(RootParameter::kCoordinateSpaceSizeInv)];
+     root_parameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+     root_parameter.Constants.ShaderRegister = 0;
+     root_parameter.Constants.RegisterSpace = 0;
+-    root_parameter.Constants.Num32BitValues = 2;
+-    root_parameter.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
++    root_parameter.Constants.Num32BitValues = 3;
++    root_parameter.ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+   }
+   D3D12_ROOT_SIGNATURE_DESC root_signature_desc;
+   root_signature_desc.NumParameters = UINT(RootParameter::kCount);
+@@ -165,6 +167,22 @@ bool D3D12ImmediateDrawer::Initialize() {
+     REXLOG_ERROR("D3D12ImmediateDrawer: Failed to create the line pipeline");
+     return false;
+   }
++  // HDR10 swap chains.
++  pipeline_desc.PS.pShaderBytecode = shaders::immediate_hdr10_ps;
++  pipeline_desc.PS.BytecodeLength = sizeof(shaders::immediate_hdr10_ps);
++  pipeline_desc.RTVFormats[0] = D3D12Presenter::kSwapChainFormatHdr10;
++  pipeline_desc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
++  if (FAILED(device->CreateGraphicsPipelineState(&pipeline_desc,
++                                                 IID_PPV_ARGS(&pipeline_triangle_hdr10_)))) {
++    REXLOG_ERROR("D3D12ImmediateDrawer: Failed to create the HDR10 triangle pipeline");
++    return false;
++  }
++  pipeline_desc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE;
++  if (FAILED(device->CreateGraphicsPipelineState(&pipeline_desc,
++                                                 IID_PPV_ARGS(&pipeline_line_hdr10_)))) {
++    REXLOG_ERROR("D3D12ImmediateDrawer: Failed to create the HDR10 line pipeline");
++    return false;
++  }
+ 
+   // Create the samplers.
+   D3D12_DESCRIPTOR_HEAP_DESC sampler_heap_desc;
+@@ -373,10 +391,13 @@ void D3D12ImmediateDrawer::Begin(UIDrawContext& ui_draw_context, float coordinat
+   command_list->RSSetViewports(1, &viewport);
+ 
+   command_list->SetGraphicsRootSignature(root_signature_.Get());
+-  float coordinate_space_size_inv[2];
++  // The coordinate space, and on an HDR10 swap chain the UI's white (nits / 10000).
++  hdr10_ = d3d12_ui_draw_context.hdr10();
++  float coordinate_space_size_inv[3];
+   coordinate_space_size_inv[0] = 1.0f / coordinate_space_width;
+   coordinate_space_size_inv[1] = 1.0f / coordinate_space_height;
+-  command_list->SetGraphicsRoot32BitConstants(UINT(RootParameter::kCoordinateSpaceSizeInv), 2,
++  coordinate_space_size_inv[2] = d3d12_ui_draw_context.hdr10_white_nits() / 10000.0f;
++  command_list->SetGraphicsRoot32BitConstants(UINT(RootParameter::kCoordinateSpaceSizeInv), 3,
+                                               coordinate_space_size_inv, 0);
+ 
+   current_scissor_.left = 0;
+@@ -536,11 +557,11 @@ void D3D12ImmediateDrawer::Draw(const ImmediateDraw& draw) {
+   switch (draw.primitive_type) {
+     case ImmediatePrimitiveType::kLines:
+       primitive_topology = D3D_PRIMITIVE_TOPOLOGY_LINELIST;
+-      pipeline = pipeline_line_.Get();
++      pipeline = hdr10_ ? pipeline_line_hdr10_.Get() : pipeline_line_.Get();
+       break;
+     case ImmediatePrimitiveType::kTriangles:
+       primitive_topology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+-      pipeline = pipeline_triangle_.Get();
++      pipeline = hdr10_ ? pipeline_triangle_hdr10_.Get() : pipeline_triangle_.Get();
+       break;
+     default:
+       assert_unhandled_case(draw.primitive_type);
+diff --git a/src/ui/d3d12/d3d12_presenter.cpp b/src/ui/d3d12/d3d12_presenter.cpp
+index 65768a2..8a1b95c 100644
+--- a/src/ui/d3d12/d3d12_presenter.cpp
++++ b/src/ui/d3d12/d3d12_presenter.cpp
+@@ -349,12 +349,31 @@ D3D12Presenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(Surface& new_sur
+   uint32_t new_swap_chain_height =
+       std::min(new_surface_height, uint32_t(D3D12_REQ_TEXTURE2D_U_OR_V_DIMENSION));
+ 
++  // HDR10 (SetGuestOutputHdr10FromRefresher): the format and colour space the guest output asks
++  // for; a change resizes the buffers into the other format. A swap chain that cannot take the
++  // HDR10 colour space stays SDR (PaintAndPresentImpl does not ask again for a while).
++  bool hdr10 = hdr10_wanted_.load(std::memory_order_relaxed) && !Hdr10RecentlyFailed();
++  auto format_of = [](bool hdr10) { return hdr10 ? kSwapChainFormatHdr10 : kSwapChainFormat; };
++  // The current swap chain's buffers in `hdr10`'s format and colour space, else SDR's.
++  auto resize = [&](bool hdr10_now) {
++    if (FAILED(paint_context_.swap_chain->ResizeBuffers(
++            0, UINT(new_swap_chain_width), UINT(new_swap_chain_height), format_of(hdr10_now),
++            paint_context_.swap_chain_allows_tearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0))) {
++      return false;
++    }
++    if (paint_context_.swap_chain_hdr10 == hdr10_now) return true;
++    if (!SetSwapChainColorSpace(hdr10_now)) return false;
++    paint_context_.swap_chain_hdr10 = hdr10_now;
++    return true;
++  };
++
+   // ConnectOrReconnectPaintingToSurfaceFromUIThread may be called only for the
+   // surface of the current swap chain or when the old swap chain has already
+   // been destroyed, if the surface is the same, try resizing.
+   if (paint_context_.swap_chain) {
+     if (was_paintable && paint_context_.swap_chain_width == new_swap_chain_width &&
+-        paint_context_.swap_chain_height == new_swap_chain_height) {
++        paint_context_.swap_chain_height == new_swap_chain_height &&
++        paint_context_.swap_chain_hdr10 == hdr10) {
+       is_vsync_implicit_out = false;
+       return SurfacePaintConnectResult::kSuccessUnchanged;
+     }
+@@ -366,9 +385,12 @@ D3D12Presenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(Surface& new_sur
+          paint_context_.swap_chain_buffers) {
+       swap_chain_buffer_ref.Reset();
+     }
+-    bool swap_chain_resized = SUCCEEDED(paint_context_.swap_chain->ResizeBuffers(
+-        0, UINT(new_swap_chain_width), UINT(new_swap_chain_height), DXGI_FORMAT_UNKNOWN,
+-        paint_context_.swap_chain_allows_tearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0));
++    bool swap_chain_resized = resize(hdr10);
++    if (!swap_chain_resized && hdr10) {
++      NoteHdr10Failure();
++      hdr10 = false;
++      swap_chain_resized = resize(false);
++    }
+     if (swap_chain_resized) {
+       for (uint32_t i = 0; i < PaintContext::kSwapChainBufferCount; ++i) {
+         if (FAILED(paint_context_.swap_chain->GetBuffer(
+@@ -395,7 +417,7 @@ D3D12Presenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(Surface& new_sur
+     DXGI_SWAP_CHAIN_DESC1 swap_chain_desc;
+     swap_chain_desc.Width = UINT(new_swap_chain_width);
+     swap_chain_desc.Height = UINT(new_swap_chain_height);
+-    swap_chain_desc.Format = kSwapChainFormat;
++    swap_chain_desc.Format = format_of(hdr10);
+     swap_chain_desc.Stereo = FALSE;
+     swap_chain_desc.SampleDesc.Count = 1;
+     swap_chain_desc.SampleDesc.Quality = 0;
+@@ -455,6 +477,20 @@ D3D12Presenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(Surface& new_sur
+     paint_context_.swap_chain_height = new_swap_chain_height;
+     paint_context_.swap_chain_allows_tearing =
+         (swap_chain_desc.Flags & DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING) != 0;
++    // A new swap chain is in the sRGB colour space.
++    paint_context_.swap_chain_hdr10 = false;
++    if (hdr10) {
++      if (SetSwapChainColorSpace(true)) {
++        paint_context_.swap_chain_hdr10 = true;
++      } else {
++        NoteHdr10Failure();
++        hdr10 = false;
++        if (!resize(false)) {
++          paint_context_.DestroySwapChain();
++          return SurfacePaintConnectResult::kFailure;
++        }
++      }
++    }
+     for (uint32_t i = 0; i < PaintContext::kSwapChainBufferCount; ++i) {
+       if (FAILED(paint_context_.swap_chain->GetBuffer(
+               i, IID_PPV_ARGS(&paint_context_.swap_chain_buffers[i])))) {
+@@ -477,16 +513,41 @@ D3D12Presenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(Surface& new_sur
+   rtv_desc.Texture2D.PlaneSlice = 0;
+   for (uint32_t i = 0; i < PaintContext::kSwapChainBufferCount; ++i) {
+     ID3D12Resource* swap_chain_buffer = paint_context_.swap_chain_buffers[i].Get();
+-    rtv_desc.Format = kSwapChainFormat;
++    rtv_desc.Format = format_of(paint_context_.swap_chain_hdr10);
+     device->CreateRenderTargetView(
+         swap_chain_buffer, &rtv_desc,
+         provider_.OffsetRTVDescriptor(rtv_heap_start, PaintContext::kRTVIndexSwapChainBuffer0 + i));
+   }
++  if (swap_chain_hdr10_.exchange(paint_context_.swap_chain_hdr10, std::memory_order_relaxed) !=
++      paint_context_.swap_chain_hdr10) {
++    REXLOG_INFO("D3D12Presenter: swap chain {}x{} now {}", paint_context_.swap_chain_width,
++                paint_context_.swap_chain_height,
++                paint_context_.swap_chain_hdr10
++                    ? "HDR10 (R10G10B10A2, BT.2020 PQ: DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020)"
++                    : "SDR (B8G8R8A8, sRGB: DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709)");
++  }
+ 
+   is_vsync_implicit_out = false;
+   return SurfacePaintConnectResult::kSuccess;
+ }
+ 
++bool D3D12Presenter::SetSwapChainColorSpace(bool hdr10) {
++  const DXGI_COLOR_SPACE_TYPE color_space =
++      hdr10 ? kSwapChainColorSpaceHdr10 : DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709;
++  UINT support = 0;
++  if (FAILED(paint_context_.swap_chain->CheckColorSpaceSupport(color_space, &support)) ||
++      !(support & DXGI_SWAP_CHAIN_COLOR_SPACE_SUPPORT_FLAG_PRESENT)) {
++    REXLOG_WARN("D3D12Presenter: the swap chain cannot present in the {} colour space",
++                hdr10 ? "HDR10" : "sRGB");
++    return false;
++  }
++  if (FAILED(paint_context_.swap_chain->SetColorSpace1(color_space))) {
++    REXLOG_WARN("D3D12Presenter: setting the {} colour space failed", hdr10 ? "HDR10" : "sRGB");
++    return false;
++  }
++  return true;
++}
++
+ void D3D12Presenter::DisconnectPaintingFromSurfaceFromUIThreadImpl() {
+   paint_context_.DestroySwapChain();
+ }
+@@ -555,6 +616,7 @@ void D3D12Presenter::PaintContext::DestroySwapChain() {
+   }
+   swap_chain.Reset();
+   swap_chain_allows_tearing = false;
++  swap_chain_hdr10 = false;
+   swap_chain_height = 0;
+   swap_chain_width = 0;
+ }
+@@ -606,6 +668,22 @@ Presenter::PaintResult D3D12Presenter::PaintAndPresentImpl(bool execute_ui_drawe
+     // (and multiple threads can't paint the main target at the same time).
+   }
+ 
++  // HDR10: an image in the other mode than the swap chain's is painted after the UI thread has
++  // reconnected with the swap chain in its mode (one frame is not shown). An HDR10 image goes onto
++  // an SDR swap chain only for a while after one refused HDR10.
++  if (guest_output_resource) {
++    const bool hdr10 = guest_output_properties.hdr10 && !Hdr10RecentlyFailed();
++    if (hdr10 != paint_context_.swap_chain_hdr10) {
++      hdr10_wanted_.store(hdr10, std::memory_order_relaxed);
++      command_list->Close();
++      return PaintResult::kNotPresentedConnectionOutdated;
++    }
++  }
++
++  // The final effect's pipelines write the swap chain's format.
++  const auto& final_pipelines = paint_context_.swap_chain_hdr10
++                                    ? guest_output_paint_final_pipelines_hdr10_
++                                    : guest_output_paint_final_pipelines_;
+   if (guest_output_resource) {
+     GuestOutputPaintFlow guest_output_flow = GetGuestOutputPaintFlow(
+         guest_output_properties, paint_context_.swap_chain_width, paint_context_.swap_chain_height,
+@@ -615,7 +693,7 @@ Presenter::PaintResult D3D12Presenter::PaintAndPresentImpl(bool execute_ui_drawe
+     // Check if all guest output paint effects are supported by the
+     // implementation.
+     if (guest_output_flow.effect_count) {
+-      if (!guest_output_paint_final_pipelines_[size_t(
++      if (!final_pipelines[size_t(
+               guest_output_flow.effects[guest_output_flow.effect_count - 1])]) {
+         guest_output_flow.effect_count = 0;
+       }
+@@ -920,7 +998,7 @@ Presenter::PaintResult D3D12Presenter::PaintAndPresentImpl(bool execute_ui_drawe
+           command_list->RSSetScissorRects(1, &scissor);
+ 
+           command_list->SetPipelineState(
+-              is_final_effect ? guest_output_paint_final_pipelines_[size_t(effect)].Get()
++              is_final_effect ? final_pipelines[size_t(effect)].Get()
+                               : guest_output_paint_intermediate_pipelines_[size_t(effect)].Get());
+           GuestOutputPaintRootSignatureIndex guest_output_paint_root_signature_index =
+               GetGuestOutputPaintRootSignatureIndex(effect);
+@@ -1130,7 +1208,8 @@ Presenter::PaintResult D3D12Presenter::PaintAndPresentImpl(bool execute_ui_drawe
+     D3D12UIDrawContext ui_draw_context(*this, paint_context_.swap_chain_width,
+                                        paint_context_.swap_chain_height, command_list,
+                                        ui_submission_tracker_.GetCurrentSubmission(),
+-                                       ui_submission_tracker_.GetCompletedSubmission());
++                                       ui_submission_tracker_.GetCompletedSubmission(),
++                                       paint_context_.swap_chain_hdr10, hdr10_ui_white_nits());
+     ExecuteUIDrawersFromUIThread(ui_draw_context);
+   }
+ 
+@@ -1456,6 +1535,17 @@ bool D3D12Presenter::InitializeSurfaceIndependent() {
+             i);
+         return false;
+       }
++      // HDR10: the same into the HDR10 swap chain (the PQ signal is sampled and written as it is).
++      guest_output_paint_pipeline_desc.RTVFormats[0] = kSwapChainFormatHdr10;
++      if (FAILED(device->CreateGraphicsPipelineState(
++              &guest_output_paint_pipeline_desc,
++              IID_PPV_ARGS(&guest_output_paint_final_pipelines_hdr10_[i])))) {
++        REXLOG_ERROR(
++            "D3D12Presenter: Failed to create the guest output painting "
++            "pipeline for effect {} writing to an HDR10 swap chain buffer",
++            i);
++        return false;
++      }
+     }
+   }
+ 
+diff --git a/src/ui/presenter.cpp b/src/ui/presenter.cpp
+index 0da9b59..145e59e 100644
+--- a/src/ui/presenter.cpp
++++ b/src/ui/presenter.cpp
+@@ -663,6 +663,7 @@ bool Presenter::RefreshGuestOutput(
+   writable_properties.display_aspect_ratio_x = display_aspect_ratio_x;
+   writable_properties.display_aspect_ratio_y = display_aspect_ratio_y;
+   writable_properties.is_8bpc = false;
++  writable_properties.hdr10 = false;  // SetGuestOutputHdr10FromRefresher
+   bool is_active = writable_properties.IsActive();
+   if (is_active) {
+     if (!RefreshGuestOutputImpl(guest_output_mailbox_writable_, frontbuffer_width,
+@@ -1271,7 +1272,8 @@ Presenter::GuestOutputPaintFlow Presenter::GetGuestOutputPaintFlow(
+ 
+   assert_not_zero(flow.effect_count);
+ 
+-  if (config.GetDither()) {
++  // Dithering is for an 8bpc swap chain: an HDR10 one gets the 10-bit signal as it is.
++  if (config.GetDither() && !properties.hdr10) {
+     // Dithering must be applied only to the final effect since resampling and
+     // sharpening filters may considering the dithering noise features and
+     // amplify it.
+diff --git a/src/ui/shaders/bytecode/d3d12_5_1/immediate_hdr10_ps.h b/src/ui/shaders/bytecode/d3d12_5_1/immediate_hdr10_ps.h
+new file mode 100644
+index 0000000..3d274f6
+--- /dev/null
++++ b/src/ui/shaders/bytecode/d3d12_5_1/immediate_hdr10_ps.h
+@@ -0,0 +1,365 @@
++#if 0
++//
++// Generated by Microsoft (R) HLSL Shader Compiler 10.1
++//
++//
++// Buffer Definitions: 
++//
++// cbuffer push_consts_xe
++// {
++//
++//   float2 xe_coordinate_space_size_inv;// Offset:    0 Size:     8 [unused]
++//   float xe_hdr10_white;              // Offset:    8 Size:     4
++//
++// }
++//
++//
++// Resource Bindings:
++//
++// Name                                 Type  Format         Dim      ID      HLSL Bind  Count
++// ------------------------------ ---------- ------- ----------- ------- -------------- ------
++// xe_immediate_texture_xe_sampler    sampler      NA          NA      S0             s0      1 
++// xe_immediate_texture              texture  float4          2d      T0             t0      1 
++// push_consts_xe                    cbuffer      NA          NA     CB0            cb0      1 
++//
++//
++//
++// Input signature:
++//
++// Name                 Index   Mask Register SysValue  Format   Used
++// -------------------- ----- ------ -------- -------- ------- ------
++// TEXCOORD                 0   xy          0     NONE   float   xy  
++// COLOR                    0   xyzw        1     NONE   float   xyzw
++//
++//
++// Output signature:
++//
++// Name                 Index   Mask Register SysValue  Format   Used
++// -------------------- ----- ------ -------- -------- ------- ------
++// SV_Target                0   xyzw        0   TARGET   float   xyzw
++//
++ps_5_1
++dcl_globalFlags refactoringAllowed
++dcl_constantbuffer CB0[0:0][1], immediateIndexed, space=0
++dcl_sampler S0[0:0], mode_default, space=0
++dcl_resource_texture2d (float,float,float,float) T0[0:0], space=0
++dcl_input_ps linear v0.xy
++dcl_input_ps linear v1.xyzw
++dcl_output o0.xyzw
++dcl_temps 2
++sample_l r0.xyzw, v0.xyxx, T0[0].xyzw, S0[0], l(0.000000)
++mul r0.xyzw, r0.xyzw, v1.xyzw
++mov_sat r0.xyz, r0.xyzx
++log r0.xyz, r0.xyzx
++mul r0.xyz, r0.xyzx, l(2.200000, 2.200000, 2.200000, 0.000000)
++exp r0.xyz, r0.xyzx
++dp3 r1.x, l(0.627404, 0.329282, 0.043314, 0.000000), r0.xyzx
++dp3 r1.y, l(0.069097, 0.919540, 0.011361, 0.000000), r0.xyzx
++dp3 r1.z, l(0.016392, 0.088013, 0.895595, 0.000000), r0.xyzx
++mul r0.xyz, r1.xyzx, CB0[0][0].zzzz
++max r0.xyz, r0.xyzx, l(0.000000, 0.000000, 0.000000, 0.000000)
++log r0.xyz, r0.xyzx
++mul r0.xyz, r0.xyzx, l(0.159302, 0.159302, 0.159302, 0.000000)
++exp r0.xyz, r0.xyzx
++mad r1.xyz, r0.xyzx, l(18.851562, 18.851562, 18.851562, 0.000000), l(0.835938, 0.835938, 0.835938, 0.000000)
++mad r0.xyz, r0.xyzx, l(18.687500, 18.687500, 18.687500, 0.000000), l(1.000000, 1.000000, 1.000000, 0.000000)
++div r0.xyz, r1.xyzx, r0.xyzx
++log r0.xyz, r0.xyzx
++mul r0.xyz, r0.xyzx, l(78.843750, 78.843750, 78.843750, 0.000000)
++exp o0.xyz, r0.xyzx
++mov o0.w, r0.w
++ret 
++// Approximately 22 instruction slots used
++#endif
++
++const BYTE immediate_hdr10_ps[] =
++{
++     68,  88,  66,  67, 102, 173, 
++     59,  12, 154, 230,  60, 174, 
++    219,  89, 118,  47, 182,  30, 
++     26, 201,   1,   0,   0,   0, 
++    188,   6,   0,   0,   5,   0, 
++      0,   0,  52,   0,   0,   0, 
++     72,   2,   0,   0, 152,   2, 
++      0,   0, 204,   2,   0,   0, 
++     32,   6,   0,   0,  82,  68, 
++     69,  70,  12,   2,   0,   0, 
++      1,   0,   0,   0, 248,   0, 
++      0,   0,   3,   0,   0,   0, 
++     60,   0,   0,   0,   1,   5, 
++    255, 255,   0, 133,   0,   0, 
++    228,   1,   0,   0,  19,  19, 
++     68,  37,  60,   0,   0,   0, 
++     24,   0,   0,   0,  40,   0, 
++      0,   0,  40,   0,   0,   0, 
++     36,   0,   0,   0,  12,   0, 
++      0,   0,   0,   0,   0,   0, 
++    180,   0,   0,   0,   3,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      1,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0, 212,   0, 
++      0,   0,   2,   0,   0,   0, 
++      5,   0,   0,   0,   4,   0, 
++      0,   0, 255, 255, 255, 255, 
++      0,   0,   0,   0,   1,   0, 
++      0,   0,  12,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0, 233,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   1,   0,   0,   0, 
++      1,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++    120, 101,  95, 105, 109, 109, 
++    101, 100, 105,  97, 116, 101, 
++     95, 116, 101, 120, 116, 117, 
++    114, 101,  95, 120, 101,  95, 
++    115,  97, 109, 112, 108, 101, 
++    114,   0, 120, 101,  95, 105, 
++    109, 109, 101, 100, 105,  97, 
++    116, 101,  95, 116, 101, 120, 
++    116, 117, 114, 101,   0, 112, 
++    117, 115, 104,  95,  99, 111, 
++    110, 115, 116, 115,  95, 120, 
++    101,   0, 233,   0,   0,   0, 
++      2,   0,   0,   0,  16,   1, 
++      0,   0,  16,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,  96,   1,   0,   0, 
++      0,   0,   0,   0,   8,   0, 
++      0,   0,   0,   0,   0,   0, 
++    132,   1,   0,   0,   0,   0, 
++      0,   0, 255, 255, 255, 255, 
++      0,   0,   0,   0, 255, 255, 
++    255, 255,   0,   0,   0,   0, 
++    168,   1,   0,   0,   8,   0, 
++      0,   0,   4,   0,   0,   0, 
++      2,   0,   0,   0, 192,   1, 
++      0,   0,   0,   0,   0,   0, 
++    255, 255, 255, 255,   0,   0, 
++      0,   0, 255, 255, 255, 255, 
++      0,   0,   0,   0, 120, 101, 
++     95,  99, 111, 111, 114, 100, 
++    105, 110,  97, 116, 101,  95, 
++    115, 112,  97,  99, 101,  95, 
++    115, 105, 122, 101,  95, 105, 
++    110, 118,   0, 102, 108, 111, 
++     97, 116,  50,   0,   1,   0, 
++      3,   0,   1,   0,   2,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++    125,   1,   0,   0, 120, 101, 
++     95, 104, 100, 114,  49,  48, 
++     95, 119, 104, 105, 116, 101, 
++      0, 102, 108, 111,  97, 116, 
++      0, 171, 171, 171,   0,   0, 
++      3,   0,   1,   0,   1,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++    183,   1,   0,   0,  77, 105, 
++     99, 114, 111, 115, 111, 102, 
++    116,  32,  40,  82,  41,  32, 
++     72,  76,  83,  76,  32,  83, 
++    104,  97, 100, 101, 114,  32, 
++     67, 111, 109, 112, 105, 108, 
++    101, 114,  32,  49,  48,  46, 
++     49,   0,  73,  83,  71,  78, 
++     72,   0,   0,   0,   2,   0, 
++      0,   0,   8,   0,   0,   0, 
++     56,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      3,   0,   0,   0,   0,   0, 
++      0,   0,   3,   3,   0,   0, 
++     65,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      3,   0,   0,   0,   1,   0, 
++      0,   0,  15,  15,   0,   0, 
++     84,  69,  88,  67,  79,  79, 
++     82,  68,   0,  67,  79,  76, 
++     79,  82,   0, 171,  79,  83, 
++     71,  78,  44,   0,   0,   0, 
++      1,   0,   0,   0,   8,   0, 
++      0,   0,  32,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   3,   0,   0,   0, 
++      0,   0,   0,   0,  15,   0, 
++      0,   0,  83,  86,  95,  84, 
++     97, 114, 103, 101, 116,   0, 
++    171, 171,  83,  72,  69,  88, 
++     76,   3,   0,   0,  81,   0, 
++      0,   0, 211,   0,   0,   0, 
++    106,   8,   0,   1,  89,   0, 
++      0,   7,  70, 142,  48,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      1,   0,   0,   0,   0,   0, 
++      0,   0,  90,   0,   0,   6, 
++     70, 110,  48,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,  88,  24,   0,   7, 
++     70, 126,  48,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,  85,  85, 
++      0,   0,   0,   0,   0,   0, 
++     98,  16,   0,   3,  50,  16, 
++     16,   0,   0,   0,   0,   0, 
++     98,  16,   0,   3, 242,  16, 
++     16,   0,   1,   0,   0,   0, 
++    101,   0,   0,   3, 242,  32, 
++     16,   0,   0,   0,   0,   0, 
++    104,   0,   0,   2,   2,   0, 
++      0,   0,  72,   0,   0,  13, 
++    242,   0,  16,   0,   0,   0, 
++      0,   0,  70,  16,  16,   0, 
++      0,   0,   0,   0,  70, 126, 
++     32,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,  96, 
++     32,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   1,  64, 
++      0,   0,   0,   0,   0,   0, 
++     56,   0,   0,   7, 242,   0, 
++     16,   0,   0,   0,   0,   0, 
++     70,  14,  16,   0,   0,   0, 
++      0,   0,  70,  30,  16,   0, 
++      1,   0,   0,   0,  54,  32, 
++      0,   5, 114,   0,  16,   0, 
++      0,   0,   0,   0,  70,   2, 
++     16,   0,   0,   0,   0,   0, 
++     47,   0,   0,   5, 114,   0, 
++     16,   0,   0,   0,   0,   0, 
++     70,   2,  16,   0,   0,   0, 
++      0,   0,  56,   0,   0,  10, 
++    114,   0,  16,   0,   0,   0, 
++      0,   0,  70,   2,  16,   0, 
++      0,   0,   0,   0,   2,  64, 
++      0,   0, 205, 204,  12,  64, 
++    205, 204,  12,  64, 205, 204, 
++     12,  64,   0,   0,   0,   0, 
++     25,   0,   0,   5, 114,   0, 
++     16,   0,   0,   0,   0,   0, 
++     70,   2,  16,   0,   0,   0, 
++      0,   0,  16,   0,   0,  10, 
++     18,   0,  16,   0,   1,   0, 
++      0,   0,   2,  64,   0,   0, 
++    140, 157,  32,  63, 166, 151, 
++    168,  62, 154, 105,  49,  61, 
++      0,   0,   0,   0,  70,   2, 
++     16,   0,   0,   0,   0,   0, 
++     16,   0,   0,  10,  34,   0, 
++     16,   0,   1,   0,   0,   0, 
++      2,  64,   0,   0, 186, 130, 
++    141,  61, 249, 102, 107,  63, 
++     84,  36,  58,  60,   0,   0, 
++      0,   0,  70,   2,  16,   0, 
++      0,   0,   0,   0,  16,   0, 
++      0,  10,  66,   0,  16,   0, 
++      1,   0,   0,   0,   2,  64, 
++      0,   0, 173,  71, 134,  60, 
++     68,  64, 180,  61, 183,  69, 
++    101,  63,   0,   0,   0,   0, 
++     70,   2,  16,   0,   0,   0, 
++      0,   0,  56,   0,   0,   9, 
++    114,   0,  16,   0,   0,   0, 
++      0,   0,  70,   2,  16,   0, 
++      1,   0,   0,   0, 166, 138, 
++     48,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,  52,   0,   0,  10, 
++    114,   0,  16,   0,   0,   0, 
++      0,   0,  70,   2,  16,   0, 
++      0,   0,   0,   0,   2,  64, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++     47,   0,   0,   5, 114,   0, 
++     16,   0,   0,   0,   0,   0, 
++     70,   2,  16,   0,   0,   0, 
++      0,   0,  56,   0,   0,  10, 
++    114,   0,  16,   0,   0,   0, 
++      0,   0,  70,   2,  16,   0, 
++      0,   0,   0,   0,   2,  64, 
++      0,   0,   0,  32,  35,  62, 
++      0,  32,  35,  62,   0,  32, 
++     35,  62,   0,   0,   0,   0, 
++     25,   0,   0,   5, 114,   0, 
++     16,   0,   0,   0,   0,   0, 
++     70,   2,  16,   0,   0,   0, 
++      0,   0,  50,   0,   0,  15, 
++    114,   0,  16,   0,   1,   0, 
++      0,   0,  70,   2,  16,   0, 
++      0,   0,   0,   0,   2,  64, 
++      0,   0,   0, 208, 150,  65, 
++      0, 208, 150,  65,   0, 208, 
++    150,  65,   0,   0,   0,   0, 
++      2,  64,   0,   0,   0,   0, 
++     86,  63,   0,   0,  86,  63, 
++      0,   0,  86,  63,   0,   0, 
++      0,   0,  50,   0,   0,  15, 
++    114,   0,  16,   0,   0,   0, 
++      0,   0,  70,   2,  16,   0, 
++      0,   0,   0,   0,   2,  64, 
++      0,   0,   0, 128, 149,  65, 
++      0, 128, 149,  65,   0, 128, 
++    149,  65,   0,   0,   0,   0, 
++      2,  64,   0,   0,   0,   0, 
++    128,  63,   0,   0, 128,  63, 
++      0,   0, 128,  63,   0,   0, 
++      0,   0,  14,   0,   0,   7, 
++    114,   0,  16,   0,   0,   0, 
++      0,   0,  70,   2,  16,   0, 
++      1,   0,   0,   0,  70,   2, 
++     16,   0,   0,   0,   0,   0, 
++     47,   0,   0,   5, 114,   0, 
++     16,   0,   0,   0,   0,   0, 
++     70,   2,  16,   0,   0,   0, 
++      0,   0,  56,   0,   0,  10, 
++    114,   0,  16,   0,   0,   0, 
++      0,   0,  70,   2,  16,   0, 
++      0,   0,   0,   0,   2,  64, 
++      0,   0,   0, 176, 157,  66, 
++      0, 176, 157,  66,   0, 176, 
++    157,  66,   0,   0,   0,   0, 
++     25,   0,   0,   5, 114,  32, 
++     16,   0,   0,   0,   0,   0, 
++     70,   2,  16,   0,   0,   0, 
++      0,   0,  54,   0,   0,   5, 
++    130,  32,  16,   0,   0,   0, 
++      0,   0,  58,   0,  16,   0, 
++      0,   0,   0,   0,  62,   0, 
++      0,   1,  83,  84,  65,  84, 
++    148,   0,   0,   0,  22,   0, 
++      0,   0,   2,   0,   0,   0, 
++      0,   0,   0,   0,   3,   0, 
++      0,   0,  18,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   1,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   1,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   2,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0,   0,   0,   0,   0, 
++      0,   0
++};
+diff --git a/src/ui/shaders/immediate_hdr10.ps.hlsl b/src/ui/shaders/immediate_hdr10.ps.hlsl
+new file mode 100644
+index 0000000..ec74d1a
+--- /dev/null
++++ b/src/ui/shaders/immediate_hdr10.ps.hlsl
+@@ -0,0 +1,34 @@
++// The immediate drawer's pixel shader for an HDR10 swap chain (D3D12UIDrawContext::hdr10): the
++// colour immediate_ps makes (texture times vertex colour, authored for an sRGB display), decoded
++// with the 2.2 power, at the UI white level, in BT.2020 primaries, encoded with the SMPTE ST 2084
++// (PQ) curve. Alpha blending then happens on the PQ signal.
++//
++// Compiled with the Windows SDK's FXC into bytecode/d3d12_5_1/immediate_hdr10_ps.h:
++//   fxc /nologo /T ps_5_1 /E main /O3 /Fh immediate_hdr10_ps.h /Vn immediate_hdr10_ps
++//       immediate_hdr10.ps.hlsl
++
++cbuffer push_consts_xe : register(b0) {
++  float2 xe_coordinate_space_size_inv;  // the vertex shader's
++  float xe_hdr10_white;                 // the UI's white, nits / 10000
++};
++Texture2D<float4> xe_immediate_texture : register(t0);
++SamplerState xe_immediate_texture_xe_sampler : register(s0);
++
++static const float3x3 kBt709ToBt2020 = {
++    0.6274040, 0.3292820, 0.0433136,
++    0.0690970, 0.9195400, 0.0113612,
++    0.0163916, 0.0880132, 0.8955950};
++
++float3 Pq(float3 y) {  // y: luminance / 10000 nits
++  const float m1 = 0.1593017578125, m2 = 78.84375;
++  const float c1 = 0.8359375, c2 = 18.8515625, c3 = 18.6875;
++  const float3 p = pow(max(y, 0.0), m1);
++  return pow((c1 + c2 * p) / (1.0 + c3 * p), m2);
++}
++
++float4 main(float2 texcoord : TEXCOORD0, float4 color : COLOR0) : SV_Target {
++  const float4 c =
++      xe_immediate_texture.SampleLevel(xe_immediate_texture_xe_sampler, texcoord, 0.0) * color;
++  const float3 bt2020 = mul(kBt709ToBt2020, pow(saturate(c.rgb), 2.2));
++  return float4(Pq(bt2020 * xe_hdr10_white), c.a);
++}
+-- 
+2.56.0.windows.1
+

@@ -1,0 +1,93 @@
+From cc37a6feef7811358e3fe5a4f9194b0f31839193 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] ui: RenderDoc on Linux only when it is attached, never loaded
+ from disk
+
+RenderDocAPI::CreateIfConnected loaded librenderdoc.so with dlopen, which loads an installed copy from
+the system's library path: SteamOS ships one, so the game started RenderDoc itself, which hooked
+Vulkan part-way through and drew its "Capturing Vulkan" overlay (the Steam Deck test,
+). DynamicLibrary::LoadIfLoaded takes a library only if the process has it already
+(RTLD_NOLOAD; GetModuleHandleEx on Windows), and the POSIX path uses it. Windows keeps LoadLibrary.
+---
+ include/rex/platform/dynlib.h | 3 +++
+ src/core/dynlib_posix.cpp     | 6 ++++++
+ src/core/dynlib_win.cpp       | 9 +++++++++
+ src/ui/renderdoc_api.cpp      | 8 ++++++++
+ 4 files changed, 26 insertions(+)
+
+diff --git a/include/rex/platform/dynlib.h b/include/rex/platform/dynlib.h
+index e3fc40d..8240015 100644
+--- a/include/rex/platform/dynlib.h
++++ b/include/rex/platform/dynlib.h
+@@ -31,6 +31,9 @@ class DynamicLibrary {
+   DynamicLibrary& operator=(DynamicLibrary&& other) noexcept;
+ 
+   bool Load(const std::filesystem::path& path, SymbolResolution mode = SymbolResolution::kLazy);
++  // The library only if the process has it loaded already (RTLD_NOLOAD; GetModuleHandleEx): never loads
++  // one from disk. For a tool that attaches itself, such as RenderDoc.
++  bool LoadIfLoaded(const std::filesystem::path& path);
+   void Close();
+   explicit operator bool() const { return handle_ != nullptr; }
+ 
+diff --git a/src/core/dynlib_posix.cpp b/src/core/dynlib_posix.cpp
+index fcfd6c9..54a27a3 100644
+--- a/src/core/dynlib_posix.cpp
++++ b/src/core/dynlib_posix.cpp
+@@ -31,6 +31,12 @@ bool DynamicLibrary::Load(const std::filesystem::path& path, SymbolResolution mo
+   return handle_ != nullptr;
+ }
+ 
++bool DynamicLibrary::LoadIfLoaded(const std::filesystem::path& path) {
++  Close();
++  handle_ = dlopen(path.c_str(), RTLD_NOW | RTLD_NOLOAD);
++  return handle_ != nullptr;
++}
++
+ void DynamicLibrary::Close() {
+   if (handle_) {
+     dlclose(handle_);
+diff --git a/src/core/dynlib_win.cpp b/src/core/dynlib_win.cpp
+index a402c75..982c8b7 100644
+--- a/src/core/dynlib_win.cpp
++++ b/src/core/dynlib_win.cpp
+@@ -31,6 +31,15 @@ bool DynamicLibrary::Load(const std::filesystem::path& path, SymbolResolution /*
+   return handle_ != nullptr;
+ }
+ 
++bool DynamicLibrary::LoadIfLoaded(const std::filesystem::path& path) {
++  Close();
++  HMODULE module = nullptr;
++  // Adds a reference, which Close's FreeLibrary drops.
++  if (!GetModuleHandleExW(0, path.c_str(), &module)) return false;
++  handle_ = static_cast<void*>(module);
++  return true;
++}
++
+ void DynamicLibrary::Close() {
+   if (handle_) {
+     FreeLibrary(static_cast<HMODULE>(handle_));
+diff --git a/src/ui/renderdoc_api.cpp b/src/ui/renderdoc_api.cpp
+index e1a5287..c31620a 100644
+--- a/src/ui/renderdoc_api.cpp
++++ b/src/ui/renderdoc_api.cpp
+@@ -28,9 +28,17 @@ std::unique_ptr<RenderDocAPI> RenderDocAPI::CreateIfConnected() {
+   // Try to load the RenderDoc library. If RenderDoc is attached, the library
+   // should already be loaded into the process and this will increment the
+   // reference count. If not attached, the load will fail and we return nullptr.
++#if REX_PLATFORM_WIN32
+   if (!renderdoc_api->library_.Load(platform::lib_names::kRenderDoc)) {
+     return nullptr;
+   }
++#else
++  // Only an attached RenderDoc: dlopen loads an installed librenderdoc.so from the system's library path
++  // (SteamOS ships one), and RenderDoc loaded that way hooks Vulkan and draws its capture overlay.
++  if (!renderdoc_api->library_.LoadIfLoaded(platform::lib_names::kRenderDoc)) {
++    return nullptr;
++  }
++#endif
+   get_api = renderdoc_api->library_.GetSymbol<pRENDERDOC_GetAPI>("RENDERDOC_GetAPI");
+ 
+   // get_api will be null if RenderDoc is not connected, or the API isn't
+-- 
+2.56.0.windows.1
+

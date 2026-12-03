@@ -1,0 +1,79 @@
+From 540538992a9e7d5fa9cd4da67b4476f72ca0b4a3 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] graphics, threading: WAIT_REG_MEM polls every 250 us with a
+ precise sleep
+
+Forza Motorsport 4's frames wait twice in the command stream for a value its CPU side writes
+(its swap pacing). The command processor slept the packet's interval, a millisecond, and on
+Windows ::Sleep(1) took about 2.2 ms - the next frame started up to 2 ms after the value was set,
+which in a heavy race pushes frames past the next vblank. WAIT_REG_MEM now sleeps
+gpu_wait_reg_mem_poll_us (250 us; 0 = the old interval) between polls, and rex::thread::Sleep on
+Windows uses a high-resolution waitable timer below 4 ms (measured about 0.6 ms a 250 us sleep).
+POSIX sleeps already took microseconds. Unit tests pass.
+---
+ src/core/threading_win.cpp         | 17 +++++++++++++++--
+ src/graphics/command_processor.cpp | 12 +++++++++++-
+ 2 files changed, 26 insertions(+), 3 deletions(-)
+
+diff --git a/src/core/threading_win.cpp b/src/core/threading_win.cpp
+index 896dfec..ca603f1 100644
+--- a/src/core/threading_win.cpp
++++ b/src/core/threading_win.cpp
+@@ -96,9 +96,22 @@ void SyncMemory() {
+ void Sleep(std::chrono::microseconds duration) {
+   if (duration.count() < 100) {
+     MaybeYield();
+-  } else {
+-    ::Sleep(static_cast<DWORD>(duration.count() / 1000));
++    return;
++  }
++  // Below a few milliseconds a high-resolution waitable timer (one per thread): ::Sleep rounds to
++  // the system timer, so Sleep(1 ms) took about 2.2 ms - the GPU command processor's polls
++  // (WAIT_REG_MEM) woke that late after the guest's value was set.
++  if (duration < std::chrono::milliseconds(4)) {
++    thread_local HANDLE timer = CreateWaitableTimerExW(
++        nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
++    LARGE_INTEGER due;
++    due.QuadPart = -static_cast<LONGLONG>(duration.count()) * 10;  // relative, 100 ns units
++    if (timer && SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE)) {
++      WaitForSingleObject(timer, INFINITE);
++      return;
++    }
+   }
++  ::Sleep(static_cast<DWORD>(duration.count() / 1000));
+ }
+ 
+ SleepResult AlertableSleep(std::chrono::microseconds duration) {
+diff --git a/src/graphics/command_processor.cpp b/src/graphics/command_processor.cpp
+index f3fdf27..76c3016 100644
+--- a/src/graphics/command_processor.cpp
++++ b/src/graphics/command_processor.cpp
+@@ -43,6 +43,9 @@
+ #include <rex/system/user_module.h>
+ 
+ REXCVAR_DEFINE_BOOL(vsync, true, "GPU", "Enable vertical sync");
++REXCVAR_DEFINE_INT32(gpu_wait_reg_mem_poll_us, 250, "GPU",
++                     "WAIT_REG_MEM: microseconds between polls of an unmet condition (0 = the "
++                     "packet's own interval, a millisecond or more)");
+ REXCVAR_DEFINE_BOOL(gpu_log_wait_reg_mem, false, "GPU",
+                     "Diagnostic: every 5 s, log the WAIT_REG_MEM packets by what they poll - how "
+                     "many, how many slept and how long they waited");
+@@ -1317,7 +1320,14 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(memory::RingBuffer* reade
+           // User wants it fast and dangerous.
+           rex::thread::MaybeYield();
+         } else {
+-          rex::thread::Sleep(std::chrono::milliseconds(wait / 0x100));
++          // gpu_wait_reg_mem_poll_us (default 250 us) instead of the packet's own interval
++          // (wait / 0x100 ms): Forza Motorsport 4's frames wait here twice for a value its CPU side
++          // writes (its swap pacing), and a late wake-up delays the whole next frame - with a
++          // heavy frame, past the next vblank.
++          const int poll_us = REXCVAR_GET(gpu_wait_reg_mem_poll_us);
++          rex::thread::Sleep(poll_us > 0
++                                 ? std::chrono::microseconds(poll_us)
++                                 : std::chrono::microseconds(std::chrono::milliseconds(wait / 0x100)));
+           ++sleeps;
+         }
+         rex::thread::SyncMemory();
+-- 
+2.56.0.windows.1
+

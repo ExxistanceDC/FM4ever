@@ -1,0 +1,193 @@
+# Mid-function hooks in default.xex (0.0.4.8): a call to our C++ function inserted at a guest
+# instruction by codegen. Every entry comes from our own disassembly (development tools on
+# data\images\default.bin); the functions live in fm4\src\.
+
+# Ultrawide: the motion blur's reprojection (sub_828826B8, from sub_822D73A8) builds a projection
+# with a hard-coded 16:9 aspect - x scale = y scale * 0.5625, the 0.5625 loaded into f28 by
+# `lfs f28, -0x2c08(r11)` from 0x8201D3F8 (a constant six other functions share, so it cannot be
+# patched in memory), used at 0x8288285C `fmuls f0, f13, f28` -> this+0x220. For a widened view
+# the hook divides it by the widening factor (fm4\src\game\aspect.cpp).
+[[midasm_hook]]
+address = 0x82882834
+name = "FM4MotionBlurAspect"
+registers = ["f28"]
+after_instruction = true
+
+# Garage car limit (fm4\src\game\garage.cpp). The dealership's
+# multi-buy check (sub_82508A88) takes the garage's row count from sub_823F29C0 and computes the
+# free slots with `subfic r31, r3, 0x226` (550 - count) at 0x82508AA4, then refuses the purchase
+# when more cars are selected than r31. After it the hook sets r31 = fm4_garage_limit - r3.
+[[midasm_hook]]
+address = 0x82508AA4
+name = "FM4GarageMultiBuyLimit"
+registers = ["r3", "r31"]
+after_instruction = true
+
+# The game loop's rate (fm4\src\game\loop_rate.cpp).
+# The main loop sub_822F74A0 waits on the vblank event at 0x822F7680 unless the options' byte
+# `unlockframerate` - `lbz r11, 0xAF8(r28)` at 0x822F7654, `bne 0x822F76C4` - is set. After that
+# load the hook paces the loop itself at FRAME RATE 120 / UNLIMITED and sets r11 to skip the wait
+# (r31 = the loop object, whose +0x198 holds the last dt). 0x822F76C4 is where the waiting and
+# the unlocked paths join: the iteration's work starts. At 0x822F7764 `fmuls f31, f0, f26` makes
+# dt = whole milliseconds * 0.001; while we pace, the hook gives it the QPC time instead. r30 = those
+# milliseconds, which the snap that follows tests for 16 or 17 (and nothing reads after it): with
+# fm4_frame_dt_even the hook takes the snap's place.
+[[midasm_hook]]
+address = 0x822F7654
+name = "FM4LoopPace"
+registers = ["r11", "r31"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x822F76C4
+name = "FM4LoopWorkStart"
+registers = []
+
+[[midasm_hook]]
+address = 0x822F7764
+name = "FM4LoopDt"
+registers = ["f31", "r30"]
+after_instruction = true
+
+# The render thread's Present (sub_82384940) hands its present interval to D3D as render state
+# 0x178 (`li r4, 0x178`, `lwz r5, 0xB4C(r31)` at 0x823849A4, the device's slot 6 at 0x823849BC).
+# At 1 the swap waits for the vblank (the GPU waits on memory the vblank interrupt writes), so at
+# most 60 frames a second are drawn. While the game loop runs above 60 the hook makes
+# it D3DPRESENT_INTERVAL_IMMEDIATE.
+[[midasm_hook]]
+address = 0x823849A4
+name = "FM4PresentInterval"
+registers = ["r5"]
+after_instruction = true
+
+# Fixed per-frame steps of 1/60 s: code that loads the constant 1/60 (0x820014BC) and
+# passes it as the time a frame advances, instead of the loop's measured dt. At 60 game frames a
+# second that is real time; above, it would run fast. Found from the loads of 820014BC
+# (15 loads; the others convert units or initialise fields). Each hook, after the load, counts
+# its calls and, while the game loop runs above the vblank, gives the register the loop's dt
+# instead (fm4\src\game\loop_rate.cpp, FixedStep).
+#   0x822A48DC  sub_822A47B0 (the main loop calls it at 0x822F78E4 with [0x82DC3824]): f31 = 1/60
+#               for sub_824D8370 and [this+0x64] vtable +0x2C
+#   0x823BC430  sub_823BC3D8: f1 = 1/60 for sub_824DB470
+#   0x824BDCE0  CUI4AnimatedCamera::Update (sub_824BDCA0, vtable 0x8202D530 slot 1): f1 = 1/60
+#               for the camera player [this+0x120] vtable +0xC - the menu scenes' slide show
+#   0x828E238C  sub_828E2218: f1 = 1/60 for [this+0x24] vtable +0x50
+#   0x828F1074  sub_828F0F88: f28 = 1/60 for sub_828F0958
+#   0x8294E998  sub_8294E990: f1 = 1/60, tail call to sub_828EC9B0(this+0x20)
+# One more per-frame step, not 1/60 (above 60, normal at 60):
+# CUI4CarTargetCamera::Update (sub_824BE3E8, vtable 0x820278D4 slot 1; the car views'
+# camera, preset CarColorSel) in its turntable mode (+0x140 == 2) adds 0.1 degree
+# (0x8201D3EC = 0.001745329 rad) to its yaw +0x70 every call - 6 degrees a second at the
+# Xbox 360's 59.94. The hook after that load scales it by the loop's dt the same way.
+#   0x824BE624  f0 = 0.1 degree, added to [this+0x70]
+# Its stick: the camera's input
+# sub_824BE0C8 (reached from sub_824C6178) multiplies the analog actions 0x68 / 0x69 (and 0x67 in
+# its mode +0x13C == 1) by 0.025 rad a frame (0x82024144) and adds them to [this+0x70] - ~86
+# degrees a second at full tilt at 59.94. The five loads of that constant are hooked the same way:
+#   0x824BE1B4 / 0x824BE1CC / 0x824BE1E4 (mode 1), 0x824BE200 / 0x824BE218 (mode 0)  f0 = 0.025
+[[midasm_hook]]
+address = 0x822A48DC
+name = "FM4Step822A48DC"
+registers = ["f31"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x823BC430
+name = "FM4Step823BC430"
+registers = ["f1"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x824BDCE0
+name = "FM4Step824BDCE0"
+registers = ["f1"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x828E238C
+name = "FM4Step828E238C"
+registers = ["f1"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x828F1074
+name = "FM4Step828F1074"
+registers = ["f28"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x8294E998
+name = "FM4Step8294E998"
+registers = ["f1"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x824BE624
+name = "FM4Step824BE624"
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x824BE1B4
+name = "FM4Step824BE1B4"
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x824BE1CC
+name = "FM4Step824BE1CC"
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x824BE1E4
+name = "FM4Step824BE1E4"
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x824BE200
+name = "FM4Step824BE200"
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x824BE218
+name = "FM4Step824BE218"
+registers = ["f0"]
+after_instruction = true
+
+# SMOOTH REFLECTIONS / SMOOTH MIRROR (fm4\src\game\reflection_rate.cpp). The cars'
+# reflection cube: sub_822E3B40 takes the faces to draw this frame from sub_822B5F20 (`bl`
+# at 0x822E3C30; `mr r18, r3` at 0x822E3C38 keeps the count for the face loop) - before
+# that move the hook makes r3 6 when the row is on. The scene setup sub_823967A8 asks the
+# same function for the faces that get objects (`bl` at 0x82396E3C, `stw r3,6212(r31)` at
+# 0x82396E40): the same hook, or those faces draw only the sky. The rear-view mirror: the
+# frame render sub_822ED820 reads the scenario's HalfRateMirror (`bl sub_826D4118` at
+# 0x822EDFE4) and, set, skips the mirror sub-view's draw every other frame; before
+# `clrlwi. r11, r3, 0x18` at 0x822EDFE8 the hook makes r3 0 when the row is on.
+[[midasm_hook]]
+address = 0x822E3C38
+name = "FM4ReflectionFaces"
+registers = ["r3"]
+
+[[midasm_hook]]
+address = 0x82396E40
+name = "FM4ReflectionFaces"
+registers = ["r3"]
+
+[[midasm_hook]]
+address = 0x822EDFE8
+name = "FM4MirrorHalfRate"
+registers = ["r3"]
+
+# The purchased-parts budget, checked once per profile load (sub_8240FDA8): the count from
+# `SELECT Count(GarageId) ... Career_PurchasedParts` (0x82015760) comes back in r3 from the bctrl
+# at 0x8240FEC0, and `mr r11, r3` at 0x8240FEC4 feeds `cmplwi r3, 0xC350` (warning above 50,000),
+# `cmplwi r11, 0xD6D8` (trim above 55,000) and `addis r15, r11, -1` / `addi r15, r15, 0x4098`
+# (trim down to 49,000). Before that instruction the hook lowers r3 by 100 x fm4_garage_limit -
+# 55,000 (not below 0), which moves all three with the limit.
+[[midasm_hook]]
+address = 0x8240FEC4
+name = "FM4GaragePartsLimit"
+registers = ["r3"]

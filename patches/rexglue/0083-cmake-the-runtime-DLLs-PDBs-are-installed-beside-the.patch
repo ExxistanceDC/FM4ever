@@ -1,0 +1,40 @@
+From e89e5ef090004927a8f8995b47ee689048f5cac3 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] cmake: the runtime DLLs' PDBs are installed beside them
+
+cmake/rexglue_install.cmake. rexruntime.dll and rexgpu-xenos.dll were installed without their
+program databases, so a sampling profiler or debugger of an app that copies the DLLs next to its
+executable could not name any function inside them (the GPU command processor's PM4 parsing showed
+as anonymous addresses). Where the linker writes a PDB (MSVC or Clang with the MSVC ABI), it is now
+installed to the bin folder with its DLL (OPTIONAL: a build without debug information has none).
+
+Found by FM4ever: about 40 % of the GPU command thread's time was outside the native
+renderer, in rexgpu-xenos.dll, unattributed.
+---
+ cmake/rexglue_install.cmake | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/cmake/rexglue_install.cmake b/cmake/rexglue_install.cmake
+index ce63e46..bb1af10 100644
+--- a/cmake/rexglue_install.cmake
++++ b/cmake/rexglue_install.cmake
+@@ -51,6 +51,16 @@ install(TARGETS ${REXGLUE_INSTALL_TARGETS}
+     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+ )
+ 
++# The runtime DLLs' program databases next to them, where a profiler or debugger of the app looks
++# for them (a consumer copies them beside its executable with the DLLs). Only where the linker
++# writes one: a build without debug information has none to install.
++if(WIN32 AND (MSVC OR CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC"))
++    install(FILES $<TARGET_PDB_FILE:rexruntime> $<TARGET_PDB_FILE:rexgpu-xenos>
++        DESTINATION ${CMAKE_INSTALL_BINDIR}
++        OPTIONAL
++    )
++endif()
++
+ # A Debug codegen tool runs an order of magnitude slower, so only Release ships.
+ install(TARGETS rexglue
+     EXPORT rexglueTargets
+-- 
+2.56.0.windows.1
+

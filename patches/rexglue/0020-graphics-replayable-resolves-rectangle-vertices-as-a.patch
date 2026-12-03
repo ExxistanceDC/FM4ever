@@ -1,0 +1,101 @@
+From 03f093e7f4d852463685c10989735aba0c609e23 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 20/43] graphics: replayable resolves (rectangle vertices as an
+ observer range, GetResolveInfo overload)
+
+A resolve's rectangle comes from vertex fetch constant 0's buffer, which
+the CPU writes and GetResolveInfo reads from guest memory. To replay a
+recorded resolve without guest memory:
+
+- CollectObserverMemoryRanges reports that buffer as a vertex-buffer
+  range (slot 0) for resolves, so observers can keep its bytes.
+- draw_util::GetResolveInfo gains an overload taking the rectangle
+  vertices from the caller; the Memory overload now validates vertex
+  fetch 0, translates its address and calls it. Behaviour is unchanged.
+---
+ include/rex/graphics/util/draw.h   |  8 ++++++++
+ src/graphics/command_processor.cpp |  6 ++++++
+ src/graphics/util/draw.cpp         | 21 ++++++++++++++++++---
+ 3 files changed, 32 insertions(+), 3 deletions(-)
+
+diff --git a/include/rex/graphics/util/draw.h b/include/rex/graphics/util/draw.h
+index 3417191..a5e9290 100644
+--- a/include/rex/graphics/util/draw.h
++++ b/include/rex/graphics/util/draw.h
+@@ -597,5 +597,13 @@ bool GetResolveInfo(const RegisterFile& regs, const memory::Memory& memory,
+                     uint32_t draw_resolution_scale_x, uint32_t draw_resolution_scale_y,
+                     bool fixed_rg16_truncated_to_minus_1_to_1,
+                     bool fixed_rgba16_truncated_to_minus_1_to_1, ResolveInfo& info_out);
++// The same with the resolve rectangle's vertices (the buffer of vertex fetch constant 0: 3
++// vertices of 2 floats, in guest byte order, as the fetch constant's endianness says) supplied by
++// the caller, for replaying recorded resolves without guest memory. Null vertices fail like an
++// unsupported vertex buffer.
++bool GetResolveInfo(const RegisterFile& regs, const void* rectangle_vertices,
++                    uint32_t draw_resolution_scale_x, uint32_t draw_resolution_scale_y,
++                    bool fixed_rg16_truncated_to_minus_1_to_1,
++                    bool fixed_rgba16_truncated_to_minus_1_to_1, ResolveInfo& info_out);
+ 
+ }  // namespace rex::graphics::draw_util
+diff --git a/src/graphics/command_processor.cpp b/src/graphics/command_processor.cpp
+index aec3037..28daf44 100644
+--- a/src/graphics/command_processor.cpp
++++ b/src/graphics/command_processor.cpp
+@@ -706,6 +706,12 @@ void CommandProcessor::CollectObserverMemoryRanges(system::GpuDrawInfo& info) {
+   // Where a resolve writes (at guest resolution; host scaling does not change guest memory).
+   info.is_resolve = regs.Get<reg::RB_MODECONTROL>().edram_mode == xenos::EdramMode::kCopy;
+   if (info.is_resolve) {
++    // The resolve rectangle's vertices (vertex fetch 0, written by the CPU), read by
++    // GetResolveInfo - an observer needs them to replay the resolve.
++    const xenos::xe_gpu_vertex_fetch_t rectangle = regs.GetVertexFetch(0);
++    if (rectangle.type == xenos::FetchConstantType::kVertex) {
++      add(Kind::kVertexBuffer, 0, rectangle.address << 2, rectangle.size << 2);
++    }
+     draw_util::ResolveInfo resolve;
+     if (draw_util::GetResolveInfo(regs, *memory_, 1, 1, false, false, resolve)) {
+       add(Kind::kResolveDestination, 0, resolve.copy_dest_extent_start,
+diff --git a/src/graphics/util/draw.cpp b/src/graphics/util/draw.cpp
+index 6627aa3..3d88d70 100644
+--- a/src/graphics/util/draw.cpp
++++ b/src/graphics/util/draw.cpp
+@@ -754,6 +754,21 @@ bool GetResolveInfo(const RegisterFile& regs, const memory::Memory& memory,
+                     uint32_t draw_resolution_scale_x, uint32_t draw_resolution_scale_y,
+                     bool fixed_rg16_truncated_to_minus_1_to_1,
+                     bool fixed_rgba16_truncated_to_minus_1_to_1, ResolveInfo& info_out) {
++  // D3D9 HACK: Vertices to use are always in vf0, and are written by the CPU.
++  xenos::xe_gpu_vertex_fetch_t fetch = regs.GetVertexFetch(0);
++  const void* vertices = nullptr;
++  if (fetch.type == xenos::FetchConstantType::kVertex && fetch.size == 3 * 2) {
++    vertices = memory.TranslatePhysical(fetch.address * sizeof(uint32_t));
++  }
++  return GetResolveInfo(regs, vertices, draw_resolution_scale_x, draw_resolution_scale_y,
++                        fixed_rg16_truncated_to_minus_1_to_1,
++                        fixed_rgba16_truncated_to_minus_1_to_1, info_out);
++}
++
++bool GetResolveInfo(const RegisterFile& regs, const void* rectangle_vertices,
++                    uint32_t draw_resolution_scale_x, uint32_t draw_resolution_scale_y,
++                    bool fixed_rg16_truncated_to_minus_1_to_1,
++                    bool fixed_rgba16_truncated_to_minus_1_to_1, ResolveInfo& info_out) {
+   // Don't pass uninitialized values to shaders, not to leak data to frame
+   // captures. Also initialize an invalid resolve to empty.
+   info_out.coordinate_info.packed = 0;
+@@ -776,13 +791,13 @@ bool GetResolveInfo(const RegisterFile& regs, const memory::Memory& memory,
+   // top-left rasterization rule.
+   // D3D9 HACK: Vertices to use are always in vf0, and are written by the CPU.
+   xenos::xe_gpu_vertex_fetch_t fetch = regs.GetVertexFetch(0);
+-  if (fetch.type != xenos::FetchConstantType::kVertex || fetch.size != 3 * 2) {
++  if (fetch.type != xenos::FetchConstantType::kVertex || fetch.size != 3 * 2 ||
++      !rectangle_vertices) {
+     REXGPU_ERROR("Unsupported resolve vertex buffer format");
+     assert_always();
+     return false;
+   }
+-  const float* vertices_guest =
+-      reinterpret_cast<const float*>(memory.TranslatePhysical(fetch.address * sizeof(uint32_t)));
++  const float* vertices_guest = reinterpret_cast<const float*>(rectangle_vertices);
+   // Most vertices have a negative half-pixel offset applied, which we reverse.
+   float half_pixel_offset =
+       regs.Get<reg::PA_SU_VTX_CNTL>().pix_center == xenos::PixelCenter::kD3DZero ? 0.5f : 0.0f;
+-- 
+2.56.0.windows.1
+

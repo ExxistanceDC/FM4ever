@@ -1,0 +1,46 @@
+From fe9160c369ac511a8120b812e95ee6ead0d798c3 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 43/43] ui: paints with UI keep sync interval 0
+
+With an overlay or the achievement toast up, the UI thread paints at the refresh rate plus once
+per guest frame, each already started at a vblank by the UI tick. Presenting those with sync
+interval 1 asked more of the display than it takes, and the back pressure on the direct queue,
+which the guest's rendering shares, dropped a race from 60 to 35 fps while the toast showed.
+Only paints without UI (the guest output thread's, one per guest frame) wait for the refresh now.
+Checked: a race with the F3 overlay open stays at 56-59 fps (166-178 presents).
+---
+ src/ui/d3d12/d3d12_presenter.cpp | 18 +++++++++++-------
+ 1 file changed, 11 insertions(+), 7 deletions(-)
+
+diff --git a/src/ui/d3d12/d3d12_presenter.cpp b/src/ui/d3d12/d3d12_presenter.cpp
+index 63af527..77bd17e 100644
+--- a/src/ui/d3d12/d3d12_presenter.cpp
++++ b/src/ui/d3d12/d3d12_presenter.cpp
+@@ -1159,13 +1159,17 @@ Presenter::PaintResult D3D12Presenter::PaintAndPresentImpl(bool execute_ui_drawe
+   // fullscreen is ever used in, the allow tearing flag must not be passed in
+   // fullscreen, but DXGI fullscreen is largely unneeded with the flip
+   // presentation model used in Direct3D 12).
+-  // d3d12_present_vsync (default): sync interval 1 instead. Each guest frame is presented once,
+-  // from the guest output thread as it arrives (no UI drawer attached), at any point of the
+-  // display's scanout - without a refresh wait a fixed-refresh display in borderless fullscreen
+-  // would show a tear line in every frame. (UI thread paints were vblank-aligned by the UI tick.)
+-  // The flip queue (3 buffers, DXGI_PRESENT_RESTART dropping a frame still waiting) absorbs the
+-  // wait: the CPU does not block on it.
+-  const bool vsync = REXCVAR_GET(d3d12_present_vsync);
++  // d3d12_present_vsync (default): sync interval 1 for paints without UI. With no UI drawer each
++  // guest frame is presented once, from the guest output thread as it arrives, at any point of
++  // the display's scanout - without a refresh wait a fixed-refresh display in borderless
++  // fullscreen would show a tear line in every frame. The flip queue (3 buffers,
++  // DXGI_PRESENT_RESTART dropping a frame still waiting) absorbs the wait.
++  // Paints with UI (an overlay or the achievement toast is up; UI thread only) keep sync interval
++  // 0: the UI tick already starts them at a vblank, and they come at the refresh rate plus once
++  // per guest frame - with sync interval 1 that is more than the display takes, and the back
++  // pressure on the direct queue, which the guest's rendering shares, dropped a race from 60 to
++  // 35 fps while the achievement toast showed.
++  const bool vsync = REXCVAR_GET(d3d12_present_vsync) && !execute_ui_drawers;
+   HRESULT present_result = paint_context_.swap_chain->Present(
+       vsync ? 1 : 0,
+       DXGI_PRESENT_RESTART | (!vsync && paint_context_.swap_chain_allows_tearing
+-- 
+2.56.0.windows.1
+

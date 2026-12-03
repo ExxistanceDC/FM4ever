@@ -1,0 +1,319 @@
+{
+    "7zip":  {
+                 "version":  "26.04",
+                 "file":  "7z2604-x64.exe",
+                 "sha256":  "D54BF805F9F3704D1E8DB2FA3498AE7EF2DF0312B40B558E7C71C734430A665D",
+                 "bootstrap_file":  "7zr.exe",
+                 "bootstrap_sha256":  "256FECA8E274E5DA655E2A284FABAFD9F554365EB164862089DACD4E8276D282"
+             },
+    "appimage-runtime":  {
+                             "version":  "20251108",
+                             "file":  "runtime-x86_64-20251108",
+                             "sha256":  "2FCA8B443C92510F1483A883F60061AD09B46B978B2631C807CD873A47EC260D"
+                         },
+    "appimage-runtime-license":  {
+                                     "version":  "20251108",
+                                     "files":  {
+                                                   "LICENSE":  "AA154FC9070614BBE7921F89DB11EFD1DBA7A1F3A41685958110E2230F9C0CA1"
+                                               }
+                                 },
+    "cmake":  {
+                  "version":  "4.4.3",
+                  "file":  "cmake-4.4.3-windows-x86_64.zip",
+                  "sha256":  "4D52EBAB7193A698651639ED80D8D04FD903358843572CF44C7FD234CB7C26AB"
+              },
+    "dlss":  {
+                 "version":  "310.9.1",
+                 "files":  {
+                               "include/nvsdk_ngx.h":  "DC38E7467CF415379C9D12AE1B6E4A494C453ED92720FB53E92AECB523E7B848",
+                               "include/nvsdk_ngx_defs.h":  "EA23F33497CD274860D1C25A97644FCE807DCB0037C594547203343103FAD03E",
+                               "include/nvsdk_ngx_params.h":  "943BC8CC5CDAE03B6303016FBAD3183636F2335AE27A2D18776798C3B4EFABBC",
+                               "include/nvsdk_ngx_helpers.h":  "5BCBADFE7478B802CF6D3ACA4DC5DDD7D0889B99726E69C63F9E9BD555F44471",
+                               "include/nvsdk_ngx_helpers_d3d.h":  "EC75224F36ED6580BAAF250FA83620405AD81A1D98C2C436654A0C9CF6A6B8BA",
+                               "include/nvsdk_ngx_helpers_cuda.h":  "F2851A76107BDF4FBCB7B261F3C35573C312D8ECB4BC18FB02D9E2CEC7705042",
+                               "include/nvsdk_ngx_loader.h":  "ABDF5F66A692620538357D29FDF78E3E2A677EE8140B7A638962ECB766585E75",
+                               "include/nvsdk_ngx_standalone_common.h":  "38413C3338B0AEA0202C07DA95D426BFEE7080A42913823FA2D9DD585B087B53",
+                               "include/nvsdk_ngx_standalone_cuda.h":  "B23436ED5040051AC8E81554C9AF080F2463C941435BBC3B82222E5431A09499",
+                               "include/nvsdk_ngx_vk.h":  "2D364CE7132881EB669E9498FD570D74CBA563B1FBEBC82C235F8E1AD2DD8B6D",
+                               "include/nvsdk_ngx_defs_vk.h":  "0A24D0861ACE7D6B9362A67B7F08BEA1B33EA123C5CE730B19133DE8A891D031",
+                               "include/nvsdk_ngx_helpers_vk.h":  "C192BFF72138F12F770DB48E12C1D8F712DFC81EA0E8E055EBB27D8DD1B31623",
+                               "lib/Windows_x86_64/x64/nvsdk_ngx_d.lib":  "4B6CECAD7F1906571C94010241F650E4A5457E64FAD49DDACCB82DE79F6C2999",
+                               "lib/Linux_x86_64/libnvsdk_ngx.a":  "3321C4CA9ADF71F345550D10BF2148ED38003151B03EC5F81C99D00949AB8202",
+                               "lib/Linux_x86_64/rel/libnvidia-ngx-dlss.so.310.9.1":  "7561F16CAB74E2B7CCF791BF44BB9CC43ABB44BCF78F33C5663520AD4E857E02",
+                               "lib/Windows_x86_64/rel/nvngx_dlss.dll":  "3975567B8943C53ACCE397F2B72380092F84F162D00B0D2C7D08A1025C563983",
+                               "LICENSE.txt":  "D4216E39EBEF5F9B50A6712EBB37BEEB5379862A67733A9999C651F21592AAF0"
+                           }
+             },
+    "dxbc-spirv":  {
+                       "version":  "git-f528e1e8",
+                       "commit":  "f528e1e821527e361f34829f78d1fbd5340e6f6a",
+                       "files":  {
+
+                                 },
+                       "submodules":  {
+                                          "submodules/spirv_headers":  "c8ad050fcb29e42a2f57d9f59e97488f465c436d"
+                                      }
+                   },
+    "dxc":  {
+                "version":  "1.9.2607",
+                "file":  "dxc_2026_07_29.zip",
+                "sha256":  "A1DFB116BA3EEAE6A1582291B53A8E7BF65AD760676BD3194685C8F7367CD241"
+            },
+    "ffmpeg":  {
+                   "version":  "9.0.2",
+                   "file":  "ffmpeg-9.0.2-essentials_build.zip",
+                   "sha256":  "60F467265B1E312373DBCD92200C2618A74850F98D3D078E94296BB3FA2047BA"
+               },
+    "fidelityfx":  {
+                       "version":  "2.3.0",
+                       "files":  {
+                                     "Kits/FidelityFX/api/include/ffx_api.h":  "E1A9D1B559EAF75F4CB401F1C43A66E2F3DC9621ABFEB58B9C6FAC56443177FD",
+                                     "Kits/FidelityFX/api/include/ffx_api_types.h":  "CC0ADC0FFC804DD7CD03C39C15581B575E416383177FFE95060201D52CC0FC49",
+                                     "Kits/FidelityFX/api/include/ffx_api_loader.h":  "18D1901DBBC881E8131B91C65AD44BB3B4A1DE6C31435D5B75236F16727BA80E",
+                                     "Kits/FidelityFX/api/include/dx12/ffx_api_dx12.h":  "C9AFBC3C4C673723E9E5369A666F0FF54560543B5A93537F8FF453BF1C3BF530",
+                                     "Kits/FidelityFX/upscalers/include/ffx_upscale.h":  "65BE36D5653EB71C10379E0204F7BB7CD6A8AEEC96E6F8CFFC5F59FFEB1F89BF",
+                                     "Kits/FidelityFX/framegeneration/include/ffx_framegeneration.h":  "E6C42F8A38AAB2C7C4FC6931545A8E5463FDF87349902EC9687D9FE4949A0566",
+                                     "Kits/FidelityFX/framegeneration/include/ffx_framegeneration_api_types.h":  "396596AF3DF63310674E8036ABD2AD0FCD061E61334E7A2C76653A2BE3C686B4",
+                                     "Kits/FidelityFX/framegeneration/include/dx12/ffx_api_framegeneration_dx12.h":  "D533810BBD6FD4F87DFA2C1657C1457C7B1597B66345827D375B081D67127F66",
+                                     "Kits/FidelityFX/signedbin/amd_fidelityfx_loader_dx12.dll":  "E2D85AA05A9BD9ED8B38935FDF5199372CCA6F74C12015143BB6F945EE1608AA",
+                                     "Kits/FidelityFX/signedbin/amd_fidelityfx_upscaler_dx12.dll":  "D0DCCCC74A43C44BA435B7A369B456E0970D8A4464E4BD683119B374F2C9FB46",
+                                     "Kits/FidelityFX/signedbin/amd_fidelityfx_framegeneration_dx12.dll":  "02297BEEDD285E822D3A64F314CF00FAF378DCEC0EDC47FF0C4DD71B3A8C2F18",
+                                     "Kits/FidelityFX/docs/license.md":  "6757F2FEC461238DA6F84F83536EC195E8C036B1773A06F6F34301B9ED8C0963"
+                                 }
+                   },
+    "fidelityfx-vk":  {
+                          "version":  "1.1.4",
+                          "files":  {
+                                        "sdk/include/FidelityFX/gpu/ffx_common_types.h":  "A19560F837C09F0C990E98B5925B731135D908E372AF41C5895CBFA70CC9E5C8",
+                                        "sdk/include/FidelityFX/gpu/ffx_core.h":  "E439AA5F516B2D2EBF070FF1D24561F04FA5F00262A2E4F760764A7D07DE7997",
+                                        "sdk/include/FidelityFX/gpu/ffx_core_cpu.h":  "BDB58574CF3BA80803C4198B4661E3A1CD63C877D59833F22BF15962B164A7FE",
+                                        "sdk/include/FidelityFX/gpu/ffx_core_glsl.h":  "01AFE5B65549B2C0951B494CA4BF570EE2AA89A64344E4C7D98EF86E6613AB42",
+                                        "sdk/include/FidelityFX/gpu/ffx_core_gpu_common.h":  "0E3C50CB0B4592C051D87E028A1DFA54FBD097942EBB3146964DB801DEC095D0",
+                                        "sdk/include/FidelityFX/gpu/ffx_core_gpu_common_half.h":  "D10466CBF027C8C23858A25F8E8CBBBF521D29F373DB663C9354221651E9A498",
+                                        "sdk/include/FidelityFX/gpu/ffx_core_hlsl.h":  "98722D4B1331C437F5AEE645E6F12ED722B721F2FFCB0EC523EE817857F394C7",
+                                        "sdk/include/FidelityFX/gpu/ffx_core_portability.h":  "A7C3A1C213EC083BEC401181036CFFE7A222AF2C430C0BAB6BD8C14E83E8A567",
+                                        "sdk/include/FidelityFX/gpu/fsr1/ffx_fsr1.h":  "5D608D9D0645DA03A3AA6C729C5AD990C6F222053EAB850B8E218607C1BAAA9D",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_accumulate.h":  "7212A028C6FF3CA4A76F9D62B7F64F5F5ADCE0F108067D8995C7BC795234AFBC",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_callbacks_glsl.h":  "875C2B8D8DF93716FB46271886C768A9EF40C5CCC11ADE39397952B4A4E54321",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_callbacks_hlsl.h":  "85D6250E9B89D431167E98400E6E2DB64227769B393C97CA6AAD077581179114",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_common.h":  "4898AA014FEF875D3644B9B3BED03F31A963349E17AD553198F87AE8AF82CB3F",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_debug_view.h":  "51849BD2F758E2B15375C6A21633FEA2F7433A19EB3D74D1D07F8EAD36A695BA",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_luma_instability.h":  "82D13D21E161732E48B267D28906F067A8DF306EAD5AEEED65A1EF66B3E06003",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_luma_pyramid.h":  "FA6EEAF8197B214EE1853D73DA3C66CD0C8FC24444A65237B0023BD68F10D887",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_prepare_inputs.h":  "ACAE0499B8805C363C105895AFC28FC90E549B38C8BFFDCBEC1CF9E2F842ABB0",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_prepare_reactivity.h":  "DDF7A6D9CD6E357328E972E0B654DA977EDCB2E337C992B06D6256EEAE339E03",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_rcas.h":  "F1D8A9152BD3CEDA8A10DAFE44E0C6D27109B345FC4A5704F71C6BF23D6C5CB4",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_reproject.h":  "D2D01EA2F59658E5494414448F11435879BDAC871C3AD7C84B951248BC223702",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_resources.h":  "10C6F7619A6C1FF9983FDFF9BAC565789B1CDA52F97EF60B491498223E7B7097",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_sample.h":  "E8DE656C71B15537DDD891B7485492B7829E6AEC1DEA96256FBC246C9A7C7366",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_shading_change.h":  "13E772FF9BD32244FB990704055040F8DBB945C014CC6F0FDBF553188B300E7E",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_shading_change_pyramid.h":  "B1E94D7CBB1B7D6E4556E4A080577A62FDE07EFBC8379B52223D322ED4B75912",
+                                        "sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_upsample.h":  "C51F3AF61B43FD779A6685202886DBB5DAB3BFEA989F8B5060C8C9AB4A93207B",
+                                        "sdk/include/FidelityFX/gpu/spd/ffx_spd.h":  "D276F32EE18948CB053C991F3C8821F9664C93F12CB2483DD2978F333BCA67B2",
+                                        "sdk/include/FidelityFX/host/backends/vk/ffx_vk.h":  "75343F8508CFA609BD79A7DEDDF2DF572F0FF876EAD8B5DDD1BD9C46F96F1459",
+                                        "sdk/include/FidelityFX/host/ffx_assert.h":  "D64FB7B916773D2AC96903FC699E438099B8702ECF5CE7ABA051BD7E0A109EE1",
+                                        "sdk/include/FidelityFX/host/ffx_error.h":  "511BA2B3D99AAA3AC450DE7C548244647DF146939A7DE105BD85713BDE4A36C0",
+                                        "sdk/include/FidelityFX/host/ffx_fsr3upscaler.h":  "686CF613F70A1B01A9FA1302FB15F896B86CF2A68B069B3F5F2B5C0BCD9EA15B",
+                                        "sdk/include/FidelityFX/host/ffx_interface.h":  "0B012BE0256C47663905E51FA31873F8BF2C5536C40211E1B01CF117EB5988D6",
+                                        "sdk/include/FidelityFX/host/ffx_message.h":  "48C125292B054BE1AD208E36B24FB174A9CAE80A3FD780A2CB52C4674E6BF4FE",
+                                        "sdk/include/FidelityFX/host/ffx_types.h":  "057535D46B7241BB25163A21DC4E59B0029F2D3DA6A474B1C1028F921D5EB6F8",
+                                        "sdk/include/FidelityFX/host/ffx_util.h":  "EFE50400378277356116F0A3989EC69367B08AAAE65892FDF3A4CF931A4C7BB8",
+                                        "sdk/src/backends/shared/blob_accessors/ffx_fsr3upscaler_shaderblobs.cpp":  "A078056425C94CA52C1727E8DEE6B2C8FCA1FE4C2AD891EAED0CB5A5A6B585BF",
+                                        "sdk/src/backends/shared/blob_accessors/ffx_fsr3upscaler_shaderblobs.h":  "8891AA48A3C515684F80BA17C004B3634439DB101F10C09535B9CF3626395381",
+                                        "sdk/src/backends/shared/ffx_shader_blobs.cpp":  "CDD8BD85BEC136ACA6C3DCB0E51AB7152B7AF093445B14786A7AB7BD3B5C164A",
+                                        "sdk/src/backends/shared/ffx_shader_blobs.h":  "D139F399B80EBF2F232C3FD64139EDD1EA62F4D5F28FF144C3971FFFDC5771A4",
+                                        "sdk/src/backends/vk/ffx_vk.cpp":  "9FA430949184FADB357E6949D7564CF0F8E4653EAD683A99755A6F15C4A76589",
+                                        "sdk/src/components/fsr3upscaler/ffx_fsr3upscaler.cpp":  "0B1F1227535971A818C6367F1C27F115DB682AEA4371FA0C15E8DBD3B0BA5764",
+                                        "sdk/src/components/fsr3upscaler/ffx_fsr3upscaler_private.h":  "89935CE16720CE8B164538E886DF29929716E947B47C72CA3243FED833286BDD",
+                                        "sdk/src/shared/ffx_assert.cpp":  "C84EFB3FE942E3C80B6A595CC68E580154D2380717A88F2AC37939E156B27952",
+                                        "sdk/src/shared/ffx_breadcrumbs_list.cpp":  "FBE34FCDDA7DB272B7CDB97619BA4D800829FCBABD42CAC6E9862D7F898DE14A",
+                                        "sdk/src/shared/ffx_breadcrumbs_list.h":  "06C6A58888CBB0D9A74B330682ADF3AD0A50D4AEA8BCE8E69E52C2E5B9C724E6",
+                                        "sdk/src/shared/ffx_message.cpp":  "96C5A2D576F0688AA77249BF9A85FF8CE3E85C874CCC3D7D4201693F95818811",
+                                        "sdk/src/shared/ffx_object_management.cpp":  "607B93DE58B16EAA891056B6664D719699C83F8BA9E039AA1A9E44FCECD1AB09",
+                                        "sdk/src/shared/ffx_object_management.h":  "E388D1AF28F4D3F7388E524257B9692BE867884CFF720414031D9768995BF223",
+                                        "sdk/src/backends/vk/shaders/fsr3upscaler/ffx_fsr3upscaler_accumulate_pass.glsl":  "73B5BE6DB479475559D2374957B2854AA6D7F7DDADBA76EF5E4ED7F248EA9564",
+                                        "sdk/src/backends/vk/shaders/fsr3upscaler/ffx_fsr3upscaler_autogen_reactive_pass.glsl":  "95991F97C70409CD2783CE7B6866D1FD318E8751C774E1AEF6B55F3E470BD81F",
+                                        "sdk/src/backends/vk/shaders/fsr3upscaler/ffx_fsr3upscaler_debug_view_pass.glsl":  "2ED1674F3F42316B1603111155AA042096158A646CB59117D38B6B0EC130C78B",
+                                        "sdk/src/backends/vk/shaders/fsr3upscaler/ffx_fsr3upscaler_luma_instability_pass.glsl":  "423345D36C811237AF7A41EF5E6220638F5159952E90FA084AA952DDD267581B",
+                                        "sdk/src/backends/vk/shaders/fsr3upscaler/ffx_fsr3upscaler_luma_pyramid_pass.glsl":  "3E637A702C2CC6B6A222DF4327A4ED565F731C6190E958E0FFEC5B43741F7EA4",
+                                        "sdk/src/backends/vk/shaders/fsr3upscaler/ffx_fsr3upscaler_prepare_inputs_pass.glsl":  "BDF3B1CA0FDCE968AFB79F55D667960382139926ECCDFDEC46E08DBAE3982657",
+                                        "sdk/src/backends/vk/shaders/fsr3upscaler/ffx_fsr3upscaler_prepare_reactivity_pass.glsl":  "176F6AA5F2F437487222C7FC057CE858795A6677D6AC3E937A1CE36521C6DDFC",
+                                        "sdk/src/backends/vk/shaders/fsr3upscaler/ffx_fsr3upscaler_rcas_pass.glsl":  "110B409D5E10B16E5A237C13932A707C1C07932BF790E814F1A9D76F02569AD7",
+                                        "sdk/src/backends/vk/shaders/fsr3upscaler/ffx_fsr3upscaler_shading_change_pass.glsl":  "246D24B76E292B7C8C5BA39DFC3A4DFF1486701F5FCCC6482284AFAC5A7DAAF9",
+                                        "sdk/src/backends/vk/shaders/fsr3upscaler/ffx_fsr3upscaler_shading_change_pyramid_pass.glsl":  "CE34582F454925499523D30D2619E19AEFD8F1C091545C37D4EBD8FEEA91CF55",
+                                        "sdk/tools/binary_store/FidelityFX_SC.exe":  "75480F2245E7B2CAC300B013FAD1453D4B966E5BD52C69205A40537DE05F02A9",
+                                        "sdk/tools/binary_store/glslangValidator.exe":  "8106440BE591596425D7EF401E62B8E21CE778BE7A4AA8D240D319B614691A8C",
+                                        "LICENSE.txt":  "82CF74FC23885107C7F69249AC3F1DAC55898FF68320EB2C753984CAE6B2D78A"
+                                    }
+                      },
+    "fonts-barlow":  {
+                         "version":  "google-fonts-bbda7253",
+                         "files":  {
+                                       "Barlow-Regular.ttf":  "95AA02C7C43096E0DD44D787BA6216864A67157E402ADAB59B35572E0C1577EA",
+                                       "OFL.txt":  "186D750EB496A4C17A76385F82BE6AEA2AC1CF2DE074A811D63786CF374EA73F"
+                                   }
+                     },
+    "fonts-dejavu":  {
+                         "version":  "2.37",
+                         "file":  "dejavu-fonts-ttf-2.37.tar.bz2",
+                         "sha256":  "FA9CA4D13871DD122F61258A80D01751D603B4D3EE14095D65453B4E846E17D7"
+                     },
+    "fonts-liberation":  {
+                             "version":  "2.1.5",
+                             "file":  "liberation-fonts-ttf-2.1.5.tar.gz",
+                             "sha256":  "7191C669BF38899F73A2094ED00F7B800553364F90E2637010A69C0E268F25D0"
+                         },
+    "fonts-selawik":  {
+                          "version":  "1.01",
+                          "file":  "Selawik_Release-1.01.zip",
+                          "sha256":  "3F62C51E05E3B5A1E6241CF92A371F0BE2EA1183AA87B30718BBD40832A8D423"
+                      },
+    "fonts-selawik-license":  {
+                                  "version":  "git-89362e84",
+                                  "files":  {
+                                                "LICENSE.txt":  "77B7C2506D4EFB22E09C8CCF10159F4956EAB3EF7C007FEF95DE136BCF45300C"
+                                            }
+                              },
+    "gh":  {
+               "version":  "2.104.0",
+               "file":  "gh_2.104.0_windows_amd64.zip",
+               "sha256":  "08C06D10482F12C478018CD259F64ACBD5F625712CADF331AAD19BA973C879E5"
+           },
+    "ghidra":  {
+                   "version":  "12.1.3",
+                   "file":  "ghidra_12.1.3_PUBLIC_20260817.zip",
+                   "sha256":  "93A5D11A9AD510622ACAAF908C556A7B9B764D338E78A7567F3689BF5081FD54"
+               },
+    "git":  {
+                "version":  "2.56.0",
+                "file":  "PortableGit-2.56.0-64-bit.7z.exe",
+                "sha256":  "ECEB5E061AA90DF2F69DDD3E90F0030E1B8037A7829934BC40E4BE1CAA1ACCC1"
+            },
+    "libfuse-license":  {
+                            "version":  "fuse-3.16.2",
+                            "files":  {
+                                          "LGPL2.txt":  "DC626520DCD53A22F727AF3EE42C770E56C97A64FE3ADB063799D8AB032FE551"
+                                      }
+                        },
+    "linux-sysroot":  {
+                          "version":  "steamos-3.7",
+                          "files":  {
+                                        "core-3.7/os/x86_64/glibc-2.40+r16+gaa533d58ff-2-x86_64.pkg.tar.zst":  "C87C0E71FD03472918DC052B5833D5568AB62866E8259D28AB453FFC4BCF8291",
+                                        "core-3.7/os/x86_64/linux-api-headers-6.10-1-x86_64.pkg.tar.zst":  "C1C44E637528F6CA17FBF1D896872C726CA014F35EE21879383990EA252D1539",
+                                        "core-3.7/os/x86_64/gcc-14.2.1+r134+gab884fffe3fc-2-x86_64.pkg.tar.zst":  "31F017BECBF1FF5D9F527FF4BBFFC3E1813F789E586CCD417A021355CFCDDCA7",
+                                        "core-3.7/os/x86_64/gcc-libs-14.2.1+r134+gab884fffe3fc-2-x86_64.pkg.tar.zst":  "65099C262F826F7F166256FB8DE319F90C6354354D7B3948D0918AF4E4392DA4",
+                                        "core-3.7/os/x86_64/systemd-libs-257.2-1-x86_64.pkg.tar.zst":  "F9AA1940CEC98D433EC6F6C11EA40A42C648C1503445C4B34764FDAE13F48D79",
+                                        "core-3.7/os/x86_64/dbus-1.16.0-1-x86_64.pkg.tar.zst":  "2B0BA6DE71E455A684112281F7C0979C4AE0754DC0655C706B725EF1EC5F65D9",
+                                        "extra-3.7/os/x86_64/xorgproto-2024.1-2-any.pkg.tar.zst":  "4892D1EECC171A523741F6BBD052FEEC908B1161640155878A7815A073B1F583",
+                                        "extra-3.7/os/x86_64/libx11-1.8.10-1-x86_64.pkg.tar.zst":  "1B61C47571BD9039A440296ABBD3629FE9B4511F421A499FA3F8D28E1682C00B",
+                                        "extra-3.7/os/x86_64/libxcb-1.17.0-1-x86_64.pkg.tar.zst":  "2B2E7AC64B1D56C08A227C10BCAB179605F2773F31DB0A8C89F49F4E5B2F1292",
+                                        "extra-3.7/os/x86_64/libxau-1.0.12-1-x86_64.pkg.tar.zst":  "605C8B059C36792F4E0CC235ACADF39D0762DF6C7878825A1BE01A00AE7EA21E",
+                                        "extra-3.7/os/x86_64/libxdmcp-1.1.5-1-x86_64.pkg.tar.zst":  "1C4B370157E4B092334FA5404508C52A8214C072B1AB6E1DC8D3F6EEA6DB2B0B",
+                                        "extra-3.7/os/x86_64/libxext-1.3.6-1-x86_64.pkg.tar.zst":  "A6E51C38F10BF22728091C71FAC64C3E02CCB37B847DD953773D23D4657560A3",
+                                        "extra-3.7/os/x86_64/libxrender-0.9.12-1-x86_64.pkg.tar.zst":  "FED0389073D5B107074EAAB48CEFCC2716E607865142CDE5B579C8CEEEFEA142",
+                                        "extra-3.7/os/x86_64/libxrandr-1.5.4-1-x86_64.pkg.tar.zst":  "F58FBB7DB4B6C6A35AA388F28F63AE847A2834F331FA7ED4E18AD1CE6E40F064",
+                                        "extra-3.7/os/x86_64/libxi-1.8.2-1-x86_64.pkg.tar.zst":  "7D56BF8DCC4A544A838E6D90504DF8E3927176224DC07F9550153E57D07BB3F4",
+                                        "extra-3.7/os/x86_64/libxfixes-6.0.1-2-x86_64.pkg.tar.zst":  "59EE4926EDC79A6E7FEB0F79D80E1A1A74108CD1E47328A28521FAB23A2ECB83",
+                                        "extra-3.7/os/x86_64/libxcursor-1.2.3-1-x86_64.pkg.tar.zst":  "2A90267877C2F5FFE6C41A8EF91E6DEF3B7720DE7B4B2628B329373CE20C1B99",
+                                        "extra-3.7/os/x86_64/libxss-1.2.4-2-x86_64.pkg.tar.zst":  "1086FA83DA253C628811378E5CB28FF4BAE01E51495B7583745974A9754EA176",
+                                        "extra-3.7/os/x86_64/libxtst-1.2.5-1-x86_64.pkg.tar.zst":  "7E036FC4AE02EC16D09EFED08B111E33D4753AA959D12148461D653659A9F529",
+                                        "extra-3.7/os/x86_64/alsa-lib-1.2.13-1-x86_64.pkg.tar.zst":  "4AD79384934BE683E294E7EDD756B718914305920C739B7D83F7226F0EDAF863",
+                                        "extra-3.7/os/x86_64/libpulse-17.0+r43+g3e2bb8a1e-1-x86_64.pkg.tar.zst":  "CCE88CEFB00F43E155F56E578FE3F14BE854636D1557C4221E847541C8135A44",
+                                        "extra-3.7/os/x86_64/libpipewire-1:1.2.7-1-x86_64.pkg.tar.zst":  "601D3CB735FC38EE9D2A888B1060987CBE228FFEBCB4DF9DCBB1B7AE4891D05A",
+                                        "core-3.7/os/x86_64/libffi-3.4.6-1-x86_64.pkg.tar.zst":  "8B8404043B2F1E2F460071F3C64A5C6B86D0E1042B3CED1A4D808D114DC790E3",
+                                        "extra-3.7/os/x86_64/wayland-1.23.1-1-x86_64.pkg.tar.zst":  "B6880B6C6646B131081B35060D554C2146F4CE70AB51072AA5C02563C58935F1",
+                                        "extra-3.7/os/x86_64/vulkan-icd-loader-1.4.303-1-x86_64.pkg.tar.zst":  "FC7A89BC96611AB9CE4430602FC41EEA5457250B90D5885131D71D19F9156001"
+                                    }
+                      },
+    "llvm":  {
+                 "version":  "22.1.8",
+                 "file":  "clang+llvm-22.1.8-x86_64-pc-windows-msvc.tar.xz",
+                 "sha256":  "D96C2CC1736F4EB7FA43CB9BBDF56D93551A9AE0A9AADB9C99C3C3B2B712A234"
+             },
+    "llvm-linux":  {
+                       "version":  "22.1.8",
+                       "file":  "LLVM-22.1.8-Linux-X64.tar.xz",
+                       "sha256":  "DF0E1ECF16CAF3489A272A5EEA4EEC9B0D82878F6477FA309504F918A0006384"
+                   },
+    "msvc":  {
+                 "version":  "14.44.35207",
+                 "sdk":  "10.0.26100.0",
+                 "vs":  "2022"
+             },
+    "ninja":  {
+                  "version":  "1.13.2",
+                  "file":  "ninja-win-1.13.2.zip",
+                  "sha256":  "07FC8261B42B20E71D1720B39068C2E14FFCEE6396B76FB7A795FB460B78DC65"
+              },
+    "numpy-linux":  {
+                        "version":  "2.5.4",
+                        "file":  "numpy-2.5.4-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+                        "sha256":  "6FFA07666F8DA0EEF81D149934A626D0D95FBD6838432A33E66245423A9062C0"
+                    },
+    "pillow-linux":  {
+                         "version":  "13.0.0",
+                         "file":  "pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+                         "sha256":  "5F56499C1A74D2B862BEB0C33B8016F99D095858455DF9D21583BBBC1C15B582"
+                     },
+    "portable-msvc":  {
+                          "version":  "gist-7f3162ec",
+                          "file":  "portable-msvc.py",
+                          "sha256":  "1791CCCCA594FF083CE8D3E0A139E6156D2C312E24332A909E608010F0230A51"
+                      },
+    "pwsh":  {
+                 "version":  "7.6.6",
+                 "file":  "PowerShell-7.6.6-win-x64.zip",
+                 "sha256":  "02FE458BE20493FBDF43F61EA20610B811EE6C738AB1676C61B9CFCD1A33C860"
+             },
+    "py":  {
+               "version":  "3.13.2"
+           },
+    "python-embed":  {
+                         "version":  "3.13.2",
+                         "file":  "python-3.13.2-embed-amd64.zip",
+                         "sha256":  "1E803610B140CBF69DFA2CEAAEB39651BEF75A239C381289E827C30862A27B93"
+                     },
+    "python-linux":  {
+                         "version":  "3.13.18+20261026",
+                         "file":  "cpython-3.13.18+20261026-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+                         "sha256":  "DF15FE60D3FF55BF9DCF25824B5572756BB8816FF93865A273D3301D7066A8B7"
+                     },
+    "rga":  {
+                "version":  "2.12",
+                "file":  "rga-windows-x64-2.12.zip",
+                "sha256":  "31B25E1B3398A2EBAADB2531034E431252C5ACDCA16EBD7B407FF19062527516"
+            },
+    "rgp":  {
+                "version":  "2.7.1",
+                "file":  "RadeonDeveloperToolSuite-2026-10-02-1872.zip",
+                "sha256":  "128FDEBB889D1FDA1D04BA9E4792FBEF1B18C086B4E901642262653A7A53917E"
+            },
+    "squashfs-tools-ng":  {
+                              "version":  "1.3.2",
+                              "file":  "squashfs-tools-ng-1.3.2-mingw64.zip",
+                              "sha256":  "891B1ED46DD856D05E429B01DE2C7D86175A4C22478B5A6770F94B9C2100D0F6"
+                          },
+    "streamline":  {
+                       "version":  "2.14.1",
+                       "commit":  "2122257e0fce486f91b385aa63b9a09b0a34b363",
+                       "files":  {
+                                     "external/nvapi/amd64/nvapi64.lib":  "901E479E548D41C30688C7481F0C6353C0BE7FDEE978796D27D87C32E19CE172",
+                                     "external/ngx-sdk/lib/Windows_x86_64/nvsdk_ngx_d.lib":  "5B38E2DE93F3BC4655ED722B352A64F33066689A3C6A366DCFA8BF0469C829ED"
+                                 }
+                   },
+    "vulkan-validation":  {
+                              "version":  "nightly-3baa2b86",
+                              "file":  "Validation_Layers_Windows_64-nightly-3baa2b86.zip",
+                              "sha256":  "328FBB1BFDC4B0583DA034628AF535E5D12E02581FD09BFD70BF31AA1F2CC700"
+                          },
+    "xdvdfs":  {
+                   "version":  "0.8.3",
+                   "file":  "xdvdfs-windows-0.8.3.zip",
+                   "sha256":  "008B1B3A63F1ECB00D1ED51AB154053FD0F7C41C68E973455BBE77AB989A7CC5"
+               },
+    "xexloaderwv":  {
+                        "version":  "12.1.3",
+                        "file":  "ghidra_12.1.3_PUBLIC_20260920_XEXLoaderWV.zip",
+                        "sha256":  "AFDAF425BB8E16706F28A453A836AC84FCD0D5000F93A2275A02105807D030A3"
+                    }
+}

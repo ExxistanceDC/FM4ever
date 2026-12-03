@@ -1,0 +1,413 @@
+From 86d8c4df418ba0b05274eb89ba7eb2342573f8d3 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 142/145] core: test switches read through a reader the host
+ installs
+
+Four test aids in the runtime were read from the environment by name: FM4_DEBUG_TIMER_SPIN
+(timer_queue.cpp), FM4_DEBUG_FETCH_SIGN_BRANCHES (dxbc_translator_fetch.cpp, changes the
+generated shader form), FM4_VULKAN_PIPELINE_STATS and FM4_VULKAN_WRAP_PS (vulkan_device.cpp).
+rexruntime is built once and shipped the same with every host build, so they worked, and their
+names were in the binary, in a build made for players as much as in a developer's.
+
+- rex/test_switches.h: TestSwitch (the four), SetTestSwitchReader and GetTestSwitch. The runtime
+  knows the switches by number only; without a reader every switch reads as unset.
+- rex/test_switch_names.h: each switch's variable and ReadTestSwitchFromEnvironment, included
+  only where a host reads them, so the names are in that host's binary alone.
+- rex_app.cpp (compiled into the host) installs the environment reader from a static initializer,
+  before the runtime starts, when REX_TEST_SWITCHES is on. rexglue_configure_target sets it from
+  the host's REXGLUE_TEST_SWITCHES, ON unless the host sets it OFF (a build for players); a host
+  compiling rex_app.cpp without the helper keeps the switches.
+- The four sites read GetTestSwitch; their meaning and defaults are unchanged.
+
+Other environment reads in the runtime are not test aids and stay: REX_LOG_LEVEL / SPDLOG_LEVEL,
+the REX_<FLAG> cvar overrides, HOME / XDG_DATA_HOME, NO_COLOR, VULKAN_SDK and the MoltenVK lookups.
+New: tests/unit/core/test_switches_test.cpp (no reader, a reader, out of range, every switch named).
+---
+ cmake/rexglue_helpers.cmake                   | 10 ++++
+ include/rex/test_switch_names.h               | 42 +++++++++++++++
+ include/rex/test_switches.h                   | 47 ++++++++++++++++
+ src/core/CMakeLists.txt                       |  1 +
+ src/core/test_switches.cpp                    | 33 ++++++++++++
+ src/core/timer_queue.cpp                      |  5 +-
+ .../pipeline/shader/dxbc_translator_fetch.cpp |  8 +--
+ src/ui/rex_app.cpp                            | 17 ++++++
+ src/ui/vulkan/vulkan_device.cpp               | 11 ++--
+ tests/unit/CMakeLists.txt                     |  1 +
+ tests/unit/core/test_switches_test.cpp        | 54 +++++++++++++++++++
+ 11 files changed, 220 insertions(+), 9 deletions(-)
+ create mode 100644 include/rex/test_switch_names.h
+ create mode 100644 include/rex/test_switches.h
+ create mode 100644 src/core/test_switches.cpp
+ create mode 100644 tests/unit/core/test_switches_test.cpp
+
+diff --git a/cmake/rexglue_helpers.cmake b/cmake/rexglue_helpers.cmake
+index 5ef86947..80370ff7 100644
+--- a/cmake/rexglue_helpers.cmake
++++ b/cmake/rexglue_helpers.cmake
+@@ -72,6 +72,7 @@ endfunction()
+ #   - SDL3 entry point source (windowed_app_main_sdl.cpp)
+ #   - ReXApp base class source (rex_app.cpp)
+ #   - Build-config define for the version stamp
++#   - REX_TEST_SWITCHES from REXGLUE_TEST_SWITCHES (default ON)
+ #   - $ORIGIN RPATH on UNIX so the host finds librexruntime.so next to itself
+ #   - Windows POST_BUILD copy of TARGET_RUNTIME_DLLS and the FidelityFX DLLs.
+ #     Guest modules colocate with the host (see rexglue_configure_module_target),
+@@ -87,6 +88,15 @@ function(rexglue_configure_target target_name)
+     target_compile_definitions(${target_name} PRIVATE
+         REXGLUE_BUILD_CONFIG="$<CONFIG>")
+ 
++    # The test switches (rex/test_switches.h): rex_app.cpp reads them from the environment unless
++    # the host sets REXGLUE_TEST_SWITCHES off before this call (a build for players). Off, every
++    # switch reads as unset and no switch name is in the host's binary; the runtime is the same.
++    if(NOT DEFINED REXGLUE_TEST_SWITCHES)
++        set(REXGLUE_TEST_SWITCHES ON)
++    endif()
++    target_compile_definitions(${target_name} PRIVATE
++        REX_TEST_SWITCHES=$<BOOL:${REXGLUE_TEST_SWITCHES}>)
++
+     if(UNIX AND NOT APPLE)
+         set_target_properties(${target_name} PROPERTIES
+             INSTALL_RPATH "$ORIGIN"
+diff --git a/include/rex/test_switch_names.h b/include/rex/test_switch_names.h
+new file mode 100644
+index 00000000..6ca35b72
+--- /dev/null
++++ b/include/rex/test_switch_names.h
+@@ -0,0 +1,42 @@
++/**
++ * @file        test_switch_names.h
++ * @brief       The environment variable of each test switch, for a host's reader
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ *
++ * @remarks     Included only where a host reads the test switches (rex_app.cpp with
++ *              REX_TEST_SWITCHES on): the names are in a binary only where it does.
++ */
++
++#pragma once
++
++#include <cstdlib>
++
++#include <rex/test_switches.h>
++
++namespace rex {
++
++inline const char* TestSwitchVariable(TestSwitch which) {
++  switch (which) {
++    case TestSwitch::kTimerSpin:
++      return "FM4_DEBUG_TIMER_SPIN";
++    case TestSwitch::kFetchSignBranches:
++      return "FM4_DEBUG_FETCH_SIGN_BRANCHES";
++    case TestSwitch::kVulkanPipelineStats:
++      return "FM4_VULKAN_PIPELINE_STATS";
++    case TestSwitch::kVulkanWrapPs:
++      return "FM4_VULKAN_WRAP_PS";
++    case TestSwitch::kCount:
++      break;
++  }
++  return nullptr;
++}
++
++// A TestSwitchReader: the switch's environment variable.
++inline const char* ReadTestSwitchFromEnvironment(TestSwitch which) {
++  const char* variable = TestSwitchVariable(which);
++  return variable ? std::getenv(variable) : nullptr;
++}
++
++}  // namespace rex
+diff --git a/include/rex/test_switches.h b/include/rex/test_switches.h
+new file mode 100644
+index 00000000..b78f65f6
+--- /dev/null
++++ b/include/rex/test_switches.h
+@@ -0,0 +1,47 @@
++/**
++ * @file        test_switches.h
++ * @brief       Developer test switches, read through a reader the host installs
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ *
++ * @remarks     A few runtime paths keep a test aid that a developer sets in the environment (an
++ *              earlier code form for timing comparisons, a driver statistics dump). The runtime
++ *              knows them by number only and asks the host's reader for their values. The host's
++ *              rex_app.cpp installs a reader that maps each switch to its environment variable
++ *              (rex/test_switch_names.h) where the host's build has test switches on
++ *              (REXGLUE_TEST_SWITCHES, rexglue_configure_target; on unless the host turns it off).
++ *              A host built with them off installs none: every switch reads as unset and no
++ *              switch name is in its binaries. The runtime libraries are the same either way.
++ */
++
++#pragma once
++
++#include <cstdint>
++
++namespace rex {
++
++enum class TestSwitch : uint32_t {
++  // rex::thread::TimerQueue: the dispatch thread's spinning wait, instead of the timed wait.
++  kTimerSpin,
++  // DxbcShaderTranslator: texture fetches in the earlier form (the unsigned sample in an `if` of
++  // its own, every component's sign switch unguarded); a non-zero number turns it on.
++  kFetchSignBranches,
++  // VulkanDevice: VK_KHR_pipeline_executable_properties enabled where the device has it.
++  kVulkanPipelineStats,
++  // VulkanDevice: VK_KHR_fragment_shader_barycentric enabled unless set to a number other than 1.
++  kVulkanWrapPs,
++  kCount,
++};
++
++// Returns the switch's value (a C string the reader keeps alive), or nullptr when it is unset.
++using TestSwitchReader = const char* (*)(TestSwitch which);
++
++// Installs the reader (nullptr removes it). Before the runtime starts: some switches are read
++// once a process.
++void SetTestSwitchReader(TestSwitchReader reader);
++
++// The switch's value, or nullptr: unset, or no reader installed.
++const char* GetTestSwitch(TestSwitch which);
++
++}  // namespace rex
+diff --git a/src/core/CMakeLists.txt b/src/core/CMakeLists.txt
+index 168e375a..fe0ab278 100644
+--- a/src/core/CMakeLists.txt
++++ b/src/core/CMakeLists.txt
+@@ -17,6 +17,7 @@ add_library(rexcore OBJECT
+     mutex.cpp
+     ring_buffer.cpp
+     string_buffer.cpp
++    test_switches.cpp
+     threading.cpp
+     timer_queue.cpp
+     utf8.cpp
+diff --git a/src/core/test_switches.cpp b/src/core/test_switches.cpp
+new file mode 100644
+index 00000000..f0fc121d
+--- /dev/null
++++ b/src/core/test_switches.cpp
+@@ -0,0 +1,33 @@
++/**
++ * @file        core/test_switches.cpp
++ * @brief       Developer test switches, read through a reader the host installs
++ *              (rex/test_switches.h)
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#include <rex/test_switches.h>
++
++#include <atomic>
++
++namespace rex {
++
++namespace {
++// Constant-initialized: a host may install its reader from its own static initializers.
++std::atomic<TestSwitchReader> g_reader{nullptr};
++}  // namespace
++
++void SetTestSwitchReader(TestSwitchReader reader) {
++  g_reader.store(reader, std::memory_order_release);
++}
++
++const char* GetTestSwitch(TestSwitch which) {
++  if (uint32_t(which) >= uint32_t(TestSwitch::kCount)) {
++    return nullptr;
++  }
++  TestSwitchReader reader = g_reader.load(std::memory_order_acquire);
++  return reader ? reader(which) : nullptr;
++}
++
++}  // namespace rex
+diff --git a/src/core/timer_queue.cpp b/src/core/timer_queue.cpp
+index 8770137e..6e21f17c 100644
+--- a/src/core/timer_queue.cpp
++++ b/src/core/timer_queue.cpp
+@@ -22,6 +22,7 @@
+ #include <disruptorplus/spin_wait_strategy.hpp>
+ 
+ #include <rex/assert.h>
++#include <rex/test_switches.h>
+ #include <rex/thread.h>
+ #include <rex/thread/timer_queue.h>
+ 
+@@ -76,8 +77,8 @@ class TimerQueue {
+         // pauses, then yields with a 1 ms sleep every 20th - and restarted its spin at every return,
+         // about a sixth of a core on a Steam Deck with the game's timers; a timed wait on the
+         // monotonic clock wakes as early (FM4ever).
+-        // FM4_DEBUG_TIMER_SPIN=1 (test aid): the spinning wait, as before.
+-        static const bool spin = std::getenv("FM4_DEBUG_TIMER_SPIN") != nullptr;
++        // The kTimerSpin test switch (rex/test_switches.h): the spinning wait, as before.
++        static const bool spin = rex::GetTestSwitch(rex::TestSwitch::kTimerSpin) != nullptr;
+         uint64_t generation;
+         {
+           std::lock_guard<std::mutex> lock(wake_mutex_);
+diff --git a/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp b/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp
+index 56ca9e35..bc2aec19 100644
+--- a/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp
++++ b/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp
+@@ -24,6 +24,7 @@
+ #include <rex/graphics/pipeline/shader/dxbc_translator.h>
+ #include <rex/math.h>
+ #include <rex/string.h>
++#include <rex/test_switches.h>
+ 
+ REXCVAR_DEFINE_BOOL(draw_resolution_scaled_texture_offsets, true, "GPU/Shader",
+                     "Scale texture offsets with draw resolution");
+@@ -559,10 +560,11 @@ uint32_t DxbcShaderTranslator::FindOrAddSamplerBinding(uint32_t fetch_constant,
+ }
+ 
+ bool DxbcShaderTranslator::IsTextureFetchUnsignedFirst() {
+-  // FM4_DEBUG_FETCH_SIGN_BRANCHES=1 (test aid): the previous form, the unsigned sample inside an
+-  // `if` of its own and every component's sign switch unguarded. Read once a process.
++  // The kFetchSignBranches test switch (rex/test_switches.h): the previous form, the unsigned
++  // sample inside an `if` of its own and every component's sign switch unguarded. Read once a
++  // process.
+   static const bool unsigned_first = [] {
+-    const char* value = std::getenv("FM4_DEBUG_FETCH_SIGN_BRANCHES");
++    const char* value = rex::GetTestSwitch(rex::TestSwitch::kFetchSignBranches);
+     return !(value && std::atoi(value) != 0);
+   }();
+   return unsigned_first;
+diff --git a/src/ui/rex_app.cpp b/src/ui/rex_app.cpp
+index b362ee6b..317bf192 100644
+--- a/src/ui/rex_app.cpp
++++ b/src/ui/rex_app.cpp
+@@ -41,6 +41,15 @@
+ #include <rex/ui/keybinds.h>
+ #include <rex/version.h>
+ 
++// The host build's test switches (rexglue_configure_target, REXGLUE_TEST_SWITCHES). Off: no reader
++// is installed, every switch reads as unset and this binary holds none of their names.
++#ifndef REX_TEST_SWITCHES
++#define REX_TEST_SWITCHES 1
++#endif
++#if REX_TEST_SWITCHES
++#include <rex/test_switch_names.h>
++#endif
++
+ #include <fmt/format.h>
+ #include <imgui.h>
+ 
+@@ -55,6 +64,14 @@ REXCVAR_DEFINE_STRING(gpu_plugin, "", "GPU",
+ 
+ namespace rex {
+ 
++#if REX_TEST_SWITCHES
++namespace {
++// Installed while this executable's static objects are made, before the runtime starts.
++[[maybe_unused]] const bool kTestSwitchReaderInstalled =
++    (SetTestSwitchReader(&ReadTestSwitchFromEnvironment), true);
++}  // namespace
++#endif
++
+ // --- ReXApp ---
+ 
+ ReXApp::~ReXApp() = default;
+diff --git a/src/ui/vulkan/vulkan_device.cpp b/src/ui/vulkan/vulkan_device.cpp
+index e587156a..f1ce114a 100644
+--- a/src/ui/vulkan/vulkan_device.cpp
++++ b/src/ui/vulkan/vulkan_device.cpp
+@@ -21,6 +21,7 @@
+ #include <rex/logging.h>
+ #include <rex/platform.h>
+ #include <rex/string.h>
++#include <rex/test_switches.h>
+ #include <rex/ui/vulkan/device.h>
+ 
+ REXCVAR_DEFINE_BOOL(vulkan_require_fragment_stores_and_atomics, true, "UI/Vulkan",
+@@ -250,12 +251,14 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+         // A host renderer keeping 24-bit unorm depth in a 32-bit float image (devices without
+         // D24_UNORM_S8_UINT) sets its depth bias in unorm units.
+         XE_UI_VULKAN_STRUCT_EXTENSION(EXT_depth_bias_control)
+-        if (std::getenv("FM4_VULKAN_PIPELINE_STATS")) {
++        // Test switches (rex/test_switches.h).
++        if (rex::GetTestSwitch(rex::TestSwitch::kVulkanPipelineStats)) {
+           XE_UI_VULKAN_STRUCT_EXTENSION(KHR_pipeline_executable_properties)
+         }
+-        // The host renderer's cylindrical wrap in its pixel shaders (its default), unless
+-        // FM4_VULKAN_WRAP_PS asks for another form.
+-        if (const char* wrap = std::getenv("FM4_VULKAN_WRAP_PS"); !wrap || !*wrap || std::atoi(wrap) == 1) {
++        // The host renderer's cylindrical wrap in its pixel shaders (its default), unless the
++        // kVulkanWrapPs test switch asks for another form.
++        if (const char* wrap = rex::GetTestSwitch(rex::TestSwitch::kVulkanWrapPs);
++            !wrap || !*wrap || std::atoi(wrap) == 1) {
+           XE_UI_VULKAN_STRUCT_EXTENSION(KHR_fragment_shader_barycentric)
+         }
+       }
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index 7f1c8bcd..c267b15e 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -14,6 +14,7 @@ add_executable(unit_tests
+     core/stream_test.cpp
+     core/chrono_test.cpp
+     core/wake_counter_test.cpp
++    core/test_switches_test.cpp
+     ppc/import_function_test.cpp
+     ppc/stack_test.cpp
+     system/guest_path_test.cpp
+diff --git a/tests/unit/core/test_switches_test.cpp b/tests/unit/core/test_switches_test.cpp
+new file mode 100644
+index 00000000..7d7b5002
+--- /dev/null
++++ b/tests/unit/core/test_switches_test.cpp
+@@ -0,0 +1,54 @@
++// Developer test switches (rex/test_switches.h): the runtime reads them only through the reader a
++// host installs, so a host without one (an end-user build) reads every switch as unset.
++
++#include <cstring>
++#include <string>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/test_switch_names.h>
++#include <rex/test_switches.h>
++
++namespace {
++
++const char* ReadOnlyTimerSpin(rex::TestSwitch which) {
++  return which == rex::TestSwitch::kTimerSpin ? "1" : nullptr;
++}
++
++// Puts back the reader the test executable had (none: it is not built from rex_app.cpp).
++struct ReaderRestore {
++  ~ReaderRestore() { rex::SetTestSwitchReader(nullptr); }
++};
++
++}  // namespace
++
++TEST_CASE("Test switches read as unset without a reader", "[test_switches]") {
++  ReaderRestore restore;
++  rex::SetTestSwitchReader(nullptr);
++  for (uint32_t i = 0; i < uint32_t(rex::TestSwitch::kCount); ++i) {
++    CHECK(rex::GetTestSwitch(rex::TestSwitch(i)) == nullptr);
++  }
++}
++
++TEST_CASE("Test switches come from the installed reader", "[test_switches]") {
++  ReaderRestore restore;
++  rex::SetTestSwitchReader(&ReadOnlyTimerSpin);
++  const char* spin = rex::GetTestSwitch(rex::TestSwitch::kTimerSpin);
++  REQUIRE(spin != nullptr);
++  CHECK(std::strcmp(spin, "1") == 0);
++  CHECK(rex::GetTestSwitch(rex::TestSwitch::kVulkanWrapPs) == nullptr);
++  // Out of range: never passed to the reader.
++  CHECK(rex::GetTestSwitch(rex::TestSwitch::kCount) == nullptr);
++
++  rex::SetTestSwitchReader(nullptr);
++  CHECK(rex::GetTestSwitch(rex::TestSwitch::kTimerSpin) == nullptr);
++}
++
++TEST_CASE("Test switches: every switch has its variable", "[test_switches]") {
++  for (uint32_t i = 0; i < uint32_t(rex::TestSwitch::kCount); ++i) {
++    const char* variable = rex::TestSwitchVariable(rex::TestSwitch(i));
++    REQUIRE(variable != nullptr);
++    CHECK(std::string(variable).rfind("FM4_", 0) == 0);
++  }
++  CHECK(rex::TestSwitchVariable(rex::TestSwitch::kCount) == nullptr);
++}
+-- 
+2.56.0.windows.1
+

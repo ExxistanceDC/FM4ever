@@ -1,0 +1,140 @@
+From 787ebbe057d60bbf5c5ef761a68fd52fc31e346c Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] codegen: stwcx. / stdcx. as an __atomic compare-exchange for
+ freestanding code
+
+Upstream v0.10.1 (7f7c92e "migrate stwcx. to std::atomic CAS, drop CR0.so and redundant fences",
+ea222e9 "fix register types to be unsigned", upstream) emits the store-conditional as
+reinterpret_cast<std::atomic<T>*>(...)->compare_exchange_strong(reserved, value, acq_rel, acquire).
+Freestanding generated code (patch 0076, [project] freestanding = true) has no C++ library and no
+std::atomic, so that line does not compile there.
+
+The same operation as the compiler builtin, which hosted and freestanding builds both have:
+
+    { T reserved_expected = reserved.uN;
+      cr0.eq = __atomic_compare_exchange_n((T*)addr, &reserved_expected, bswap(rS.uN), false,
+                                           __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE); }
+
+- the unsigned u32 / u64 fields (ea222e9);
+- CR0.SO is no longer copied from XER.SO (7f7c92e);
+- acq_rel on success, acquire on failure (7f7c92e); on x86-64 the same lock cmpxchg as the
+  __sync_bool_compare_and_swap before v0.10.1;
+- the expected value is a copy, so a failed store leaves the reservation register as the
+  lwarx / ldarx loaded it, as __sync_bool_compare_and_swap did (compare_exchange_strong writes
+  the value it found back into it).
+
+The seq_cst fences 7f7c92e removed around mfmsr / mtmsrd stay removed: mtmsrd r13 / mtmsrd rN
+enter and leave the runtime's global lock (a call into the runtime), which orders memory itself.
+
+tests/ppc/asm/instr_stwcx.s: success, failure after an intervening store, a reservation with the
+high bit set (the signed / unsigned case), and the 64-bit forms.
+---
+ src/codegen/builders/helpers.h | 18 ++++++++---
+ tests/ppc/asm/instr_stwcx.s    | 59 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 72 insertions(+), 5 deletions(-)
+ create mode 100644 tests/ppc/asm/instr_stwcx.s
+
+diff --git a/src/codegen/builders/helpers.h b/src/codegen/builders/helpers.h
+index ab6a8e0d..8b3fd543 100644
+--- a/src/codegen/builders/helpers.h
++++ b/src/codegen/builders/helpers.h
+@@ -291,6 +291,14 @@ inline void emitAtomicLoadReserve(BuilderContext& ctx, const char* ptr_type, con
+  *
+  * Pattern: EA = rA + rB; cr0 = CAS(EA, reserved, bswap(rS))
+  *
++ * The compare-exchange is the compiler builtin, not std::atomic: freestanding generated code
++ * ([project] freestanding = true) has no C++ library. Upstream 7f7c92e / ea222e9 (v0.10.1) emit
++ * std::atomic<T>::compare_exchange_strong(acq_rel, acquire) on the unsigned fields with CR0.SO
++ * no longer copied from XER.SO; this emits the same operation as __atomic_compare_exchange_n.
++ * The expected value is a copy of the reservation, so a failed store leaves the reservation
++ * register as lwarx / ldarx loaded it (compare_exchange_strong would write the value it found
++ * back into it).
++ *
+  * @param ctx The builder context
+  * @param ptr_type The pointer type (e.g., "uint32_t", "uint64_t")
+  * @param bswap_func The byte-swap builtin (e.g., "__builtin_bswap32")
+@@ -305,11 +313,11 @@ inline void emitAtomicStoreConditional(BuilderContext& ctx, const char* ptr_type
+   ctx.println("\t{}.lt = 0;", ctx.cr(0));
+   ctx.println("\t{}.gt = 0;", ctx.cr(0));
+   ctx.println(
+-      "\t{}.eq = reinterpret_cast<std::atomic<{}>*>(REX_RAW_ADDR({}))"
+-      "->compare_exchange_strong({}.{}, {}({}.{}), "
+-      "std::memory_order_acq_rel, std::memory_order_acquire);",
+-      ctx.cr(0), ptr_type, ctx.ea(), ctx.reserved(), field, bswap_func, ctx.r(ctx.insn.operands[0]),
+-      field);
++      "\t{{ {} reserved_expected = {}.{}; {}.eq = __atomic_compare_exchange_n("
++      "reinterpret_cast<{}*>(REX_RAW_ADDR({})), &reserved_expected, {}({}.{}), false, "
++      "__ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE); }}",
++      ptr_type, ctx.reserved(), field, ctx.cr(0), ptr_type, ctx.ea(), bswap_func,
++      ctx.r(ctx.insn.operands[0]), field);
+ }
+ 
+ //=============================================================================
+diff --git a/tests/ppc/asm/instr_stwcx.s b/tests/ppc/asm/instr_stwcx.s
+new file mode 100644
+index 00000000..68560502
+--- /dev/null
++++ b/tests/ppc/asm/instr_stwcx.s
+@@ -0,0 +1,59 @@
++# lwarx / stwcx. and ldarx / stdcx.: the store happens and CR0.EQ is set while memory still holds
++# the reserved value; neither happens once another store has changed it.
++
++test_stwcx_success:
++  #_ MEMORY_IN 10001050 00000005 CCCCCCCC
++  #_ REGISTER_IN r4 0x10001050
++  lwarx r3, r0, r4
++  addi r3, r3, 1
++  stwcx. r3, r0, r4
++  blr
++  #_ REGISTER_OUT r3 0x0000000000000006
++  #_ REGISTER_OUT cr 0x0000000020000000
++  #_ MEMORY_OUT 10001050 00000006 CCCCCCCC
++
++test_stwcx_failure:
++  #_ MEMORY_IN 10001050 00000005 CCCCCCCC
++  #_ REGISTER_IN r4 0x10001050
++  #_ REGISTER_IN r6 0x0000000000000009
++  lwarx r3, r0, r4
++  addi r3, r3, 1
++  stw r6, 0(r4)
++  stwcx. r3, r0, r4
++  blr
++  #_ REGISTER_OUT r3 0x0000000000000006
++  #_ REGISTER_OUT cr 0x0000000000000000
++  #_ MEMORY_OUT 10001050 00000009 CCCCCCCC
++
++test_stwcx_high_bit:
++  #_ MEMORY_IN 10001050 80000001 CCCCCCCC
++  #_ REGISTER_IN r4 0x10001050
++  lwarx r3, r0, r4
++  addi r3, r3, 1
++  stwcx. r3, r0, r4
++  blr
++  #_ REGISTER_OUT cr 0x0000000020000000
++  #_ MEMORY_OUT 10001050 80000002 CCCCCCCC
++
++test_stdcx_success:
++  #_ MEMORY_IN 10001050 80000000 00000005
++  #_ REGISTER_IN r4 0x10001050
++  ldarx r3, r0, r4
++  addi r3, r3, 1
++  stdcx. r3, r0, r4
++  blr
++  #_ REGISTER_OUT r3 0x8000000000000006
++  #_ REGISTER_OUT cr 0x0000000020000000
++  #_ MEMORY_OUT 10001050 80000000 00000006
++
++test_stdcx_failure:
++  #_ MEMORY_IN 10001050 80000000 00000005
++  #_ REGISTER_IN r4 0x10001050
++  #_ REGISTER_IN r6 0x0000000000000009
++  ldarx r3, r0, r4
++  addi r3, r3, 1
++  std r6, 0(r4)
++  stdcx. r3, r0, r4
++  blr
++  #_ REGISTER_OUT cr 0x0000000000000000
++  #_ MEMORY_OUT 10001050 00000000 00000009
+-- 
+2.56.0.windows.1
+

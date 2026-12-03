@@ -1,0 +1,160 @@
+From 145b64113b225776a88b899711e73243aaf9bbae Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 18/43] kernel: NUI reports no XStudio and no camera; handle
+ XAM messages 0x2B003/0x2B004
+
+The Kinect (NUI) library linked into titles polls for a camera every
+30 ms. XamXStudioRequest and PsCamDeviceRequest were generic stubs,
+which return their first argument: for XamXStudioRequest that is the
+small positive request code, which the library reads as success. It
+then takes the development-kit XStudio (Kinect record/playback) path,
+reads an uninitialized result, and logs a stub warning on every poll
+(about 33 per second, most of a session's log).
+
+- XamXStudioRequest returns X_E_FAIL, as on retail consoles, where
+  XStudio does not exist; the library then uses PsCamDeviceRequest.
+- PsCamDeviceRequest returns STATUS_DEVICE_NOT_CONNECTED (new
+  X_STATUS_DEVICE_NOT_CONNECTED), consistent with XamNuiGetDeviceStatus
+  already reporting no device.
+- XAM app 0xFE messages 0x2B003 and 0x2B004 (sent once at NUI
+  initialization and shutdown; results ignored) return success instead
+  of logging an unimplemented-message error.
+
+Each new function logs once at debug level. Titles still see no Kinect,
+now through the retail path.
+---
+ include/rex/system/xtypes.h           |  1 +
+ src/kernel/xam/apps/xam_app.cpp       |  8 ++++++++
+ src/kernel/xam/xam_misc.cpp           |  1 -
+ src/kernel/xam/xam_nui.cpp            | 15 +++++++++++++++
+ src/kernel/xboxkrnl/xboxkrnl_misc.cpp | 14 +++++++++++++-
+ 5 files changed, 37 insertions(+), 2 deletions(-)
+
+diff --git a/include/rex/system/xtypes.h b/include/rex/system/xtypes.h
+index d0e8f67..5dc803f 100644
+--- a/include/rex/system/xtypes.h
++++ b/include/rex/system/xtypes.h
+@@ -59,6 +59,7 @@ typedef uint32_t X_STATUS;
+ #define X_STATUS_THREAD_IS_TERMINATING ((X_STATUS)0xC000004BL)
+ #define X_STATUS_PROCEDURE_NOT_FOUND ((X_STATUS)0xC000007AL)
+ #define X_STATUS_INSUFFICIENT_RESOURCES ((X_STATUS)0xC000009AL)
++#define X_STATUS_DEVICE_NOT_CONNECTED ((X_STATUS)0xC000009DL)
+ #define X_STATUS_MEMORY_NOT_ALLOCATED ((X_STATUS)0xC00000A0L)
+ #define X_STATUS_FILE_IS_A_DIRECTORY ((X_STATUS)0xC00000BAL)
+ #define X_STATUS_NOT_SUPPORTED ((X_STATUS)0xC00000BBL)
+diff --git a/src/kernel/xam/apps/xam_app.cpp b/src/kernel/xam/apps/xam_app.cpp
+index 7f10ece..5f04145 100644
+--- a/src/kernel/xam/apps/xam_app.cpp
++++ b/src/kernel/xam/apps/xam_app.cpp
+@@ -99,6 +99,14 @@ X_HRESULT XamApp::DispatchMessageSync(uint32_t message, uint32_t buffer_ptr,
+                     (uint32_t)data->unk_04);
+       return X_E_SUCCESS;
+     }
++    case 0x0002B003:
++    case 0x0002B004: {
++      // Sent once by the Kinect (NUI) library at initialization (0x2B003, with the XDK build and
++      // the NUI flags) and shutdown (0x2B004); the results are ignored. Nothing to do without a
++      // camera.
++      REXKRNL_DEBUG("XamApp({:08X})({:08X}, {})", message, buffer_ptr, buffer_length);
++      return X_E_SUCCESS;
++    }
+   }
+   REXKRNL_ERROR(
+       "Unimplemented XAM message app={:08X}, msg={:08X}, arg1={:08X}, "
+diff --git a/src/kernel/xam/xam_misc.cpp b/src/kernel/xam/xam_misc.cpp
+index ff6cb56..e132a2c 100644
+--- a/src/kernel/xam/xam_misc.cpp
++++ b/src/kernel/xam/xam_misc.cpp
+@@ -767,7 +767,6 @@ REX_EXPORT_STUB(__imp__XamWebInstrumentationSetUserVarNoEscape);
+ REX_EXPORT_STUB(__imp__XamWriteBiometricData);
+ REX_EXPORT_STUB(__imp__XamWriteGamerTileEx);
+ REX_EXPORT_STUB(__imp__XamWriteTile);
+-REX_EXPORT_STUB(__imp__XamXStudioRequest);
+ REX_EXPORT_STUB(__imp__XamXgiBlobTrackerSetMockInfo);
+ REX_EXPORT_STUB(__imp__XamXlfsInitializeUploadQueue);
+ REX_EXPORT_STUB(__imp__XamXlfsInitializeUploadQueueWithTestHooks);
+diff --git a/src/kernel/xam/xam_nui.cpp b/src/kernel/xam/xam_nui.cpp
+index bf10967..c2d9135 100644
+--- a/src/kernel/xam/xam_nui.cpp
++++ b/src/kernel/xam/xam_nui.cpp
+@@ -9,6 +9,8 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include <atomic>
++
+ #include <rex/logging.h>
+ #include <rex/hook.h>
+ #include <rex/runtime.h>
+@@ -36,6 +38,18 @@ void XamNuiGetDeviceStatus_entry(ppc_ptr_t<X_NUI_DEVICE_STATUS> status_ptr) {
+   status_ptr->status = 0;  // Not connected.
+ }
+ 
++// XStudio is the XDK's Kinect recording / playback tool, present only on development kits; the NUI
++// library probes for it at startup and on every device poll. Retail consoles report failure, so
++// the library takes the retail path (PsCamDeviceRequest).
++u32 XamXStudioRequest_entry(u32 request, u32 buffer_ptr) {
++  static std::atomic<bool> logged{false};
++  if (!logged.exchange(true)) {
++    REXKRNL_DEBUG("XamXStudioRequest({:08X}, {:08X}): XStudio not present", uint32_t(request),
++                  uint32_t(buffer_ptr));
++  }
++  return X_E_FAIL;
++}
++
+ u32 XamShowNuiTroubleshooterUI_entry(u32 unk1, u32 unk2, u32 unk3) {
+   // unk1 is 0xFF - possibly user index?
+   // unk2, unk3 appear to always be zero.
+@@ -70,6 +84,7 @@ u32 XamShowNuiTroubleshooterUI_entry(u32 unk1, u32 unk2, u32 unk3) {
+ 
+ REX_EXPORT(__imp__XamNuiGetDeviceStatus, rex::kernel::xam::XamNuiGetDeviceStatus_entry)
+ REX_EXPORT(__imp__XamShowNuiTroubleshooterUI, rex::kernel::xam::XamShowNuiTroubleshooterUI_entry)
++REX_EXPORT(__imp__XamXStudioRequest, rex::kernel::xam::XamXStudioRequest_entry)
+ 
+ REX_EXPORT_STUB(__imp__XamEnableNatalPlayback);
+ REX_EXPORT_STUB(__imp__XamEnableNuiAutomation);
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_misc.cpp b/src/kernel/xboxkrnl/xboxkrnl_misc.cpp
+index 58b6000..8082ee1 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_misc.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_misc.cpp
+@@ -12,6 +12,8 @@
+ // Disable warnings about unused parameters for kernel functions
+ #pragma GCC diagnostic ignored "-Wunused-parameter"
+ 
++#include <atomic>
++
+ #include <rex/kernel/xboxkrnl/private.h>
+ #include <rex/logging.h>
+ #include <rex/hook.h>
+@@ -26,9 +28,20 @@ void KeEnableFpuExceptions_entry(u32 enabled) {
+   // TODO(benvanik): can we do anything about exceptions?
+ }
+ 
++// Kinect camera device requests. No camera is ever connected (as XamNuiGetDeviceStatus reports);
++// the NUI library polls this every 30 ms while it waits for one.
++u32 PsCamDeviceRequest_entry(u32 request_ptr) {
++  static std::atomic<bool> logged{false};
++  if (!logged.exchange(true)) {
++    REXKRNL_DEBUG("PsCamDeviceRequest({:08X}): no camera connected", uint32_t(request_ptr));
++  }
++  return X_STATUS_DEVICE_NOT_CONNECTED;
++}
++
+ }  // namespace rex::kernel::xboxkrnl
+ 
+ REX_EXPORT(__imp__KeEnableFpuExceptions, rex::kernel::xboxkrnl::KeEnableFpuExceptions_entry)
++REX_EXPORT(__imp__PsCamDeviceRequest, rex::kernel::xboxkrnl::PsCamDeviceRequest_entry)
+ 
+ REX_EXPORT_STUB(__imp__ExSetBetaFeaturesEnabled);
+ REX_EXPORT_STUB(__imp__ExIsBetaFeatureEnabled);
+@@ -118,7 +131,6 @@ REX_EXPORT_STUB(__imp__NomnilGetExtension);
+ REX_EXPORT_STUB(__imp__NomnilSetLed);
+ REX_EXPORT_STUB(__imp__NomnilStartCloseDevice);
+ REX_EXPORT_STUB(__imp__NullCableRequest);
+-REX_EXPORT_STUB(__imp__PsCamDeviceRequest);
+ REX_EXPORT_STUB(__imp__RmcDeviceRequest);
+ REX_EXPORT_STUB(__imp__TidDeviceRequest);
+ REX_EXPORT_STUB(__imp__TitleDeviceAuthRequest);
+-- 
+2.56.0.windows.1
+

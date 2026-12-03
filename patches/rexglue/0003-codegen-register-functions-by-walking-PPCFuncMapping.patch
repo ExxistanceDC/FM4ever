@@ -1,0 +1,45 @@
+From e82d140c6d5e2d34df21a7d73f306849ea458cd5 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 03/43] codegen: register functions by walking PPCFuncMappings
+
+register_cpp.inja emitted one SetFunction call per function inside a single function body; for large titles (about 290k functions) that function exhausts Clang's memory when optimized. PPCFuncMappings in the generated init.cpp already holds the same entries under the same filter, so loop over it.
+---
+ resources/templates/codegen/register_cpp.inja | 15 +++++++++++++--
+ 1 file changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/resources/templates/codegen/register_cpp.inja b/resources/templates/codegen/register_cpp.inja
+index 0be31c4..457d0d6 100644
+--- a/resources/templates/codegen/register_cpp.inja
++++ b/resources/templates/codegen/register_cpp.inja
+@@ -5,6 +5,17 @@
+ #include "{{ project }}_init.h"
+ #include <rex/system/function_dispatcher.h>
+ 
++// Registration walks PPCFuncMappings (emitted in {{ project }}_init.cpp with the same
++// function filter) instead of emitting one SetFunction call per function: a single
++// function with hundreds of thousands of calls exhausts the compiler's memory.
++static void RegisterFromMappings(rex::runtime::IModuleRegistrar* registrar) {
++  for (const PPCFuncMapping* m = PPCFuncMappings; m->guest != 0; ++m) {
++    if (m->host) {
++      registrar->SetFunction(static_cast<uint32_t>(m->guest), m->host);
++    }
++  }
++}
++
+ {% if is_dll %}
+ #ifdef _WIN32
+ #define REX_MODULE_EXPORT __declspec(dllexport)
+@@ -17,8 +28,8 @@ void ReXModule_Register(rex::runtime::IModuleRegistrar* registrar) {
+ {% else %}
+ void {{ project }}_RegisterFunctions(rex::runtime::IModuleRegistrar* registrar) {
+ {% endif %}
+-{% for fn in functions %}{% if not fn.below_code_base or fn.is_import %}  registrar->SetFunction({{ fn.address }}, {{ fn.name }});
+-{% endif %}{% endfor %}}
++  RegisterFromMappings(registrar);
++}
+ 
+ {% if is_dll %}
+ // The runtime uses this baked layout for the dispatch table. It must match the
+-- 
+2.56.0.windows.1
+

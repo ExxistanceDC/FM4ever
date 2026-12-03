@@ -1,0 +1,542 @@
+From 6b0d92355e53b7129e1215c4ca16863356e070ff Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] filesystem: delete on close is carried out when the last
+ handle closes
+
+NtSetInformationFile(FileDispositionInformation) set Entry::delete_on_close and nothing ever read
+it, so a guest's DeleteFile and RemoveDirectory (open, set for deletion, close) returned success
+and left the file. Forza Motorsport 4 saves a photo as a folder holding image@<capture time>User,
+metadata and thumb; saving over a name deletes the old files first, so the old image stayed beside
+the new one and the game, which takes a folder's picture by the name "image*", showed "this
+picture is corrupted". Deleted photos and liveries came back, and the game asked to delete the
+same two garage thumbnails at every profile save.
+
+- File's constructor and destructor are out of line: a File counts itself open on its entry
+  (EntryOpenState, shared by the entry and its files), and the last one destroyed - after the
+  subclass has closed its host handle - deletes an entry set for deletion (Entry::DeleteOnClose).
+  One attempt: the flag is cleared first, so a file made again under the name is never deleted.
+- A directory is deleted only when empty, in the tree and on the host
+  (HostPathEntry::IsEmptyDirectory); NT refuses to set a non-empty one, here it is kept.
+- A File destroyed after its entry is gone (the device unmounted under an open handle) finds the
+  state's entry cleared and touches nothing of it.
+- VirtualFileSystem::OpenFile answers X_STATUS_DELETE_PENDING while an entry set for deletion is
+  still open, as NT does.
+- NtCreateFile honours FILE_DELETE_ON_CLOSE (0x1000) the same way.
+
+The create dispositions are unchanged (vfs_overwrite_test). New: tests/unit/core/
+vfs_delete_on_close_test.cpp (a file, two handles, a cleared flag, a non-empty folder, a photo
+saved over the same name, a close after the device is gone).
+---
+ .../rex/filesystem/devices/host_path_entry.h  |   1 +
+ include/rex/filesystem/entry.h                |  25 +++
+ include/rex/filesystem/file.h                 |  11 +-
+ include/rex/system/xtypes.h                   |   1 +
+ src/filesystem/devices/host_path_entry.cpp    |   7 +
+ src/filesystem/entry.cpp                      |  48 +++-
+ src/filesystem/virtual_file_system.cpp        |   7 +
+ src/kernel/xboxkrnl/xboxkrnl_io.cpp           |   5 +
+ tests/unit/CMakeLists.txt                     |   1 +
+ tests/unit/core/vfs_delete_on_close_test.cpp  | 205 ++++++++++++++++++
+ 10 files changed, 307 insertions(+), 4 deletions(-)
+ create mode 100644 tests/unit/core/vfs_delete_on_close_test.cpp
+
+diff --git a/include/rex/filesystem/devices/host_path_entry.h b/include/rex/filesystem/devices/host_path_entry.h
+index e061b066..9a255e8d 100644
+--- a/include/rex/filesystem/devices/host_path_entry.h
++++ b/include/rex/filesystem/devices/host_path_entry.h
+@@ -33,6 +33,7 @@ class HostPathEntry : public Entry {
+   const std::filesystem::path& host_path() const { return host_path_; }
+ 
+   X_STATUS Open(uint32_t desired_access, File** out_file) override;
++  bool IsEmptyDirectory() const override;
+   bool Truncate() override;
+ 
+   bool can_map() const override { return true; }
+diff --git a/include/rex/filesystem/entry.h b/include/rex/filesystem/entry.h
+index 3dc9a15f..b9cbac72 100644
+--- a/include/rex/filesystem/entry.h
++++ b/include/rex/filesystem/entry.h
+@@ -11,6 +11,7 @@
+ 
+ #pragma once
+ 
++#include <atomic>
+ #include <filesystem>
+ #include <memory>
+ #include <string>
+@@ -31,6 +32,7 @@ class XFile;
+ namespace rex::filesystem {
+ 
+ class Device;
++class Entry;
+ class File;
+ 
+ // Matches https://source.winehq.org/source/include/winternl.h#1591.
+@@ -75,6 +77,14 @@ enum FileAttributeFlags : uint32_t {
+   kFileAttributeEncrypted = 0x4000,
+ };
+ 
++// The files open on an entry. Each File holds it, so a File closed after its entry is gone (its
++// device unmounted under an open handle) finds `entry` null instead of reading a freed Entry.
++// `entry` is cleared, and read for a delete on close, under the global critical region.
++struct EntryOpenState {
++  std::atomic<uint32_t> open_files{0};
++  Entry* entry = nullptr;
++};
++
+ class Entry {
+  public:
+   virtual ~Entry();
+@@ -98,7 +108,11 @@ class Entry {
+   virtual bool SetCreateTimestamp([[maybe_unused]] uint64_t timestamp) { return false; }
+   virtual bool SetAccessTimestamp([[maybe_unused]] uint64_t timestamp) { return false; }
+   virtual bool SetWriteTimestamp([[maybe_unused]] uint64_t timestamp) { return false; }
++  // NT delete on close (FileDispositionInformation, FILE_DELETE_ON_CLOSE): the entry is deleted
++  // when the last File open on it is destroyed (File::~File). A directory goes only if empty then.
+   void SetForDeletion(bool delete_on_close) { delete_on_close_ = delete_on_close; }
++  // Files open on this entry now.
++  uint32_t open_files() const { return open_state_->open_files.load(std::memory_order_acquire); }
+ 
+   bool is_read_only() const;
+ 
+@@ -115,6 +129,10 @@ class Entry {
+   Entry* CreateEntry(const std::string_view name, uint32_t attributes);
+   bool Delete(Entry* entry);
+   bool Delete();
++  // A directory with nothing in it: no child entries (and, on a host device, nothing on the host).
++  virtual bool IsEmptyDirectory() const {
++    return (attributes_ & kFileAttributeDirectory) && children_.empty();
++  }
+   virtual bool Truncate() { return false; }
+   X_STATUS Rename(const std::filesystem::path& file_path);
+   void Touch();
+@@ -134,8 +152,14 @@ class Entry {
+   virtual void update() { return; }
+ 
+  protected:
++  friend class File;
++
+   Entry(Device* device, Entry* parent, const std::string_view path);
+ 
++  // The last File open on this entry was destroyed with the entry set for deletion: delete it
++  // (this object with it, on success). Called under the global critical region.
++  void DeleteOnClose();
++
+   virtual std::unique_ptr<Entry> CreateEntryInternal(const std::string_view name,
+                                                      uint32_t attributes) {
+     (void)name;
+@@ -165,6 +189,7 @@ class Entry {
+   uint64_t write_timestamp_;
+   std::vector<std::unique_ptr<Entry>> children_;
+   bool delete_on_close_ = false;
++  std::shared_ptr<EntryOpenState> open_state_;
+ };
+ 
+ }  // namespace rex::filesystem
+diff --git a/include/rex/filesystem/file.h b/include/rex/filesystem/file.h
+index 1f22413b..e78d13bb 100644
+--- a/include/rex/filesystem/file.h
++++ b/include/rex/filesystem/file.h
+@@ -12,6 +12,7 @@
+ #pragma once
+ 
+ #include <cstdint>
++#include <memory>
+ #include <span>
+ 
+ #include <rex/system/xtypes.h>
+@@ -19,11 +20,14 @@
+ namespace rex::filesystem {
+ 
+ class Entry;
++struct EntryOpenState;
+ 
+ class File {
+  public:
+-  File(uint32_t file_access, Entry* entry) : file_access_(file_access), entry_(entry) {}
+-  virtual ~File() = default;
++  // Counts itself open on `entry`; the destructor, run by Destroy() once the subclass has let go
++  // of its host handle, deletes an entry set for deletion when it was the last one open.
++  File(uint32_t file_access, Entry* entry);
++  virtual ~File();
+ 
+   virtual void Destroy() = 0;
+ 
+@@ -66,6 +70,9 @@ class File {
+   // rex::filesystem::FileAccess
+   uint32_t file_access_ = 0;
+   Entry* entry_ = nullptr;
++
++ private:
++  std::shared_ptr<EntryOpenState> open_state_;
+ };
+ 
+ }  // namespace rex::filesystem
+diff --git a/include/rex/system/xtypes.h b/include/rex/system/xtypes.h
+index 585803ec..cedebf53 100644
+--- a/include/rex/system/xtypes.h
++++ b/include/rex/system/xtypes.h
+@@ -57,6 +57,7 @@ typedef uint32_t X_STATUS;
+ #define X_STATUS_OBJECT_NAME_COLLISION ((X_STATUS)0xC0000035L)
+ #define X_STATUS_INVALID_PAGE_PROTECTION ((X_STATUS)0xC0000045L)
+ #define X_STATUS_MUTANT_NOT_OWNED ((X_STATUS)0xC0000046L)
++#define X_STATUS_DELETE_PENDING ((X_STATUS)0xC0000056L)
+ #define X_STATUS_THREAD_IS_TERMINATING ((X_STATUS)0xC000004BL)
+ #define X_STATUS_PROCEDURE_NOT_FOUND ((X_STATUS)0xC000007AL)
+ #define X_STATUS_INSUFFICIENT_RESOURCES ((X_STATUS)0xC000009AL)
+diff --git a/src/filesystem/devices/host_path_entry.cpp b/src/filesystem/devices/host_path_entry.cpp
+index 2b22a3dc..063981b1 100644
+--- a/src/filesystem/devices/host_path_entry.cpp
++++ b/src/filesystem/devices/host_path_entry.cpp
+@@ -71,6 +71,13 @@ std::unique_ptr<memory::MappedMemory> HostPathEntry::OpenMapped(memory::MappedMe
+   return memory::MappedMemory::Open(host_path_, mode, offset, length);
+ }
+ 
++bool HostPathEntry::IsEmptyDirectory() const {
++  // The host too: a file put there behind the VFS is not in the tree, and a directory's delete
++  // removes everything under it.
++  std::error_code ec;
++  return Entry::IsEmptyDirectory() && std::filesystem::is_empty(host_path_, ec) && !ec;
++}
++
+ bool HostPathEntry::Truncate() {
+   if (is_read_only() || (attributes_ & kFileAttributeDirectory)) {
+     return false;
+diff --git a/src/filesystem/entry.cpp b/src/filesystem/entry.cpp
+index c285b4a1..576624b3 100644
+--- a/src/filesystem/entry.cpp
++++ b/src/filesystem/entry.cpp
+@@ -14,6 +14,8 @@
+ #include <rex/filesystem.h>
+ #include <rex/filesystem/device.h>  // NoteContentChange
+ #include <rex/filesystem/entry.h>
++#include <rex/filesystem/file.h>
++#include <rex/logging.h>
+ #include <rex/string.h>
+ 
+ namespace rex::filesystem {
+@@ -27,13 +29,55 @@ Entry::Entry(Device* device, Entry* parent, const std::string_view path)
+       allocation_size_(0),
+       create_timestamp_(0),
+       access_timestamp_(0),
+-      write_timestamp_(0) {
++      write_timestamp_(0),
++      open_state_(std::make_shared<EntryOpenState>()) {
+   assert_not_null(device);
+   absolute_path_ = rex::string::utf8_join_guest_paths(device->mount_path(), path);
+   name_ = rex::string::utf8_find_name_from_guest_path(path);
++  open_state_->entry = this;
+ }
+ 
+-Entry::~Entry() = default;
++Entry::~Entry() {
++  auto global_lock = global_critical_region_.Acquire();
++  open_state_->entry = nullptr;
++}
++
++void Entry::DeleteOnClose() {
++  delete_on_close_ = false;  // one attempt: a file made again under this name is not deleted
++  if (!parent_) {
++    return;
++  }
++  if ((attributes_ & kFileAttributeDirectory) && !IsEmptyDirectory()) {
++    // NT refuses to set a non-empty directory for deletion; it is kept here instead.
++    REXFS_WARN("Delete on close: '{}' is a directory that is not empty; kept", absolute_path_);
++    return;
++  }
++  const std::string path = absolute_path_;
++  if (!parent_->Delete(this)) {  // on success `this` is gone
++    REXFS_WARN("Delete on close: '{}' could not be deleted", path);
++  }
++}
++
++File::File(uint32_t file_access, Entry* entry) : file_access_(file_access), entry_(entry) {
++  if (entry) {
++    open_state_ = entry->open_state_;
++    open_state_->open_files.fetch_add(1, std::memory_order_acq_rel);
++  }
++}
++
++File::~File() {
++  if (!open_state_ || open_state_->open_files.fetch_sub(1, std::memory_order_acq_rel) != 1) {
++    return;
++  }
++  // The last file open on the entry. Its subclass's host handle is closed by now (members go
++  // before the base), so a host file can be removed. A File opened meanwhile keeps the entry.
++  auto global_lock = rex::thread::global_critical_region::AcquireDirect();
++  Entry* entry = open_state_->entry;
++  if (entry && entry->delete_on_close() &&
++      open_state_->open_files.load(std::memory_order_acquire) == 0) {
++    entry->DeleteOnClose();
++  }
++}
+ 
+ void Entry::Dump(rex::string::StringBuffer* string_buffer, int indent) {
+   for (int i = 0; i < indent; ++i) {
+diff --git a/src/filesystem/virtual_file_system.cpp b/src/filesystem/virtual_file_system.cpp
+index 2162ecb6..f490a5b4 100644
+--- a/src/filesystem/virtual_file_system.cpp
++++ b/src/filesystem/virtual_file_system.cpp
+@@ -382,6 +382,13 @@ X_STATUS VirtualFileSystem::OpenFile(Entry* root_entry, const std::string_view p
+     }
+   }
+ 
++  // Set for deletion and still open: NT refuses a new open until the last handle closes and the
++  // file is gone, so a file made again under the name is never the one deleted.
++  if (entry && entry->delete_on_close() && entry->open_files() > 0) {
++    *out_action = FileAction::kDoesNotExist;
++    return X_STATUS_DELETE_PENDING;
++  }
++
+   // Check if exists (if we need it to), or that it doesn't (if it shouldn't).
+   switch (creation_disposition) {
+     case FileDisposition::kOpen:
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_io.cpp b/src/kernel/xboxkrnl/xboxkrnl_io.cpp
+index de63f00e..9bed0cf4 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_io.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_io.cpp
+@@ -63,6 +63,8 @@ struct CreateOptions {
+   static const uint32_t FILE_NON_DIRECTORY_FILE = 0x00000040;
+   // Optimization - file access will be random, not sequential.
+   static const uint32_t FILE_RANDOM_ACCESS = 0x00000800;
++  // The file is deleted when its last handle closes (rex::filesystem::File::~File).
++  static const uint32_t FILE_DELETE_ON_CLOSE = 0x00001000;
+ };
+ 
+ static bool IsValidPath(const std::string_view s, bool is_pattern) {
+@@ -178,6 +180,9 @@ u32 NtCreateFile_entry(mapped_u32 handle_out, u32 desired_access,
+     bool synchronous = (create_options & CreateOptions::FILE_SYNCHRONOUS_IO_ALERT) ||
+                        (create_options & CreateOptions::FILE_SYNCHRONOUS_IO_NONALERT);
+     file = object_ref<XFile>(new XFile(REX_KERNEL_STATE(), vfs_file, synchronous));
++    if (create_options & CreateOptions::FILE_DELETE_ON_CLOSE) {
++      vfs_file->entry()->SetForDeletion(true);
++    }
+ 
+     // Handle ref is incremented, so return that.
+     handle = file->handle();
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index bbddca93..9227a15e 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -8,6 +8,7 @@ add_executable(unit_tests
+     core/fiber_test.cpp
+     core/filesystem_test.cpp
+     core/vfs_overwrite_test.cpp
++    core/vfs_delete_on_close_test.cpp
+     core/vfs_attribute_cache_test.cpp
+     core/hash_test.cpp
+     core/stream_test.cpp
+diff --git a/tests/unit/core/vfs_delete_on_close_test.cpp b/tests/unit/core/vfs_delete_on_close_test.cpp
+new file mode 100644
+index 00000000..bc0f6e34
+--- /dev/null
++++ b/tests/unit/core/vfs_delete_on_close_test.cpp
+@@ -0,0 +1,205 @@
++// NT delete on close through the VFS: an entry set for deletion (FileDispositionInformation,
++// FILE_DELETE_ON_CLOSE) goes when the last File open on it is destroyed.
++//
++// The case that found it: Forza Motorsport 4 saves a photo as a folder (photo:\<name>\) holding
++// image@<capture time>User, metadata and thumb. Saving over a name, or deleting a photo, deletes
++// the old files and the folder (open, set for deletion, close - the guest's DeleteFile and
++// RemoveDirectory). With the deletion never carried out, the old image stayed beside the new one
++// and the game, which takes a folder's picture by the name "image*", showed it as corrupted.
++
++#include <filesystem>
++#include <memory>
++#include <set>
++#include <string>
++#include <string_view>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/filesystem.h>
++#include <rex/filesystem/devices/host_path_device.h>
++#include <rex/filesystem/entry.h>
++#include <rex/filesystem/file.h>
++#include <rex/filesystem/vfs.h>
++
++using rex::X_STATUS;
++using rex::filesystem::FileAccess;
++using rex::filesystem::FileAction;
++using rex::filesystem::FileDisposition;
++using rex::filesystem::HostPathDevice;
++using rex::filesystem::VirtualFileSystem;
++
++namespace {
++
++constexpr std::string_view kMountPath = "\\PhotoStore";
++constexpr std::string_view kSymlink = "photo:";
++
++class ScopedPhotoStore {
++ public:
++  ScopedPhotoStore() {
++    root_ = std::filesystem::temp_directory_path() /
++            ("rexglue_vfs_delete_on_close_" + std::to_string(counter_++));
++    std::error_code ec;
++    std::filesystem::remove_all(root_, ec);
++    std::filesystem::create_directories(root_ / "PinkLambo", ec);
++    WriteHost("PinkLambo/image@030920261109204501User", "old picture");
++    WriteHost("PinkLambo/metadata", "old metadata");
++    WriteHost("PinkLambo/thumb", "old thumb");
++    WriteHost("loose.dat", "AAAA");
++
++    auto device = std::make_unique<HostPathDevice>(kMountPath, root_, false, true);
++    REQUIRE(device->Initialize());
++    REQUIRE(vfs_.RegisterDevice(std::move(device)));
++    REQUIRE(vfs_.RegisterSymbolicLink(kSymlink, kMountPath));
++  }
++
++  ~ScopedPhotoStore() {
++    std::error_code ec;
++    std::filesystem::remove_all(root_, ec);
++  }
++
++  VirtualFileSystem& vfs() { return vfs_; }
++  const std::filesystem::path& root() const { return root_; }
++
++  void WriteHost(std::string_view relative, std::string_view text) {
++    FILE* file = rex::filesystem::OpenFile(root_ / relative, "wb");
++    REQUIRE(file != nullptr);
++    fwrite(text.data(), 1, text.size(), file);
++    fclose(file);
++  }
++
++  // Opens an existing file or directory, as the guest's DeleteFile / RemoveDirectory do.
++  rex::filesystem::File* Open(std::string_view path, bool is_directory = false) {
++    rex::filesystem::File* file = nullptr;
++    FileAction action = FileAction::kDoesNotExist;
++    X_STATUS status = vfs_.OpenFile(nullptr, path, FileDisposition::kOpen, FileAccess::kGenericRead,
++                                    is_directory, !is_directory, &file, &action);
++    REQUIRE(status == X_STATUS_SUCCESS);
++    REQUIRE(file != nullptr);
++    return file;
++  }
++
++  // Open, set for deletion, close: one guest DeleteFile / RemoveDirectory.
++  void Delete(std::string_view path, bool is_directory = false) {
++    rex::filesystem::File* file = Open(path, is_directory);
++    file->entry()->SetForDeletion(true);
++    file->Destroy();
++  }
++
++  X_STATUS Create(std::string_view path, FileDisposition disposition, bool is_directory = false) {
++    rex::filesystem::File* file = nullptr;
++    FileAction action = FileAction::kDoesNotExist;
++    const uint32_t access = is_directory ? FileAccess::kGenericRead : FileAccess::kGenericWrite;
++    X_STATUS status = vfs_.OpenFile(nullptr, path, disposition, access, is_directory,
++                                    !is_directory, &file, &action);
++    if (file) {
++      file->Destroy();
++    }
++    return status;
++  }
++
++  std::set<std::string> HostNames(std::string_view relative) const {
++    std::set<std::string> names;
++    for (const auto& item : std::filesystem::directory_iterator(root_ / relative)) {
++      names.insert(item.path().filename().string());
++    }
++    return names;
++  }
++
++ private:
++  static int counter_;
++  std::filesystem::path root_;
++  VirtualFileSystem vfs_;
++};
++
++int ScopedPhotoStore::counter_ = 0;
++
++}  // namespace
++
++TEST_CASE("VFS delete on close removes a file when it closes", "[filesystem][vfs]") {
++  ScopedPhotoStore store;
++  store.Delete("photo:\\loose.dat");
++
++  CHECK_FALSE(std::filesystem::exists(store.root() / "loose.dat"));
++  CHECK(store.vfs().ResolvePath("photo:\\loose.dat") == nullptr);
++  // Made again under the same name: a new, undeleted file.
++  CHECK(store.Create("photo:\\loose.dat", FileDisposition::kCreate) == X_STATUS_SUCCESS);
++  CHECK(std::filesystem::exists(store.root() / "loose.dat"));
++}
++
++TEST_CASE("VFS delete on close waits for the last handle", "[filesystem][vfs]") {
++  ScopedPhotoStore store;
++  rex::filesystem::File* reader = store.Open("photo:\\loose.dat");
++  CHECK(reader->entry()->open_files() == 1);
++
++  store.Delete("photo:\\loose.dat");
++  CHECK(std::filesystem::exists(store.root() / "loose.dat"));
++  CHECK(reader->entry()->open_files() == 1);
++
++  // NT: no new open while the delete is pending.
++  rex::filesystem::File* late = nullptr;
++  FileAction action = FileAction::kOpened;
++  CHECK(store.vfs().OpenFile(nullptr, "photo:\\loose.dat", FileDisposition::kOverwriteIf,
++                             FileAccess::kGenericWrite, false, true, &late,
++                             &action) == X_STATUS_DELETE_PENDING);
++  CHECK(late == nullptr);
++
++  reader->Destroy();
++  CHECK_FALSE(std::filesystem::exists(store.root() / "loose.dat"));
++  CHECK(store.vfs().ResolvePath("photo:\\loose.dat") == nullptr);
++}
++
++TEST_CASE("VFS delete on close: a cleared flag keeps the file", "[filesystem][vfs]") {
++  ScopedPhotoStore store;
++  rex::filesystem::File* file = store.Open("photo:\\loose.dat");
++  file->entry()->SetForDeletion(true);
++  file->entry()->SetForDeletion(false);
++  file->Destroy();
++  CHECK(std::filesystem::exists(store.root() / "loose.dat"));
++
++  // A file never set for deletion is kept by every close.
++  store.Open("photo:\\loose.dat")->Destroy();
++  CHECK(std::filesystem::exists(store.root() / "loose.dat"));
++}
++
++TEST_CASE("VFS delete on close keeps a directory that is not empty", "[filesystem][vfs]") {
++  ScopedPhotoStore store;
++  store.Delete("photo:\\PinkLambo", true);
++  CHECK(std::filesystem::exists(store.root() / "PinkLambo" / "metadata"));
++  CHECK(store.HostNames("PinkLambo").size() == 3);
++  CHECK(store.vfs().ResolvePath("photo:\\PinkLambo\\thumb") != nullptr);
++}
++
++TEST_CASE("VFS delete on close: a photo saved over the same name holds one picture",
++          "[filesystem][vfs]") {
++  ScopedPhotoStore store;
++  // The old photo's files, then its folder.
++  store.Delete("photo:\\PinkLambo\\image@030920261109204501User");
++  store.Delete("photo:\\PinkLambo\\metadata");
++  store.Delete("photo:\\PinkLambo\\thumb");
++  store.Delete("photo:\\PinkLambo", true);
++  CHECK_FALSE(std::filesystem::exists(store.root() / "PinkLambo"));
++  CHECK(store.vfs().ResolvePath("photo:\\PinkLambo") == nullptr);
++
++  // The new photo under the same name.
++  CHECK(store.Create("photo:\\PinkLambo", FileDisposition::kCreate, true) == X_STATUS_SUCCESS);
++  CHECK(store.Create("photo:\\PinkLambo\\image@031020261114170000User",
++                     FileDisposition::kOverwriteIf) == X_STATUS_SUCCESS);
++  CHECK(store.Create("photo:\\PinkLambo\\metadata", FileDisposition::kOverwriteIf) ==
++        X_STATUS_SUCCESS);
++  CHECK(store.Create("photo:\\PinkLambo\\thumb", FileDisposition::kOverwriteIf) ==
++        X_STATUS_SUCCESS);
++  CHECK(store.HostNames("PinkLambo") ==
++        std::set<std::string>{"image@031020261114170000User", "metadata", "thumb"});
++  CHECK(store.vfs().ResolvePath("photo:\\PinkLambo")->child_count() == 3);
++}
++
++TEST_CASE("VFS delete on close: a file closed after its device is gone", "[filesystem][vfs]") {
++  ScopedPhotoStore store;
++  rex::filesystem::File* file = store.Open("photo:\\loose.dat");
++  file->entry()->SetForDeletion(true);
++  REQUIRE(store.vfs().UnregisterSymbolicLink(kSymlink));
++  REQUIRE(store.vfs().UnregisterDevice(kMountPath));
++  // The entry is gone with its device: the close reads nothing of it and deletes nothing.
++  file->Destroy();
++  CHECK(std::filesystem::exists(store.root() / "loose.dat"));
++}
+-- 
+2.56.0.windows.1
+

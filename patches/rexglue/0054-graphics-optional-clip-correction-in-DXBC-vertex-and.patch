@@ -1,0 +1,189 @@
+From afc0c5005eff8b059529499b1f76be2a1c161300 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] graphics: optional clip correction in DXBC vertex and domain
+ shaders
+
+DxbcShaderTranslator::set_clip_correction(true): vertex and domain shaders
+declare cbuffer b5 (kClipCorrection, float4[5]) and, when its enable word
+([4].x) is nonzero, multiply their guest clip-space position by the matrix in
+rows 0-3 - after W, XY/W and Z/W are undone and after the user clip planes,
+before the NDC scale and offset. For a native renderer redrawing a frame with
+its objects and camera moved (frame interpolation). Off by default, so the
+backends' own shaders are unchanged.
+---
+ .../pipeline/shader/dxbc_translator.h         | 14 +++++
+ .../pipeline/shader/dxbc_translator.cpp       | 61 +++++++++++++++++++
+ 2 files changed, 75 insertions(+)
+
+diff --git a/include/rex/graphics/pipeline/shader/dxbc_translator.h b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+index 9f2e1f6..5d9ed45 100644
+--- a/include/rex/graphics/pipeline/shader/dxbc_translator.h
++++ b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+@@ -198,8 +198,18 @@ class DxbcShaderTranslator : public ShaderTranslator {
+     kBoolLoopConstants,
+     kFetchConstants,
+     kDescriptorIndices,
++    // Only with set_clip_correction: float4 [5] - rows 0-3 a matrix, [4].x nonzero to apply it.
++    kClipCorrection,
+   };
+ 
++  // Clip correction (frame interpolation, a native renderer redrawing a frame with its objects and
++  // camera moved): vertex and domain shaders multiply their guest clip-space position (after W,
++  // XY/W and Z/W are undone, and after user clip planes, before the NDC scale and offset) by the
++  // matrix in kClipCorrection when its enable word is nonzero. The host binds kClipCorrection to
++  // every draw (e.g. as root constants), the enable word 0 for the original frame. Off by default
++  // (shaders then declare no such constant buffer).
++  void set_clip_correction(bool enable) { clip_correction_ = enable; }
++
+   // Some are referenced in xenos_draw.hlsli - check it too when updating!
+   enum : uint32_t {
+     kSysFlag_SharedMemoryIsUAV_Shift,
+@@ -962,6 +972,8 @@ class DxbcShaderTranslator : public ShaderTranslator {
+     kFloat4Array4,
+     // User clip planes.
+     kFloat4Array6,
++    // Clip correction.
++    kFloat4Array5,
+     // Float constants - size written dynamically.
+     kFloat4ConstantArray,
+     // Bool constants, texture signedness, front/back stencil, render target
+@@ -1000,6 +1012,8 @@ class DxbcShaderTranslator : public ShaderTranslator {
+   uint32_t cbuffer_index_bool_loop_constants_;
+   uint32_t cbuffer_index_fetch_constants_;
+   uint32_t cbuffer_index_descriptor_indices_;
++  uint32_t cbuffer_index_clip_correction_;
++  bool clip_correction_ = false;
+ 
+   struct SystemConstantRdef {
+     const char* name;
+diff --git a/src/graphics/pipeline/shader/dxbc_translator.cpp b/src/graphics/pipeline/shader/dxbc_translator.cpp
+index 2c31a0e..bda1092 100644
+--- a/src/graphics/pipeline/shader/dxbc_translator.cpp
++++ b/src/graphics/pipeline/shader/dxbc_translator.cpp
+@@ -123,6 +123,7 @@ void DxbcShaderTranslator::Reset() {
+   cbuffer_index_bool_loop_constants_ = kBindingIndexUnallocated;
+   cbuffer_index_fetch_constants_ = kBindingIndexUnallocated;
+   cbuffer_index_descriptor_indices_ = kBindingIndexUnallocated;
++  cbuffer_index_clip_correction_ = kBindingIndexUnallocated;
+ 
+   system_constants_used_ = 0;
+ 
+@@ -964,6 +965,24 @@ void DxbcShaderTranslator::CompleteVertexOrDomainShader() {
+     ++ucp_clip_cull_distance_next_component_ref;
+   }
+ 
++  // Clip correction (set_clip_correction): position = matrix * position when enabled.
++  if (clip_correction_) {
++    if (cbuffer_index_clip_correction_ == kBindingIndexUnallocated) {
++      cbuffer_index_clip_correction_ = cbuffer_count_++;
++    }
++    auto correction = [this](uint32_t row, uint32_t swizzle) {
++      return dxbc::Src::CB(cbuffer_index_clip_correction_,
++                           uint32_t(CbufferRegister::kClipCorrection), row, swizzle);
++    };
++    a_.OpIf(true, correction(4, dxbc::Src::kXXXX));
++    for (uint32_t i = 0; i < 4; ++i) {
++      a_.OpDP4(dxbc::Dest::R(temp, UINT32_C(1) << i), dxbc::Src::R(system_temp_position_),
++               correction(i, dxbc::Src::kXYZW));
++    }
++    a_.OpMov(dxbc::Dest::R(system_temp_position_), dxbc::Src::R(temp));
++    a_.OpEndIf();
++  }
++
+   // Apply scale for guest to host viewport and clip space conversion. Also, if
+   // the vertex shader is multipass, the NDC scale constant can be used to set
+   // position to NaN to kill all primitives.
+@@ -1913,6 +1932,9 @@ const DxbcShaderTranslator::ShaderRdefType
+         // kFloat4Array6
+         {nullptr, dxbc::RdefVariableClass::kVector, dxbc::RdefVariableType::kFloat, 1, 4, 6,
+          ShaderRdefTypeIndex::kFloat4},
++        // kFloat4Array5
++        {nullptr, dxbc::RdefVariableClass::kVector, dxbc::RdefVariableType::kFloat, 1, 4, 5,
++         ShaderRdefTypeIndex::kFloat4},
+         // kFloat4ConstantArray - float constants - size written dynamically.
+         {nullptr, dxbc::RdefVariableClass::kVector, dxbc::RdefVariableType::kFloat, 1, 4, 0,
+          ShaderRdefTypeIndex::kFloat4},
+@@ -2081,6 +2103,10 @@ void DxbcShaderTranslator::WriteResourceDefinition() {
+   if (cbuffer_index_descriptor_indices_ != kBindingIndexUnallocated) {
+     name_ptr += dxbc::AppendAlignedString(shader_object_, "xe_descriptor_indices");
+   }
++  uint32_t constant_name_ptr_clip_correction = name_ptr;
++  if (cbuffer_index_clip_correction_ != kBindingIndexUnallocated) {
++    name_ptr += dxbc::AppendAlignedString(shader_object_, "xe_clip_correction");
++  }
+ 
+   // System constants.
+   uint32_t constant_position_dwords_system = uint32_t(shader_object_.size());
+@@ -2192,6 +2218,22 @@ void DxbcShaderTranslator::WriteResourceDefinition() {
+     constant_descriptor_indices.start_sampler = UINT32_MAX;
+   }
+ 
++  // Clip correction.
++  uint32_t constant_position_dwords_clip_correction = uint32_t(shader_object_.size());
++  if (cbuffer_index_clip_correction_ != kBindingIndexUnallocated) {
++    shader_object_.resize(constant_position_dwords_clip_correction +
++                          sizeof(dxbc::RdefVariable) / sizeof(uint32_t));
++    auto& constant_clip_correction = *reinterpret_cast<dxbc::RdefVariable*>(
++        shader_object_.data() + constant_position_dwords_clip_correction);
++    constant_clip_correction.name_ptr = constant_name_ptr_clip_correction;
++    constant_clip_correction.size_bytes = sizeof(float) * 4 * 5;
++    constant_clip_correction.flags = dxbc::kRdefVariableFlagUsed;
++    constant_clip_correction.type_ptr =
++        types_ptr + sizeof(dxbc::RdefType) * uint32_t(ShaderRdefTypeIndex::kFloat4Array5);
++    constant_clip_correction.start_texture = UINT32_MAX;
++    constant_clip_correction.start_sampler = UINT32_MAX;
++  }
++
+   // ***************************************************************************
+   // Constant buffers
+   // ***************************************************************************
+@@ -2218,6 +2260,10 @@ void DxbcShaderTranslator::WriteResourceDefinition() {
+   if (cbuffer_index_descriptor_indices_ != kBindingIndexUnallocated) {
+     name_ptr += dxbc::AppendAlignedString(shader_object_, "xe_descriptor_indices_cbuffer");
+   }
++  uint32_t cbuffer_name_ptr_clip_correction = name_ptr;
++  if (cbuffer_index_clip_correction_ != kBindingIndexUnallocated) {
++    name_ptr += dxbc::AppendAlignedString(shader_object_, "xe_clip_correction_cbuffer");
++  }
+ 
+   // All the constant buffers, sorted by their binding index.
+   uint32_t cbuffers_position_dwords = uint32_t(shader_object_.size());
+@@ -2263,6 +2309,12 @@ void DxbcShaderTranslator::WriteResourceDefinition() {
+             (constant_position_dwords_descriptor_indices - blob_position_dwords) * sizeof(uint32_t);
+         cbuffer.size_vector_aligned_bytes =
+             sizeof(uint32_t) * rex::align(GetBindlessResourceCount(), uint32_t(4));
++      } else if (i == cbuffer_index_clip_correction_) {
++        cbuffer.name_ptr = cbuffer_name_ptr_clip_correction;
++        cbuffer.variable_count = 1;
++        cbuffer.variables_ptr =
++            (constant_position_dwords_clip_correction - blob_position_dwords) * sizeof(uint32_t);
++        cbuffer.size_vector_aligned_bytes = sizeof(float) * 4 * 5;
+       } else {
+         assert_unhandled_case(i);
+       }
+@@ -2479,6 +2531,9 @@ void DxbcShaderTranslator::WriteResourceDefinition() {
+       } else if (i == cbuffer_index_descriptor_indices_) {
+         cbuffer.name_ptr = cbuffer_name_ptr_descriptor_indices;
+         cbuffer.bind_point = uint32_t(CbufferRegister::kDescriptorIndices);
++      } else if (i == cbuffer_index_clip_correction_) {
++        cbuffer.name_ptr = cbuffer_name_ptr_clip_correction;
++        cbuffer.bind_point = uint32_t(CbufferRegister::kClipCorrection);
+       } else {
+         assert_unhandled_case(i);
+       }
+@@ -3158,6 +3213,12 @@ void DxbcShaderTranslator::WriteShaderCode() {
+                                           uint32_t(CbufferRegister::kBoolLoopConstants)),
+                             2 + 8);
+   }
++  if (cbuffer_index_clip_correction_ != kBindingIndexUnallocated) {
++    ao_.OpDclConstantBuffer(dxbc::Src::CB(dxbc::Src::Dcl, cbuffer_index_clip_correction_,
++                                          uint32_t(CbufferRegister::kClipCorrection),
++                                          uint32_t(CbufferRegister::kClipCorrection)),
++                            5);
++  }
+ 
+   // Samplers.
+   if (!sampler_bindings_.empty()) {
+-- 
+2.56.0.windows.1
+

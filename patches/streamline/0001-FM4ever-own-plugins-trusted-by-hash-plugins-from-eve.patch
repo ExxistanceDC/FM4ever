@@ -1,0 +1,190 @@
+From 693705b8928c5e1fab2250227ff23b48a807da1b Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] FM4ever: own plugins trusted by hash, plugins from every
+ path, no OTA
+
+Changes to NVIDIA Streamline v2.14.1 (MIT) for FM4ever's build from source
+(scripts\build\Build-Streamline.ps1):
+
+- sl.security: a production interposer loads a plugin that is signed by
+  NVIDIA (sl.dlss_g.dll from NVIDIA's release) or whose SHA-256 is one of
+  FM4ever's own builds of sl.common, sl.reflex and sl.pcl, taken when they
+  were built (_artifacts/fm4ever_trusted_plugins.h) - the "own signing
+  system" Streamline's README asks of builds from source.
+- sl.plugin-manager: with paths given, plugins are gathered from every path
+  (the first path's copy of a file name wins) instead of only the first path
+  that has any: FM4ever's own plugins sit beside the exe, the NVIDIA ones the
+  player supplies in the data root's dlss folder. The first path is the plugin
+  path NGX gets for its data.
+- sl.plugin-manager: with FM4EVER_NO_OTA, no OTA update check (it runs
+  NVIDIA's NGX updater, which downloads; FM4ever connects to nothing).
+---
+ .../core/sl.plugin-manager/pluginManager.cpp  | 33 +++++++-
+ source/core/sl.security/secureLoadLibrary.cpp | 82 +++++++++++++++++++
+ 2 files changed, 111 insertions(+), 4 deletions(-)
+
+diff --git a/source/core/sl.plugin-manager/pluginManager.cpp b/source/core/sl.plugin-manager/pluginManager.cpp
+index 81f321b..8344884 100644
+--- a/source/core/sl.plugin-manager/pluginManager.cpp
++++ b/source/core/sl.plugin-manager/pluginManager.cpp
+@@ -23,6 +23,8 @@
+ #include <Windows.h>
+ #include <versionhelpers.h>
+ 
++#include <algorithm>
++#include <cwctype>
+ #include <set>
+ #include <sstream>
+ #include <random>
+@@ -963,7 +965,9 @@ Result PluginManager::loadPlugins()
+     // check OTA preferences
+     m_ota->readServerManifest();
+ #endif
+-#if defined(SL_PRODUCTION)
++    // FM4ever: no OTA update check - it runs NVIDIA's NGX updater, which downloads, and FM4ever
++    // never connects to anything.
++#if defined(SL_PRODUCTION) && !defined(FM4EVER_NO_OTA)
+     bool requestOptionalUpdates = (m_pref.flags & PreferenceFlags::eAllowOTA);
+     m_ota->checkForOTA(m_api, requestOptionalUpdates);
+ #endif
+@@ -979,12 +983,33 @@ Result PluginManager::loadPlugins()
+     }
+     else
+     {
++        // FM4ever: plugins are gathered from every path, the first path's copy of a file name
++        // winning (the application's own plugins and the ones the player supplies live in
++        // different folders). The first path is the plugin path NGX is given for its data.
++        m_pluginPath = m_pathsToPlugins.front();
++        std::set<std::wstring> seen;
+         for (auto& path : m_pathsToPlugins)
+         {
+-            m_pluginPath = path;
+-            if(findPlugins(m_pluginPath, pluginList) == Result::eOk)
++            std::vector<fs::path> found;
++            if (findPlugins(path, found) != Result::eOk)
+             {
+-                break;
++                continue;
++            }
++            for (auto& file : found)
++            {
++                auto name = file.filename().wstring();
++                std::transform(name.begin(), name.end(), name.begin(), ::towlower);
++                if (seen.insert(name).second)
++                {
++                    if (name == L"sl.common.dll")
++                    {
++                        pluginList.insert(pluginList.begin(), file);
++                    }
++                    else
++                    {
++                        pluginList.push_back(file);
++                    }
++                }
+             }
+         }
+     }
+diff --git a/source/core/sl.security/secureLoadLibrary.cpp b/source/core/sl.security/secureLoadLibrary.cpp
+index 69cf2d9..c1c245e 100644
+--- a/source/core/sl.security/secureLoadLibrary.cpp
++++ b/source/core/sl.security/secureLoadLibrary.cpp
+@@ -22,17 +22,99 @@
+ 
+ #include "include/sl_security.h"
+ 
++#if defined(SL_PRODUCTION) && defined(SL_INTERPOSER)
++// FM4ever: the plugins built from source with this interposer are not signed by NVIDIA. Their
++// SHA-256, taken when they were built, is compiled in; a plugin loads when it is signed by NVIDIA
++// (sl.dlss_g.dll from NVIDIA's release) or is byte for byte one of these.
++#include <bcrypt.h>
++#include <cstdio>
++#include <cstring>
++#include <vector>
++#include "_artifacts/fm4ever_trusted_plugins.h"
++#endif
++
+ namespace sl
+ {
+ 
+ namespace security
+ {
+ 
++#if defined(SL_PRODUCTION) && defined(SL_INTERPOSER)
++namespace
++{
++
++bool sha256OfFile(const wchar_t* path, char (&hex)[65])
++{
++    HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
++                              FILE_ATTRIBUTE_NORMAL, nullptr);
++    if (file == INVALID_HANDLE_VALUE)
++    {
++        return false;
++    }
++    BCRYPT_ALG_HANDLE alg = nullptr;
++    BCRYPT_HASH_HANDLE hash = nullptr;
++    bool ok = BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0)) &&
++              BCRYPT_SUCCESS(BCryptCreateHash(alg, &hash, nullptr, 0, nullptr, 0, 0));
++    std::vector<unsigned char> buffer(1 << 16);
++    while (ok)
++    {
++        DWORD read = 0;
++        if (!ReadFile(file, buffer.data(), DWORD(buffer.size()), &read, nullptr))
++        {
++            ok = false;
++            break;
++        }
++        if (!read)
++        {
++            break;
++        }
++        ok = BCRYPT_SUCCESS(BCryptHashData(hash, buffer.data(), read, 0));
++    }
++    unsigned char digest[32] = {};
++    ok = ok && BCRYPT_SUCCESS(BCryptFinishHash(hash, digest, sizeof(digest), 0));
++    if (hash) BCryptDestroyHash(hash);
++    if (alg) BCryptCloseAlgorithmProvider(alg, 0);
++    CloseHandle(file);
++    if (!ok)
++    {
++        return false;
++    }
++    for (int i = 0; i < 32; ++i)
++    {
++        std::snprintf(hex + 2 * i, 3, "%02X", digest[i]);
++    }
++    return true;
++}
++
++bool isTrustedBuild(const wchar_t* path)
++{
++    char hex[65] = {};
++    if (!sha256OfFile(path, hex))
++    {
++        return false;
++    }
++    for (const char* trusted : kFm4everTrustedPlugins)
++    {
++        if (_stricmp(trusted, hex) == 0)
++        {
++            return true;
++        }
++    }
++    return false;
++}
++
++}
++#endif
++
+ HMODULE loadLibrary(const wchar_t* path)
+ {
+     HMODULE mod = {};
+ #ifdef SL_PRODUCTION
++#ifdef SL_INTERPOSER
++    if (verifyEmbeddedSignature(path) || isTrustedBuild(path))
++#else
+     if (verifyEmbeddedSignature(path))
++#endif
+ #endif
+     {
+         mod = LoadLibraryW(path);

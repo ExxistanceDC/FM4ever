@@ -1,0 +1,143 @@
+From f342739e2ecc8b4182d75578eb58a0232d195469 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 30/43] kernel: log failed reads, failed allocations and bad
+ releases
+
+A player sees parts of the track's road never load (their sessions only,
+not a scripted single race). Every way that can happen in the kernel was
+silent:
+
+- NtReadFile / NtReadFileScatter: a failed read queues no APC, so a
+  streaming request waiting on it never completes. The first 64 failed
+  and 16 short reads are logged, except at the end of the file (reads
+  rounded up past it, sequential reads to it).
+- NtAllocateVirtualMemory / MmAllocatePhysicalMemoryEx failures (the
+  game may carry on without the memory): the first 32 of each are logged.
+- BaseHeap::Release's "not a region start" error now names the address,
+  the heap and the region it falls in (two appear when quitting a race).
+---
+ src/kernel/xboxkrnl/xboxkrnl_io.cpp     | 25 +++++++++++++++++++++++++
+ src/kernel/xboxkrnl/xboxkrnl_memory.cpp | 18 ++++++++++++++++--
+ src/system/xmemory.cpp                  |  6 +++++-
+ 3 files changed, 46 insertions(+), 3 deletions(-)
+
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_io.cpp b/src/kernel/xboxkrnl/xboxkrnl_io.cpp
+index cce4f65..a5996dc 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_io.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_io.cpp
+@@ -12,6 +12,8 @@
+ // Disable warnings about unused parameters for kernel functions
+ #pragma GCC diagnostic ignored "-Wunused-parameter"
+ 
++#include <atomic>
++
+ #include <rex/filesystem/device.h>
+ #include <rex/kernel/xboxkrnl/private.h>
+ #include <rex/logging.h>
+@@ -32,6 +34,25 @@
+ namespace rex::kernel::xboxkrnl {
+ using namespace rex::system;
+ 
++namespace {
++// A read that fails queues no APC and is otherwise silent - a streaming request that never
++// completes. Logs the first failed and short reads, except at the end of the file (reads
++// rounded up past it, sequential reads to it).
++void LogReadAnomaly(const char* function, const XFile* file, uint64_t offset, uint32_t length,
++                    uint32_t bytes_read, X_STATUS result) {
++  static std::atomic<uint32_t> failed{0}, short_reads{0};
++  const bool failure = XFAILED(result);
++  if (!failure && bytes_read == length) return;
++  if (result == X_STATUS_END_OF_FILE) return;
++  // (The position after the read: reads at the current position pass no offset.)
++  if (!failure && file && file->entry() && file->position() >= file->entry()->size()) return;
++  if ((failure ? failed : short_reads).fetch_add(1) >= (failure ? 64u : 16u)) return;
++  REXKRNL_WARN("{}: '{}' offset {:#x} length {:#x}: {} ({:#x}), {} bytes read", function,
++               file ? file->path() : std::string("?"), offset, length,
++               failure ? "failed" : "short", uint32_t(result), bytes_read);
++}
++}  // namespace
++
+ struct CreateOptions {
+   // https://processhacker.sourceforge.io/doc/ntioapi_8h.html
+   static const uint32_t FILE_DIRECTORY_FILE = 0x00000001;
+@@ -216,6 +237,7 @@ u32 NtReadFile_entry(u32 file_handle, u32 event_handle, mapped_void apc_routine_
+       result = file->Read(buffer.guest_address(), buffer_length,
+                           byte_offset_ptr ? static_cast<uint64_t>(*byte_offset_ptr) : -1,
+                           &bytes_read, apc_context.guest_address());
++      LogReadAnomaly("NtReadFile", file.get(), byte_offset, buffer_length, bytes_read, result);
+       if (io_status_block) {
+         io_status_block->status = result;
+         io_status_block->information = bytes_read;
+@@ -319,6 +341,9 @@ u32 NtReadFileScatter_entry(u32 file_handle, u32 event_handle, mapped_void apc_r
+       result = file->ReadScatter(segment_array.guest_address(), length,
+                                  byte_offset_ptr ? static_cast<uint64_t>(*byte_offset_ptr) : -1,
+                                  &bytes_read, apc_context.guest_address());
++      LogReadAnomaly("NtReadFileScatter", file.get(),
++                     byte_offset_ptr ? static_cast<uint64_t>(*byte_offset_ptr) : 0, length,
++                     bytes_read, result);
+       if (io_status_block) {
+         io_status_block->status = result;
+         io_status_block->information = bytes_read;
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_memory.cpp b/src/kernel/xboxkrnl/xboxkrnl_memory.cpp
+index 8684eda..3ee5b5a 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_memory.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_memory.cpp
+@@ -12,6 +12,7 @@
+ // Disable warnings about unused parameters for kernel functions
+ #pragma GCC diagnostic ignored "-Wunused-parameter"
+ 
++#include <atomic>
+ #include <cstring>
+ 
+ #include <rex/assert.h>
+@@ -172,7 +173,13 @@ u32 NtAllocateVirtualMemory_entry(mapped_u32 base_addr_ptr, mapped_u32 region_si
+     heap->Alloc(adjusted_size, page_size, allocation_type, protect, top_down, &address);
+   }
+   if (!address) {
+-    // Failed - assume no memory available.
++    // Failed - assume no memory available. The game may carry on without (e.g. skip loading a
++    // track section), so this is worth seeing.
++    static std::atomic<uint32_t> logged{0};
++    if (logged.fetch_add(1) < 32) {
++      REXKRNL_WARN("NtAllocateVirtualMemory: {:#x} bytes ({} KB pages, base {:08X}) failed",
++                   adjusted_size, page_size >> 10, adjusted_base);
++    }
+     return X_STATUS_NO_MEMORY;
+   }
+ 
+@@ -399,7 +406,14 @@ u32 MmAllocatePhysicalMemoryEx_entry(u32 flags, u32 region_size, u32 protect_bit
+   uint32_t base_address;
+   if (!heap->AllocRange(heap_min_addr, heap_max_addr, adjusted_size, adjusted_alignment,
+                         allocation_type, protect, top_down, &base_address)) {
+-    // Failed - assume no memory available.
++    // Failed - assume no memory available (worth seeing: see NtAllocateVirtualMemory).
++    static std::atomic<uint32_t> logged{0};
++    if (logged.fetch_add(1) < 32) {
++      REXKRNL_WARN("MmAllocatePhysicalMemoryEx: {:#x} bytes ({} KB pages, physical {:08X}-{:08X})"
++                   " failed",
++                   adjusted_size, page_size >> 10, (uint32_t)min_addr_range,
++                   (uint32_t)max_addr_range);
++    }
+     return 0;
+   }
+   REXKRNL_IMPORT_RESULT("MmAllocatePhysicalMemoryEx", "addr={:#x}", base_address);
+diff --git a/src/system/xmemory.cpp b/src/system/xmemory.cpp
+index 76cc877..36b7cfa 100644
+--- a/src/system/xmemory.cpp
++++ b/src/system/xmemory.cpp
+@@ -1592,7 +1592,11 @@ bool BaseHeap::Release(uint32_t base_address, uint32_t* out_region_size) {
+   uint32_t base_page_number = (base_address - heap_base_) >> page_size_shift_;
+   auto base_page_entry = page_table_[base_page_number];
+   if (base_page_entry.base_address != base_page_number) {
+-    REXSYS_ERROR("BaseHeap::Release failed because address is not a region start");
++    REXSYS_ERROR(
++        "BaseHeap::Release failed because address {:08X} is not a region start (heap {:08X}, "
++        "{} KB pages, region at {:08X})",
++        base_address, heap_base_, page_size_ >> 10,
++        heap_base_ + (uint32_t(base_page_entry.base_address) << page_size_shift_));
+     return false;
+   }
+ 
+-- 
+2.56.0.windows.1
+

@@ -1,0 +1,24 @@
+From b73e386209aa744ad57690125cce4dc0c8912d6e Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 04/43] tests: link xxHash into unit_tests
+
+core/hash_test.cpp includes rex/hash.h, which includes xxhash.h, but every SDK library links xxhash PRIVATE, so the include path never reached the test target.
+---
+ tests/unit/CMakeLists.txt | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index 7bda2ad..5716697 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -37,6 +37,7 @@ target_link_libraries(unit_tests PRIVATE
+     rexcodegen
+     rexruntime
+     Catch2::Catch2WithMain
++    xxHash::xxhash  # core/hash_test.cpp includes rex/hash.h, which includes <xxhash.h>
+ )
+ 
+ # ReXApp is shipped as source for recomp projects, rather than compiled into
+-- 
+2.56.0.windows.1
+

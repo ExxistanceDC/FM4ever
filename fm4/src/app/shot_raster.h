@@ -1,0 +1,48 @@
+// FM4ever's own pages drawn over the game (My Profile's ACHIEVEMENTS, the pop-ups of app\popup_look.h) drawn again
+// on the CPU into a screenshot (F12, gpu\screenshot.h): the page as ImGui drew it - its triangles, their colours and
+// pictures - and its texts in FM4's font, drawn again from the font at the screenshot's size.
+#pragma once
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <imgui.h>
+
+#include "app/game_font.h"
+#include "app/game_ui_art.h"
+
+namespace fm4::shot_raster {
+
+using game_ui_art::Image;
+
+struct Capture {
+  float display_w = 0.0f, display_h = 0.0f;
+  std::vector<ImDrawVert> vertices;  // display pixels
+  struct Triangle {
+    uint32_t a, b, c;
+    int picture;  // into pictures; -1: plain colour (ImGui's white texel)
+  };
+  std::vector<Triangle> triangles;
+  std::vector<std::shared_ptr<const Image>> pictures;
+  // The texts in FM4's font, drawn again from the font at the screenshot's size (their picture's
+  // triangles are then left out): display pixels, the colour with the page's fade.
+  struct VectorText {
+    const game_font::Font* font;
+    std::u16string text;
+    float cap, ring, ring_width;  // display pixels
+    float x, baseline;            // the origin (a ring: its centre)
+    ImU32 colour;
+  };
+  std::vector<VectorText> texts;
+  int text_picture = -1;  // the texts' picture, in `pictures` (-1: none)
+  int64_t taken = 0;      // steady_clock ticks
+};
+
+// The capture into a screenshot (8-bit R, G, B rows of the presented frame as it is shown, which is as large as
+// the window holds and centred in it): its display coordinates mapped onto the image, each triangle filled with its
+// colours and picture and blended over (an edge shared by two triangles belongs to one of them), then the texts.
+void Rasterize(const Capture& cap, uint32_t width, uint32_t height, std::vector<uint8_t>* rgb);
+
+}  // namespace fm4::shot_raster

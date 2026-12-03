@@ -1,0 +1,123 @@
+From 809b5b5aba57fc911980aa7dbbb13422535dc582 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 33/43] dxbc: computed-LOD texture fetches use sample_b, not
+ deriv_rt* + sample_d
+
+Texture fetches with a computed LOD took gradients with deriv_rtx/rty
+(coarse) of the coordinates, scaled them by 2^bias and sampled with
+sample_d. Inside the translated control flow (the loop/switch over the
+guest's exec blocks), Nvidia's driver returned wrong gradients for the
+top-left pixel of every quad: in FM4's car select environment bake (a
+cube map unwrapped into a 768x384 panorama and decoded from RGBM) every
+top-left pixel sampled garbage, the decode divided by zero, and Inf/NaN
+went into the reflections - magenta blotches on the car paint. WARP
+rendered the same shader correctly; fine derivatives and a branch-free
+cube face remap did not help; explicit LOD did.
+
+Now such fetches in pixel shaders (without register gradients) use
+sample_b with the same bias: the texture unit's derivatives, and the same
+LOD as gradients scaled by 2^bias. 3D/stacked textures keep sample_d
+(their second layer is sampled under a per-pixel condition), base map
+fetches keep sample_l. Adds dxbc::Assembler::OpSampleB.
+
+Verified offline on the bake frame (the panorama and its 8 mips: from
+-14 dB to 57-77 dB against Xenos) and on three race/menu captures
+(identical PSNR to sample_d).
+---
+ include/rex/graphics/format/dxbc.h            | 19 +++++++++++++++++
+ .../pipeline/shader/dxbc_translator_fetch.cpp | 21 ++++++++++++++++---
+ 2 files changed, 37 insertions(+), 3 deletions(-)
+
+diff --git a/include/rex/graphics/format/dxbc.h b/include/rex/graphics/format/dxbc.h
+index a5eaa8f..176a1b1 100644
+--- a/include/rex/graphics/format/dxbc.h
++++ b/include/rex/graphics/format/dxbc.h
+@@ -1383,6 +1383,7 @@ enum class Opcode : uint32_t {
+   kRSq = 68,
+   kSampleL = 72,
+   kSampleD = 73,
++  kSampleB = 74,
+   kSqRt = 75,
+   kSwitch = 76,
+   kSinCos = 77,
+@@ -1819,6 +1820,24 @@ class Assembler {
+     ++stat_.instruction_count;
+     ++stat_.texture_normal_instructions;
+   }
++  // Implicit (hardware) derivatives with a LOD bias.
++  void OpSampleB(const Dest& dest, const Src& address, uint32_t address_components,
++                 const Src& resource, const Src& sampler, const Src& lod_bias) {
++    uint32_t dest_write_mask = dest.GetMask();
++    uint32_t address_mask = (1 << address_components) - 1;
++    uint32_t operands_length = dest.GetLength() + address.GetLength(address_mask) +
++                               resource.GetLength(dest_write_mask, true) +
++                               sampler.GetLength(0b0000) + lod_bias.GetLength(0b0000);
++    code_.reserve(code_.size() + 1 + operands_length);
++    code_.push_back(OpcodeToken(Opcode::kSampleB, operands_length));
++    dest.Write(code_);
++    address.Write(code_, false, address_mask);
++    resource.Write(code_, false, dest_write_mask, true);
++    sampler.Write(code_, false, 0b0000);
++    lod_bias.Write(code_, false, 0b0000);
++    ++stat_.instruction_count;
++    ++stat_.texture_normal_instructions;
++  }
+   void OpSampleD(const Dest& dest, const Src& address, uint32_t address_components,
+                  const Src& resource, const Src& sampler, const Src& x_derivatives,
+                  const Src& y_derivatives, uint32_t derivatives_components, int32_t aoffimmi_u = 0,
+diff --git a/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp b/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp
+index fba010e..bdc2d56 100644
+--- a/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp
++++ b/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp
+@@ -675,6 +675,15 @@ void DxbcShaderTranslator::ProcessTextureFetchInstruction(
+   // Whether to use gradients (implicit or explicit) for LOD calculation.
+   bool use_computed_lod = instr.attributes.use_computed_lod &&
+                           (is_pixel_shader() || instr.attributes.use_register_gradients);
++  // Computed LOD from the coordinates themselves: sample_b (the texture unit's derivatives plus
++  // the LOD bias - the same LOD as gradients scaled by 2^bias) rather than sample_d with
++  // gradients from deriv_rt*: on Nvidia those came out wrong in the top-left pixel of every quad
++  // inside the translated control flow (FM4's car select environment bake: Inf/NaN in every
++  // top-left pixel, magenta on the car paint; WARP computed them right). 3D/stacked textures
++  // keep sample_d (their second layer is sampled under a per-pixel condition).
++  const bool implicit_gradients = use_computed_lod && !instr.attributes.use_register_gradients &&
++                                  instr.dimension != xenos::FetchOpDimension::k3DOrStacked &&
++                                  instr.attributes.mip_filter != xenos::TextureFilter::kBaseMap;
+   if (instr.opcode == FetchOpcode::kGetTextureComputedLod &&
+       (!use_computed_lod || instr.attributes.use_register_gradients)) {
+     assert_always();
+@@ -1426,7 +1435,7 @@ void DxbcShaderTranslator::ProcessTextureFetchInstruction(
+             a_.OpMul(lod_dest, lod_src, dxbc::Src::LF(1.0f / 32.0f));
+           }
+         }
+-        if (use_computed_lod) {
++        if (use_computed_lod && !implicit_gradients) {
+           grad_v_temp = PushSystemTemp();
+           switch (instr.dimension) {
+             case xenos::FetchOpDimension::k1D:
+@@ -1831,7 +1840,10 @@ void DxbcShaderTranslator::ProcessTextureFetchInstruction(
+                                      texture_bindless_descriptor_index >> 2)
+                            .Select(texture_bindless_descriptor_index & 3));
+             }
+-            if (grad_v_temp != UINT32_MAX) {
++            if (implicit_gradients) {
++              a_.OpSampleB(dxbc::Dest::R(layer_value_temp, used_result_nonzero_components),
++                           dxbc::Src::R(coord_and_sampler_temp), 3, srv_unsigned, sampler, lod_src);
++            } else if (grad_v_temp != UINT32_MAX) {
+               assert_not_zero(grad_component_count);
+               a_.OpSampleD(dxbc::Dest::R(layer_value_temp, used_result_nonzero_components),
+                            dxbc::Src::R(coord_and_sampler_temp), 3, srv_unsigned, sampler,
+@@ -1861,7 +1873,10 @@ void DxbcShaderTranslator::ProcessTextureFetchInstruction(
+                                      texture_bindless_descriptor_index >> 2)
+                            .Select(texture_bindless_descriptor_index & 3));
+             }
+-            if (grad_v_temp != UINT32_MAX) {
++            if (implicit_gradients) {
++              a_.OpSampleB(dxbc::Dest::R(signed_temp, used_result_nonzero_components),
++                           dxbc::Src::R(coord_and_sampler_temp), 3, srv_signed, sampler, lod_src);
++            } else if (grad_v_temp != UINT32_MAX) {
+               assert_not_zero(grad_component_count);
+               a_.OpSampleD(dxbc::Dest::R(signed_temp, used_result_nonzero_components),
+                            dxbc::Src::R(coord_and_sampler_temp), 3, srv_signed, sampler,
+-- 
+2.56.0.windows.1
+

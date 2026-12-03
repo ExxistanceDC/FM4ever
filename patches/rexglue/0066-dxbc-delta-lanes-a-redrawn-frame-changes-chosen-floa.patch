@@ -1,0 +1,98 @@
+From b02cd8ceaf9f4dcc5cdcfeb4f8d6ecad9632891f Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] dxbc: delta lanes - a redrawn frame changes chosen float
+ constant lanes per draw
+
+set_delta_lanes(vertex): up to kDeltaLaneCount (24) lanes (register,
+component) of vertex and domain shaders' float constants get
+kClipCorrection dwords 48-71 ([12]-[17]) added to their absolutely
+addressed reads, as the shift lanes get [11]. A frame redrawn with an
+object turned in its clip correction (a rolling wheel) can so give the
+shader that object's turned World and normal rows, so that its shading
+turns with it.
+
+kClipCorrection grows from 12 to 18 float4 rows (kClipCorrectionRows),
+more than root constants leave room for: the host binds it as a
+constant buffer. Zeros in [12]-[17] leave every shader's results as
+before.
+---
+ .../pipeline/shader/dxbc_translator.h         | 23 +++++++++++++++++--
+ .../pipeline/shader/dxbc_translator.cpp       |  6 ++++-
+ 2 files changed, 26 insertions(+), 3 deletions(-)
+
+diff --git a/include/rex/graphics/pipeline/shader/dxbc_translator.h b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+index d23d1c1..0c4c85d 100644
+--- a/include/rex/graphics/pipeline/shader/dxbc_translator.h
++++ b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+@@ -210,7 +210,7 @@ class DxbcShaderTranslator : public ShaderTranslator {
+     // enable word (as bits: 1 = apply it, 2 = keep the NDC depth from [5].w on), [4].yzw the
+     // vertex eye shift, [5].xyz the pixel eye shift (set_eye_lanes); rows 6-9 the motion matrix
+     // and [10].zw the motion vector scale (motion vector variants); [10].xy the jitter; [11] the
+-    // shifts of set_shift_lanes.
++    // shifts of set_shift_lanes; [12]-[17] the deltas of set_delta_lanes.
+     kClipCorrection,
+   };
+ 
+@@ -264,8 +264,26 @@ class DxbcShaderTranslator : public ShaderTranslator {
+   };
+   void set_shift_lanes(const ShiftLanes& vertex) { shift_lanes_vertex_ = vertex; }
+ 
++  // Delta lanes (with set_clip_correction): up to kDeltaLaneCount more lanes (register, component)
++  // of vertex and domain shaders' float constants that a redrawn frame changes per draw - e.g. an
++  // object's World and normal rows when it is drawn turned (a rolling wheel), so that its shading
++  // turns with it: absolutely addressed reads of lane i get kClipCorrection dword 48 + i ([12]-[17])
++  // added. The host sets zeros for the original frame. A register of UINT32_MAX: no lane.
++  static constexpr uint32_t kDeltaLaneCount = 24;
++  struct DeltaLanes {
++    uint32_t constant[kDeltaLaneCount];
++    uint32_t component[kDeltaLaneCount];
++    DeltaLanes() {
++      for (uint32_t i = 0; i < kDeltaLaneCount; ++i) {
++        constant[i] = UINT32_MAX;
++        component[i] = 0;
++      }
++    }
++  };
++  void set_delta_lanes(const DeltaLanes& vertex) { delta_lanes_vertex_ = vertex; }
++
+   // The size of kClipCorrection in float4 rows.
+-  static constexpr uint32_t kClipCorrectionRows = 12;
++  static constexpr uint32_t kClipCorrectionRows = 18;
+ 
+   // Some are referenced in xenos_draw.hlsli - check it too when updating!
+   enum : uint32_t {
+@@ -1085,6 +1103,7 @@ class DxbcShaderTranslator : public ShaderTranslator {
+   uint32_t motion_vector_target_ = 1;
+   EyeLanes eye_lanes_vertex_, eye_lanes_pixel_;
+   ShiftLanes shift_lanes_vertex_;
++  DeltaLanes delta_lanes_vertex_;
+ 
+   struct SystemConstantRdef {
+     const char* name;
+diff --git a/src/graphics/pipeline/shader/dxbc_translator.cpp b/src/graphics/pipeline/shader/dxbc_translator.cpp
+index 2399d27..ccffd90 100644
+--- a/src/graphics/pipeline/shader/dxbc_translator.cpp
++++ b/src/graphics/pipeline/shader/dxbc_translator.cpp
+@@ -1445,7 +1445,7 @@ dxbc::Src DxbcShaderTranslator::LoadOperand(const InstructionOperand& operand,
+       src = dxbc::Src::CB(cbuffer_index_float_constants_,
+                           uint32_t(CbufferRegister::kFloatConstants), index);
+       // The eye shift (set_eye_lanes) added to the eye position's lanes of this register, and the
+-      // shifts of set_shift_lanes to theirs.
++      // shifts of set_shift_lanes and the deltas of set_delta_lanes to theirs.
+       if (clip_correction_ &&
+           operand.storage_addressing_mode == InstructionStorageAddressingMode::kAbsolute) {
+         uint32_t temp = UINT32_MAX;
+@@ -1477,6 +1477,10 @@ dxbc::Src DxbcShaderTranslator::LoadOperand(const InstructionOperand& operand,
+           if (shift_lanes_vertex_.constant[i] != operand.storage_index) continue;
+           add_lane(shift_lanes_vertex_.component[i], 11 * 4 + i);  // [11].xyzw
+         }
++        for (uint32_t i = 0; i < kDeltaLaneCount && !is_pixel_shader(); ++i) {
++          if (delta_lanes_vertex_.constant[i] != operand.storage_index) continue;
++          add_lane(delta_lanes_vertex_.component[i], 12 * 4 + i);  // [12]-[17]
++        }
+       }
+     } break;
+     default:
+-- 
+2.56.0.windows.1
+

@@ -1,0 +1,14 @@
+# The new makes' names and texts, as the game shows them (hzmakes.py text_overrides): <code>.name = the make's name
+# everywhere (dealership tile, car names, the affinity badges), <code>.profile = its history on the dealership tile.
+# One line each; \n in a value is a line break, \n\n a new paragraph. The same text in every language. A value here
+# takes the place of the registry's (horizon_ports.json "makes"); the makes of cars not released yet keep theirs in
+# their own registry. After an edit: python scripts\data\hzstrings.py build, then verify.
+
+alp.name = Alpine
+alp.profile = Jean Rédélé, a Renault dealer and rally driver from Dieppe, founded Alpine in 1955 to build light sports cars on Renault mechanicals. His A110 Berlinette of the early 1960s put a glass-fibre body on a steel backbone chassis with the engine behind the rear axle, and it grew into one of the great rally cars: the 1600S won the Monte Carlo Rally in 1971 and 1973, and the A110 brought Alpine the first World Rally Championship for manufacturers in 1973.\n\nRenault took control of Alpine that same year. The name went on to the A310, the GTA and A610, and the Renault-Alpine A442B that won the 24 Hours of Le Mans in 1978. Production paused in 1995, and Alpine returned in 2017 with a new A110.
+
+bow.name = Bowler
+bow.profile = Drew Bowler founded Bowler Offroad in Derbyshire, England, in 1985, building rally raid machines on Land Rover mechanicals. The Wildcat, a Defender-based racer on a tubular frame, made the company's name in cross-country rallying and carried privateers through events such as the Dakar Rally. The Nemesis followed: a purpose-built competition car with a spaceframe chassis and composite body, designed from the start for desert raids.\n\nThe EXR-S of 2012 took the Nemesis idea onto the road: a steel spaceframe under carbon-composite panels, long-travel suspension, and Range Rover Sport running gear with a 5.0-litre supercharged V8 of 550 horsepower. Drew Bowler died in 2015; in 2019 the company became part of Jaguar Land Rover's Special Vehicle Operations.
+
+eae.name = Eagle
+eae.profile = Eagle was set up in 1982 by Henry Pearman in East Sussex, England, around a single car: the Jaguar E-Type. It became the best-known specialist in the model, rebuilding E-Types from the bare shell to a standard above the original factory's.\n\nThe Speedster, unveiled in 2011, is Eagle's own interpretation: an open two-seater with a lowered, shortened windscreen, aluminium bodywork reshaped throughout, and a 4.7-litre development of Jaguar's XK straight-six. Only a handful were built, each to order. The Low Drag GT, Spyder GT and Lightweight GT followed in the same spirit.

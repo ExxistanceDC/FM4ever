@@ -1,0 +1,427 @@
+// FM4ever Setup: deciding the lights.
+#include "fm4setup/state.h"
+
+#include <algorithm>
+#include <cctype>
+#include <fstream>
+#include <vector>
+
+#include "fm4setup/ports_record.h"
+#include "fm4setup/stfs.h"
+#include "fm4setup/xiso.h"
+
+namespace fm4setup {
+
+namespace fs = std::filesystem;
+
+const SourceState* ContentState::Find(const std::string& id) const {
+  for (const SourceState& s : sources) {
+    if (s.src->id == id) return &s;
+  }
+  return nullptr;
+}
+
+bool ContentState::Found(const std::string& id) const {
+  for (const SourceState& s : sources) {
+    if (s.found.empty()) continue;
+    if (s.src->id == id || s.src->same_as == id) return true;
+  }
+  return false;
+}
+
+bool IsPackageInstalled(const Layout& layout, const std::string& file_name) {
+  if (file_name.empty()) return false;
+  const fs::path store = ContentStore(layout);
+  std::error_code ec;
+  return fs::is_directory(store / "00000002" / PathFromUtf8(file_name), ec) &&
+         fs::exists(store / "Headers" / "00000002" / PathFromUtf8(file_name + ".header"), ec);
+}
+
+namespace {
+
+std::string Lower(std::string s) {
+  for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+  return s;
+}
+
+// The car folders named in a zip's central directory (media/cars/<MEDIA>/...).
+void ZipCarMedia(const fs::path& zip, std::set<std::string>& out) {
+  std::ifstream f(zip, std::ios::binary | std::ios::ate);
+  if (!f) return;
+  const uint64_t size = uint64_t(f.tellg());
+  const uint64_t tail = std::min<uint64_t>(size, 0x10000 + 22);
+  if (tail < 22) return;  // (too short for a zip: an empty file read t[0] of nothing)
+  std::vector<uint8_t> t(tail);
+  f.seekg(std::streamoff(size - tail));
+  if (!f.read(reinterpret_cast<char*>(t.data()), std::streamsize(tail))) return;
+  auto le16 = [](const uint8_t* p) { return uint32_t(p[0]) | uint32_t(p[1]) << 8; };
+  auto le32 = [&le16](const uint8_t* p) { return le16(p) | le16(p + 2) << 16; };
+  // End of central directory record (PKWARE APPNOTE 4.3.16), searched from the end.
+  size_t eocd = std::string::npos;
+  for (size_t i = tail >= 22 ? tail - 22 : 0;; --i) {
+    if (le32(&t[i]) == 0x06054B50) {
+      eocd = i;
+      break;
+    }
+    if (i == 0) break;
+  }
+  if (eocd == std::string::npos) return;
+  const uint32_t cd_size = le32(&t[eocd + 12]);
+  const uint32_t cd_offset = le32(&t[eocd + 16]);
+  if (uint64_t(cd_offset) + cd_size > size) return;
+  std::vector<uint8_t> cd(cd_size);
+  f.seekg(std::streamoff(cd_offset));
+  if (!f.read(reinterpret_cast<char*>(cd.data()), std::streamsize(cd_size))) return;
+  for (size_t p = 0; p + 46 <= cd.size() && le32(&cd[p]) == 0x02014B50;) {
+    const size_t name_len = le16(&cd[p + 28]);
+    const size_t next = p + 46 + name_len + le16(&cd[p + 30]) + le16(&cd[p + 32]);
+    if (p + 46 + name_len > cd.size()) break;
+    const std::string name = Lower(std::string(reinterpret_cast<const char*>(&cd[p + 46]), name_len));
+    if (name.compare(0, 11, "media/cars/") == 0) {
+      if (const size_t slash = name.find('/', 11); slash != std::string::npos) {
+        out.insert(name.substr(11, slash - 11));
+      }
+    }
+    p = next;
+  }
+}
+
+}  // namespace
+
+std::map<std::string, InstalledPort> InstalledPorts(const Layout& layout) {
+  std::map<std::string, InstalledPort> ports;
+  const PortsRecord record = LoadPortsRecord(PortsRecordPath(layout));
+  const fs::path store = ContentStore(layout);
+  std::error_code ec;
+  for (fs::directory_iterator it(store / "00000002", ec), end; !ec && it != end; it.increment(ec)) {
+    const std::string name = Lower(PathToUtf8(it->path().filename()));
+    // FM4ever's ports' packages are 4D530910480 + the car id (hzbatch.py OFFER_BASE 0x4D53091048000000).
+    if (name.compare(0, 10, "4d53091048") != 0 || !IsPackageInstalled(layout, PathToUtf8(it->path().filename()))) {
+      continue;
+    }
+    std::set<std::string> media;
+    std::error_code e2;
+    for (fs::directory_iterator z(it->path() / "Media" / "DLCZips", e2), zend; !e2 && z != zend; z.increment(e2)) {
+      if (Lower(PathToUtf8(z->path().extension())) == ".zip") ZipCarMedia(z->path(), media);
+    }
+    for (const std::string& m : media) ports[m] = {name, record.Rev(name)};
+  }
+  return ports;
+}
+
+std::set<std::string> InstalledPortMedia(const Layout& layout) {
+  std::set<std::string> media;
+  for (const auto& [m, port] : InstalledPorts(layout)) media.insert(m);
+  return media;
+}
+
+const InventorySource* InstalledDisc1Edition(const Inventory& inv, const Layout& layout) {
+  XexInfo xex;
+  if (!ReadXexInfo(layout.paths.game / "default.xex", xex) || xex.title_id != kTitleFm4) return nullptr;
+  return inv.Disc1Edition(xex.media_id);
+}
+
+bool IsPortSourceRow(const InventorySource& s) {
+  if (s.game == "fm4" || !s.same_as.empty()) return false;
+  return s.ports > 0 || s.ports_pending > 0 || !s.track_names.empty() || !s.scenery_names.empty() || s.kind == "title_update" ||
+         s.game == "fh2";
+}
+
+ContentState ComputeState(const Inventory& inv, const Layout& layout, const ScanResult& scan) {
+  ContentState st;
+  const std::map<std::string, InstalledPort> installed_ports = InstalledPorts(layout);
+  for (const auto& [m, port] : installed_ports) st.installed_port_media.insert(m);
+  std::set<std::string> installed_packs;
+
+  // FM4 first: the game, the Disc 2 packs, the downloads.
+  std::error_code ec;
+  // Which print of Disc 1 is installed, and which one found: the installed one decides what else the
+  // install needs (the title update, Disc 2), else the one found.
+  const bool disc1_in = fs::exists(layout.paths.game / "default.xex", ec);
+  const InventorySource* installed_edition = disc1_in ? InstalledDisc1Edition(inv, layout) : nullptr;
+  const FoundFile* disc1_file = scan.ForSource("fm4.disc1");
+  const InventorySource* found_edition =
+      !disc1_file ? nullptr : disc1_file->edition.empty() ? inv.Find("fm4.disc1") : inv.FindEdition(disc1_file->edition);
+  st.disc1_edition = disc1_in ? installed_edition : found_edition;
+  for (const InventorySource& s : inv.sources) {
+    SourceState ss;
+    ss.src = &s;
+    if (const FoundFile* f = scan.ForSource(s.id)) {
+      ss.found = f->path;
+      ss.found_offset = f->offset;
+      ss.found_member = f->member;
+      ss.found_in_image = f->in_image;
+      // another game's disc found as another edition of it (same_as: FM3's Ultimate Collection Disc 1)
+      if (s.game != "fm4" && !f->edition.empty()) ss.found_edition = inv.Find(f->edition);
+    } else {
+      for (const FoundFile& f : scan.files) {
+        if (f.source_id == s.id && !f.problem.empty()) {
+          ss.problem = f.problem;
+          ss.problem_details = f.problem_details;
+          ss.problem_path = f.path;
+        }
+      }
+    }
+    if (s.game == "fm4") {
+      bool installed = false;
+      if (s.id == "fm4.disc1") {
+        installed = disc1_in;
+        ss.edition = st.disc1_edition;
+        ss.found_edition = found_edition;
+        // Another print's Disc 1 beside the installed one: named, not used.
+        if (installed && installed_edition && found_edition && found_edition != installed_edition) {
+          ss.other_edition = found_edition;
+        }
+      } else if (s.kind == "title_update") {
+        installed = fs::exists(layout.paths.update / "default.xexp", ec);
+        // Rev 1 and the Essentials Edition have it built in: not needed, and never installed on them.
+        if (!st.NeedsUpdate()) installed = ss.not_needed = true;
+      } else if (s.id == "fm4.disc2") {
+        // Disc 2 is its 4 packs: installed when they are; found when each is found or installed.
+        installed = true;
+        bool all_there = true;
+        for (int pack = 1; pack <= 4; ++pack) {
+          const bool in = IsPackageInstalled(layout, "4d5309100000000" + std::to_string(pack));
+          installed &= in;
+          all_there &= in || scan.ForSource("fm4.pack." + std::to_string(pack)) != nullptr;
+        }
+        if (!installed && all_there && ss.found.empty()) {
+          if (const FoundFile* f = scan.ForSource("fm4.pack.1")) ss.found = f->path.parent_path();
+        }
+        // The Essentials Edition has no Disc 2: not needed. Its packs (from another print's Disc 2) still
+        // install when they are found.
+        if (!installed && !all_there && !st.NeedsDisc2()) installed = ss.not_needed = true;
+      } else {
+        installed = IsPackageInstalled(layout, s.file_name);
+      }
+      if (installed) installed_packs.insert(s.id);
+      ss.light = installed ? Light::kInstalled : !ss.found.empty() ? Light::kFound : Light::kNotFound;
+      // Disc 1, Disc 2, the title update, the 4 Disc 2 packs, the 16 downloads: 23 rows.
+      ++st.fm4_total;
+      if (ss.light == Light::kInstalled) ++st.fm4_installed;
+      if (ss.light == Light::kFound) ++st.fm4_found;
+    }
+    st.sources.push_back(std::move(ss));
+  }
+
+  // Another edition's copy of a pack (same_as: FM3's Ultimate Collection Disc 2) carries the original's file name,
+  // so the scan names a package in that disc image after the original; it is the copy when its size is the
+  // copy's. Found as the copy too (Rally di Positano needs FM3's title update or the Ultimate
+  // Collection's copy of its pack, which carries the update's cameras). A disc's other edition (FM3's Ultimate
+  // Collection Disc 1: the original's size) is the one the scan found as that edition.
+  for (SourceState& ss : st.sources) {
+    if (!ss.found.empty() || ss.src->same_as.empty()) continue;
+    const FoundFile* f = scan.ForSource(ss.src->same_as);
+    if (!f || (ss.src->kind == "disc" ? f->edition != ss.src->id : f->size != ss.src->size)) continue;
+    ss.found = f->path;
+    ss.found_offset = f->offset;
+    ss.found_member = f->member;
+    ss.found_in_image = f->in_image;
+    ss.light = Light::kFound;
+  }
+
+  // A pack of ported cars made from another source's files (Forza Motorsport (2023)'s car packs, from the game's
+  // install folder): found where that source is, when every car's own file is there (a cut-down copy of the folder
+  // without them is no use: the pack is all or nothing).
+  for (SourceState& ss : st.sources) {
+    if (ss.src->made_from.empty() || !ss.found.empty()) continue;
+    const SourceState* from = st.Find(ss.src->made_from);
+    if (!from || from->found.empty()) continue;
+    std::string missing;
+    for (const InventoryPort& p : inv.ports) {
+      if (p.source != ss.src->id) continue;
+      for (const std::string& file : p.source_files) {
+        std::error_code fec;
+        // ('/' as the platform's separator: the found folder can be a \\?\ long path)
+        if (missing.empty() && !fs::is_regular_file((from->found / PathFromUtf8(file)).make_preferred(), fec)) missing = file;
+      }
+    }
+    if (!missing.empty()) {
+      ss.problem = "the game's folder has no " + missing.substr(missing.rfind('/') + 1);
+      ss.problem_path = from->found;
+      continue;
+    }
+    ss.found = from->found;
+  }
+
+  // The ported cars, by source.
+  for (SourceState& ss : st.sources) {
+    const InventorySource& s = *ss.src;
+    if (s.game == "fm4") continue;
+    for (const InventoryPort& p : inv.ports) {
+      if (p.source != s.id) continue;
+      ++st.ports_total;
+      if (!p.install_default) {
+        ++ss.ports_off;
+        continue;
+      }
+      ++ss.ports_default;
+      const std::string media = Lower(p.media);
+      if (auto in = installed_ports.find(media); in != installed_ports.end()) {
+        ++ss.ports_installed;
+        // A newer version: to update when what PlanConversion needs for it is here (its source and its
+        // game's disc found, its FM4 packs installed), else waiting; the installed one stays either way.
+        if (in->second.rev < p.rev) {
+          st.behind_ports.insert(media);
+          bool can = !ss.found.empty();
+          if (const char* disc = GameDiscSource(p.game); can && disc && p.source != disc) {
+            const SourceState* ds = st.Find(disc);
+            can = ds && !ds->found.empty();
+          }
+          for (const BankNeed& need : p.bank_needs) {
+            can = can && std::any_of(need.any_of.begin(), need.any_of.end(),
+                                     [&](const std::string& pack) { return installed_packs.count(pack) > 0; });
+          }
+          if (can) {
+            ++ss.ports_update;
+            st.update_ports.insert(media);
+          } else {
+            ++ss.ports_update_waiting;
+          }
+        }
+        continue;
+      }
+      // a pack's or download's car waits for its game's disc too (PlanConversion)
+      if (const char* disc = GameDiscSource(p.game); disc && p.source != disc) {
+        const SourceState* ds = st.Find(disc);
+        if (!ds || ds->found.empty()) {
+          ++ss.ports_waiting;
+          if (ss.waiting_for.empty()) {
+            if (const InventorySource* d = inv.Find(disc)) ss.waiting_for = d->display_name;
+          }
+          continue;
+        }
+      }
+      for (const BankNeed& need : p.bank_needs) {
+        bool met = false;
+        for (const std::string& pack : need.any_of) met |= installed_packs.count(pack) > 0;
+        if (!met) {
+          ++ss.ports_waiting;
+          if (ss.waiting_for.empty() && !need.any_of.empty()) {
+            if (const InventorySource* pack = inv.Find(need.any_of.front())) ss.waiting_for = pack->display_name;
+          }
+          break;
+        }
+      }
+    }
+    st.ports_default += ss.ports_default;
+    st.ports_installed += ss.ports_installed;
+    st.ports_waiting += ss.ports_waiting;
+    st.ports_off += ss.ports_off;
+    st.ports_update += ss.ports_update;
+    st.ports_update_waiting += ss.ports_update_waiting;
+  }
+
+  ComputeTrackState(inv, layout, st);
+
+  // FM4ever's own homespaces
+  if (!inv.homespaces.empty()) {
+    const PortsRecord record = LoadPortsRecord(PortsRecordPath(layout));
+    for (const InventoryHomespace& h : inv.homespaces) {
+      if (!IsPackageInstalled(layout, h.package)) continue;
+      st.installed_homespaces.insert(h.key);
+      if (record.Rev(h.package) < h.rev) st.behind_homespaces.insert(h.key);
+    }
+  }
+
+  for (SourceState& ss : st.sources) {
+    if (ss.src->game == "fm4") continue;
+    const int total = ss.ports_default + ss.tracks_total;
+    const int installed = ss.ports_installed + ss.tracks_installed;
+    const int waiting = ss.ports_waiting + ss.tracks_waiting;
+    const bool all_in = installed > 0 && installed + waiting >= total;
+    if (all_in) ss.light = Light::kInstalled;
+    else if (!ss.found.empty()) ss.light = Light::kFound;
+    else if (installed > 0) ss.light = Light::kInstalled;
+    else ss.light = Light::kNotProvided;
+    // Nothing new to install here, but installed ports with a newer version: Update when it can run,
+    // else Update waiting. A row with new ports too stays Found; its install takes the updates as well.
+    if (ss.light == Light::kInstalled) {
+      if (ss.ports_update + ss.tracks_update > 0) ss.light = Light::kUpdate;
+      else if (ss.ports_update_waiting + ss.tracks_update_waiting > 0) ss.light = Light::kUpdateWaiting;
+    }
+  }
+  return st;
+}
+
+void ComputeTrackState(const Inventory& inv, const Layout& layout, ContentState& st) {
+  // The ported FM3 tracks, on every row that offers each (Sidewinder on two): installed (its
+  // package is in the store), or waiting for another source its build reads, or for one of a set
+  // (needs_one_of: FM3's title update for Rally di Positano). An installed one with a newer version: to
+  // update when a row offering it is found and every source its build reads is, else waiting.
+  const PortsRecord record = LoadPortsRecord(PortsRecordPath(layout));
+  for (const InventoryTrack& t : inv.tracks) {
+    std::vector<SourceState*> rows;
+    for (const std::string& id : t.Rows()) {
+      for (SourceState& s : st.sources) {
+        if (s.src->id == id) rows.push_back(&s);
+      }
+    }
+    if (rows.empty()) continue;
+    ++st.tracks_total;
+    const bool installed = IsPackageInstalled(layout, t.package);
+    if (installed) {
+      ++st.tracks_installed;
+      st.installed_tracks.insert(t.key);
+    }
+    if (t.scenery()) {
+      ++st.scenery_total;
+      st.scenery_installed += installed;
+    }
+    std::string waits_for;
+    bool needs_text = false;
+    for (const std::string& need : installed ? std::vector<std::string>{} : t.needs) {
+      if (t.IsRow(need) || st.Found(need)) continue;
+      const InventorySource* d = inv.Find(need);
+      waits_for = d ? d->display_name : need;
+      break;
+    }
+    for (const NeedOneOf& g : installed || !waits_for.empty() ? std::vector<NeedOneOf>{} : t.needs_one_of) {
+      if (std::any_of(g.ids.begin(), g.ids.end(), [&](const std::string& id) { return st.Found(id); })) continue;
+      waits_for = g.text;
+      needs_text = true;
+      break;
+    }
+    if (!waits_for.empty()) st.waiting_tracks.insert(t.key);
+    const bool behind = installed && record.Rev(t.package) < t.rev;
+    bool can_update = false;
+    if (behind) {
+      st.behind_tracks.insert(t.key);
+      can_update = std::any_of(rows.begin(), rows.end(), [](const SourceState* s) { return !s->found.empty(); }) &&
+                   std::all_of(t.needs.begin(), t.needs.end(), [&](const std::string& id) {
+                     if (st.Found(id)) return true;
+                     // a need that is one of the track's rows: any found row stands in (Sidewinder's two packs)
+                     return t.IsRow(id) && std::any_of(rows.begin(), rows.end(), [](const SourceState* s) { return !s->found.empty(); });
+                   }) &&
+                   std::all_of(t.needs_one_of.begin(), t.needs_one_of.end(), [&](const NeedOneOf& g) {
+                     return std::any_of(g.ids.begin(), g.ids.end(), [&](const std::string& id) { return st.Found(id); });
+                   });
+      if (can_update) {
+        st.update_tracks.insert(t.key);
+        ++st.tracks_update;
+      } else {
+        ++st.tracks_update_waiting;
+      }
+    }
+    for (SourceState* ss : rows) {
+      ++ss->tracks_total;
+      ss->scenery_total += t.scenery();
+      if (installed) {
+        ++ss->tracks_installed;
+        // on the row that would build it (the first found, as PlanConversion picks), else waiting on each
+        const auto first_found =
+            std::find_if(rows.begin(), rows.end(), [](const SourceState* s) { return !s->found.empty(); });
+        if (behind && can_update && first_found != rows.end() && *first_found == ss) ++ss->tracks_update;
+        else if (behind && !can_update) ++ss->tracks_update_waiting;
+      } else if (!waits_for.empty()) {
+        ++ss->tracks_waiting;
+        if (ss->tracks_waiting_for.empty()) {
+          ss->tracks_waiting_for = waits_for;
+          ss->tracks_waiting_needs = needs_text;
+        }
+      }
+    }
+  }
+}
+
+}  // namespace fm4setup

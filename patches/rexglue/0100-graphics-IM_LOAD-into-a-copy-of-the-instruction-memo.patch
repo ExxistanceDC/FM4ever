@@ -1,0 +1,229 @@
+From ed9fccf57e960a4a2647101439cefd8d50db5633 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] graphics: IM_LOAD into a copy of the instruction memory; a
+ program loaded in part is completed from it
+
+IM_LOAD / IM_LOAD_IMMEDIATE ignored the load's start and made a shader of exactly the dwords loaded.
+Forza Motorsport 4 sometimes reloads only the start of a program whose rest is still in the
+instruction memory from an earlier load (FM4ever: 16 such shaders, each an exact first part of
+a normal one; their exec blocks reach 3-17 instruction slots past the loaded dwords). The
+translator then read whatever heap memory followed the microcode: unknown ALU opcodes, nonsense
+export registers, and a different verdict every run.
+
+The command processor now keeps a copy of each stage's instruction memory. A load writes its
+dwords at its start; a whole program (the usual case) is loaded exactly as before, so shader
+hashes do not change; a program whose control flow reaches past the load is taken from the copy,
+as long as the copy holds all of it (logged, the first 8 times).
+
+Shader::AnalyzeUcode marks a shader whose exec blocks reach past its microcode
+(is_ucode_truncated), neither analysis nor translation reads past the end any more, and such a
+shader fails translation with a fatal error every time.
+---
+ include/rex/graphics/command_processor.h      | 11 ++++
+ include/rex/graphics/pipeline/shader/shader.h |  5 ++
+ src/graphics/command_processor.cpp            | 62 +++++++++++++++++--
+ src/graphics/pipeline/shader/translator.cpp   | 15 ++++-
+ 4 files changed, 85 insertions(+), 8 deletions(-)
+
+diff --git a/include/rex/graphics/command_processor.h b/include/rex/graphics/command_processor.h
+index 9476753..e5e62bb 100644
+--- a/include/rex/graphics/command_processor.h
++++ b/include/rex/graphics/command_processor.h
+@@ -223,6 +223,11 @@ class CommandProcessor {
+ 
+   virtual Shader* LoadShader(xenos::ShaderType shader_type, uint32_t guest_address,
+                              const uint32_t* host_address, uint32_t dword_count) = 0;
++  // IM_LOAD / IM_LOAD_IMMEDIATE: `size_dwords` of microcode into the stage's instruction memory at
++  // `start`, then the program there as the active shader.
++  Shader* LoadShaderInstructions(xenos::ShaderType shader_type, uint32_t guest_address,
++                                 const uint32_t* host_address, uint32_t start,
++                                 uint32_t size_dwords);
+ 
+   virtual bool IssueDraw(xenos::PrimitiveType prim_type, uint32_t index_count,
+                          IndexBufferInfo* index_buffer_info, bool major_mode_explicit) = 0;
+@@ -332,6 +337,12 @@ class CommandProcessor {
+ 
+   Shader* active_vertex_shader_ = nullptr;
+   Shader* active_pixel_shader_ = nullptr;
++  // A copy of each stage's instruction memory (vertex, pixel; guest byte order) as the loads left
++  // it, and the end of what has been written to it. The guest's Direct3D can reload only the start
++  // of a program whose rest is still there from an earlier load.
++  std::vector<uint32_t> instruction_memory_[2];
++  uint32_t instruction_memory_written_[2] = {};
++  uint32_t partial_shader_loads_ = 0;
+ 
+   bool paused_ = false;
+ 
+diff --git a/include/rex/graphics/pipeline/shader/shader.h b/include/rex/graphics/pipeline/shader/shader.h
+index 293d3fb..0ee0589 100644
+--- a/include/rex/graphics/pipeline/shader/shader.h
++++ b/include/rex/graphics/pipeline/shader/shader.h
+@@ -878,6 +878,10 @@ class Shader {
+   // (each corresponds to 3 dwords).
+   uint32_t cf_pair_index_bound() const { return cf_pair_index_bound_; }
+ 
++  // Whether an exec block reaches past the microcode (a part of a program, loaded alone): its
++  // instructions there are not known, so the shader is not translated.
++  bool is_ucode_truncated() const { return ucode_truncated_; }
++
+   // Upper bound of temporary registers addressed statically by the shader -
+   // highest static register address + 1, or 0 if no registers referenced this
+   // way. SQ_PROGRAM_CNTL is not always reliable - some draws (like single point
+@@ -1026,6 +1030,7 @@ class Shader {
+   ConstantRegisterMap constant_register_map_ = {};
+   std::set<uint32_t> label_addresses_;
+   uint32_t cf_pair_index_bound_ = 0;
++  bool ucode_truncated_ = false;
+   uint32_t register_static_address_bound_ = 0;
+   uint32_t writes_interpolators_ = 0;
+   uint32_t writes_point_size_edge_flag_kill_vertex_ = 0;
+diff --git a/src/graphics/command_processor.cpp b/src/graphics/command_processor.cpp
+index 508db3e..288b11c 100644
+--- a/src/graphics/command_processor.cpp
++++ b/src/graphics/command_processor.cpp
+@@ -28,6 +28,7 @@
+ #include <rex/chrono/clock.h>
+ #include <rex/graphics/command_processor.h>
+ #include <rex/graphics/flags.h>
++#include <rex/graphics/format/ucode.h>
+ #include <rex/graphics/gpu_writes.h>
+ #include <rex/graphics/graphics_system.h>
+ #include <rex/graphics/pipeline/texture/cache.h>
+@@ -1941,6 +1942,55 @@ bool CommandProcessor::ExecutePacketType3_SET_SHADER_CONSTANTS(memory::RingBuffe
+   return true;
+ }
+ 
++// The dwords a program's exec blocks reach: its control flow (at the start, up to the first exec's
++// instructions) read from `guest_dwords` (guest byte order), of which `available` are there.
++static uint32_t GetShaderProgramDwords(const uint32_t* guest_dwords, uint32_t available) {
++  uint32_t cf_pair_bound = available / 3;
++  uint32_t end = 0;
++  for (uint32_t i = 0; i < cf_pair_bound; ++i) {
++    uint32_t dwords[3];
++    for (uint32_t j = 0; j < 3; ++j) dwords[j] = rex::byte_swap(guest_dwords[i * 3 + j]);
++    ucode::ControlFlowInstruction cf_ab[2];
++    ucode::UnpackControlFlowInstructions(dwords, cf_ab);
++    for (const ucode::ControlFlowInstruction& cf : cf_ab) {
++      if (!ucode::IsControlFlowOpcodeExec(cf.opcode())) continue;
++      cf_pair_bound = std::min(cf_pair_bound, cf.exec.address());
++      end = std::max(end, (cf.exec.address() + cf.exec.count()) * 3);
++    }
++  }
++  return end;
++}
++
++Shader* CommandProcessor::LoadShaderInstructions(xenos::ShaderType shader_type,
++                                                 uint32_t guest_address,
++                                                 const uint32_t* host_address, uint32_t start,
++                                                 uint32_t size_dwords) {
++  const uint32_t stage = shader_type == xenos::ShaderType::kPixel ? 1 : 0;
++  std::vector<uint32_t>& memory = instruction_memory_[stage];
++  const uint32_t end = start + size_dwords;
++  if (memory.size() < end) memory.resize(end);
++  std::memcpy(memory.data() + start, host_address, size_dwords * sizeof(uint32_t));
++  uint32_t& written = instruction_memory_written_[stage];
++  written = std::max(written, end);
++  // A whole program (nearly every load): the shader from the load's own microcode, as always.
++  if (!start && GetShaderProgramDwords(host_address, size_dwords) <= size_dwords) {
++    return LoadShader(shader_type, guest_address, host_address, size_dwords);
++  }
++  // A part of one - FM4 reloads only the start of some programs: the program as the
++  // instruction memory now holds it. Without that, its exec blocks would run past the microcode.
++  const uint32_t program_dwords = std::max(end, GetShaderProgramDwords(memory.data(), written));
++  const bool complete = program_dwords <= written;
++  if (partial_shader_loads_ < 8) {
++    REXGPU_INFO("Shader load: dwords {}-{} of a {} {}-dword program{}", start, end,
++                stage ? "pixel" : "vertex", program_dwords,
++                complete ? ", the rest from the instruction memory"
++                         : " not all loaded before (left as loaded)");
++  }
++  ++partial_shader_loads_;
++  if (!complete) return LoadShader(shader_type, guest_address, host_address, size_dwords);
++  return LoadShader(shader_type, guest_address, memory.data(), program_dwords);
++}
++
+ bool CommandProcessor::ExecutePacketType3_IM_LOAD(memory::RingBuffer* reader, uint32_t packet,
+                                                   uint32_t count) {
+   SCOPE_profile_cpu_f("gpu");
+@@ -1952,11 +2002,11 @@ bool CommandProcessor::ExecutePacketType3_IM_LOAD(memory::RingBuffer* reader, ui
+   uint32_t start_size = reader->ReadAndSwap<uint32_t>();
+   uint32_t start = start_size >> 16;
+   uint32_t size_dwords = start_size & 0xFFFF;  // dwords
+-  assert_true(start == 0);
+ 
+   memory_->ProvidePhysicalMemory(addr, size_dwords * sizeof(uint32_t));
+-  auto shader =
+-      LoadShader(shader_type, addr, memory_->TranslatePhysical<uint32_t*>(addr), size_dwords);
++  auto shader = LoadShaderInstructions(shader_type, addr,
++                                       memory_->TranslatePhysical<uint32_t*>(addr), start,
++                                       size_dwords);
+   switch (shader_type) {
+     case xenos::ShaderType::kVertex:
+       active_vertex_shader_ = shader;
+@@ -1982,11 +2032,11 @@ bool CommandProcessor::ExecutePacketType3_IM_LOAD_IMMEDIATE(memory::RingBuffer*
+   uint32_t start_size = dword1;
+   uint32_t start = start_size >> 16;
+   uint32_t size_dwords = start_size & 0xFFFF;  // dwords
+-  assert_true(start == 0);
+   assert_true(reader->read_count() >= size_dwords * 4);
+   assert_true(count - 2 >= size_dwords);
+-  auto shader = LoadShader(shader_type, uint32_t(reader->read_ptr()),
+-                           reinterpret_cast<uint32_t*>(reader->read_ptr()), size_dwords);
++  auto shader =
++      LoadShaderInstructions(shader_type, uint32_t(reader->read_ptr()),
++                             reinterpret_cast<uint32_t*>(reader->read_ptr()), start, size_dwords);
+   switch (shader_type) {
+     case xenos::ShaderType::kVertex:
+       active_vertex_shader_ = shader;
+diff --git a/src/graphics/pipeline/shader/translator.cpp b/src/graphics/pipeline/shader/translator.cpp
+index 7c9a3a8..d595eff 100644
+--- a/src/graphics/pipeline/shader/translator.cpp
++++ b/src/graphics/pipeline/shader/translator.cpp
+@@ -68,6 +68,9 @@ void Shader::AnalyzeUcode(string::StringBuffer& ucode_disasm_buffer) {
+       const ControlFlowInstruction& cf = cf_ab[j];
+       if (IsControlFlowOpcodeExec(cf.opcode())) {
+         cf_pair_index_bound_ = std::min(cf_pair_index_bound_, cf.exec.address());
++        if ((cf.exec.address() + cf.exec.count()) * 3 > ucode_data_.size()) {
++          ucode_truncated_ = true;
++        }
+       }
+       switch (cf.opcode()) {
+         case ControlFlowOpcode::kCondCall:
+@@ -353,7 +356,8 @@ void Shader::GatherExecInformation(const ParsedExecInstruction& instr,
+   ParsedAluInstruction previous_alu;
+   bool previous_alu_valid = false;
+   for (uint32_t instr_offset = instr.instruction_address;
+-       instr_offset < instr.instruction_address + instr.instruction_count;
++       instr_offset < instr.instruction_address + instr.instruction_count &&
++       (instr_offset + 1) * 3 <= ucode_data_.size();
+        ++instr_offset, sequence >>= 2) {
+     ucode_disasm_buffer.AppendFormat("/* {:4d}   */ ", instr_offset);
+     if (sequence & 0b10) {
+@@ -709,6 +713,11 @@ bool ShaderTranslator::TranslateAnalyzedShader(Shader::Translation& translation)
+ 
+   Reset();
+ 
++  // The same verdict every time instead of whatever memory lies past the microcode.
++  if (shader.is_ucode_truncated()) {
++    EmitTranslationError("An exec block reaches past the end of the microcode");
++  }
++
+   register_count_ = shader.register_static_address_bound();
+   if (shader.uses_register_dynamic_addressing()) {
+     // An array of registers at the end of the r# space may be dynamically
+@@ -979,9 +988,11 @@ void ShaderTranslator::TranslateExecInstructions(const ParsedExecInstruction& in
+           : 0;
+ 
+   const uint32_t* ucode_dwords = current_shader().ucode_data().data();
++  const size_t ucode_dword_count = current_shader().ucode_data().size();
+   uint32_t sequence = instr.sequence;
+   for (uint32_t instr_offset = instr.instruction_address;
+-       instr_offset < instr.instruction_address + instr.instruction_count;
++       instr_offset < instr.instruction_address + instr.instruction_count &&
++       (instr_offset + 1) * 3 <= ucode_dword_count;
+        ++instr_offset, sequence >>= 2) {
+     const uint32_t* op_ptr = ucode_dwords + instr_offset * 3;
+     if (sequence & 0b01) {
+-- 
+2.56.0.windows.1
+

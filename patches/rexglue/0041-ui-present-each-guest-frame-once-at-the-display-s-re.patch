@@ -1,0 +1,185 @@
+From f61b1bc3c7492db58c189e1e6cb2b9c9fae01db4 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 41/43] ui: present each guest frame once, at the display's
+ refresh
+
+The achievement toast dialog stayed in the ImGui drawer for the whole session, so the presenter
+always had a UI drawer: it painted from the UI thread at every display refresh and again for
+each new guest frame (180 presents a second on a 120 Hz display for a 60 fps game). The toast
+now joins the drawer when a toast is pushed (from any thread, added in the UI thread) and leaves
+when the last one has faded; with no overlay open the guest output thread presents each frame
+once, as it arrives.
+
+Those presents no longer wait for the UI tick (vblank), so D3D12 now presents with sync interval
+1 (d3d12_present_vsync, default on) instead of 0 with tearing allowed, which would put a tear in
+every frame on a fixed-refresh display in borderless fullscreen. false restores the old present.
+
+ImGuiDrawer::window() gives the toast the app context for the UI thread call.
+---
+ include/rex/ui/imgui_drawer.h              |  3 ++
+ include/rex/ui/overlay/achievement_toast.h |  9 +++++
+ src/ui/d3d12/d3d12_presenter.cpp           | 17 +++++++-
+ src/ui/overlay/achievement_toast.cpp       | 45 ++++++++++++++++++----
+ 4 files changed, 65 insertions(+), 9 deletions(-)
+
+diff --git a/include/rex/ui/imgui_drawer.h b/include/rex/ui/imgui_drawer.h
+index a570fa0..9386892 100644
+--- a/include/rex/ui/imgui_drawer.h
++++ b/include/rex/ui/imgui_drawer.h
+@@ -52,6 +52,9 @@ class ImGuiDrawer : public WindowInputListener, public UIDrawer {
+   // UI thread can skip the round trip entirely.
+   bool HasDialogs() const { return !dialogs_.empty(); }
+ 
++  // The window the dialogs are drawn in (for its app context: UI thread calls).
++  Window* window() const { return window_; }
++
+   // SetPresenter may be called from the destructor.
+   void SetPresenter(Presenter* new_presenter);
+   void SetImmediateDrawer(ImmediateDrawer* new_immediate_drawer);
+diff --git a/include/rex/ui/overlay/achievement_toast.h b/include/rex/ui/overlay/achievement_toast.h
+index 7642601..aa31647 100644
+--- a/include/rex/ui/overlay/achievement_toast.h
++++ b/include/rex/ui/overlay/achievement_toast.h
+@@ -13,6 +13,7 @@
+ 
+ #include <chrono>
+ #include <deque>
++#include <memory>
+ #include <mutex>
+ #include <optional>
+ #include <rex/ui/overlay/achievement_notification.h>
+@@ -50,6 +51,14 @@ class AchievementToastDialog : public AchievementNotificationDialog {
+   std::mutex mutex_;
+   std::deque<PendingToast> queue_;
+   AchievementIconCache icon_cache_;
++
++  // The dialog is in the ImGui drawer only while a toast is queued. Any dialog there makes the
++  // presenter paint from the UI thread at every display refresh, on top of each guest frame (180
++  // presents a second on a 120 Hz display), where it would otherwise present each guest frame once.
++  // attach_requested_ (under mutex_): queued toasts, the dialog added or about to be. handle_: this
++  // dialog for the UI thread call that adds it, cleared when it is destroyed (UI thread both).
++  bool attach_requested_ = false;
++  std::shared_ptr<AchievementToastDialog*> handle_;
+ };
+ 
+ }  // namespace rex::ui
+diff --git a/src/ui/d3d12/d3d12_presenter.cpp b/src/ui/d3d12/d3d12_presenter.cpp
+index 306118e..63af527 100644
+--- a/src/ui/d3d12/d3d12_presenter.cpp
++++ b/src/ui/d3d12/d3d12_presenter.cpp
+@@ -32,6 +32,10 @@
+ 
+ REXCVAR_DEFINE_BOOL(d3d12_allow_variable_refresh_rate_and_tearing, true, "UI/D3D12",
+                     "Allow variable refresh rate and tearing");
++REXCVAR_DEFINE_BOOL(d3d12_present_vsync, true, "UI/D3D12",
++                    "Show each presented frame from the display's next refresh on (no tearing). "
++                    "false: present immediately, tearing allowed with "
++                    "d3d12_allow_variable_refresh_rate_and_tearing");
+ 
+ namespace rex::ui::d3d12 {
+ 
+@@ -1155,9 +1159,18 @@ Presenter::PaintResult D3D12Presenter::PaintAndPresentImpl(bool execute_ui_drawe
+   // fullscreen is ever used in, the allow tearing flag must not be passed in
+   // fullscreen, but DXGI fullscreen is largely unneeded with the flip
+   // presentation model used in Direct3D 12).
++  // d3d12_present_vsync (default): sync interval 1 instead. Each guest frame is presented once,
++  // from the guest output thread as it arrives (no UI drawer attached), at any point of the
++  // display's scanout - without a refresh wait a fixed-refresh display in borderless fullscreen
++  // would show a tear line in every frame. (UI thread paints were vblank-aligned by the UI tick.)
++  // The flip queue (3 buffers, DXGI_PRESENT_RESTART dropping a frame still waiting) absorbs the
++  // wait: the CPU does not block on it.
++  const bool vsync = REXCVAR_GET(d3d12_present_vsync);
+   HRESULT present_result = paint_context_.swap_chain->Present(
+-      0, DXGI_PRESENT_RESTART |
+-             (paint_context_.swap_chain_allows_tearing ? DXGI_PRESENT_ALLOW_TEARING : 0));
++      vsync ? 1 : 0,
++      DXGI_PRESENT_RESTART | (!vsync && paint_context_.swap_chain_allows_tearing
++                                  ? DXGI_PRESENT_ALLOW_TEARING
++                                  : 0));
+   // Even if presentation has failed, work might have been enqueued anyway
+   // internally before the failure according to Jesse Natalie from the DirectX
+   // Discord server.
+diff --git a/src/ui/overlay/achievement_toast.cpp b/src/ui/overlay/achievement_toast.cpp
+index 53b8c0b..4c35283 100644
+--- a/src/ui/overlay/achievement_toast.cpp
++++ b/src/ui/overlay/achievement_toast.cpp
+@@ -13,20 +13,42 @@
+ 
+ #include <algorithm>
+ 
++#include <rex/ui/imgui_drawer.h>
+ #include <rex/ui/immediate_drawer.h>
++#include <rex/ui/window.h>
++#include <rex/ui/windowed_app_context.h>
+ 
+ namespace rex::ui {
+ 
+ AchievementToastDialog::AchievementToastDialog(ImGuiDrawer* drawer,
+                                                ImmediateDrawer* immediate_drawer,
+                                                rex::Runtime* runtime)
+-    : AchievementNotificationDialog(drawer), icon_cache_(immediate_drawer, runtime) {}
++    : AchievementNotificationDialog(drawer),
++      icon_cache_(immediate_drawer, runtime),
++      handle_(std::make_shared<AchievementToastDialog*>(this)) {
++  // Nothing to show yet: out of the drawer until the first toast (UI thread).
++  imgui_drawer()->RemoveDialog(this);
++}
+ 
+-AchievementToastDialog::~AchievementToastDialog() {}
++AchievementToastDialog::~AchievementToastDialog() {
++  *handle_ = nullptr;
++}
+ 
+ void AchievementToastDialog::Push(const rex::system::AchievementEvent& event) {
+-  std::lock_guard<std::mutex> lock(mutex_);
+-  queue_.push_back({event, std::chrono::steady_clock::now()});
++  bool attach;
++  {
++    std::lock_guard<std::mutex> lock(mutex_);
++    queue_.push_back({event, std::chrono::steady_clock::now()});
++    attach = !attach_requested_;
++    attach_requested_ = true;
++  }
++  if (attach) {
++    imgui_drawer()->window()->app_context().CallInUIThread([handle = handle_] {
++      if (*handle) {
++        (*handle)->imgui_drawer()->AddDialog(*handle);
++      }
++    });
++  }
+ }
+ 
+ void AchievementToastDialog::OnDraw(ImGuiIO& io) {
+@@ -34,6 +56,7 @@ void AchievementToastDialog::OnDraw(ImGuiIO& io) {
+ 
+   PendingToast toast;
+   float age = 0.0f;
++  bool empty;
+   {
+     std::lock_guard<std::mutex> lock(mutex_);
+     while (!queue_.empty()) {
+@@ -47,10 +70,18 @@ void AchievementToastDialog::OnDraw(ImGuiIO& io) {
+         break;
+       }
+     }
+-    if (queue_.empty()) {
+-      return;
++    empty = queue_.empty();
++    if (empty) {
++      attach_requested_ = false;
++    } else {
++      toast = queue_.front();
+     }
+-    toast = queue_.front();
++  }
++  if (empty) {
++    // The last toast is gone: out of the drawer until the next Push (removing the dialog being
++    // drawn is allowed; the drawer detaches after its loop).
++    imgui_drawer()->RemoveDialog(this);
++    return;
+   }
+ 
+   float alpha = 1.0f;
+-- 
+2.56.0.windows.1
+

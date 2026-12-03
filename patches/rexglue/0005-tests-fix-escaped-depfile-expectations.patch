@@ -1,0 +1,27 @@
+From 37a084f6483ae9d54f12b24ad5118c9412968a3a Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 05/43] tests: fix escaped-depfile expectations
+
+The literals used an unknown escape sequence (backslash-space); Clang drops
+the backslash, so the test searched for the unescaped file name and always
+failed. Escape the backslash so the test matches the escaped output.
+---
+ tests/unit/codegen/output_stamp_test.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/tests/unit/codegen/output_stamp_test.cpp b/tests/unit/codegen/output_stamp_test.cpp
+index d97edb5..f030f58 100644
+--- a/tests/unit/codegen/output_stamp_test.cpp
++++ b/tests/unit/codegen/output_stamp_test.cpp
+@@ -224,6 +224,6 @@ TEST_CASE("Depfile escapes characters make treats as syntax", "[output_stamp]")
+   std::ifstream in(depfile, std::ios::binary);
+   std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+ 
+-  CHECK(content.find("has\ space.toml") != std::string::npos);
+-  CHECK(content.find("hash\#.toml") != std::string::npos);
++  CHECK(content.find("has\\ space.toml") != std::string::npos);
++  CHECK(content.find("hash\\#.toml") != std::string::npos);
+ }
+-- 
+2.56.0.windows.1
+

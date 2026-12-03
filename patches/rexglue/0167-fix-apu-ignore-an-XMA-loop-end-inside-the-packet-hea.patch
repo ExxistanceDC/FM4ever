@@ -1,0 +1,166 @@
+From 4600bb9c700c921f5d568d52fa7a221447e5d39b Mon Sep 17 00:00:00 2001
+From: Tom <1568512+tomcl7@users.noreply.github.com>
+Subject: [PATCH 167/167] fix(apu): ignore an XMA loop end inside the packet
+ header
+
+Closes
+
+Ported to the v0.10.1 base from upstream rexglue-sdk commit
+f4ed3d73748b94d2422dea72b9ff9579b14b4165 (BSD 3-Clause License;
+Copyright (c) 2026, Tom Clay <tomc@tctechstuff.com>). A looping context whose loop end
+is below 32 (inside the packet header, e.g. 0) had it raised to 32, the read offset of
+the first frame of every input buffer: that frame was taken as the loop end, cut to
+loop_subframe_end and replayed from the loop start. On this base the code is
+XmaContext::UpdateLoopStatus / Decode in src/audio/xma_context.cpp; both now ask
+XmaContext::IsAtLoopEnd (include/rex/audio/xma/context.h). Added on this base: one
+info line per run the first time a context has such a loop end, so a log shows
+whether a title sets one. tests/unit/audio/xma_loop_test.cpp is upstream's case plus
+a loop end of 31 and one past the first packet.
+
+Co-authored-by: beeeeswax <724258+beeeeswax@users.noreply.github.com>
+---
+ include/rex/audio/xma/context.h    | 12 +++++++
+ src/audio/xma_context.cpp          | 21 ++++++------
+ tests/unit/CMakeLists.txt          |  1 +
+ tests/unit/audio/xma_loop_test.cpp | 51 ++++++++++++++++++++++++++++++
+ 4 files changed, 75 insertions(+), 10 deletions(-)
+ create mode 100644 tests/unit/audio/xma_loop_test.cpp
+
+diff --git a/include/rex/audio/xma/context.h b/include/rex/audio/xma/context.h
+index 180d1f1a..d43c07b6 100644
+--- a/include/rex/audio/xma/context.h
++++ b/include/rex/audio/xma/context.h
+@@ -201,6 +201,18 @@ class XmaContext {
+   static_assert(kDecoderStartPadding < kSamplesPerFrame,
+                 "start padding must fit inside one decoded frame");
+ 
++  /**
++   * Reports whether the read offset sits on the loop end. A loop end below the packet header means
++   * the stream has none.
++   *
++   * @param data The context data.
++   * @return True when the context loops and the read offset equals the loop end.
++   */
++  static bool IsAtLoopEnd(const XMA_CONTEXT_DATA& data) {
++    return data.loop_count > 0 && data.loop_end >= kBitsPerPacketHeader &&
++           data.input_buffer_read_offset == data.loop_end;
++  }
++
+   explicit XmaContext();
+   ~XmaContext();
+ 
+diff --git a/src/audio/xma_context.cpp b/src/audio/xma_context.cpp
+index fe45fce4..a5915617 100644
+--- a/src/audio/xma_context.cpp
++++ b/src/audio/xma_context.cpp
+@@ -478,16 +478,11 @@ void XmaContext::SwapInputBuffer(XMA_CONTEXT_DATA* data) {
+ }
+ 
+ void XmaContext::UpdateLoopStatus(XMA_CONTEXT_DATA* data) {
+-  if (data->loop_count == 0) {
++  if (!IsAtLoopEnd(*data)) {
+     return;
+   }
+ 
+   const uint32_t loop_start = std::max(kBitsPerPacketHeader, data->loop_start);
+-  const uint32_t loop_end = std::max(kBitsPerPacketHeader, data->loop_end);
+-
+-  if (data->input_buffer_read_offset != loop_end) {
+-    return;
+-  }
+ 
+   data->input_buffer_read_offset = loop_start;
+   loop_start_skip_pending_ = true;
+@@ -797,10 +792,16 @@ void XmaContext::Decode(XMA_CONTEXT_DATA* data) {
+ 
+   // Loop-end frame: decode it here (output limited to loop_subframe_end),
+   // jump to loop_start afterwards in the next-offset step.
+-  bool is_loop_end_frame = false;
+-  if (data->loop_count > 0) {
+-    const uint32_t loop_end = std::max(kBitsPerPacketHeader, data->loop_end);
+-    is_loop_end_frame = (data->input_buffer_read_offset == loop_end);
++  const bool is_loop_end_frame = IsAtLoopEnd(*data);
++  if (data->loop_count > 0 && data->loop_end < kBitsPerPacketHeader) {
++    // Once per run, so a log shows whether a title sets such a loop (it used to be taken as a loop
++    // end at the first frame of every input buffer).
++    static std::atomic<bool> reported{false};
++    if (!reported.exchange(true, std::memory_order_relaxed)) {
++      REXAPU_INFO("XmaContext {}: loop end {} lies inside the packet header (loop count {}): no loop",
++                  id(), static_cast<uint32_t>(data->loop_end),
++                  static_cast<uint32_t>(data->loop_count));
++    }
+   }
+ 
+   if (!data->output_buffer_block_count) {
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index b4f897b6..f60093cc 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -27,6 +27,7 @@ add_executable(unit_tests
+     input/input_assignment_test.cpp
+     input/dualsense_test.cpp
+     audio/sdl_audio_driver_test.cpp
++    audio/xma_loop_test.cpp
+     codegen/codegen_writer_test.cpp
+     codegen/output_partition_test.cpp
+     codegen/output_stamp_test.cpp
+diff --git a/tests/unit/audio/xma_loop_test.cpp b/tests/unit/audio/xma_loop_test.cpp
+new file mode 100644
+index 00000000..fd524f94
+--- /dev/null
++++ b/tests/unit/audio/xma_loop_test.cpp
+@@ -0,0 +1,51 @@
++/**
++ * @file        tests/unit/audio/xma_loop_test.cpp
++ *
++ * @copyright   Copyright (c) 2026 Tom Clay <tomc@tctechstuff.com>
++ *              All rights reserved.
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#include <array>
++#include <cstdint>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/audio/xma/context.h>
++
++using rex::audio::XMA_CONTEXT_DATA;
++using rex::audio::XmaContext;
++
++TEST_CASE("An XMA loop end inside the packet header is no loop end", "[audio][xma]") {
++  const std::array<uint8_t, sizeof(XMA_CONTEXT_DATA)> zeros{};
++  XMA_CONTEXT_DATA data(zeros.data());
++  data.loop_count = 255;
++  data.loop_start = 0;
++  data.loop_end = 0;
++  // The first frame of an input buffer: the read offset just past the packet header.
++  data.input_buffer_read_offset = XmaContext::kBitsPerPacketHeader;
++  CHECK_FALSE(XmaContext::IsAtLoopEnd(data));
++
++  data.loop_end = XmaContext::kBitsPerPacketHeader - 1;
++  CHECK_FALSE(XmaContext::IsAtLoopEnd(data));
++
++  data.loop_end = XmaContext::kBitsPerPacketHeader;
++  CHECK(XmaContext::IsAtLoopEnd(data));
++
++  data.loop_count = 0;
++  CHECK_FALSE(XmaContext::IsAtLoopEnd(data));
++}
++
++TEST_CASE("An XMA loop end is reached only at its own read offset", "[audio][xma]") {
++  const std::array<uint8_t, sizeof(XMA_CONTEXT_DATA)> zeros{};
++  XMA_CONTEXT_DATA data(zeros.data());
++  data.loop_count = 3;
++  data.loop_start = XmaContext::kBitsPerPacketHeader;
++  data.loop_end = XmaContext::kBitsPerPacket + 1000;
++  data.input_buffer_read_offset = XmaContext::kBitsPerPacketHeader;
++  CHECK_FALSE(XmaContext::IsAtLoopEnd(data));
++  data.input_buffer_read_offset = XmaContext::kBitsPerPacket + 1000;
++  CHECK(XmaContext::IsAtLoopEnd(data));
++}
+-- 
+2.56.0.windows.1
+

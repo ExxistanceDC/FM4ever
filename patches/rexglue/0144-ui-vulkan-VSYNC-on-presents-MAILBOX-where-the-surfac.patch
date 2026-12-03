@@ -1,0 +1,371 @@
+From 2ee901a691d96d08c0e591ad6b497f1a8c762b5a Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 144/145] ui/vulkan: VSYNC on presents MAILBOX where the
+ surface offers it
+
+With the present vsync setting on, the Vulkan presenter always made a FIFO swapchain. With frames
+coming faster than the display's refresh the FIFO queue fills and a present waits for the display,
+holding the queue the guest's GPU work is submitted to, so the command processor waited behind it
+(Linux and the Steam Deck). The D3D12 presenter drops a frame still waiting
+instead (DXGI_PRESENT_RESTART).
+
+- VulkanPresenter::ChoosePresentMode: with vsync on, MAILBOX where the surface offers it (and
+  vulkan_allow_present_mode_mailbox allows it): never torn, a waiting frame replaced by the newer
+  one, a present that never waits for the display. FIFO where MAILBOX is not offered. Vsync off
+  keeps its order (immediate, mailbox, FIFO relaxed, FIFO).
+- The frame rate is paced by the host as before (on D3D12 the same); the guest's vblank and timing
+  are untouched. A MAILBOX swapchain is not implicitly synced, so with no UI drawer the guest output
+  thread presents as it does on D3D12 and with vsync off.
+- The vsync setting (d3d12_present_vsync, read by name so the presenter builds without D3D12) is
+  looked up again only when rex::cvar::ValueGeneration moved, not at every paint.
+- rex::cvar::ValueGeneration: moves with every value a flag takes through the registry (any
+  source, resets, registration).
+
+New: tests/unit/ui/vulkan_present_mode_test.cpp (vsync on / off against the offered modes),
+ValueGeneration in tests/unit/core/cvar_test.cpp. Not run on Linux or a Steam Deck.
+---
+ include/rex/cvar.h                         |  5 ++
+ include/rex/ui/vulkan/presenter.h          |  5 ++
+ src/core/cvar.cpp                          | 17 ++++
+ src/ui/vulkan/vulkan_presenter.cpp         | 94 ++++++++++++++--------
+ tests/unit/CMakeLists.txt                  |  2 +
+ tests/unit/core/cvar_test.cpp              | 23 ++++++
+ tests/unit/ui/vulkan_present_mode_test.cpp | 51 ++++++++++++
+ 7 files changed, 163 insertions(+), 34 deletions(-)
+ create mode 100644 tests/unit/ui/vulkan_present_mode_test.cpp
+
+diff --git a/include/rex/cvar.h b/include/rex/cvar.h
+index fe94186e..0f8ca94c 100644
+--- a/include/rex/cvar.h
++++ b/include/rex/cvar.h
+@@ -201,6 +201,11 @@ std::string GetFlagByName(std::string_view name);
+ // Which source last wrote this flag. Returns Source::kDefault for unknown names.
+ Source GetFlagSource(std::string_view name);
+ 
++// Moves whenever a flag's value may have changed through the registry (any source, a reset to
++// defaults, a flag registered or removed). A reader by name can keep its answer while this stays
++// the same. A write through REXCVAR_GET's reference is not seen.
++uint64_t ValueGeneration();
++
+ // Invoke a registered command by name, passing the raw argument text.
+ // Returns false if `name` is not registered or is not a FlagType::Command.
+ bool InvokeCommand(std::string_view name, std::string_view args);
+diff --git a/include/rex/ui/vulkan/presenter.h b/include/rex/ui/vulkan/presenter.h
+index 7cbf7166..0d8e1b02 100644
+--- a/include/rex/ui/vulkan/presenter.h
++++ b/include/rex/ui/vulkan/presenter.h
+@@ -137,6 +137,11 @@ class VulkanPresenter final : public Presenter {
+ 
+   static Surface::TypeFlags GetSurfaceTypesSupportedByInstance(
+       const VulkanInstance::Extensions& instance_extensions);
++
++  // The swapchain's present mode for the present vsync setting, from the modes the surface offers
++  // (none known: FIFO, which every surface has) and the vulkan_allow_present_mode_* settings.
++  static VkPresentModeKHR ChoosePresentMode(bool vsync,
++                                            const std::vector<VkPresentModeKHR>& offered);
+   Surface::TypeFlags GetSupportedSurfaceTypes() const override;
+ 
+   bool CaptureGuestOutput(RawImage& image_out) override;
+diff --git a/src/core/cvar.cpp b/src/core/cvar.cpp
+index 228728de..cc39ab61 100644
+--- a/src/core/cvar.cpp
++++ b/src/core/cvar.cpp
+@@ -37,6 +37,13 @@ std::mutex g_mutex;
+ // from runtime-loaded modules and drain pending values.
+ std::atomic<bool> g_init_done = false;
+ 
++// ValueGeneration: moved after every value a setter took, every reset and every registration.
++std::atomic<uint64_t> g_value_generation{0};
++
++void NoteValueChange() {
++  g_value_generation.fetch_add(1, std::memory_order_release);
++}
++
+ // Recursive: FlagRegistrar chain methods re-enter; change callbacks invoked
+ // from SetFlagByName must not mutate the registry.
+ std::recursive_mutex& GetRegistryMutex() {
+@@ -90,6 +97,7 @@ bool ApplyFromSource(FlagEntry& entry, std::string_view value, Source source) {
+     return false;
+   }
+   entry.source = source;
++  NoteValueChange();
+   return true;
+ }
+ 
+@@ -235,6 +243,7 @@ std::optional<size_t> RegisterFlag(FlagEntry entry) {
+   size_t pos = storage.size();
+   index[entry.name] = pos;
+   storage.push_back(std::move(entry));
++  NoteValueChange();
+ 
+   // Late registration: replay pending values in ascending priority.
+   if (g_init_done) {
+@@ -276,6 +285,7 @@ void UnregisterFlag(std::string_view name) {
+     }
+   }
+   GetCallbackStorage().erase(key);
++  NoteValueChange();
+   auto& pending = GetPendingRestartStorage();
+   pending.erase(std::remove(pending.begin(), pending.end(), key), pending.end());
+ }
+@@ -321,6 +331,7 @@ ApplyResult SetFlagFromSource(std::string_view name, std::string_view value, Sou
+     return ApplyResult::kRejected;
+   }
+   entry.source = source;
++  NoteValueChange();
+ 
+   if (entry.lifecycle == Lifecycle::kRequiresRestart) {
+     MarkPendingRestart(name);
+@@ -504,6 +515,7 @@ void ResetToDefault(std::string_view name) {
+   auto& entry = GetRegistryStorage()[it->second];
+   entry.setter(entry.default_value);
+   entry.source = Source::kDefault;
++  NoteValueChange();
+ }
+ 
+ void ResetAllToDefaults() {
+@@ -512,6 +524,11 @@ void ResetAllToDefaults() {
+     entry.setter(entry.default_value);
+     entry.source = Source::kDefault;
+   }
++  NoteValueChange();
++}
++
++uint64_t ValueGeneration() {
++  return g_value_generation.load(std::memory_order_acquire);
+ }
+ 
+ bool HasNonDefaultValue(std::string_view name) {
+diff --git a/src/ui/vulkan/vulkan_presenter.cpp b/src/ui/vulkan/vulkan_presenter.cpp
+index 8c5a27b3..9c37850b 100644
+--- a/src/ui/vulkan/vulkan_presenter.cpp
++++ b/src/ui/vulkan/vulkan_presenter.cpp
+@@ -68,8 +68,22 @@ namespace vulkan {
+ namespace {
+ // The present vsync setting, shared with the D3D12 presenter: d3d12_present_vsync (defined there,
+ // or by the host where D3D12 is not built), on unless set to false. Looked up by name, so this
+-// presenter builds without the D3D12 one. A change makes the swapchain again (its present mode).
+-bool PresentVsync() { return rex::cvar::GetFlagByName("d3d12_present_vsync") != "false"; }
++// presenter builds without the D3D12 one - and only when a flag may have changed
++// (rex::cvar::ValueGeneration), not at every paint. A change makes the swapchain again (its
++// present mode).
++bool PresentVsync() {
++  static std::atomic<uint64_t> seen_generation{UINT64_MAX};
++  static std::atomic<bool> vsync{true};
++  const uint64_t generation = rex::cvar::ValueGeneration();
++  if (seen_generation.load(std::memory_order_acquire) != generation) {
++    // The value before the generation: a change meanwhile moves the generation again and the
++    // next call reads once more.
++    vsync.store(rex::cvar::GetFlagByName("d3d12_present_vsync") != "false",
++                std::memory_order_relaxed);
++    seen_generation.store(generation, std::memory_order_release);
++  }
++  return vsync.load(std::memory_order_relaxed);
++}
+ }  // namespace
+ 
+ #if defined(REX_HAS_FIDELITYFX_RUNTIME) && REX_HAS_FIDELITYFX_RUNTIME
+@@ -1200,6 +1214,49 @@ bool VulkanPresenter::RefreshGuestOutputImpl(
+   return refresher_succeeded;
+ }
+ 
++VkPresentModeKHR VulkanPresenter::ChoosePresentMode(bool vsync,
++                                                    const std::vector<VkPresentModeKHR>& offered) {
++  const auto offers = [&](VkPresentModeKHR mode) {
++    return std::find(offered.cbegin(), offered.cend(), mode) != offered.cend();
++  };
++  // Note: If the priorities here are changes, update the cvar descriptions.
++  if (vsync) {
++    // The present vsync setting on (PresentVsync, the default): never torn. MAILBOX where the
++    // surface offers it: a frame still waiting for a refresh is replaced by the newer one, as the
++    // D3D12 presenter's DXGI_PRESENT_RESTART drops it, so a present never waits for the display
++    // and never holds the queue the guest's GPU work is submitted to. The frame rate is the
++    // host's to pace (as on D3D12); the guest's timing is not touched. FIFO otherwise (every
++    // surface has it): with frames coming faster than the refresh its queue fills and a present
++    // waits.
++    if (REXCVAR_GET(vulkan_allow_present_mode_mailbox) && offers(VK_PRESENT_MODE_MAILBOX_KHR)) {
++      return VK_PRESENT_MODE_MAILBOX_KHR;
++    }
++    return VK_PRESENT_MODE_FIFO_KHR;
++  }
++  // Off. As presentation is usually controlled by the GPU command processor, it's better to use
++  // modes that allow as quick acquisition as possible to avoid interfering with GPU command
++  // processing, and also to allow tearing so variable refresh rate may be used where it's
++  // available.
++  if (REXCVAR_GET(vulkan_allow_present_mode_immediate) && offers(VK_PRESENT_MODE_IMMEDIATE_KHR)) {
++    // Allowing tearing to reduce latency, and possibly variable refresh rate
++    // (though on Windows with borderless fullscreen, GDI copying is used
++    // instead of independent flip, so it's not supported there).
++    return VK_PRESENT_MODE_IMMEDIATE_KHR;
++  }
++  if (REXCVAR_GET(vulkan_allow_present_mode_mailbox) && offers(VK_PRESENT_MODE_MAILBOX_KHR)) {
++    // Allowing dropping frames to reduce latency, but no tearing.
++    return VK_PRESENT_MODE_MAILBOX_KHR;
++  }
++  if (REXCVAR_GET(vulkan_allow_present_mode_fifo_relaxed) &&
++      offers(VK_PRESENT_MODE_FIFO_RELAXED_KHR)) {
++    // Limiting the frame rate, but lets too long frames cause tearing not to
++    // make the latency even worse.
++    return VK_PRESENT_MODE_FIFO_RELAXED_KHR;
++  }
++  // Highest latency (but always guaranteed to be available).
++  return VK_PRESENT_MODE_FIFO_KHR;
++}
++
+ VkSwapchainKHR VulkanPresenter::PaintContext::CreateSwapchainForVulkanSurface(
+     const VulkanDevice* vulkan_device, VkSurfaceKHR surface, uint32_t width, uint32_t height,
+     VkSwapchainKHR old_swapchain, uint32_t& present_queue_family_out, VkFormat& image_format_out,
+@@ -1485,38 +1542,7 @@ VkSwapchainKHR VulkanPresenter::PaintContext::CreateSwapchainForVulkanSurface(
+     swapchain_create_info.compositeAlpha =
+         VkCompositeAlphaFlagBitsKHR(uint32_t(1) << composite_alpha_shift);
+   }
+-  // As presentation is usually controlled by the GPU command processor, it's
+-  // better to use modes that allow as quick acquisition as possible to avoid
+-  // interfering with GPU command processing, and also to allow tearing so
+-  // variable refresh rate may be used where it's available.
+-  // Note: If the priorities here are changes, update the cvar descriptions.
+-  // With the present vsync setting on (PresentVsync, the default) FIFO: every frame shown from a
+-  // refresh on, never torn - each guest frame is presented once, as it arrives, at any point of
+-  // the scanout. Off: the order below (immediate first, tearing allowed).
+-  if (vsync) {
+-    swapchain_create_info.presentMode = VK_PRESENT_MODE_FIFO_KHR;
+-  } else if (REXCVAR_GET(vulkan_allow_present_mode_immediate) &&
+-      std::find(present_modes.cbegin(), present_modes.cend(), VK_PRESENT_MODE_IMMEDIATE_KHR) !=
+-          present_modes.cend()) {
+-    // Allowing tearing to reduce latency, and possibly variable refresh rate
+-    // (though on Windows with borderless fullscreen, GDI copying is used
+-    // instead of independent flip, so it's not supported there).
+-    swapchain_create_info.presentMode = VK_PRESENT_MODE_IMMEDIATE_KHR;
+-  } else if (REXCVAR_GET(vulkan_allow_present_mode_mailbox) &&
+-             std::find(present_modes.cbegin(), present_modes.cend(), VK_PRESENT_MODE_MAILBOX_KHR) !=
+-                 present_modes.cend()) {
+-    // Allowing dropping frames to reduce latency, but no tearing.
+-    swapchain_create_info.presentMode = VK_PRESENT_MODE_MAILBOX_KHR;
+-  } else if (REXCVAR_GET(vulkan_allow_present_mode_fifo_relaxed) &&
+-             std::find(present_modes.cbegin(), present_modes.cend(),
+-                       VK_PRESENT_MODE_FIFO_RELAXED_KHR) != present_modes.cend()) {
+-    // Limiting the frame rate, but lets too long frames cause tearing not to
+-    // make the latency even worse.
+-    swapchain_create_info.presentMode = VK_PRESENT_MODE_FIFO_RELAXED_KHR;
+-  } else {
+-    // Highest latency (but always guaranteed to be available).
+-    swapchain_create_info.presentMode = VK_PRESENT_MODE_FIFO_KHR;
+-  }
++  swapchain_create_info.presentMode = ChoosePresentMode(vsync, present_modes);
+   swapchain_create_info.clipped = VK_TRUE;
+   swapchain_create_info.oldSwapchain = old_swapchain;
+   VkSwapchainKHR swapchain;
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index c267b15e..6d370e4d 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -15,6 +15,7 @@ add_executable(unit_tests
+     core/chrono_test.cpp
+     core/wake_counter_test.cpp
+     core/test_switches_test.cpp
++    ui/vulkan_present_mode_test.cpp
+     ppc/import_function_test.cpp
+     ppc/stack_test.cpp
+     system/guest_path_test.cpp
+@@ -37,6 +38,7 @@ target_include_directories(unit_tests PRIVATE
+     ${PROJECT_SOURCE_DIR}/include
+     ${PROJECT_SOURCE_DIR}/src
+     ${CMAKE_CURRENT_SOURCE_DIR}
++    ${PROJECT_SOURCE_DIR}/thirdparty/renderdoc  # ui/vulkan_present_mode_test.cpp: rex/ui/vulkan headers
+ )
+ 
+ target_link_libraries(unit_tests PRIVATE
+diff --git a/tests/unit/core/cvar_test.cpp b/tests/unit/core/cvar_test.cpp
+index 03a12cb3..5622004e 100644
+--- a/tests/unit/core/cvar_test.cpp
++++ b/tests/unit/core/cvar_test.cpp
+@@ -650,6 +650,29 @@ TEST_CASE("cvar ResetAllToDefaults", "[cvar]") {
+   CHECK(REXCVAR_GET(test_string_flag) == "default");
+ }
+ 
++TEST_CASE("cvar ValueGeneration moves with every change through the registry", "[cvar]") {
++  rex::cvar::ResetAllToDefaults();
++  uint64_t seen = rex::cvar::ValueGeneration();
++  // Reading changes nothing.
++  CHECK(rex::cvar::GetFlagByName("test_bool_flag") == "false");
++  CHECK(rex::cvar::ValueGeneration() == seen);
++
++  // A value set by name, a reset to default, a reset of all.
++  CHECK(rex::cvar::SetFlagByName("test_bool_flag", "true"));
++  CHECK(rex::cvar::ValueGeneration() != seen);
++  seen = rex::cvar::ValueGeneration();
++  rex::cvar::ResetToDefault("test_bool_flag");
++  CHECK(rex::cvar::ValueGeneration() != seen);
++  seen = rex::cvar::ValueGeneration();
++  rex::cvar::ResetAllToDefaults();
++  CHECK(rex::cvar::ValueGeneration() != seen);
++
++  // A rejected value leaves it.
++  seen = rex::cvar::ValueGeneration();
++  CHECK_FALSE(rex::cvar::SetFlagByName("test_ranged_flag", "99"));
++  CHECK(rex::cvar::ValueGeneration() == seen);
++}
++
+ TEST_CASE("cvar SerializeToTOML with category filter", "[cvar]") {
+   rex::cvar::testing::ResetAllForTesting();
+ 
+diff --git a/tests/unit/ui/vulkan_present_mode_test.cpp b/tests/unit/ui/vulkan_present_mode_test.cpp
+new file mode 100644
+index 00000000..f5be8d9f
+--- /dev/null
++++ b/tests/unit/ui/vulkan_present_mode_test.cpp
+@@ -0,0 +1,51 @@
++// The Vulkan presenter's present mode (VulkanPresenter::ChoosePresentMode). With the present vsync
++// setting on, MAILBOX where the surface offers it: a waiting frame is replaced, not queued behind,
++// so a present never waits for the display (FIFO's full queue held the queue the guest's GPU work
++// is submitted to). FIFO where it is not offered. Never a tearing mode with vsync on.
++
++#include <vector>
++
++#include <catch2/catch_test_macros.hpp>
++
++#if REX_HAS_VULKAN
++
++#include <rex/ui/vulkan/presenter.h>
++
++using rex::ui::vulkan::VulkanPresenter;
++
++TEST_CASE("Vulkan present mode: vsync on takes MAILBOX where offered", "[ui][vulkan]") {
++  CHECK(VulkanPresenter::ChoosePresentMode(
++            true, {VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_MAILBOX_KHR,
++                   VK_PRESENT_MODE_IMMEDIATE_KHR, VK_PRESENT_MODE_FIFO_RELAXED_KHR}) ==
++        VK_PRESENT_MODE_MAILBOX_KHR);
++  CHECK(VulkanPresenter::ChoosePresentMode(
++            true, {VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_FIFO_KHR}) ==
++        VK_PRESENT_MODE_MAILBOX_KHR);
++}
++
++TEST_CASE("Vulkan present mode: vsync on falls back to FIFO, never a tearing mode",
++          "[ui][vulkan]") {
++  CHECK(VulkanPresenter::ChoosePresentMode(
++            true, {VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR,
++                   VK_PRESENT_MODE_FIFO_RELAXED_KHR}) == VK_PRESENT_MODE_FIFO_KHR);
++  CHECK(VulkanPresenter::ChoosePresentMode(true, {VK_PRESENT_MODE_FIFO_KHR}) ==
++        VK_PRESENT_MODE_FIFO_KHR);
++  // The surface's modes unknown (the query failed).
++  CHECK(VulkanPresenter::ChoosePresentMode(true, {}) == VK_PRESENT_MODE_FIFO_KHR);
++}
++
++TEST_CASE("Vulkan present mode: vsync off keeps its order", "[ui][vulkan]") {
++  const std::vector<VkPresentModeKHR> all = {VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_MAILBOX_KHR,
++                                             VK_PRESENT_MODE_IMMEDIATE_KHR,
++                                             VK_PRESENT_MODE_FIFO_RELAXED_KHR};
++  CHECK(VulkanPresenter::ChoosePresentMode(false, all) == VK_PRESENT_MODE_IMMEDIATE_KHR);
++  CHECK(VulkanPresenter::ChoosePresentMode(
++            false, {VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_MAILBOX_KHR,
++                    VK_PRESENT_MODE_FIFO_RELAXED_KHR}) == VK_PRESENT_MODE_MAILBOX_KHR);
++  CHECK(VulkanPresenter::ChoosePresentMode(
++            false, {VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_FIFO_RELAXED_KHR}) ==
++        VK_PRESENT_MODE_FIFO_RELAXED_KHR);
++  CHECK(VulkanPresenter::ChoosePresentMode(false, {}) == VK_PRESENT_MODE_FIFO_KHR);
++}
++
++#endif  // REX_HAS_VULKAN
+-- 
+2.56.0.windows.1
+

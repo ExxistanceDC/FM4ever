@@ -1,0 +1,29 @@
+From 8328746d449ecbf464916bbf81d1140a383c8931 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] FM4ever: sl_pcl.h builds as C++23
+
+Change to NVIDIA Streamline v2.14.1 (MIT) for FM4ever: under
+C++23, sl_pcl.h declared `using to_underlying = std::to_underlying;`, an
+alias of a function template, which does not compile. A using-declaration
+brings std::to_underlying in instead. FM4ever's game code is C++23 and
+includes the patched headers (out\sl\src\include).
+---
+ include/sl_pcl.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/include/sl_pcl.h b/include/sl_pcl.h
+index dec5855..f133721 100644
+--- a/include/sl_pcl.h
++++ b/include/sl_pcl.h
+@@ -88,7 +88,7 @@ enum class PCLMarker: uint32_t
+ 
+ // c++23 has to_underlying implementation
+ #if __cplusplus == 202302L
+-using to_underlying = std::to_underlying;
++using std::to_underlying;
+ #else
+ // Return `enum class` member as value of underlying type (i.e. an int).  Basically same as:
+ // static_cast<std::underlying_type_t<decltype(value)>>(value);
+-- 
+2.56.0.windows.1
+

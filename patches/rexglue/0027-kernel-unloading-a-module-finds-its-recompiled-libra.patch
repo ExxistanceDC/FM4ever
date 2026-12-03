@@ -1,0 +1,57 @@
+From 86653f2b7bee25c74f1750d1b9ce76c4881dca99 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 27/43] kernel: unloading a module finds its recompiled library
+ by file name
+
+UnloadUserModule looks the recompiled module up with the module's path,
+which is the absolute one the file system resolved at load time
+(\Device\Harddisk0\Partition1\X.xex) and never matched the registered
+guest path (x.xex). The module left user_modules_ but its library stayed
+in module_libraries_ and its functions stayed registered, so loading it
+again was refused as a duplicate. Forza Motorsport 4 unloads XMediaFacade
+during a career race and loads it again when quitting: dirty disc error,
+then a trap. FindRecompiledModule now falls back to matching the file
+name, and successful unloads are logged.
+
+(The "BaseHeap::Release failed because address is not a region start"
+logged at such an unload comes from XexModule::ReadImage resetting the
+image heap's bookkeeping whenever another module loads; left as is.)
+---
+ src/system/kernel_state.cpp | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/src/system/kernel_state.cpp b/src/system/kernel_state.cpp
+index 85a781b..f2932a0 100644
+--- a/src/system/kernel_state.cpp
++++ b/src/system/kernel_state.cpp
+@@ -901,6 +901,8 @@ void KernelState::UnloadUserModule(const object_ref<UserModule>& module, bool ca
+ 
+   if (!found_module) {
+     REXSYS_ERROR("UnloadUserModule: module '{}' not found in user_modules_", module->path());
++  } else {
++    REXSYS_INFO("UnloadUserModule: unloaded '{}'", module->path());
+   }
+ }
+ 
+@@ -934,6 +936,18 @@ std::optional<KernelState::RecompiledModuleInfo> KernelState::FindRecompiledModu
+     if (info.guest_path == normalized)
+       return info;
+   }
++  // A loaded module's path is the absolute one the file system resolved
++  // (\Device\Harddisk0\Partition1\X.xex), which normalizes to more than the registered
++  // guest path: match the file name. Unloading such a module used to find no recompiled module,
++  // leave its library registered, and make the next load of it fail as a duplicate (FM4
++  // unloads XMediaFacade after a career race and loads it again when quitting: dirty disc error).
++  const auto file_name = rex::string::utf8_find_name_from_guest_path(normalized);
++  for (const auto& info : recompiled_modules_) {
++    if (rex::string::utf8_equal_case(rex::string::utf8_find_name_from_guest_path(info.guest_path),
++                                     file_name)) {
++      return info;
++    }
++  }
+   return std::nullopt;
+ }
+ 
+-- 
+2.56.0.windows.1
+

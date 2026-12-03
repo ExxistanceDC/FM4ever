@@ -1,0 +1,311 @@
+{
+  "about": "Arcade cars converted from the player's own arcade ROMs by model3car.py. Ids allocated with model3car.py allocate; names come from the shared strings pack (hzstrings.py). `rev` (a whole number, 1 when absent) is the conversion revision of the whole set (the six cars install all or none): raised only in the commit that deliberately changes their built packs, on the request; `rev_note` (optional) says in one plain sentence for the player what changed.",
+  "rev": 1,
+  "cars": [
+    {
+      "media": "MCL_F1GTRScud_96",
+      "name": "1996 McLaren F1 GTR (Scud Race)",
+      "arcade": "scud_mclaren",
+      "rom": "scuda.zip",
+      "unlock": "scud",
+      "donor": "MCL_41_McLarenF1GTR_98",
+      "donor_why": "FM4's two racing F1 GTRs have the same physics, engine sound and tuning rows (Data_CarBody, ET equal); the 1998 Gulf Team Davidoff car is the Gulf-liveried one, as Scud Race's Gulf BPR car (the 1997 is BMW Team's). Both are GT1 longtails; Scud's is the 1995-96 short-tail BPR car",
+      "templates": "MCL_43_McLarenF1GTR_97",
+      "templates_why": "FM4 disc 1's F1 GTR of the same model family: its file heads, brakes, steering wheel, interior and light textures, car attributes and collision (the '98's files are in a Disc 2 package)",
+      "year": 1996,
+      "text": {
+        "DisplayName": "F1 GTR (Scud Race)",
+        "ModelShort": "McLaren F1 Scud"
+      },
+      "lamps_model": {
+        "0": [
+          -0.67,
+          0.482,
+          -1.666
+        ],
+        "1": [
+          0.67,
+          0.482,
+          -1.666
+        ],
+        "2": [
+          -0.11,
+          0.259,
+          1.912
+        ],
+        "3": [
+          0.11,
+          0.259,
+          1.912
+        ]
+      },
+      "lamps_why": "CarPartPositions 0-3 (headlights L / R, taillights L / R) at the arcade lamps: the two round headlamps each side (nodes 0x37568-0x37590, x 0.59 / 0.75, y 0.532, z -1.49) and the two rear lamps each side (0x37504-0x3752C, x 0.065 / 0.157, y 0.309, z 2.089), plus the model offset",
+      "car_id": 1446,
+      "offer": 3001,
+      "offer_id": "4D530910480005A6",
+      "package": "4d530910480005a6",
+      "mapping_id": 14460,
+      "string_names": [
+        "IDS_DisplayName_1446_A1",
+        "IDS_ModelShort_1446_A1"
+      ]
+    },
+    {
+      "media": "POR_911GT2Scud_96",
+      "name": "1996 Porsche 911 GT2 (Scud Race)",
+      "arcade": "scud_porsche",
+      "rom": "scuda.zip",
+      "unlock": "scud",
+      "donor": "POR_911GT2_95",
+      "donor_why": "FM4's 1995 911 GT2 is the same car generation as Scud Race's BPR GT2: the 993 body with round headlamps, bolted-on arches and the big wing, and the twin-turbo flat six (its engine sound). The GT3 RSRs are race cars with a wheelbase as long as the arcade body's, but a later body (996 / 997) and a naturally aspirated engine, so not clearly closer. Its handling is the road GT2's, slower than the BPR race car",
+      "templates": "POR_911GT2_95",
+      "templates_why": "the donor's own files (Porsche Expansion Pack, read in place): file heads, brakes, steering wheel, interior and light textures, car attributes and collision",
+      "year": 1996,
+      "text": {
+        "DisplayName": "911 GT2 (Scud Race)",
+        "ModelShort": "Porsche 911 Scud"
+      },
+      "lamps_model": {
+        "0": [
+          -0.591,
+          0.525,
+          -1.726
+        ],
+        "1": [
+          0.591,
+          0.525,
+          -1.726
+        ],
+        "2": [
+          -0.48,
+          0.464,
+          1.972
+        ],
+        "3": [
+          0.48,
+          0.464,
+          1.972
+        ]
+      },
+      "lamps_why": "CarPartPositions 0-3 (headlights L / R, taillights L / R) at the arcade lamps: the round headlamp models (nodes 0x40F6C / 0x40FBC, x 0.603, y 0.629, z -1.591, scaled 0.98 plus the model offset); the taillights on the rear light bar's red stretch each side (model space, the bridged gap between x 0.408 and 0.545, y 0.42-0.51, z 1.92-2.03). The first build put them on the red paint of the rear wings, 37 cm ahead of the bar",
+      "camera": {
+        "CamCockpitOffsetY": 0.14,
+        "CockpitWheelPositionOffsetY": -0.07
+      },
+      "camera_why": "The donor's steering wheel and hands took up a lot of the cockpit view. The arcade 911 is about 10 cm lower than the real car while the donor's eye is at the real car's height (headroom 16 cm, the windscreen header 9 degrees above the horizon, the lowest of the four Scud cars). FM4's own per-car settings: the steering wheel (the hands hold it) 8 cm lower (CockpitWheelPositionOffsetY 0.01 -> -0.07), the eye 3 cm lower (CamCockpitOffsetY 0.17 -> 0.14): the header at about 12 degrees, the wheel 5 cm lower in the view",
+      "car_id": 1431,
+      "offer": 3002,
+      "offer_id": "4D53091048000597",
+      "package": "4d53091048000597",
+      "mapping_id": 14310,
+      "string_names": [
+        "IDS_DisplayName_1431_A1",
+        "IDS_ModelShort_1431_A1"
+      ]
+    },
+    {
+      "media": "FER_F40Scud_96",
+      "name": "1996 Ferrari F40 (Scud Race)",
+      "arcade": "scud_ferrari",
+      "rom": "scuda.zip",
+      "unlock": "scud",
+      "donor": "FER_F40Competizione_89",
+      "donor_why": "Scud Race's F40 is the BPR GT racing F40 (GTE / LM: fixed lamps under the nose cover, splitter, the big rear wing); FM4's F40 Competizione is that race car, the F40 '87 the road car",
+      "templates": "FER_F40Competizione_89",
+      "templates_why": "the donor's own files (Disc 2's 1950-2000 Model Year Car Pack, read in place)",
+      "year": 1996,
+      "text": {
+        "DisplayName": "F40 (Scud Race)",
+        "ModelShort": "Ferrari F40 Scud"
+      },
+      "lamps_model": {
+        "0": [
+          -0.669,
+          0.358,
+          -1.846
+        ],
+        "1": [
+          0.669,
+          0.358,
+          -1.846
+        ],
+        "2": [
+          -0.543,
+          0.59,
+          2.065
+        ],
+        "3": [
+          0.543,
+          0.59,
+          2.065
+        ]
+      },
+      "lamps_why": "CarPartPositions 0-3 at the arcade lamps: the headlamp models under the nose cover (nodes 0x3468A / 0x34694, x 0.69, y 0.411, z -1.882) and the middle of the two round tail lamps each side (nodes 0x34676 / 0x346A8 and 0x34680 / 0x346F8, x 0.745 and 0.375, y 0.65, z 2.15), scaled 0.97 plus the model offset",
+      "car_id": 1430,
+      "offer": 3003,
+      "offer_id": "4D53091048000596",
+      "package": "4d53091048000596",
+      "mapping_id": 14300,
+      "string_names": [
+        "IDS_DisplayName_1430_A1",
+        "IDS_ModelShort_1430_A1"
+      ]
+    },
+    {
+      "media": "DOD_ViperGTSRScud_96",
+      "name": "1996 Dodge Viper GTS-R (Scud Race)",
+      "arcade": "scud_viper",
+      "rom": "scuda.zip",
+      "unlock": "scud",
+      "donor": "DOD_91_ViperGTSR_00",
+      "donor_why": "FM4's two Viper GTS-Rs are the race car of Scud Race's Viper (the GTS-R raced from 1996) with the same tyres and wheel positions; the 2000 is the nearer year (the 2003 is a later evolution). Its wheelbase equals the arcade body's (2.443 / 2.445 m)",
+      "templates": "DOD_91_ViperGTSR_00",
+      "templates_why": "the donor's own files (Disc 2's 1950-2000 Model Year Car Pack, read in place)",
+      "year": 1996,
+      "text": {
+        "DisplayName": "Viper GTS-R (Scud Race)",
+        "ModelShort": "Dodge Viper Scud"
+      },
+      "lamps_model": {
+        "0": [
+          -0.582,
+          0.383,
+          -2.0
+        ],
+        "1": [
+          0.582,
+          0.383,
+          -2.0
+        ],
+        "2": [
+          -0.616,
+          0.537,
+          2.106
+        ],
+        "3": [
+          0.616,
+          0.537,
+          2.106
+        ]
+      },
+      "lamps_why": "CarPartPositions 0-3 at the arcade lamps: the headlamp models (nodes 0x44858 / 0x44880, x 0.582, y 0.503, z -1.945) and the red oval tail lamps the program draws at run time (lamp group 0x458B0: x 0.616, y 0.657, z 2.16; earlier the glow sat on the small amber lamps 0x4479A / 0x447A4 below them), plus the model offset",
+      "car_id": 1425,
+      "offer": 3004,
+      "offer_id": "4D53091048000591",
+      "package": "4d53091048000591",
+      "mapping_id": 14250,
+      "string_names": [
+        "IDS_DisplayName_1425_A1",
+        "IDS_ModelShort_1425_A1"
+      ]
+    },
+    {
+      "media": "CHE_HornetDaytona_94",
+      "name": "1994 Chevrolet Hornet (Daytona USA)",
+      "arcade": "daytona_hornet",
+      "rom": "daytona.zip",
+      "unlock": "daytona",
+      "donor": "CHE_2_MonteCarloSS_11",
+      "donor_why": "Daytona USA's Hornet is a stock car (a NASCAR-style coupe, front engine, rear drive, open side windows with a window net). FM4's Monte Carlo SS is its stock car: 305/50 R15 tyres all round and a 2.722 m wheelbase (NASCAR's 110 in = 2.794; the arcade body's arches 2.812 apart). The Impala SS '96 and Camaro IROC-Z '90 are road cars (17 and 15 in road tyres, road handling)",
+      "templates": "CHE_2_MonteCarloSS_11",
+      "templates_why": "the donor's own files: file heads, brakes, steering wheel, interior and light textures, car attributes and collision",
+      "year": 1994,
+      "text": {
+        "DisplayName": "Hornet (Daytona USA)",
+        "ModelShort": "Chevrolet Hornet"
+      },
+      "lamps_model": {
+        "0": [
+          -0.582,
+          0.382,
+          -2.431
+        ],
+        "1": [
+          0.582,
+          0.382,
+          -2.431
+        ],
+        "2": [
+          -0.437,
+          0.324,
+          2.216
+        ],
+        "3": [
+          0.437,
+          0.324,
+          2.216
+        ]
+      },
+      "lamps_why": "CarPartPositions 0-3: the Hornet has no lamp models, its nose and tail are one texture each (the stock car's headlight and tail-light stickers). Headlights at the nose's red band each side (Daytona model space x 0.6, y 0.53, z 2.35), taillights on the tail panel (x 0.45, y 0.47, z -2.44), scaled 0.97, z negated, plus the model offset",
+      "camera": {
+        "CamCockpitOffsetX": 0.362,
+        "CamCockpitOffsetY": 0.233,
+        "CamCockpitOffsetZ": 0.156
+      },
+      "camera_why": "Round 8: the cockpit eye where the player's photo-mode camera stood in their framing screenshot (images 114: pitch -11.7, the bonnet in the middle third, the arcade dashboard along the bottom), found by fitting the in-car model's bonnet, fenders and dashboard to the screenshot (vertical FOV 45, photo mode's start FOV): model space (0, 0.92, -0.20), on the car's centreline, 0.6 m ahead of the round-7 eye and 10 cm ahead of the steering wheel's plane, so the driver's hands and arms FM4 draws there are behind the camera. Offsets from PartId 9 (with driver_shift: -0.362, 0.687, 0.044 physics space): X 0.362, Y 0.233, Z 0.156 (the donor's -0.44). FM4's cockpit camera has no per-car pitch, so it looks level, not 11.7 degrees down",
+      "car_id": 1413,
+      "offer": 3005,
+      "offer_id": "4D53091048000585",
+      "package": "4d53091048000585",
+      "mapping_id": 14130,
+      "string_names": [
+        "IDS_DisplayName_1413_A1",
+        "IDS_ModelShort_1413_A1"
+      ]
+    },
+    {
+      "media": "CHE_ScorpioDaytona2_98",
+      "name": "1998 Chevrolet Scorpio (Daytona USA 2)",
+      "arcade": "daytona2_scorpio",
+      "rom": "daytona2.zip",
+      "unlock": "daytona",
+      "donor": "CHE_2_MonteCarloSS_11",
+      "donor_why": "Daytona USA 2's player car is a stock car (a late-90s NASCAR-style coupe, front engine, rear drive, open side windows with a window net), as Daytona USA's Hornet: FM4's Monte Carlo SS stock car, 305/50 R15 tyres all round, a 2.722 m wheelbase against the arcade arches' 2.770 (the body scaled 0.98 puts its arches within 0.4 cm of the donor's axles)",
+      "templates": "CHE_2_MonteCarloSS_11",
+      "templates_why": "the donor's own files: file heads, brakes, steering wheel, interior and light textures, car attributes and collision",
+      "year": 1998,
+      "text": {
+        "DisplayName": "Scorpio (Daytona USA 2)",
+        "ModelShort": "Chevrolet Scorpio"
+      },
+      "lamps_model": {
+        "0": [
+          -0.49,
+          0.415,
+          -2.455
+        ],
+        "1": [
+          0.49,
+          0.415,
+          -2.455
+        ],
+        "2": [
+          -0.539,
+          0.484,
+          2.106
+        ],
+        "3": [
+          0.539,
+          0.484,
+          2.106
+        ]
+      },
+      "lamps_why": "CarPartPositions 0-3: the car has no lamp models, its nose and tail are painted (the stock car's headlight stickers). Headlights at the nose's two red-outlined lamp shapes (arcade space x 0.5, y 0.55, nose surface z -2.37), taillights on the tail panel beside the SCORPIO lettering (x 0.55, y 0.62, z 2.28), scaled 0.98 plus the model offset",
+      "camera": {
+        "CamCockpitOffsetX": 0.1286,
+        "CamCockpitOffsetY": 0.2164,
+        "CamCockpitOffsetZ": 0.117
+      },
+      "camera_why": "The cockpit eye above the arcade in-car model's seat (arcade space x -0.33, y 1.13, z -0.03: the seat at x -0.15..-0.5, z 0.1..0.5, the gauges at z -0.4; FM4 model space -0.323, 0.983, -0.161), 10 cm ahead of the donor's steering-wheel plane (z -0.061) so FM4's hands and arms are behind the camera; the donor's eye (-0.452, 0.977, +0.396) sat behind the arcade seat's back. Offsets from PartId 9 (-0.452, 0.767, physics z 0.044): X 0.1286, Y 0.2164, Z 0.117 (the donor's 0, 0.21, -0.44)",
+      "car_id": 1344,
+      "offer": 3006,
+      "offer_id": "4D53091048000540",
+      "package": "4d53091048000540",
+      "mapping_id": 13440,
+      "string_names": [
+        "IDS_DisplayName_1344",
+        "IDS_ModelShort_1344"
+      ]
+    }
+  ]
+}

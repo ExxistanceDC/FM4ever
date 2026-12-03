@@ -1,0 +1,28 @@
+// FM4ever's name and version, written by CMake from fm4\CMakeLists.txt (FM4EVER_VERSION:
+// the one place to change it), and the build's own id (fm4ever_build_id.h,
+// fm4\build_id.cmake: the short git commit of the code built). What players and testers
+// see names FM4ever alone (the SDK's version is internal); the build id maps to the SDK
+// version through the repository (the commit pins sdk\rexglue-sdk).
+#pragma once
+
+#include "fm4ever_build_id.h"
+
+#define FM4EVER_NAME "FM4ever"
+#define FM4EVER_VERSION "@FM4EVER_VERSION@"
+#define FM4EVER_VERSION_MAJOR @FM4EVER_VERSION_MAJOR@
+#define FM4EVER_VERSION_MINOR @FM4EVER_VERSION_MINOR@
+#define FM4EVER_VERSION_PATCH @FM4EVER_VERSION_PATCH@
+
+// Which of the two builds.
+#if FM4EVER_DEV_TOOLS
+#define FM4EVER_BUILD_KIND "development build"
+#else
+#define FM4EVER_BUILD_KIND "end-user build"
+#endif
+
+// "FM4ever 0.1.0, development build": the benchmark's saved results.
+#define FM4EVER_BUILD_LINE FM4EVER_NAME " " FM4EVER_VERSION ", " FM4EVER_BUILD_KIND
+
+// What the log's first line, crash reports and the F3 overlay say:
+// "FM4ever 0.1.0, development build (build 1a2b3c4)".
+#define FM4EVER_VERSION_LINE FM4EVER_BUILD_LINE " (build " FM4EVER_BUILD_ID ")"

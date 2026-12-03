@@ -1,0 +1,439 @@
+From 30ebab57ad6f3dde825ae57055bba32b61614175 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] input: user 0 can follow the pad pressed (a title that signs
+ in the pad pressing start)
+
+InputSystem::SetFirstUserFollowsPress: while set, a button pressed on a physical pad that does not
+feed guest user 0, while user 0's own pads are idle, makes that pad user 0's
+(DeviceAssignment::MakeFirstUser), and the guest reads users 1 and up as idle but connected, their
+keystrokes dropped, so a virtual copy pressing along with the pad in hand cannot take the press.
+Cleared, what users 1 and up hold stays masked until released.
+
+SlotAssignment::MakeFirstUser: the chosen pad's ordinal and ordinal 0 trade users; synthetic
+devices stay on user 0; the trade holds while the chosen pad is unplugged (its ordinal stays free
+for it) and ends once no physical device is left. Unit tests for both.
+---
+ include/rex/input/device_assignment.h      |  16 ++-
+ include/rex/input/input_system.h           |  15 +++
+ src/input/device_assignment.cpp            |  40 +++++-
+ src/input/input_system.cpp                 |  78 ++++++++++-
+ tests/unit/input/input_assignment_test.cpp | 147 +++++++++++++++++++++
+ 5 files changed, 291 insertions(+), 5 deletions(-)
+
+diff --git a/include/rex/input/device_assignment.h b/include/rex/input/device_assignment.h
+index a318f2c..fe52d6c 100644
+--- a/include/rex/input/device_assignment.h
++++ b/include/rex/input/device_assignment.h
+@@ -26,15 +26,29 @@ class DeviceAssignment {
+ 
+   /// An empty result means the guest sees X_ERROR_DEVICE_NOT_CONNECTED.
+   virtual void DevicesForUser(uint32_t user_index, std::vector<DeviceId>& out) const = 0;
++
++  /// Makes the physical `device` feed guest user 0 (a title screen that signs in whichever pad
++  /// presses start). False when the policy has no such move, the device is synthetic or feeds no
++  /// guest user, or it already feeds user 0.
++  virtual bool MakeFirstUser(const DeviceInfo& /*device*/) { return false; }
+ };
+ 
+-/// Device ordinal N feeds guest user N. Synthetic devices feed user 0.
++/// Device ordinal N feeds guest user N. Synthetic devices feed user 0. After MakeFirstUser, the
++/// chosen pad's ordinal and ordinal 0 trade users; that holds while the chosen pad is unplugged
++/// (its ordinal stays free for it, so it comes back as user 0) and ends once no physical device
++/// is left.
+ class SlotAssignment final : public DeviceAssignment {
+  public:
+   void OnDevicesChanged(const std::vector<DeviceInfo>& devices) override;
+   void DevicesForUser(uint32_t user_index, std::vector<DeviceId>& out) const override;
++  bool MakeFirstUser(const DeviceInfo& device) override;
+ 
+  private:
++  uint32_t UserForOrdinal(uint32_t ordinal) const;
++  void Rebuild();
++
++  std::vector<DeviceInfo> devices_;
++  uint32_t first_ordinal_ = 0;  // the physical ordinal feeding user 0
+   std::vector<std::vector<DeviceId>> users_ = std::vector<std::vector<DeviceId>>(kMaxGuestUsers);
+ };
+ 
+diff --git a/include/rex/input/input_system.h b/include/rex/input/input_system.h
+index d8d1dbf..2aa524a 100644
+--- a/include/rex/input/input_system.h
++++ b/include/rex/input/input_system.h
+@@ -72,6 +72,14 @@ class InputSystem : public system::IInputSystem {
+   /// an empty function clears it.
+   void SetFaceButtonSwap(std::function<bool(const DeviceInfo&)> swap);
+ 
++  /// While set (a title screen that signs in whichever controller presses start, with the one
++  /// profile on guest user 0): a button pressed on a pad that does not feed user 0, while user 0's
++  /// own pads are idle, makes that pad user 0's (DeviceAssignment::MakeFirstUser), and the guest
++  /// reads users 1 and up as idle but connected, their keystrokes dropped - so a pad that presses
++  /// along with the one in hand (a virtual copy of it) cannot take the press. GetStateForUI still
++  /// reads every user. Cleared, buttons held on users 1 and up stay masked until released.
++  void SetFirstUserFollowsPress(bool follow);
++
+   bool GetVibrationEnabled() const;
+   void ToggleVibration();
+ 
+@@ -106,6 +114,12 @@ class InputSystem : public system::IInputSystem {
+   bool GuestReads(DeviceId id) const;
+   void MaskHeldButtons();
+   void UpdateConnectedUser(uint32_t user_index, bool connected);
++  /// The stick maxima the deadzones scale against, from the user's device.
++  void ReadStickRange(uint32_t user_index);
++  /// SetFirstUserFollowsPress: hands user 0 to a pad pressed elsewhere.
++  void FollowPress();
++  /// SetFirstUserFollowsPress: the guest reads this user as idle.
++  bool MutedForGuest(uint32_t user_index) const;
+   void AdjustDeadzoneLevels(uint32_t user_index, X_INPUT_GAMEPAD* gamepad) const;
+   X_INPUT_VIBRATION ModifyVibrationLevel(const X_INPUT_VIBRATION* vibration) const;
+ 
+@@ -130,6 +144,7 @@ class InputSystem : public system::IInputSystem {
+   std::function<bool(const DeviceInfo&)> guest_device_filter_;  // under mutex_
+   std::function<bool(const DeviceInfo&)> face_button_swap_;     // under mutex_
+   bool SwapsFaceButtons(DeviceId id) const;
++  bool first_user_follows_press_ = false;  // under mutex_
+   // Masked out per user until the guest sees them released.
+   std::array<uint16_t, kMaxGuestUsers> consumed_buttons_ = {};
+ 
+diff --git a/src/input/device_assignment.cpp b/src/input/device_assignment.cpp
+index 52e0073..82b055f 100644
+--- a/src/input/device_assignment.cpp
++++ b/src/input/device_assignment.cpp
+@@ -11,24 +11,58 @@
+ 
+ #include <rex/input/device_assignment.h>
+ 
++#include <algorithm>
++
+ namespace rex::input {
+ 
+ void SlotAssignment::OnDevicesChanged(const std::vector<DeviceInfo>& devices) {
++  devices_ = devices;
++  // With every pad gone the next one to connect takes ordinal 0, which must be user 0 again.
++  if (std::none_of(devices_.begin(), devices_.end(),
++                   [](const DeviceInfo& d) { return !d.synthetic; })) {
++    first_ordinal_ = 0;
++  }
++  Rebuild();
++}
++
++uint32_t SlotAssignment::UserForOrdinal(uint32_t ordinal) const {
++  if (ordinal == first_ordinal_) {
++    return 0;
++  }
++  if (ordinal == 0) {
++    return first_ordinal_;
++  }
++  return ordinal;
++}
++
++void SlotAssignment::Rebuild() {
+   for (auto& user : users_) {
+     user.clear();
+   }
+ 
+   // Key off the ordinal rather than list position, so unplugging pad one does
+   // not promote pad two to player one.
+-  for (const auto& device : devices) {
++  for (const auto& device : devices_) {
+     if (device.synthetic) {
+       users_[0].push_back(device.id);
+-    } else if (device.ordinal < kMaxGuestUsers) {
+-      users_[device.ordinal].push_back(device.id);
++      continue;
++    }
++    const uint32_t user = UserForOrdinal(device.ordinal);
++    if (user < kMaxGuestUsers) {
++      users_[user].push_back(device.id);
+     }
+   }
+ }
+ 
++bool SlotAssignment::MakeFirstUser(const DeviceInfo& device) {
++  if (device.synthetic || device.ordinal >= kMaxGuestUsers || device.ordinal == first_ordinal_) {
++    return false;
++  }
++  first_ordinal_ = device.ordinal;
++  Rebuild();
++  return true;
++}
++
+ void SlotAssignment::DevicesForUser(uint32_t user_index, std::vector<DeviceId>& out) const {
+   out.clear();
+   if (user_index >= kMaxGuestUsers) {
+diff --git a/src/input/input_system.cpp b/src/input/input_system.cpp
+index c7a69a9..bb92877 100644
+--- a/src/input/input_system.cpp
++++ b/src/input/input_system.cpp
+@@ -275,7 +275,13 @@ void InputSystem::UpdateConnectedUser(uint32_t user_index, bool connected) {
+     consumed_buttons_[user_index] = 0;
+     return;
+   }
++  ReadStickRange(user_index);
++}
+ 
++void InputSystem::ReadStickRange(uint32_t user_index) {
++  if (user_index >= kMaxGuestUsers) {
++    return;
++  }
+   // Deadzone percentages scale against the device's own range.
+   DeviceId chosen = ChooseDeviceForUser(user_index);
+   auto* driver = DriverForDevice(chosen);
+@@ -328,6 +334,9 @@ X_RESULT InputSystem::MergeState(uint32_t user_index, bool for_guest,
+   }
+ 
+   RefreshDevices();
++  if (for_guest && first_user_follows_press_ && user_index == 0) {
++    FollowPress();
++  }
+   std::vector<DeviceId> ids;
+   assignment_->DevicesForUser(user_index, ids);
+ 
+@@ -369,6 +378,9 @@ X_RESULT InputSystem::MergeState(uint32_t user_index, bool for_guest,
+     return X_ERROR_DEVICE_NOT_CONNECTED;
+   }
+   UpdateConnectedUser(user_index, true);
++  if (for_guest && MutedForGuest(user_index)) {
++    merged.gamepad = {};
++  }
+   AdjustDeadzoneLevels(user_index, &merged.gamepad);
+   if (static_cast<uint16_t>(merged.gamepad.buttons) != 0 && user_index < kMaxGuestUsers) {
+     last_used_user_ = user_index;
+@@ -404,6 +416,70 @@ void InputSystem::SetFaceButtonSwap(std::function<bool(const DeviceInfo&)> swap)
+   face_button_swap_ = std::move(swap);
+ }
+ 
++void InputSystem::SetFirstUserFollowsPress(bool follow) {
++  std::lock_guard lock(mutex_);
++  if (first_user_follows_press_ == follow) {
++    return;
++  }
++  first_user_follows_press_ = follow;
++  REXLOG_INFO("Guest user 0 {} the controller pressed.", follow ? "follows" : "no longer follows");
++  if (follow) {
++    return;
++  }
++  // What users 1 and up hold as they are read again stays hidden until let go: the press that
++  // started the game, on a copy of the pad in hand, is not also a press of another player.
++  X_INPUT_STATE state = {};
++  for (uint32_t user_index = 1; user_index < kMaxGuestUsers; user_index++) {
++    if (MergeState(user_index, true, &state) == X_ERROR_SUCCESS) {
++      consumed_buttons_[user_index] |= static_cast<uint16_t>(state.gamepad.buttons);
++    }
++  }
++}
++
++bool InputSystem::MutedForGuest(uint32_t user_index) const {
++  return first_user_follows_press_ && user_index != 0;
++}
++
++void InputSystem::FollowPress() {
++  if (!assignment_) {
++    return;
++  }
++  std::vector<DeviceId> first;
++  assignment_->DevicesForUser(0, first);
++  const DeviceInfo* pressed = nullptr;
++  for (const auto& device : devices_) {
++    if (device.synthetic || !GuestReads(device.id)) {
++      continue;
++    }
++    auto* driver = DriverForDevice(device.id);
++    X_INPUT_STATE state = {};
++    if (!driver || driver->GetDeviceState(device.id, &state) != X_ERROR_SUCCESS ||
++        static_cast<uint16_t>(state.gamepad.buttons) == 0) {
++      continue;
++    }
++    if (std::find(first.begin(), first.end(), device.id) != first.end()) {
++      return;  // user 0's own pad is in use: it keeps the user
++    }
++    if (!pressed) {
++      pressed = &device;
++    }
++  }
++  if (!pressed) {
++    return;
++  }
++  const DeviceInfo chosen = *pressed;
++  if (!assignment_->MakeFirstUser(chosen)) {
++    return;
++  }
++  REXLOG_INFO("Controller \"{}\" (connection {}) is guest user 0 now: it pressed a button.",
++              chosen.name, chosen.ordinal);
++  for (uint32_t user_index = 0; user_index < kMaxGuestUsers; user_index++) {
++    if (connected_users_.test(user_index)) {
++      ReadStickRange(user_index);
++    }
++  }
++}
++
+ bool InputSystem::SwapsFaceButtons(DeviceId id) const {
+   if (!face_button_swap_) {
+     return false;
+@@ -556,7 +632,7 @@ X_RESULT InputSystem::GetKeystroke(uint32_t user_index, uint32_t flags,
+     if (!driver) {
+       continue;
+     }
+-    if (!GuestReads(id)) {
++    if (!GuestReads(id) || MutedForGuest(user_index)) {
+       // Drained, so nothing typed now arrives once the guest reads it again.
+       X_INPUT_KEYSTROKE dropped = {};
+       X_RESULT result = driver->GetDeviceKeystroke(id, flags, &dropped);
+diff --git a/tests/unit/input/input_assignment_test.cpp b/tests/unit/input/input_assignment_test.cpp
+index 5a21e8e..1728a25 100644
+--- a/tests/unit/input/input_assignment_test.cpp
++++ b/tests/unit/input/input_assignment_test.cpp
+@@ -312,3 +312,150 @@ TEST_CASE("A and B trade places on the devices the swap accepts", "[input]") {
+   REQUIRE(system->GetState(0, &state) == X_ERROR_SUCCESS);
+   REQUIRE(static_cast<uint16_t>(state.gamepad.buttons) == X_INPUT_GAMEPAD_B);
+ }
++
++namespace {
++
++std::unique_ptr<InputSystem> SlotSystem(FakeDriver** out_driver) {
++  auto driver = std::make_unique<FakeDriver>();
++  *out_driver = driver.get();
++  auto system = std::make_unique<InputSystem>(nullptr);
++  system->AddDriver(std::move(driver));
++  system->SetDeviceAssignment(std::make_unique<SlotAssignment>());
++  return system;
++}
++
++uint16_t Buttons(InputSystem& system, uint32_t user) {
++  X_INPUT_STATE state = {};
++  REQUIRE(system.GetState(user, &state) == X_ERROR_SUCCESS);
++  return static_cast<uint16_t>(state.gamepad.buttons);
++}
++
++}  // namespace
++
++TEST_CASE("SlotAssignment hands user 0 to the chosen pad and back to ordinal 0 with no pads",
++          "[input]") {
++  SlotAssignment slots;
++  slots.OnDevicesChanged({Pad(10, 0), Pad(11, 1), Pad(12, 2)});
++  REQUIRE(slots.MakeFirstUser(Pad(11, 1)));
++  REQUIRE_FALSE(slots.MakeFirstUser(Pad(11, 1)));
++  REQUIRE(For(slots, 0) == std::vector<DeviceId>{static_cast<DeviceId>(11)});
++  REQUIRE(For(slots, 1) == std::vector<DeviceId>{static_cast<DeviceId>(10)});
++  REQUIRE(For(slots, 2) == std::vector<DeviceId>{static_cast<DeviceId>(12)});
++
++  // The chosen pad unplugged: its user waits for it, the others stay where they are.
++  slots.OnDevicesChanged({Pad(10, 0), Pad(12, 2)});
++  REQUIRE(For(slots, 0).empty());
++  REQUIRE(For(slots, 1) == std::vector<DeviceId>{static_cast<DeviceId>(10)});
++  // Back (a new id on its free ordinal): user 0 again.
++  slots.OnDevicesChanged({Pad(10, 0), Pad(13, 1), Pad(12, 2)});
++  REQUIRE(For(slots, 0) == std::vector<DeviceId>{static_cast<DeviceId>(13)});
++
++  // Every pad gone: the next one is user 0 whatever ordinal it takes.
++  slots.OnDevicesChanged({});
++  slots.OnDevicesChanged({Pad(14, 0)});
++  REQUIRE(For(slots, 0) == std::vector<DeviceId>{static_cast<DeviceId>(14)});
++
++  // Synthetic devices are never chosen and stay on user 0; a fifth pad feeds no user.
++  DeviceInfo synthetic = Pad(20, UINT32_MAX);
++  synthetic.synthetic = true;
++  slots.OnDevicesChanged({Pad(14, 0), Pad(15, 1), synthetic});
++  REQUIRE_FALSE(slots.MakeFirstUser(synthetic));
++  REQUIRE_FALSE(slots.MakeFirstUser(Pad(16, 4)));
++  REQUIRE(slots.MakeFirstUser(Pad(15, 1)));
++  REQUIRE(For(slots, 0) ==
++          std::vector<DeviceId>{static_cast<DeviceId>(15), static_cast<DeviceId>(20)});
++  REQUIRE(For(slots, 1) == std::vector<DeviceId>{static_cast<DeviceId>(14)});
++}
++
++TEST_CASE("While user 0 follows the press, the pad that presses becomes user 0", "[input]") {
++  FakeDriver* driver = nullptr;
++  auto system = SlotSystem(&driver);
++  driver->Add(1);
++  driver->Add(2);
++  REQUIRE(Buttons(*system, 0) == 0);
++
++  // Without following, the second pad is user 1.
++  driver->SetButtons(2, X_INPUT_GAMEPAD_A);
++  REQUIRE(Buttons(*system, 0) == 0);
++  REQUIRE(Buttons(*system, 1) == X_INPUT_GAMEPAD_A);
++  driver->SetButtons(2, 0);
++  REQUIRE(Buttons(*system, 1) == 0);
++
++  system->SetFirstUserFollowsPress(true);
++  driver->SetButtons(2, X_INPUT_GAMEPAD_A);
++  REQUIRE(Buttons(*system, 0) == X_INPUT_GAMEPAD_A);
++  REQUIRE(system->GetLastUsedUser() == 0);
++  // The pad that was user 0 is user 1 now, and idle for the guest while following.
++  driver->SetButtons(1, X_INPUT_GAMEPAD_B);
++  REQUIRE(Buttons(*system, 1) == 0);
++  X_INPUT_STATE ui = {};
++  REQUIRE(system->GetStateForUI(1, &ui) == X_ERROR_SUCCESS);
++  REQUIRE(static_cast<uint16_t>(ui.gamepad.buttons) == X_INPUT_GAMEPAD_B);
++  // User 0's pad is still held, so the other pad's press does not take user 0 back.
++  REQUIRE(Buttons(*system, 0) == X_INPUT_GAMEPAD_A);
++
++  system->SetFirstUserFollowsPress(false);
++  // Held as following ended: masked until let go.
++  REQUIRE(Buttons(*system, 1) == 0);
++  driver->SetButtons(1, 0);
++  REQUIRE(Buttons(*system, 1) == 0);
++  driver->SetButtons(1, X_INPUT_GAMEPAD_B);
++  REQUIRE(Buttons(*system, 1) == X_INPUT_GAMEPAD_B);
++  // No longer following: a press on user 1's pad leaves user 0 where it is.
++  driver->SetButtons(2, 0);
++  REQUIRE(Buttons(*system, 0) == 0);
++  REQUIRE(Buttons(*system, 1) == X_INPUT_GAMEPAD_B);
++}
++
++TEST_CASE("A pad pressing along with user 0's own does not take user 0", "[input]") {
++  FakeDriver* driver = nullptr;
++  auto system = SlotSystem(&driver);
++  driver->Add(1);
++  driver->Add(2);  // e.g. a virtual copy of pad 1
++  system->SetFirstUserFollowsPress(true);
++
++  driver->SetButtons(1, X_INPUT_GAMEPAD_A);
++  driver->SetButtons(2, X_INPUT_GAMEPAD_A);
++  REQUIRE(Buttons(*system, 0) == X_INPUT_GAMEPAD_A);
++  REQUIRE(Buttons(*system, 1) == 0);
++
++  X_INPUT_CAPABILITIES caps = {};
++  REQUIRE(system->GetCapabilities(0, 0, &caps) == X_ERROR_SUCCESS);
++  REQUIRE(caps.sub_type == 1);
++}
++
++TEST_CASE("While following, users 1 and up give the guest no keystrokes", "[input]") {
++  FakeDriver* driver = nullptr;
++  auto system = SlotSystem(&driver);
++  driver->Add(1);
++  driver->Add(2);
++  system->SetFirstUserFollowsPress(true);
++  driver->QueueKeystroke(2, 0x5800);
++
++  X_INPUT_KEYSTROKE ks = {};
++  REQUIRE(system->GetKeystroke(1, 0, &ks) == X_ERROR_EMPTY);
++  system->SetFirstUserFollowsPress(false);
++  REQUIRE(system->GetKeystroke(1, 0, &ks) == X_ERROR_SUCCESS);
++}
++
++TEST_CASE("A synthetic device's press does not move user 0", "[input]") {
++  FakeDriver* driver = nullptr;
++  auto system = SlotSystem(&driver);
++  driver->Add(9, true);
++  driver->Add(1);
++  driver->Add(2);
++  system->SetFirstUserFollowsPress(true);
++
++  driver->SetButtons(9, X_INPUT_GAMEPAD_A);
++  REQUIRE(Buttons(*system, 0) == X_INPUT_GAMEPAD_A);
++  driver->SetButtons(9, 0);
++  X_INPUT_CAPABILITIES caps = {};
++  REQUIRE(system->GetCapabilities(1, 0, &caps) == X_ERROR_SUCCESS);
++  REQUIRE(caps.sub_type == 2);
++
++  // The pad moved to user 0 joins the synthetic device there.
++  driver->SetButtons(2, X_INPUT_GAMEPAD_B);
++  REQUIRE(Buttons(*system, 0) == X_INPUT_GAMEPAD_B);
++  REQUIRE(system->GetCapabilities(1, 0, &caps) == X_ERROR_SUCCESS);
++  REQUIRE(caps.sub_type == 1);
++}
+-- 
+2.56.0.windows.1
+

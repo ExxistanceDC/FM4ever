@@ -1,0 +1,827 @@
+From 84fc99be40ef052e481fb0a03e89d7c55f412cd2 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] input: DualSense trigger effects and light bar; a DualSense
+ shows its player number
+
+rex/input/dualsense.h builds the effects state SDL_SendGamepadEffect takes for a PS5 pad (SDL's
+DS5EffectsState_t): the trigger effect blocks of the DualSense's documented modes (Off 0x05,
+Feedback 0x21 with per-zone strengths, a straight-line slope of it, Vibration 0x26 with a
+frequency), the light bar colour and the player lights, carrying the rumble that runs as SDL
+does. InputDriver::SetDevicePadEffects / InputSystem::SetPadEffects(device, PadEffects): the
+triggers and an app colour for the light bar; the default puts the pad back.
+
+The SDL driver drives a DualSense's lights itself: at connection the light bar takes the player
+number's colour (SDL's table, player 1 blue) and the player lights match, the triggers are freed,
+and both are sent again every 2 s while the window is active and when it regains focus. SDL alone
+sets them only when the player index changes or a Bluetooth pad first switches to its full
+reports, so a colour another program gave the pad stayed (Steam, beside the game, numbered the
+DualSense its controller 2 after an Xbox pad and the pad showed red). While the window is inactive
+the triggers go free; on closing a pad with effects gets free triggers and its player colour.
+
+Unit tests: dualsense_test.cpp (the effect bytes against the documented layouts and SDL's
+tables); the SDK suite passes (236 cases, 4 skipped).
+---
+ include/rex/input/dualsense.h            |  82 ++++++++++++
+ include/rex/input/input_driver.h         |  17 +++
+ include/rex/input/input_system.h         |   5 +
+ include/rex/input/sdl/sdl_input_driver.h |  24 ++++
+ src/input/CMakeLists.txt                 |   1 +
+ src/input/dualsense.cpp                  | 155 +++++++++++++++++++++
+ src/input/input_system.cpp               |   6 +
+ src/input/sdl/sdl_input_driver.cpp       | 163 ++++++++++++++++++++++-
+ tests/unit/CMakeLists.txt                |   1 +
+ tests/unit/input/dualsense_test.cpp      | 150 +++++++++++++++++++++
+ 10 files changed, 600 insertions(+), 4 deletions(-)
+ create mode 100644 include/rex/input/dualsense.h
+ create mode 100644 src/input/dualsense.cpp
+ create mode 100644 tests/unit/input/dualsense_test.cpp
+
+diff --git a/include/rex/input/dualsense.h b/include/rex/input/dualsense.h
+new file mode 100644
+index 0000000..8672c77
+--- /dev/null
++++ b/include/rex/input/dualsense.h
+@@ -0,0 +1,82 @@
++#pragma once
++/**
++ * @file        rex/input/dualsense.h
++ * @brief       DualSense output: adaptive-trigger effects, the light bar and the player lights, as
++ *              the bytes SDL_SendGamepadEffect takes for a PS5 pad (SDL's DS5EffectsState_t)
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ *
++ * @remarks     The trigger blocks follow the DualSense's documented effect modes (Off 0x05,
++ *              Feedback 0x21: a 10-bit zone mask and 3 bits of strength - 1 per zone; Vibration
++ *              0x26: the same with amplitude - 1, and the frequency in Hz at byte 9). SDL sends
++ *              the state as given, over USB or Bluetooth; only the parts whose enable bits are
++ *              set change on the pad.
++ */
++
++#include <array>
++#include <cstddef>
++#include <cstdint>
++#include <optional>
++
++namespace rex::input::dualsense {
++
++/// One trigger's effect block: a mode byte and ten parameter bytes.
++constexpr size_t kTriggerEffectSize = 11;
++/// The effects state SDL wraps into the USB (0x02) or Bluetooth (0x31) output report.
++constexpr size_t kEffectsStateSize = 47;
++/// A trigger's travel is ten zones, 0 (at rest) to 9 (fully pulled).
++constexpr int kZones = 10;
++
++using TriggerEffect = std::array<uint8_t, kTriggerEffectSize>;
++using EffectsState = std::array<uint8_t, kEffectsStateSize>;
++
++/// Trigger effect modes (the first byte of a block).
++enum Mode : uint8_t {
++  kModeOff = 0x05,        // no effect: the trigger moves freely
++  kModeFeedback = 0x21,   // resistance per zone
++  kModeVibration = 0x26,  // vibration per zone, at a frequency
++};
++
++/// No effect.
++TriggerEffect Off();
++/// Resistance of `strength` (1-8) from `start_zone` (0-9) to the end of the travel. Strength 0 or
++/// a zone out of range gives Off.
++TriggerEffect Feedback(int start_zone, int strength);
++/// Resistance per zone, `strengths[z]` 0-8 (0: none in that zone). All zero gives Off.
++TriggerEffect ZoneFeedback(const std::array<uint8_t, kZones>& strengths);
++/// Resistance rising (or falling) in a straight line from `start_strength` at `start_zone` to
++/// `end_strength` at `end_zone`, and staying at `end_strength` to the end of the travel; nothing
++/// before `start_zone`. Strengths 1-8, zones 0-9 with start <= end; anything else gives Off.
++TriggerEffect SlopeFeedback(int start_zone, int end_zone, int start_strength, int end_strength);
++/// Vibration of `amplitude` (1-8) at `frequency_hz` (1-255) while the trigger is at or past
++/// `start_zone` (0-9). Amplitude or frequency 0, or a zone out of range, gives Off.
++TriggerEffect Vibration(int start_zone, int amplitude, int frequency_hz);
++
++struct Rgb {
++  uint8_t red = 0, green = 0, blue = 0;
++  bool operator==(const Rgb&) const = default;
++};
++
++/// The light bar colour SDL gives a player number (0 = player 1: blue), as the PS4 / PS5 do.
++Rgb PlayerColour(int player_index);
++/// The five player lights below the touchpad for a player number (0 = player 1: the middle one),
++/// with the bit that switches them at once instead of fading.
++uint8_t PlayerLights(int player_index);
++
++/// What one effects state changes; anything left empty keeps what the pad shows.
++struct EffectsRequest {
++  std::optional<TriggerEffect> left_trigger, right_trigger;
++  std::optional<Rgb> light_bar;
++  std::optional<uint8_t> player_lights;
++  /// The rumble running now (0-255 each), sent along as SDL sends it with every state while the
++  /// motors run, so a state of ours does not stop them or switch the pad back to audio haptics.
++  uint8_t rumble_low = 0, rumble_high = 0;
++  /// Firmware 2.24 and later (and the DualSense Edge): full-strength rumble emulation.
++  bool improved_rumble = false;
++};
++
++/// The effects state for SDL_SendGamepadEffect.
++EffectsState BuildEffectsState(const EffectsRequest& request);
++
++}  // namespace rex::input::dualsense
+diff --git a/include/rex/input/input_driver.h b/include/rex/input/input_driver.h
+index 52116f1..adfe1f3 100644
+--- a/include/rex/input/input_driver.h
++++ b/include/rex/input/input_driver.h
+@@ -12,9 +12,11 @@
+ 
+ #include <cstddef>
+ #include <functional>
++#include <optional>
+ #include <vector>
+ 
+ #include <rex/input/device.h>
++#include <rex/input/dualsense.h>
+ #include <rex/input/input.h>
+ #include <rex/kernel.h>
+ #include <rex/ui/window.h>
+@@ -27,6 +29,16 @@ namespace rex::input {
+ 
+ class InputSystem;
+ 
++/// What an app asks a pad to show besides the guest's rumble: a DualSense's trigger effects and
++/// light bar. The default is the pad as the driver leaves it: free triggers, and the light bar in
++/// the colour of the device's player number (with the player lights below the touchpad to match).
++struct PadEffects {
++  dualsense::TriggerEffect left_trigger = dualsense::Off();
++  dualsense::TriggerEffect right_trigger = dualsense::Off();
++  std::optional<dualsense::Rgb> light_bar;  // empty: the player number's colour
++  bool operator==(const PadEffects&) const = default;
++};
++
+ class InputDriver {
+  public:
+   virtual ~InputDriver() = default;
+@@ -43,6 +55,11 @@ class InputDriver {
+   virtual X_RESULT SetDeviceVibration(DeviceId id, X_INPUT_VIBRATION* vibration) = 0;
+   virtual X_RESULT GetDeviceKeystroke(DeviceId id, uint32_t flags,
+                                       X_INPUT_KEYSTROKE* out_keystroke) = 0;
++  /// Shows `effects` on the device. X_ERROR_FUNCTION_FAILED where the device has no such
++  /// output (anything but a DualSense the driver reaches directly).
++  virtual X_RESULT SetDevicePadEffects(DeviceId /*id*/, const PadEffects& /*effects*/) {
++    return X_ERROR_FUNCTION_FAILED;
++  }
+ 
+   virtual void OnWindowAvailable(rex::ui::Window* /*window*/) {}
+ 
+diff --git a/include/rex/input/input_system.h b/include/rex/input/input_system.h
+index d888cc8..d8d1dbf 100644
+--- a/include/rex/input/input_system.h
++++ b/include/rex/input/input_system.h
+@@ -84,6 +84,11 @@ class InputSystem : public system::IInputSystem {
+   /// the one the last query saw; it does not enumerate the drivers again.
+   bool ActiveDevice(uint32_t user_index, DeviceInfo* out_info);
+ 
++  /// A DualSense's trigger effects and light bar (PadEffects); default-constructed effects put the
++  /// pad back as the driver leaves it. X_ERROR_FUNCTION_FAILED for a device without them,
++  /// X_ERROR_DEVICE_NOT_CONNECTED for one the last query did not see.
++  X_RESULT SetPadEffects(DeviceId id, const PadEffects& effects);
++
+  private:
+   using JoystickValue = std::pair<uint16_t, uint16_t>;
+   /// Re-enumerates every driver and notifies the assignment when the set
+diff --git a/include/rex/input/sdl/sdl_input_driver.h b/include/rex/input/sdl/sdl_input_driver.h
+index be1f9b8..1489472 100644
+--- a/include/rex/input/sdl/sdl_input_driver.h
++++ b/include/rex/input/sdl/sdl_input_driver.h
+@@ -41,6 +41,7 @@ class SDLInputDriver final : public InputDriver, public rex::ui::WindowListener
+   X_RESULT SetDeviceVibration(DeviceId id, X_INPUT_VIBRATION* vibration) override;
+   X_RESULT GetDeviceKeystroke(DeviceId id, uint32_t flags,
+                               X_INPUT_KEYSTROKE* out_keystroke) override;
++  X_RESULT SetDevicePadEffects(DeviceId id, const PadEffects& effects) override;
+   void OnWindowAvailable(rex::ui::Window* window) override;
+ 
+  private:
+@@ -67,6 +68,21 @@ class SDLInputDriver final : public InputDriver, public rex::ui::WindowListener
+     DeviceId id;
+     // Per pad rather than per guest user, so it survives reassignment.
+     KeystrokeState keystroke;
++
++    // A DualSense (SDL's PS5 type, driven by SDL itself): its player lights and colour are set by
++    // this driver, and it takes pad effects. Cleared when SDL refuses an effects state.
++    bool dualsense = false;
++    bool improved_rumble = false;  // firmware 2.24 or later, or an Edge (as SDL decides)
++    int player = 0;                // connection order: the colour and lights shown
++    PadEffects effects;            // what the app asks for
++    PadEffects shown;              // what was last sent (with shown_player)
++    int shown_player = -1;         // -1: nothing sent yet
++    bool triggers_used = false;    // an effect other than Off was ever sent
++    bool triggers_held = false;    // Off sent while the window is inactive
++    uint64_t lights_ms = 0;        // when the lights were last sent
++    uint32_t focus_seen = 0;       // focus_count_ when they were
++    uint8_t rumble_low = 0, rumble_high = 0;  // the guest's rumble, as SDL holds it
++    uint64_t rumble_ms = 0;
+   };
+ 
+   // WindowListener
+@@ -90,12 +106,20 @@ class SDLInputDriver final : public InputDriver, public rex::ui::WindowListener
+   bool TestSDLVersion() const;
+   void UpdateXCapabilities(ControllerState& state);
+   void QueueControllerUpdate();
++  // A DualSense's lights and / or triggers sent as `state` asks (its effects, or Off triggers
++  // while held); false when SDL refused.
++  bool SendDualSenseLocked(ControllerState& state, bool lights, bool triggers);
++  // Lights again every few seconds while the window is active, and at once after it gains focus:
++  // another program holding the pad (Steam lights it for its own numbering) cannot leave the
++  // wrong player showing. Triggers held at Off while the window is inactive.
++  void MaintainDualSenseLocked(ControllerState& state, bool is_active);
+ 
+   rex::ui::Window* attached_window_ = nullptr;
+   bool sdl_events_initialized_;
+   bool SDL_Gamepad_initialized_;
+   std::atomic<int> sdl_events_unflushed_;
+   std::atomic<bool> sdl_pumpevents_queued_;
++  std::atomic<uint32_t> focus_count_{0};  // times the window gained focus
+   // Appended in connection order, never re-sorted, and unbounded: the
+   // assignment decides how many the guest sees.
+   std::vector<ControllerState> controllers_;
+diff --git a/src/input/CMakeLists.txt b/src/input/CMakeLists.txt
+index 3ea3535..4ceab19 100644
+--- a/src/input/CMakeLists.txt
++++ b/src/input/CMakeLists.txt
+@@ -4,6 +4,7 @@
+ add_library(rexinput OBJECT
+     input_system.cpp
+     device_assignment.cpp
++    dualsense.cpp
+     state_merge.cpp
+     mnk/mnk_input_driver.cpp
+     nop/nop_input_driver.cpp
+diff --git a/src/input/dualsense.cpp b/src/input/dualsense.cpp
+new file mode 100644
+index 0000000..6042595
+--- /dev/null
++++ b/src/input/dualsense.cpp
+@@ -0,0 +1,155 @@
++/**
++ * @file        input/dualsense.cpp
++ * @brief       DualSense effects state bytes (rex/input/dualsense.h)
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#include <rex/input/dualsense.h>
++
++namespace rex::input::dualsense {
++
++namespace {
++
++// The effects state's fields (SDL_hidapi_ps5.c, DS5EffectsState_t).
++constexpr size_t kEnableBits1 = 0;   // 0x01 rumble emulation, 0x02 audio haptics off,
++                                     // 0x04 right trigger effect, 0x08 left trigger effect
++constexpr size_t kEnableBits2 = 1;   // 0x04 light bar colour, 0x10 player lights
++constexpr size_t kRumbleRight = 2;   // the high-frequency motor
++constexpr size_t kRumbleLeft = 3;    // the low-frequency motor
++constexpr size_t kRightTrigger = 10;
++constexpr size_t kLeftTrigger = 21;
++constexpr size_t kEnableBits3 = 38;  // 0x04 improved rumble emulation (firmware 2.24 on)
++constexpr size_t kPadLights = 43;
++constexpr size_t kLedRed = 44, kLedGreen = 45, kLedBlue = 46;
++
++// Zone mask (2 bytes) and 3-bit values per zone (4 bytes), little-endian, after the mode byte.
++TriggerEffect Zoned(Mode mode, uint16_t active, uint32_t values) {
++  TriggerEffect e{};
++  e[0] = mode;
++  e[1] = uint8_t(active);
++  e[2] = uint8_t(active >> 8);
++  e[3] = uint8_t(values);
++  e[4] = uint8_t(values >> 8);
++  e[5] = uint8_t(values >> 16);
++  e[6] = uint8_t(values >> 24);
++  return e;
++}
++
++}  // namespace
++
++TriggerEffect Off() {
++  TriggerEffect e{};
++  e[0] = kModeOff;
++  return e;
++}
++
++TriggerEffect Feedback(int start_zone, int strength) {
++  if (start_zone < 0 || start_zone >= kZones || strength <= 0 || strength > 8) return Off();
++  std::array<uint8_t, kZones> strengths{};
++  for (int z = start_zone; z < kZones; ++z) strengths[size_t(z)] = uint8_t(strength);
++  return ZoneFeedback(strengths);
++}
++
++TriggerEffect ZoneFeedback(const std::array<uint8_t, kZones>& strengths) {
++  uint16_t active = 0;
++  uint32_t values = 0;
++  for (int z = 0; z < kZones; ++z) {
++    const int s = strengths[size_t(z)];
++    if (s <= 0) continue;
++    active |= uint16_t(1u << z);
++    values |= uint32_t((s > 8 ? 8 : s) - 1) << (3 * z);
++  }
++  return active ? Zoned(kModeFeedback, active, values) : Off();
++}
++
++TriggerEffect SlopeFeedback(int start_zone, int end_zone, int start_strength, int end_strength) {
++  if (start_zone < 0 || end_zone >= kZones || start_zone > end_zone || start_strength < 1 ||
++      start_strength > 8 || end_strength < 1 || end_strength > 8) {
++    return Off();
++  }
++  std::array<uint8_t, kZones> strengths{};
++  const int span = end_zone - start_zone;
++  for (int z = start_zone; z < kZones; ++z) {
++    if (z >= end_zone || span == 0) {
++      strengths[size_t(z)] = uint8_t(z >= end_zone ? end_strength : start_strength);
++    } else {
++      // Rounded to the nearest step, in integers so every build gives the same bytes.
++      const int num = start_strength * span + (end_strength - start_strength) * (z - start_zone);
++      strengths[size_t(z)] = uint8_t((2 * num + span) / (2 * span));
++    }
++  }
++  return ZoneFeedback(strengths);
++}
++
++TriggerEffect Vibration(int start_zone, int amplitude, int frequency_hz) {
++  if (start_zone < 0 || start_zone >= kZones || amplitude <= 0 || frequency_hz <= 0) return Off();
++  if (amplitude > 8) amplitude = 8;
++  if (frequency_hz > 255) frequency_hz = 255;
++  uint16_t active = 0;
++  uint32_t values = 0;
++  for (int z = start_zone; z < kZones; ++z) {
++    active |= uint16_t(1u << z);
++    values |= uint32_t(amplitude - 1) << (3 * z);
++  }
++  TriggerEffect e = Zoned(kModeVibration, active, values);
++  e[9] = uint8_t(frequency_hz);
++  return e;
++}
++
++Rgb PlayerColour(int player_index) {
++  // SDL's table (SetLedsForPlayerIndex), the Linux hid-sony one: the first four as a PS4 numbers
++  // its pads.
++  static constexpr Rgb kColours[] = {{0x00, 0x00, 0x40}, {0x40, 0x00, 0x00}, {0x00, 0x40, 0x00},
++                                     {0x20, 0x00, 0x20}, {0x20, 0x10, 0x00}, {0x00, 0x10, 0x10},
++                                     {0x10, 0x10, 0x10}};
++  constexpr int kCount = int(sizeof(kColours) / sizeof(kColours[0]));
++  return kColours[player_index >= 0 ? player_index % kCount : 0];
++}
++
++uint8_t PlayerLights(int player_index) {
++  // SDL's table (SetLightsForPlayerIndex): one light, two, three, four, all five, ...
++  static constexpr uint8_t kLights[] = {0x04, 0x0A, 0x15, 0x1B, 0x1F, 0x11, 0x0E};
++  constexpr int kCount = int(sizeof(kLights));
++  constexpr uint8_t kInstant = 0x20;
++  return uint8_t(kLights[player_index >= 0 ? player_index % kCount : 0] | kInstant);
++}
++
++EffectsState BuildEffectsState(const EffectsRequest& request) {
++  EffectsState s{};
++  if (request.rumble_low || request.rumble_high) {
++    if (request.improved_rumble) {
++      s[kEnableBits3] |= 0x04;
++      s[kRumbleLeft] = request.rumble_low;
++      s[kRumbleRight] = request.rumble_high;
++    } else {
++      // SDL halves the legacy emulation to match an Xbox pad's strength.
++      s[kEnableBits1] |= 0x01;
++      s[kRumbleLeft] = uint8_t(request.rumble_low >> 1);
++      s[kRumbleRight] = uint8_t(request.rumble_high >> 1);
++    }
++    s[kEnableBits1] |= 0x02;
++  }
++  if (request.right_trigger) {
++    s[kEnableBits1] |= 0x04;
++    for (size_t i = 0; i < kTriggerEffectSize; ++i) s[kRightTrigger + i] = (*request.right_trigger)[i];
++  }
++  if (request.left_trigger) {
++    s[kEnableBits1] |= 0x08;
++    for (size_t i = 0; i < kTriggerEffectSize; ++i) s[kLeftTrigger + i] = (*request.left_trigger)[i];
++  }
++  if (request.light_bar) {
++    s[kEnableBits2] |= 0x04;
++    s[kLedRed] = request.light_bar->red;
++    s[kLedGreen] = request.light_bar->green;
++    s[kLedBlue] = request.light_bar->blue;
++  }
++  if (request.player_lights) {
++    s[kEnableBits2] |= 0x10;
++    s[kPadLights] = *request.player_lights;
++  }
++  return s;
++}
++
++}  // namespace rex::input::dualsense
+diff --git a/src/input/input_system.cpp b/src/input/input_system.cpp
+index 450c47b..c7a69a9 100644
+--- a/src/input/input_system.cpp
++++ b/src/input/input_system.cpp
+@@ -230,6 +230,12 @@ bool InputSystem::ActiveDevice(uint32_t user_index, DeviceInfo* out_info) {
+   return true;
+ }
+ 
++X_RESULT InputSystem::SetPadEffects(DeviceId id, const PadEffects& effects) {
++  std::lock_guard lock(mutex_);
++  auto* driver = DriverForDevice(id);
++  return driver ? driver->SetDevicePadEffects(id, effects) : X_ERROR_DEVICE_NOT_CONNECTED;
++}
++
+ X_RESULT InputSystem::GetCapabilities(uint32_t user_index, uint32_t flags,
+                                       X_INPUT_CAPABILITIES* out_caps) {
+   SCOPE_profile_cpu_f("hid");
+diff --git a/src/input/sdl/sdl_input_driver.cpp b/src/input/sdl/sdl_input_driver.cpp
+index 5551569..f82d7fe 100644
+--- a/src/input/sdl/sdl_input_driver.cpp
++++ b/src/input/sdl/sdl_input_driver.cpp
+@@ -33,6 +33,15 @@ namespace {
+ // SDL clamps to SDL_MAX_RUMBLE_DURATION_MS, which is not a public constant.
+ constexpr uint32_t kRumbleDurationMs = 0xFFFF;
+ 
++// A DualSense's lights are sent again this often while the window is active (another program
++// holding the pad may have lit it for its own numbering), and the guest's rumble is mirrored into
++// our effects states only while younger than SDL's own rumble expiry.
++constexpr uint64_t kLightsRefreshMs = 2000;
++constexpr uint64_t kRumbleMirrorMs = 60000;
++constexpr uint16_t kVendorSony = 0x054C;
++constexpr uint16_t kVendorValve = 0x28DE;     // Steam's virtual pads
++constexpr uint16_t kProductDualSenseEdge = 0x0DF2;
++
+ const char* JoystickTypeName(SDL_JoystickType t) {
+   switch (t) {
+     case SDL_JOYSTICK_TYPE_UNKNOWN:
+@@ -276,10 +285,31 @@ void SDLInputDriver::OnClosing(rex::ui::UIEvent&) {
+       attached_window_->app_context().CallInUIThreadSynchronous(
+           [this]() { attached_window_->app_context().ExecutePendingFunctionsFromUIThread(); });
+     }
+-    for (auto& controller : controllers_) {
+-      SDL_CloseGamepad(controller.sdl);
++    {
++      // No trigger resistance or shift light left on a DualSense after the game: free triggers
++      // and the player's colour, given SDL's rumble thread a moment to send them before closing.
++      auto guard = DrainAndLock();
++      bool sent = false;
++      for (auto& controller : controllers_) {
++        if (!controller.dualsense || controller.shown_player < 0) {
++          continue;
++        }
++        if (controller.effects == PadEffects{} && controller.shown == PadEffects{} &&
++            !controller.triggers_used) {
++          continue;
++        }
++        controller.effects = PadEffects{};
++        controller.triggers_held = false;
++        sent |= SendDualSenseLocked(controller, true, true);
++      }
++      if (sent) {
++        SDL_Delay(50);
++      }
++      for (auto& controller : controllers_) {
++        SDL_CloseGamepad(controller.sdl);
++      }
++      controllers_.clear();
+     }
+-    controllers_.clear();
+     if (SDL_Gamepad_initialized_) {
+       SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
+       SDL_Gamepad_initialized_ = false;
+@@ -294,7 +324,9 @@ void SDLInputDriver::OnClosing(rex::ui::UIEvent&) {
+ 
+ void SDLInputDriver::OnLostFocus(rex::ui::UISetupEvent&) {}
+ 
+-void SDLInputDriver::OnGotFocus(rex::ui::UISetupEvent&) {}
++void SDLInputDriver::OnGotFocus(rex::ui::UISetupEvent&) {
++  focus_count_.fetch_add(1, std::memory_order_relaxed);
++}
+ 
+ void SDLInputDriver::EnumerateDevices(std::vector<DeviceInfo>& out) {
+   // Polling can start before the window exists and the subsystems are up.
+@@ -362,6 +394,9 @@ X_RESULT SDLInputDriver::GetDeviceState(DeviceId id, X_INPUT_STATE* out_state) {
+   if (!controller) {
+     return X_ERROR_DEVICE_NOT_CONNECTED;
+   }
++  if (controller->dualsense) {
++    MaintainDualSenseLocked(*controller, is_active);
++  }
+ 
+   // Make sure packet_number is only incremented by 1, even if there have been
+   // multiple updates between GetState calls. Also track `is_active` to
+@@ -392,6 +427,11 @@ X_RESULT SDLInputDriver::SetDeviceVibration(DeviceId id, X_INPUT_VIBRATION* vibr
+     return X_ERROR_DEVICE_NOT_CONNECTED;
+   }
+ 
++  // What SDL will hold (it keeps the high byte), for our DualSense effects states to carry.
++  controller->rumble_low = static_cast<uint8_t>(vibration->left_motor_speed >> 8);
++  controller->rumble_high = static_cast<uint8_t>(vibration->right_motor_speed >> 8);
++  controller->rumble_ms = SDL_GetTicks();
++
+   // XInput vibration holds until the guest changes it, but SDL rumble expires,
+   // and a zero duration expires on the next SDL_UpdateJoysticks. Arm it for
+   // SDL's maximum instead; each call cancels the previous effect anyway.
+@@ -401,6 +441,96 @@ X_RESULT SDLInputDriver::SetDeviceVibration(DeviceId id, X_INPUT_VIBRATION* vibr
+              : X_ERROR_FUNCTION_FAILED;
+ }
+ 
++X_RESULT SDLInputDriver::SetDevicePadEffects(DeviceId id, const PadEffects& effects) {
++  if (!sdl_events_initialized_ || !SDL_Gamepad_initialized_) {
++    return X_ERROR_DEVICE_NOT_CONNECTED;
++  }
++  auto guard = DrainAndLock();
++  auto controller = FindController(id);
++  if (!controller) {
++    return X_ERROR_DEVICE_NOT_CONNECTED;
++  }
++  if (!controller->dualsense) {
++    return X_ERROR_FUNCTION_FAILED;
++  }
++  controller->effects = effects;
++  const bool lights = effects.light_bar != controller->shown.light_bar;
++  const bool triggers = !controller->triggers_held &&
++                        (effects.left_trigger != controller->shown.left_trigger ||
++                         effects.right_trigger != controller->shown.right_trigger);
++  if ((lights || triggers) && !SendDualSenseLocked(*controller, lights, triggers)) {
++    return X_ERROR_FUNCTION_FAILED;
++  }
++  return X_ERROR_SUCCESS;
++}
++
++bool SDLInputDriver::SendDualSenseLocked(ControllerState& state, bool lights, bool triggers) {
++  if (!state.dualsense || (!lights && !triggers)) {
++    return false;
++  }
++  dualsense::EffectsRequest request;
++  const uint64_t now = SDL_GetTicks();
++  if (now - state.rumble_ms < kRumbleMirrorMs) {
++    request.rumble_low = state.rumble_low;
++    request.rumble_high = state.rumble_high;
++  }
++  request.improved_rumble = state.improved_rumble;
++  const dualsense::TriggerEffect off = dualsense::Off();
++  if (triggers) {
++    request.left_trigger = state.triggers_held ? off : state.effects.left_trigger;
++    request.right_trigger = state.triggers_held ? off : state.effects.right_trigger;
++  }
++  if (lights) {
++    request.light_bar = state.effects.light_bar.value_or(dualsense::PlayerColour(state.player));
++    request.player_lights = dualsense::PlayerLights(state.player);
++  }
++  const dualsense::EffectsState bytes = dualsense::BuildEffectsState(request);
++  if (!SDL_SendGamepadEffect(state.sdl, bytes.data(), static_cast<int>(bytes.size()))) {
++    // Not a pad SDL drives itself (another backend, a virtual pad): no effects for it.
++    REXLOG_WARN("SDL DualSense: effects not taken ({}); left as they are.", SDL_GetError());
++    state.dualsense = false;
++    return false;
++  }
++  if (triggers) {
++    state.shown.left_trigger = *request.left_trigger;
++    state.shown.right_trigger = *request.right_trigger;
++    state.triggers_used |= *request.left_trigger != off || *request.right_trigger != off;
++  }
++  if (lights) {
++    state.shown.light_bar = state.effects.light_bar;
++    state.shown_player = state.player;
++    state.lights_ms = now;
++  }
++  if (state.shown_player < 0) {
++    state.shown_player = state.player;
++  }
++  return true;
++}
++
++void SDLInputDriver::MaintainDualSenseLocked(ControllerState& state, bool is_active) {
++  // While the window is inactive the guest reads an untouched pad; the triggers go free with it
++  // (the player may be using the pad elsewhere) and come back with the window.
++  if (!is_active != state.triggers_held) {
++    state.triggers_held = !is_active;
++    const bool differs = state.triggers_held
++                             ? state.shown.left_trigger != dualsense::Off() ||
++                                   state.shown.right_trigger != dualsense::Off()
++                             : state.shown.left_trigger != state.effects.left_trigger ||
++                                   state.shown.right_trigger != state.effects.right_trigger;
++    if (differs) {
++      SendDualSenseLocked(state, false, true);
++    }
++  }
++  if (!is_active || !state.dualsense) {
++    return;
++  }
++  const uint32_t focus = focus_count_.load(std::memory_order_relaxed);
++  if (focus != state.focus_seen || SDL_GetTicks() - state.lights_ms >= kLightsRefreshMs) {
++    state.focus_seen = focus;
++    SendDualSenseLocked(state, true, false);
++  }
++}
++
+ X_RESULT SDLInputDriver::GetDeviceKeystroke(DeviceId id, uint32_t flags,
+                                             X_INPUT_KEYSTROKE* out_keystroke) {
+   // TODO(JoelLinn): Figure out the flags
+@@ -658,6 +788,26 @@ void SDLInputDriver::OnControllerDeviceAddedLocked(const SDL_Event& event) {
+ 
+   REXLOG_INFO("SDL OnControllerDeviceAdded: connection order {}, device {}.", ordinal,
+               static_cast<uint64_t>(state.id));
++
++  // A DualSense shows its player number in its light bar and lights. SDL sets them from the player
++  // index only when that changes or when it first switches a Bluetooth pad to its full reports, so
++  // a colour another program gave the pad stayed: Steam, running beside the game, numbers pads its
++  // own way and lights them for it (its log had the DualSense as its controller 2, after an Xbox
++  // pad, and the pad showed red). Set here, with the triggers freed in case a program left an
++  // effect on them, and kept (MaintainDualSenseLocked).
++  ControllerState& added = controllers_.back();
++  const uint16_t vendor = SDL_GetGamepadVendor(controller);
++  if (SDL_GetGamepadType(controller) == SDL_GAMEPAD_TYPE_PS5 && vendor != kVendorValve) {
++    const uint16_t firmware = SDL_GetGamepadFirmwareVersion(controller);
++    added.dualsense = true;
++    added.player = ordinal;
++    added.improved_rumble = vendor == kVendorSony &&
++                            (SDL_GetGamepadProduct(controller) == kProductDualSenseEdge ||
++                             firmware == 0 || firmware >= 0x0224);
++    if (SendDualSenseLocked(added, true, true)) {
++      REXLOG_INFO("SDL DualSense: player {} lights set (firmware 0x{:04X}).", ordinal + 1, firmware);
++    }
++  }
+   const char* mapping = SDL_GetGamepadMapping(controller);
+   REXLOG_INFO("SDL Controller {}: {}", ordinal, mapping ? mapping : "<none>");
+ }
+@@ -684,6 +834,11 @@ void SDLInputDriver::OnControllerDeviceRemovedLocked(const SDL_Event& event) {
+   // each device's ordinal.
+   for (size_t i = 0; i < controllers_.size(); i++) {
+     SDL_SetGamepadPlayerIndex(controllers_[i].sdl, static_cast<int>(i));
++    ControllerState& remaining = controllers_[i];
++    if (remaining.dualsense && remaining.player != static_cast<int>(i)) {
++      remaining.player = static_cast<int>(i);
++      SendDualSenseLocked(remaining, true, false);
++    }
+   }
+   REXLOG_INFO("SDL OnControllerDeviceRemoved: {} device(s) remain.", controllers_.size());
+ }
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index 845d82c..bbddca9 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -19,6 +19,7 @@ add_executable(unit_tests
+     system/achievement_manager_test.cpp
+     system/function_dispatcher_test.cpp
+     input/input_assignment_test.cpp
++    input/dualsense_test.cpp
+     codegen/codegen_writer_test.cpp
+     codegen/output_partition_test.cpp
+     codegen/output_stamp_test.cpp
+diff --git a/tests/unit/input/dualsense_test.cpp b/tests/unit/input/dualsense_test.cpp
+new file mode 100644
+index 0000000..a31d9ee
+--- /dev/null
++++ b/tests/unit/input/dualsense_test.cpp
+@@ -0,0 +1,150 @@
++/**
++ * @file        tests/unit/input/dualsense_test.cpp
++ * @brief       Unit tests for the DualSense effects state bytes (rex/input/dualsense.h)
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ *
++ * @remarks     The expected bytes are the DualSense's documented trigger effect modes: Off 0x05;
++ *              Feedback 0x21 with the zone mask at bytes 1-2 and (strength - 1) in 3 bits per
++ *              zone at bytes 3-6, little-endian; Vibration 0x26 with the same layout of
++ *              (amplitude - 1) and the frequency in Hz at byte 9. The effects state is SDL's
++ *              DS5EffectsState_t (SDL_hidapi_ps5.c): enable bits at 0, 1 and 38, the motors at
++ *              2-3, the right trigger at 10, the left at 21, the player lights at 43 and the
++ *              light bar at 44-46. SDL's own testcontroller clears an effect with 0x05 too.
++ */
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <array>
++#include <cstdint>
++
++#include <rex/input/dualsense.h>
++
++namespace ds = rex::input::dualsense;
++
++namespace {
++
++ds::TriggerEffect Bytes(std::array<uint8_t, ds::kTriggerEffectSize> b) { return b; }
++
++}  // namespace
++
++TEST_CASE("DualSense trigger Off is mode 0x05 and nothing else", "[input][dualsense]") {
++  CHECK(ds::Off() == Bytes({0x05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}));
++}
++
++TEST_CASE("DualSense Feedback packs a zone mask and 3-bit strengths", "[input][dualsense]") {
++  // Full travel at the most: zones 0-9 (0x03FF), 7 in every 3-bit field (0x3FFFFFFF).
++  CHECK(ds::Feedback(0, 8) == Bytes({0x21, 0xFF, 0x03, 0xFF, 0xFF, 0xFF, 0x3F, 0, 0, 0, 0}));
++  // Zones 3-9 at strength 4 (field value 3): mask 0x03F8; 3 << 9 | 3 << 12 | ... | 3 << 27.
++  uint32_t v = 0;
++  for (int z = 3; z < 10; ++z) v |= 3u << (3 * z);
++  CHECK(ds::Feedback(3, 4) == Bytes({0x21, 0xF8, 0x03, uint8_t(v), uint8_t(v >> 8),
++                                     uint8_t(v >> 16), uint8_t(v >> 24), 0, 0, 0, 0}));
++  // Strength 1 is field value 0, but the zones are still active.
++  CHECK(ds::Feedback(9, 1) == Bytes({0x21, 0x00, 0x02, 0, 0, 0, 0, 0, 0, 0, 0}));
++  CHECK(ds::Feedback(0, 0) == ds::Off());
++  CHECK(ds::Feedback(10, 4) == ds::Off());
++  CHECK(ds::Feedback(-1, 4) == ds::Off());
++}
++
++TEST_CASE("DualSense ZoneFeedback sets only the zones asked for", "[input][dualsense]") {
++  std::array<uint8_t, ds::kZones> s{};
++  CHECK(ds::ZoneFeedback(s) == ds::Off());
++  s[0] = 2;  // field 1 at bits 0-2
++  s[5] = 8;  // field 7 at bits 15-17
++  const uint32_t v = 1u | (7u << 15);
++  CHECK(ds::ZoneFeedback(s) == Bytes({0x21, 0x21, 0x00, uint8_t(v), uint8_t(v >> 8),
++                                      uint8_t(v >> 16), uint8_t(v >> 24), 0, 0, 0, 0}));
++  s[5] = 12;  // clamped to 8
++  CHECK(ds::ZoneFeedback(s) == Bytes({0x21, 0x21, 0x00, uint8_t(v), uint8_t(v >> 8),
++                                      uint8_t(v >> 16), uint8_t(v >> 24), 0, 0, 0, 0}));
++}
++
++TEST_CASE("DualSense SlopeFeedback rises in a line and holds its end", "[input][dualsense]") {
++  // 1 at zone 1 to 8 at zone 8: 1, 2, 3, 4, 5, 6, 7, 8 for zones 1-8, then 8 at zone 9.
++  std::array<uint8_t, ds::kZones> s{};
++  for (int z = 1; z <= 8; ++z) s[size_t(z)] = uint8_t(z);
++  s[9] = 8;
++  CHECK(ds::SlopeFeedback(1, 8, 1, 8) == ds::ZoneFeedback(s));
++  // A flat slope is Feedback.
++  CHECK(ds::SlopeFeedback(2, 6, 5, 5) == ds::Feedback(2, 5));
++  // 2 at zone 0 to 6 at zone 4: 2, 3, 4, 5, 6 then 6.
++  std::array<uint8_t, ds::kZones> t = {2, 3, 4, 5, 6, 6, 6, 6, 6, 6};
++  CHECK(ds::SlopeFeedback(0, 4, 2, 6) == ds::ZoneFeedback(t));
++  // Rounded to the nearest step: 1 to 4 over zones 0-6 is 1, 1.5, 2, 2.5, 3, 3.5, 4 -> 1 2 2 3 3 4 4.
++  std::array<uint8_t, ds::kZones> r = {1, 2, 2, 3, 3, 4, 4, 4, 4, 4};
++  CHECK(ds::SlopeFeedback(0, 6, 1, 4) == ds::ZoneFeedback(r));
++  CHECK(ds::SlopeFeedback(5, 4, 1, 4) == ds::Off());
++  CHECK(ds::SlopeFeedback(0, 4, 0, 4) == ds::Off());
++  CHECK(ds::SlopeFeedback(0, 10, 1, 4) == ds::Off());
++}
++
++TEST_CASE("DualSense Vibration packs amplitude and frequency", "[input][dualsense]") {
++  CHECK(ds::Vibration(0, 8, 20) ==
++        Bytes({0x26, 0xFF, 0x03, 0xFF, 0xFF, 0xFF, 0x3F, 0, 0, 20, 0}));
++  uint32_t v = 0;
++  for (int z = 2; z < 10; ++z) v |= 4u << (3 * z);  // amplitude 5
++  CHECK(ds::Vibration(2, 5, 300) == Bytes({0x26, 0xFC, 0x03, uint8_t(v), uint8_t(v >> 8),
++                                           uint8_t(v >> 16), uint8_t(v >> 24), 0, 0, 255, 0}));
++  CHECK(ds::Vibration(0, 0, 20) == ds::Off());
++  CHECK(ds::Vibration(0, 4, 0) == ds::Off());
++}
++
++TEST_CASE("DualSense player colours and lights are SDL's", "[input][dualsense]") {
++  CHECK(ds::PlayerColour(0) == ds::Rgb{0x00, 0x00, 0x40});  // player 1 blue
++  CHECK(ds::PlayerColour(1) == ds::Rgb{0x40, 0x00, 0x00});  // player 2 red
++  CHECK(ds::PlayerColour(7) == ds::PlayerColour(0));
++  CHECK(ds::PlayerColour(-1) == ds::PlayerColour(0));
++  CHECK(ds::PlayerLights(0) == (0x04 | 0x20));  // the middle light, switched at once
++  CHECK(ds::PlayerLights(1) == (0x0A | 0x20));
++  CHECK(ds::PlayerLights(3) == (0x1B | 0x20));
++}
++
++TEST_CASE("DualSense effects state places every part with its enable bit", "[input][dualsense]") {
++  SECTION("nothing asked: all zero") {
++    const ds::EffectsState s = ds::BuildEffectsState({});
++    for (uint8_t b : s) CHECK(b == 0);
++  }
++  SECTION("triggers") {
++    ds::EffectsRequest r;
++    r.right_trigger = ds::Vibration(0, 8, 20);
++    r.left_trigger = ds::Feedback(0, 8);
++    const ds::EffectsState s = ds::BuildEffectsState(r);
++    CHECK(s[0] == (0x04 | 0x08));
++    CHECK(s[1] == 0);
++    for (size_t i = 0; i < ds::kTriggerEffectSize; ++i) {
++      CHECK(s[10 + i] == (*r.right_trigger)[i]);
++      CHECK(s[21 + i] == (*r.left_trigger)[i]);
++    }
++  }
++  SECTION("light bar and player lights") {
++    ds::EffectsRequest r;
++    r.light_bar = ds::Rgb{0x12, 0x34, 0x56};
++    r.player_lights = ds::PlayerLights(0);
++    const ds::EffectsState s = ds::BuildEffectsState(r);
++    CHECK(s[0] == 0);
++    CHECK(s[1] == (0x04 | 0x10));
++    CHECK(s[43] == 0x24);
++    CHECK(s[44] == 0x12);
++    CHECK(s[45] == 0x34);
++    CHECK(s[46] == 0x56);
++  }
++  SECTION("running rumble rides along as SDL sends it") {
++    ds::EffectsRequest r;
++    r.left_trigger = ds::Off();
++    r.rumble_low = 200;
++    r.rumble_high = 100;
++    ds::EffectsState s = ds::BuildEffectsState(r);
++    CHECK(s[0] == (0x08 | 0x01 | 0x02));  // legacy emulation, halved
++    CHECK(s[3] == 100);
++    CHECK(s[2] == 50);
++    CHECK(s[38] == 0);
++    r.improved_rumble = true;
++    s = ds::BuildEffectsState(r);
++    CHECK(s[0] == (0x08 | 0x02));
++    CHECK(s[38] == 0x04);
++    CHECK(s[3] == 200);
++    CHECK(s[2] == 100);
++  }
++}
+-- 
+2.56.0.windows.1
+

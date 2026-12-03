@@ -1,0 +1,161 @@
+From a39160a21fc0b6d1d442a1b5863c0e0399e840e7 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] tests: a quit request closes the window outside SDL's
+ event-watch lock
+
+unit_tests: an SDL app context on SDL's offscreen video driver, one window, a close listener that
+takes a lock another thread holds while it posts to the UI thread, and SDL's own quit request
+(SIGTERM, which SDL turns into SDL_SendQuit at the next event pump, as for the last window's close
+request). With the quit request handled inside SDL's event watch the listener cannot take the lock
+(the deadlock, bounded here by a 2 s wait); handled from the queue it can. Not on macOS, which
+keeps the synchronous handling. The test names no audio driver in the environment before SDL's
+first read of it, so the audio driver test still runs whichever goes first.
+---
+ tests/unit/CMakeLists.txt             |   1 +
+ tests/unit/ui/sdl_quit_watch_test.cpp | 122 ++++++++++++++++++++++++++
+ 2 files changed, 123 insertions(+)
+ create mode 100644 tests/unit/ui/sdl_quit_watch_test.cpp
+
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index 6d370e4d..d1606ac0 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -16,6 +16,7 @@ add_executable(unit_tests
+     core/wake_counter_test.cpp
+     core/test_switches_test.cpp
+     ui/vulkan_present_mode_test.cpp
++    ui/sdl_quit_watch_test.cpp
+     ppc/import_function_test.cpp
+     ppc/stack_test.cpp
+     system/guest_path_test.cpp
+diff --git a/tests/unit/ui/sdl_quit_watch_test.cpp b/tests/unit/ui/sdl_quit_watch_test.cpp
+new file mode 100644
+index 00000000..91259968
+--- /dev/null
++++ b/tests/unit/ui/sdl_quit_watch_test.cpp
+@@ -0,0 +1,122 @@
++// The SDL app context's quit request and SDL's event-watch lock. SDL calls event watchers with that
++// lock held, and every SDL_PushEvent (CallInUIThread, from any thread) waits for it. A window close
++// run inside the watcher therefore deadlocked with any thread that held a lock the close needs while
++// it posted to the UI thread (the keyboard and mouse driver's mutex: the process never quit after its
++// window closed). Off macOS the quit request is handled from the event queue instead, so a close
++// listener can take a lock another thread holds across a post.
++
++#include <atomic>
++#include <chrono>
++#include <csignal>
++#include <cstdlib>
++#include <memory>
++#include <mutex>
++#include <string>
++#include <thread>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/cvar.h>
++#include <rex/platform.h>
++#include <rex/ui/flags.h>
++#include <rex/ui/window.h>
++#include <rex/ui/window_listener.h>
++#include <rex/ui/windowed_app_context_sdl.h>
++
++#if !REX_PLATFORM_MAC
++
++namespace {
++
++using namespace std::chrono_literals;
++
++// Closing, another thread takes a lock and posts to the UI thread while holding it; the listener then
++// takes the same lock, as an input driver's focus and close handling does.
++class LockingCloseListener : public rex::ui::WindowListener {
++ public:
++  explicit LockingCloseListener(rex::ui::WindowedAppContext& context) : context_(context) {}
++
++  void OnClosing(rex::ui::UIEvent&) override {
++    closed_ = true;
++    std::atomic<bool> locked{false};
++    poster_ = std::thread([this, &locked] {
++      std::lock_guard lock(mutex_);
++      locked.store(true);
++      context_.CallInUIThreadDeferred([] {});
++    });
++    while (!locked.load()) {
++      std::this_thread::yield();
++    }
++    std::this_thread::sleep_for(50ms);  // the poster into SDL_PushEvent
++    closing_took_lock_ = mutex_.try_lock_for(2s);
++    if (closing_took_lock_) {
++      mutex_.unlock();
++    }
++    context_.QuitFromUIThread();
++  }
++
++  // After the close: a poster stuck behind SDL's lock is free once the close has returned.
++  void JoinPoster() {
++    if (poster_.joinable()) {
++      poster_.join();
++    }
++  }
++
++  bool closed() const { return closed_; }
++  bool closing_took_lock() const { return closing_took_lock_; }
++
++ private:
++  rex::ui::WindowedAppContext& context_;
++  std::timed_mutex mutex_;
++  std::thread poster_;
++  bool closed_ = false;
++  bool closing_took_lock_ = false;
++};
++
++}  // namespace
++
++TEST_CASE("SDL app context: a quit request closes the window outside SDL's event-watch lock",
++          "[ui][sdl]") {
++  // SDL reads the environment once per process, at its first use: the audio driver test
++  // (sdl_audio_driver_test.cpp) needs that read to name no audio driver, whichever test runs first.
++#if defined(_WIN32)
++  _putenv_s("SDL_AUDIO_DRIVER", "rex-no-such-audio-driver");
++#else
++  setenv("SDL_AUDIO_DRIVER", "rex-no-such-audio-driver", 1);
++#endif
++  // SDL's offscreen video driver: a window without a display, nothing on the desktop.
++  const std::string saved_driver = REXCVAR_GET(video_driver);
++  REXCVAR_SET(video_driver, std::string("offscreen"));
++  {
++    rex::ui::SDLWindowedAppContext context;
++    if (!context.Initialize()) {
++      REXCVAR_SET(video_driver, saved_driver);
++      SKIP("SDL's offscreen video driver is not available");
++    }
++    // SDL turns SIGTERM into its quit request (SDL_SendQuit, from the next event pump, on the UI
++    // thread): the path of the last window's close request. The SDK's own SDL is reached that way;
++    // the test's SDL symbols may be another copy.
++    auto handler = std::signal(SIGTERM, SIG_IGN);
++    std::signal(SIGTERM, handler);
++    if (handler == SIG_DFL || handler == SIG_IGN || handler == SIG_ERR) {
++      REXCVAR_SET(video_driver, saved_driver);
++      SKIP("SDL's signal handler is not installed");
++    }
++    LockingCloseListener listener(context);
++    std::unique_ptr<rex::ui::Window> window = rex::ui::Window::Create(context, "unit test window");
++    REQUIRE(window);
++    window->AddListener(&listener);
++    REQUIRE(window->Open());
++
++    std::raise(SIGTERM);
++    context.RunMainMessageLoop();
++    listener.JoinPoster();
++
++    CHECK(listener.closed());
++    CHECK(listener.closing_took_lock());
++    window->RemoveListener(&listener);
++    window.reset();
++  }
++  REXCVAR_SET(video_driver, saved_driver);
++}
++
++#endif  // !REX_PLATFORM_MAC
+-- 
+2.56.0.windows.1
+

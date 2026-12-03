@@ -1,0 +1,533 @@
+From ee744c3bdf8bc2228f2ec1805b09a5d1434690ee Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 15/43] graphics: build the Xenos register and shader layer
+ into rexcore
+
+Moves flags, register_file, shader (microcode parsing and analysis),
+translator(_disasm), the DXBC shader translator and util/draw
+(viewport, resolve and render target math) from the rexgpu-xenos
+plugin into rexcore, next to the texture format layer that already
+lives there. They are stateless, and GPU backends other than the plugin
+(e.g. a native renderer) can now use them from rexruntime - with a
+single copy of their cvars, which linking the sources into a second
+module would register twice.
+
+Constant tables the plugin reads across the module boundary become
+inline constexpr in their headers (RB_COLOR_INFO / RB_BLENDCONTROL
+rt_register_indices, the ALU opcode info tables, resolve copy shader
+info); registers.cpp and ucode.cpp held only those and are gone.
+
+The SPIR-V translator stays in the plugin for now (it would pull
+glslang into rexruntime).
+---
+ include/rex/graphics/format/ucode.h | 104 +++++++++++++++++++++++-
+ include/rex/graphics/registers.h    |  14 +++-
+ include/rex/graphics/util/draw.h    |  14 +++-
+ src/core/CMakeLists.txt             |  25 ++++++
+ src/graphics/CMakeLists.txt         |  39 ++-------
+ src/graphics/format/ucode.cpp       | 118 ----------------------------
+ src/graphics/registers.cpp          |  32 --------
+ src/graphics/util/draw.cpp          |  12 ---
+ 8 files changed, 157 insertions(+), 201 deletions(-)
+ delete mode 100644 src/graphics/format/ucode.cpp
+ delete mode 100644 src/graphics/registers.cpp
+
+diff --git a/include/rex/graphics/format/ucode.h b/include/rex/graphics/format/ucode.h
+index 6011d3c..865757c 100644
+--- a/include/rex/graphics/format/ucode.h
++++ b/include/rex/graphics/format/ucode.h
+@@ -1326,7 +1326,74 @@ struct AluScalarOpcodeInfo {
+ };
+ 
+ // 6 scalar opcode bits - 64 entries.
+-extern const AluScalarOpcodeInfo kAluScalarOpcodeInfos[64];
++// constexpr in the header (not defined in a .cpp) so every module that includes it, including GPU
++// plugins that import the rest of this layer from rexruntime, has its own copy.
++inline constexpr AluScalarOpcodeInfo kAluScalarOpcodeInfos[64] = {
++    {"adds", 1, true, kAluOpChangedStateNone},
++    {"adds_prev", 1, false, kAluOpChangedStateNone},
++    {"muls", 1, true, kAluOpChangedStateNone},
++    {"muls_prev", 1, false, kAluOpChangedStateNone},
++    {"muls_prev2", 1, true, kAluOpChangedStateNone},
++    {"maxs", 1, true, kAluOpChangedStateNone},
++    {"mins", 1, true, kAluOpChangedStateNone},
++    {"seqs", 1, false, kAluOpChangedStateNone},
++    {"sgts", 1, false, kAluOpChangedStateNone},
++    {"sges", 1, false, kAluOpChangedStateNone},
++    {"snes", 1, false, kAluOpChangedStateNone},
++    {"frcs", 1, false, kAluOpChangedStateNone},
++    {"truncs", 1, false, kAluOpChangedStateNone},
++    {"floors", 1, false, kAluOpChangedStateNone},
++    {"exp", 1, false, kAluOpChangedStateNone},
++    {"logc", 1, false, kAluOpChangedStateNone},
++    {"log", 1, false, kAluOpChangedStateNone},
++    {"rcpc", 1, false, kAluOpChangedStateNone},
++    {"rcpf", 1, false, kAluOpChangedStateNone},
++    {"rcp", 1, false, kAluOpChangedStateNone},
++    {"rsqc", 1, false, kAluOpChangedStateNone},
++    {"rsqf", 1, false, kAluOpChangedStateNone},
++    {"rsq", 1, false, kAluOpChangedStateNone},
++    {"maxas", 1, true, kAluOpChangedStateAddressRegister},
++    {"maxasf", 1, true, kAluOpChangedStateAddressRegister},
++    {"subs", 1, true, kAluOpChangedStateNone},
++    {"subs_prev", 1, false, kAluOpChangedStateNone},
++    {"setp_eq", 1, false, kAluOpChangedStatePredicate},
++    {"setp_ne", 1, false, kAluOpChangedStatePredicate},
++    {"setp_gt", 1, false, kAluOpChangedStatePredicate},
++    {"setp_ge", 1, false, kAluOpChangedStatePredicate},
++    {"setp_inv", 1, false, kAluOpChangedStatePredicate},
++    {"setp_pop", 1, false, kAluOpChangedStatePredicate},
++    {"setp_clr", 0, false, kAluOpChangedStatePredicate},
++    {"setp_rstr", 1, false, kAluOpChangedStatePredicate},
++    {"kills_eq", 1, false, kAluOpChangedStatePixelKill},
++    {"kills_gt", 1, false, kAluOpChangedStatePixelKill},
++    {"kills_ge", 1, false, kAluOpChangedStatePixelKill},
++    {"kills_ne", 1, false, kAluOpChangedStatePixelKill},
++    {"kills_one", 1, false, kAluOpChangedStatePixelKill},
++    {"sqrt", 1, false, kAluOpChangedStateNone},
++    {"opcode_41", 0, false, kAluOpChangedStateNone},
++    {"mulsc", 2, false, kAluOpChangedStateNone},
++    {"mulsc", 2, false, kAluOpChangedStateNone},
++    {"addsc", 2, false, kAluOpChangedStateNone},
++    {"addsc", 2, false, kAluOpChangedStateNone},
++    {"subsc", 2, false, kAluOpChangedStateNone},
++    {"subsc", 2, false, kAluOpChangedStateNone},
++    {"sin", 1, false, kAluOpChangedStateNone},
++    {"cos", 1, false, kAluOpChangedStateNone},
++    {"retain_prev", 0, false, kAluOpChangedStateNone},
++    {"opcode_51", 0, false, kAluOpChangedStateNone},
++    {"opcode_52", 0, false, kAluOpChangedStateNone},
++    {"opcode_53", 0, false, kAluOpChangedStateNone},
++    {"opcode_54", 0, false, kAluOpChangedStateNone},
++    {"opcode_55", 0, false, kAluOpChangedStateNone},
++    {"opcode_56", 0, false, kAluOpChangedStateNone},
++    {"opcode_57", 0, false, kAluOpChangedStateNone},
++    {"opcode_58", 0, false, kAluOpChangedStateNone},
++    {"opcode_59", 0, false, kAluOpChangedStateNone},
++    {"opcode_60", 0, false, kAluOpChangedStateNone},
++    {"opcode_61", 0, false, kAluOpChangedStateNone},
++    {"opcode_62", 0, false, kAluOpChangedStateNone},
++    {"opcode_63", 0, false, kAluOpChangedStateNone},
++};
+ 
+ inline const AluScalarOpcodeInfo& GetAluScalarOpcodeInfo(AluScalarOpcode opcode) {
+   assert_true(uint32_t(opcode) < rex::countof(kAluScalarOpcodeInfos));
+@@ -1704,7 +1771,40 @@ struct AluVectorOpcodeInfo {
+ };
+ 
+ // 5 vector opcode bits - 32 entries.
+-extern const AluVectorOpcodeInfo kAluVectorOpcodeInfos[32];
++inline constexpr AluVectorOpcodeInfo kAluVectorOpcodeInfos[32] = {
++    {"add", {0b1111, 0b1111}, kAluOpChangedStateNone},
++    {"mul", {0b1111, 0b1111}, kAluOpChangedStateNone},
++    {"max", {0b1111, 0b1111}, kAluOpChangedStateNone},
++    {"min", {0b1111, 0b1111}, kAluOpChangedStateNone},
++    {"seq", {0b1111, 0b1111}, kAluOpChangedStateNone},
++    {"sgt", {0b1111, 0b1111}, kAluOpChangedStateNone},
++    {"sge", {0b1111, 0b1111}, kAluOpChangedStateNone},
++    {"sne", {0b1111, 0b1111}, kAluOpChangedStateNone},
++    {"frc", {0b1111}, kAluOpChangedStateNone},
++    {"trunc", {0b1111}, kAluOpChangedStateNone},
++    {"floor", {0b1111}, kAluOpChangedStateNone},
++    {"mad", {0b1111, 0b1111, 0b1111}, kAluOpChangedStateNone},
++    {"cndeq", {0b1111, 0b1111, 0b1111}, kAluOpChangedStateNone},
++    {"cndge", {0b1111, 0b1111, 0b1111}, kAluOpChangedStateNone},
++    {"cndgt", {0b1111, 0b1111, 0b1111}, kAluOpChangedStateNone},
++    {"dp4", {0b1111, 0b1111}, kAluOpChangedStateNone},
++    {"dp3", {0b0111, 0b0111}, kAluOpChangedStateNone},
++    {"dp2add", {0b0011, 0b0011, 0b0001}, kAluOpChangedStateNone},
++    {"cube", {0b1111, 0b1111}, kAluOpChangedStateNone},
++    {"max4", {0b1111}, kAluOpChangedStateNone},
++    {"setp_eq_push", {0b1001, 0b1001}, kAluOpChangedStatePredicate},
++    {"setp_ne_push", {0b1001, 0b1001}, kAluOpChangedStatePredicate},
++    {"setp_gt_push", {0b1001, 0b1001}, kAluOpChangedStatePredicate},
++    {"setp_ge_push", {0b1001, 0b1001}, kAluOpChangedStatePredicate},
++    {"kill_eq", {0b1111, 0b1111}, kAluOpChangedStatePixelKill},
++    {"kill_gt", {0b1111, 0b1111}, kAluOpChangedStatePixelKill},
++    {"kill_ge", {0b1111, 0b1111}, kAluOpChangedStatePixelKill},
++    {"kill_ne", {0b1111, 0b1111}, kAluOpChangedStatePixelKill},
++    {"dst", {0b0110, 0b1010}, kAluOpChangedStateNone},
++    {"maxa", {0b1111, 0b1111}, kAluOpChangedStateAddressRegister},
++    {"opcode_30", {}, kAluOpChangedStateNone},
++    {"opcode_31", {}, kAluOpChangedStateNone},
++};
+ 
+ inline const AluVectorOpcodeInfo& GetAluVectorOpcodeInfo(AluVectorOpcode opcode) {
+   assert_true(uint32_t(opcode) < rex::countof(kAluVectorOpcodeInfos));
+diff --git a/include/rex/graphics/registers.h b/include/rex/graphics/registers.h
+index d80489e..8bf40a7 100644
+--- a/include/rex/graphics/registers.h
++++ b/include/rex/graphics/registers.h
+@@ -747,7 +747,12 @@ union alignas(uint32_t) RB_COLOR_INFO {
+   };
+   static constexpr Register register_index = XE_GPU_REG_RB_COLOR_INFO;
+   // RB_COLOR[1-3]_INFO also use this format.
+-  static const Register rt_register_indices[4];
++  static constexpr Register rt_register_indices[4] = {
++      XE_GPU_REG_RB_COLOR_INFO,
++      XE_GPU_REG_RB_COLOR1_INFO,
++      XE_GPU_REG_RB_COLOR2_INFO,
++      XE_GPU_REG_RB_COLOR3_INFO,
++  };
+ };
+ static_assert_size(RB_COLOR_INFO, sizeof(uint32_t));
+ 
+@@ -791,7 +796,12 @@ union alignas(uint32_t) RB_BLENDCONTROL {
+   };
+   // RB_BLENDCONTROL[0-3] use this format.
+   static constexpr Register register_index = XE_GPU_REG_RB_BLENDCONTROL0;
+-  static const Register rt_register_indices[4];
++  static constexpr Register rt_register_indices[4] = {
++      XE_GPU_REG_RB_BLENDCONTROL0,
++      XE_GPU_REG_RB_BLENDCONTROL1,
++      XE_GPU_REG_RB_BLENDCONTROL2,
++      XE_GPU_REG_RB_BLENDCONTROL3,
++  };
+ };
+ static_assert_size(RB_BLENDCONTROL, sizeof(uint32_t));
+ 
+diff --git a/include/rex/graphics/util/draw.h b/include/rex/graphics/util/draw.h
+index 3da182d..3417191 100644
+--- a/include/rex/graphics/util/draw.h
++++ b/include/rex/graphics/util/draw.h
+@@ -443,7 +443,19 @@ struct ResolveCopyShaderInfo {
+   uint32_t group_size_x_log2, group_size_y_log2;
+ };
+ 
+-extern const ResolveCopyShaderInfo resolve_copy_shader_info[size_t(ResolveCopyShaderIndex::kCount)];
++// constexpr in the header so every module has its own copy (see ucode.h).
++inline constexpr ResolveCopyShaderInfo resolve_copy_shader_info[size_t(ResolveCopyShaderIndex::kCount)] =
++    {
++        {"Resolve Copy Fast 32bpp 1x/2xMSAA", false, 4, 4, 6, 3},
++        {"Resolve Copy Fast 32bpp 4xMSAA", false, 4, 4, 6, 3},
++        {"Resolve Copy Fast 64bpp 1x/2xMSAA", false, 4, 4, 5, 3},
++        {"Resolve Copy Fast 64bpp 4xMSAA", false, 3, 4, 5, 3},
++        {"Resolve Copy Full 8bpp", true, 2, 3, 6, 3},
++        {"Resolve Copy Full 16bpp", true, 2, 3, 5, 3},
++        {"Resolve Copy Full 32bpp", true, 2, 4, 5, 3},
++        {"Resolve Copy Full 64bpp", true, 2, 4, 5, 3},
++        {"Resolve Copy Full 128bpp", true, 2, 4, 4, 3},
++};
+ 
+ struct ResolveCopyShaderConstants {
+   // When the destination base is not needed (not binding the entire shared
+diff --git a/src/core/CMakeLists.txt b/src/core/CMakeLists.txt
+index 1ddafd0..09b0afe 100644
+--- a/src/core/CMakeLists.txt
++++ b/src/core/CMakeLists.txt
+@@ -87,6 +87,30 @@ target_sources(rexcore PRIVATE
+     ${PROJECT_SOURCE_DIR}/src/graphics/pipeline/texture/conversion.cpp
+ )
+ 
++# Xenos register and shader layer: register definitions, microcode parsing and analysis, the DXBC
++# shader translator and draw state math (viewports, resolves). Stateless like the format layer,
++# and shared so that GPU backends other than the rexgpu-xenos plugin can use them (one copy of
++# their cvars, in rexruntime).
++target_sources(rexcore PRIVATE
++    ${PROJECT_SOURCE_DIR}/src/graphics/flags.cpp
++    ${PROJECT_SOURCE_DIR}/src/graphics/register_file.cpp
++    ${PROJECT_SOURCE_DIR}/src/graphics/pipeline/shader/shader.cpp
++    ${PROJECT_SOURCE_DIR}/src/graphics/pipeline/shader/translator.cpp
++    ${PROJECT_SOURCE_DIR}/src/graphics/pipeline/shader/translator_disasm.cpp
++    ${PROJECT_SOURCE_DIR}/src/graphics/util/draw.cpp
++)
++if(REXGLUE_USE_D3D12)
++    target_sources(rexcore PRIVATE
++        ${PROJECT_SOURCE_DIR}/thirdparty/dxbc/DXBCChecksum.cpp
++        ${PROJECT_SOURCE_DIR}/src/graphics/pipeline/shader/dxbc.cpp
++        ${PROJECT_SOURCE_DIR}/src/graphics/pipeline/shader/dxbc_translator.cpp
++        ${PROJECT_SOURCE_DIR}/src/graphics/pipeline/shader/dxbc_translator_alu.cpp
++        ${PROJECT_SOURCE_DIR}/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp
++        ${PROJECT_SOURCE_DIR}/src/graphics/pipeline/shader/dxbc_translator_memexport.cpp
++        ${PROJECT_SOURCE_DIR}/src/graphics/pipeline/shader/dxbc_translator_om.cpp
++    )
++endif()
++
+ target_include_directories(rexcore PUBLIC
+     $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+     $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include>
+@@ -96,6 +120,7 @@ target_include_directories(rexcore PUBLIC
+ target_include_directories(rexcore PRIVATE
+     ${PROJECT_SOURCE_DIR}
+     ${PROJECT_SOURCE_DIR}/thirdparty/cli11/include
++    ${PROJECT_SOURCE_DIR}/thirdparty/renderdoc  # rex/ui/renderdoc_api.h, via the shader layer
+ )
+ 
+ if(APPLE)
+diff --git a/src/graphics/CMakeLists.txt b/src/graphics/CMakeLists.txt
+index 0d8f8af..c10b79e 100644
+--- a/src/graphics/CMakeLists.txt
++++ b/src/graphics/CMakeLists.txt
+@@ -2,32 +2,26 @@
+ # Namespace: rex::graphics
+ #
+ # Runtime-loaded via rex::system::LoadGpuPlugin; consumers never link this
+-# target. The Xenos format layer is compiled into rexcore.
++# target. The Xenos format layer and the register/shader layer (register file,
++# microcode, shader analysis, the DXBC translator, draw math) are compiled into
++# rexcore.
+ 
+ set(REXGPU_XENOS_SOURCES
+     plugin_main.cpp
+ 
+     # Core GPU types
+-    flags.cpp
+-    register_file.cpp
+-    registers.cpp
+-    pipeline/shader/shader.cpp
+-    format/ucode.cpp
+     sampler_info.cpp
+ 
+     # GPU system
+     graphics_system.cpp
+     command_processor.cpp
+     util/draw_extent_estimator.cpp
+-    util/draw.cpp
+     packet_disassembler.cpp
+     primitive_processor.cpp
+     pipeline/render_target/cache.cpp
+     shared_memory.cpp
+     pipeline/texture/cache.cpp
+     pipeline/shader/interpreter.cpp
+-    pipeline/shader/translator.cpp
+-    pipeline/shader/translator_disasm.cpp
+ )
+ 
+ # SPIR-V shader translation
+@@ -54,23 +48,8 @@ set(REXGPU_XENOS_VULKAN_SOURCES
+     vulkan/texture_cache.cpp
+ )
+ 
+-# D3D12 backend
++# D3D12 backend (its DXBC shader translator is in rexcore)
+ if(REXGLUE_USE_D3D12)
+-    # DXBC third-party dependency
+-    set(REXGPU_XENOS_DXBC_THIRDPARTY_SOURCES
+-        ${REXGLUE_ROOT}/thirdparty/dxbc/DXBCChecksum.cpp
+-    )
+-
+-    # DXBC shader translation (required for D3D12)
+-    set(REXGPU_XENOS_DXBC_SOURCES
+-        pipeline/shader/dxbc.cpp
+-        pipeline/shader/dxbc_translator.cpp
+-        pipeline/shader/dxbc_translator_alu.cpp
+-        pipeline/shader/dxbc_translator_fetch.cpp
+-        pipeline/shader/dxbc_translator_memexport.cpp
+-        pipeline/shader/dxbc_translator_om.cpp
+-    )
+-
+     # D3D12 GPU backend
+     set(REXGPU_XENOS_D3D12_SOURCES
+         d3d12/graphics_system.cpp
+@@ -90,10 +69,7 @@ if(REXGLUE_USE_VULKAN)
+ endif()
+ 
+ if(REXGLUE_USE_D3D12)
+-    list(APPEND REXGPU_XENOS_SOURCES
+-        ${REXGPU_XENOS_DXBC_THIRDPARTY_SOURCES}
+-        ${REXGPU_XENOS_DXBC_SOURCES}
+-        ${REXGPU_XENOS_D3D12_SOURCES})
++    list(APPEND REXGPU_XENOS_SOURCES ${REXGPU_XENOS_D3D12_SOURCES})
+ endif()
+ 
+ add_library(rexgpu-xenos SHARED ${REXGPU_XENOS_SOURCES})
+@@ -125,11 +101,6 @@ rex_target_pch(rexgpu-xenos
+     <rex/graphics/pipeline/shader/shader.h>
+ )
+ 
+-if(REXGPU_XENOS_DXBC_THIRDPARTY_SOURCES)
+-    set_source_files_properties(${REXGPU_XENOS_DXBC_THIRDPARTY_SOURCES}
+-        PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+-endif()
+-
+ # Everything PRIVATE: the plugin has no consumers. Never link the OBJECT
+ # libraries (rexcore/rexui) here; rexruntime already contains those objects
+ # and relinking them would duplicate global state.
+diff --git a/src/graphics/format/ucode.cpp b/src/graphics/format/ucode.cpp
+deleted file mode 100644
+index dec23e6..0000000
+--- a/src/graphics/format/ucode.cpp
++++ /dev/null
+@@ -1,118 +0,0 @@
+-/**
+- ******************************************************************************
+- * Xenia : Xbox 360 Emulator Research Project                                 *
+- ******************************************************************************
+- * Copyright 2022 Ben Vanik. All rights reserved.                             *
+- * Released under the BSD license - see LICENSE in the root for more details. *
+- ******************************************************************************
+- *
+- * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+- */
+-
+-#include <rex/graphics/format/ucode.h>
+-
+-namespace rex::graphics::ucode {
+-
+-const AluScalarOpcodeInfo kAluScalarOpcodeInfos[64] = {
+-    {"adds", 1, true, kAluOpChangedStateNone},
+-    {"adds_prev", 1, false, kAluOpChangedStateNone},
+-    {"muls", 1, true, kAluOpChangedStateNone},
+-    {"muls_prev", 1, false, kAluOpChangedStateNone},
+-    {"muls_prev2", 1, true, kAluOpChangedStateNone},
+-    {"maxs", 1, true, kAluOpChangedStateNone},
+-    {"mins", 1, true, kAluOpChangedStateNone},
+-    {"seqs", 1, false, kAluOpChangedStateNone},
+-    {"sgts", 1, false, kAluOpChangedStateNone},
+-    {"sges", 1, false, kAluOpChangedStateNone},
+-    {"snes", 1, false, kAluOpChangedStateNone},
+-    {"frcs", 1, false, kAluOpChangedStateNone},
+-    {"truncs", 1, false, kAluOpChangedStateNone},
+-    {"floors", 1, false, kAluOpChangedStateNone},
+-    {"exp", 1, false, kAluOpChangedStateNone},
+-    {"logc", 1, false, kAluOpChangedStateNone},
+-    {"log", 1, false, kAluOpChangedStateNone},
+-    {"rcpc", 1, false, kAluOpChangedStateNone},
+-    {"rcpf", 1, false, kAluOpChangedStateNone},
+-    {"rcp", 1, false, kAluOpChangedStateNone},
+-    {"rsqc", 1, false, kAluOpChangedStateNone},
+-    {"rsqf", 1, false, kAluOpChangedStateNone},
+-    {"rsq", 1, false, kAluOpChangedStateNone},
+-    {"maxas", 1, true, kAluOpChangedStateAddressRegister},
+-    {"maxasf", 1, true, kAluOpChangedStateAddressRegister},
+-    {"subs", 1, true, kAluOpChangedStateNone},
+-    {"subs_prev", 1, false, kAluOpChangedStateNone},
+-    {"setp_eq", 1, false, kAluOpChangedStatePredicate},
+-    {"setp_ne", 1, false, kAluOpChangedStatePredicate},
+-    {"setp_gt", 1, false, kAluOpChangedStatePredicate},
+-    {"setp_ge", 1, false, kAluOpChangedStatePredicate},
+-    {"setp_inv", 1, false, kAluOpChangedStatePredicate},
+-    {"setp_pop", 1, false, kAluOpChangedStatePredicate},
+-    {"setp_clr", 0, false, kAluOpChangedStatePredicate},
+-    {"setp_rstr", 1, false, kAluOpChangedStatePredicate},
+-    {"kills_eq", 1, false, kAluOpChangedStatePixelKill},
+-    {"kills_gt", 1, false, kAluOpChangedStatePixelKill},
+-    {"kills_ge", 1, false, kAluOpChangedStatePixelKill},
+-    {"kills_ne", 1, false, kAluOpChangedStatePixelKill},
+-    {"kills_one", 1, false, kAluOpChangedStatePixelKill},
+-    {"sqrt", 1, false, kAluOpChangedStateNone},
+-    {"opcode_41", 0, false, kAluOpChangedStateNone},
+-    {"mulsc", 2, false, kAluOpChangedStateNone},
+-    {"mulsc", 2, false, kAluOpChangedStateNone},
+-    {"addsc", 2, false, kAluOpChangedStateNone},
+-    {"addsc", 2, false, kAluOpChangedStateNone},
+-    {"subsc", 2, false, kAluOpChangedStateNone},
+-    {"subsc", 2, false, kAluOpChangedStateNone},
+-    {"sin", 1, false, kAluOpChangedStateNone},
+-    {"cos", 1, false, kAluOpChangedStateNone},
+-    {"retain_prev", 0, false, kAluOpChangedStateNone},
+-    {"opcode_51", 0, false, kAluOpChangedStateNone},
+-    {"opcode_52", 0, false, kAluOpChangedStateNone},
+-    {"opcode_53", 0, false, kAluOpChangedStateNone},
+-    {"opcode_54", 0, false, kAluOpChangedStateNone},
+-    {"opcode_55", 0, false, kAluOpChangedStateNone},
+-    {"opcode_56", 0, false, kAluOpChangedStateNone},
+-    {"opcode_57", 0, false, kAluOpChangedStateNone},
+-    {"opcode_58", 0, false, kAluOpChangedStateNone},
+-    {"opcode_59", 0, false, kAluOpChangedStateNone},
+-    {"opcode_60", 0, false, kAluOpChangedStateNone},
+-    {"opcode_61", 0, false, kAluOpChangedStateNone},
+-    {"opcode_62", 0, false, kAluOpChangedStateNone},
+-    {"opcode_63", 0, false, kAluOpChangedStateNone},
+-};
+-
+-const AluVectorOpcodeInfo kAluVectorOpcodeInfos[32] = {
+-    {"add", {0b1111, 0b1111}, kAluOpChangedStateNone},
+-    {"mul", {0b1111, 0b1111}, kAluOpChangedStateNone},
+-    {"max", {0b1111, 0b1111}, kAluOpChangedStateNone},
+-    {"min", {0b1111, 0b1111}, kAluOpChangedStateNone},
+-    {"seq", {0b1111, 0b1111}, kAluOpChangedStateNone},
+-    {"sgt", {0b1111, 0b1111}, kAluOpChangedStateNone},
+-    {"sge", {0b1111, 0b1111}, kAluOpChangedStateNone},
+-    {"sne", {0b1111, 0b1111}, kAluOpChangedStateNone},
+-    {"frc", {0b1111}, kAluOpChangedStateNone},
+-    {"trunc", {0b1111}, kAluOpChangedStateNone},
+-    {"floor", {0b1111}, kAluOpChangedStateNone},
+-    {"mad", {0b1111, 0b1111, 0b1111}, kAluOpChangedStateNone},
+-    {"cndeq", {0b1111, 0b1111, 0b1111}, kAluOpChangedStateNone},
+-    {"cndge", {0b1111, 0b1111, 0b1111}, kAluOpChangedStateNone},
+-    {"cndgt", {0b1111, 0b1111, 0b1111}, kAluOpChangedStateNone},
+-    {"dp4", {0b1111, 0b1111}, kAluOpChangedStateNone},
+-    {"dp3", {0b0111, 0b0111}, kAluOpChangedStateNone},
+-    {"dp2add", {0b0011, 0b0011, 0b0001}, kAluOpChangedStateNone},
+-    {"cube", {0b1111, 0b1111}, kAluOpChangedStateNone},
+-    {"max4", {0b1111}, kAluOpChangedStateNone},
+-    {"setp_eq_push", {0b1001, 0b1001}, kAluOpChangedStatePredicate},
+-    {"setp_ne_push", {0b1001, 0b1001}, kAluOpChangedStatePredicate},
+-    {"setp_gt_push", {0b1001, 0b1001}, kAluOpChangedStatePredicate},
+-    {"setp_ge_push", {0b1001, 0b1001}, kAluOpChangedStatePredicate},
+-    {"kill_eq", {0b1111, 0b1111}, kAluOpChangedStatePixelKill},
+-    {"kill_gt", {0b1111, 0b1111}, kAluOpChangedStatePixelKill},
+-    {"kill_ge", {0b1111, 0b1111}, kAluOpChangedStatePixelKill},
+-    {"kill_ne", {0b1111, 0b1111}, kAluOpChangedStatePixelKill},
+-    {"dst", {0b0110, 0b1010}, kAluOpChangedStateNone},
+-    {"maxa", {0b1111, 0b1111}, kAluOpChangedStateAddressRegister},
+-    {"opcode_30", {}, kAluOpChangedStateNone},
+-    {"opcode_31", {}, kAluOpChangedStateNone},
+-};
+-
+-}  // namespace rex::graphics::ucode
+diff --git a/src/graphics/registers.cpp b/src/graphics/registers.cpp
+deleted file mode 100644
+index e39088b..0000000
+--- a/src/graphics/registers.cpp
++++ /dev/null
+@@ -1,32 +0,0 @@
+-/**
+- ******************************************************************************
+- * Xenia : Xbox 360 Emulator Research Project                                 *
+- ******************************************************************************
+- * Copyright 2019 Ben Vanik. All rights reserved.                             *
+- * Released under the BSD license - see LICENSE in the root for more details. *
+- ******************************************************************************
+- *
+- * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+- */
+-
+-#include <rex/graphics/registers.h>
+-
+-namespace rex::graphics {
+-namespace reg {
+-
+-const Register RB_COLOR_INFO::rt_register_indices[4] = {
+-    XE_GPU_REG_RB_COLOR_INFO,
+-    XE_GPU_REG_RB_COLOR1_INFO,
+-    XE_GPU_REG_RB_COLOR2_INFO,
+-    XE_GPU_REG_RB_COLOR3_INFO,
+-};
+-
+-const Register RB_BLENDCONTROL::rt_register_indices[4] = {
+-    XE_GPU_REG_RB_BLENDCONTROL0,
+-    XE_GPU_REG_RB_BLENDCONTROL1,
+-    XE_GPU_REG_RB_BLENDCONTROL2,
+-    XE_GPU_REG_RB_BLENDCONTROL3,
+-};
+-
+-}  // namespace reg
+-}  // namespace rex::graphics
+diff --git a/src/graphics/util/draw.cpp b/src/graphics/util/draw.cpp
+index a5bd640..6627aa3 100644
+--- a/src/graphics/util/draw.cpp
++++ b/src/graphics/util/draw.cpp
+@@ -750,18 +750,6 @@ void GetResolveEdramTileSpan(ResolveEdramInfo edram_info, ResolveCoordinateInfo
+   rows_out = y1 - y0;
+ }
+ 
+-const ResolveCopyShaderInfo resolve_copy_shader_info[size_t(ResolveCopyShaderIndex::kCount)] = {
+-    {"Resolve Copy Fast 32bpp 1x/2xMSAA", false, 4, 4, 6, 3},
+-    {"Resolve Copy Fast 32bpp 4xMSAA", false, 4, 4, 6, 3},
+-    {"Resolve Copy Fast 64bpp 1x/2xMSAA", false, 4, 4, 5, 3},
+-    {"Resolve Copy Fast 64bpp 4xMSAA", false, 3, 4, 5, 3},
+-    {"Resolve Copy Full 8bpp", true, 2, 3, 6, 3},
+-    {"Resolve Copy Full 16bpp", true, 2, 3, 5, 3},
+-    {"Resolve Copy Full 32bpp", true, 2, 4, 5, 3},
+-    {"Resolve Copy Full 64bpp", true, 2, 4, 5, 3},
+-    {"Resolve Copy Full 128bpp", true, 2, 4, 4, 3},
+-};
+-
+ bool GetResolveInfo(const RegisterFile& regs, const memory::Memory& memory,
+                     uint32_t draw_resolution_scale_x, uint32_t draw_resolution_scale_y,
+                     bool fixed_rg16_truncated_to_minus_1_to_1,
+-- 
+2.56.0.windows.1
+

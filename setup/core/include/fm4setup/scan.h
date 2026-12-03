@@ -1,0 +1,75 @@
+// FM4ever Setup: sorting the files and folders the player adds ("what setup found").
+#pragma once
+
+#include <atomic>
+#include <cstdint>
+#include <filesystem>
+#include <functional>
+#include <string>
+#include <vector>
+
+#include "fm4setup/inventory.h"
+#include "fm4setup/stfs.h"
+#include "fm4setup/xiso.h"
+
+namespace fm4setup {
+
+enum class FoundKind {
+  kKnownPackage,   // a package of the inventory (FM4, FM3, Forza Horizon)
+  kForzaPackage,   // a Forza game's package that is not in the inventory
+  kTitleUpdate,    // goes in Game files
+  kSave,           // an Xbox 360 save: the save page
+  kOtherGame,      // another game's package: ignored
+  kDiscImage,      // .iso / .xiso: Game files (first-time setup)
+};
+
+struct FoundFile {
+  std::filesystem::path path;
+  std::string member;     // inside a .zip: the entry (path is the zip)
+  bool in_image = false;  // a package inside a disc image (path / member is the image)
+  uint64_t offset = 0;    // a package inside a disc image: where it starts (0 inside a zipped image
+                          // known by its CRC: found by name when installing)
+  std::string note;       // e.g. "Forza Motorsport 4, another edition (media 2A4F1C0B)"
+  FoundKind kind = FoundKind::kOtherGame;
+  std::string source_id;  // kKnownPackage / kTitleUpdate: the inventory id
+  PackageInfo info;
+  uint64_t size = 0;
+  // kKnownPackage as an unpacked folder (a Xenia dump; pack_folder.h): path is the folder.
+  bool unpacked = false;
+  // Why a known pack can't be used (an unpacked folder with files missing or different, or a pack
+  // setup reads only as its package file); such a file is listed, never installed or converted.
+  std::string problem;
+  std::string problem_details;  // one line per file, for Details
+  std::string label;            // kDiscImage that isn't Disc 1 but is fine: e.g. "Forza Motorsport 4, Disc 2"
+  // FM4's Disc 1 of another print: the inventory edition it is (source_id stays "fm4.disc1"); empty
+  // for the NTSC-U original.
+  std::string edition;
+};
+
+struct ScanResult {
+  std::vector<FoundFile> files;
+  uint64_t files_seen = 0;
+  uint64_t bytes_seen = 0;
+  uint64_t not_packages = 0;                   // ignored: not Xbox 360 packages
+  std::vector<std::string> not_package_names;  // the first few, for the dialog
+
+  // Adds b's files that are not already in (same path).
+  void Merge(const ScanResult& b);
+  // The usable file for a source: the last found (the most recently added wins), none with a problem.
+  const FoundFile* ForSource(const std::string& id) const;
+  // After an install refused it (its SHA-1): the file is kept, marked with the problem, and the next
+  // one found for that source is used instead.
+  void Reject(const std::filesystem::path& path, const std::string& member, const std::string& source_id,
+              const std::string& problem);
+};
+
+// The inventory source a package is (content id, else file name, else display name + size).
+const InventorySource* MatchPackage(const Inventory& inv, const PackageInfo& info,
+                                    const std::filesystem::path& file, uint64_t size);
+
+// Walks files and folders (recursively). progress(files_seen) now and then; cancel stops it.
+void ScanPaths(const std::vector<std::filesystem::path>& roots, const Inventory& inv,
+               ScanResult& out, const std::atomic<bool>* cancel,
+               const std::function<void(uint64_t)>& progress);
+
+}  // namespace fm4setup

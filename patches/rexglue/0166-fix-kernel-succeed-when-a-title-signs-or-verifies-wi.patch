@@ -1,0 +1,183 @@
+From 15e9517a68b69093876e80245541315dec5f653d Mon Sep 17 00:00:00 2001
+From: Tom <1568512+tomcl7@users.noreply.github.com>
+Subject: [PATCH 166/167] fix(kernel): succeed when a title signs or verifies
+ with the console key
+
+Closes
+
+Ported to the v0.10.1 base from upstream rexglue-sdk commit
+b5c771f95f3a98626e8ae3185404e74dfcda64f4 (BSD 3-Clause License;
+Copyright (c) 2026, Tom Clay <tomc@tctechstuff.com>). XeKeysConsolePrivateKeySign and
+XeKeysConsoleSignatureVerification return BOOL: ours returned 0 (FALSE) under the
+comments "Success" / "signature valid". The sign export now fills a fixed console
+certificate (0x1A8 bytes; the hash is not signed) and returns TRUE, 0 for a null
+pointer; verification returns TRUE. On this base the code is in
+src/kernel/xboxkrnl/xboxkrnl_crypt.cpp; the test, tests/unit/kernel/xekeys_test.cpp,
+calls the exports as the generated code does (r3..r5 in, r3 out) on a host buffer:
+upstream's three cases, plus a null hash and a check that nothing past the
+certificate is written.
+---
+ src/kernel/xboxkrnl/xboxkrnl_crypt.cpp | 49 +++++++++++++++--
+ tests/unit/CMakeLists.txt              |  1 +
+ tests/unit/kernel/xekeys_test.cpp      | 73 ++++++++++++++++++++++++++
+ 3 files changed, 118 insertions(+), 5 deletions(-)
+ create mode 100644 tests/unit/kernel/xekeys_test.cpp
+
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_crypt.cpp b/src/kernel/xboxkrnl/xboxkrnl_crypt.cpp
+index 17a1ae28..5d4ea246 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_crypt.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_crypt.cpp
+@@ -638,15 +638,54 @@ u32 XeKeysHmacShaUsingKey_entry(mapped_void obscured_key, mapped_void inp_1, u32
+   return X_STATUS_SUCCESS;
+ }
+ 
+-u32 XeKeysConsolePrivateKeySign_entry(mapped_void hash, mapped_void signature) {
+-  REXKRNL_DEBUG("XeKeysConsolePrivateKeySign - stub");
+-  return 0;  // Success
++/** Certificate of the console that signs, laid out as the console certificate. */
++struct ConsoleCertificate {
++  be_u16 cert_size;            /**< Size of the certificate. */
++  u8 console_id[5];            /**< Console id with the manufacture month, year and MAC bytes. */
++  u8 console_part_number[11];  /**< Part number text. */
++  u8 reserved[4];              /**< Reserved. */
++  be_u16 privileges;           /**< Privilege bits. */
++  be_u32 console_type;         /**< Console type. */
++  u8 manufacture_date[8];      /**< Manufacture date digits. */
++  u8 console_public_key[0x84]; /**< Public exponent and modulus of the console key. */
++  u8 signature[0x100];         /**< Signature of the certificate. */
++};
++static_assert_size(ConsoleCertificate, 0x1A8);
++
++/** Console type the certificate reports. */
++constexpr u32 kConsoleType = 2;
++
++/**
++ * Fills a fixed console certificate. The hash is not signed and the signature stays zero.
++ *
++ * @param hash The hash to sign.
++ * @param output Receives the certificate.
++ * @return 1 (BOOL TRUE) when both pointers are set, 0 otherwise.
++ */
++u32 XeKeysConsolePrivateKeySign_entry(mapped_void hash, ppc_ptr_t<ConsoleCertificate> output) {
++  if (!hash || !output) {
++    return 0;
++  }
++  *output = ConsoleCertificate{};
++  constexpr u8 kConsoleId[5] = {0x93, 0x01, 0x64, 0xE6, 0x07};
++  constexpr u8 kManufactureDate[8] = {2, 0, 0, 5, 1, 1, 2, 2};
++  std::ranges::copy(kConsoleId, output->console_id);
++  output->console_type = kConsoleType;
++  std::ranges::copy(kManufactureDate, output->manufacture_date);
++  return 1;
+ }
+ 
++/**
++ * Accepts every console signature.
++ *
++ * @param hash The signed hash.
++ * @param signature The signature.
++ * @param pubkey The public key.
++ * @return 1 (BOOL TRUE).
++ */
+ u32 XeKeysConsoleSignatureVerification_entry(mapped_void hash, mapped_void signature,
+                                              mapped_void pubkey) {
+-  REXKRNL_DEBUG("XeKeysConsoleSignatureVerification - stub");
+-  return 0;  // Success (signature valid)
++  return 1;
+ }
+ 
+ REX_EXPORT_STUB(__imp__XeKeysGetConsoleCertificate);
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index f1686144..b4f897b6 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -4,6 +4,7 @@ add_executable(unit_tests
+     test_memory.cpp
+     memory/heap_allocation_test.cpp
+     kernel/object_table_test.cpp
++    kernel/xekeys_test.cpp
+     core/cvar_test.cpp
+     core/fiber_test.cpp
+     core/filesystem_test.cpp
+diff --git a/tests/unit/kernel/xekeys_test.cpp b/tests/unit/kernel/xekeys_test.cpp
+new file mode 100644
+index 00000000..298ca08b
+--- /dev/null
++++ b/tests/unit/kernel/xekeys_test.cpp
+@@ -0,0 +1,73 @@
++/**
++ * @file        tests/unit/kernel/xekeys_test.cpp
++ *
++ * @copyright   Copyright (c) 2026 Tom Clay <tomc@tctechstuff.com>
++ *              All rights reserved.
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#include <cstdint>
++#include <cstring>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/ppc/context.h>
++#include <rex/ppc/func.h>
++
++// The exports as the generated code calls them: arguments in r3..r5, the result in r3.
++REX_EXTERN(__imp__XeKeysConsolePrivateKeySign);
++REX_EXTERN(__imp__XeKeysConsoleSignatureVerification);
++
++namespace {
++
++constexpr uint32_t kCertificateSize = 0x1A8;
++constexpr uint32_t kHash = 0x1000;
++constexpr uint32_t kCertificate = 0x2000;
++
++// Guest memory for the calls; guest addresses below 0xE0000000 are base + address.
++alignas(64) uint8_t g_guest[0x4000] = {};
++
++uint32_t Load32(uint32_t address) {
++  uint32_t value;
++  std::memcpy(&value, g_guest + address, 4);
++  return __builtin_bswap32(value);
++}
++
++uint64_t Call(PPCFunc* func, uint32_t r3, uint32_t r4, uint32_t r5 = 0) {
++  PPCContext ctx{};
++  ctx.r1.u32 = 0x3F00;
++  ctx.r3.u64 = r3;
++  ctx.r4.u64 = r4;
++  ctx.r5.u64 = r5;
++  func(ctx, g_guest);
++  return ctx.r3.u64;
++}
++
++}  // namespace
++
++TEST_CASE("xekeys: the console sign export fills a certificate", "[kernel][crypt]") {
++  std::memset(g_guest + kCertificate, 0xCD, kCertificateSize + 4);
++  CHECK(Call(__imp__XeKeysConsolePrivateKeySign, kHash, kCertificate) == 1);
++  CHECK(Load32(kCertificate) == 0x00009301);
++  CHECK(Load32(kCertificate + 4) == 0x64E60700);
++  CHECK(Load32(kCertificate + 0x18) == 2);
++  CHECK(Load32(kCertificate + 0x1C) == 0x02000005);
++  CHECK(Load32(kCertificate + 0x20) == 0x01010202);
++  CHECK(Load32(kCertificate + 0x24) == 0);
++  CHECK(Load32(kCertificate + 0x1A4) == 0);
++  // Nothing past the certificate is written (the signature that follows it in the caller's
++  // XE_CONSOLE_SIGNATURE keeps its bytes).
++  CHECK(Load32(kCertificate + kCertificateSize) == 0xCDCDCDCD);
++}
++
++TEST_CASE("xekeys: the console sign export returns 0 for a null pointer", "[kernel][crypt]") {
++  CHECK(Call(__imp__XeKeysConsolePrivateKeySign, kHash, 0) == 0);
++  CHECK(Call(__imp__XeKeysConsolePrivateKeySign, 0, kCertificate) == 0);
++}
++
++TEST_CASE("xekeys: the console signature verification export accepts a signature",
++          "[kernel][crypt]") {
++  CHECK(Call(__imp__XeKeysConsoleSignatureVerification, kHash, kCertificate, kCertificate) == 1);
++}
+-- 
+2.56.0.windows.1
+

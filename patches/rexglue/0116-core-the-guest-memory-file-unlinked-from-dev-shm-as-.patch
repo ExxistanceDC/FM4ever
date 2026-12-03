@@ -1,0 +1,29 @@
+From a7c32a5579cc0763ebba0e62ef2b38b2867d29cc Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] core: the guest memory file unlinked from /dev/shm as soon as
+ it is made (POSIX)
+
+CreateFileMappingHandle shm_open'ed the guest memory object and only CloseFileMappingHandle unlinked it, from Memory's destructor. An exit that skips destructors (FM4ever's quit, a crash, a kill) left the file in /dev/shm: on the Steam Deck every start leaked 0.3-0.5 GB of RAM until a reboot, and once tmpfs filled, later starts died with SIGBUS. The name is unlinked right after the object is sized; the descriptor and the views keep the memory, which the kernel frees when the process ends.
+---
+ src/core/memory_posix.cpp | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/src/core/memory_posix.cpp b/src/core/memory_posix.cpp
+index b52bf39..a01e472 100644
+--- a/src/core/memory_posix.cpp
++++ b/src/core/memory_posix.cpp
+@@ -483,6 +483,11 @@ FileMappingHandle CreateFileMappingHandle(const std::filesystem::path& path, siz
+     shm_unlink(full_path.c_str());
+     return kFileMappingHandleInvalid;
+   }
++  // The name is needed only to open the object: unlinked at once, its memory lives on through the
++  // descriptor and the views, and goes when the process ends however it ends. Unlinked only in
++  // CloseFileMappingHandle, an exit that skips the destructors (the game's quit, a crash, a kill)
++  // left the whole guest memory file in /dev/shm - hundreds of MB of RAM per start until a reboot.
++  shm_unlink(full_path.c_str());
+   return static_cast<FileMappingHandle>(ret);
+ #endif
+ }
+-- 
+2.56.0.windows.1
+

@@ -1,0 +1,165 @@
+From 5dcaac11cae86e90eca1d925c3b1b4c37c1635ef Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] codegen: vpkd3d128 reads vB from a copy when vD is vB
+
+Hand port of the "vB reads" half of upstream 23a625ed ("saturate out of range vpkd3d128 fields
+and fix vB reads", development, closes upstream).
+
+FLOAT16_2, NORMSHORT4 and FLOAT16_4 write vD one 16-bit field at a time while reading vB. With
+vD == vB the early fields overwrite part of an element still to be read: FLOAT16_4 with shift 0
+writes host u16[3..0] (guest elements 2-3) while elements 2 and 3 are still to be packed, so they
+were packed from the bits of the halves just written for elements 0 and 1. The hardware reads its
+operand whole. These formats now read a copy of vB in a block of their own
+({ const PPCVRegister vSource = vB; ... }); with vD != vB the result is the same as before.
+
+FM4's default.xex has 57 vpkd3d128 FLOAT16_4 (mask 2, shift 0) sites with vD == vB, whose
+elements 2 and 3 change (now as the console packs them); its other 134 sites are unaffected.
+
+Not taken from 23a625ed: the VSCR saturation bit for out-of-range fields (PackD3DSaturates and
+ctx.vscr_sat, which this base's PPCContext does not have).
+
+Tests: upstream's three in-place cases appended to tests/ppc/asm/instr_vpkd3d128.s, each after a
+blank line (this base's test parser skips a label that directly follows the previous test's last
+directive; upstream changed the parser in 57b701b5).
+---
+ src/codegen/builders/vector.cpp | 32 +++++++++++++++++++++++---------
+ tests/ppc/asm/instr_vpkd3d128.s | 22 ++++++++++++++++++++++
+ 2 files changed, 45 insertions(+), 9 deletions(-)
+
+diff --git a/src/codegen/builders/vector.cpp b/src/codegen/builders/vector.cpp
+index 3b9f34b0..e644e6ae 100644
+--- a/src/codegen/builders/vector.cpp
++++ b/src/codegen/builders/vector.cpp
+@@ -1172,6 +1172,11 @@ bool build_vpkd3d128(BuilderContext& ctx) {
+   // TODO(tomc): vectorize
+   // NOTE: handling vector reversal here too
+   ctx.emit_set_flush_mode(true);
++  // FLOAT16_2, NORMSHORT4 and FLOAT16_4 write vD one 16-bit field at a time, so with vD == vB a
++  // field written early overwrote part of an element still to be read (FLOAT16_4 with shift 0:
++  // guest elements 2 and 3 were packed from the halves of 0 and 1). They read a copy of vB, as
++  // the hardware reads its operand whole (upstream 23a625ed).
++  constexpr const char* kPackSource = "vSource";
+   switch (ctx.insn.operands[2]) {
+     case 0:  // D3D color
+     {
+@@ -1282,26 +1287,29 @@ bool build_vpkd3d128(BuilderContext& ctx) {
+       // Pack 2 elements into 32 bits (1 word)
+       // Guest element 0 goes to high 16 bits, element 1 to low 16 bits
+       // Output u16 index = (1-i) + 2*shift for element i
++      ctx.println("\t{{");
++      ctx.println("\tconst PPCVRegister {} = {};", kPackSource, ctx.v(ctx.insn.operands[1]));
+       for (size_t i = 0; i < 2; i++) {
+         size_t srcIdx = 3 - i;  // Guest element i is at host array index 3-i
+         size_t dstIdx =
+             (1 - i) + (2 * ctx.insn.operands[4]);  // Output reversed: elem 0 to high, elem 1 to low
+-        ctx.println("\t{}.u32 = ({}.u32[{}]&0x7FFFFFFF);", ctx.temp(), ctx.v(ctx.insn.operands[1]),
++        ctx.println("\t{}.u32 = ({}.u32[{}]&0x7FFFFFFF);", ctx.temp(), kPackSource,
+                     srcIdx);
+         ctx.println(
+             "\t{0}.u8[0] = ({1}.f32 != {1}.f32) || ({1}.f32 > 65504.0f) ? 0xFF : "
+             "(({2}.u32[{3}]&0x7f800000)>>23);",
+-            ctx.v_temp(), ctx.temp(), ctx.v(ctx.insn.operands[1]), srcIdx);
++            ctx.v_temp(), ctx.temp(), kPackSource, srcIdx);
+         ctx.println("\t{}.u16 = {}.u8[0] != 0xFF ? (({}.u32[{}]&0x7FE000)>>13) : 0x0;", ctx.temp(),
+-                    ctx.v_temp(), ctx.v(ctx.insn.operands[1]), srcIdx);
++                    ctx.v_temp(), kPackSource, srcIdx);
+         ctx.println(
+             "\t{0}.u16[{1}] = {2}.u8[0] != 0xFF ? ({2}.u8[0] > 0x70 ? "
+             "((({2}.u8[0]-0x70)<<10)+{3}.u16) : (0x71-{2}.u8[0] > 31 ? 0x0 : "
+             "((0x400+{3}.u16)>>(0x71-{2}.u8[0])))) : 0x7FFF;",
+             ctx.v(ctx.insn.operands[0]), dstIdx, ctx.v_temp(), ctx.temp());
+         ctx.println("\t{}.u16[{}] |= (({}.u32[{}]&0x80000000)>>16);", ctx.v(ctx.insn.operands[0]),
+-                    dstIdx, ctx.v(ctx.insn.operands[1]), srcIdx);
++                    dstIdx, kPackSource, srcIdx);
+       }
++      ctx.println("\t}}");
+       break;
+     }
+ 
+@@ -1310,16 +1318,19 @@ bool build_vpkd3d128(BuilderContext& ctx) {
+       // Pack 4 elements into 64 bits (2 words)
+       // Guest element 0 goes to highest 16-bit position, element 3 to lowest
+       // Output u16 index = (3-i) + 2*shift for element i
++      ctx.println("\t{{");
++      ctx.println("\tconst PPCVRegister {} = {};", kPackSource, ctx.v(ctx.insn.operands[1]));
+       for (size_t i = 0; i < 4; i++) {
+         size_t srcIdx = 3 - i;  // Guest element i is at host array index 3-i
+         size_t dstIdx = (3 - i) + (2 * ctx.insn.operands[4]);  // Output also reversed
+-        ctx.println("\t{}.s32 = {}.s32[{}] - 0x40400000;", ctx.temp(), ctx.v(ctx.insn.operands[1]),
++        ctx.println("\t{}.s32 = {}.s32[{}] - 0x40400000;", ctx.temp(), kPackSource,
+                     srcIdx);
+         ctx.println("\t{}.s32 = {}.s32 > 32767 ? 32767 : ({}.s32 < -32767 ? -32767 : {}.s32);",
+                     ctx.temp(), ctx.temp(), ctx.temp(), ctx.temp());
+         ctx.println("\t{}.u16[{}] = uint16_t({}.s32);", ctx.v(ctx.insn.operands[0]), dstIdx,
+                     ctx.temp());
+       }
++      ctx.println("\t}}");
+       break;
+     }
+ 
+@@ -1331,25 +1342,28 @@ bool build_vpkd3d128(BuilderContext& ctx) {
+       if (ctx.insn.operands[3] != 2 || ctx.insn.operands[4] > 2)
+         REXCODEGEN_WARN("Unexpected float16_4 pack instruction at {:X}", ctx.base);
+ 
++      ctx.println("\t{{");
++      ctx.println("\tconst PPCVRegister {} = {};", kPackSource, ctx.v(ctx.insn.operands[1]));
+       for (size_t i = 0; i < 4; i++) {
+         size_t srcIdx = 3 - i;  // Guest element i is at host array index 3-i
+         size_t dstIdx = (3 - i) + (2 * ctx.insn.operands[4]);  // Output also reversed
+-        ctx.println("\t{}.u32 = ({}.u32[{}]&0x7FFFFFFF);", ctx.temp(), ctx.v(ctx.insn.operands[1]),
++        ctx.println("\t{}.u32 = ({}.u32[{}]&0x7FFFFFFF);", ctx.temp(), kPackSource,
+                     srcIdx);
+         ctx.println(
+             "\t{0}.u8[0] = ({1}.f32 != {1}.f32) || ({1}.f32 > 65504.0f) ? 0xFF : "
+             "(({2}.u32[{3}]&0x7f800000)>>23);",
+-            ctx.v_temp(), ctx.temp(), ctx.v(ctx.insn.operands[1]), srcIdx);
++            ctx.v_temp(), ctx.temp(), kPackSource, srcIdx);
+         ctx.println("\t{}.u16 = {}.u8[0] != 0xFF ? (({}.u32[{}]&0x7FE000)>>13) : 0x0;", ctx.temp(),
+-                    ctx.v_temp(), ctx.v(ctx.insn.operands[1]), srcIdx);
++                    ctx.v_temp(), kPackSource, srcIdx);
+         ctx.println(
+             "\t{0}.u16[{1}] = {2}.u8[0] != 0xFF ? ({2}.u8[0] > 0x70 ? "
+             "((({2}.u8[0]-0x70)<<10)+{3}.u16) : (0x71-{2}.u8[0] > 31 ? 0x0 : "
+             "((0x400+{3}.u16)>>(0x71-{2}.u8[0])))) : 0x7FFF;",
+             ctx.v(ctx.insn.operands[0]), dstIdx, ctx.v_temp(), ctx.temp());
+         ctx.println("\t{}.u16[{}] |= (({}.u32[{}]&0x80000000)>>16);", ctx.v(ctx.insn.operands[0]),
+-                    dstIdx, ctx.v(ctx.insn.operands[1]), srcIdx);
++                    dstIdx, kPackSource, srcIdx);
+       }
++      ctx.println("\t}}");
+       break;
+     }
+ 
+diff --git a/tests/ppc/asm/instr_vpkd3d128.s b/tests/ppc/asm/instr_vpkd3d128.s
+index e4acd59f..36c12635 100644
+--- a/tests/ppc/asm/instr_vpkd3d128.s
++++ b/tests/ppc/asm/instr_vpkd3d128.s
+@@ -256,3 +256,25 @@ test_vpkd3d128_float16_4_0:
+   blr
+   #_ REGISTER_OUT v3 [3F000000, BF000000, 3F800000, BF800000]
+   #_ REGISTER_OUT v4 [CDCDCDCD, CDCDCDCD, 3800B800, 3C00BC00]
++
++test_vpkd3d128_float16_2_in_place_2:
++  #_ REGISTER_IN v3 [3F000000, BF000000, 00000000, 00000000]
++  # vpkd3d128 v3, v3, 3, 1, 2
++  .long 0x186D1E90
++  blr
++  #_ REGISTER_OUT v3 [3F000000, 3800B800, 00000000, 00000000]
++
++test_vpkd3d128_short4_in_place_0:
++  # v3 = [1.5, -1.5, 1.5, -1.5]
++  #_ REGISTER_IN v3 [403F8001, 403FFFF8, 4040007F, 40400000]
++  # vpkd3d128 v3, v3, 4, 2, 0
++  .long 0x18721E10
++  blr
++  #_ REGISTER_OUT v3 [403F8001, 403FFFF8, 8001FFF8, 007F0000]
++
++test_vpkd3d128_float16_4_in_place_0:
++  #_ REGISTER_IN v3 [3F000000, BF000000, 3F800000, BF800000]
++  # vpkd3d128 v3, v3, 5, 2, 0
++  .long 0x18761E10
++  blr
++  #_ REGISTER_OUT v3 [3F000000, BF000000, 3800B800, 3C00BC00]
+-- 
+2.56.0.windows.1
+

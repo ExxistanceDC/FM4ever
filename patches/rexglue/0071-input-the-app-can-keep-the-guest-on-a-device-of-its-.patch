@@ -1,0 +1,158 @@
+From 03cab6a186bbb7e2610286ba331ae4e489e31219 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] input: the app can keep the guest on a device of its own
+
+InputSystem::SetGuestDeviceFilter: while set, the guest reads only the devices the filter accepts
+(an app driving the game itself with a synthetic pad of its own). The player's pads, keyboard and
+mouse stay connected, so the title sees no disconnect, but add nothing to the guest's state and
+their keystrokes are drained; GetStateForUI still reads every device, for the app's own UI and a
+cancel button. Clearing the filter masks whatever is held until released, as the UI blockers do.
+---
+ include/rex/input/input_system.h | 12 ++++++++
+ src/input/input_system.cpp       | 49 ++++++++++++++++++++++++++++----
+ 2 files changed, 56 insertions(+), 5 deletions(-)
+
+diff --git a/include/rex/input/input_system.h b/include/rex/input/input_system.h
+index 4c94db4..aef1c22 100644
+--- a/include/rex/input/input_system.h
++++ b/include/rex/input/input_system.h
+@@ -60,6 +60,12 @@ class InputSystem : public system::IInputSystem {
+   void AddUIInputBlocker();
+   void RemoveUIInputBlocker();
+ 
++  /// While set, the guest reads only the devices `filter` accepts (an app driving the game
++  /// itself with a device of its own): the others read as idle but stay connected, their
++  /// keystrokes are dropped, and GetStateForUI still reads them. An empty filter clears it;
++  /// buttons held then stay masked until released, as with the UI blockers.
++  void SetGuestDeviceFilter(std::function<bool(const DeviceInfo&)> filter);
++
+   bool GetVibrationEnabled() const;
+   void ToggleVibration();
+ 
+@@ -78,6 +84,11 @@ class InputSystem : public system::IInputSystem {
+   /// the player's hands.
+   DeviceId ChooseDeviceForUser(uint32_t user_index) const;
+ 
++  /// The user's devices merged; with `for_guest` and a guest device filter, the devices it
++  /// refuses still count as connected but add nothing.
++  X_RESULT MergeState(uint32_t user_index, bool for_guest, X_INPUT_STATE* out_state);
++  bool GuestReads(DeviceId id) const;
++  void MaskHeldButtons();
+   void UpdateConnectedUser(uint32_t user_index, bool connected);
+   void AdjustDeadzoneLevels(uint32_t user_index, X_INPUT_GAMEPAD* gamepad) const;
+   X_INPUT_VIBRATION ModifyVibrationLevel(const X_INPUT_VIBRATION* vibration) const;
+@@ -100,6 +111,7 @@ class InputSystem : public system::IInputSystem {
+   std::array<std::pair<JoystickValue, JoystickValue>, kMaxGuestUsers> user_max_joystick_value_ = {};
+ 
+   std::atomic<int> ui_input_blockers_{0};
++  std::function<bool(const DeviceInfo&)> guest_device_filter_;  // under mutex_
+   // Masked out per user until the guest sees them released.
+   std::array<uint16_t, kMaxGuestUsers> consumed_buttons_ = {};
+ 
+diff --git a/src/input/input_system.cpp b/src/input/input_system.cpp
+index dd7110b..ce4be7f 100644
+--- a/src/input/input_system.cpp
++++ b/src/input/input_system.cpp
+@@ -282,7 +282,7 @@ X_RESULT InputSystem::GetState(uint32_t user_index, X_INPUT_STATE* out_state) {
+     return X_ERROR_SUCCESS;
+   }
+ 
+-  X_RESULT result = GetStateForUI(user_index, out_state);
++  X_RESULT result = MergeState(user_index, true, out_state);
+ 
+   if (result == X_ERROR_SUCCESS && out_state && user_index < kMaxGuestUsers &&
+       consumed_buttons_[user_index] != 0) {
+@@ -296,6 +296,11 @@ X_RESULT InputSystem::GetState(uint32_t user_index, X_INPUT_STATE* out_state) {
+ }
+ 
+ X_RESULT InputSystem::GetStateForUI(uint32_t user_index, X_INPUT_STATE* out_state) {
++  return MergeState(user_index, false, out_state);
++}
++
++X_RESULT InputSystem::MergeState(uint32_t user_index, bool for_guest,
++                                 X_INPUT_STATE* out_state) {
+   SCOPE_profile_cpu_f("hid");
+   std::lock_guard lock(mutex_);
+   if (!assignment_) {
+@@ -308,6 +313,7 @@ X_RESULT InputSystem::GetStateForUI(uint32_t user_index, X_INPUT_STATE* out_stat
+ 
+   X_INPUT_STATE merged = {};
+   bool any = false;
++  bool any_merged = false;
+   for (DeviceId id : ids) {
+     auto* driver = DriverForDevice(id);
+     if (!driver) {
+@@ -317,10 +323,15 @@ X_RESULT InputSystem::GetStateForUI(uint32_t user_index, X_INPUT_STATE* out_stat
+     if (driver->GetDeviceState(id, &state) != X_ERROR_SUCCESS) {
+       continue;
+     }
++    any = true;
++    if (for_guest && !GuestReads(id)) {
++      // Connected, but the guest does not see what it does.
++      continue;
++    }
+     active_devices_.Observe(user_index, id, state.gamepad);
+-    if (!any) {
++    if (!any_merged) {
+       merged = state;
+-      any = true;
++      any_merged = true;
+     } else {
+       MergeInto(merged, state);
+     }
+@@ -347,6 +358,27 @@ void InputSystem::AddUIInputBlocker() {
+ 
+ void InputSystem::RemoveUIInputBlocker() {
+   std::lock_guard lock(mutex_);
++  MaskHeldButtons();
++  ui_input_blockers_.fetch_sub(1);
++}
++
++void InputSystem::SetGuestDeviceFilter(std::function<bool(const DeviceInfo&)> filter) {
++  std::lock_guard lock(mutex_);
++  if (!filter) {
++    MaskHeldButtons();
++  }
++  guest_device_filter_ = std::move(filter);
++}
++
++bool InputSystem::GuestReads(DeviceId id) const {
++  if (!guest_device_filter_) {
++    return true;
++  }
++  const DeviceInfo* info = DeviceInfoFor(id);
++  return info && guest_device_filter_(*info);
++}
++
++void InputSystem::MaskHeldButtons() {
+   // Whatever is held right now stays masked until released, so the press that
+   // dismissed the dialog is not also read as a press in the game.
+   X_INPUT_STATE state = {};
+@@ -355,8 +387,6 @@ void InputSystem::RemoveUIInputBlocker() {
+       consumed_buttons_[user_index] |= static_cast<uint16_t>(state.gamepad.buttons);
+     }
+   }
+-
+-  ui_input_blockers_.fetch_sub(1);
+ }
+ 
+ bool InputSystem::GetVibrationEnabled() const {
+@@ -482,6 +512,15 @@ X_RESULT InputSystem::GetKeystroke(uint32_t user_index, uint32_t flags,
+     if (!driver) {
+       continue;
+     }
++    if (!GuestReads(id)) {
++      // Drained, so nothing typed now arrives once the guest reads it again.
++      X_INPUT_KEYSTROKE dropped = {};
++      X_RESULT result = driver->GetDeviceKeystroke(id, flags, &dropped);
++      if (result != X_ERROR_DEVICE_NOT_CONNECTED) {
++        any_connected = true;
++      }
++      continue;
++    }
+     X_RESULT result = driver->GetDeviceKeystroke(id, flags, out_keystroke);
+     if (result == X_ERROR_SUCCESS) {
+       out_keystroke->user_index = static_cast<uint8_t>(user_index);
+-- 
+2.56.0.windows.1
+

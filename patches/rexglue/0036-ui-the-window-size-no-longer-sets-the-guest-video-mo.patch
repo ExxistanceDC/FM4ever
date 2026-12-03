@@ -1,0 +1,118 @@
+From 5416ff9fc0c6d18083ae28432aebae895d5342c8 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 36/43] ui: the window size no longer sets the guest video
+ mode; fullscreen_mode cvar
+
+ConfiguredVideoMode fell back to window_width/window_height when video_mode_* were at their
+defaults, so resizing the window changed the video mode the game is told about (aspect, hi-def
+flag). Only the resolution preset may set it now.
+
+Exclusive fullscreen picks its display mode from the new fullscreen_mode cvar (WIDTHxHEIGHT or a
+preset), applied live, before falling back to the resolution preset or the desktop mode; unlike
+resolution it never touches the guest mode. A window size requested while fullscreen is applied
+when the window leaves fullscreen.
+---
+ include/rex/ui/flags.h                 |  1 +
+ src/kernel/xboxkrnl/xboxkrnl_video.cpp | 10 +++++++++-
+ src/ui/rex_app.cpp                     |  1 +
+ src/ui/window.cpp                      |  5 +++++
+ src/ui/window_sdl.cpp                  | 13 +++++++++++--
+ 5 files changed, 27 insertions(+), 3 deletions(-)
+
+diff --git a/include/rex/ui/flags.h b/include/rex/ui/flags.h
+index 5372383..a03cd53 100644
+--- a/include/rex/ui/flags.h
++++ b/include/rex/ui/flags.h
+@@ -30,6 +30,7 @@ REXCVAR_DECLARE(int32_t, window_width);
+ REXCVAR_DECLARE(int32_t, window_height);
+ REXCVAR_DECLARE(bool, fullscreen);
+ REXCVAR_DECLARE(bool, fullscreen_exclusive);
++REXCVAR_DECLARE(std::string, fullscreen_mode);
+ REXCVAR_DECLARE(int32_t, monitor);
+ REXCVAR_DECLARE(std::string, video_driver);
+ 
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_video.cpp b/src/kernel/xboxkrnl/xboxkrnl_video.cpp
+index 642f7ff..784c4d4 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_video.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_video.cpp
+@@ -42,9 +42,17 @@ constexpr double kDisplayGammaPower = 2.22222233;
+ void ConfiguredVideoMode(uint32_t& width, uint32_t& height) {
+   int32_t configured_width = REXCVAR_GET(video_mode_width);
+   int32_t configured_height = REXCVAR_GET(video_mode_height);
++  // The resolution preset may set the guest mode; the window size never does (resizing the window
++  // must not change the video mode the game is told about, its aspect or its hi-def flag).
+   if (!rex::cvar::HasNonDefaultValue("video_mode_width") &&
+       !rex::cvar::HasNonDefaultValue("video_mode_height")) {
+-    rex::graphics::video_mode_util::ResolveConfiguredSize(configured_width, configured_height);
++    int32_t preset_width = 0;
++    int32_t preset_height = 0;
++    if (rex::graphics::video_mode_util::TryGetResolutionPresetFromCVar(preset_width,
++                                                                       preset_height)) {
++      configured_width = preset_width;
++      configured_height = preset_height;
++    }
+   }
+   width = uint32_t(std::clamp(configured_width, 640, 0x0FFF));
+   height = uint32_t(std::clamp(configured_height, 480, 0x0FFF));
+diff --git a/src/ui/rex_app.cpp b/src/ui/rex_app.cpp
+index 9ff54e8..07296e4 100644
+--- a/src/ui/rex_app.cpp
++++ b/src/ui/rex_app.cpp
+@@ -366,6 +366,7 @@ bool ReXApp::SetupPresentation() {
+   });
+   on_window_cvar("fullscreen_exclusive",
+                  [this](std::string_view) { window_->RefreshFullscreen(); });
++  on_window_cvar("fullscreen_mode", [this](std::string_view) { window_->RefreshFullscreen(); });
+   on_window_cvar("monitor", [this](std::string_view value) {
+     window_->SetMonitor(rex::string::from_string<int32_t>(value, 0));
+   });
+diff --git a/src/ui/window.cpp b/src/ui/window.cpp
+index 7795c1e..99b7e3f 100644
+--- a/src/ui/window.cpp
++++ b/src/ui/window.cpp
+@@ -39,6 +39,11 @@ REXCVAR_DEFINE_BOOL(fullscreen_exclusive, false, "UI/Window",
+                     "Switch the display mode in fullscreen instead of going "
+                     "borderless at the desktop mode");
+ 
++REXCVAR_DEFINE_STRING(fullscreen_mode, "", "UI/Window",
++                      "fullscreen_exclusive: the display mode, as WIDTHxHEIGHT or a preset such as "
++                      "1440p (empty = the resolution preset, else the desktop mode); unlike "
++                      "resolution it never changes the guest video mode");
++
+ REXCVAR_DEFINE_INT32(monitor, 0, "UI/Window",
+                      "Monitor index to display on (0 = default, 1 = primary, 2 = "
+                      "second monitor, etc.)")
+diff --git a/src/ui/window_sdl.cpp b/src/ui/window_sdl.cpp
+index 6782cce..dacbc4a 100644
+--- a/src/ui/window_sdl.cpp
++++ b/src/ui/window_sdl.cpp
+@@ -256,6 +256,12 @@ void WindowSDL::ApplyNewFullscreen() {
+   }
+   ApplyFullscreenModeNow();
+   SDL_SetWindowFullscreen(sdl_window_, IsFullscreen());
++  if (!IsFullscreen()) {
++    // A size requested while fullscreen was dropped (ApplyNewDesiredLogicalSize); apply it now
++    // that the window is windowed again.
++    SDL_SyncWindow(sdl_window_);
++    ApplyNewDesiredLogicalSize();
++  }
+ }
+ 
+ void WindowSDL::ApplyNewMonitor() {
+@@ -320,8 +326,11 @@ void WindowSDL::ApplyFullscreenModeNow() {
+   const SDL_DisplayID display = SDL_GetDisplayForWindow(sdl_window_);
+   int32_t width = 0;
+   int32_t height = 0;
+-  if (!rex::graphics::video_mode_util::TryGetResolutionPresetFromCVar(width, height) ||
+-      width <= 0 || height <= 0) {
++  if ((!rex::graphics::video_mode_util::TryParseResolutionPreset(REXCVAR_GET(fullscreen_mode),
++                                                                 width, height) ||
++       width <= 0 || height <= 0) &&
++      (!rex::graphics::video_mode_util::TryGetResolutionPresetFromCVar(width, height) ||
++       width <= 0 || height <= 0)) {
+     const SDL_DisplayMode* desktop = SDL_GetDesktopDisplayMode(display);
+     if (!desktop) {
+       REXLOG_WARN("No desktop mode for display {}: staying borderless", uint32_t(display));
+-- 
+2.56.0.windows.1
+

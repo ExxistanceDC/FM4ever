@@ -1,0 +1,70 @@
+From 90b4a6eb74a4599ad049c5fd8b880943b38a6d32 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] xam: the app can keep a content package in a folder of its
+ own
+
+ContentManager::SetPackagePathOverride: a callback consulted for every package path the manager
+resolves (opening a package, listing its files, existence checks); a non-empty path is used instead
+of content_root/xuid/title_id/content_type/file_name/. FM4ever's benchmark plays its own replay
+through the game's replay theater this way, without the replay ever landing in the profile.
+---
+ include/rex/system/xam/content_manager.h | 12 ++++++++++++
+ src/system/xam/content_manager.cpp       |  5 +++++
+ 2 files changed, 17 insertions(+)
+
+diff --git a/include/rex/system/xam/content_manager.h b/include/rex/system/xam/content_manager.h
+index 949d185..453d3b6 100644
+--- a/include/rex/system/xam/content_manager.h
++++ b/include/rex/system/xam/content_manager.h
+@@ -11,6 +11,7 @@
+ 
+ #pragma once
+ 
++#include <functional>
+ #include <memory>
+ #include <string>
+ #include <unordered_map>
+@@ -182,6 +183,16 @@ class ContentManager {
+   // and writes a .header file for XAM enumeration.
+   X_RESULT InstallContent(const std::filesystem::path& package_path);
+ 
++  // The app can keep a package somewhere of its own: when set, called for every package path the
++  // manager resolves (opening, listing a package's files, existence checks); a non-empty result
++  // is used instead of content_root/xuid/title_id/content_type/file_name/. Set it before the
++  // title runs; it may be called on any thread.
++  using PackagePathOverride =
++      std::function<std::filesystem::path(uint64_t xuid, const XCONTENT_AGGREGATE_DATA& data)>;
++  void SetPackagePathOverride(PackagePathOverride path_override) {
++    path_override_ = std::move(path_override);
++  }
++
+  private:
+   std::filesystem::path ResolvePackageRoot(uint64_t xuid, XContentType content_type,
+                                            uint32_t title_id = -1);
+@@ -198,6 +209,7 @@ class ContentManager {
+ 
+   KernelState* kernel_state_;
+   std::filesystem::path root_path_;
++  PackagePathOverride path_override_;
+ 
+   // TODO(benvanik): remove use of global lock, it's bad here!
+   rex::thread::global_critical_region global_critical_region_;
+diff --git a/src/system/xam/content_manager.cpp b/src/system/xam/content_manager.cpp
+index d0c7bfd..8adb37a 100644
+--- a/src/system/xam/content_manager.cpp
++++ b/src/system/xam/content_manager.cpp
+@@ -102,6 +102,11 @@ std::filesystem::path ContentManager::ResolvePackageRoot(uint64_t xuid, XContent
+ std::filesystem::path ContentManager::ResolvePackagePath(uint64_t xuid,
+                                                          const XCONTENT_AGGREGATE_DATA& data) {
+   uint64_t used_xuid = (data.xuid != uint64_t(-1) && data.xuid != 0) ? uint64_t(data.xuid) : xuid;
++  if (path_override_) {
++    if (auto path = path_override_(used_xuid, data); !path.empty()) {
++      return path;
++    }
++  }
+ 
+   // DLCs are stored in common directory
+   if (data.content_type == XContentType::kMarketplaceContent) {
+-- 
+2.56.0.windows.1
+

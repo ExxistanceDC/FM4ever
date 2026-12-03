@@ -1,0 +1,27 @@
+From 44f365be6e8e729ef2743fdebe30a8453105c0d9 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 118/119] system: the heap-records race check on Linux only
+
+Windows and macOS keep their host query (VirtualQuery, mach_vm_region), which is cheap; only Linux's /proc/self/maps parse was the problem. Measured on the Steam Deck (benchmark replay, the Xbox 360's settings): 18.4 -> 34.6 frames/s, 1 % low 3.1 -> 22.2, slowest frame 385 -> 65 ms; the guest render thread's kernel time and the GPU thread's waits on the global lock gone.
+---
+ src/system/xmemory.cpp | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/src/system/xmemory.cpp b/src/system/xmemory.cpp
+index bbfc653..b898511 100644
+--- a/src/system/xmemory.cpp
++++ b/src/system/xmemory.cpp
+@@ -238,7 +238,10 @@ bool Memory::Initialize() {
+     return false;
+   }
+   REXSYS_DEBUG("Installed MMIO handler for physical address translation");
++#if REX_PLATFORM_LINUX
++  // Linux only: elsewhere the host's own query is cheap (VirtualQuery, mach_vm_region).
+   mmio_handler_->SetWatchQuery(WatchQueryThunk, this);
++#endif
+ 
+   // ?
+   uint32_t unk_phys_alloc;
+-- 
+2.56.0.windows.1
+

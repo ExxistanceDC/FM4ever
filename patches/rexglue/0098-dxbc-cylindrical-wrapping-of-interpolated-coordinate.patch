@@ -1,0 +1,397 @@
+From 72e150164a7501e4f428872948255cc500486e42 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] dxbc: cylindrical wrapping of interpolated coordinates in a
+ geometry shader (SQ_WRAPPING)
+
+DxbcGeometryShaderType::kTriangleWrap passes each triangle through unchanged, except that the
+interpolator components flagged in DxbcGeometryShaderKey::interpolator_wrap of the second and third
+vertex are moved by whole units to within 0.5 of the first vertex's (v -= round(v - v0)), so the
+host rasterizer interpolates them the short way round the wrap, as the Xenos does with
+SQ_WRAPPING_0/1 (D3D9's D3DRS_WRAPn). FM4ever: Forza Motorsport 4's car body shaders write a
+sky-map azimuth to o0.z that jumps from 0.99 to -0.01 down the car's centre line and set
+SQ_WRAPPING_0 = 4; without the wrap the triangles there sweep the whole map and a band shows down
+every car's nose.
+
+GetDxbcGeometryShaderInterpolatorWrap turns the two registers into the key's mask for the
+interpolators the shaders pass (4 bits per interpolator, bit c = component c; the register layout
+as the Adreno 2xx register database's PARAM_WRAP_0-15 fields at the same offsets). The key gains
+the mask (a second dword) and has_motion_vectors: kTriangleWrap also passes the motion vector
+variant's clip positions (XEMOTION0, 1), so a wrapped draw keeps its motion vectors. Other types
+and the backend's own pipeline cache are unchanged (the new GetDxbcGeometryShaderKey argument
+defaults to 0).
+---
+ .../pipeline/shader/dxbc_geometry_shader.h    |  76 +++++++--
+ .../pipeline/shader/dxbc_geometry_shader.cpp  | 151 +++++++++++++++++-
+ 2 files changed, 203 insertions(+), 24 deletions(-)
+
+diff --git a/include/rex/graphics/pipeline/shader/dxbc_geometry_shader.h b/include/rex/graphics/pipeline/shader/dxbc_geometry_shader.h
+index 71b7736..8a946de 100644
+--- a/include/rex/graphics/pipeline/shader/dxbc_geometry_shader.h
++++ b/include/rex/graphics/pipeline/shader/dxbc_geometry_shader.h
+@@ -20,7 +20,8 @@
+ namespace rex::graphics {
+ 
+ // Direct3D 12 geometry shaders emulating Xenos primitive types the host does not have - points
+-// with a size, rectangle lists and quad lists - after vertex shaders translated by
++// with a size, rectangle lists, quad lists, wide lines - and the cylindrical wrapping of
++// interpolated coordinates the host rasterizer does not have, after vertex shaders translated by
+ // DxbcShaderTranslator (they consume its vertex shader outputs). Stateless; moved out of the D3D12
+ // backend's PipelineCache so other D3D12 backends can use them.
+ enum class DxbcGeometryShaderType : uint32_t {
+@@ -33,38 +34,79 @@ enum class DxbcGeometryShaderType : uint32_t {
+   // point_constant_diameter.x, scaled to the host with point_screen_diameter_to_ndc_radius as a
+   // point's diameter is. Host lines are 1 host pixel wide at any resolution scale.
+   kLineList,
++  // Triangles (lists, strips, fans) with cylindrical wrapping of interpolated coordinates
++  // (SQ_WRAPPING_0/1, D3D9's D3DRS_WRAP0-15): each triangle passed through unchanged, except that
++  // every component flagged in interpolator_wrap of the second and third vertex is moved by whole
++  // units to within 0.5 of the first vertex's (v -= round(v - v0)), so the rasterizer
++  // interpolates it the short way round the wrap (0.99 to -0.01 is a step of 0.02, not 1.0).
++  // The only type that also passes the motion vector variant's clip positions (XEMOTION0, 1).
++  kTriangleWrap,
+ };
+ 
+-union DxbcGeometryShaderKey {
+-  uint32_t key;
+-  struct {
+-    DxbcGeometryShaderType type : 3;
+-    uint32_t interpolator_count : 5;
+-    uint32_t user_clip_plane_count : 3;
+-    uint32_t user_clip_plane_cull : 1;
+-    uint32_t has_vertex_kill_and : 1;
+-    uint32_t has_point_size : 1;
+-    uint32_t has_point_coordinates : 1;
+-    // PA_CL_CLIP_CNTL::ps_ucp_mode for point primitives.
+-    uint32_t point_ps_ucp_mode : 2;
++struct DxbcGeometryShaderKey {
++  union {
++    uint32_t key;
++    struct {
++      DxbcGeometryShaderType type : 3;
++      uint32_t interpolator_count : 5;
++      uint32_t user_clip_plane_count : 3;
++      uint32_t user_clip_plane_cull : 1;
++      uint32_t has_vertex_kill_and : 1;
++      uint32_t has_point_size : 1;
++      uint32_t has_point_coordinates : 1;
++      // PA_CL_CLIP_CNTL::ps_ucp_mode for point primitives.
++      uint32_t point_ps_ucp_mode : 2;
++      // The vertex shader writes the motion vector variant's two clip positions (XEMOTION0, 1,
++      // after the interpolators; DxbcShaderTranslator with clip correction). kTriangleWrap only.
++      uint32_t has_motion_vectors : 1;
++    };
+   };
++  // kTriangleWrap: the components to wrap, 4 bits per host interpolator (TEXCOORD#, the guest
++  // interpolators in the interpolator mask, packed in order): bit 4 * i + c is component c (x, y,
++  // z, w) of TEXCOORD i. The first 8 host interpolators; 0 for the other types.
++  uint32_t interpolator_wrap;
+ 
+-  DxbcGeometryShaderKey() : key(0) { static_assert_size(*this, sizeof(key)); }
++  DxbcGeometryShaderKey() : key(0), interpolator_wrap(0) {
++    static_assert_size(*this, sizeof(uint32_t) * 2);
++  }
+ 
+   struct Hasher {
+     size_t operator()(const DxbcGeometryShaderKey& key) const {
+-      return std::hash<uint32_t>{}(key.key);
++      return std::hash<uint64_t>{}(uint64_t(key.key) | (uint64_t(key.interpolator_wrap) << 32));
+     }
+   };
+-  bool operator==(const DxbcGeometryShaderKey& other_key) const { return key == other_key.key; }
++  bool operator==(const DxbcGeometryShaderKey& other_key) const {
++    return key == other_key.key && interpolator_wrap == other_key.interpolator_wrap;
++  }
+   bool operator!=(const DxbcGeometryShaderKey& other_key) const { return !(*this == other_key); }
+ };
+ 
+ // The geometry shader a draw with these translated shader modifications needs; false for kNone.
++// interpolator_wrap: kTriangleWrap's components to wrap, as DxbcGeometryShaderKey::interpolator_wrap
++// (ignored by the other types; a kTriangleWrap with nothing to wrap needs no geometry shader).
+ bool GetDxbcGeometryShaderKey(DxbcGeometryShaderType type,
+                               DxbcShaderTranslator::Modification vertex_shader_modification,
+                               DxbcShaderTranslator::Modification pixel_shader_modification,
+-                              DxbcGeometryShaderKey& key_out);
++                              DxbcGeometryShaderKey& key_out, uint32_t interpolator_wrap = 0);
++
++// The host interpolator wrap mask (DxbcGeometryShaderKey::interpolator_wrap) of guest
++// SQ_WRAPPING_0 / SQ_WRAPPING_1 for the guest interpolators in interpolator_mask (the
++// translator's interpolator mask: bit n is guest interpolator n, exported by the vertex shader as
++// o#n and read by the pixel shader as r#n; the host passes only these, packed in order as
++// TEXCOORD0, 1, ...).
++//
++// Register layout: SQ_WRAPPING_0 (0x2183) holds 4 bits per interpolator for interpolators 0-7
++// (bits 4n-4n+3: interpolator n), SQ_WRAPPING_1 (0x2184) interpolators 8-15. Evidence: the Adreno
++// 2xx register database (the same ATI Yamato lineage as the Xenos, with SQ_INTERPOLATOR_CNTL at
++// 0x2182 and the SQ_WRAPPING pair at 0x2183 / 0x2184 as here; Linux
++// drivers/gpu/drm/msm/registers/adreno/a2xx.xml) names their fields PARAM_WRAP_0-7 and
++// PARAM_WRAP_8-15, 4 bits each. Within a field, bit c is component c, as in D3D9's D3DRS_WRAPn
++// values (D3DWRAPCOORD_0-3 = 1, 2, 4, 8 for x, y, z, w). That part is inferred from use: Forza
++// Motorsport 4 sets SQ_WRAPPING_0 = 4 (and SQ_WRAPPING_1 = 0) exactly on the vertex shaders that
++// write an azimuth texture coordinate to o0.z (0.99 on one side of the cut, -0.01 on the other),
++// and on no other draw - interpolator 0, bit 2: z.
++uint32_t GetDxbcGeometryShaderInterpolatorWrap(uint32_t sq_wrapping_0, uint32_t sq_wrapping_1,
++                                               uint32_t interpolator_mask);
+ 
+ // Builds the DXBC container of that geometry shader.
+ void CreateDxbcGeometryShader(DxbcGeometryShaderKey key, std::vector<uint32_t>& shader_out);
+diff --git a/src/graphics/pipeline/shader/dxbc_geometry_shader.cpp b/src/graphics/pipeline/shader/dxbc_geometry_shader.cpp
+index 3e1df1b..3b4739b 100644
+--- a/src/graphics/pipeline/shader/dxbc_geometry_shader.cpp
++++ b/src/graphics/pipeline/shader/dxbc_geometry_shader.cpp
+@@ -24,7 +24,8 @@ namespace rex::graphics {
+ bool GetDxbcGeometryShaderKey(
+     DxbcGeometryShaderType geometry_shader_type,
+     DxbcShaderTranslator::Modification vertex_shader_modification,
+-    DxbcShaderTranslator::Modification pixel_shader_modification, DxbcGeometryShaderKey& key_out) {
++    DxbcShaderTranslator::Modification pixel_shader_modification, DxbcGeometryShaderKey& key_out,
++    uint32_t interpolator_wrap) {
+   if (geometry_shader_type == DxbcGeometryShaderType::kNone) {
+     return false;
+   }
+@@ -39,10 +40,42 @@ bool GetDxbcGeometryShaderKey(
+   key.has_point_size = vertex_shader_modification.vertex.output_point_size;
+   key.has_point_coordinates = pixel_shader_modification.pixel.param_gen_point;
+   key.point_ps_ucp_mode = vertex_shader_modification.vertex.point_ps_ucp_mode;
++  if (geometry_shader_type == DxbcGeometryShaderType::kTriangleWrap) {
++    // Only components of interpolators the shaders pass.
++    if (key.interpolator_count < 8) {
++      interpolator_wrap &= (UINT32_C(1) << (4 * key.interpolator_count)) - 1;
++    }
++    if (!interpolator_wrap) {
++      return false;
++    }
++    key.interpolator_wrap = interpolator_wrap;
++    key.has_motion_vectors = vertex_shader_modification.vertex.motion_vectors;
++  } else {
++    // The other types do not pass the motion vector variant's clip positions.
++    assert_false(vertex_shader_modification.vertex.motion_vectors);
++  }
+   key_out = key;
+   return true;
+ }
+ 
++uint32_t GetDxbcGeometryShaderInterpolatorWrap(uint32_t sq_wrapping_0, uint32_t sq_wrapping_1,
++                                               uint32_t interpolator_mask) {
++  if (!(sq_wrapping_0 | sq_wrapping_1)) {
++    return 0;
++  }
++  const uint64_t guest_wrap = uint64_t(sq_wrapping_0) | (uint64_t(sq_wrapping_1) << 32);
++  uint32_t host_wrap = 0;
++  uint32_t host_interpolator = 0;
++  for (uint32_t i = 0; i < 16 && host_interpolator < 8; ++i) {
++    if (!(interpolator_mask & (UINT32_C(1) << i))) {
++      continue;
++    }
++    host_wrap |= uint32_t((guest_wrap >> (4 * i)) & 0xF) << (4 * host_interpolator);
++    ++host_interpolator;
++  }
++  return host_wrap;
++}
++
+ void CreateDxbcGeometryShader(DxbcGeometryShaderKey key,
+                                              std::vector<uint32_t>& shader_out) {
+   shader_out.clear();
+@@ -272,11 +305,13 @@ void CreateDxbcGeometryShader(DxbcGeometryShaderKey key,
+   uint32_t input_clip_and_cull_distance_count =
+       input_clip_distance_count + input_cull_distance_count;
+ 
+-  // Interpolators, position, clip and cull distances (parameters containing
+-  // only clip or cull distances, and also one parameter containing both if
+-  // present), point size.
++  // Interpolators, motion vector clip positions, position, clip and cull distances (parameters
++  // containing only clip or cull distances, and also one parameter containing both if present),
++  // point size - in the order of the translated vertex shader's outputs.
++  const uint32_t motion_vector_count = key.has_motion_vectors ? 2 : 0;
+   uint32_t isgn_parameter_count =
+-      key.interpolator_count + 1 + ((input_clip_and_cull_distance_count + 3) / 4) +
++      key.interpolator_count + motion_vector_count + 1 +
++      ((input_clip_and_cull_distance_count + 3) / 4) +
+       uint32_t(input_cull_distance_count && (input_clip_distance_count & 3) != 0) +
+       key.has_point_size;
+ 
+@@ -292,6 +327,10 @@ void CreateDxbcGeometryShader(DxbcGeometryShaderKey key,
+   if (key.interpolator_count) {
+     name_ptr += dxbc::AppendAlignedString(shader_out, "TEXCOORD");
+   }
++  uint32_t isgn_name_ptr_xemotion = name_ptr;
++  if (motion_vector_count) {
++    name_ptr += dxbc::AppendAlignedString(shader_out, "XEMOTION");
++  }
+   uint32_t isgn_name_ptr_sv_position = name_ptr;
+   name_ptr += dxbc::AppendAlignedString(shader_out, "SV_Position");
+   uint32_t isgn_name_ptr_sv_clip_distance = name_ptr;
+@@ -309,6 +348,7 @@ void CreateDxbcGeometryShader(DxbcGeometryShaderKey key,
+ 
+   // Header and parameters.
+   uint32_t input_register_interpolators = UINT32_MAX;
++  uint32_t input_register_motion_vectors = UINT32_MAX;
+   uint32_t input_register_position;
+   uint32_t input_register_clip_and_cull_distances = UINT32_MAX;
+   uint32_t input_register_point_size = UINT32_MAX;
+@@ -340,6 +380,21 @@ void CreateDxbcGeometryShader(DxbcGeometryShaderKey key,
+       }
+     }
+ 
++    // Motion vector variant: this and the previous image's clip position (XEMOTION0, 1).
++    if (motion_vector_count) {
++      input_register_motion_vectors = input_register_index;
++      for (uint32_t i = 0; i < motion_vector_count; ++i) {
++        assert_true(isgn_parameter_index < isgn_parameter_count);
++        dxbc::SignatureParameter& isgn_motion = isgn_parameters[isgn_parameter_index++];
++        isgn_motion.semantic_name_ptr = isgn_name_ptr_xemotion;
++        isgn_motion.semantic_index = i;
++        isgn_motion.component_type = dxbc::SignatureRegisterComponentType::kFloat32;
++        isgn_motion.register_index = input_register_index++;
++        isgn_motion.mask = 0b1111;
++        isgn_motion.always_reads_mask = 0b1111;
++      }
++    }
++
+     // Position (SV_Position).
+     input_register_position = input_register_index;
+     assert_true(isgn_parameter_index < isgn_parameter_count);
+@@ -416,8 +471,10 @@ void CreateDxbcGeometryShader(DxbcGeometryShaderKey key,
+   // Output signature
+   // ***************************************************************************
+ 
+-  // Interpolators, point coordinates, position, clip distances.
+-  uint32_t osgn_parameter_count = key.interpolator_count + key.has_point_coordinates + 1 +
++  // Interpolators, motion vector clip positions, point coordinates, position, clip distances - in
++  // the order of the translated pixel shader's inputs.
++  uint32_t osgn_parameter_count = key.interpolator_count + motion_vector_count +
++                                  key.has_point_coordinates + 1 +
+                                   ((input_clip_distance_count + 3) / 4);
+ 
+   // Reserve space for the header and the parameters.
+@@ -433,6 +490,10 @@ void CreateDxbcGeometryShader(DxbcGeometryShaderKey key,
+   if (key.interpolator_count) {
+     name_ptr += dxbc::AppendAlignedString(shader_out, "TEXCOORD");
+   }
++  uint32_t osgn_name_ptr_xemotion = name_ptr;
++  if (motion_vector_count) {
++    name_ptr += dxbc::AppendAlignedString(shader_out, "XEMOTION");
++  }
+   uint32_t osgn_name_ptr_xespritetexcoord = name_ptr;
+   if (key.has_point_coordinates) {
+     name_ptr += dxbc::AppendAlignedString(shader_out, "XESPRITETEXCOORD");
+@@ -446,6 +507,7 @@ void CreateDxbcGeometryShader(DxbcGeometryShaderKey key,
+ 
+   // Header and parameters.
+   uint32_t output_register_interpolators = UINT32_MAX;
++  uint32_t output_register_motion_vectors = UINT32_MAX;
+   uint32_t output_register_point_coordinates = UINT32_MAX;
+   uint32_t output_register_position;
+   uint32_t output_register_clip_distances = UINT32_MAX;
+@@ -476,6 +538,20 @@ void CreateDxbcGeometryShader(DxbcGeometryShaderKey key,
+       }
+     }
+ 
++    // Motion vector variant's clip positions (XEMOTION0, 1).
++    if (motion_vector_count) {
++      output_register_motion_vectors = output_register_index;
++      for (uint32_t i = 0; i < motion_vector_count; ++i) {
++        assert_true(osgn_parameter_index < osgn_parameter_count);
++        dxbc::SignatureParameterForGS& osgn_motion = osgn_parameters[osgn_parameter_index++];
++        osgn_motion.semantic_name_ptr = osgn_name_ptr_xemotion;
++        osgn_motion.semantic_index = i;
++        osgn_motion.component_type = dxbc::SignatureRegisterComponentType::kFloat32;
++        osgn_motion.register_index = output_register_index++;
++        osgn_motion.mask = 0b1111;
++      }
++    }
++
+     // Point coordinates (XESPRITETEXCOORD).
+     if (key.has_point_coordinates) {
+       output_register_point_coordinates = output_register_index;
+@@ -588,6 +664,14 @@ void CreateDxbcGeometryShader(DxbcGeometryShaderKey key,
+       output_primitive_topology = dxbc::PrimitiveTopology::kTriangleStrip;
+       max_output_vertex_count = 4;
+       break;
++    case DxbcGeometryShaderType::kTriangleWrap:
++      // Triangle to the same triangle, as a strip of 1 (the winding of strips' odd triangles is
++      // already corrected in the order the vertices arrive in).
++      input_primitive = dxbc::Primitive::kTriangle;
++      input_primitive_vertex_count = 3;
++      output_primitive_topology = dxbc::PrimitiveTopology::kTriangleStrip;
++      max_output_vertex_count = 3;
++      break;
+     default:
+       assert_unhandled_case(key.type);
+   }
+@@ -596,6 +680,10 @@ void CreateDxbcGeometryShader(DxbcGeometryShaderKey key,
+   for (uint32_t i = 0; i < key.interpolator_count; ++i) {
+     a.OpDclInput(dxbc::Dest::V2D(input_primitive_vertex_count, input_register_interpolators + i));
+   }
++  assert_false(motion_vector_count && input_register_motion_vectors == UINT32_MAX);
++  for (uint32_t i = 0; i < motion_vector_count; ++i) {
++    a.OpDclInput(dxbc::Dest::V2D(input_primitive_vertex_count, input_register_motion_vectors + i));
++  }
+   a.OpDclInputSIV(dxbc::Dest::V2D(input_primitive_vertex_count, input_register_position),
+                   dxbc::Name::kPosition);
+   // Clip and cull plane declarations are separate in FXC-generated code even
+@@ -637,6 +725,10 @@ void CreateDxbcGeometryShader(DxbcGeometryShaderKey key,
+   for (uint32_t i = 0; i < key.interpolator_count; ++i) {
+     a.OpDclOutput(dxbc::Dest::O(output_register_interpolators + i));
+   }
++  assert_false(motion_vector_count && output_register_motion_vectors == UINT32_MAX);
++  for (uint32_t i = 0; i < motion_vector_count; ++i) {
++    a.OpDclOutput(dxbc::Dest::O(output_register_motion_vectors + i));
++  }
+   if (key.has_point_coordinates) {
+     assert_true(output_register_point_coordinates != UINT32_MAX);
+     a.OpDclOutput(dxbc::Dest::O(output_register_point_coordinates, 0b0011));
+@@ -1148,6 +1240,51 @@ void CreateDxbcGeometryShader(DxbcGeometryShaderKey key,
+       a.OpCutStream(stream);
+     } break;
+ 
++    case DxbcGeometryShaderType::kTriangleWrap: {
++      // The triangle as it is, except that each flagged component of the second and third vertex
++      // is moved by whole units to within 0.5 of the first vertex's: v - round(v - v0), the short
++      // way round the wrap (D3D9's D3DRS_WRAPn: "the shortest distance" between the
++      // coordinates). Built in r1, as FXC generates only `mov`s for o#.
++      stat.temp_register_count = std::max(UINT32_C(2), stat.temp_register_count);
++      for (uint32_t i = 0; i < 3; ++i) {
++        for (uint32_t j = 0; j < key.interpolator_count; ++j) {
++          const uint32_t input_register = input_register_interpolators + j;
++          const uint32_t output_register = output_register_interpolators + j;
++          const uint32_t wrap = j < 8 ? (key.interpolator_wrap >> (4 * j)) & 0b1111 : 0;
++          if (i == 0 || !wrap) {
++            a.OpMov(dxbc::Dest::O(output_register), dxbc::Src::V2D(i, input_register));
++            continue;
++          }
++          a.OpAdd(dxbc::Dest::R(1, wrap), dxbc::Src::V2D(i, input_register),
++                  -dxbc::Src::V2D(0, input_register));
++          a.OpRoundNE(dxbc::Dest::R(1, wrap), dxbc::Src::R(1));
++          a.OpAdd(dxbc::Dest::R(1, wrap), dxbc::Src::V2D(i, input_register), -dxbc::Src::R(1));
++          a.OpMov(dxbc::Dest::O(output_register, wrap), dxbc::Src::R(1));
++          if (wrap != 0b1111) {
++            a.OpMov(dxbc::Dest::O(output_register, wrap ^ 0b1111),
++                    dxbc::Src::V2D(i, input_register));
++          }
++        }
++        for (uint32_t j = 0; j < motion_vector_count; ++j) {
++          a.OpMov(dxbc::Dest::O(output_register_motion_vectors + j),
++                  dxbc::Src::V2D(i, input_register_motion_vectors + j));
++        }
++        if (key.has_point_coordinates) {
++          a.OpMov(dxbc::Dest::O(output_register_point_coordinates, 0b0011), dxbc::Src::LF(0.0f));
++        }
++        a.OpMov(dxbc::Dest::O(output_register_position),
++                dxbc::Src::V2D(i, input_register_position));
++        for (uint32_t j = 0; j < input_clip_distance_count; j += 4) {
++          a.OpMov(dxbc::Dest::O(
++                      output_register_clip_distances + (j >> 2),
++                      (UINT32_C(1) << std::min(input_clip_distance_count - j, UINT32_C(4))) - 1),
++                  dxbc::Src::V2D(i, input_register_clip_and_cull_distances + (j >> 2)));
++        }
++        a.OpEmitStream(stream);
++      }
++      a.OpCutStream(stream);
++    } break;
++
+     default:
+       assert_unhandled_case(key.type);
+   }
+-- 
+2.56.0.windows.1
+
