@@ -1,0 +1,18 @@
+{
+  "game": "Forza Motorsport 4",
+  "system": "Xbox 360",
+  "type": "recomp",
+  "wikidata": "Q31560",
+  "project": "FM4ever",
+  "status": "playable",
+  "targets": ["Windows", "Linux", "Steam Deck"],
+  "toolchain": "Rexglue",
+  "approach": "Static recompilation of the Xbox 360 executable with ReXGlue, with a native Direct3D 12 and Vulkan renderer in place of GPU emulation.",
+  "started": "2026-09-29",
+  "notes": "Forza Motorsport 4 with substantial content additions like cars from FM3, Horizon 1, 2, and more. Requires your own copy of the game. Native renderer, high frame rates throughout the game, ultrawide and 16:10 support, HDR, DLSS and FSR, keyboard, mouse and wheel support, and Steam Deck support.",
+  "help": ["Bug reports", "Suggestions"],
+  "tags": ["racing", "ultrawide", "high-frame-rate", "vulkan", "d3d12"],
+  "maintainers": [
+    { "name": "Exxistance", "link": "https://github.com/ExxistanceDC" }
+  ]
+}
