@@ -291,8 +291,7 @@ The plan is periodic "car packs" like this one, every month or so, giving player
   or Turn 10 assets are included with FM4ever; you gotta bring your own copy of the game, and FM4ever
   only reads it.
 - 64-bit Windows 10 (version 1607 or later) or Windows 11.
-- A 64-bit processor with SSE4.2: an Intel Core i3 / i5 / i7, AMD FX or Ryzen, or anything newer. FM4ever leans on
-  the processor more than the graphics card: four cores as quick as the Steam Deck's or better hold 60 fps.
+- A 64-bit processor with SSE4.2: an Intel Core i3 / i5 / i7, AMD FX or Ryzen, or anything newer. Four cores as quick as the Steam Deck's or better should hold 720p60 fps.
 - A graphics card with DirectX 12 and Shader Model 6.0: a GeForce GTX 750 Ti / 900 series, Radeon RX 400 series,
   Intel HD Graphics 500 series (6th-gen Core) or anything newer.
   - Older cards (GeForce GTX 600 / 700, Radeon HD 7000 and R7 / R9 200 / 300) should run on DirectX 12 but
@@ -463,5 +462,5 @@ trademarks of their respective owners.
 
 ## Changelog
 
-**2026-10-22**
-- Initial Release
+**Version 0.7.0 (12/03/2026)**
+- Initial release
