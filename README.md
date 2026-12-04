@@ -189,6 +189,7 @@ A new in-game **ENHANCEMENTS** menu brings key quality-of-life features to the g
 - **Garage Limit** - room for up to 2000 cars, up from the Xbox 360's 550
 - **Unlock All Events** - enter any career event whatever your driver level, with rewards and
   progress as usual
+- **Grid Size** - Larger grid sizes: set cars on track from 12 by default all the way up to 16 cars.
 - **Extreme Camera** - see cars up close. Press Y in the dealership, the garage or your career home
   and fly around the car, or go inside and take pics of the interiors
 - **Photo Camera** - set it to FREE and Photo Mode's camera goes anywhere: through cars and walls, and
