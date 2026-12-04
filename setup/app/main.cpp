@@ -151,6 +151,8 @@ int RunShots(SDL_GPUDevice* gpu, SDL_Window* window, const std::filesystem::path
         {P::kInstall, D::kReadOnly, 0, "dlg-readonly"}, {P::kContent, D::kSpace, 0, "dlg-space"},
         {P::kInstall, D::kNone, 0, "install-end", true}, {P::kGame, D::kNone, 0, "game-end", true},
         {P::kProfile, D::kNone, 0, "profile-new-end", true}, {P::kSave, D::kNone, 0, "save-end", true},
+        // The game's language: the list open.
+        {P::kProfile, D::kNone, 0, "profile-language-list", true, 6},
         // The uninstaller, on a made-up install (variant: 0 normal, 1 portable, 2 game running / files
         // left, 3 this scratch setup, refused).
         {P::kUninstall, D::kNone, 0, "uninstall"}, {P::kUninstall, D::kNone, 0, "uninstall-end", true},
@@ -187,6 +189,10 @@ int RunShots(SDL_GPUDevice* gpu, SDL_Window* window, const std::filesystem::path
         {P::kSave, D::kNone, 0, "save"}, {P::kContent, D::kInstalled, 0, "dlg-installed"},
         {P::kProfile, D::kImported, 0, "dlg-imported"}, {P::kInstall, D::kNone, 0, "install-end", true},
         {P::kProfile, D::kNone, 0, "profiles-end", true},
+        // The game's language: as the files say, Japanese picked while the game runs, the list open.
+        {P::kProfile, D::kNone, 0, "profiles-language", true},
+        {P::kProfile, D::kNone, 0, "profiles-language-running", true, 5},
+        {P::kProfile, D::kNone, 0, "profiles-language-list", true, 6},
         // The NVIDIA DLSS page: not set up, added, a picked file refused, no NVIDIA card,
         // added with its certificate unchecked, added while the game runs.
         {P::kDlss, D::kNone, 0, "dlss"},

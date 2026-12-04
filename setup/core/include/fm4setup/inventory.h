@@ -27,6 +27,15 @@ struct PackFile {
   std::string sha1;  // lower case
 };
 
+// Another published release of an FM4 pack (inventory "other_releases"): the same pack put out again under
+// another content id, with a few of its files changed (the January Jalopnik Pack's second release: CHT / JP / KO
+// car-name tables). Either release installs as the row, under its file_name.
+struct PackRelease {
+  std::string content_id;     // the package's 360 file name (40 hex digits + "4D")
+  std::string sha1;           // of the whole package file, lower case
+  std::vector<PackFile> files;  // the row's list with the files that differ in place (empty when the row has none)
+};
+
 struct InventorySource {
   std::string id;            // e.g. "fm4.pack.34"
   std::string game;          // fm4 | fm3 | fh1 | fh2 | fh2ff | fm1
@@ -64,6 +73,12 @@ struct InventorySource {
   std::string header_display_name;
   uint32_t license_mask = 0;
   bool has_header = false;
+  // FM4 packs: the other releases of the same pack setup knows. The header facts above are theirs too.
+  std::vector<PackRelease> other_releases;
+  // `sha1` (lower case) is this row's package or one of its other releases'.
+  bool KnownPackageSha1(std::string_view sha1) const;
+  // The content id (40 hex digits, the header's; any case) is one of the other releases'.
+  bool IsOtherReleaseId(std::string_view content_id) const;
   // FM4 Disc 1 and its other prints (Inventory::editions). An
   // edition installs as the row it is `edition_of` (fm4.disc1), with its own media id, image hashes
   // and file list.

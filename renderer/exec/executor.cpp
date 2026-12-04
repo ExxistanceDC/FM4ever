@@ -1725,8 +1725,10 @@ bool Executor::HudDrawExtent(const DrawInput& input, const DxbcShader& vs, HudPl
   const auto& binding = bindings[0];
   const auto& attribute = binding.attributes[0].fetch_instr.attributes;
   const bool glyph = placement == HudPlacement::kGlyph;
-  if (attribute.data_format !=
-      (glyph ? xenos::VertexFormat::k_16_16_FLOAT : xenos::VertexFormat::k_32_32_32_FLOAT)) {
+  const bool bitmap_glyph = placement == HudPlacement::kBitmapGlyph;
+  if (attribute.data_format != (glyph          ? xenos::VertexFormat::k_16_16_FLOAT
+                                : bitmap_glyph ? xenos::VertexFormat::k_32_32_FLOAT
+                                               : xenos::VertexFormat::k_32_32_32_FLOAT)) {
     return false;
   }
   ++hud_extent_stats_.calls;
@@ -1787,7 +1789,10 @@ bool Executor::HudDrawExtent(const DrawInput& input, const DxbcShader& vs, HudPl
                                      {14, 0}, {14, 1}, {14, 3}, {15, 0}, {15, 1}, {15, 3}};
     static constexpr RC kRowsC0Basis[] = {{0, 0}, {0, 1}, {0, 3}, {1, 0}, {1, 1}, {1, 3},
                                           {2, 0}, {2, 1}, {2, 3}, {3, 0}, {3, 1}, {3, 3}};
+    static constexpr RC kBitmapGlyph[] = {{2, 0}, {2, 1}, {0xFF, 0}, {3, 0}, {3, 1}, {0xFF, 0},
+                                          {5, 0}, {5, 1}, {0xFF, 0}, {2, 3}, {3, 3}, {5, 3}};
     const RC* constants = glyph                                     ? kGlyph
+                          : bitmap_glyph                            ? kBitmapGlyph
                           : placement == HudPlacement::kRowsC0      ? kRowsC0
                           : placement == HudPlacement::kRowsC0Basis ? kRowsC0Basis
                                                                     : kRows12;
@@ -1897,6 +1902,7 @@ bool Executor::HudDrawExtentUncached(const DrawInput& input, const DxbcShader& v
   const auto& binding = vs.vertex_bindings()[0];
   const auto& attribute = binding.attributes[0].fetch_instr.attributes;
   const bool glyph = placement == HudPlacement::kGlyph;
+  const bool bitmap_glyph = placement == HudPlacement::kBitmapGlyph;
   const auto fetch = regs.GetVertexFetch(binding.fetch_constant);
   const ir::MemoryRef* ref = nullptr;
   const uint8_t* data = FindBytes(input, ir::MemoryKind::kVertexBuffer, binding.fetch_constant, &ref);
@@ -1919,6 +1925,8 @@ bool Executor::HudDrawExtentUncached(const DrawInput& input, const DxbcShader& v
   float tx, ty, tw;
   if (glyph) {
     tx = c(3, 0), ty = c(3, 1), tw = c(3, 3);
+  } else if (bitmap_glyph) {
+    tx = c(2, 3), ty = c(3, 3), tw = c(5, 3);
   } else if (placement == HudPlacement::kRowsC0) {
     tx = c(0, 3), ty = c(1, 3), tw = c(3, 3);
   } else if (placement == HudPlacement::kRowsC0Basis) {
@@ -1948,6 +1956,22 @@ bool Executor::HudDrawExtentUncached(const DrawInput& input, const DxbcShader& v
       lx = s * c(0, 0) + a * c(1, 0);
       ly = s * c(0, 1) + a * c(1, 1);
       lw = s * c(0, 3) + a * c(1, 3);
+    } else if (bitmap_glyph) {
+      // CJK text: (a, b) = the float2 at the vertex's first dword; clip = a * c.x + b * c.y + c.w
+      // for rows c2 (x), c3 (y), c5 (w) (the bitmap glyph shader's dp2add microcode).
+      if ((dword + 2) * 4 > ref->length) {
+        shape->kind = HudExtentShape::kFails;
+        return false;
+      }
+      float p[2];
+      for (uint32_t j = 0; j < 2; ++j) {
+        uint32_t bits;
+        std::memcpy(&bits, data + (dword + j) * 4, 4);
+        p[j] = std::bit_cast<float>(xenos::GpuSwap(bits, xenos::Endian(fetch.endian)));
+      }
+      lx = p[0] * c(2, 0) + p[1] * c(2, 1);
+      ly = p[0] * c(3, 0) + p[1] * c(3, 1);
+      lw = p[0] * c(5, 0) + p[1] * c(5, 1);
     } else {
       // Panels, quads, sprites: float3 p, clip = p.x * c12 + p.y * c13 + p.z * c14 + c15; text box
       // masks: clip = (p, 1) . c0 / c1 / c3; vinyl pictures: clip = p.x * c0 + p.y * c1 + p.z * c2
@@ -2167,6 +2191,40 @@ void Executor::DetectMenuPicture(const DrawInput& input, const DxbcShader& vs, c
   if (!hud_squeezed_any_ && !hud_tall_menu_) hud_squeeze_ = 1.0f;
 }
 
+std::array<float, 10> Executor::GlyphStringKey(const RegisterFile& regs, HudPlacement placement) {
+  auto c = [&](uint32_t row, uint32_t component) {
+    return regs.Get<float>(XE_GPU_REG_SHADER_CONSTANT_000_X + row * 4 + component);
+  };
+  if (placement == HudPlacement::kBitmapGlyph) {
+    // The projection's rows but the x translation (a string's glyphs share them; the glyphs' own
+    // places are in their vertices).
+    return {c(2, 0), c(2, 1), c(3, 0), c(3, 1), c(3, 3), c(5, 0), c(5, 1), c(5, 3), c(4, 2), c(4, 3)};
+  }
+  return {c(0, 0), c(0, 1), c(0, 2), c(0, 3), c(1, 0), c(1, 1), c(1, 2), c(1, 3), c(3, 1), c(3, 2)};
+}
+
+bool Executor::LastGlyphContinues(HudPlacement kind, const std::array<float, 10>& key,
+                                  const HudExtent& e) const {
+  const LastGlyph& last = hud_last_glyph_;
+  const float height = std::max(e.y1 - e.y0, 4.0f);
+  return last.valid && HudGlyphSameString(last.kind, last.key, last.y0, last.y1, kind, key, e.y0, e.y1) &&
+         e.x0 >= last.x0 - height && e.x0 <= last.x1 + height;
+}
+
+void Executor::StartGlyphString(HudPlacement kind, const std::array<float, 10>& key, float anchor) {
+  hud_last_glyph_.valid = true;
+  hud_last_glyph_.kind = kind;
+  hud_last_glyph_.key = key;
+  hud_last_glyph_.anchor = anchor;
+}
+
+void Executor::NoteLastGlyph(const HudExtent& e) {
+  hud_last_glyph_.x0 = e.x0;
+  hud_last_glyph_.x1 = e.x1;
+  hud_last_glyph_.y0 = e.y0;
+  hud_last_glyph_.y1 = e.y1;
+}
+
 Executor::HudMap Executor::HudAnchor(const DrawInput& input, const DxbcShader& vs,
                                      const HudShader& hud, const draw_util::ViewportInfo& viewport,
                                      const draw_util::Scissor& scissor, uint32_t raster_x) {
@@ -2299,7 +2357,7 @@ Executor::HudMap Executor::HudAnchor(const DrawInput& input, const DxbcShader& v
   // together: otherwise the text is cut where the mask was left behind (PC
   // GRAPHICS' description box, frame 2950 draw 1000 masks draws 1001-1035).
   const HudMask* mask = nullptr;
-  if (hud.placement == HudPlacement::kGlyph) {
+  if (HudText(hud.placement)) {
     for (const HudMask& m : hud_masks_) {
       if (e.x0 >= m.x0 - 2.0f && e.x1 <= m.x1 + 2.0f && e.y0 >= m.y0 - 2.0f && e.y1 <= m.y1 + 2.0f) {
         mask = &m;
@@ -2318,45 +2376,31 @@ Executor::HudMap Executor::HudAnchor(const DrawInput& input, const DxbcShader& v
   }
   if (in_bar && bar_centred) {
     anchor = 640.0f;
-  } else if (in_bar && hud.placement == HudPlacement::kGlyph) {
+  } else if (in_bar && HudText(hud.placement)) {
     // A string stays in one piece (as below).
-    auto c = [&](uint32_t row, uint32_t component) {
-      return input.regs->Get<float>(XE_GPU_REG_SHADER_CONSTANT_000_X + row * 4 + component);
-    };
-    const std::array<float, 10> key = {c(0, 0), c(0, 1), c(0, 2), c(0, 3), c(1, 0),
-                                       c(1, 1), c(1, 2), c(1, 3), c(3, 1), c(3, 2)};
-    const float height = std::max(e.y1 - e.y0, 4.0f);
-    if (hud_last_glyph_.valid && key == hud_last_glyph_.key && e.x0 >= hud_last_glyph_.x0 - height &&
-        e.x0 <= hud_last_glyph_.x1 + height) {
+    const std::array<float, 10> key = GlyphStringKey(*input.regs, hud.placement);
+    if (LastGlyphContinues(hud.placement, key, e)) {
       anchor = hud_last_glyph_.anchor;
     } else {
       anchor = ButtonBarRight(e.x0, e.x1) ? right : left;
-      hud_last_glyph_.valid = true;
-      hud_last_glyph_.key = key;
-      hud_last_glyph_.anchor = anchor;
+      StartGlyphString(hud.placement, key, anchor);
     }
-    hud_last_glyph_.x0 = e.x0;
-    hud_last_glyph_.x1 = e.x1;
+    NoteLastGlyph(e);
   } else if (in_bar) {
     anchor = ButtonBarRight(e.x0, e.x1) ? right : left;
   } else if (menu || inside_stretched) {
     anchor = 640.0f;
   } else if (mask) {
     anchor = mask->anchor;
-  } else if (hud.placement == HudPlacement::kGlyph) {
+  } else if (HudText(hud.placement)) {
     // Text is one glyph a draw (each string twice, shadow first): a glyph continuing the last
     // one's string (same c0, c1, c3.y, c3.z, and starting no further than a glyph's height past
     // the last one's end) gets its anchor, so a string never comes apart. Separate strings in one
     // row with one font have the same constants: Free Play's three tile labels, drawn in the
-    // order of the focus, all took the first one's anchor.
-    auto c = [&](uint32_t row, uint32_t component) {
-      return input.regs->Get<float>(XE_GPU_REG_SHADER_CONSTANT_000_X + row * 4 + component);
-    };
-    const std::array<float, 10> key = {c(0, 0), c(0, 1), c(0, 2), c(0, 3), c(1, 0),
-                                       c(1, 1), c(1, 2), c(1, 3), c(3, 1), c(3, 2)};
-    const float height = std::max(e.y1 - e.y0, 4.0f);
-    if (hud_last_glyph_.valid && key == hud_last_glyph_.key && e.x0 >= hud_last_glyph_.x0 - height &&
-        e.x0 <= hud_last_glyph_.x1 + height) {
+    // order of the focus, all took the first one's anchor. The CJK bitmap fonts' text
+    // the same, its Latin letters (the vector font's) with it (hud.h HudGlyphSameString).
+    const std::array<float, 10> key = GlyphStringKey(*input.regs, hud.placement);
+    if (LastGlyphContinues(hud.placement, key, e)) {
       anchor = hud_last_glyph_.anchor;
     } else {
       anchor = box ? box->anchor : OnTitleTile(e) ? 640.0f : thirds((e.x0 + e.x1) * 0.5f);
@@ -2371,12 +2415,9 @@ Executor::HudMap Executor::HudAnchor(const DrawInput& input, const DxbcShader& v
           anchor = beside->anchor;
         }
       }
-      hud_last_glyph_.valid = true;
-      hud_last_glyph_.key = key;
-      hud_last_glyph_.anchor = anchor;
+      StartGlyphString(hud.placement, key, anchor);
     }
-    hud_last_glyph_.x0 = e.x0;
-    hud_last_glyph_.x1 = e.x1;
+    NoteLastGlyph(e);
   } else if (hud_title_ && TitleTile(input, vs, hud, scissor, e)) {
     // The title layout's tiles stay centred, as one row (the mode
     // select's five reach into the outer thirds: by its own third PLAY
@@ -2655,7 +2696,7 @@ Executor::HudMap Executor::HudAnchorRows(const DrawInput& input, const DxbcShade
     hud_telemetry_ = true;
   }
   const HudMask* mask = nullptr;
-  if (hud.placement == HudPlacement::kGlyph) {
+  if (HudText(hud.placement)) {
     for (const HudMask& m : hud_masks_) {
       if (e.x0 >= m.x0 - 2.0f && e.x1 <= m.x1 + 2.0f && e.y0 >= m.y0 - 2.0f && e.y1 <= m.y1 + 2.0f) {
         mask = &m;
@@ -2675,26 +2716,17 @@ Executor::HudMap Executor::HudAnchorRows(const DrawInput& input, const DxbcShade
     anchor = 360.0f;
   } else if (mask) {
     anchor = mask->anchor;
-  } else if (hud.placement == HudPlacement::kGlyph) {
+  } else if (HudText(hud.placement)) {
     // A string in one piece (HudAnchor's rule): a glyph continuing the last one's string gets its
     // anchor.
-    auto c = [&](uint32_t row, uint32_t component) {
-      return input.regs->Get<float>(XE_GPU_REG_SHADER_CONSTANT_000_X + row * 4 + component);
-    };
-    const std::array<float, 10> key = {c(0, 0), c(0, 1), c(0, 2), c(0, 3), c(1, 0),
-                                       c(1, 1), c(1, 2), c(1, 3), c(3, 1), c(3, 2)};
-    const float height = std::max(e.y1 - e.y0, 4.0f);
-    if (hud_last_glyph_.valid && key == hud_last_glyph_.key && e.x0 >= hud_last_glyph_.x0 - height &&
-        e.x0 <= hud_last_glyph_.x1 + height) {
+    const std::array<float, 10> key = GlyphStringKey(*input.regs, hud.placement);
+    if (LastGlyphContinues(hud.placement, key, e)) {
       anchor = hud_last_glyph_.anchor;
     } else {
       anchor = box ? box->anchor : own;
-      hud_last_glyph_.valid = true;
-      hud_last_glyph_.key = key;
-      hud_last_glyph_.anchor = anchor;
+      StartGlyphString(hud.placement, key, anchor);
     }
-    hud_last_glyph_.x0 = e.x0;
-    hud_last_glyph_.x1 = e.x1;
+    NoteLastGlyph(e);
   } else if (box) {
     anchor = box->anchor;
   }

@@ -44,6 +44,26 @@ const InventorySource* Inventory::SameAsByMedia(std::string_view id, uint32_t me
   return nullptr;
 }
 
+bool InventorySource::KnownPackageSha1(std::string_view hash) const {
+  if (hash.empty()) return false;
+  if (hash == sha1) return true;
+  return std::any_of(other_releases.begin(), other_releases.end(), [&](const PackRelease& r) { return r.sha1 == hash; });
+}
+
+bool InventorySource::IsOtherReleaseId(std::string_view text) const {
+  auto same = [](std::string_view a, std::string_view b) {
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
+             return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y));
+           });
+  };
+  for (const PackRelease& r : other_releases) {
+    // the header's 40 hex digits, or the whole file name (those and "4D")
+    const std::string_view id = r.content_id;
+    if (same(text, id) || (text.size() == 40 && id.size() >= 40 && same(text, id.substr(0, 40)))) return true;
+  }
+  return false;
+}
+
 std::vector<std::string> InventoryTrack::Rows() const {
   std::vector<std::string> rows{source};
   rows.insert(rows.end(), other_sources.begin(), other_sources.end());
@@ -174,6 +194,35 @@ bool LoadInventory(const std::filesystem::path& path, Inventory& out, std::strin
         for (const JsonValue& f : m->array) src.markers.push_back(f.string);
       }
       src.made_from = s.Str("made_from");
+      // Other releases of an FM4 pack: each one's list is the row's with `files_changed` in place. A changed
+      // file must be one of the row's (the releases hold the same files): a release naming another, or with no
+      // SHA-1 or content id, is left out, so setup refuses that copy rather than accept files it has no list for.
+      if (const JsonValue* rel = s.Find("other_releases"); rel && rel->IsArray()) {
+        for (const JsonValue& r : rel->array) {
+          PackRelease pr;
+          pr.content_id = r.Str("content_id");
+          pr.sha1 = Lower(r.Str("sha1"));
+          pr.files = src.files;
+          bool whole = !pr.sha1.empty() && !pr.content_id.empty();
+          // (a row without a file list: the package's SHA-1 alone)
+          if (const JsonValue* l = r.Find("files_changed"); l && l->IsArray() && !src.files.empty()) {
+            for (const JsonValue& f : l->array) {
+              if (!f.IsArray() || f.array.size() < 3) {
+                whole = false;
+                continue;
+              }
+              const std::string p = Lower(f.array[0].string);
+              auto it = std::find_if(pr.files.begin(), pr.files.end(), [&](const PackFile& x) { return Lower(x.path) == p; });
+              if (it == pr.files.end()) {
+                whole = false;
+                continue;
+              }
+              *it = {it->path, uint64_t(f.array[1].number), Lower(f.array[2].string)};
+            }
+          }
+          if (whole) src.other_releases.push_back(std::move(pr));
+        }
+      }
       return src;
     };
     if (const JsonValue* sources = root.Find("sources"); sources && sources->IsArray()) {

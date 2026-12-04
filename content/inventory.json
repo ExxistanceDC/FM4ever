@@ -5111,6 +5111,16 @@
     "cars": 10,
     "tracks": 0
    },
+   "other_releases": [
+    {
+     "content_id": "062414787A814070FA177E1C472BA36D3884B1134D",
+     "sha1": "7dc079f8f33b8169b8b9d60c82cb69ec0dd90741",
+     "files_changed": [
+   ["Media/DLCZips/27_pri_65.zip", 106713534, "048d2af580dd6d65e089276fd33e4cbcc2f4f935"],
+   ["Media/DLCZips/StringTables_pri_25027.zip", 1763166, "ac9616a14b8e3503f2b606f9ed9721a78aa80db4"]
+  ]
+    }
+   ],
    "files": [
    ["Media/27.puboffer", 3, "cbb8391cb65c20e2c05a2f29211e55c49939c3db"],
    ["Media/DLCZips/27_pri_65.zip", 106713534, "d4b857c46335e0f0efbcfbc10c44659f8f6c9f90"],
@@ -6388,8 +6398,8 @@
    "sha1": "c8c663b6a655dec1beed9038c6ad897626e3044b",
    "title_id": "4D5309C9",
    "content_type": "00000002",
-   "content_id": "DFCA0F246444BEB5F96E33802B0C3D082B25003F4",
-   "file_name": "DFCA0F246444BEB5F96E33802B0C3D082B25003F4",
+   "content_id": "DFCA0F246444BEB5F96E33802B0C3D082B25003F4D",
+   "file_name": "DFCA0F246444BEB5F96E33802B0C3D082B25003F4D",
    "offer": 1700,
    "required": false,
    "free": false,

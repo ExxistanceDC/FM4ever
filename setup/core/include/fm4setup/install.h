@@ -55,6 +55,7 @@ struct InstallOutcome {
   std::filesystem::path failed_path;  // the file (or folder) it was installed from
   std::string failed_member;          // inside a .zip: the entry
   size_t failed_index = 0;            // its place in the queue
+  std::string failed_source_id;       // its inventory id (an optional pack's refusal says it can be unticked)
   std::string error;   // technical (Details)
   std::string reason;  // for the player, when known: what is wrong and what to do
 };

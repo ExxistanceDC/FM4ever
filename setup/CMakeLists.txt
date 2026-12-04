@@ -13,6 +13,7 @@ add_library(fm4ever_setup_core STATIC
     core/src/download_address.cpp
     core/src/dlss_import.cpp
     core/src/gamebuild.cpp
+    core/src/game_language.cpp
     core/src/game_version.cpp
     core/src/https_download.cpp
     core/src/inventory.cpp

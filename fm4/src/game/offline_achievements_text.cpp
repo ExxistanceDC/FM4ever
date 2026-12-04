@@ -3,8 +3,8 @@
 // FM4ever's own translations from the game's wording in each).
 //
 // - The achievements' texts (the table the SDK shows: the toast, My Profile > ACHIEVEMENTS): the loaded table's
-//   description and locked description of each rewritten achievement, in the table's language (user_language;
-//   the 11 languages of the achievement table).
+//   description and locked description of each rewritten achievement, in the language the game shows its text in
+//   (user_language and user_country, as the game's resolver reads them: TextLanguage).
 // - The titles' TITLE DETAILS (EDIT PLAYERCARD > EDIT TITLE): IDS_UnlockDescription_<row> of
 //   List_BadgeAndTitleUnlocks.str, read through sub_823A4410 (game\prompt_strings.cpp's hook calls
 //   ReplaceTitleText). The text is replaced only when the one the game found is one of the game's own versions
@@ -485,20 +485,34 @@ std::map<uint16_t, uint32_t> BuildKeys() {
 std::mutex g_mutex;
 std::map<uint32_t, uint32_t> g_copies;  // the game's text (guest) -> FM4ever's copy (0: left as it is)
 
-// The achievement table's language (as the SDK picks it) -> the string-table language of the texts.
-Language AchievementLanguage(uint32_t xlanguage) {
+// The console's language and country (user_language, user_country) -> the string-table language the game itself
+// shows, as its resolver sub_829AD9B8 picks it at start-up (its locale table,
+// then the language alone): Czech, Hungarian and Dutch by the country whatever the language, UK English and Mexican
+// Spanish by the country, the rest by the language. FM4ever Setup's LANGUAGE writes one of these pairs.
+Language TextLanguage(uint32_t xlanguage, uint32_t country) {
+  switch (country) {
+    case 23:  // Czech Republic
+    case 93:  // Slovakia
+      return CZ;
+    case 42: return HU;  // Hungary
+    case 74: return NL;  // Netherlands
+    default: break;
+  }
   switch (xlanguage) {
+    case 1: return country == 35 ? GB : EN;  // Great Britain; other English countries read the EN strings
     case 2: return JP;
     case 3: return DE;
     case 4: return FR;
-    case 5: return ES;
+    // Spain; Mexico, Chile and Colombia are MX. Other countries go by the game region, which the SDK answers with
+    // every region set: taken as the NTSC-U disc's MX (inferred, not traced).
+    case 5: return country == 31 ? ES : MX;
     case 6: return IT;
     case 7: return KO;
     case 8: return CHT;
-    case 9: return BR;
+    case 9: return BR;  // any country: the game's only Portuguese
     case 11: return PL;
     case 12: return RU;
-    default: return EN;
+    default: return EN;  // Simplified Chinese (10) and anything else: English
   }
 }
 
@@ -527,7 +541,7 @@ void ApplyAchievementTexts() {
   if (!kernel) return;
   std::vector<rex::system::AchievementInfo> table = kernel->loaded_achievements();
   if (table.empty()) return;
-  const Language language = AchievementLanguage(REXCVAR_GET(user_language));
+  const Language language = TextLanguage(REXCVAR_GET(user_language), REXCVAR_GET(user_country));
   size_t changed = 0;
   for (rex::system::AchievementInfo& info : table) {
     for (const Achievement& a : kAchievements) {

@@ -159,6 +159,7 @@ ContentState ComputeState(const Inventory& inv, const Layout& layout, const Scan
           ss.problem = f.problem;
           ss.problem_details = f.problem_details;
           ss.problem_path = f.path;
+          ss.problem_unpacked = f.unpacked;
         }
       }
     }

@@ -89,7 +89,8 @@ const InventorySource* MatchPackFolder(const Inventory& inv, const fs::path& dir
     if (n.empty()) return nullptr;
     for (const InventorySource& s : inv.sources) {
       if (s.kind == "disc" || s.kind == "title_update") continue;
-      if ((!s.file_name.empty() && Lower(s.file_name) == n) || (!s.content_id.empty() && Lower(s.content_id) == n)) {
+      if ((!s.file_name.empty() && Lower(s.file_name) == n) || (!s.content_id.empty() && Lower(s.content_id) == n) ||
+          s.IsOtherReleaseId(n)) {  // another release's name
         return &s;
       }
     }
@@ -160,10 +161,12 @@ std::string PackFolderCheck::Details() const {
   return s;
 }
 
-PackFolderCheck QuickCheckPackFolder(const InventorySource& src, const fs::path& dir) {
+namespace {
+
+// One file list against the files under the folder (FilesUnder): names and sizes.
+PackFolderCheck QuickCheckList(const std::vector<PackFile>& files, std::map<std::string, fs::path> have, const fs::path& dir) {
   PackFolderCheck c;
-  std::map<std::string, fs::path> have = FilesUnder(dir);
-  for (const PackFile& f : src.files) {
+  for (const PackFile& f : files) {
     c.bytes += f.size;
     auto it = have.find(Lower(f.path));
     if (it == have.end()) {
@@ -182,19 +185,60 @@ PackFolderCheck QuickCheckPackFolder(const InventorySource& src, const fs::path&
   return c;
 }
 
+// The pack's file lists: its own, then each other release's (the same paths, a few files changed).
+std::vector<const std::vector<PackFile>*> ReleaseLists(const InventorySource& src) {
+  std::vector<const std::vector<PackFile>*> lists{&src.files};
+  for (const PackRelease& r : src.other_releases) {
+    if (!r.files.empty()) lists.push_back(&r.files);
+  }
+  return lists;
+}
+
+size_t Problems(const PackFolderCheck& c) { return c.missing.size() + c.different.size(); }
+
+}  // namespace
+
+// A folder is whole when it is one release of the pack, every file of that one: checked against each release's list,
+// the first that fits wins. When none does, the closest is said (the row's own on a tie), so the player hears of
+// the files that are wrong, not of every file another release has differently.
+PackFolderCheck QuickCheckPackFolder(const InventorySource& src, const fs::path& dir) {
+  const std::map<std::string, fs::path> have = FilesUnder(dir);
+  PackFolderCheck best;
+  bool first = true;
+  for (const std::vector<PackFile>* files : ReleaseLists(src)) {
+    PackFolderCheck c = QuickCheckList(*files, have, dir);
+    if (c.ok()) return c;
+    if (first || Problems(c) < Problems(best)) best = std::move(c);
+    first = false;
+  }
+  return best;
+}
+
 bool CopyPackFolder(const InventorySource& src, const fs::path& dir, const fs::path& dst,
                     const std::function<void(uint64_t)>& progress, PackFolderCheck* check, std::string* error) {
-  PackFolderCheck c = QuickCheckPackFolder(src, dir);
-  if (!c.ok()) {
+  // The lists the folder fits by names and sizes; every one of them has the same paths (inventory.cpp), so one copy
+  // serves them all, and each file's SHA-1 is then held against each of them.
+  const std::map<std::string, fs::path> have = FilesUnder(dir);
+  std::vector<const std::vector<PackFile>*> fits;
+  PackFolderCheck c;
+  for (const std::vector<PackFile>* files : ReleaseLists(src)) {
+    PackFolderCheck q = QuickCheckList(*files, have, dir);
+    if (q.ok()) {
+      if (fits.empty()) c = q;
+      fits.push_back(files);
+    }
+  }
+  if (fits.empty()) {
+    c = QuickCheckPackFolder(src, dir);
     if (check) *check = c;
     if (error) *error = c.Summary();
     return false;
   }
-  const std::map<std::string, fs::path> have = FilesUnder(dir);
+  std::map<std::string, std::string> sha_of;  // lower-case path -> the copied file's SHA-1
   std::vector<char> buf(4 << 20);
   uint64_t done = 0;
   std::error_code ec;
-  for (const PackFile& f : src.files) {
+  for (const PackFile& f : *fits.front()) {
     const fs::path from = have.at(Lower(f.path));
     const fs::path to = dst / PathFromUtf8(f.path).make_preferred();  // dst may be \\?\: no '/' there
     fs::create_directories(to.parent_path(), ec);
@@ -229,7 +273,18 @@ bool CopyPackFolder(const InventorySource& src, const fs::path& dir, const fs::p
       if (error) *error = "write error on " + DisplayPath(to) + " (disk full?)";
       return false;
     }
-    if (ToHex(sha.Final()) != Lower(f.sha1)) c.different.push_back(f.path);
+    sha_of[Lower(f.path)] = ToHex(sha.Final());
+  }
+  // Whole when every file is one release's; otherwise the files that differ from the closest release.
+  bool first = true;
+  for (const std::vector<PackFile>* files : fits) {
+    std::vector<std::string> different;
+    for (const PackFile& f : *files) {
+      if (sha_of[Lower(f.path)] != Lower(f.sha1)) different.push_back(f.path);
+    }
+    if (first || different.size() < c.different.size()) c.different = std::move(different);
+    first = false;
+    if (c.different.empty()) break;
   }
   if (check) *check = c;
   if (!c.ok()) {

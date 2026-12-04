@@ -519,6 +519,11 @@ class PanoramaDumps : public rex::system::IGpuObserver {
 //   + c1 + z * c2 c3, a texture and a colour per vertex): PAINT CAR's layer thumbnails
 //   (draws 1029-1043) and VINYL SELECT's icons (F10 5909, draws 952-1397); left alone
 //   they were spread by the frame's width over their grid's cells. In no other capture.
+// - the Japanese, Korean and Traditional Chinese text (4854: the bitmap fonts of
+//   Media\UI\fonts, one glyph a quad, float2 positions through rows c2 / c3 / c5, a
+//   Japanese capture of the brightness screen). Left alone it was stretched by the
+//   frame's width about the screen's centre while the Latin text beside it was squeezed:
+//   past its tiles and panels, over its button icons. No English capture draws it.
 // Textured quads (CB12) also give their texture coordinates (u, v at dword 6, times c20 / c21
 // plus c23): within [0, 1] they are sampled clamped at a resolution scale (Executor::DrawGuest).
 std::vector<renderer::exec::HudShader> HudShaders() {
@@ -531,7 +536,8 @@ std::vector<renderer::exec::HudShader> HudShaders() {
           {0x03226A1CCADE6DC9ull, HudPlacement::kRowsC0, false},
           {0xC68AA522FDB1B244ull, HudPlacement::kSnapshot, false},
           {0x9621AE61DEE44214ull, HudPlacement::kCentred, false},
-          {0x4C0FF3E1F0E79792ull, HudPlacement::kRowsC0Basis, false}};
+          {0x4C0FF3E1F0E79792ull, HudPlacement::kRowsC0Basis, false},
+          {0x4854C085B137BF3Cull, HudPlacement::kBitmapGlyph, false}};
 }
 
 // fm4_record_sequence, parsed once at start; null when off.

@@ -16,6 +16,8 @@
 #include <map>
 #include <set>
 
+#include <imgui_internal.h>  // --shots: a combo's list opened without a click (ImHashStr, OpenPopupEx)
+
 #include "fm4setup/desktop_entry.h"
 #include "fm4setup/dlss.h"
 #include "fm4setup/ports_record.h"
@@ -3175,11 +3177,15 @@ void SetupApp::ModalInstallDone() {
     modal_.text = "Stopped after " + Plural(int(n), "item", "items") +
                   ". What finished stays installed; the rest is still waiting.";
   } else {
-    modal_.title = install_outcome_.error.find("isn't the") != std::string::npos
-                       ? (install_outcome_.failed.find("Disc 1") != std::string::npos ? "This isn't the right Disc 1"
-                                                                                   : "This isn't the right file")
-                       : "Install stopped";
     const bool wrong = install_outcome_.error.find("isn't the") != std::string::npos;
+    // an optional pack (a download the player may leave out): it can be unticked (GitHub issue 1)
+    const InventorySource* failed_src =
+        install_outcome_.failed_source_id.empty() ? nullptr : inv_.Find(install_outcome_.failed_source_id);
+    const bool optional_pack = failed_src && failed_src->kind == "dlc" && !failed_src->required;
+    modal_.title = wrong ? (install_outcome_.failed.find("Disc 1") != std::string::npos ? "This isn't the right Disc 1"
+                            : optional_pack                                            ? "Can't verify this copy"
+                                                                                       : "This isn't the right file")
+                         : "Install stopped";
     // the file it checked, by its full path:
     // the player may have more than one copy
     const std::string checked = install_outcome_.failed_path.empty()
@@ -3187,6 +3193,10 @@ void SetupApp::ModalInstallDone() {
                                     : FoundText(install_outcome_.failed_path, install_outcome_.failed_member);
     modal_.text = !install_outcome_.reason.empty()
                       ? install_outcome_.failed + " " + install_outcome_.reason
+                  : wrong && optional_pack
+                      ? "Setup can't verify this copy of the " + install_outcome_.failed + " (" + checked +
+                            "): it may be another version or a damaged copy. Untick it to install the rest, or use "
+                            "another copy."
                   : wrong ? checked + " isn't the " + install_outcome_.failed +
                                 " FM4ever is made for: another edition or dump, or a damaged copy. Pick another file."
                           : install_outcome_.failed + " could not be installed.";
@@ -3280,6 +3290,14 @@ void SetupApp::ShotSetup(const ShotSpec& shot, bool large_text, float scale) {
   }
   profile_mode_ =shot.profile_mode == 1 ? ProfileMode::k360 : shot.profile_mode == 2 ? ProfileMode::kLater : ProfileMode::kNew;
   profile_later_ = shot.profile_mode == 2;
+  // The language: 5 Japanese picked while the game runs, 6 the list open; else what the files say.
+  shot_language_ = shot.page == ShotSpec::Page::kProfile ? shot.variant : 0;
+  LoadProfile();
+  if (shot_language_ == 5) {
+    game_language_ = 9;
+    shot_running_ = true;
+  }
+  language_error_.clear();
   shot_end_ = shot.end;
   shot_fm3_ = shot.page == ShotSpec::Page::kContent && shot.variant == 7;
   // FM4ever's own homespaces as on a new install, not installed yet
@@ -3977,7 +3995,11 @@ void SetupApp::Sidebar(float w, float h) {
       {Page::kInstall, "Install type", std::string(layout_.paths.portable ? "Portable" : "Normal") + " \xC2\xB7 " + folder, 1},
       {Page::kGame, "Required game files", "FM4 Disc 1, FM4 Disc 2, Title Update", have ? (game_ok ? 1 : 2) : 0},
       {Page::kProfile, "User profile",
-       profile_ok ? profile_.gamertag : profile_later_ ? std::string("Not yet: the game is locked") : std::string("Required"),
+       // with the game's language when it isn't the default
+       (profile_ok ? profile_.gamertag : profile_later_ ? std::string("Not yet: the game is locked") : std::string("Required")) +
+           (game_language_ >= 0 && game_language_ != int(kDefaultGameLanguage)
+                ? std::string(" \xC2\xB7 ") + kGameLanguages[game_language_].name
+                : std::string()),
        profile_ok ? 1 : 2},
       // no sub-line: "16 of 16 packs" counted FM4's packs only,
       // beside the ported cars and tracks; the page has the counts
@@ -5132,6 +5154,8 @@ void SetupApp::LoadProfile() {
   if (profile_.gamertag != "User") {
     std::strncpy(name_buf_, profile_.gamertag.c_str(), sizeof(name_buf_) - 1);
   }
+  // The game's language, read back the same way.
+  game_language_ = ReadGameLanguage(base, user_config_);
 }
 
 // Setup never leaves the game on the SDK's default "User".
@@ -5791,6 +5815,7 @@ void SetupApp::PageProfile() {
     Paragraph("Renaming keeps a profile's saves. To bring in another Xbox 360 career, use Xbox 360 save in the "
               "sidebar.",
               kDim);
+    LanguageSection();
     return;
   }
 
@@ -5909,6 +5934,71 @@ void SetupApp::PageProfile() {
         ImGui::TextColored(V(kYellow), "Close FM4ever first.");
       }
     }
+  }
+  LanguageSection();
+}
+
+void SetupApp::LanguageSection() {
+  ImGui::Dummy(ImVec2(0, S(14)));
+  const ImVec2 a = ImGui::GetCursorScreenPos();
+  ImGui::GetWindowDrawList()->AddLine(a, ImVec2(a.x + ImGui::GetContentRegionAvail().x, a.y), kLine);
+  ImGui::Dummy(ImVec2(0, S(8)));
+  ImGui::PushFont(head_, 16.0f);
+  ImGui::TextUnformatted("LANGUAGE");
+  ImGui::PopFont();
+  ImGui::Dummy(ImVec2(0, S(2)));
+  Paragraph("The language of the game's menus and text.", kMuted);
+  ImGui::Dummy(ImVec2(0, S(4)));
+  // A pair put in the files by hand is none of the list's: shown as such until one is picked.
+  const char* shown = game_language_ >= 0 ? kGameLanguages[game_language_].name : "Other";
+  ImGui::PushFont(body_, 17.0f);
+  ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(S(12), S(9)));
+  ImGui::PushStyleColor(ImGuiCol_Header, kSelected);
+  ImGui::PushStyleColor(ImGuiCol_HeaderHovered, Rgb(0x2E2E33));
+  ImGui::PushStyleColor(ImGuiCol_HeaderActive, Rgb(0x38383E));
+  ImGui::SetNextItemWidth(std::min(S(440), ImGui::GetContentRegionAvail().x));
+  if (shots_) {
+    // --shots: the list as a click opens it (imgui_widgets.cpp BeginCombo's popup id), closed again for other shots.
+    const ImGuiID popup = ImHashStr("##ComboPopup", 0, ImGui::GetID("##language"));
+    const bool open = ImGui::IsPopupOpen(popup, ImGuiPopupFlags_None);
+    if (shot_language_ == 6 && !open) ImGui::OpenPopupEx(popup, ImGuiPopupFlags_None);
+    if (shot_language_ != 6 && open) {
+      const ImGuiContext& g = *ImGui::GetCurrentContext();
+      for (int n = 0; n < g.OpenPopupStack.Size; ++n) {
+        if (g.OpenPopupStack[n].PopupId == popup) {
+          ImGui::ClosePopupToLevel(n, false);
+          break;
+        }
+      }
+    }
+  }
+  if (ImGui::BeginCombo("##language", shown, ImGuiComboFlags_HeightLargest)) {
+    for (size_t i = 0; i < kGameLanguageCount; ++i) {
+      const bool current = int(i) == game_language_;
+      if (ImGui::Selectable(kGameLanguages[i].name, current) && !current) {
+        language_error_.clear();
+        std::string error;
+        if (options_.no_writes || SetGameLanguage(user_config_, i, &error)) {
+          game_language_ = int(i);
+          SDL_Log("language: %s (user_language %u, user_country %u)", kGameLanguages[i].name,
+                  kGameLanguages[i].language, kGameLanguages[i].country);
+        } else {
+          language_error_ = "The language couldn't be saved.";
+          SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "language: %s", error.c_str());
+        }
+      }
+      if (current) ImGui::SetItemDefaultFocus();
+    }
+    ImGui::EndCombo();
+  }
+  ImGui::PopStyleColor(3);
+  ImGui::PopStyleVar();
+  ImGui::PopFont();
+  ImGui::Dummy(ImVec2(0, S(2)));
+  if (!language_error_.empty()) {
+    Paragraph(language_error_, kRed);
+  } else if (GameRunning()) {
+    Paragraph("FM4ever is running: a change shows the next time it starts.", kYellow);
   }
 }
 // A save without a profile name (older Xenia's saves say "User"): the player names its career here, the
@@ -6244,7 +6334,10 @@ void SetupApp::SourceRow(const SourceState& ss, bool port_row, int index) {
     } else if (ss.light == Light::kNotFound) {
       sub_col = kRed;
       if (!ss.problem.empty() && s.game == "fm4") {
-        sub = "Folder incomplete: " + ss.problem + ". Copy it again.";
+        // an unpacked folder with files missing or different, or a package file an
+        // install refused (GitHub issue 3: a refused file's row said "Folder incomplete")
+        sub = ss.problem_unpacked ? "Folder incomplete: " + ss.problem + ". Copy it again."
+                                  : "Can't use this copy: " + ss.problem + ". Use another copy.";
       } else if (s.required) {
         sub = s.kind == "disc2_pack" ? "Required: add Disc 2 or this package" : "Required";
       } else if (hard) {

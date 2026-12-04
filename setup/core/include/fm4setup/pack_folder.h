@@ -16,8 +16,8 @@
 namespace fm4setup {
 
 // The inventory pack an unpacked folder is, or nullptr: its name (the package's file name / content
-// id), else the file name in a Xenia header beside it (<parent's parent>\Headers\<parent>\<name>.header),
-// else (FM4 packs) its Media\<offer>.puboffer.
+// id, or another release's), else the file name in a Xenia header beside it (<parent's parent>\Headers\
+// <parent>\<name>.header), else (FM4 packs) its Media\<offer>.puboffer.
 const InventorySource* MatchPackFolder(const Inventory& inv, const std::filesystem::path& dir);
 
 // What a folder holds against the pack's list. Quick (names and sizes) or full (SHA-1 too).
@@ -36,10 +36,13 @@ struct PackFolderCheck {
   // "the original disc" / "the original update"). Empty when ok.
   std::string Describe(const std::string& original) const;
 };
+// A pack with other releases is whole when it is all one release: checked against each one's list,
+// and when none fits, against the closest (the row's own on a tie).
 PackFolderCheck QuickCheckPackFolder(const InventorySource& src, const std::filesystem::path& dir);
 
 // Copies the pack's listed files from dir to dst (the package's own names), each checked against its
-// SHA-1 as it is copied. False when the folder isn't whole: *check says which files.
+// SHA-1 as it is copied (against every release it fits by sizes; a folder mixing two releases' files
+// is not whole). False when the folder isn't whole: *check says which files.
 bool CopyPackFolder(const InventorySource& src, const std::filesystem::path& dir, const std::filesystem::path& dst,
                     const std::function<void(uint64_t)>& progress, PackFolderCheck* check, std::string* error);
 

@@ -363,6 +363,8 @@ const InventorySource* MatchPackage(const Inventory& inv, const PackageInfo& inf
     if (s.content_id.size() >= 40 && Lower(s.content_id.substr(0, 40)) == Lower(info.content_id)) {
       return &s;
     }
+    // Another release of the same pack, by its own content id.
+    if (info.content_id.size() == 40 && s.IsOtherReleaseId(info.content_id)) return &s;
     if (!by_name && !s.file_name.empty() && Lower(s.file_name) == name) by_name = &s;
     if (!by_display && !display.empty() && Lower(s.display_name) == display && s.size == size) {
       by_display = &s;

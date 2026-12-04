@@ -6,6 +6,7 @@
 // beside a box (the telemetry overlay) and a taller frame's rows.
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <cmath>
 #include <vector>
 
@@ -397,4 +398,21 @@ TEST_CASE("hud: the telemetry overlay's page bar") {
   CHECK_FALSE(TelemetryPageBar(64.0f, 1216.0f, 85.5f, 86.5f));  // the rule under it
   CHECK_FALSE(TelemetryPageBar(136.5f, 137.5f, 52.0f, 86.0f));  // a tab's tick
   CHECK_FALSE(TelemetryPageBar(510.0f, 770.0f, 552.0f, 586.0f));
+}
+
+TEST_CASE("hud: a CJK string's glyphs of either font keep together") {
+  using P = HudPlacement;
+  const std::array<float, 10> a{1.0f, 2.0f}, b{1.0f, 3.0f};
+  CHECK(HudText(P::kGlyph));
+  CHECK(HudText(P::kBitmapGlyph));
+  CHECK_FALSE(HudText(P::kRows12));
+  CHECK_FALSE(HudText(P::kRowsC0));
+  // One font: its constants decide, whatever the rows (the vector font's rule as before).
+  CHECK(HudGlyphSameString(P::kGlyph, a, 100.0f, 120.0f, P::kGlyph, a, 300.0f, 320.0f));
+  CHECK_FALSE(HudGlyphSameString(P::kGlyph, a, 100.0f, 120.0f, P::kGlyph, b, 100.0f, 120.0f));
+  CHECK_FALSE(HudGlyphSameString(P::kBitmapGlyph, a, 100.0f, 120.0f, P::kBitmapGlyph, b, 100.0f, 120.0f));
+  // The other font: in the same rows ("1" in a Japanese description line), not in another row.
+  CHECK(HudGlyphSameString(P::kBitmapGlyph, a, 100.0f, 124.0f, P::kGlyph, b, 104.0f, 120.0f));
+  CHECK(HudGlyphSameString(P::kGlyph, b, 104.0f, 120.0f, P::kBitmapGlyph, a, 100.0f, 124.0f));
+  CHECK_FALSE(HudGlyphSameString(P::kBitmapGlyph, a, 100.0f, 124.0f, P::kGlyph, a, 124.0f, 140.0f));
 }

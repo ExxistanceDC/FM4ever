@@ -299,24 +299,26 @@ Executor::DealerMap Executor::DealershipAnchor(const DrawInput& input, const Dxb
     // The car strip: a viewport of its own from the label strip to the right edge.
     part = Part::kStrip;
   } else if (known) {
-    if (hud.placement == HudPlacement::kGlyph) {
+    if (HudText(hud.placement)) {
       // A glyph continuing the last one's string (same constants, starting within a glyph's
-      // height of its end) is placed as the string's first glyph (HudAnchor's rule).
-      auto c = [&](uint32_t row, uint32_t component) {
-        return input.regs->Get<float>(XE_GPU_REG_SHADER_CONSTANT_000_X + row * 4 + component);
-      };
-      const std::array<float, 10> glyph = {c(0, 0), c(0, 1), c(0, 2), c(0, 3), c(1, 0),
-                                           c(1, 1), c(1, 2), c(1, 3), c(3, 1), c(3, 2)};
+      // height of its end) is placed as the string's first glyph (HudAnchor's rule);
+      // a CJK string's glyphs of either font too (hud.h HudGlyphSameString).
+      const std::array<float, 10> glyph = GlyphStringKey(*input.regs, hud.placement);
       const float height = std::max(e.y1 - e.y0, 4.0f);
-      if (dealer_glyph_.valid && glyph == dealer_glyph_.key && e.x0 >= dealer_glyph_.x1 - 3.0f * height &&
-          e.x0 <= dealer_glyph_.x1 + height) {
+      if (dealer_glyph_.valid &&
+          HudGlyphSameString(dealer_glyph_.kind, dealer_glyph_.key, dealer_glyph_.y0, dealer_glyph_.y1,
+                             hud.placement, glyph, e.y0, e.y1) &&
+          e.x0 >= dealer_glyph_.x1 - 3.0f * height && e.x0 <= dealer_glyph_.x1 + height) {
         string_x0 = dealer_glyph_.string_x0;
       } else {
         dealer_glyph_.valid = true;
+        dealer_glyph_.kind = hud.placement;
         dealer_glyph_.key = glyph;
         dealer_glyph_.string_x0 = e.x0;
       }
       dealer_glyph_.x1 = e.x1;
+      dealer_glyph_.y0 = e.y0;
+      dealer_glyph_.y1 = e.y1;
     }
     Extent box = {e.x0, e.x1, e.y0, e.y1};
     if (own_viewport) box.x0 = std::max(box.x0, vp0), box.x1 = std::min(box.x1, vp1);
@@ -508,7 +510,7 @@ Executor::DealerMap Executor::DealershipAnchor(const DrawInput& input, const Dxb
   // one to the block's right edge.
   if (!dealer_copy_draw_) {
     const bool row_part = part == Part::kStrip && own_viewport && known &&
-                          hud.placement != HudPlacement::kGlyph &&
+                          !HudText(hud.placement) &&
                           ((hud.full_width_stretches && !hud.texcoords_c20) || key == kTile);
     DealerRun& run = dealer_run_;
     const int32_t width = int32_t(std::lround(e.x1 - e.x0)), height = int32_t(std::lround(e.y1 - e.y0));

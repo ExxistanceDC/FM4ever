@@ -20,6 +20,7 @@
 #include "fm4setup/arcade.h"
 #include "fm4setup/convert.h"
 #include "fm4setup/dlss_import.h"
+#include "fm4setup/game_language.h"
 #include "fm4setup/game_version.h"
 #include "fm4setup/gamebuild.h"
 #include "fm4setup/install.h"
@@ -105,6 +106,7 @@ struct ShotSpec {
   const char* name = "";
   bool end = false;      // scrolled to the end of the page
   // Uninstall pages: 0 normal install, 1 portable, 2 the game running / files left, 3 a development setup; 4 any dialog: its Details open.
+  // User profile: 5 Japanese picked while the game runs, 6 the language list open.
   // Content: 7 at FM3's group, 8 at Forza Motorsport's, 9 at Forza Motorsport (2023)'s, 10 FM4ever's own homespaces as on a
   // new install (not installed yet).
   int variant = 0;
@@ -292,6 +294,12 @@ class SetupApp {
   void PageOptions();  // App options: setup's text size and the update check
   std::string DlssSidebarText(bool* added);  // the sidebar's line; *added: a usable file is in place
   void PageProfile();
+  // User profile's LANGUAGE (fm4setup/game_language.h): the game's language, as the Xbox 360's own
+  // language setting was, outside the game; written into fm4.user.toml on a pick.
+  void LanguageSection();
+  int game_language_ = int(kDefaultGameLanguage);  // the entry of kGameLanguages the game starts in; -1 another pair
+  std::string language_error_;                     // the last pick couldn't be written
+  int shot_language_ = 0;                          // --shots: ShotSpec::variant 5 / 6 on User profile
   void LoadProfile();
   bool ProfileOk() const;
   bool CommitProfile(std::string* error);

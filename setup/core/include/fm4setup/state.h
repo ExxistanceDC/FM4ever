@@ -30,6 +30,7 @@ struct SourceState {
   std::string problem;          // not found, but an unusable copy was: why (e.g. an incomplete unpacked folder)
   std::string problem_details;  // its files, one per line (Details)
   std::filesystem::path problem_path;  // that copy
+  bool problem_unpacked = false;       // that copy is an unpacked folder (else a package file)
   // Sources of ported cars:
   int ports_default = 0;    // installed by default
   int ports_installed = 0;

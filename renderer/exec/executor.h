@@ -1545,8 +1545,10 @@ class Executor {
   // The last glyph's string: its constants, where it ended, where the string started.
   struct DealerGlyph {
     bool valid = false;
+    HudPlacement kind = HudPlacement::kGlyph;
     std::array<float, 10> key{};
     float x1 = 0.0f, string_x0 = 0.0f;
+    float y0 = 0.0f, y1 = 0.0f;  // the last glyph's rows
   } dealer_glyph_;
   // Texture (address, version) -> its key bit (0: none), hashed once.
   std::map<std::pair<uint32_t, uint64_t>, uint32_t> dealer_key_cache_;
@@ -1622,10 +1624,15 @@ class Executor {
   int32_t hud_title_band_ = 0;
   struct LastGlyph {
     bool valid = false;
+    HudPlacement kind = HudPlacement::kGlyph;  // the string's first glyph's shader, with its key
     std::array<float, 10> key{};
     float anchor = 640.0f;
     float x0 = 0.0f, x1 = 0.0f;  // where the last glyph was (guest pixels)
+    float y0 = 0.0f, y1 = 0.0f;
   } hud_last_glyph_;
+  // A glyph's font constants, which a string's glyphs share (HudAnchor's string rule): the vector
+  // font's c0, c1, c3.y, c3.z; the bitmap font's (kBitmapGlyph) c2.x, c2.y, c3.x, c3.y, c3.w, c5.
+  static std::array<float, 10> GlyphStringKey(const rex::graphics::RegisterFile& regs, HudPlacement placement);
   // The vertices a draw uses (its index buffer's or 0..n-1; at most 1024 indices); false =
   // unreadable.
   bool DrawVertices(const DrawInput& input, std::vector<uint32_t>* vertices);
@@ -1636,6 +1643,12 @@ class Executor {
   struct HudExtent {
     float x0, x1, y0, y1;
   };
+  // The string rule on hud_last_glyph_: whether a glyph (`kind`, `key`, extent `e`) continues the
+  // last one's string (its font, starting no further than a glyph's height past the last one's
+  // end); a new string from this glyph; where this glyph was.
+  bool LastGlyphContinues(HudPlacement kind, const std::array<float, 10>& key, const HudExtent& e) const;
+  void StartGlyphString(HudPlacement kind, const std::array<float, 10>& key, float anchor);
+  void NoteLastGlyph(const HudExtent& e);
   // `clip_rows` false: y as the draw has it (not clipped to the scissor's rows, a tiling band's).
   // `as_drawn`: also the extent with y as the draw has it, from the same lookup.
   bool HudDrawExtent(const DrawInput& input, const rex::graphics::DxbcShader& vs,

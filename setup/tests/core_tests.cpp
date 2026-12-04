@@ -26,6 +26,7 @@
 #include "fm4setup/dlss.h"
 #include "fm4setup/dlss_import.h"
 #include "fm4setup/game_code_stamp.h"
+#include "fm4setup/game_language.h"
 #include "fm4setup/game_version.h"
 #include "fm4setup/gamebuild.h"
 #include "fm4setup/https_download.h"
@@ -5652,6 +5653,403 @@ static void ArchiveSafetyTests(const fs::path& scratch) {
   fs::remove_all(base, ec);
 }
 
+// Another release of a pack (the January Jalopnik Pack's second release): a made-up pack published twice, the
+// second time with two files changed (one at another size, one at the same size, as the real one's zips are). Either
+// release installs as the row, under the row's name, from a package file, a zip or an unpacked folder; an unknown
+// copy, a changed file and a folder mixing the two releases' files are refused.
+static void PackReleaseTests(const fs::path& scratch) {
+  std::error_code ec;
+  const fs::path base = scratch / "pack releases";
+  fs::remove_all(base, ec);
+  fs::create_directories(base, ec);
+  auto write = [](const fs::path& p, const std::vector<uint8_t>& d) {
+    std::error_code e;
+    fs::create_directories(p.parent_path(), e);
+    std::ofstream(p, std::ios::binary | std::ios::trunc).write(reinterpret_cast<const char*>(d.data()), std::streamsize(d.size()));
+  };
+  auto bytes = [](size_t n, uint8_t seed) {
+    std::vector<uint8_t> v(n);
+    for (size_t i = 0; i < n; ++i) v[i] = uint8_t(seed + i * 7 + (i >> 9));
+    return v;
+  };
+  auto sha = [](const std::vector<uint8_t>& d) { return ToHex(Sha1::Of(d.data(), d.size())); };
+  const std::string id_a = "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A", id_b = "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B";
+  const std::string name_a = id_a + "4D", name_b = id_b + "4D";
+  const std::vector<uint8_t> offer = {' ', '\r', '\n'}, car_a = bytes(9000, 1), strs_a = bytes(5000, 2);
+  std::vector<uint8_t> car_b = car_a;  // the same size, other bytes (the real one: its zip entries' times)
+  car_b[100] ^= 0x55;
+  const std::vector<uint8_t> strs_b = bytes(4800, 3);
+  auto package = [&](const std::vector<uint8_t>& car, const std::vector<uint8_t>& strs, const std::string& id) {
+    std::vector<uint8_t> p = MakeStfs({{"Media", true, 0xFFFF, {}}, {"99.puboffer", false, 0, offer}, {"car.zip", false, 0, car},
+                                       {"strings.zip", false, 0, strs}},
+                                      kContentTypeMarketplace);
+    for (size_t i = 0; i < 20; ++i) p[0x32C + i] = uint8_t(std::stoul(id.substr(i * 2, 2), nullptr, 16));  // content id
+    return p;
+  };
+  const std::vector<uint8_t> pkg_a = package(car_a, strs_a, id_a), pkg_b = package(car_b, strs_b, id_b);
+  std::vector<uint8_t> car_c = car_a;  // a third copy setup doesn't know: one byte of the car zip changed
+  car_c[200] ^= 0x01;
+  const std::vector<uint8_t> pkg_c = package(car_c, strs_b, id_b);
+  write(base / "files" / name_a, pkg_a);
+  write(base / "files" / name_b, pkg_b);
+  write(base / "unknown" / name_b, pkg_c);
+
+  // The inventory: the row (release A, its list), the other release's whole-file SHA-1, content id and changed files;
+  // a second row whose "release" names a file the pack doesn't have (left out).
+  auto row = [&](const char* id, int off, const std::string& changed) {
+    return std::string("{\"id\": \"") + id + "\", \"game\": \"fm4\", \"kind\": \"dlc\", \"display_name\": \"A Test Pack\", " +
+           "\"size\": " + std::to_string(pkg_a.size()) + ", \"sha1\": \"" + sha(pkg_a) + "\", \"title_id\": \"4D530910\", " +
+           "\"content_type\": \"00000002\", \"content_id\": \"" + name_a + "\", \"file_name\": \"" + name_a + "\", " +
+           "\"offer\": " + std::to_string(off) + ", \"other_releases\": [{\"content_id\": \"" + name_b + "\", \"sha1\": \"" +
+           sha(pkg_b) + "\", \"files_changed\": [" + changed + "]}], \"files\": [" +
+           "[\"Media/99.puboffer\", 3, \"" + sha(offer) + "\"], [\"Media/car.zip\", 9000, \"" + sha(car_a) + "\"], " +
+           "[\"Media/strings.zip\", 5000, \"" + sha(strs_a) + "\"]], \"header\": {\"display_name\": \"A Test Pack\", " +
+           "\"license_mask\": 1}}";
+  };
+  const std::string changed_b = "[\"Media/car.zip\", 9000, \"" + sha(car_b) + "\"], [\"Media/strings.zip\", 4800, \"" +
+                                sha(strs_b) + "\"]";
+  std::ofstream(base / "inventory.json", std::ios::binary | std::ios::trunc)
+      << "{\"schema\": 1, \"sources\": [" << row("fm4.pack.99", 99, changed_b) << ", "
+      << row("fm4.pack.98", 98, "[\"Media/not-in-the-pack.zip\", 1, \"" + sha(offer) + "\"]") << "]}";
+  Inventory inv;
+  std::string err;
+  const bool loaded = LoadInventory(base / "inventory.json", inv, &err);
+  const InventorySource* src = loaded ? inv.Find("fm4.pack.99") : nullptr;
+  const InventorySource* bad_row = loaded ? inv.Find("fm4.pack.98") : nullptr;
+  Check(src && src->other_releases.size() == 1 && src->other_releases[0].files.size() == 3 &&
+            src->other_releases[0].files[2].size == 4800 && src->other_releases[0].files[1].sha1 == sha(car_b) &&
+            src->other_releases[0].files[0].sha1 == sha(offer) && bad_row && bad_row->other_releases.empty(),
+        "other releases: read, each one's list the row's with its changed files in place; one naming a file the pack "
+        "hasn't is left out (" + err + ")");
+  if (!src) return;
+  Check(src->KnownPackageSha1(sha(pkg_a)) && src->KnownPackageSha1(sha(pkg_b)) && !src->KnownPackageSha1(sha(pkg_c)) &&
+            !src->KnownPackageSha1("") && src->IsOtherReleaseId(id_b) && src->IsOtherReleaseId(name_b) &&
+            !src->IsOtherReleaseId(id_a),
+        "other releases: the package SHA-1s and content ids setup knows");
+
+  // Found: the package file by its header's content id, the unpacked folder by its name.
+  {
+    PackageInfo info;
+    const bool read = ReadPackageInfo(base / "files" / name_b, info);
+    const InventorySource* m = read ? MatchPackage(inv, info, base / "renamed", pkg_b.size()) : nullptr;
+    ScanResult scan;
+    ScanPaths({base / "files" / name_b}, inv, scan, nullptr, {});
+    const FoundFile* f = scan.ForSource("fm4.pack.99");
+    Check(m == src && f && f->problem.empty(), "other releases: a package of the second release found as the row");
+  }
+
+  Layout lay;
+  lay.paths.user = base / "user";
+  const fs::path store = ContentStore(lay) / "00000002";
+  auto item_for = [&](const fs::path& package) {
+    InstallItem it;
+    it.kind = InstallItem::Kind::kPackage;
+    it.source_id = src->id;
+    it.display_name = src->display_name;
+    it.package = package;
+    it.size = src->size;
+    it.install_name = src->file_name;
+    it.sha1 = src->sha1;
+    it.src = src;
+    return it;
+  };
+  auto store_names = [&] {
+    std::vector<std::string> names;
+    for (fs::directory_iterator d(store, ec), end; !ec && d != end; d.increment(ec)) names.push_back(PathToUtf8(d->path().filename()));
+    ec.clear();
+    return names;
+  };
+  // The package file: installed as the row, under the row's name; the unknown copy refused, the installed one kept.
+  {
+    std::string e;
+    const bool ok = InstallPackage(item_for(base / "files" / name_b), lay, {}, &e);
+    Check(ok && ReadAll(store / name_a / "Media" / "strings.zip") == strs_b && IsPackageInstalled(lay, name_a) &&
+              store_names() == std::vector<std::string>{name_a},
+          "other releases: the second release's package installed as the row, under its name (" + e + ")");
+    e.clear();
+    const bool refused = !InstallPackage(item_for(base / "unknown" / name_b), lay, {}, &e);
+    Check(refused && e.find("SHA-1 doesn't match") != std::string::npos && e.find(sha(pkg_b)) != std::string::npos &&
+              ReadAll(store / name_a / "Media" / "car.zip") == car_b,
+          "other releases: an unknown copy refused by its SHA-1, the installed one kept (" + e.substr(0, 70) + ")");
+  }
+  // In a zip: unzipped, checked, installed the same; the unknown one refused.
+  {
+    fs::create_directories(base / "zips", ec);
+    Check(WriteZip(base / "zips" / "second.zip", {{"Jalopnik/" + name_b, pkg_b, 0}}, false) &&
+              WriteZip(base / "zips" / "unknown.zip", {{name_b, pkg_c, 0}}, false),
+          "other releases: the test zips written");
+    Layout lz;
+    lz.paths.user = base / "user zip";
+    std::atomic<bool> no{false};
+    std::vector<InstallItem> items{item_for(base / "zips" / "second.zip")};
+    items[0].member = "Jalopnik/" + name_b;
+    std::string e;
+    const bool prepared = PrepareInstall(items, &e);
+    const InstallOutcome ok = prepared ? InstallPackages(items, lz, no, {}) : InstallOutcome{};
+    std::string why;
+    Check(prepared && ok.status == InstallStatus::kDone && IsPackageInstalled(lz, name_a) &&
+              SameTree(ContentStore(lz) / "00000002" / name_a, store / name_a, &why),
+          "other releases: the second release in a zip installed as from its file (" + e + ok.error + why + ")");
+    std::vector<InstallItem> bad{item_for(base / "zips" / "unknown.zip")};
+    bad[0].member = name_b;
+    Layout lu;
+    lu.paths.user = base / "user zip unknown";
+    const InstallOutcome no_go = PrepareInstall(bad, &e) ? InstallPackages(bad, lu, no, {}) : InstallOutcome{};
+    Check(no_go.status == InstallStatus::kFailed && no_go.error.find("SHA-1 doesn't match") != std::string::npos &&
+              !IsPackageInstalled(lu, name_a),
+          "other releases: an unknown copy in a zip refused");
+  }
+  // Unpacked folders (a Xenia dump): either release whole installs as the package does; a changed file, and a folder
+  // with one file of each release, refused by their SHA-1s.
+  {
+    const fs::path dumps = base / "dumps" / "00000002";
+    for (const auto& [name, pkg] : {std::pair<std::string, fs::path>{name_a, base / "files" / name_a},
+                                    std::pair<std::string, fs::path>{name_b, base / "files" / name_b}}) {
+      StfsPackage p;
+      std::string e;
+      Check(p.Open(pkg, &e) && p.Extract(dumps / name, {}, &e), "other releases: unpacked " + name.substr(0, 4) + " " + e);
+    }
+    const fs::path folder_b = dumps / name_b;
+    ScanResult scan;
+    ScanPaths({folder_b}, inv, scan, nullptr, {});
+    const FoundFile* f = scan.ForSource("fm4.pack.99");
+    Check(MatchPackFolder(inv, folder_b) == src && QuickCheckPackFolder(*src, folder_b).ok() &&
+              QuickCheckPackFolder(*src, dumps / name_a).ok() && f && f->problem.empty() && f->size == 9000 + 4800 + 3,
+          "other releases: the second release's folder found as the row and whole by its list");
+    Layout lf;
+    lf.paths.user = base / "user folder";
+    PackFolderCheck check;
+    std::string e, why;
+    const bool ok = InstallPackFolder(item_for(folder_b), lf, {}, &check, &e);
+    Check(ok && check.ok() && SameTree(ContentStore(lf) / "00000002" / name_a, store / name_a, &why) &&
+              IsPackageInstalled(lf, name_a),
+          "other releases: the second release's folder installed as its package, under the row's name (" + e + why + ")");
+    Layout lr;
+    lr.paths.user = base / "user folder row";
+    check = {};
+    Check(InstallPackFolder(item_for(dumps / name_a), lr, {}, &check, &e) &&
+              ReadAll(ContentStore(lr) / "00000002" / name_a / "Media" / "car.zip") == car_a,
+          "other releases: the row's own release from a folder still installs (" + e + ")");
+    // one file of each: the second release's car zip (same size) with the first's string zip
+    const fs::path mixed = base / "mixed" / name_a;
+    fs::create_directories(mixed.parent_path(), ec);
+    fs::copy(dumps / name_a, mixed, fs::copy_options::recursive, ec);
+    write(mixed / "Media" / "car.zip", car_b);
+    Layout lm;
+    lm.paths.user = base / "user mixed";
+    check = {};
+    const bool mixed_refused = !InstallPackFolder(item_for(mixed), lm, {}, &check, &e);
+    Check(QuickCheckPackFolder(*src, mixed).ok() && mixed_refused && check.different == std::vector<std::string>{"Media/car.zip"} &&
+              !IsPackageInstalled(lm, name_a),
+          "other releases: a folder with one file of each release refused (" + check.Summary() + ")");
+    // a changed file in the second release's folder
+    std::vector<uint8_t> changed = car_b;
+    changed[300] ^= 0x10;
+    write(folder_b / "Media" / "car.zip", changed);
+    Layout lc;
+    lc.paths.user = base / "user changed";
+    check = {};
+    const bool changed_refused = !InstallPackFolder(item_for(folder_b), lc, {}, &check, &e);
+    Check(changed_refused && check.different == std::vector<std::string>{"Media/car.zip"} && !IsPackageInstalled(lc, name_a),
+          "other releases: a changed file in the second release's folder refused (" + check.Summary() + ")");
+    // a file at neither release's size: said against the row's own list
+    write(folder_b / "Media" / "strings.zip", bytes(4000, 3));
+    const PackFolderCheck q = QuickCheckPackFolder(*src, folder_b);
+    Check(!q.ok() && q.different == std::vector<std::string>{"Media/strings.zip"},
+          "other releases: a file at neither release's size is caught when scanning (" + q.Summary() + ")");
+  }
+  fs::remove_all(base, ec);
+}
+
+// A crafted package (MakeStfs) made like a real download's: the header 0xAD0E bytes (metadata version 2), the top hash
+// table's SHA-1 in the volume descriptor, and the content id the SHA-1 of the header from 0x344 to the first block.
+static std::vector<uint8_t> SealStfs(const std::vector<uint8_t>& p) {
+  std::vector<uint8_t> out(p.begin(), p.begin() + 0x1000);
+  out.resize(0xB000, 0);
+  out.insert(out.end(), p.begin() + 0x1000, p.end());
+  auto be32 = [&](size_t at, uint32_t v) {
+    for (int i = 0; i < 4; ++i) out[at + size_t(i)] = uint8_t(v >> (24 - 8 * i));
+  };
+  be32(0x340, 0xAD0E);
+  be32(0x348, 2);
+  const Sha1Digest top = Sha1::Of(out.data() + 0xB000, 0x1000);  // under 170 blocks: one level-0 table, block 0
+  std::memcpy(out.data() + 0x381, top.data(), 20);
+  const Sha1Digest id = Sha1::Of(out.data() + 0x344, 0xB000 - 0x344);
+  std::memcpy(out.data() + 0x32C, id.data(), 20);
+  return out;
+}
+
+// Copies of a pack whose whole SHA-1 setup doesn't know but whose content is provably the row's: the content
+// id the row's, the header from 0x344 hashing to it, the hash tree whole. Another signature, licence or magic:
+// installed as the original; a byte of the header past 0x344, a data block (alone, or with its hash entry), another
+// content id: refused. And one of the real downloads (data\dlc) with its signature and licences scrambled.
+static void RelicensedTests(const fs::path& repo, const fs::path& scratch) {
+  std::error_code ec;
+  const fs::path base = scratch / "relicensed";
+  fs::remove_all(base, ec);
+  fs::create_directories(base, ec);
+  auto write = [](const fs::path& p, const std::vector<uint8_t>& d) {
+    std::error_code e;
+    fs::create_directories(p.parent_path(), e);
+    std::ofstream(p, std::ios::binary | std::ios::trunc).write(reinterpret_cast<const char*>(d.data()), std::streamsize(d.size()));
+  };
+  auto bytes = [](size_t n, uint8_t seed) {
+    std::vector<uint8_t> v(n);
+    for (size_t i = 0; i < n; ++i) v[i] = uint8_t(seed + i * 13 + (i >> 8));
+    return v;
+  };
+  auto sha = [](const std::vector<uint8_t>& d) { return ToHex(Sha1::Of(d.data(), d.size())); };
+  auto make = [&](uint8_t seed) {
+    return SealStfs(MakeStfs({{"Media", true, 0xFFFF, {}}, {"a.bin", false, 0, bytes(9000, seed)},
+                              {"b.bin", false, 0, bytes(3000, uint8_t(seed + 1))}},
+                             kContentTypeMarketplace));
+  };
+  const std::vector<uint8_t> orig = make(1), other = make(7), listed = make(20);
+  const std::string id = ToHex(orig.data() + 0x32C, 20, true), listed_id = ToHex(listed.data() + 0x32C, 20, true);
+  // the row's own package: licence 0 (0x22C, 16 x 16 bytes) bits 1, flags 1, as the inventory's mask
+  std::vector<uint8_t> licensed = orig;
+  licensed[0x22C + 11] = 1;
+  licensed[0x22C + 15] = 1;
+  auto scramble = [](std::vector<uint8_t> p, size_t from, size_t to, uint8_t seed) {
+    for (size_t i = from; i < to; ++i) p[i] = uint8_t(p[i] * 31 + seed + i);
+    return p;
+  };
+  std::ofstream(base / "inventory.json", std::ios::binary | std::ios::trunc)
+      << "{\"schema\": 1, \"sources\": [{\"id\": \"fm4.pack.97\", \"game\": \"fm4\", \"kind\": \"dlc\", \"display_name\": "
+         "\"A Licensed Pack\", \"size\": " << licensed.size() << ", \"sha1\": \"" << sha(licensed) << "\", \"title_id\": "
+         "\"4D530910\", \"content_type\": \"00000002\", \"content_id\": \"" << id << "4D\", \"file_name\": \"" << id
+      << "4D\", \"offer\": 97, \"other_releases\": [{\"content_id\": \"" << listed_id << "4D\", \"sha1\": \"" << sha(listed)
+      << "\"}], \"header\": {\"display_name\": \"\", \"license_mask\": 1}}]}";
+  Inventory inv;
+  std::string err;
+  Check(LoadInventory(base / "inventory.json", inv, &err) && inv.Find("fm4.pack.97") && inv.Find("fm4.pack.97")->other_releases.size() == 1,
+        "re-licensed: the test inventory " + err);
+  const InventorySource* src = inv.Find("fm4.pack.97");
+  if (!src) return;
+  auto item_for = [&](const fs::path& package) {
+    InstallItem it;
+    it.kind = InstallItem::Kind::kPackage;
+    it.source_id = src->id;
+    it.display_name = src->display_name;
+    it.package = package;
+    it.size = src->size;
+    it.install_name = src->file_name;
+    it.sha1 = src->sha1;
+    it.src = src;
+    return it;
+  };
+  int n = 0;
+  // installs `pkg` into a fresh user folder; the installed pack's folder, or empty with *e when refused
+  auto install = [&](const std::vector<uint8_t>& pkg, std::string* e, bool zipped = false) {
+    const fs::path dir = base / ("try" + std::to_string(++n));
+    const fs::path file = dir / "in" / src->file_name;
+    write(file, pkg);
+    Layout l;
+    l.paths.user = dir / "user";
+    bool ok = false;
+    if (zipped) {
+      WriteZip(dir / "in.zip", {{"x/" + src->file_name, pkg, 0}}, false);
+      std::vector<InstallItem> items{item_for(dir / "in.zip")};
+      items[0].member = "x/" + src->file_name;
+      std::atomic<bool> no{false};
+      const bool prepared = PrepareInstall(items, e);
+      const InstallOutcome o = prepared ? InstallPackages(items, l, no, {}) : InstallOutcome{};
+      ok = prepared && o.status == InstallStatus::kDone;
+      if (!ok && !o.error.empty()) *e = o.error;
+    } else {
+      ok = InstallPackage(item_for(file), l, {}, e);
+    }
+    return ok && IsPackageInstalled(l, src->file_name) ? ContentStore(l) : fs::path();
+  };
+  std::string e;
+  const fs::path ref = install(licensed, &e);
+  Check(!ref.empty(), "re-licensed: the row's own package installs (" + e + ")");
+  auto same_as_ref = [&](const fs::path& store) {
+    std::string why;
+    return !store.empty() && SameTree(store / "00000002" / src->file_name, ref / "00000002" / src->file_name, &why) &&
+           ReadAll(store / "Headers" / "00000002" / (src->file_name + ".header")) ==
+               ReadAll(ref / "Headers" / "00000002" / (src->file_name + ".header"));
+  };
+  // another signature (0x004-0x22B), other licences (0x22C-0x32B), another magic: the same pack
+  std::vector<uint8_t> relic = scramble(licensed, 0x4, 0x32C, 9);
+  std::memcpy(relic.data(), "PIRS", 4);
+  e.clear();
+  Check(sha(relic) != sha(licensed) && same_as_ref(install(relic, &e)),
+        "re-licensed: another signature, licences and magic installed as the original, files and header (" + e + ")");
+  e.clear();
+  Check(same_as_ref(install(relic, &e, true)), "re-licensed: the same from a zip (" + e + ")");
+  // one byte of the header past 0x344 (its description): the content id no longer holds
+  std::vector<uint8_t> hdr = relic;
+  hdr[0x1000] ^= 1;
+  e.clear();
+  Check(install(hdr, &e).empty() && e.find("SHA-1 doesn't match") != std::string::npos,
+        "re-licensed: a byte of the header past 0x344 changed: refused (" + e.substr(0, 60) + ")");
+  e.clear();
+  Check(install(hdr, &e, true).empty() && e.find("SHA-1 doesn't match") != std::string::npos,
+        "re-licensed: the same in a zip: refused");
+  // a data block changed: its block hash fails
+  std::vector<uint8_t> blk = relic;
+  blk[0xB000 + 0x2000 + 10] ^= 1;  // data block 1 (a.bin's first; block 0 the file table, the level-0 table before it)
+  e.clear();
+  Check(install(blk, &e).empty() && e.find("fails its SHA-1") != std::string::npos,
+        "re-licensed: a changed data block refused (" + e.substr(0, 60) + ")");
+  // a data block changed and its hash entry with it: the table no longer matches the header's top hash
+  std::vector<uint8_t> tbl = blk;
+  const Sha1Digest nb = Sha1::Of(tbl.data() + 0xB000 + 0x2000, 0x1000);
+  std::memcpy(tbl.data() + 0xB000 + 1 * 0x18, nb.data(), 20);  // data block 1's entry in the level-0 table
+  e.clear();
+  Check(install(tbl, &e).empty() && e.find("top hash") != std::string::npos,
+        "re-licensed: a changed block with its hash entry refused by the hash tree (" + e.substr(0, 70) + ")");
+  // (one with the top hash and the content id redone too is another content id: refused next)
+  e.clear();
+  Check(install(scramble(other, 0x4, 0x32C, 3), &e).empty() && e.find("SHA-1 doesn't match") != std::string::npos,
+        "re-licensed: another content id refused");
+  e.clear();
+  std::vector<uint8_t> listed_relic = scramble(listed, 0x4, 0x32C, 5);
+  Check(!install(listed_relic, &e).empty(), "re-licensed: a re-licensed copy of a listed other release installed (" + e + ")");
+
+  // A real download with its signature and licences scrambled and another magic: installed byte for byte as the
+  // original (files and header). The Hyundai Veloster Bonus Pack, the smallest; read only, its copy in scratch.
+  Inventory real;
+  const fs::path hyundai = repo / "data" / "dlc" / "CB942450EAE9FBC51E3D67B63B7D5F5C35ED973E4D";
+  if (fs::exists(hyundai, ec) && LoadInventory(repo / "content" / "inventory.json", real, &err)) {
+    const InventorySource* s = real.Find("fm4.pack.28");
+    std::vector<uint8_t> pkg = ReadAll(hyundai);
+    std::vector<uint8_t> copy = scramble(pkg, 0x4, 0x32C, 11);
+    std::memcpy(copy.data(), "PIRS", 4);
+    write(base / "real" / "copy" / s->file_name, copy);
+    pkg.clear();
+    copy.clear();
+    auto real_item = [&](const fs::path& p) {
+      InstallItem it;
+      it.kind = InstallItem::Kind::kPackage;
+      it.source_id = s->id;
+      it.display_name = s->display_name;
+      it.package = p;
+      it.size = s->size;
+      it.install_name = s->file_name;
+      it.sha1 = s->sha1;
+      it.src = s;
+      return it;
+    };
+    Layout la, lb;
+    la.paths.user = base / "real" / "user original";
+    lb.paths.user = base / "real" / "user copy";
+    std::string ea, eb, why;
+    const bool a = InstallPackage(real_item(hyundai), la, {}, &ea);
+    const bool b = InstallPackage(real_item(base / "real" / "copy" / s->file_name), lb, {}, &eb);
+    const fs::path ha = ContentStore(la) / "Headers" / "00000002" / (s->file_name + ".header");
+    const fs::path hb = ContentStore(lb) / "Headers" / "00000002" / (s->file_name + ".header");
+    Check(a && b && SameTree(ContentStore(la) / "00000002" / s->file_name, ContentStore(lb) / "00000002" / s->file_name, &why) &&
+              ReadAll(ha) == ReadAll(hb) && !ReadAll(ha).empty(),
+          "re-licensed: the Hyundai Veloster Bonus Pack with its signature, licences and magic changed installed byte for "
+          "byte as the original (" + ea + eb + why + ")");
+  } else {
+    std::printf("skip  re-licensed: data\\dlc not here\n");
+  }
+  fs::remove_all(base, ec);
+}
+
 // Xenia's save folders (save360.h): older Xenia's layout with no profile folder and newer Xenia's
 // per-profile one, found from every folder level and from the .header or a file of the save; folders that are no
 // save refused; the import copies the files under the right profile id.
@@ -5955,6 +6353,8 @@ int main(int argc, char** argv) {
     return g_failed ? 1 : 0;
   }
   ArchiveSafetyTests(scratch);
+  PackReleaseTests(scratch);
+  RelicensedTests(repo, scratch);
   XeniaSaveTests(scratch);
   if (argc >= 4 && std::string(argv[3]) == "--saves") {  // up to the save checks
     std::printf("%s\n", g_failed ? "FAILED" : "all passed");
@@ -6080,6 +6480,34 @@ int main(int argc, char** argv) {
   Check(inv.sources.size() == 78 && inv.ports.size() == 185 && inv.pending.size() == 0,
         "inventory counts: " + std::to_string(inv.sources.size()) + " sources, " +
             std::to_string(inv.ports.size()) + " ports, " + std::to_string(inv.pending.size()) + " pending");
+  // The January Jalopnik Pack's second release: its SHA-1 and content id, its list the row's with two files
+  // changed; no other pack has one.
+  {
+    const InventorySource* jan = inv.Find("fm4.pack.27");
+    size_t same = 0, others = 0;
+    if (jan && jan->other_releases.size() == 1 && jan->other_releases[0].files.size() == jan->files.size()) {
+      for (size_t i = 0; i < jan->files.size(); ++i) {
+        const PackFile &a = jan->files[i], &b = jan->other_releases[0].files[i];
+        same += a.path == b.path && a.size == b.size && a.sha1 == b.sha1;
+      }
+    }
+    for (const InventorySource& s : inv.sources) others += s.id != "fm4.pack.27" && !s.other_releases.empty();
+    // a download's file name is its content id: 40 hex digits and "4D" (FH1's January Recaro pack lacked the "D")
+    size_t short_names = 0;
+    for (const InventorySource& s : inv.sources) {
+      if (s.kind == "dlc" && s.content_id.size() != 16) {
+        short_names += s.content_id.size() != 42 || s.file_name != s.content_id || s.content_id.substr(40) != "4D";
+      }
+    }
+    Check(short_names == 0, "inventory: every download named by its 42-character content id (" +
+                                std::to_string(short_names) + " not)");
+    Check(jan && jan->other_releases.size() == 1 &&
+              jan->other_releases[0].content_id == "062414787A814070FA177E1C472BA36D3884B1134D" &&
+              jan->KnownPackageSha1("7dc079f8f33b8169b8b9d60c82cb69ec0dd90741") &&
+              jan->KnownPackageSha1("5a284009ef5daeb9a087583424f8d548b2c8637a") && jan->files.size() == 14 &&
+              same == 12 && others == 0,
+          "inventory: the January Jalopnik Pack's second release (" + std::to_string(same) + " of its files the row's)");
+  }
   {
     auto needs = ComputePackNeeds(inv);
     // Porsche: 7 for an engine bank, 5 more for their FM4 sibling's files
@@ -7761,6 +8189,45 @@ int main(int argc, char** argv) {
       ok &= (x >> 48) == 0xE000 && (x & 0x00C0000000000000ull) == 0 && x != kDefaultXuid;
     }
     Check(ok, "new XUIDs: E000..., the 0x00C0000000000000 bits clear");
+  }
+
+  // The game's language: 16 distinct pairs, read back as the game loads its two files, written into
+  // fm4.user.toml with its other lines kept.
+  {
+    bool distinct = kGameLanguageCount == 16;
+    for (size_t i = 0; i < kGameLanguageCount; ++i) {
+      for (size_t k = i + 1; k < kGameLanguageCount; ++k) {
+        distinct &= kGameLanguages[i].language != kGameLanguages[k].language ||
+                    kGameLanguages[i].country != kGameLanguages[k].country;
+        distinct &= std::string(kGameLanguages[i].name) < kGameLanguages[k].name;  // alphabetical
+      }
+    }
+    Check(distinct, "languages: 16 entries, alphabetical, each its own (language, country)");
+    const fs::path dir = scratch / "language";
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir, ec);
+    const fs::path base = dir / "fm4.toml", user = dir / "fm4.user.toml";
+    uint32_t l = 0, c = 0;
+    Check(ReadGameLanguage(base, user, &l, &c) == int(kDefaultGameLanguage) && l == 1 && c == 103,
+          "languages: no files, English (US) (the SDK's defaults)");
+    std::ofstream(base, std::ios::binary) << "user_language = 2\nuser_country = 53 # Japan\n";
+    Check(ReadGameLanguage(base, user) == 9, "languages: fm4.toml's pair (Japanese)");
+    std::ofstream(user, std::ios::binary) << "# hand\r\nfm4_fov_hood = 75\r\nuser_country = 31\r\nuser_language=5\r\n";
+    Check(ReadGameLanguage(base, user) == 15, "languages: fm4.user.toml wins (Spanish (Spain), CRLF, no spaces)");
+    std::string err;
+    Check(SetGameLanguage(user, 1, &err) && ReadGameLanguage(base, user, &l, &c) == 1 && l == 1 && c == 23,
+          "languages: Czech written " + err);
+    std::ifstream t(user, std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(t)), std::istreambuf_iterator<char>());
+    t.close();
+    Check(text.find("fm4_fov_hood = 75") != std::string::npos && text.find("# hand") != std::string::npos &&
+              text.find("user_language = 1\n") != std::string::npos && text.find("user_country = 23\n") != std::string::npos &&
+              text.find("user_language=5") == std::string::npos,
+          "languages: other lines kept, the pair replaced in place");
+    std::ofstream(user, std::ios::binary | std::ios::trunc) << "user_language = 10\n";
+    Check(ReadGameLanguage(base, user, &l, &c) == -1 && l == 10 && c == 53, "languages: a pair set by hand is none of them");
+    Check(!SetGameLanguage(user, kGameLanguageCount, &err), "languages: no 17th entry");
+    fs::remove_all(dir, ec);
   }
 
   // Lights from the test profile.

@@ -221,6 +221,41 @@ std::string LowerName(std::string s) {
   return s;
 }
 
+// A package file's whole SHA-1 is the row's, or one of the pack's other releases' (the January Jalopnik Pack
+// was published twice, the second time with only its CHT / JP / KO car-name tables and its zips' times changed).
+bool KnownPackageSha1(const InstallItem& item, const std::string& sha) {
+  if (sha.empty()) return false;
+  if (sha == item.sha1) return true;
+  return item.kind == InstallItem::Kind::kPackage && item.src && item.src->KnownPackageSha1(sha);
+}
+
+// A copy of the row's own package whose whole SHA-1 setup doesn't know, but whose content is provably the same:
+// No-Intro's list holds another SHA-1 under the same content id and size for 11 of FM4's download packs (and 9 of
+// Forza Horizon's), the Collector's Edition pack under three. Its content
+// id is the row's (or a known other release's), its header from 0x344 on hashes to that id (HeaderMatchesContentId:
+// what differs can only be the magic, signature, licences and header size before it, and setup writes its own content
+// header on install), it is a read-only package of the row's size. Its hash tree is then checked block by block as it
+// is extracted (CheckHashTree). Disc 2's packs (rows named by file name, not content id) keep the whole-file check.
+bool SameContentAsRow(StfsPackage& pkg, const InstallItem& item, uint64_t size, std::string* why) {
+  if (item.kind != InstallItem::Kind::kPackage || !item.src || item.src->content_id.size() < 40) return false;
+  const std::string& id = pkg.info().content_id;  // 40 hex digits, upper case
+  if (LowerName(item.src->content_id.substr(0, 40)) != LowerName(id) && !item.src->IsOtherReleaseId(id)) return false;
+  if (pkg.info().title_id != kTitleFm4 || pkg.info().content_type != kContentTypeMarketplace) return false;
+  if (item.size && size != item.size) return false;
+  return pkg.HeaderMatchesContentId(why);
+}
+
+// The technical line under the message setup shows when a package's SHA-1 doesn't match
+// (InstallPackagesWithAlternatives looks for "SHA-1 doesn't match"), naming every SHA-1 setup takes for the pack.
+std::string PackageShaError(const InstallItem& item, const std::string& sha) {
+  std::string expected = item.sha1;
+  if (item.kind == InstallItem::Kind::kPackage && item.src) {
+    for (const PackRelease& r : item.src->other_releases) expected += " or " + r.sha1;
+  }
+  return "this isn't the right file for " + item.display_name + ": its SHA-1 doesn't match (another version, or "
+         "a damaged copy). SHA-1 expected " + expected + ", this file " + (sha.empty() ? "unreadable" : sha);
+}
+
 }  // namespace
 
 bool PrepareInstall(std::vector<InstallItem>& items, std::string* error) {
@@ -604,6 +639,15 @@ bool InstallPackage(const InstallItem& item, const Layout& layout,
     }
   } whole;
   const bool check_whole = !item.sha1.empty() && (item.offset == 0 || item.size != 0);
+  // The row's content by its own proof: then every hash table is checked up to the header as it is extracted,
+  // and the whole file's SHA-1 need not be one setup knows.
+  std::error_code size_ec;
+  const uint64_t size = item.offset ? item.size : uint64_t(fs::file_size(item.package, size_ec));
+  const bool same_content = SameContentAsRow(pkg, item, size, nullptr);
+  if (same_content && !pkg.CheckHashTree(&e)) {
+    if (error) *error = "this copy of " + item.display_name + " is damaged: " + e + ". Copy it again from the console.";
+    return false;
+  }
   if (check_whole) {
     whole.thread = std::thread([&] { whole.sha1 = HashRange(item.package, item.offset, item.offset ? item.size : 0, whole.stop); });
   }
@@ -621,15 +665,19 @@ bool InstallPackage(const InstallItem& item, const Layout& layout,
     if (error) *error = e;
     return false;
   }
-  if (check_whole && whole.sha1 != item.sha1) {
+  // Installed under the row's name whichever release it is (item.install_name, the inventory's file_name): one folder
+  // per pack, where setup's own check (IsPackageInstalled), the converters (convert_sources.py installed_pack: the
+  // folder whose name starts with the row's content id) and a later reinstall look for it.
+  if (check_whole && !KnownPackageSha1(item, whole.sha1) && !same_content) {
     fs::remove_all(partial, ec);
-    if (error) {
-      *error = "this isn't the right file for " + item.display_name + ": its SHA-1 doesn't match (another version, or "
-               "a damaged copy). SHA-1 expected " + item.sha1 + ", this file " + (whole.sha1.empty() ? "unreadable" : whole.sha1);
-    }
+    if (error) *error = PackageShaError(item, whole.sha1);
     return false;
   }
-  return FinishInstall(partial, pkg.info(), item, layout, error);
+  // The content header as the row's own package makes it: a re-licensed copy's licence entries (outside what its
+  // content id covers) give way to the row's licence mask; everything else the header takes is inside it.
+  PackageInfo info = pkg.info();
+  if (same_content && item.src && item.src->has_header) info.license_mask = item.src->license_mask;
+  return FinishInstall(partial, info, item, layout, error);
 }
 
 bool InstallPackFolder(const InstallItem& item, const Layout& layout, const std::function<void(uint64_t)>& progress,
@@ -747,12 +795,15 @@ bool StageZipped(const std::vector<InstallItem>& items, size_t first, const Layo
     return false;
   }
   auto matches = [&](const InstallItem& it, const std::string& sha, const fs::path& file) {
-    if (it.sha1.empty() || sha == it.sha1) return true;
-    fs::remove(file, ec);
-    if (error) {
-      *error = "this isn't the right file for " + it.display_name + ": its SHA-1 doesn't match (another version, or "
-               "a damaged copy). SHA-1 expected " + it.sha1 + ", this file " + sha;
+    if (it.sha1.empty() || KnownPackageSha1(it, sha)) return true;  // the pack's or another release's
+    {
+      // the row's content by its own proof: InstallPackage checks its hash tree as it extracts it
+      StfsPackage p;
+      std::error_code e2;
+      if (p.Open(file, nullptr) && SameContentAsRow(p, it, fs::file_size(file, e2), nullptr)) return true;
     }
+    fs::remove(file, ec);
+    if (error) *error = PackageShaError(it, sha);
     return false;
   };
   if (!lead.in_image) {
@@ -932,6 +983,7 @@ InstallOutcome InstallPackages(const std::vector<InstallItem>& items, const Layo
       outcome.failed_path = item.package;
       outcome.failed_member = item.member;
       outcome.failed_index = i;
+      outcome.failed_source_id = item.source_id;
       outcome.error = error;
       return outcome;
     }

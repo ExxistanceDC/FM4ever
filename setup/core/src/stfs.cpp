@@ -107,7 +107,12 @@ bool StfsPackage::Open(const fs::path& path, std::string* error, uint64_t offset
     if (error) *error = "not an Xbox 360 package";
     return false;
   }
+  metadata_version_ = Be32(h.data() + 0x348);
   const uint8_t* vd = h.data() + 0x379;
+  std::memcpy(top_hash_.data(), vd + 8, 20);
+  verify_tree_ = false;
+  upper_tables_.clear();
+  tree_error_.clear();
   vd_flags_ = vd[2];
   ft_block_count_ = uint32_t(vd[3]) | uint32_t(vd[4]) << 8;
   ft_block_ = Le24(vd + 5);
@@ -180,7 +185,9 @@ bool StfsPackage::HashOf(uint64_t idx, HashEntry& out) {
   const uint64_t table = TableBlock(idx, 0) + copy;
   if (table != cached_table_) {
     table_cache_.resize(kBlock);
+    cached_table_ = ~0ull;
     if (!ReadAt(data_start_ + table * kBlock, table_cache_.data(), kBlock)) return false;
+    if (verify_tree_ && !TableHashOk(idx, 0, table_cache_.data())) return false;
     cached_table_ = table;
   }
   const uint8_t* e = table_cache_.data() + (idx % 170) * 0x18;
@@ -246,6 +253,79 @@ bool StfsPackage::ReadFileTable(std::string* error) {
   return true;
 }
 
+int StfsPackage::TopLevel() const {
+  return total_blocks_ <= kPerLevel[0] ? 0 : total_blocks_ <= kPerLevel[1] ? 1 : 2;
+}
+
+// A hash table of `level` covering block idx: its SHA-1 against its entry in the table above (itself checked, kept),
+// or at the top against the volume descriptor's top hash (stfs.py's layout; the scratch prototype checked every table
+// of every package the project has, three levels among them).
+bool StfsPackage::TableHashOk(uint64_t idx, int level, const uint8_t* table) {
+  const Sha1Digest got = Sha1::Of(table, kBlock);
+  const int top = TopLevel();
+  if (level >= top) {
+    if (got == top_hash_) return true;
+    tree_error_ = "its top hash table doesn't match its header";
+    return false;
+  }
+  const uint64_t parent = TableBlock(idx, level + 1);
+  auto it = std::find_if(upper_tables_.begin(), upper_tables_.end(), [&](const auto& t) { return t.first == parent; });
+  if (it == upper_tables_.end()) {
+    std::vector<uint8_t> p(kBlock);
+    if (!ReadAt(data_start_ + parent * kBlock, p.data(), kBlock)) {
+      tree_error_ = "a hash table can't be read";
+      return false;
+    }
+    if (!TableHashOk(idx, level + 1, p.data())) return false;
+    upper_tables_.emplace_back(parent, std::move(p));
+    it = upper_tables_.end() - 1;
+  }
+  const uint64_t entry = (idx / kPerLevel[level]) % 170;
+  if (std::memcmp(it->second.data() + entry * 0x18, got.data(), 20) == 0) return true;
+  tree_error_ = "a hash table of block " + std::to_string(idx) + " fails its check";
+  return false;
+}
+
+bool StfsPackage::HeaderMatchesContentId(std::string* why) {
+  const uint32_t want = metadata_version_ >= 2 ? 0xAD0E : 0x971A;
+  if (info_.header_size != want) {
+    if (why) *why = "its header size isn't its metadata version's";
+    return false;
+  }
+  std::vector<uint8_t> h(size_t(data_start_ - 0x344));
+  if (!ReadAt(0x344, h.data(), h.size())) {
+    if (why) *why = "its header can't be read";
+    return false;
+  }
+  if (ToHex(Sha1::Of(h.data(), h.size()), true) != info_.content_id) {
+    if (why) *why = "its header doesn't match its content id";
+    return false;
+  }
+  return true;
+}
+
+bool StfsPackage::CheckHashTree(std::string* why) {
+  if (tables_ != 1) {
+    if (why) *why = "not a read-only package";
+    return false;
+  }
+  verify_tree_ = true;
+  cached_table_ = ~0ull;
+  upper_tables_.clear();
+  tree_error_.clear();
+  uint64_t idx = ft_block_;
+  std::vector<uint8_t> blk(kBlock);
+  for (uint32_t n = 0; n < ft_block_count_; ++n) {
+    HashEntry h;
+    if (idx >= total_blocks_ || !ReadBlock(idx, blk.data()) || !HashOf(idx, h) || Sha1::Of(blk.data(), kBlock) != h.sha1) {
+      if (why) *why = tree_error_.empty() ? "its file table fails its hash check" : tree_error_;
+      return false;
+    }
+    idx = h.next == 0xFFFFFF ? idx + 1 : h.next;
+  }
+  return true;
+}
+
 std::string StfsPackage::PathOf(size_t index) const {
   std::vector<const std::string*> parts;
   size_t i = index;
@@ -305,7 +385,10 @@ bool StfsPackage::ForEachBlock(const StfsEntry& e, Sink&& sink, std::string* err
     for (uint64_t k = 0; k < n; ++k) {
       HashEntry h;
       if (!HashOf(idx, h)) {
-        if (error) *error = "cannot read the hash of block " + std::to_string(idx);
+        if (error) {
+          *error = tree_error_.empty() ? "cannot read the hash of block " + std::to_string(idx)
+                                       : tree_error_ + " (the file is damaged: copy it again from the console)";
+        }
         return false;
       }
       const uint8_t* data = run.data() + k * kBlock;

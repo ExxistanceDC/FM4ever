@@ -63,6 +63,19 @@ class StfsPackage {
   // Checks every file block; writes nothing.
   bool Verify(const Progress& progress, uint64_t* bad_blocks, std::string* error);
 
+  // a package's own proof of what it holds. The content id (0x32C) is the SHA-1 of the header from 0x344 to
+  // the first block (the header size rounded up to 0x1000; checked on every package the project has, 22 of 22): the
+  // metadata and the volume descriptor, whose 0x381 is the SHA-1 of the top hash table. With the header size bound to
+  // the metadata version (0x348, inside that range: 1 -> 0x971A, 2 -> 0xAD0E, Free60's STFS notes; every package
+  // here is 2 / 0xAD0E) nothing a matching content id leaves free can move the data. Only 0x000-0x343 is outside:
+  // the magic, the signature, the licences, the content id itself, the header size.
+  bool HeaderMatchesContentId(std::string* why);
+  // Read-only packages (one hash table per level): from now on every hash table read is checked against its
+  // parent's entry, up to the descriptor's top hash, so each block Extract checks against its table is pinned to the
+  // header; the file table's blocks (read when opened) are checked now. False with *why when the tree doesn't
+  // verify or the package keeps two tables per level (saves). Checked on every package here (scratch prototype).
+  bool CheckHashTree(std::string* why);
+
  private:
   struct HashEntry {
     std::array<uint8_t, 20> sha1;
@@ -75,6 +88,8 @@ class StfsPackage {
   bool ReadBlock(uint64_t idx, uint8_t* data);
   bool HashOf(uint64_t idx, HashEntry& out);
   bool ReadFileTable(std::string* error);
+  int TopLevel() const;
+  bool TableHashOk(uint64_t idx, int level, const uint8_t* table);
   template <typename Sink>
   bool ForEachBlock(const StfsEntry& e, Sink&& sink, std::string* error);
 
@@ -92,6 +107,11 @@ class StfsPackage {
   uint64_t cached_table_ = ~0ull;
   std::vector<uint8_t> table_cache_;
   std::string refused_;  // why the file table was refused (a name, a folder inside itself), when it was
+  uint32_t metadata_version_ = 0;
+  std::array<uint8_t, 20> top_hash_{};
+  bool verify_tree_ = false;                                // CheckHashTree
+  std::vector<std::pair<uint64_t, std::vector<uint8_t>>> upper_tables_;  // checked level-1 / level-2 tables
+  std::string tree_error_;                                  // the hash table that failed, when one did
 };
 
 }  // namespace fm4setup

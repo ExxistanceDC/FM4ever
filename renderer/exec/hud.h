@@ -3,6 +3,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -65,10 +66,31 @@ enum class HudPlacement : uint8_t {
   // factor of each full-frame resolve).
   kSnapshot,
   // float3 position, clip = x * c0 + y * c1 + z * c2 + c3 (the livery's vinyl and decal pictures in
-  // the 2D layer: PAINT CAR's layer thumbnails, VINYL / DECAL SELECT's icons). Last, as
-  // frame sequences record placements by number.
+  // the 2D layer: PAINT CAR's layer thumbnails, VINYL / DECAL SELECT's icons). Frame
+  // sequences record placements by number: new ones go last.
   kRowsC0Basis,
+  // Text in the bitmap fonts of Japanese, Korean and Traditional Chinese (one glyph a
+  // draw, a quad): float2 (a, b) at vertex dword 0, clip = a * (c2.x, c3.x, -, c5.x) + b * (c2.y,
+  // c3.y, -, c5.y) + (c2.w, c3.w, -, c5.w). A string's Latin letters are the vector font's (kGlyph).
+  kBitmapGlyph,
 };
+
+// Text: one of the game's two glyph shaders. A string keeps together and goes with its text box's
+// mask, whichever font draws it.
+inline bool HudText(HudPlacement placement) {
+  return placement == HudPlacement::kGlyph || placement == HudPlacement::kBitmapGlyph;
+}
+
+// Whether a glyph (its shader's placement, its font's constants `key`, its rows y0..y1) is of the
+// last glyph's string by its font: the same shader and constants, or - a string mixing the two
+// fonts, a CJK string's Latin letters and digits - the other glyph shader in rows
+// overlapping the last glyph's. The columns are the caller's test.
+inline bool HudGlyphSameString(HudPlacement last_kind, const std::array<float, 10>& last_key, float last_y0,
+                               float last_y1, HudPlacement kind, const std::array<float, 10>& key, float y0,
+                               float y1) {
+  if (kind == last_kind) return key == last_key;
+  return std::max(y0, last_y0) < std::min(y1, last_y1);
+}
 
 struct HudShader {
   uint64_t hash = 0;
