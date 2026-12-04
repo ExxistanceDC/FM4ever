@@ -465,12 +465,11 @@ trademarks of their respective owners.
 
 <details>
 <summary>Version history</summary>
+<br>
 
 **Version 0.7.1 (12/04/2026)**
 - Setup now accepts multiple versions of FM4 DLC
-- When setup can't verify an optional pack, it says you can untick it and install the rest
 - New Language choice on Setup's User Profile page. Play in any of the game's 16 languages. New text unique to FM4ever remains untranslated for the time being
-- Japanese, Korean and Chinese menu text no longer spills out of tiles and panels on screens wider than 16:9
 
 **Version 0.7.0 (12/03/2026)**
 - Initial release
