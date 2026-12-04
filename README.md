@@ -467,6 +467,9 @@ trademarks of their respective owners.
 <summary>Version history</summary>
 <br>
 
+**Version 0.7.2 (12/04/2026)**
+- Fixed FM4ever not starting on Linux and the Steam Deck
+
 **Version 0.7.1 (12/04/2026)**
 - Setup now accepts multiple versions of FM4 DLC
 - New Language choice on Setup's User Profile page. Play in any of the game's 16 languages. New text unique to FM4ever remains untranslated for the time being
