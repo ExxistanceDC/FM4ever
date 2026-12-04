@@ -463,5 +463,11 @@ trademarks of their respective owners.
 
 ## Changelog
 
+**Version 0.7.1 (12/04/2026)**
+- Setup now accepts both published versions of the January Jalopnik Pack
+- When setup can't verify an optional pack, it says you can untick it and install the rest
+- New Language choice on setup's User profile page: play in any of the game's 16 languages, including Japanese, Korean and Traditional Chinese
+- Japanese, Korean and Chinese menu text no longer spills out of tiles and panels on screens wider than 16:9
+
 **Version 0.7.0 (12/03/2026)**
 - Initial release
