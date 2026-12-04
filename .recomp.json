@@ -18,6 +18,7 @@
   "approach": "Static recompilation of Forza Motorsport 4 with the goal of making the ultimate OEM+ version of the game, with more content and customization.",
   "started": "2026-09-29",
   "notes": "Forza Motorsport 4 with substantial content additions like cars from FM3, Horizon 1, 2, and more. Requires your own copy of the game. Native renderer, high frame rates throughout the game, ultrawide and 16:10 support, HDR, DLSS and FSR, keyboard, mouse and wheel support, and Steam Deck support.",
+  "help": ["Bug reports", "AMD/Intel testing", "Car port and feature suggestions"],
   "tags": ["racing", "ultrawide", "high-frame-rate", "vulkan", "d3d12"],
   "maintainers": [
     { "name": "Exxistance", "link": "https://github.com/ExxistanceDC" }
