@@ -6488,4 +6488,9 @@ bool Executor::ReadColor(uint32_t edram_base, uint32_t color_format, Image* out)
   return true;
 }
 
+// The layout tag's only definition (executor.h): for the Executor this file was compiled with.
+template <std::size_t Size>
+const char ExecutorLayoutTag<Size>::value = 0;
+template struct ExecutorLayoutTag<sizeof(Executor)>;
+
 }  // namespace renderer::exec

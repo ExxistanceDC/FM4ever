@@ -84,7 +84,7 @@ if (-not $SkipSdk) {
         cmake -S $Sdk -B $sdkBuild -G Ninja --toolchain $toolchain -DCMAKE_BUILD_TYPE=Release `
             "-DCMAKE_C_FLAGS=$flags" "-DCMAKE_CXX_FLAGS=$flags" "-DCMAKE_INSTALL_PREFIX=$(& $fwd $sdkInstall)" `
             "-DREXGLUE_X64_CODE_MODEL=$CodeModel" @ltoFlags -DCMAKE_EXPORT_COMPILE_COMMANDS=ON `
-            -DREXGLUE_BUILD_TESTS=OFF -DREXGLUE_DXBC_TRANSLATOR=ON | Out-Host
+            -DREXGLUE_BUILD_TESTS=OFF -DREXGLUE_DXBC_TRANSLATOR=ON -DREXGLUE_REGISTER_PACKAGE=OFF | Out-Host
     }
     Invoke-Step 'SDK: build' { ninja -C $sdkBuild | Select-Object -Last 3 | Out-Host }
     Invoke-Step 'SDK: install' { cmake --install $sdkBuild | Out-Null }

@@ -15,6 +15,7 @@
 #include <cmath>
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -2464,5 +2465,21 @@ class Executor {
 std::vector<uint8_t> SwapImageRgb8(const Executor::Image& image, uint32_t srv_format,
                                    uint32_t srv_mapping, uint32_t x, uint32_t y, uint32_t width,
                                    uint32_t height, uint32_t* out_width, uint32_t* out_height);
+
+// A link-time check of Executor's layout. Every file that includes this header refers to the tag of
+// the Executor size it was compiled with; executor.cpp alone defines the tag, for the size it sees.
+// An object compiled against an older executor.h (a stale build) then names a tag nobody defines and
+// fails to link, instead of reading the members at the wrong offsets at run time. It catches size
+// changes, not a reordering that keeps the size. `retain` keeps the reference when the linker drops
+// unused sections (ELF); the explicit instantiation declaration says the definition is elsewhere.
+template <std::size_t Size>
+struct ExecutorLayoutTag {
+  static const char value;
+};
+extern template struct ExecutorLayoutTag<sizeof(Executor)>;
+namespace {
+[[maybe_unused, gnu::used, gnu::retain]] const char* const executor_layout_tag =
+    &ExecutorLayoutTag<sizeof(Executor)>::value;
+}  // namespace
 
 }  // namespace renderer::exec

@@ -16,7 +16,7 @@ endif()
 # all take it from here. Three parts, major.minor.patch (the Windows version resources need them). The
 # tester builds ran 0.4.x up to 0.4.12; the first public release is 0.7.0. Bump
 # it before each release.
-set(FM4EVER_VERSION 0.7.1)
+set(FM4EVER_VERSION 0.7.2)
 string(REPLACE "." ";" _fm4ever_parts "${FM4EVER_VERSION}")
 list(GET _fm4ever_parts 0 FM4EVER_VERSION_MAJOR)
 list(GET _fm4ever_parts 1 FM4EVER_VERSION_MINOR)
