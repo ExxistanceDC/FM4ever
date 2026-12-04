@@ -463,6 +463,9 @@ trademarks of their respective owners.
 
 ## Changelog
 
+<details>
+<summary>Version history</summary>
+
 **Version 0.7.1 (12/04/2026)**
 - Setup now accepts both published versions of the January Jalopnik Pack
 - When setup can't verify an optional pack, it says you can untick it and install the rest
@@ -471,3 +474,5 @@ trademarks of their respective owners.
 
 **Version 0.7.0 (12/03/2026)**
 - Initial release
+
+</details>
