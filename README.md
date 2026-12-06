@@ -467,6 +467,20 @@ trademarks of their respective owners.
 <summary>Version history</summary>
 <br>
 
+**Version 0.7.3 (12/06/2026)**
+
+*New*
+- GAMEPLAY page in Options, inspired by Project Forza Plus 4: realistic fuel tanks and tire wear, more tire grip, quicker countersteer, half or double prize money, longer Event List and World Tour races, and an option to turn off level-up reward cars
+- POWER UNITS option: show engine power in HP, PS or kW, whatever your units setting
+
+*Improvements*
+- Fewer pops and clicks in the sound
+
+*Fixes*
+- Linux and Steam Deck: Forza Motorsport (2023) cars now have their own engine sounds
+- Updates no longer stop with "The game code wasn't recompiled"
+- Other small fixes
+
 **Version 0.7.2 (12/04/2026)**
 - Fixed FM4ever not starting on Linux and the Steam Deck
 
