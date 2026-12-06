@@ -26,10 +26,11 @@ function they call. The mid-asm hooks are the extern declarations in the generat
 
   python hook_slots.py --nm llvm-nm --generated fm4/generated/default --out DIR --stamp FILE obj...
 
-Stdlib only. Outputs are rewritten only when their text changes, so an unchanged hook set does
-not relink the DLL.
+Stdlib only. Outputs and the stamp are rewritten only when their text changes, so an unchanged hook
+set neither relinks the DLL nor reruns the game-code build.
 """
 import argparse
+import hashlib
 import pathlib
 import re
 import subprocess
@@ -295,12 +296,20 @@ def main():
                  f'define: {", ".join(missing)}')
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    changed = write_if_changed(out / 'fm4_game_slots.cpp', dll_source(hooks, midasm, exports, a.elf))
-    changed |= write_if_changed(out / 'fm4_game_hooks.cpp', exe_source(hooks, midasm, exports, a.elf))
+    texts = [('fm4_game_slots.cpp', dll_source(hooks, midasm, exports, a.elf)),
+             ('fm4_game_hooks.cpp', exe_source(hooks, midasm, exports, a.elf))]
     if a.elf:
-        changed |= write_if_changed(out / 'fm4_game.map', version_script(exports))
-    pathlib.Path(a.stamp).write_text(f'{len(hooks)} function hooks, {len(midasm)} mid-asm hooks, '
-                                     f'{len(exports)} exports\n', encoding='utf-8')
+        texts.append(('fm4_game.map', version_script(exports)))
+    changed = False
+    for name, text in texts:
+        changed |= write_if_changed(out / name, text)
+    # The stamp names the outputs' contents and is rewritten only when they change: the build's steps after it (the
+    # game-code build, the kit) run again only for a changed hook set (the command's restat).
+    digest = hashlib.sha1()
+    for name, text in texts:
+        digest.update(f'{name}\0{text}\0'.encode('utf-8'))
+    write_if_changed(a.stamp, f'{len(hooks)} function hooks, {len(midasm)} mid-asm hooks, {len(exports)} exports, '
+                              f'outputs {digest.hexdigest()}\n')
     print(f'hook_slots: {len(hooks)} function hooks, {len(midasm)} mid-asm hooks, '
           f'{len(exports)} exports{"" if changed else " (unchanged)"}')
 

@@ -243,8 +243,13 @@ class SetupApp {
   // generator, Clang + lld), checked against the tested hashes and put next to FM4ever.exe; progress
   // into install_progress_ as one more queue line. False + a plain error and details on a failure.
   // budget: shared with the conversions beside it.
+  // DLLs that are not the tested ones are recompiled once more from an empty work folder first.
   bool RunGameCodeBuild(uint64_t before, uint64_t weight, std::string* error, std::string* details,
                         JobBudget* budget = nullptr);
+  // One run of it. from_start: the second run, from an emptied work folder (its line says so). *not_tested: the
+  // run failed only at the check against the tested hashes.
+  bool RunGameCodeBuildOnce(bool from_start, std::string* error, std::string* details, JobBudget* budget,
+                            bool* not_tested);
   // The queue's lines that run side by side (under mu_): a line's share done and its words, then the bar's
   // totals and the page's current line (the first line running) from all of them.
   void ReportLineLocked(size_t k, double frac, const std::string& current, const std::string& phase);

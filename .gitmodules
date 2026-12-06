@@ -1,4 +1,4 @@
 [submodule "sdk/rexglue-sdk"]
 	path = sdk/rexglue-sdk
-	url = https://github.com/ExxistanceDC/rexglue-sdk.git
-	branch = fm4ever
+	url = https://github.com/rexglue/rexglue-sdk
+	branch = development

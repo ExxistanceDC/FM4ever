@@ -1,0 +1,756 @@
+From 23ee97aabaf7adad8195bd50617bbeb6e7535636 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 172/173] perf(kernel): look up kernel objects without the
+ global critical region
+
+Ported from upstream a6fe8991 by Tom Clay, to the v0.10.1 base (upstream
+rexglue-sdk, BSD 3-Clause License; Copyright (c) 2026 Tom Clay). Upstream
+resolves a registered object from its guest header without the identity lock.
+This base has no identity lock: its lookups (ObjectTable::LookupObject, behind
+every handle export such as NtSetEvent and NtWaitForSingleObjectEx, and
+XObject::GetNativeObject, behind KeSetEvent, KeWaitForSingleObject and the
+critical sections' waits and wakes) took the global critical region, one
+process-wide recursive mutex that the file system also holds through a whole
+path resolve (host queries included). A thread that set an event queued
+behind it.
+
+ObjectTable keeps its entries under a reader-writer lock of its own.
+LookupObject takes it shared (with already_locked it takes nothing, as
+before); the code that changes the table takes the global critical region
+first, as before, then this lock exclusively, and calls nothing while it holds
+it. An object is retained before it enters the table and its table reference
+is dropped only after its entry is cleared, so a lookup never retains a dying
+object. Reset and PurgeAllObjects take the objects out first and release them
+outside the lock (a destructor may come back into the table). RemoveHandle now
+finds its entry under the global critical region (it read it before taking
+it).
+
+GetNativeObject first reads the header's signature (acquire) and looks up the
+stashed handle without the global lock; the first use of a header, and a
+stashed handle that names nothing, go the locked way as before. StashHandle
+writes the handle before the signature (release), so a reader that sees the
+signature sees the handle.
+
+Tests: tests/unit/kernel/object_table_test.cpp, 4 threads looking up recent
+handles while 2 add and close 60,000 objects (past the table's first size):
+no dead object returned, each destroyed once. A new executable,
+kernel_sync_tests (tests/unit/kernel/sync_exports_test.cpp, a runtime in tool
+mode as kernel_io_tests): 8 threads using one new guest event at once get one
+object, 300 rounds (upstream's case); 4 threads setting, waiting on and
+resetting an event through its header and its handle while 2 others create
+and close 72,000 events: no call fails.
+---
+ include/rex/system/util/object_table.h  |   6 ++
+ include/rex/system/xobject.h            |  17 +++-
+ src/system/util/object_table.cpp        |  99 ++++++++++++-------
+ src/system/xobject.cpp                  |  15 ++-
+ tests/unit/CMakeLists.txt               |  33 +++++++
+ tests/unit/kernel/object_table_test.cpp | 102 +++++++++++++++++++
+ tests/unit/kernel/sync_exports_test.cpp | 126 ++++++++++++++++++++++++
+ tests/unit/kernel/tool_runtime.h        | 126 ++++++++++++++++++++++++
+ 8 files changed, 487 insertions(+), 37 deletions(-)
+ create mode 100644 tests/unit/kernel/sync_exports_test.cpp
+ create mode 100644 tests/unit/kernel/tool_runtime.h
+
+diff --git a/include/rex/system/util/object_table.h b/include/rex/system/util/object_table.h
+index dd61cf1a..acc047a8 100644
+--- a/include/rex/system/util/object_table.h
++++ b/include/rex/system/util/object_table.h
+@@ -10,6 +10,7 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include <shared_mutex>
+ #include <string>
+ #include <unordered_map>
+ #include <vector>
+@@ -108,6 +109,11 @@ class ObjectTable {
+   bool Resize(uint32_t new_capacity);
+ 
+   rex::thread::global_critical_region global_critical_region_;
++  // Guards table_, table_capacity_ and the entries' object pointers for LookupObject, which takes
++  // it shared instead of the global critical region: a handle lookup (NtSetEvent, a wait) no longer
++  // queues behind whoever holds the global lock. Code that changes them holds the global critical
++  // region first and this lock exclusively, and calls nothing else while it holds it.
++  std::shared_mutex table_mutex_;
+   std::mutex name_mutex_;
+   uint32_t table_capacity_ = 0;
+   ObjectTableEntry* table_ = nullptr;
+diff --git a/include/rex/system/xobject.h b/include/rex/system/xobject.h
+index 0a43f07e..213a2c8e 100644
+--- a/include/rex/system/xobject.h
++++ b/include/rex/system/xobject.h
+@@ -12,6 +12,7 @@
+ 
+ #include <algorithm>
+ #include <atomic>
++#include <bit>
+ #include <concepts>
+ #include <cstddef>
+ #include <string>
+@@ -220,10 +221,22 @@ class XObject {
+     return reinterpret_cast<T*>(CreateNative(sizeof(T)));
+   }
+ 
+-  // Stash native pointer into X_DISPATCH_HEADER
++  // Stash native pointer into X_DISPATCH_HEADER. The handle first, then the signature with
++  // release: GetNativeObject reads the signature without the global critical region (acquire),
++  // and a reader that sees it sees this handle.
+   static void StashHandle(X_DISPATCH_HEADER* header, uint32_t handle) {
+-    header->wait_list_flink = kXObjSignature;
+     header->wait_list_blink = handle;
++    const rex::be<uint32_t> signature(kXObjSignature);
++    std::atomic_ref<uint32_t>(*reinterpret_cast<uint32_t*>(&header->wait_list_flink))
++        .store(std::bit_cast<uint32_t>(signature), std::memory_order_release);
++  }
++
++  // Whether the header holds a stashed handle (StashHandle), read with acquire.
++  static bool HasStashedHandle(X_DISPATCH_HEADER* header) {
++    const uint32_t flink =
++        std::atomic_ref<uint32_t>(*reinterpret_cast<uint32_t*>(&header->wait_list_flink))
++            .load(std::memory_order_acquire);
++    return std::bit_cast<rex::be<uint32_t>>(flink).get() == kXObjSignature;
+   }
+ 
+   static uint32_t TimeoutTicksToMs(int64_t timeout_ticks);
+diff --git a/src/system/util/object_table.cpp b/src/system/util/object_table.cpp
+index d5d2d274..aad1f7a5 100644
+--- a/src/system/util/object_table.cpp
++++ b/src/system/util/object_table.cpp
+@@ -31,18 +31,28 @@ ObjectTable::~ObjectTable() {
+ void ObjectTable::Reset() {
+   auto global_lock = global_critical_region_.Acquire();
+ 
++  // Take the table out first (a lookup then finds nothing), and release the objects without
++  // table_mutex_: a destructor may come back into the table.
++  ObjectTableEntry* table = nullptr;
++  uint32_t capacity = 0;
++  {
++    std::unique_lock<std::shared_mutex> table_lock(table_mutex_);
++    table = table_;
++    capacity = table_capacity_;
++    table_capacity_ = 0;
++    last_free_entry_ = 0;
++    table_ = nullptr;
++  }
++
+   // Release all objects.
+-  for (uint32_t n = 0; n < table_capacity_; n++) {
+-    ObjectTableEntry& entry = table_[n];
++  for (uint32_t n = 0; n < capacity; n++) {
++    ObjectTableEntry& entry = table[n];
+     if (entry.object) {
+       entry.object->Release();
+     }
+   }
+ 
+-  table_capacity_ = 0;
+-  last_free_entry_ = 0;
+-  free(table_);
+-  table_ = nullptr;
++  free(table);
+ }
+ 
+ X_STATUS ObjectTable::FindFreeSlot(uint32_t* out_slot) {
+@@ -111,22 +121,30 @@ X_STATUS ObjectTable::AddHandle(XObject* object, X_HANDLE* out_handle) {
+   {
+     auto global_lock = global_critical_region_.Acquire();
+ 
+-    // Find a free slot.
+-    uint32_t slot = 0;
+-    result = FindFreeSlot(&slot);
++    // Retain so long as the object is in the table (before a lookup can see it there).
++    object->Retain();
+ 
+-    // Stash.
+-    if (XSUCCEEDED(result)) {
+-      ObjectTableEntry& entry = table_[slot];
+-      entry.object = object;
+-      entry.handle_ref_count = 1;
+-      handle = XObject::kHandleBase + (slot << 2);
+-      object->handles().push_back(handle);
++    {
++      std::unique_lock<std::shared_mutex> table_lock(table_mutex_);
++
++      // Find a free slot.
++      uint32_t slot = 0;
++      result = FindFreeSlot(&slot);
+ 
+-      // Retain so long as the object is in the table.
+-      object->Retain();
++      // Stash.
++      if (XSUCCEEDED(result)) {
++        ObjectTableEntry& entry = table_[slot];
++        entry.object = object;
++        entry.handle_ref_count = 1;
++        handle = XObject::kHandleBase + (slot << 2);
++        object->handles().push_back(handle);
++      }
++    }
+ 
++    if (XSUCCEEDED(result)) {
+       REXSYS_NOISY_DEBUG("Added handle:{:08X} for {}", handle, typeid(*object).name());
++    } else {
++      object->Release();
+     }
+   }
+ 
+@@ -194,15 +212,18 @@ X_STATUS ObjectTable::RemoveHandle(X_HANDLE handle) {
+     return X_STATUS_INVALID_HANDLE;
+   }
+ 
++  auto global_lock = global_critical_region_.Acquire();
+   ObjectTableEntry* entry = LookupTable(handle);
+   if (!entry) {
+     return X_STATUS_INVALID_HANDLE;
+   }
+ 
+-  auto global_lock = global_critical_region_.Acquire();
+   if (entry->object) {
+     auto object = entry->object;
+-    entry->object = nullptr;
++    {
++      std::unique_lock<std::shared_mutex> table_lock(table_mutex_);
++      entry->object = nullptr;
++    }
+     assert_zero(entry->handle_ref_count);
+     entry->handle_ref_count = 0;
+ 
+@@ -311,15 +332,22 @@ std::vector<object_ref<XObject>> ObjectTable::GetAllObjects() {
+ 
+ void ObjectTable::PurgeAllObjects() {
+   auto lock = global_critical_region_.Acquire();
+-  for (uint32_t slot = 0; slot < table_capacity_; slot++) {
+-    auto& entry = table_[slot];
+-    if (entry.object && !entry.object->is_host_object()) {
+-      entry.handle_ref_count = 0;
+-      entry.object->Release();
+-
+-      entry.object = nullptr;
++  // Out of the table first, released without table_mutex_ (a destructor may come back into it).
++  std::vector<XObject*> purged;
++  {
++    std::unique_lock<std::shared_mutex> table_lock(table_mutex_);
++    for (uint32_t slot = 0; slot < table_capacity_; slot++) {
++      auto& entry = table_[slot];
++      if (entry.object && !entry.object->is_host_object()) {
++        entry.handle_ref_count = 0;
++        purged.push_back(entry.object);
++        entry.object = nullptr;
++      }
+     }
+   }
++  for (XObject* object : purged) {
++    object->Release();
++  }
+ }
+ 
+ ObjectTable::ObjectTableEntry* ObjectTable::LookupTable(X_HANDLE handle) {
+@@ -353,9 +381,14 @@ XObject* ObjectTable::LookupObject(X_HANDLE handle, bool already_locked) {
+     return nullptr;
+   }
+ 
++  // Shared table_mutex_, not the global critical region: the code that changes the table holds
++  // both. The table's own reference keeps the object alive until the Retain below, since it is
++  // only dropped after the entry is cleared under table_mutex_. A caller that holds the global
++  // critical region already excludes every change.
+   XObject* object = nullptr;
++  std::shared_lock<std::shared_mutex> table_lock(table_mutex_, std::defer_lock);
+   if (!already_locked) {
+-    global_critical_region_.mutex().lock();
++    table_lock.lock();
+   }
+ 
+   // Lower 2 bits are ignored.
+@@ -374,10 +407,6 @@ XObject* ObjectTable::LookupObject(X_HANDLE handle, bool already_locked) {
+     object->Retain();
+   }
+ 
+-  if (!already_locked) {
+-    global_critical_region_.mutex().unlock();
+-  }
+-
+   return object;
+ }
+ 
+@@ -464,6 +493,8 @@ bool ObjectTable::Save(stream::ByteStream* stream) {
+ }
+ 
+ bool ObjectTable::Restore(stream::ByteStream* stream) {
++  auto global_lock = global_critical_region_.Acquire();
++  std::unique_lock<std::shared_mutex> table_lock(table_mutex_);
+   Resize(stream->Read<uint32_t>());
+   for (uint32_t i = 0; i < table_capacity_; i++) {
+     auto& entry = table_[i];
+@@ -476,12 +507,14 @@ bool ObjectTable::Restore(stream::ByteStream* stream) {
+ 
+ X_STATUS ObjectTable::RestoreHandle(X_HANDLE handle, XObject* object) {
+   uint32_t slot = GetHandleSlot(handle);
++  auto global_lock = global_critical_region_.Acquire();
+   assert_true(table_capacity_ > slot);
+ 
+   if (table_capacity_ > slot) {
++    object->Retain();
++    std::unique_lock<std::shared_mutex> table_lock(table_mutex_);
+     auto& entry = table_[slot];
+     entry.object = object;
+-    object->Retain();
+   }
+ 
+   return X_STATUS_SUCCESS;
+diff --git a/src/system/xobject.cpp b/src/system/xobject.cpp
+index 4a770647..0c96d99f 100644
+--- a/src/system/xobject.cpp
++++ b/src/system/xobject.cpp
+@@ -403,10 +403,21 @@ object_ref<XObject> XObject::GetNativeObject(KernelState* kernel_state, void* na
+   // We identify this by setting wait_list_flink to a magic value. When set,
+   // wait_list_blink will hold a handle to our object.
+ 
+-  auto global_lock = rex::thread::global_critical_region::AcquireDirect();
+-
+   auto header = reinterpret_cast<X_DISPATCH_HEADER*>(native_ptr);
+ 
++  // An object already made for this header is found without the global critical region (the
++  // handle lookup takes the table's own lock): KeSetEvent, KeWaitForSingleObject and the
++  // critical sections' waits and wakes no longer queue behind whoever holds the global lock. The
++  // first use, and a stashed handle that names nothing, take the locked path below as before.
++  if (HasStashedHandle(header)) {
++    uint32_t handle = header->wait_list_blink;
++    if (auto object = kernel_state->object_table()->LookupObject<XObject>(handle)) {
++      return object;
++    }
++  }
++
++  auto global_lock = rex::thread::global_critical_region::AcquireDirect();
++
+   if (as_type == -1) {
+     as_type = header->type;
+   }
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index f22f647c..772a6176 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -125,3 +125,36 @@ catch_discover_tests(kernel_io_tests
+         LABELS "unit"
+         TIMEOUT 60
+ )
++
++# The synchronisation exports under contention, on their own runtime in tool mode (as above).
++add_executable(kernel_sync_tests
++    kernel/sync_exports_test.cpp
++)
++target_include_directories(kernel_sync_tests PRIVATE
++    ${PROJECT_SOURCE_DIR}/include
++    ${PROJECT_SOURCE_DIR}/src
++    ${CMAKE_CURRENT_SOURCE_DIR}
++)
++target_link_libraries(kernel_sync_tests PRIVATE
++    rexruntime
++    Catch2::Catch2WithMain
++)
++target_compile_options(kernel_sync_tests PRIVATE
++    -UTRACY_ENABLE -UREXGLUE_ENABLE_PROFILING
++    -UREXGLUE_ENABLE_PERF_COUNTERS -UREXGLUE_PROFILE_GUEST_FUNCTIONS
++)
++set_target_properties(kernel_sync_tests PROPERTIES
++    RUNTIME_OUTPUT_DIRECTORY $<TARGET_FILE_DIR:rexruntime>
++)
++if(UNIX AND NOT APPLE)
++    set_target_properties(kernel_sync_tests PROPERTIES
++        INSTALL_RPATH "$ORIGIN"
++        BUILD_WITH_INSTALL_RPATH ON
++    )
++endif()
++catch_discover_tests(kernel_sync_tests
++    TEST_PREFIX "unit."
++    PROPERTIES
++        LABELS "unit"
++        TIMEOUT 120
++)
+diff --git a/tests/unit/kernel/object_table_test.cpp b/tests/unit/kernel/object_table_test.cpp
+index 8812ab68..55c449e0 100644
+--- a/tests/unit/kernel/object_table_test.cpp
++++ b/tests/unit/kernel/object_table_test.cpp
+@@ -6,6 +6,12 @@
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <array>
++#include <atomic>
++#include <deque>
++#include <thread>
++#include <vector>
++
+ #include <rex/logging.h>
+ #include <rex/system/util/object_table.h>
+ #include <rex/system/xobject.h>
+@@ -680,6 +686,102 @@ TEST_CASE("ObjectTable IsGuestCloseRefused only refuses modules", "[kernel][obje
+   CHECK(ObjectTable::IsGuestCloseRefused(&module, 0, "test"));
+ }
+ 
++// =============================================================================
++// Lookups without the global critical region
++// =============================================================================
++
++namespace {
++
++// Counts its destructions (from any thread) and marks itself dead in its destructor, so a lookup
++// that returned an object after its last release shows.
++class StressObject : public XObject {
++ public:
++  static constexpr Type kObjectType = Type::Undefined;
++  static constexpr uint32_t kAlive = 0xA11CEu;
++  static std::atomic<int> destroyed;
++
++  StressObject() : XObject(Type::Undefined) {}
++  ~StressObject() override {
++    magic.store(0xDEADu);
++    destroyed.fetch_add(1);
++  }
++
++  std::atomic<uint32_t> magic{kAlive};
++};
++
++std::atomic<int> StressObject::destroyed{0};
++
++}  // namespace
++
++TEST_CASE("ObjectTable lookups while other threads add, close and grow the table",
++          "[kernel][object_table]") {
++  InitTestLogging();
++  StressObject::destroyed = 0;
++
++  ObjectTable table;
++  constexpr int kWriters = 2;
++  constexpr int kReaders = 4;
++  constexpr int kAddsPerWriter = 30000;  // Twice past the first table size between them.
++  constexpr size_t kRing = 4096;
++  std::array<std::atomic<X_HANDLE>, kRing> recent{};
++  std::atomic<size_t> next{0};
++  std::atomic<bool> stop{false};
++  std::atomic<int> dead_found{0};
++  std::atomic<int> found{0};
++  std::atomic<int> add_failures{0};
++  {
++    std::vector<std::jthread> readers;
++    for (int r = 0; r < kReaders; ++r) {
++      readers.emplace_back([&, r] {
++        size_t i = static_cast<size_t>(r) * 7919;
++        while (!stop.load(std::memory_order_relaxed)) {
++          const X_HANDLE handle = recent[i++ % kRing].load(std::memory_order_relaxed);
++          if (!handle) continue;
++          auto object = table.LookupObject<StressObject>(handle);
++          if (object) {
++            found.fetch_add(1, std::memory_order_relaxed);
++            if (object->magic.load() != StressObject::kAlive) dead_found.fetch_add(1);
++          }
++        }
++      });
++    }
++    std::vector<std::jthread> writers;
++    for (int w = 0; w < kWriters; ++w) {
++      writers.emplace_back([&] {
++        // Each writer keeps up to 8,000 objects open and closes them in the order it made them.
++        std::deque<X_HANDLE> open;
++        for (int n = 0; n < kAddsPerWriter; ++n) {
++          auto* object = new StressObject();
++          X_HANDLE handle = 0;
++          if (table.AddHandle(object, &handle) != X_STATUS_SUCCESS) {
++            add_failures.fetch_add(1);
++            object->Release();
++            continue;
++          }
++          object->Release();  // The table's reference keeps it.
++          recent[next.fetch_add(1) % kRing].store(handle, std::memory_order_relaxed);
++          open.push_back(handle);
++          if (open.size() > 8000) {
++            table.ReleaseHandle(open.front());
++            open.pop_front();
++          }
++        }
++        for (X_HANDLE handle : open) {
++          table.ReleaseHandle(handle);
++        }
++      });
++    }
++    writers.clear();
++    stop.store(true);
++  }
++  CHECK(add_failures.load() == 0);
++  CHECK(dead_found.load() == 0);
++  CHECK(found.load() > 0);
++  // Every object was destroyed exactly once: no reference leaked or dropped twice.
++  CHECK(StressObject::destroyed.load() == kWriters * kAddsPerWriter);
++  table.Reset();
++}
++
+ // =============================================================================
+ // TODO: Tests requiring kernel integration
+ // =============================================================================
+diff --git a/tests/unit/kernel/sync_exports_test.cpp b/tests/unit/kernel/sync_exports_test.cpp
+new file mode 100644
+index 00000000..1928d54a
+--- /dev/null
++++ b/tests/unit/kernel/sync_exports_test.cpp
+@@ -0,0 +1,126 @@
++/**
++ * @file        tests/unit/kernel/sync_exports_test.cpp
++ *
++ * @copyright   Copyright (c) 2026 Tom Clay <tomc@tctechstuff.com>
++ *              All rights reserved.
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++// Guest objects found from their headers and handles while other threads change the object
++// table, called as the generated code calls the exports.
++
++#include <array>
++#include <atomic>
++#include <cstdint>
++#include <latch>
++#include <thread>
++#include <vector>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/system/kernel_state.h>
++#include <rex/system/util/object_table.h>
++#include <rex/system/xobject.h>
++
++#include "kernel/tool_runtime.h"
++
++REX_EXTERN(__imp__KeSetEvent);
++REX_EXTERN(__imp__KeResetEvent);
++REX_EXTERN(__imp__KeWaitForSingleObject);
++REX_EXTERN(__imp__NtCreateEvent);
++REX_EXTERN(__imp__NtSetEvent);
++REX_EXTERN(__imp__NtClose);
++
++using rex::test::Caller;
++
++TEST_CASE("native objects: threads that use one new guest event together get one object",
++          "[kernel][sync]") {
++  Caller c;
++  auto* kernel_state = rex::system::kernel_state();
++  constexpr int kThreads = 8;
++  constexpr int kRounds = 300;
++  for (int round = 0; round < kRounds; ++round) {
++    // A synchronization event the title initialised itself (type 1, not signalled).
++    const uint32_t event = c.Alloc(0x10);
++    c.Store32(event, 0x01000000);
++    std::array<rex::system::XObject*, kThreads> seen{};
++    std::latch start(kThreads);
++    {
++      std::vector<std::jthread> threads;
++      for (int t = 0; t < kThreads; ++t) {
++        threads.emplace_back([&, t] {
++          start.arrive_and_wait();
++          auto object = rex::system::XObject::GetNativeObject<rex::system::XObject>(kernel_state,
++                                                                                    c.Host(event));
++          seen[t] = object.get();
++        });
++      }
++    }
++    CAPTURE(round);
++    REQUIRE(seen[0] != nullptr);
++    for (int t = 1; t < kThreads; ++t) {
++      CHECK(seen[t] == seen[0]);
++    }
++    // The header names that object.
++    auto named = kernel_state->object_table()->LookupObject<rex::system::XObject>(
++        c.Load32(event + 12));
++    CHECK(named.get() == seen[0]);
++  }
++}
++
++TEST_CASE("native objects: an event in use keeps working while handles come and go",
++          "[kernel][sync]") {
++  Caller c;
++  const uint32_t event = c.Alloc(0x10);
++  c.Store32(event, 0x01000000);
++  const uint32_t poll = c.AllocQuad(0);
++  std::atomic<bool> stop{false};
++  std::atomic<uint32_t> failures{0};
++  std::atomic<uint32_t> uses{0};
++  std::vector<std::jthread> users;
++  // Users: set and take the event through its header, and set it through its handle.
++  for (int t = 0; t < 4; ++t) {
++    users.emplace_back([&] {
++      Caller u;
++      while (!stop.load()) {
++        if (u.Kernel(__imp__KeSetEvent, {event, 0, 0}) != 1) failures.fetch_add(1);
++        const uint32_t wait = u.Kernel(__imp__KeWaitForSingleObject, {event, 3, 1, 0, poll});
++        if (wait != 0 && wait != 0x102) failures.fetch_add(1);  // success or STATUS_TIMEOUT
++        const uint32_t handle = u.Load32(event + 12);
++        if (u.Kernel(__imp__NtSetEvent, {handle, 0}) != 0) failures.fetch_add(1);
++        u.Kernel(__imp__KeResetEvent, {event});
++        uses.fetch_add(1);
++      }
++    });
++  }
++  // Churn: thousands of events made and closed, so the table grows past its first size.
++  {
++    std::vector<std::jthread> churn;
++    for (int t = 0; t < 2; ++t) {
++      churn.emplace_back([&] {
++        Caller u;
++        const uint32_t handle_ptr = u.Alloc(4);
++        std::vector<uint32_t> held;
++        for (int round = 0; round < 3; ++round) {
++          for (int n = 0; n < 12000; ++n) {
++            if (u.Kernel(__imp__NtCreateEvent, {handle_ptr, 0, 0, 0}) != 0) {
++              failures.fetch_add(1);
++              continue;
++            }
++            held.push_back(u.Load32(handle_ptr));
++          }
++          for (uint32_t handle : held) {
++            if (u.Kernel(__imp__NtClose, {handle}) != 0) failures.fetch_add(1);
++          }
++          held.clear();
++        }
++      });
++    }
++  }
++  stop.store(true);
++  users.clear();
++  CHECK(failures.load() == 0);
++  CHECK(uses.load() > 100);
++}
+diff --git a/tests/unit/kernel/tool_runtime.h b/tests/unit/kernel/tool_runtime.h
+new file mode 100644
+index 00000000..bfcb1fa2
+--- /dev/null
++++ b/tests/unit/kernel/tool_runtime.h
+@@ -0,0 +1,126 @@
++/**
++ * @file        tests/unit/kernel/tool_runtime.h
++ *
++ * @copyright   Copyright (c) 2026 Tom Clay <tomc@tctechstuff.com>
++ *              All rights reserved.
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++// A runtime set up in tool mode for the kernel_sync_tests executable (one per process, shared by
++// its files), and a caller of exports with its own context, usable from any thread.
++
++#pragma once
++
++#include <atomic>
++#include <chrono>
++#include <cstdint>
++#include <cstdlib>
++#include <cstring>
++#include <filesystem>
++#include <initializer_list>
++#include <string>
++#include <vector>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/logging.h>
++#include <rex/ppc/context.h>
++#include <rex/ppc/func.h>
++#include <rex/runtime.h>
++#include <rex/system/kernel_state.h>
++#include <rex/system/xmemory.h>
++
++namespace rex::test {
++
++// Stops the process: Catch2's assertions are for the test's own thread, and these checks run on
++// worker threads too.
++inline void Expect(bool condition) {
++  if (!condition) {
++    std::abort();
++  }
++}
++
++// One runtime for the process (its kernel state is a process-wide singleton), never torn down:
++// its subsystems log while shutting down, which is unsafe during static destruction.
++inline rex::Runtime& ToolRuntime() {
++  static std::filesystem::path root = [] {
++    auto path = std::filesystem::temp_directory_path() /
++                ("rexglue_kernel_sync_" +
++                 std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
++    std::filesystem::create_directories(path);
++    return path;
++  }();
++  static rex::Runtime* runtime = [] {
++    rex::InitLogging();
++    auto* r = new rex::Runtime(root);
++    rex::RuntimeConfig config;
++    config.tool_mode = true;
++    return r->Setup(std::move(config)) == X_STATUS_SUCCESS ? r : nullptr;
++  }();
++  Expect(runtime != nullptr);
++  return *runtime;
++}
++
++// Calls exports with its own context and guest allocations. One per thread.
++class Caller {
++ public:
++  Caller() : memory_(ToolRuntime().memory()) {
++    stack_ = memory_->SystemHeapAlloc(0x1000);
++    Expect(stack_ != 0);
++  }
++  ~Caller() {
++    for (uint32_t address : allocations_) memory_->SystemHeapFree(address);
++    memory_->SystemHeapFree(stack_);
++  }
++  Caller(const Caller&) = delete;
++  Caller& operator=(const Caller&) = delete;
++
++  // Zeroed guest memory, freed with the caller.
++  uint32_t Alloc(uint32_t size) {
++    const uint32_t address = memory_->SystemHeapAlloc(size);
++    Expect(address != 0);
++    std::memset(memory_->TranslateVirtual(address), 0, size);
++    allocations_.push_back(address);
++    return address;
++  }
++  void Store32(uint32_t address, uint32_t value) {
++    const uint32_t swapped = __builtin_bswap32(value);
++    std::memcpy(memory_->TranslateVirtual(address), &swapped, 4);
++  }
++  uint32_t Load32(uint32_t address) {
++    uint32_t value;
++    std::memcpy(&value, memory_->TranslateVirtual(address), 4);
++    return __builtin_bswap32(value);
++  }
++  // A 64-bit value (an NT time or interval), big-endian.
++  uint32_t AllocQuad(int64_t value) {
++    const uint32_t address = Alloc(8);
++    const uint64_t swapped = __builtin_bswap64(static_cast<uint64_t>(value));
++    std::memcpy(memory_->TranslateVirtual(address), &swapped, 8);
++    return address;
++  }
++  void* Host(uint32_t address) { return memory_->TranslateVirtual(address); }
++
++  uint32_t Kernel(PPCFunc* function, std::initializer_list<uint64_t> args) {
++    PPCContext ctx{};
++    ctx.r1.u32 = stack_ + 0x1000 - 0x100;
++    PPCRegister* const registers[] = {&ctx.r3, &ctx.r4, &ctx.r5, &ctx.r6,
++                                      &ctx.r7, &ctx.r8, &ctx.r9, &ctx.r10};
++    size_t i = 0;
++    for (uint64_t value : args) {
++      Expect(i < 8);
++      registers[i++]->u64 = value;
++    }
++    function(ctx, memory_->virtual_membase());
++    return ctx.r3.u32;
++  }
++
++ private:
++  rex::memory::Memory* memory_;
++  uint32_t stack_ = 0;
++  std::vector<uint32_t> allocations_;
++};
++
++}  // namespace rex::test
+-- 
+2.56.0.windows.1
+

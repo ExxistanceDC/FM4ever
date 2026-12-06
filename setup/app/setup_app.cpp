@@ -1755,6 +1755,35 @@ void SetupApp::SumLinesLocked() {
 bool SetupApp::RunGameCodeBuild(uint64_t before, uint64_t weight, std::string* error, std::string* details,
                                 JobBudget* budget) {
   (void)before, (void)weight;  // the line's place and weight are its queue item's (ReportLineLocked)
+  // The safety net: DLLs unlike the tested ones, built in a work folder that held an earlier run's
+  // files (generated code or objects from another version), are recompiled once from an empty work folder before
+  // the error is shown. Only setup's work folder is emptied; a clean recompile takes about 5 minutes on a Steam Deck.
+  const fs::path work = GameBuildWork(layout_.exe_dir);
+  bool ok = false;
+  RunGameCodeWithCleanRetry(
+      GameBuildWorkHasFiles(work),
+      [&](bool from_start) {
+        if (from_start) {
+          error->clear();
+          details->clear();
+        }
+        bool not_tested = false;
+        ok = RunGameCodeBuildOnce(from_start, error, details, budget, &not_tested);
+        return ok ? GameCodeRunEnd::kDone : not_tested ? GameCodeRunEnd::kNotTested : GameCodeRunEnd::kFailed;
+      },
+      [&] {
+        std::string flat = *details;
+        std::replace(flat.begin(), flat.end(), '\n', ' ');
+        SDL_Log("game code: not the tested build (%s); emptying %s and recompiling once from the start", flat.c_str(),
+                PathToUtf8(work).c_str());
+        std::string why;
+        if (!EmptyGameBuildWork(work, &why)) SDL_Log("game code: %s (recompiling anyway)", why.c_str());
+      });
+  return ok;
+}
+
+bool SetupApp::RunGameCodeBuildOnce(bool from_start, std::string* error, std::string* details, JobBudget* budget,
+                                    bool* not_tested) {
   const fs::path work = GameBuildWork(layout_.exe_dir);
   std::error_code ec;
   fs::create_directories(work, ec);
@@ -1762,6 +1791,10 @@ bool SetupApp::RunGameCodeBuild(uint64_t before, uint64_t weight, std::string* e
   // keeps going shows the build is alive on a slow PC.
   const auto started = std::chrono::steady_clock::now();
   auto report = [&](double frac, const char* phase) {
+    // the second run says so until its check
+    if (from_start && std::strcmp(phase, "checking") != 0 && std::strcmp(phase, "done") != 0) {
+      phase = "recompiling from the start";
+    }
     const int secs = int(std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count());
     char clock[16];
     std::snprintf(clock, sizeof(clock), "%d:%02d", secs / 60, secs % 60);
@@ -1799,7 +1832,7 @@ bool SetupApp::RunGameCodeBuild(uint64_t before, uint64_t weight, std::string* e
     std::string why;
     report(0, "recompiling your game");
     if (!PrepareCodegen(kit_, layout_.paths.game, work, &cmd, &why, with_update)) {
-      *error = "Setup couldn't prepare your game's code.";
+      *error = "Setup couldn't prepare to recompile your game.";
       *details = why;
       return false;
     }
@@ -1859,7 +1892,7 @@ bool SetupApp::RunGameCodeBuild(uint64_t before, uint64_t weight, std::string* e
   {
     std::string why;
     if (!NormalizeGeneratedImageSizes(work / "fm4" / "generated", &why)) {
-      *error = "Your game's code is incomplete.";
+      *error = "The recompiled game code is incomplete.";
       *details = why;
       return false;
     }
@@ -1869,7 +1902,7 @@ bool SetupApp::RunGameCodeBuild(uint64_t before, uint64_t weight, std::string* e
   const GameBuildInputs inputs = SetupBuildInputs(kit_, work);
   const GameBuildPlan plan = PlanGameBuild(inputs);
   if (!plan.error.empty()) {
-    *error = "Your game's code is incomplete.";
+    *error = "The recompiled game code is incomplete.";
     *details = plan.error;
     return false;
   }
@@ -1906,11 +1939,12 @@ bool SetupApp::RunGameCodeBuild(uint64_t before, uint64_t weight, std::string* e
   }
   const std::vector<std::string> bad = HashMismatches(work, expected);
   if (!bad.empty()) {
-    *error = "The game code built on this PC is not the same as the one FM4ever was tested with.";
+    *error = "The game code recompiled on this PC is not the same as the one FM4ever was tested with.";
     for (const std::string& b : bad) {
       *details += b + ": built " + Sha256File(work / b) + ", expected " + expected[b] + "\n";
     }
     *details += std::string("(") + CpuLevelName(inputs.level) + "; " + PathToUtf8(work) + ")";
+    if (not_tested) *not_tested = true;
     return false;
   }
   // Into the program folder's bin\, where FM4ever.exe loads them from (Linux: beside FM4ever).
@@ -2306,9 +2340,11 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
       why = "The converted cars couldn't be installed. Install again to try once more.";
     }
     // Each car's revision once it is in; a car that didn't build was skipped by the install, its old pack untouched.
+    // With it, the engine sound of a car that gets its own: its own or its sound donor's.
     std::string rerr;
     std::lock_guard<std::mutex> record(record_mu_);
-    if (!RecordInstalled(PortsRecordPath(layout_), CarRevisions(plan, tracker.Installed(irc == 0)), &rerr)) {
+    const std::vector<std::string> in = tracker.Installed(irc == 0);
+    if (!RecordInstalled(PortsRecordPath(layout_), CarRevisions(plan, in), CarSounds(plan, in, tracker), &rerr)) {
       log << "the record of the installed revisions: " << rerr << "\n";
     }
   }
@@ -3126,7 +3162,7 @@ void SetupApp::ModalInstallDone() {
     return s;
   };
   if (install_outcome_.status == InstallStatus::kDone && !code_error_.empty()) {
-    modal_.title = "The game code wasn't built";
+    modal_.title = "The game code wasn't recompiled";
     modal_.text = joined({&code_error_, &convert_error_, &track_error_, &homespace_error_}) + " Installed: " + what +
                   ". Install again to try once more.";
     modal_.tech = joined_tech({&code_details_, &convert_details_, &track_details_, &homespace_details_});
@@ -3143,7 +3179,7 @@ void SetupApp::ModalInstallDone() {
     modal_.tech = joined_tech({&convert_details_, &track_details_});
   } else if (install_outcome_.status == InstallStatus::kDone && code_building_ && !code_built_ && cancel_) {
     modal_.title = "Stopped";
-    modal_.text = "Stopped. Installed: " + what + "; the game code for this PC is still to be built.";
+    modal_.text = "Stopped. Installed: " + what + "; the game code for this PC still needs recompiling.";
   } else if (install_outcome_.status == InstallStatus::kDone && !convert_error_.empty()) {
     modal_.title = convert_cars_ == 0      ? "Names not updated"
                    : converted_ == 0       ? "The ported cars weren't converted"
@@ -5100,14 +5136,14 @@ void SetupApp::PageGame() {
       game_in = game_in && s && s->light == Light::kInstalled;
     }
     const Light light = code_ready ? Light::kInstalled : game_in ? Light::kFound : Light::kNotProvided;
-    const char* word = code_ready ? "Built" : game_in ? "To build" : "Waiting";
+    const char* word = code_ready ? "Recompiled" : game_in ? "To recompile" : "Waiting";
     // A disc with the update built in: made from Disc 1 alone.
     const bool with_update = st.NeedsUpdate();
     const std::string status =
-        code_ready ? std::string("Built and verified.")
-        : game_in  ? std::string("Built when you install (a few minutes).")
-                   : std::string(with_update ? "Built once Disc 1 and the Title Update are installed."
-                                             : "Built once Disc 1 is installed.");
+        code_ready ? std::string("Recompiled and verified.")
+        : game_in  ? std::string("Recompiled when you install (a few minutes).")
+                   : std::string(with_update ? "Recompiled once Disc 1 and the Title Update are installed."
+                                             : "Recompiled once Disc 1 is installed.");
     const char* title = "GAME CODE FOR THIS PC";
     const ImVec2 p = ImGui::GetCursorScreenPos();
     const float w = ImGui::GetContentRegionAvail().x;
@@ -7737,7 +7773,7 @@ void SetupApp::Footer() {
       const char* label = stopping ? "Stopping\xE2\x80\xA6" : "Cancel";
       const float bw = btn_w(label, S(200));
       const bool can = !stopping && (v.building || v.stage != UpdateStage::kReplace);
-      note(v.building ? "Cancel stops making the game code; what is done is kept for the next try."
+      note(v.building ? "Cancel stops recompiling the game code; what is done is kept for the next try."
            : v.stage == UpdateStage::kReplace ? "This takes a few seconds and can't be stopped; if it fails, everything is put back."
                                               : "Cancel stops the update; nothing has been changed yet.",
            kMuted, false, bw);
@@ -7755,7 +7791,7 @@ void SetupApp::Footer() {
     const char* label = stopping ? (building ? "Stopping\xE2\x80\xA6" : "Stopping after this one\xE2\x80\xA6")
                                  : (building ? "Cancel" : "Cancel after this one");
     const float bw = btn_w(label, S(200));
-    note(building ? "Cancel stops making the game code; what is done is kept for the next try."
+    note(building ? "Cancel stops recompiling the game code; what is done is kept for the next try."
                   : "Cancel stops after the current item. Nothing is left half installed.",
          kMuted, false, bw);
     right_buttons(bw);
@@ -7844,7 +7880,7 @@ void SetupApp::Footer() {
       return what;
     };
     if (plan.empty() && !converts) {
-      label = code_needed ? "Build the game code" : found || cars_found ? "Nothing ticked" : "Nothing to install";
+      label = code_needed ? "Recompile game code" : found || cars_found ? "Nothing ticked" : "Nothing to install";
     } else {
       // "Install 3 items, 51 cars and 2 tracks (4.10 GB)"; "Install 3 items and update 12 cars (...)"; "Update 12 cars (...)"
       std::vector<std::string> parts, updates;
@@ -8626,10 +8662,10 @@ void SetupApp::ModalUpdateConfirm() {
   modal_.title = "Update to FM4ever " + update_request_.version + "?";
   modal_.text = "Setup downloads, verifies and installs the new version. Your saves, settings, profile and installed "
                 "content are kept.";
-  modal_.text2 = game_code == "none" ? "This version leaves the game's code as it is, so setup only checks it afterwards. FM4ever has to be closed."
-                 : game_code == "hooks" ? "Afterwards setup makes the game's code for this PC again: a minute or two. FM4ever has to be closed."
-                                        : "Afterwards setup makes the game's code for this PC again (a minute or two; a few more if the "
-                                          "game's code changed). FM4ever has to be closed.";
+  modal_.text2 = game_code == "none" ? "This version leaves the game code as it is, so setup only checks it afterwards. FM4ever has to be closed."
+                 : game_code == "hooks" ? "Afterwards setup recompiles the game code for this PC: a minute or two. FM4ever has to be closed."
+                                        : "Afterwards setup recompiles the game code for this PC (a minute or two; a few more if the "
+                                          "game code changed). FM4ever has to be closed.";
   modal_.details.clear();
   if (shown) modal_.details.push_back({"Download", RoundSize(shown)});
   modal_.details.push_back({"Space needed", SpaceLine(layout_.exe_dir, need)});
@@ -8642,7 +8678,7 @@ void SetupApp::ModalUpdateFile(const UpdateFileCheck& f) {
   modal_.kind = Modal::Kind::kUpdateFile;
   modal_.title = "Update from this file?";
   modal_.text = "Verified: this is the official FM4ever " + f.list.version + " release.";
-  modal_.text2 = "It replaces FM4ever's own files and makes the game's code again. Your saves, settings, profile and installed content are not touched.";
+  modal_.text2 = "It replaces FM4ever's own files and recompiles the game code. Your saves, settings, profile and installed content are not touched.";
   modal_.details = {{"File", PathToUtf8(update_request_.zip.filename())},
                     {"Version", f.list.version + " (you have " + InstalledVersion() + ")"},
                     {"Space needed", SpaceLine(layout_.exe_dir, f.space_needed)}};
@@ -9323,7 +9359,7 @@ void SetupApp::PageUpdate() {
   }
   Heading(v.finishing ? "FINISHING THE UPDATE" : "UPDATING FM4EVER");
   ImGui::Dummy(ImVec2(0, S(2)));
-  Paragraph(v.finishing ? "FM4ever " + v.to + " is in place. The game's code is made for this PC from your own " +
+  Paragraph(v.finishing ? "FM4ever " + v.to + " is in place. The game code is recompiled for this PC from your own " +
                               (with_update ? "Disc 1 and Title Update." : "Disc 1.")
                         : "Setup is putting FM4ever " + v.to + " in place. Keep this window open; it takes a few minutes.",
             kMuted);
@@ -9336,7 +9372,7 @@ void SetupApp::PageUpdate() {
   if (!v.from_file) rows.push_back({"Download FM4ever " + v.to, v.download_bytes ? RoundSize(v.download_bytes) : ""});
   rows.push_back({"Validate FM4ever update", ""});
   rows.push_back({"Replace FM4ever's files", ""});
-  rows.push_back({"Make the game's code for this PC", ""});
+  rows.push_back({"Recompile the game code for this PC", ""});
   // the player's 02A: the fifth row; only looked for here, never converted
   rows.push_back({"Look for ported cars with a newer version", ""});
   const size_t first = v.from_file ? 0 : 1;  // the check's row
@@ -9359,7 +9395,7 @@ void SetupApp::PageUpdate() {
   if (v.finishing && v.ports) {
     current = "LOOKING FOR PORTED CARS WITH A NEWER VERSION";
   } else if (v.finishing) {
-    current = "MAKING THE GAME'S CODE";
+    current = "RECOMPILING GAME CODE";
     nums = v.building ? code.phase : std::string();
   } else {
     char buf[64];
@@ -9477,9 +9513,9 @@ void SetupApp::ScreenUpdate(float w, float h) {
       ok_icon = true;
       text = "Updated from " + s.from + ". Your saves, settings, profile and installed content were kept.";
       rows.push_back({"Game code",
-                      code_kind == 1   ? "Made again for this PC (" + code_time + ")"
+                      code_kind == 1   ? "Recompiled for this PC (" + code_time + ")"
                       : code_kind == 2 ? std::string("Already right for this version")
-                                       : std::string("Made when Disc 1 and the Title Update are installed"),
+                                       : std::string("Recompiled when Disc 1 and the Title Update are installed"),
                       kText});
       if (s.total) {
         const size_t same = s.total > s.replaced ? s.total - s.replaced : 0;
@@ -9579,9 +9615,9 @@ void SetupApp::ScreenUpdate(float w, float h) {
       text = "Another setup is updating this folder. This window carries on by itself when it has finished.";
       break;
     case UpdateScreen::kBuildFailed:
-      title = "The game code wasn't built";
-      text = code_error.empty() ? "Stopped. The game code for this PC is still to be built, and FM4ever won't start until it is."
-                                : code_error + " FM4ever won't start until the game code is built.";
+      title = "The game code wasn't recompiled";
+      text = code_error.empty() ? "Stopped. FM4ever won't start until the game code for this PC is recompiled."
+                                : code_error + " FM4ever won't start until the game code is recompiled.";
       if (!to.empty()) rows.push_back({"Now in place", "FM4ever " + to, kText});
       tech = code_details;
       break;

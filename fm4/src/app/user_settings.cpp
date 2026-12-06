@@ -73,7 +73,7 @@ FM4_DEV_CVAR_STRING(fm4_debug_pc_settings, "", "FM4",
                     "numbered from 1 per page - D1, D2, ... PC DISPLAY (a bare number too), G1, "
                     "... PC GRAPHICS, E1, ... ENHANCEMENTS, L1, L2 DIAGNOSTICS, C1 (BUTTON "
                     "PROMPTS), C2 (SWAP A / B) CONTROLLER, K1, ... KEYBOARD + MOUSE, H1 "
-                    "(COCKPIT FOV) the HUD page "
+                    "(COCKPIT FOV), H2 (POWER UNITS) the HUD page, R1, ... GAMEPLAY "
                     "(L2, DELETE LOGS AND REPORTS, deletes as A on it does) - and choices from "
                     "0, e.g. '70:D7=1 100:D7=0' turns the performance overlay on at 70 s and "
                     "off at 100 s");
@@ -99,6 +99,7 @@ enum Row : size_t {
   kSmoothReflections,
   kSmoothMirror,
   kCockpitFov,
+  kPowerUnits,
   kPerfOverlay,
   kVSync,
   kFrameRate,
@@ -135,8 +136,8 @@ constexpr Row kGraphicsRows[] = {kPreset,            kUpscaling,          kInter
 #endif
                                  kGraphicsApi,        kRunBenchmark};
 // COCKPIT FOV, added to the game's HUD page (My Profile's too, which took it off
-// PC GRAPHICS).
-constexpr Row kHudRows[] = {kCockpitFov};
+// PC GRAPHICS), and POWER UNITS after it.
+constexpr Row kHudRows[] = {kCockpitFov, kPowerUnits};
 
 std::span<const Row> PageRows(Page page) {
   if (page == Page::kDisplay) return kDisplayRows;
@@ -167,6 +168,33 @@ enum EnhancementRow : size_t {
 
 // DIAGNOSTICS rows.
 enum DiagnosticRow : size_t { kDiagnosticLog, kDeleteLogs, kDiagnosticCount };
+
+// GAMEPLAY rows (game\gameplay_rules.h), in the
+// page's order: fm4_debug_pc_settings R1, R2, ....
+enum GameplayRow : size_t {
+  kFuelTanks,
+  kTireWear,
+  kTireGrip,
+  kCountersteer,
+  kPrizeMoney,
+  kEventLength,
+  kWorldTourLength,
+  kLevelRewardCars,
+
+
+
+  kGameplayCount
+};
+
+
+
+
+// PRIZE MONEY's choices, and EVENT LENGTH's and WORLD TOUR LENGTH's: fm4_rule_prize_money / fm4_rule_event_length /
+// fm4_rule_world_tour_length percents (another value in the config is the game's own, so it shows as ORIGINAL).
+constexpr std::pair<const char*, int> kPrizeMoneys[] = {{"ORIGINAL", 100}, {"HALF", 50}, {"DOUBLE", 200}};
+constexpr std::pair<const char*, int> kEventLengths[] = {
+    {"ORIGINAL", 100}, {"+10% LAPS", 110}, {"+25% LAPS", 125}, {"+50% LAPS", 150},
+    {"+75% LAPS", 175},  {"+100% LAPS", 200}, {"+150% LAPS", 250}};
 
 // The rows added to the game's CONTROLLER page (the DualSense rows, TRIGGER
 // RUMBLE). Rows that come and go are left out of the list by HiddenRows
@@ -243,6 +271,7 @@ constexpr const char* kKeys[] = {"fullscreen",
                                  "fm4_scene_one_pass",  // FAST SCENE (the Linux build)
 #endif
                                  "fm4_fov_cockpit",
+                                 "fm4_power_units",
                                  "fm4_perf_overlay",
                                  "d3d12_present_vsync",
 #if FM4_RENDERER_HAS_VULKAN
@@ -263,6 +292,17 @@ constexpr const char* kKeys[] = {"fullscreen",
                                  "fm4_mute_achievements",
                                  "fm4_ported_track_races",
                                  "fm4_grid_size",
+                                 "fm4_rule_fuel_tanks",  // GAMEPLAY
+                                 "fm4_rule_tire_wear",
+                                 "fm4_rule_tire_grip",
+                                 "fm4_rule_countersteer",
+                                 "fm4_rule_prize_money",
+                                 "fm4_rule_event_length",
+                                 "fm4_rule_world_tour_length",
+                                 "fm4_rule_level_reward_cars",
+
+
+
                                  "fm4_prerace_vignette",
                                  "fm4_smooth_reflections",
                                  "fm4_smooth_mirror",
@@ -329,6 +369,17 @@ int g_custom_frame_rate = 0;  // that choice's value (under g_mutex)
 constexpr int kInfiniteCredits = 999999999;
 int g_custom_credits = 0;  // that choice's value (under g_mutex)
 
+// The line under the description of every row that applies only from the next start
+// (then for the rest of the pages' such rows). On a line of its own, in the
+// description's own face, in the text engine's colour markup as FM4's string tables
+// use it: the game's accent (GameStrings.str's '130 143 42 255', the yellow-green of
+// its highlights; FM4's English tables hold no red). "\n" breaks the line as FM4's
+// own strings do. No {font='B'} switch (it was the help bar's bold face earlier):
+// with it the line's glyphs were drawn with depth test off, and when they were the
+// last draws before the focused row's value box, the box (which keeps the depth-test
+// state of the draw before it) covered the row's top red line (Shift+F10 seq-57139,
+// PORTED TRACK RACES frames 57273-57352, OPENING LOGO SOUND 57640-57652). the pick A.
+constexpr char kRestartRequired[] = "\n{colour='130 143 42 255'}RESTART REQUIRED";
 // GARAGE LIMIT: the choices (game\garage.cpp; 550 = the Xbox 360, 2000 the tested maximum). Another
 // limit in the config is shown as a choice of its own.
 constexpr int kGarageLimits[] = {550, 750, 1000, 1500, 2000};
@@ -378,6 +429,10 @@ int QualityName(float share) {
 // in the config is shown as a choice of its own.
 constexpr int kCockpitFovs[] = {30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90};
 int g_custom_fov = 0;  // that choice's value (under g_mutex)
+
+// POWER UNITS' choices in the row's order and their fm4_power_units values
+// (game\power_units.cpp). Another value in the config shows as DEFAULT.
+constexpr std::pair<const char*, int> kPowerUnitValues[] = {{"DEFAULT", 0}, {"HP", 1}, {"PS", 3}, {"KW", 2}};
 
 // PEAK BRIGHTNESS and HDR BRIGHTNESS (gpu\hdr_display.cpp): AUTO (0, the display's own),
 // then these nits. Windows' SDR content brightness runs from 80 to 480 nits. Another value in the
@@ -1113,6 +1168,21 @@ std::vector<Setting> Build(const Values& value, const std::vector<Mode>& modes, 
     g_custom_fov = fov_value;
   }
 
+  // POWER UNITS (game\power_units.cpp): fm4_power_units 0 DEFAULT (the game's own), 1 HP, 2 KW, 3 PS (metric
+  // hp, added after KW, so a saved KW stays 2), under every UNITS choice; shown in kPowerUnitValues' order. The HUD
+  // page's second row; applies at once. "ENGLISH" and "METRIC" are the game's own UNITS values.
+  Setting& power = rows[kPowerUnits];
+  power.label = "POWER UNITS";
+  power.description =
+      "Unit for engine power. DEFAULT follows UNITS: KW in METRIC, HP in ENGLISH. PS is metric horsepower. Torque "
+      "and weight still follow UNITS.";
+  const int power_value = ToInt(value("fm4_power_units"));
+  power.current = 0;
+  for (size_t i = 0; i < std::size(kPowerUnitValues); ++i) {
+    power.choices.push_back(kPowerUnitValues[i].first);
+    if (power_value == kPowerUnitValues[i].second) power.current = int(i);
+  }
+
   // fm4_perf_overlay (gpu\frame_timing.cpp); PRESENT is the host's present rate.
   Setting& perf = rows[kPerfOverlay];
   perf.label = "PERFORMANCE OVERLAY";
@@ -1312,8 +1382,9 @@ std::vector<Setting> Build(const Values& value, const std::vector<Mode>& modes, 
   Setting& fast = rows[kFastScene];
   fast.label = "FAST SCENE";
   fast.description =
-      "Draws the 3D scene in one go for a higher frame rate. The picture can differ very slightly "
-      "from the Xbox 360's. Restart the game after a change.";
+      std::string("Draws the 3D scene in one go for a higher frame rate. The picture can differ very slightly "
+                  "from the Xbox 360's.") +
+      kRestartRequired;
   fast.choices = {"OFF", "ON"};
   fast.current = value("fm4_scene_one_pass") == "true" ? 1 : 0;
 #endif
@@ -1325,9 +1396,9 @@ std::vector<Setting> Build(const Values& value, const std::vector<Mode>& modes, 
   Setting& api = rows[kGraphicsApi];
   api.label = "GRAPHICS API";
   api.description =
-      "DIRECT3D 12 suits most PCs. VULKAN is for testing: no frame generation, and AMD FSR is its "
-      "only upscaling. "
-      "Restart the game after a change.";
+      std::string("DIRECT3D 12 suits most PCs. VULKAN is for testing: no frame generation, and AMD FSR is its "
+                  "only upscaling.") +
+      kRestartRequired;
   api.choices = {"DIRECT3D 12", "VULKAN"};
   api.current = value("gpu_backend") == "vulkan" ? 1 : 0;
 
@@ -1469,6 +1540,11 @@ void Apply(size_t row, int choice) {
           custom = g_custom_fov;
         }
         if (custom > 0) Set("fm4_fov_cockpit", std::to_string(custom));
+      }
+      break;
+    case kPowerUnits:
+      if (choice >= 0 && size_t(choice) < std::size(kPowerUnitValues)) {
+        Set("fm4_power_units", std::to_string(kPowerUnitValues[size_t(choice)].second));
       }
       break;
     case kPerfOverlay:
@@ -1640,8 +1716,9 @@ std::vector<Setting> BuildEnhancements(const Values& value) {
   Setting& logo_sound = rows[kOpeningLogoSound];
   logo_sound.label = "OPENING LOGO SOUND";
   logo_sound.description =
-      "OFF silences the Turn 10, Microsoft and Dolby logos at start. They still play, and the title "
-      "screen has sound. Applies from the next start.";
+      std::string("OFF silences the Turn 10, Microsoft and Dolby logos at start. They still play, and the title "
+                  "screen has sound.") +
+      kRestartRequired;
   logo_sound.choices = {"ON", "OFF"};
   logo_sound.current = value("fm4_mute_intro_movies") == "true" ? 1 : 0;
 
@@ -1650,8 +1727,9 @@ std::vector<Setting> BuildEnhancements(const Values& value) {
   Setting& skip = rows[kSkipLogosAndTitle];
   skip.label = "SKIP LOGOS AND TITLE";
   skip.description =
-      "ON starts on the mode select, with no logos or title screen. A new profile still gets its "
-      "opening race. Applies from the next start.";
+      std::string("ON starts on the mode select, with no logos or title screen. A new profile still gets its "
+                  "opening race.") +
+      kRestartRequired;
   skip.choices = {"OFF", "ON"};
   skip.current = value("fm4_skip_opening_screens") == "true" ? 1 : 0;
 
@@ -1671,8 +1749,9 @@ std::vector<Setting> BuildEnhancements(const Values& value) {
   Setting& ported = rows[kPortedTrackRaces];
   ported.label = "PORTED TRACK RACES";
   ported.description =
-      "ON adds races on the ported tracks to some career events. Your results are kept when it is "
-      "OFF. Applies from the next start.";
+      std::string("ON adds races on the ported tracks to some career events. Your results are kept when it is "
+                  "OFF.") +
+      kRestartRequired;
   ported.choices = {"OFF", "ON"};
   ported.current = value("fm4_ported_track_races") == "false" ? 0 : 1;
 
@@ -1762,6 +1841,108 @@ void ApplyEnhancement(size_t row, int choice) {
     case kVignette:
       Set("fm4_prerace_vignette", choice == 1 ? "true" : "false");
       break;
+    default:
+      break;
+  }
+}
+
+// The GAMEPLAY rows, with `current` from `value` (the cvars now, or
+// the defaults). Every row but WORLD TOUR LENGTH is read once as the game starts (fm4_app.cpp InstallBuiltinContent
+// writes the rules' package then), so each applies from the next start and its description ends in kRestartRequired;
+// WORLD TOUR LENGTH is read by its hooks at every World Tour lap read (game\gameplay_rules.cpp), so it applies at once
+// and has no such line. The first value of each is FM4 as it is.
+std::vector<Setting> BuildGameplay(const Values& value) {
+  std::vector<Setting> rows(kGameplayCount);
+  auto on_off = [&value](Setting& row, const char* label, const char* description, const char* other,
+                         const char* key) {
+    row.label = label;
+    row.description = std::string(description) + kRestartRequired;
+    row.choices = {"ORIGINAL", other};
+    row.current = value(key) == "true" ? 1 : 0;
+  };
+  auto percent = [&value](Setting& row, const char* label, const char* description,
+                          std::span<const std::pair<const char*, int>> choices, const char* key,
+                          bool restart = true) {
+    row.label = label;
+    row.description = restart ? std::string(description) + kRestartRequired : std::string(description);
+    const int setting = ToInt(value(key));
+    row.current = 0;
+    for (size_t i = 0; i < choices.size(); ++i) {
+      row.choices.push_back(choices[i].first);
+      if (setting == choices[i].second) row.current = int(i);
+    }
+  };
+  on_off(rows[kFuelTanks], "FUEL TANKS",
+         "REALISTIC gives cars real-size fuel tanks, about a quarter of the original, so fuel runs low sooner.",
+         "REALISTIC", "fm4_rule_fuel_tanks");
+  on_off(rows[kTireWear], "TIRE WEAR",
+         "REALISTIC makes tires wear about eight times faster, closer to real tires. Drag tires are unchanged.",
+         "REALISTIC", "fm4_rule_tire_wear");
+  on_off(rows[kTireGrip], "TIRE GRIP",
+         "MORE gives every tire 10% more grip and drag tires much more launch grip. AI cars get it too.", "MORE",
+         "fm4_rule_tire_grip");
+  on_off(rows[kCountersteer], "COUNTERSTEER",
+         "QUICK steers against a slide faster and turns in slightly slower, so slides are easier to catch.", "QUICK",
+         "fm4_rule_countersteer");
+  percent(rows[kPrizeMoney], "PRIZE MONEY", "HALF or DOUBLE changes the credits and XP every race pays.",
+          kPrizeMoneys, "fm4_rule_prize_money");
+  percent(rows[kEventLength], "EVENT LENGTH",
+          "Adds laps to Event List races. One-lap races stay one lap. World Tour has its own row.", kEventLengths,
+          "fm4_rule_event_length");
+  percent(rows[kWorldTourLength], "WORLD TOUR LENGTH",
+          "Adds laps to World Tour races. One-lap races stay one lap.",
+          kEventLengths, "fm4_rule_world_tour_length", false);
+  Setting& rewards = rows[kLevelRewardCars];
+  rewards.label = "LEVEL REWARD CARS";
+  rewards.description =
+      std::string("OFF gives no car when you reach a new driver level. Cars you already have stay.") + kRestartRequired;
+  rewards.choices = {"ON", "OFF"};
+  rewards.current = value("fm4_rule_level_reward_cars") == "false" ? 1 : 0;
+
+
+
+
+
+
+
+  return rows;
+}
+
+// UI thread.
+void ApplyGameplay(size_t row, int choice) {
+  auto pick = [choice](std::span<const std::pair<const char*, int>> choices, const char* key) {
+    if (choice >= 0 && size_t(choice) < choices.size()) Set(key, std::to_string(choices[size_t(choice)].second));
+  };
+  switch (row) {
+    case kFuelTanks:
+      Set("fm4_rule_fuel_tanks", choice == 1 ? "true" : "false");
+      break;
+    case kTireWear:
+      Set("fm4_rule_tire_wear", choice == 1 ? "true" : "false");
+      break;
+    case kTireGrip:
+      Set("fm4_rule_tire_grip", choice == 1 ? "true" : "false");
+      break;
+    case kCountersteer:
+      Set("fm4_rule_countersteer", choice == 1 ? "true" : "false");
+      break;
+    case kPrizeMoney:
+      pick(kPrizeMoneys, "fm4_rule_prize_money");
+      break;
+    case kEventLength:
+      pick(kEventLengths, "fm4_rule_event_length");
+      break;
+    case kWorldTourLength:
+      pick(kEventLengths, "fm4_rule_world_tour_length");
+      break;
+    case kLevelRewardCars:
+      Set("fm4_rule_level_reward_cars", choice == 1 ? "false" : "true");
+      break;
+
+
+
+
+
     default:
       break;
   }
@@ -2031,6 +2212,7 @@ std::vector<Setting> BuildPage(Page page, const Values& value, const std::vector
                                const Mode& desktop) {
   if (page == Page::kControls) return BuildControls(value);
   if (page == Page::kEnhancements) return BuildEnhancements(value);
+  if (page == Page::kGameplay) return BuildGameplay(value);
   if (page == Page::kDiagnostics) return BuildDiagnostics(value);
   if (page == Page::kController) return BuildController(value);
   const std::vector<Setting> all = Build(value, modes, desktop);
@@ -2045,6 +2227,8 @@ void ApplyPage(Page page, size_t row, int choice) {
     ApplyControls(row, choice);
   } else if (page == Page::kEnhancements) {
     ApplyEnhancement(row, choice);
+  } else if (page == Page::kGameplay) {
+    ApplyGameplay(row, choice);
   } else if (page == Page::kDiagnostics) {
     ApplyDiagnostic(row, choice);
   } else if (page == Page::kController) {
@@ -2057,6 +2241,7 @@ void ApplyPage(Page page, size_t row, int choice) {
 size_t PageRowCount(Page page) {
   if (page == Page::kControls) return kControlsCount;
   if (page == Page::kEnhancements) return kEnhancementCount;
+  if (page == Page::kGameplay) return kGameplayCount;
   if (page == Page::kDiagnostics) return kDiagnosticCount;
   if (page == Page::kController) return kControllerCount;
   return PageRows(page).size();
@@ -2072,7 +2257,7 @@ void StartDebugScript() {
     int row, choice;  // row from 1
     Page page = Page::kDisplay;
   };
-  static constexpr const char* kPrefix[] = {"D", "G", "E", "L", "C", "H", "K"};  // by Page
+  static constexpr const char* kPrefix[] = {"D", "G", "E", "L", "C", "H", "K", "R"};  // by Page
   std::vector<Change> changes;
   for (size_t pos = 0; pos < script.size();) {
     size_t end = script.find_first_of(" ,;", pos);
@@ -2086,13 +2271,14 @@ void StartDebugScript() {
       std::string_view row = std::string_view(token).substr(colon + 1, equals - colon - 1);
       const char prefix = row.empty() ? '\0' : char(std::toupper(static_cast<unsigned char>(row[0])));
       if (prefix == 'D' || prefix == 'G' || prefix == 'E' || prefix == 'L' || prefix == 'C' || prefix == 'K' ||
-          prefix == 'H') {
+          prefix == 'H' || prefix == 'R') {
         change.page = prefix == 'D'   ? Page::kDisplay
                       : prefix == 'G' ? Page::kGraphics
                       : prefix == 'E' ? Page::kEnhancements
                       : prefix == 'L' ? Page::kDiagnostics
                       : prefix == 'K' ? Page::kControls
                       : prefix == 'H' ? Page::kHud
+                      : prefix == 'R' ? Page::kGameplay
                                       : Page::kController;
         row.remove_prefix(1);
       }
@@ -2102,10 +2288,12 @@ void StartDebugScript() {
     if (change.row < 1 || size_t(change.row) > PageRowCount(change.page)) {
       REXLOG_WARN("[settings] fm4_debug_pc_settings: ignoring '{}' (seconds:ROW=CHOICE, PC DISPLAY "
                   "rows D1-D{}, PC GRAPHICS rows G1-G{}, ENHANCEMENTS rows E1-E{}, DIAGNOSTICS "
-                  "rows L1-L{}, CONTROLLER rows C1-C{}, KEYBOARD + MOUSE rows K1-K{}, HUD rows H1-H{})",
+                  "rows L1-L{}, CONTROLLER rows C1-C{}, KEYBOARD + MOUSE rows K1-K{}, HUD rows H1-H{}, GAMEPLAY "
+                  "rows R1-R{})",
                   token, PageRowCount(Page::kDisplay), PageRowCount(Page::kGraphics),
                   PageRowCount(Page::kEnhancements), PageRowCount(Page::kDiagnostics),
-                  PageRowCount(Page::kController), PageRowCount(Page::kControls), PageRowCount(Page::kHud));
+                  PageRowCount(Page::kController), PageRowCount(Page::kControls), PageRowCount(Page::kHud),
+                  PageRowCount(Page::kGameplay));
       continue;
     }
     changes.push_back(change);

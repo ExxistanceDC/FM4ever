@@ -45,9 +45,9 @@ Format notes (little-endian throughout):
     sibling, 16 floats (row-major, translation in the last row, relative to the parent).
   * Texture (.swatchbin): one chunk TXCB (version 1 or 2; 2 adds a 'UQXT' meta entry).  TXCH meta data:
     +0x08 16-byte GUID, +0x18 u32 width, height, depth, +0x24 u16 array size, u16 mip count, +0x40 u32
-    format code (3 = BC4 (AO, livery masks), 5 / 9 = BC7, 13 = RGBA8, 19 = R8, 11 = 64 bits per pixel,
-    unknown; SWATCH_FORMATS), +0x4C a mip table (u32 size, u32 offset, u32 next entry).  Pixel data =
-    the chunk data, mips in order, packed (no row padding, also at sizes that are no power of two).
+    format code (0 BC1, 2 BC3, 3 BC4 (AO, livery masks), 4 / 6 signed BC4 / BC5, 5 BC5, 9 / 22 BC7, 13 RGBA8, 19
+    R8, 21 R8G8, 11 = 64 bits per pixel, not read; SWATCH_FORMATS, RAW_FORMATS), +0x4C a mip table (u32 size,
+    u32 offset, u32 next entry).  Pixel data = the chunk data, mips in order, packed (no row padding, also at sizes that are no power of two).
 """
 import argparse
 import fnmatch
@@ -204,11 +204,16 @@ def material_base(data):
 #   19 = R8, one grey channel [V: Textures\gauges\digitalgaugecapture 640 x 360 (230,400 bytes) shows the
 #        cluster's tach screen; driverviewprojection_* 1680 x 1050; decoded as BC7 they gave 88 % all-zero blocks
 #        and the rest random mode bits, i.e. noise].  Earlier taken for BC7 on its size alone.
-# 11 (64 bits per pixel, only proxylod.swatchbin) is not handled: as RGBA16F it decodes to NaNs [U].
+# 11 (64 bits per pixel, only proxylod.swatchbin) is not handled: as RGBA16F it decodes to NaNs [U]; an integer RGBA16
+# [S], never read by a conversion.
 # 0 = BC1 [V: an analog cluster's gauge_emissive 2048 x 2048, 12 levels = 2,796,528 bytes = BC1's 4 bits per pixel; it
 #     decodes to the dials' glowing numerals and scale marks over black, lined up with the base-colour face].
-SWATCH_FORMATS = {0: "bc1", 3: "bc4", 5: "bc5", 9: "bc7"}
-RAW_FORMATS = {13: 4, 19: 1}             # code -> bytes per pixel
+# (sizes checked on FH5's and FM7's libraries, the decodes on their car
+# zips): 2 = BC3; 4 / 6 = signed BC4 / BC5 whose content is 0..127 (decoded as unsigned a code-6 normal map's flat
+# value is 64, half a code-5 map's 128): bcn's "bc4s" / "bc5s" scale it to 0..255, so they read as codes 3 / 5;
+# 22 = BC7 (the high-quality encoder's, the same blocks); 21 = R8G8, two bytes a pixel (R, G, 0, 255).
+SWATCH_FORMATS = {0: "bc1", 2: "bc3", 3: "bc4", 4: "bc4s", 5: "bc5", 6: "bc5s", 9: "bc7", 22: "bc7"}
+RAW_FORMATS = {13: 4, 19: 1, 21: 2}      # code -> bytes per pixel
 
 
 def swatch_info(data):
@@ -257,6 +262,11 @@ def swatch_rgba(data, level=0):
         out = bytearray(b"\xff" * (lw * lh * 4))
         g = tex[off:off + n]
         out[0::4], out[1::4], out[2::4] = g, g, g
+        return lw, lh, out
+    if fmt == 2:                                     # R8G8: blue 0, alpha 255 (as bcn's BC5)
+        out = bytearray(lw * lh * 4)
+        rg = tex[off:off + n]
+        out[0::4], out[1::4], out[3::4] = rg[0::2], rg[1::2], b"\xff" * (lw * lh)
         return lw, lh, out
     return lw, lh, bcn.decode(fmt, tex[off:off + n], lw, lh)
 

@@ -2157,6 +2157,15 @@ void Executor::NotePromptAnchor(const DrawInput& input, const DxbcShader& vs, co
   a.x1 = (map.a * e.x1 + map.b) / 1280.0f;
   a.y0 = (map.c * e.y0 + map.d) / 720.0f;
   a.y1 = (map.c * e.y1 + map.d) / 720.0f;
+  // Only an A on the screen is the bar's (follow-up, back to the mode select in a 1549x1062 window). On the
+  // way back FM4 parks its help bar just below the 16:9 screen (guest y 720, frames 63061-63120) for half a
+  // second, then slides it up (63121-63155). In a taller menu (below 16:9) a part that is not sliding is cut
+  // to the 16:9 screen's rows (the scissor rule in the HUD path, tall_part_free_), so the parked A is hidden
+  // - but it mapped to 0.91-0.95 of the frame, inside the window, and the OPTIONS prompt and the version
+  // were drawn there under no bar. Not an anchor: an A wholly past the 16:9 screen's rows in that case, or
+  // wholly past the frame's in any (16:9 and wider: parked below the window, or in a letterbox's bar).
+  const bool cut_to_screen = hud_tall_menu_ && !tall_part_free_;
+  if (cut_to_screen ? (e.y0 >= 719.5f || e.y1 <= 0.5f) : (a.y0 >= 1.0f || a.y1 <= 0.0f)) return;
   a.frame_aspect = 16.0f / 9.0f * (hud_squeeze_ > 0.0f ? hud_squeeze_ : 1.0f);
   a.long_key = long_key;
   // The left third's map (HudAnchor's: squeezed about the title layout's left point, else the centre) for what the
@@ -2173,6 +2182,23 @@ void Executor::NotePromptAnchor(const DrawInput& input, const DxbcShader& vs, co
   if (!prompt_anchor_found_ || (!same && a.y0 > b.y0)) {
     b = a;
     prompt_anchor_found_ = true;
+  }
+}
+
+void Executor::NoteTableLine(const DrawInput& input, const DxbcShader& vs, const HudShader& hud,
+                             const draw_util::Scissor& scissor, const HudMap& map) {
+  HudExtent e{};
+  if (!HudDrawExtent(input, vs, hud.placement, scissor, &e, false)) return;
+  const float w = e.x1 - e.x0, h = e.y1 - e.y0;
+  static const bool debug = FM4_TEST_ENV("FM4_DEBUG_HUD_ANCHOR") != nullptr;
+  if (h > 0.0f && h <= 2.5f && w >= 300.0f && e.y1 < 360.0f && e.x0 > 20.0f) {
+    table_left_ = std::min(table_left_, (map.a * e.x0 + map.b) / 1280.0f);
+    if (debug) std::fprintf(stderr, "[hud]   table rule from %.4f of the frame\n", (map.a * e.x0 + map.b) / 1280.0f);
+  } else if (w > 0.0f && w <= 2.5f && e.y0 <= 2.0f && e.y1 >= 400.0f && e.y1 <= 700.0f) {
+    table_right_ = std::max(table_right_, (map.a * (e.x0 + e.x1) * 0.5f + map.b) / 1280.0f);
+    if (debug) {
+      std::fprintf(stderr, "[hud]   table divider at %.4f of the frame\n", (map.a * (e.x0 + e.x1) * 0.5f + map.b) / 1280.0f);
+    }
   }
 }
 
@@ -3592,6 +3618,7 @@ const char* Executor::DrawGuest(const DrawInput& input) {
 
 
 
+
 const char* Executor::DrawGuestEffects(const DrawInput& input) {
   // Transparent effects: FM4's tyre smoke, dust and other particles have no motion of
   // their own; the upscaler is told where they are (SceneUpscale::Reactive).
@@ -4354,6 +4381,8 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
     if ((prompt_original == kPromptAHash || prompt_original == kPromptLongKeyHash) && !snapshot) {
       NotePromptAnchor(input, vs, *hud, scissor, hud_map, prompt_original == kPromptLongKeyHash);
     }
+    // An options page's table lines, for GAMEPLAY's credit line.
+    if (hud->hash == 0xD32E316E339C510Dull && !snapshot) NoteTableLine(input, vs, *hud, scissor, hud_map);
   }
   // (A layout's draw kept as it is but clipped to columns - the loading screen's gradient strips -
   // goes through the same path, its scissor clipped.)

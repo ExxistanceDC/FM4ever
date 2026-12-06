@@ -40,6 +40,8 @@ def depfile_inputs(path):
     text = path.read_text(encoding='utf-8', errors='replace')
     text = text.replace('\\\r\n', ' ').replace('\\\n', ' ')
     body = text.split(': ', 1)[1] if ': ' in text else ''
+    if '\\ ' not in body and '\\#' not in body and '$$' not in body:
+        return body.split()                            # no escapes: the loop below gives the same list
     out, cur, i = [], '', 0
     while i < len(body):
         c = body[i]
@@ -114,6 +116,15 @@ def stage_config(config, dest, cache_dir=None):
     return n
 
 
+def same_staged(src, out):
+    """Whether the staged copy `out` is `src`: the same size and modification time (copy2 keeps the time; the kit runs
+    on every build, and reading the compiler and linker, 180 MB, each time was most of its time), else the bytes."""
+    a, b = src.stat(), out.stat()
+    if a.st_size != b.st_size:
+        return False
+    return a.st_mtime_ns == b.st_mtime_ns or filecmp.cmp(src, out, shallow=False)
+
+
 def under(path, root):
     """path relative to root (case-insensitive on Windows), or None."""
     p = os.path.normcase(os.path.normpath(path))
@@ -170,7 +181,7 @@ def main():
         if rel.startswith('config/'):
             continue                                   # stage_config's
         out = dest / rel
-        if out.is_file() and filecmp.cmp(src, out, shallow=False):
+        if out.is_file() and same_staged(src, out):
             continue
         out.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, out)

@@ -104,9 +104,29 @@ std::map<std::string, InstalledPort> InstalledPorts(const Layout& layout) {
     for (fs::directory_iterator z(it->path() / "Media" / "DLCZips", e2), zend; !e2 && z != zend; z.increment(e2)) {
       if (Lower(PathToUtf8(z->path().extension())) == ".zip") ZipCarMedia(z->path(), media);
     }
-    for (const std::string& m : media) ports[m] = {name, record.Rev(name)};
+    for (const std::string& m : media) ports[m] = {name, record.Rev(name), record.OwnSound(name), it->path()};
   }
   return ports;
+}
+
+bool HasOwnEngineBanks(const fs::path& package_folder) {
+  std::error_code ec;
+  // each loose folder beside a zip (<offer>_pri_65), its path compared without case
+  for (fs::directory_iterator z(LongPath(package_folder / "Media" / "DLCZips"), ec), zend; !ec && z != zend; z.increment(ec)) {
+    std::error_code e2;
+    if (!z->is_directory(e2)) continue;
+    for (fs::recursive_directory_iterator f(z->path(), e2), fend; !e2 && f != fend; f.increment(e2)) {
+      std::error_code e3;
+      if (!f->is_regular_file(e3)) continue;
+      std::string rel = Lower(PathToUtf8(f->path().lexically_relative(z->path())));
+      std::replace(rel.begin(), rel.end(), '\\', '/');
+      if (rel.rfind("media/audio/cars/engines/soundbanks/lod1/", 0) == 0 && rel.size() > 4 &&
+          rel.compare(rel.size() - 4, 4, ".fsb") == 0) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 std::set<std::string> InstalledPortMedia(const Layout& layout) {
@@ -260,9 +280,12 @@ ContentState ComputeState(const Inventory& inv, const Layout& layout, const Scan
       const std::string media = Lower(p.media);
       if (auto in = installed_ports.find(media); in != installed_ports.end()) {
         ++ss.ports_installed;
-        // A newer version: to update when what PlanConversion needs for it is here (its source and its
-        // game's disc found, its FM4 packs installed), else waiting; the installed one stays either way.
-        if (in->second.rev < p.rev) {
+        // A newer version: to update when what PlanConversion needs for it is here (its source and its game's
+        // disc found, its FM4 packs installed), else waiting; the installed one stays either way. A car that
+        // gets its own engine sound but was installed with its sound donor's by a setup that didn't record the
+        // sound (Linux before 0.7.2, whose decoder refused) is behind too, once: its rebuild records the sound.
+        const bool sound_behind = p.own_sound && in->second.own_sound < 0 && !HasOwnEngineBanks(in->second.folder);
+        if (in->second.rev < p.rev || sound_behind) {
           st.behind_ports.insert(media);
           bool can = !ss.found.empty();
           if (const char* disc = GameDiscSource(p.game); can && disc && p.source != disc) {

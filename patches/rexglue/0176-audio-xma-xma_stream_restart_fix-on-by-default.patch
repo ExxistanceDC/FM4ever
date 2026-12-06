@@ -1,0 +1,65 @@
+From 689c3be0b01b82cce7b9c41df2b23b521e3dfabc Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] audio(xma): xma_stream_restart_fix on by default
+
+The stream-restart handling and the pass-end crossfade (the two patches before) are now on by
+default; the setting stays as a way back (false gives the old decoding, to compare). Its state is
+logged once per run at the first decode, so a log shows which decoding a session had.
+
+Why: in Forza Motorsport 4 a drive with it on lost the road-noise loop's click
+train (14 a minute before), and a replay's in-block clicks fell from 38 to 5 a lap with
+none of the loud ones left, with channel and treble levels unchanged.
+---
+ include/rex/audio/xma/context.h |  2 +-
+ src/audio/xma_context.cpp       | 13 +++++++++++--
+ 2 files changed, 12 insertions(+), 3 deletions(-)
+
+diff --git a/include/rex/audio/xma/context.h b/include/rex/audio/xma/context.h
+index ed61c3a1..4fdd0857 100644
+--- a/include/rex/audio/xma/context.h
++++ b/include/rex/audio/xma/context.h
+@@ -278,7 +278,7 @@ class XmaContext {
+ 
+   static void ConvertFrame(const uint8_t** samples, bool is_two_channel, uint8_t* output_buffer);
+ 
+-  // Stream starts and pass ends (cvar xma_stream_restart_fix, off by default; xma_context.cpp).
++  // Stream starts and pass ends (cvar xma_stream_restart_fix, on by default; xma_context.cpp).
+   // The frame header's skip fields: the start skip is present only in a stream's first frame,
+   // the end skip only in its last.
+   struct FrameSkips {
+diff --git a/src/audio/xma_context.cpp b/src/audio/xma_context.cpp
+index b03a796e..a90b7f44 100644
+--- a/src/audio/xma_context.cpp
++++ b/src/audio/xma_context.cpp
+@@ -69,10 +69,11 @@ extern "C" {
+ // included, and the 512-sample near-silent gap after each restart is gone; streams with no
+ // end-skip frame, double-buffered or late second buffers, and hardware loops decode
+ // bit-identically with this on or off.
+-REXCVAR_DEFINE_BOOL(xma_stream_restart_fix, false, "Audio",
++REXCVAR_DEFINE_BOOL(xma_stream_restart_fix, true, "Audio",
+                     "XMA: a new stream drops the previous stream's held samples, and every "
+                     "stream's end is crossfaded into its skipped lead-in (smooth loop joins for "
+-                    "titles that loop by restarting the stream)");
++                    "titles that loop by restarting the stream). On by default; false gives the "
++                    "old decoding, to compare");
+ 
+ namespace rex::audio {
+ 
+@@ -947,6 +948,14 @@ void XmaContext::Decode(XMA_CONTEXT_DATA* data) {
+   // are exact: neither while a loop count is left nor on the frame a loop jump lands on (the last
+   // jump leaves the count at 0, and the loop start is often the stream's first frame).
+   const bool stream_fix = REXCVAR_GET(xma_stream_restart_fix) && data->loop_count == 0;
++  {
++    // Once per run, so a log shows which decoding a session had.
++    static std::atomic<bool> reported{false};
++    if (!reported.exchange(true, std::memory_order_relaxed)) {
++      REXAPU_INFO("XMA stream restarts and pass-end crossfade {} (xma_stream_restart_fix)",
++                  REXCVAR_GET(xma_stream_restart_fix) ? "on" : "off");
++    }
++  }
+   FrameSkips skips;
+   if (stream_fix) {
+     skips = ReadFrameSkips(xma_frame_.data(), 8 + padding_start, packet_info.current_frame_size_,
+-- 
+2.56.0.windows.1
+

@@ -84,7 +84,10 @@ SCRIPTS = ("hzbatch.py", "hzcar.py", "hzcar_db.py", "fm3conv.py", "fm3carbin.py"
            "fm7src.py",
            # FM2023's own engine sounds (fm23car.py imports it in its sound step); their C in fm4native
            # (setup\native\fm4sound.c, libvorbis)
-           "fm23sound.py", "sound_native.py")
+           "fm23sound.py", "sound_native.py",
+           # a port's kits decided from its source's own kit table (fm23car.py imports them for a car with
+           # registry kits_from_table)
+           "carscene.py", "kitplan.py")
 # Never staged: the cars of a pack not out yet (newer_registry.py), and a development-only converter step
 # (hzcar.lamp_step, off unless FM4EVER_UNRELEASED=1); a copy an earlier staging left is removed, with its compiled file
 UNSTAGED = ("newer_cars_unreleased.json", "carlamps.py",
@@ -467,6 +470,15 @@ def main():
     track_art = 0
     art_roots = [conv / "bundle" / "data" / "art" / d for d in ("fm3tracks", "fm1tracks")]
     keep = set()
+    # `fm3env.py stage-art` for the tracks that need it, all at once (each writes only its own patches folder; most of
+    # each run is its start-up); their output printed, and their results taken, in the manifest's order below
+    stage_art = {}
+    for track, art in manifest.get("track_art", {}).items():
+        if not art.get("patch_folder") and (art.get("patched") or art.get("made")):
+            stage_art[track] = subprocess.Popen(
+                [sys.executable, str(ROOT / "scripts" / "tracks" / "fm3env.py"), "stage-art", track,
+                 str(conv / "bundle" / "data")], env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     for track, art in manifest.get("track_art", {}).items():
         for rel in art["files"]:
             src = ROOT / "data" / art["dir"] / rel
@@ -489,11 +501,14 @@ def main():
                     n += copy(p, dst)
                     track_art += 1
         elif art.get("patched") or art.get("made"):
-            # stage-art writes only changed patches and removes stale ones in its own folder
-            r = subprocess.run([sys.executable, str(ROOT / "scripts" / "tracks" / "fm3env.py"), "stage-art", track,
-                                str(conv / "bundle" / "data")], env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
-            if r.returncode:
-                print(f"stage_converter: {track}'s repaint patches not made (fm3env.py stage-art exit {r.returncode}); "
+            # stage-art writes only changed patches and removes stale ones in its own folder (started above)
+            p = stage_art[track]
+            text = p.communicate()[0]
+            sys.stdout.flush()
+            sys.stdout.buffer.write(text)
+            sys.stdout.buffer.flush()
+            if p.returncode:
+                print(f"stage_converter: {track}'s repaint patches not made (fm3env.py stage-art exit {p.returncode}); "
                       f"setup can't build the track")
             pdir = conv / "bundle" / "data" / art["dir"] / "patches"
             keep |= set(pdir.glob("*")) if pdir.is_dir() else set()

@@ -1,0 +1,291 @@
+From 392020b73fd0030414a94269a185d35f4a8a8b6c Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 169/170] fix(kernel): read NtOpenFile's share access and open
+ options from their own arguments
+
+Ported from upstream 0eec4fa7 (NtOpenFile part) by Rien G, to the v0.10.1
+base (upstream rexglue-sdk, BSD 3-Clause License; Copyright (c) 2026 Tom Clay).
+NtOpenFile takes the handle, the access, the object attributes, the status
+block, the share access (r7) and the open options (r8). The export declared
+five arguments, so it read the share access as the open options and never read
+r8: FILE_SHARE_READ (1) was taken as FILE_DIRECTORY_FILE, and
+FILE_NON_DIRECTORY_FILE and FILE_SYNCHRONOUS_IO_ALERT / _NONALERT were never
+seen. A folder opened where the caller asked for a file was let through, and
+every file opened this way was asynchronous (its reads and writes returned
+STATUS_PENDING). On this base the code is NtOpenFile_entry in
+src/kernel/xboxkrnl/xboxkrnl_io.cpp; the share access is passed on to
+NtCreateFile_entry. The rest of upstream's commit (the basic-information
+attributes, the results of a failed open, the dismount by file handle) is not
+part of this port.
+
+tests/unit/kernel/io_exports_test.cpp calls the exports as the generated code
+does, on a runtime set up in tool mode with a scratch folder as game:. It is a
+separate executable, kernel_io_tests: a Runtime owns a guest Memory, and a
+process holds one at a time (unit_tests keeps its shared one). Upstream's case,
+plus a check that the synchronous flag reaches the file and the open a title's
+DeleteFile makes (DELETE, every share bit, FILE_NON_DIRECTORY_FILE) on a folder.
+Without the fix both cases fail.
+---
+ src/kernel/xboxkrnl/xboxkrnl_io.cpp   |   6 +-
+ tests/unit/CMakeLists.txt             |  34 +++++
+ tests/unit/kernel/io_exports_test.cpp | 188 ++++++++++++++++++++++++++
+ 3 files changed, 226 insertions(+), 2 deletions(-)
+ create mode 100644 tests/unit/kernel/io_exports_test.cpp
+
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_io.cpp b/src/kernel/xboxkrnl/xboxkrnl_io.cpp
+index 9bed0cf4..0430c17f 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_io.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_io.cpp
+@@ -204,9 +204,11 @@ u32 NtCreateFile_entry(mapped_u32 handle_out, u32 desired_access,
+ 
+ u32 NtOpenFile_entry(mapped_u32 handle_out, u32 desired_access,
+                      ppc_ptr_t<X_OBJECT_ATTRIBUTES> object_attributes,
+-                     ppc_ptr_t<X_IO_STATUS_BLOCK> io_status_block, u32 open_options) {
++                     ppc_ptr_t<X_IO_STATUS_BLOCK> io_status_block, u32 share_access,
++                     u32 open_options) {
+   return NtCreateFile_entry(handle_out, desired_access, object_attributes, io_status_block, nullptr,
+-                            0, 0, static_cast<uint32_t>(rex::filesystem::FileDisposition::kOpen),
++                            0, share_access,
++                            static_cast<uint32_t>(rex::filesystem::FileDisposition::kOpen),
+                             open_options);
+ }
+ 
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index 64876d8d..bd8c4b2c 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -90,3 +90,37 @@ catch_discover_tests(unit_tests
+         LABELS "unit"
+         TIMEOUT 60
+ )
++
++# Kernel exports on a runtime set up in tool mode. A separate executable: a Runtime owns a guest
++# Memory, and a process holds one at a time (unit_tests shares its own, test_memory.cpp).
++add_executable(kernel_io_tests
++    kernel/io_exports_test.cpp
++)
++target_include_directories(kernel_io_tests PRIVATE
++    ${PROJECT_SOURCE_DIR}/include
++    ${PROJECT_SOURCE_DIR}/src
++    ${CMAKE_CURRENT_SOURCE_DIR}
++)
++target_link_libraries(kernel_io_tests PRIVATE
++    rexruntime
++    Catch2::Catch2WithMain
++)
++target_compile_options(kernel_io_tests PRIVATE
++    -UTRACY_ENABLE -UREXGLUE_ENABLE_PROFILING
++    -UREXGLUE_ENABLE_PERF_COUNTERS -UREXGLUE_PROFILE_GUEST_FUNCTIONS
++)
++set_target_properties(kernel_io_tests PROPERTIES
++    RUNTIME_OUTPUT_DIRECTORY $<TARGET_FILE_DIR:rexruntime>
++)
++if(UNIX AND NOT APPLE)
++    set_target_properties(kernel_io_tests PROPERTIES
++        INSTALL_RPATH "$ORIGIN"
++        BUILD_WITH_INSTALL_RPATH ON
++    )
++endif()
++catch_discover_tests(kernel_io_tests
++    TEST_PREFIX "unit."
++    PROPERTIES
++        LABELS "unit"
++        TIMEOUT 60
++)
+diff --git a/tests/unit/kernel/io_exports_test.cpp b/tests/unit/kernel/io_exports_test.cpp
+new file mode 100644
+index 00000000..658aef61
+--- /dev/null
++++ b/tests/unit/kernel/io_exports_test.cpp
+@@ -0,0 +1,188 @@
++/**
++ * @file        tests/unit/kernel/io_exports_test.cpp
++ *
++ * @copyright   Copyright (c) 2026 Tom Clay <tomc@tctechstuff.com>
++ *              All rights reserved.
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++// The xboxkrnl file exports called as the generated code calls them (arguments in r3..r10, the
++// result in r3), on a runtime set up in tool mode: guest memory, the object table and a VFS whose
++// game: is a scratch folder.
++
++#include <chrono>
++#include <cstdint>
++#include <cstring>
++#include <filesystem>
++#include <fstream>
++#include <initializer_list>
++#include <string>
++#include <string_view>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/logging.h>
++#include <rex/ppc/context.h>
++#include <rex/ppc/func.h>
++#include <rex/runtime.h>
++#include <rex/system/kernel_state.h>
++#include <rex/system/util/object_table.h>
++#include <rex/system/xfile.h>
++#include <rex/system/xmemory.h>
++#include <rex/system/xtypes.h>
++
++REX_EXTERN(__imp__NtOpenFile);
++REX_EXTERN(__imp__NtClose);
++
++using rex::X_STATUS;
++
++namespace {
++
++constexpr uint32_t kShareRead = 0x1;
++constexpr uint32_t kShareAll = 0x7;  // read, write, delete
++constexpr uint32_t kSynchronousIoNonAlert = 0x20;
++constexpr uint32_t kNonDirectoryFile = 0x40;
++constexpr uint32_t kOpenForBackupIntent = 0x4000;
++constexpr uint32_t kGenericReadSynchronize = 0x80100000;
++constexpr uint32_t kDelete = 0x00010000;
++
++// The scratch folder mounted as game:, removed at exit.
++class ScratchRoot {
++ public:
++  ScratchRoot() {
++    path_ = std::filesystem::temp_directory_path() /
++            ("rexglue_io_exports_" +
++             std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
++    std::filesystem::create_directories(path_ / "folder");
++    std::ofstream(path_ / "data.bin", std::ios::binary).put(0);
++  }
++  ~ScratchRoot() {
++    std::error_code ec;
++    std::filesystem::remove_all(path_, ec);
++  }
++  const std::filesystem::path& path() const { return path_; }
++
++ private:
++  std::filesystem::path path_;
++};
++
++// One runtime for the process (its kernel state is a process-wide singleton). It is never torn
++// down: its subsystems log while shutting down, which is unsafe during static destruction.
++rex::Runtime& TestRuntime() {
++  static ScratchRoot root;
++  static rex::Runtime* runtime = [] {
++    rex::InitLogging();
++    auto* r = new rex::Runtime(root.path());
++    rex::RuntimeConfig config;
++    config.tool_mode = true;
++    return r->Setup(std::move(config)) == X_STATUS_SUCCESS ? r : nullptr;
++  }();
++  REQUIRE(runtime != nullptr);
++  return *runtime;
++}
++
++class Caller {
++ public:
++  Caller() : memory_(TestRuntime().memory()) {
++    stack_ = memory_->SystemHeapAlloc(0x1000);
++    REQUIRE(stack_ != 0);
++  }
++  ~Caller() {
++    for (uint32_t i = 0; i < count_; ++i) memory_->SystemHeapFree(allocations_[i]);
++    memory_->SystemHeapFree(stack_);
++  }
++
++  uint32_t Alloc(uint32_t size) {
++    REQUIRE(count_ < kMaxAllocations);
++    const uint32_t address = memory_->SystemHeapAlloc(size);
++    REQUIRE(address != 0);
++    allocations_[count_++] = address;
++    return address;
++  }
++
++  void Store32(uint32_t address, uint32_t value) {
++    const uint32_t swapped = __builtin_bswap32(value);
++    std::memcpy(memory_->TranslateVirtual(address), &swapped, 4);
++  }
++  void Store16(uint32_t address, uint16_t value) {
++    const uint16_t swapped = __builtin_bswap16(value);
++    std::memcpy(memory_->TranslateVirtual(address), &swapped, 2);
++  }
++  uint32_t Load32(uint32_t address) {
++    uint32_t value;
++    std::memcpy(&value, memory_->TranslateVirtual(address), 4);
++    return __builtin_bswap32(value);
++  }
++
++  // An X_OBJECT_ATTRIBUTES naming `path` (an ANSI string, no root directory).
++  uint32_t AllocAttributes(std::string_view path) {
++    const uint32_t text = Alloc(static_cast<uint32_t>(path.size()) + 1);
++    std::memcpy(memory_->TranslateVirtual(text), path.data(), path.size());
++    const uint32_t name = Alloc(8);
++    Store16(name, static_cast<uint16_t>(path.size()));
++    Store16(name + 2, static_cast<uint16_t>(path.size() + 1));
++    Store32(name + 4, text);
++    const uint32_t attributes = Alloc(12);
++    Store32(attributes + 4, name);
++    return attributes;
++  }
++
++  uint32_t Kernel(PPCFunc* function, std::initializer_list<uint64_t> args) {
++    PPCContext ctx{};
++    ctx.r1.u32 = stack_ + 0x1000 - 0x100;
++    PPCRegister* const registers[] = {&ctx.r3, &ctx.r4, &ctx.r5, &ctx.r6,
++                                      &ctx.r7, &ctx.r8, &ctx.r9, &ctx.r10};
++    size_t i = 0;
++    for (uint64_t value : args) {
++      REQUIRE(i < 8);
++      registers[i++]->u64 = value;
++    }
++    function(ctx, memory_->virtual_membase());
++    return ctx.r3.u32;
++  }
++
++ private:
++  static constexpr uint32_t kMaxAllocations = 32;
++  rex::memory::Memory* memory_;
++  uint32_t stack_ = 0;
++  uint32_t allocations_[kMaxAllocations] = {};
++  uint32_t count_ = 0;
++};
++
++}  // namespace
++
++TEST_CASE("files: NtOpenFile takes the share access and then the open options",
++          "[kernel][files]") {
++  Caller c;
++  const uint32_t handle_ptr = c.Alloc(4);
++  const uint32_t status_block = c.Alloc(8);
++  CHECK(c.Kernel(__imp__NtOpenFile, {handle_ptr, kGenericReadSynchronize,
++                                     c.AllocAttributes("game:\\folder"), status_block, kShareRead,
++                                     kNonDirectoryFile}) == X_STATUS_FILE_IS_A_DIRECTORY);
++  REQUIRE(c.Kernel(__imp__NtOpenFile,
++                   {handle_ptr, kGenericReadSynchronize, c.AllocAttributes("game:\\data.bin"),
++                    status_block, kShareRead, kSynchronousIoNonAlert | kNonDirectoryFile}) == 0);
++  const uint32_t handle = c.Load32(handle_ptr);
++  // The open options' synchronous flag reaches the file (the share access has no such bit).
++  auto file = rex::system::kernel_state()->object_table()->LookupObject<rex::system::XFile>(handle);
++  REQUIRE(file);
++  CHECK(file->is_synchronous());
++  file.reset();
++  CHECK(c.Kernel(__imp__NtClose, {handle}) == 0);
++}
++
++TEST_CASE("files: NtOpenFile as a title's DeleteFile opens refuses a folder", "[kernel][files]") {
++  // DeleteFile opens with DELETE, every share bit and FILE_NON_DIRECTORY_FILE.
++  Caller c;
++  const uint32_t handle_ptr = c.Alloc(4);
++  const uint32_t status_block = c.Alloc(8);
++  CHECK(c.Kernel(__imp__NtOpenFile,
++                 {handle_ptr, kDelete, c.AllocAttributes("game:\\folder"), status_block, kShareAll,
++                  kNonDirectoryFile | kOpenForBackupIntent}) == X_STATUS_FILE_IS_A_DIRECTORY);
++  REQUIRE(c.Kernel(__imp__NtOpenFile,
++                   {handle_ptr, kDelete, c.AllocAttributes("game:\\data.bin"), status_block,
++                    kShareAll, kNonDirectoryFile | kOpenForBackupIntent}) == 0);
++  CHECK(c.Kernel(__imp__NtClose, {c.Load32(handle_ptr)}) == 0);
++}
+-- 
+2.56.0.windows.1
+

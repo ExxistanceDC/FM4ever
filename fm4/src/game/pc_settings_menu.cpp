@@ -1,9 +1,10 @@
-// PC DISPLAY, PC GRAPHICS, ENHANCEMENTS, KEYBOARD + MOUSE and DIAGNOSTICS:
-// the recomp's settings as native pages of the game's own options menu (PC
-// DISPLAY and PC GRAPHICS were one page, PC SETTINGS; DIAGNOSTICS;
-// KEYBOARD + MOUSE, named CONTROLS and placed after ENHANCEMENTS earlier).
+// PC DISPLAY, PC GRAPHICS, ENHANCEMENTS, GAMEPLAY, KEYBOARD +
+// MOUSE and DIAGNOSTICS: the recomp's settings as native pages
+// of the game's own options menu (PC DISPLAY and PC GRAPHICS
+// were one page, PC SETTINGS; DIAGNOSTICS; KEYBOARD + MOUSE,
+// named CONTROLS and placed after ENHANCEMENTS earlier).
 //
-// My Profile > OPTIONS gets four entries after HEAD TRACKING, and KEYBOARD + MOUSE right after
+// My Profile > OPTIONS gets five entries after HEAD TRACKING, and KEYBOARD + MOUSE right after
 // CONTROLLER, shown only while the keyboard is the device the button prompts follow (KeyboardRowWanted
 // below). Each opens the screen the HUD
 // options use (ForzaUI::CHudOptions on the generic options scene 300_i_opt_assists_difficulty: a
@@ -62,6 +63,7 @@
 #include <rex/logging.h>
 #include <rex/ppc/func.h>
 
+#include "app/gameplay_credit.h"
 #include "app/pad_style.h"
 #include "app/user_settings.h"
 #include "game/achievements_menu.h"
@@ -107,7 +109,7 @@ using fm4::settings::Page;
 constexpr uint32_t kOptionsColumn = 5;
 constexpr uint32_t kHudOptionsScene = 0x3A;  // CHudOptions on 300_I_OPT_ASSISTS_DIFFICULTY
 
-// The pages: menu item (after the game's 0x00..0x16; 0x40 was PC SETTINGS) and title. All but
+// The pages: menu item (after the game's 0x00..0x16; 0x40 was PC SETTINGS; 0x45 GAMEPLAY) and title. All but
 // KEYBOARD + MOUSE go after HEAD TRACKING in this order; KEYBOARD + MOUSE goes under CONTROLLER.
 struct PageInfo {
   Page page;
@@ -116,6 +118,8 @@ struct PageInfo {
 };
 constexpr PageInfo kPages[] = {{Page::kDisplay, 0x40, "PC DISPLAY"},
                                {Page::kGraphics, 0x42, "PC GRAPHICS"},
+                               // GAMEPLAY above ENHANCEMENTS.
+                               {Page::kGameplay, 0x45, "GAMEPLAY"},
                                {Page::kEnhancements, 0x41, "ENHANCEMENTS"},
                                {Page::kControls, 0x44, "KEYBOARD + MOUSE"},
                                {Page::kDiagnostics, 0x43, "DIAGNOSTICS"}};
@@ -627,7 +631,7 @@ REX_HOOK_RAW(sub_82523A00) {
   __imp__sub_82523A00(ctx, base);
   Guest g(ctx, base);
   if (!IsOurs(screen)) {
-    fm4::pause_hud::OnShown(g, screen);  // the game's HUD page: COCKPIT FOV
+    fm4::pause_hud::OnShown(g, screen);  // the game's HUD page: COCKPIT FOV, POWER UNITS
     return;
   }
   SetTitle(g, screen);
@@ -641,6 +645,8 @@ REX_HOOK_RAW(sub_8253D878) {
   __imp__sub_8253D878(ctx, base);
   t_dialog_title = nullptr;
   if (!ours) fm4::pause_hud::OnInput(base, screen);
+  // GAMEPLAY's credit line under its rows (app\gameplay_credit.h), while the page is up.
+  if (ours && CurrentPage().page == Page::kGameplay) fm4::gameplay_credit::Show();
   if (ours && PollRows(base)) {
     Guest g(ctx, base);
     FollowPreset(g, screen, true);
@@ -693,6 +699,7 @@ REX_HOOK_RAW(sub_82523DA0) {
   if (!IsOurs(screen)) {
     fm4::pause_hud::OnSave(base, screen);
     __imp__sub_82523DA0(ctx, base);
+    fm4::pause_hud::AfterSave(base, screen);
     return;
   }
   PollRows(base);
@@ -792,6 +799,8 @@ REX_HOOK_RAW(sub_8253CF10) {
 REX_HOOK_RAW(sub_82523CF0) {
   const uint32_t screen = ctx.r3.u32;
   fm4::pause_hud::OnGone(screen);
+  // GAMEPLAY's credit line goes with its screen (app\gameplay_credit.h).
+  if (IsOurs(screen) && CurrentPage().page == Page::kGameplay) fm4::gameplay_credit::Hide();
   if (IsOurs(screen)) {
     std::vector<Row> rows;
     bool saved;

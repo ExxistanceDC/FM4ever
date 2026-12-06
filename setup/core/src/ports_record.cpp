@@ -33,6 +33,11 @@ int PortsRecord::Rev(const std::string& package) const {
   return it == revs.end() ? 1 : it->second;
 }
 
+int PortsRecord::OwnSound(const std::string& package) const {
+  const auto it = own_sound.find(Lower(package));
+  return it == own_sound.end() ? -1 : it->second ? 1 : 0;
+}
+
 fs::path PortsRecordPath(const Layout& layout) { return layout.paths.user / "fm4_ports.json"; }
 
 PortsRecord LoadPortsRecord(const fs::path& path) {
@@ -50,6 +55,12 @@ PortsRecord LoadPortsRecord(const fs::path& path) {
     if (!rev.IsNumber() || rev.number < 1 || rev.number > 1e6 || std::floor(rev.number) != rev.number) continue;
     r.revs[Lower(name)] = int(rev.number);
   }
+  // the engine sounds: "own" or "donor"; anything else is no record
+  if (const JsonValue* sounds = v.Find("engine_sound"); sounds && sounds->IsObject()) {
+    for (const auto& [name, sound] : sounds->object) {
+      if (sound.IsString() && (sound.string == "own" || sound.string == "donor")) r.own_sound[Lower(name)] = sound.string == "own";
+    }
+  }
   return r;
 }
 
@@ -57,16 +68,29 @@ bool SavePortsRecord(const fs::path& path, const PortsRecord& record, std::strin
   std::string text =
       "{\n \"about\": \"FM4ever Setup: the revision of each converted package it installed (package name -> rev). A package "
       "with no entry counts as revision 1.\",\n \"packages\": {";
+  // package names are hex digits (the content store's folder names): nothing to escape; anything else is left out
+  auto plain = [](const std::string& name) {
+    bool ok = !name.empty();
+    for (char c : name) ok = ok && std::isalnum(static_cast<unsigned char>(c));
+    return ok;
+  };
   bool first = true;
   for (const auto& [name, rev] : record.revs) {
-    // package names are hex digits (the content store's folder names): nothing to escape; anything else is left out
-    bool plain = !name.empty();
-    for (char c : name) plain = plain && std::isalnum(static_cast<unsigned char>(c));
-    if (!plain) continue;
+    if (!plain(name)) continue;
     text += std::string(first ? "\n" : ",\n") + "  \"" + name + "\": " + std::to_string(rev);
     first = false;
   }
-  text += first ? "}\n}\n" : "\n }\n}\n";
+  text += first ? "}" : "\n }";
+  // the engine sounds of the cars that get their own: written only when there are any, so a record
+  // without them reads as before
+  first = true;
+  for (const auto& [name, own] : record.own_sound) {
+    if (!plain(name)) continue;
+    text += std::string(first ? ",\n \"engine_sound\": {\n" : ",\n") + "  \"" + name + "\": \"" + (own ? "own" : "donor") +
+            "\"";
+    first = false;
+  }
+  text += first ? "\n}\n" : "\n }\n}\n";
   std::error_code ec;
   fs::create_directories(LongPath(path.parent_path()), ec);
   fs::path tmp = path;
@@ -89,10 +113,19 @@ bool SavePortsRecord(const fs::path& path, const PortsRecord& record, std::strin
 }
 
 bool RecordInstalled(const fs::path& path, const std::map<std::string, int>& installed, std::string* error) {
+  return RecordInstalled(path, installed, {}, error);
+}
+
+bool RecordInstalled(const fs::path& path, const std::map<std::string, int>& installed,
+                     const std::map<std::string, bool>& own_sound, std::string* error) {
   if (installed.empty()) return true;
   std::lock_guard<std::mutex> lock(RecordMutex());
   PortsRecord r = LoadPortsRecord(path);
   for (const auto& [name, rev] : installed) r.revs[Lower(name)] = rev < 1 ? 1 : rev;
+  // only the packages installed now: a sound named for one that didn't go in is not recorded
+  for (const auto& [name, own] : own_sound) {
+    if (installed.count(name)) r.own_sound[Lower(name)] = own;
+  }
   return SavePortsRecord(path, r, error);
 }
 
@@ -101,7 +134,7 @@ bool ForgetInstalled(const fs::path& path, const std::set<std::string>& packages
   std::lock_guard<std::mutex> lock(RecordMutex());
   PortsRecord r = LoadPortsRecord(path);
   size_t dropped = 0;
-  for (const std::string& p : packages) dropped += r.revs.erase(Lower(p));
+  for (const std::string& p : packages) dropped += r.revs.erase(Lower(p)) + r.own_sound.erase(Lower(p));
   return dropped == 0 || SavePortsRecord(path, r, error);
 }
 

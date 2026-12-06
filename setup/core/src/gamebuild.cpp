@@ -817,8 +817,47 @@ bool PrepareCodegen(const GameBuildKit& kit, const fs::path& game_dir, const fs:
                   "[[modules]]\nguest_path = \"speechfacade_default.xex\"\nfile_path = \"" + g +
                   "/SpeechFacade_default.xex\"\nout_directory_path = \"generated/speechfacade_default\"\nincludes = []\n";
   std::ofstream(proj / "fm4_manifest.toml", std::ios::binary | std::ios::trunc) << m;
-  if (command) *command = {U8(kit.codegen), "codegen", U8(proj / "fm4_manifest.toml")};
+  // --ignore-stamp: the generator's own per-module skip (codegen.stamp) covers the .xex, the manifest and
+  // the module's includes, not the partition file copied above nor the generator's build, so a module without
+  // includes (the facades) kept sources written with an older partition. Setup already runs the generator only when
+  // CodegenKey changes; the generator still leaves a file whose text is the same untouched, and RunGameBuild keeps
+  // objects by the content of their sources and headers, so nothing more is compiled.
+  if (command) *command = {U8(kit.codegen), "codegen", "--ignore-stamp", U8(proj / "fm4_manifest.toml")};
   return true;
+}
+
+bool GameBuildWorkHasFiles(const fs::path& work) {
+  std::error_code ec;
+  fs::directory_iterator it(LongPath(work), ec);
+  return !ec && it != fs::directory_iterator();
+}
+
+bool EmptyGameBuildWork(const fs::path& work, std::string* error) {
+  // Only setup's own build folder, never a folder handed in by mistake: <install>/gamebuild/work.
+  if (work.filename() != "work" || work.parent_path().filename() != "gamebuild") {
+    if (error) *error = "not a game-build work folder: " + U8(work);
+    return false;
+  }
+  std::error_code ec;
+  fs::remove_all(LongPath(work), ec);
+  if (ec) {
+    if (error) *error = "can't empty " + U8(work) + ": " + ec.message();
+    return false;
+  }
+  fs::create_directories(work, ec);
+  if (ec) {
+    if (error) *error = "can't make " + U8(work) + ": " + ec.message();
+    return false;
+  }
+  return true;
+}
+
+GameCodeRunEnd RunGameCodeWithCleanRetry(bool work_had_files, const std::function<GameCodeRunEnd(bool)>& run,
+                                         const std::function<void()>& empty_work) {
+  const GameCodeRunEnd first = run(false);
+  if (first != GameCodeRunEnd::kNotTested || !work_had_files) return first;
+  empty_work();
+  return run(true);
 }
 
 bool NormalizeGeneratedImageSizes(const fs::path& generated, std::string* error) {

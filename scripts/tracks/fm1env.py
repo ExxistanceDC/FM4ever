@@ -6652,7 +6652,9 @@ def prerace_cams(cfg, segcams3, donor_media, ai_pts, rep, borrowed, start_s=0.0)
     """Pre-race cuts in FM4's rhythm (fm3env.prerace's rule): the opening world-space cut, then the donor ribbon's car
     cuts with their car markers moved onto this line 30 m past the start. The opening cut is cfg['prerace_vista']'s
     keys on the donor's opening cut (its fades, depth of field and no camera shake), or else one wide cut of FM1's (FOV
-    30 degrees or more, 3 m or more over the line, the nearest to the start), 8 s."""
+    30 degrees or more, 3 m or more over the line, the nearest to the start), 8 s. cfg "prerace_car" {"at": m, "right":
+    m}: the markers `at` m past the start line (negative: before it; default 30) and every one `right` m right of the
+    line (FM4's MetersRightOfCenterLine sense; default each marker's own donor offset, clamped to 3 m)."""
     import xml.etree.ElementTree as ET
     env4, drib = cfg["donor"], cfg["donor_ribbon"]
     donor = ci(donor_media, f"Ribbon_{drib:02d}", "PreRaceCams.xml").read_text(encoding="latin-1")
@@ -6700,7 +6702,8 @@ def prerace_cams(cfg, segcams3, donor_media, ai_pts, rep, borrowed, start_s=0.0)
     for i in range(1, len(ai_pts)):
         acc.append(acc[-1] + math.dist(ai_pts[i - 1][:2], ai_pts[i][:2]))
     # (start_s: a stage's start line, m along the line)
-    kn = min(range(len(ai_pts)), key=lambda i: abs(acc[i] - (start_s + 30.0)))
+    pc = cfg.get("prerace_car") or {}
+    kn = min(range(len(ai_pts)), key=lambda i: abs(acc[i] - (start_s + pc.get("at", 30.0))))
     pn, hn, nn = frame(ai_pts, kn)
 
     def move(m):
@@ -6708,12 +6711,19 @@ def prerace_cams(cfg, segcams3, donor_media, ai_pts, rep, borrowed, start_s=0.0)
         kd = min(range(len(dpts)), key=lambda i: (dpts[i][0] - x) ** 2 + (dpts[i][1] - z) ** 2)
         pd, hd, nd = frame(dpts, kd)
         side = max(-3.0, min(3.0, (x - pd[0]) * nd[0] + (z - pd[1]) * nd[1]))
+        if "right" in pc:
+            # (nn is the line's right: (cos h, -sin h), as db_rows' grid slots)
+            side = float(pc["right"])
         return (f'CarPosition.x="{pn[0] + side * nn[0]:.6f}" CarPosition.y="{pn[2] + (y - pd[2]):.6f}" '
                 f'CarPosition.z="{pn[1] + side * nn[1]:.6f}" CarPosition.w="{w:.6f}" CarYaw="{yaw - hd + hn:.6f}"')
     out = re.sub(r'CarPosition\.x="([^"]+)" CarPosition\.y="([^"]+)" CarPosition\.z="([^"]+)" '
                  r'CarPosition\.w="([^"]+)" CarYaw="([^"]+)"', move, out)
     borrowed.append(f"pre-race car cuts = FM4 {env4} ribbon {drib}'s PreRaceCams.xml (markers moved onto "
                     f"{'Tokyo' if cfg['env'] == 'Tokyo' else 'this track'}'s line)")
+    if pc:
+        log(rep, f"pre-race car: {pc.get('at', 30.0):g} m past the start line, "
+                 + (f"{pc['right']:g} m right of the line" if "right" in pc else "the donor's offsets")
+                 + f" (waypoint {kn}: {pn[0]:.2f}, {pn[1]:.2f})")
     return out
 
 

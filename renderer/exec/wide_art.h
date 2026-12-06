@@ -73,6 +73,10 @@ struct PromptAnchor {
   // logo): a guest x (16:9 units) of the screen's left third shows at left_a x + left_b of the presented frame's
   // 1280 across (the title layout's left third on a wide screen; as drawn at 16:9 and below).
   float left_a = 1.0f, left_b = 0.0f;
+  // The options pages' table (fm4 app\gameplay_credit.h centres GAMEPLAY's credit line between them), in the
+  // same units as x0 / x1: the left end of the rule under the column headers and the divider between the table and
+  // the description panel, as the frame's layout put them; both 0 when the frame has no such table.
+  float table_left = 0.0f, table_right = 0.0f;
 };
 inline constexpr uint64_t kPromptAHash = 0x95644C0B2202BE17ull;        // UI4\A_Button_F3, 32x32
 inline constexpr uint64_t kPromptLongKeyHash = 0xCEEA45332AAEB6F4ull;  // UI4\Common\E3_Arrow (prompt_keys.cpp)

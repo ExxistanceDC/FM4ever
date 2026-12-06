@@ -9234,6 +9234,7 @@
    ],
    "rev": 7,
    "rev_note": "Its reversing lamps light white when reversing, and the rear fog lamp stays dark; neither glows red with the brakes any more.",
+   "own_sound": true,
    "fm4_bank_needs": [
     {
      "donor": "POR_CaymanR_12",
@@ -9270,6 +9271,7 @@
    ],
    "rev": 9,
    "rev_note": "Its reversing lamps light white when reversing; they no longer glow red with the brakes.",
+   "own_sound": true,
    "fm4_bank_needs": [
     {
      "donor": "POR_CaymanR_12",
@@ -9306,6 +9308,7 @@
    ],
    "rev": 9,
    "rev_note": "Its reversing lamps light white when reversing; they no longer glow red with the brakes.",
+   "own_sound": true,
    "fm4_bank_needs": [
     {
      "donor": "POR_CaymanR_12",
@@ -9342,6 +9345,7 @@
    ],
    "rev": 4,
    "rev_note": "Its intakes and vents are black inside, like Forza 4's own cars: no more ground showing through them.",
+   "own_sound": true,
    "fm4_bank_needs": [
     {
      "donor": "POR_CaymanR_12",
@@ -9378,6 +9382,7 @@
    ],
    "rev": 4,
    "rev_note": "It can now take the Corvette's high GT wing as a sport rear wing, and its stock ducktail comes off under either rear wing.",
+   "own_sound": true,
    "fm4_bank_needs": [
     {
      "donor": "POR_CaymanR_12",
@@ -9414,6 +9419,7 @@
    ],
    "rev": 8,
    "rev_note": "Its reversing lamps light white when reversing; they no longer glow red with the brakes.",
+   "own_sound": true,
    "fm4_bank_needs": [
     {
      "donor": "POR_CaymanR_12",
@@ -9450,6 +9456,7 @@
    ],
    "rev": 8,
    "rev_note": "Its intakes and vents are black inside, like Forza 4's own cars: no more ground showing through them.",
+   "own_sound": true,
    "fm4_bank_needs": [
     {
      "donor": "POR_CaymanR_12",

@@ -381,9 +381,14 @@ class Executor {
   // Whether the frame is a menu's 3D scene (valid once HudSqueezeOfFrame has been asked).
   bool menu_scene_in_frame() const { return hud_menu_scene_; }
   void BeginHudFrame() {
-    // The frame just drawn's help-bar A button, for the app.
+    // The frame just drawn's help-bar A button, for the app; with the options table's edges.
+    const bool table = table_left_ < table_right_ && table_left_ > 0.0f;
+    prompt_anchor_.table_left = table ? table_left_ : 0.0f;
+    prompt_anchor_.table_right = table ? table_right_ : 0.0f;
     PublishPromptAnchor(prompt_anchor_found_ ? &prompt_anchor_ : nullptr);
     prompt_anchor_found_ = false;
+    table_left_ = 2.0f;
+    table_right_ = -1.0f;
     ForgetRepeat();
     scene_hold_.new_frame = true;
     LogPaintFrame();
@@ -1830,6 +1835,14 @@ class Executor {
                         const rex::graphics::draw_util::Scissor& scissor, const HudMap& map, bool long_key);
   PromptAnchor prompt_anchor_;
   bool prompt_anchor_found_ = false;
+  // An options page's table lines, flat panels (shader D32E316E339C510D) through the draw's map `map`: a thin
+  // horizontal rule at least 300 long above the middle row, not at the screen's edge (the header rule: its
+  // left end, the leftmost of the frame's), and a thin line from the top that ends above the screen's bottom
+  // (the divider before the description panel; the title column's lines run the full height). the Shift+F10
+  // seq-9889 frame 9889 at 2.04:1: rules x 117..980 / 996..1280 at y 168, the divider x 995..996 y 0..652.
+  void NoteTableLine(const DrawInput& input, const rex::graphics::DxbcShader& vs, const HudShader& hud,
+                     const rex::graphics::draw_util::Scissor& scissor, const HudMap& map);
+  float table_left_ = 2.0f, table_right_ = -1.0f;  // presented 0-1; 2 / -1 none yet this frame
   // Fetch constant 0 has a title panel's size and format (another slide of the title's slide show).
   bool TitleSlideSized(const DrawInput& input) const;
   // A pass over the frame to present (present_passes.cpp): a compute shader copying it into a
@@ -2338,6 +2351,7 @@ class Executor {
   // This frame's scene was upscaled into its colour surface's render target at the scale: the post
   // chain drawn into that surface after it (motion blur, the bloom and luminance chain) stays there.
   bool scene_upscaled_ = false;
+
 
 
 

@@ -61,7 +61,7 @@ foreach ($p in $patches) {
 
 & cmake -S (Join-Path $PSScriptRoot 'streamline') -B $Build -G Ninja -DCMAKE_C_COMPILER=cl `
     -DCMAKE_CXX_COMPILER=cl -DCMAKE_BUILD_TYPE=Release "-DSL_SRC=$($Work -replace '\\','/')" `
-    "-DSL_GIT_COMMIT=$Commit" -DSL_GIT_TAG=v2.14.1 "-DSL_OUT=$($Bin -replace '\\','/')" `
+    "-DSL_GIT_COMMIT=$Commit" '-DSL_GIT_TAG=v2.14.1' "-DSL_OUT=$($Bin -replace '\\','/')" `
     "-DSL_TRIM=$($Root -replace '\\','/')"
 if ($LASTEXITCODE -ne 0) { throw 'cmake configure failed' }
 & cmake --build $Build

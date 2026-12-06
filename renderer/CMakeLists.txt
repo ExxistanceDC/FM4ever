@@ -565,9 +565,12 @@ if(EXISTS ${FM4_DXBC_SPIRV_DIR}/meson.build)
                     set(half 1)
                 endif()
                 set(header ${blobs}/ffx_fsr3upscaler_${pass}_pass${variant}_permutations.h)
+                # One thread: with several, the unique shaders are listed in a different order on every run (the
+                # same shaders and the same permutation -> shader mapping), so FM4ever differed between any two
+                # fresh builds. ninja runs the 40 headers side by side anyway.
                 add_custom_command(OUTPUT ${header}
                     COMMAND ${CMAKE_COMMAND} -E make_directory ${blobs}
-                    COMMAND ${FM4_FFX_VK_SC} ${base} -name=ffx_fsr3upscaler_${pass}_pass${variant}
+                    COMMAND ${FM4_FFX_VK_SC} -num-threads=1 ${base} -name=ffx_fsr3upscaler_${pass}_pass${variant}
                             -DFFX_HALF=${half} ${source}
                     DEPENDS ${source}
                     COMMENT "FidelityFX SC ffx_fsr3upscaler_${pass}_pass${variant}"

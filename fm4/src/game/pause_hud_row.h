@@ -1,7 +1,9 @@
 // COCKPIT FOV on the game's HUD page: one row after the game's, on the page the race's
 // pause menu opens, so the view can be changed in a race, and on My Profile > OPTIONS > HUD
 // (which took the row off PC GRAPHICS). The page's hooks are in game\pc_settings_menu.cpp;
-// they call these for every HUD options screen that is not one of the PC pages.
+// they call these for every HUD options screen that is not one of the PC pages. The page
+// has every row of fm4::settings::Page::kHud there: COCKPIT FOV at the end, POWER UNITS
+// right under the game's UNITS (at the end too while UNITS is not shown).
 #pragma once
 
 #include <cstdint>
@@ -15,8 +17,10 @@ namespace fm4::pause_hud {
 void OnShown(fm4::guest::Guest& g, uint32_t screen);
 // The page's input ran (sub_8253D878, every frame): a changed value is previewed.
 void OnInput(const uint8_t* base, uint32_t screen);
-// SAVE, before the game's (sub_82523DA0): a changed value goes to fm4.user.toml.
-void OnSave(const uint8_t* base, uint32_t screen);
+// SAVE, before the game's (sub_82523DA0): a changed value goes to fm4.user.toml, and our rows move to the
+// list's end (the game's SAVE finds its rows by position). After it: back in place if the page is still up.
+void OnSave(uint8_t* base, uint32_t screen);
+void AfterSave(uint8_t* base, uint32_t screen);
 // RESET TO DEFAULT (sub_8253CF10), around the game's: it reads every row in the list through tables
 // of its own rows, so the row is out of the list while it runs, then takes its own default.
 void BeforeReset(uint8_t* base, uint32_t screen);

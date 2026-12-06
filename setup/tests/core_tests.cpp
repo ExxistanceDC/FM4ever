@@ -508,10 +508,15 @@ static std::vector<uint8_t> MakeXiso(const std::vector<std::pair<std::string, st
 //   fm4ever_setup_tests --measure <repo> hash <zip>         inflate the largest entry: SHA-1, CRC-32
 //   fm4ever_setup_tests --measure <repo> save-import <pick> <content root> <fm4.user.toml> [name]
 //                                                           the save import as setup's save page does it
+//   fm4ever_setup_tests --measure <repo> game-code <install> <game folder>
+//                                                           the game code built in <install>/gamebuild/work as setup
+//                                                           builds it, with its clean retry
+static int MeasureGameCode(const fs::path& install, const fs::path& game);
 static int Measure(int argc, char** argv) {
   const fs::path repo = PathFromUtf8(argv[2]);
   const std::string what = argv[3];
   const fs::path path = PathFromUtf8(argv[4]);
+  if (what == "game-code" && argc >= 6) return MeasureGameCode(path, PathFromUtf8(argv[5]));
   Inventory inv;
   std::string err;
   if (!LoadInventory(repo / "content" / "inventory.json", inv, &err)) {
@@ -6233,6 +6238,226 @@ static void XeniaSaveTests(const fs::path& scratch) {
   fs::remove_all(base, ec);
 }
 
+// The code generator as setup runs it: PrepareCodegen's manifest and command, in work/fm4, with the
+// runtime beside the kit on the library path. Returns the exit code (-1: didn't start).
+static int RunSetupCodegen(const GameBuildKit& kit, const fs::path& game, const fs::path& work, bool with_update,
+                           bool ignore_stamp, std::string* why) {
+  std::vector<std::string> cmd;
+  if (!PrepareCodegen(kit, game, work, &cmd, why, with_update)) return -1;
+  if (!ignore_stamp) cmd.erase(std::remove(cmd.begin(), cmd.end(), "--ignore-stamp"), cmd.end());
+#ifdef _WIN32
+  const char* const search = "PATH+";
+#else
+  const char* const search = "LD_LIBRARY_PATH+";
+#endif
+  Process p;
+  if (!p.Start(cmd, work / "fm4", work / "codegen.log", {{search, PathToUtf8(kit.root.parent_path())}}, why)) return -1;
+  return p.Wait();
+}
+
+static std::string FileText(const fs::path& p) {
+  std::ifstream f(p, std::ios::binary);
+  return std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+}
+
+// --measure game-code: one install's game code built as setup's RunGameCodeBuild builds it (the generator
+// only when CodegenKey changed, the image sizes, the compile and link, the check against expected.json), with its
+// clean retry; nothing is put in the install's bin\. Prints each run and the result. 0: the tested DLLs.
+static int MeasureGameCode(const fs::path& install, const fs::path& game) {
+  const GameBuildKit kit = FindGameBuildKit(install);
+  if (!kit.ok()) {
+    std::printf("no game-build kit: %s missing\n", kit.missing.c_str());
+    return 2;
+  }
+  const fs::path work = GameBuildWork(install);
+  const bool with_update = fs::exists(game / "default.xexp");
+  auto since = [](std::chrono::steady_clock::time_point t) {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count();
+  };
+  auto run = [&](bool from_start) {
+    const auto t0 = std::chrono::steady_clock::now();
+    std::printf("run %d%s\n", from_start ? 2 : 1, from_start ? " (from the start)" : "");
+    std::error_code ec;
+    fs::create_directories(work, ec);
+    const std::string key = CodegenKey(kit, game);
+    std::string old_key;
+    {
+      std::ifstream in(work / "codegen.key", std::ios::binary);
+      std::getline(in, old_key);
+    }
+    std::string why;
+    if (old_key == key && fs::exists(work / "fm4" / "generated" / "default" / "sources.cmake", ec)) {
+      std::printf("  generator: not run (its key is unchanged)\n");
+    } else {
+      fs::remove(work / "codegen.key", ec);
+      const int code = RunSetupCodegen(kit, game, work, with_update, true, &why);
+      const std::string log = FileText(work / "codegen.log");
+      const size_t at = log.find("Codegen summary");
+      std::printf("  generator: exit %d, %.0f s, %s %s\n", code, since(t0),
+                  at == std::string::npos ? "no summary" : log.substr(at, log.find('\n', at) - at).c_str(), why.c_str());
+      if (code != 0) return GameCodeRunEnd::kFailed;
+      std::ofstream(work / "codegen.key", std::ios::binary | std::ios::trunc) << key << "\n";
+    }
+    if (!NormalizeGeneratedImageSizes(work / "fm4" / "generated", &why)) {
+      std::printf("  image sizes: %s\n", why.c_str());
+      return GameCodeRunEnd::kFailed;
+    }
+    const GameBuildInputs inputs = SetupBuildInputs(kit, work);
+    const GameBuildPlan plan = PlanGameBuild(inputs);
+    if (!plan.error.empty()) {
+      std::printf("  plan: %s\n", plan.error.c_str());
+      return GameCodeRunEnd::kFailed;
+    }
+    std::atomic<bool> cancel{false};
+    const int jobs = GameBuildJobs();
+    const GameBuildOutcome out = RunGameBuild(plan, work, jobs, cancel, nullptr, 0.2e6, nullptr);
+    std::printf("  compiled and linked: %zu compiled, %zu kept, %zu linked, %d at a time, %.0f s since the run started\n",
+                out.compiled, out.reused, out.linked, jobs, since(t0));
+    if (!out.ok) {
+      std::printf("  %s\n%s\n", out.error.c_str(), out.details.c_str());
+      return GameCodeRunEnd::kFailed;
+    }
+    std::map<std::string, std::string> expected;
+    if (!ReadExpectedHashes(kit.expected, inputs.level, expected, &why)) {
+      std::printf("  expected.json: %s\n", why.c_str());
+      return GameCodeRunEnd::kFailed;
+    }
+    const std::vector<std::string> bad = HashMismatches(work, expected);
+    for (const GameModule& m : kGameModules) {
+      const std::string f = m.dll;
+      std::printf("  %s %s %s\n", CpuLevelName(inputs.level), f.c_str(),
+                  std::find(bad.begin(), bad.end(), f) == bad.end() ? ("= expected " + expected[f].substr(0, 16)).c_str()
+                                                                    : ("built " + Sha256File(work / f).substr(0, 16) +
+                                                                       ", expected " + expected[f].substr(0, 16)).c_str());
+    }
+    return bad.empty() ? GameCodeRunEnd::kDone : GameCodeRunEnd::kNotTested;
+  };
+  const GameCodeRunEnd end = RunGameCodeWithCleanRetry(GameBuildWorkHasFiles(work), run, [&] {
+    std::string why;
+    std::printf("not the tested build: emptying %s and recompiling once from the start\n", PathToUtf8(work).c_str());
+    if (!EmptyGameBuildWork(work, &why)) std::printf("  %s (recompiling anyway)\n", why.c_str());
+  });
+  std::printf("%s\n", end == GameCodeRunEnd::kDone ? "the tested game code" : end == GameCodeRunEnd::kNotTested
+                                                                                   ? "NOT the tested game code"
+                                                                                   : "FAILED");
+  return end == GameCodeRunEnd::kDone ? 0 : 1;
+}
+
+// The generator always writes every module (--ignore-stamp), so a generated source left from an earlier
+// version is written again; a build whose DLLs are not the tested ones is recompiled once more from an emptied work
+// folder, once only, and only that folder is emptied.
+static void GameCodeRetryTests(const fs::path& repo, const fs::path& scratch) {
+  std::error_code ec;
+  const fs::path base = scratch / "game code retry";
+  fs::remove_all(base, ec);
+  const fs::path install = base / "FM4ever";
+  const fs::path work = GameBuildWork(install);
+
+  // The safety net's rule, with made-up runs.
+  {
+    struct Case {
+      const char* what;
+      bool had_files;
+      std::vector<GameCodeRunEnd> ends;  // what each run returns, in turn
+      int runs, empties;
+      GameCodeRunEnd result;
+    };
+    using E = GameCodeRunEnd;
+    const Case cases[] = {
+        {"tested at once: one run", true, {E::kDone}, 1, 0, E::kDone},
+        {"another failure: no retry", true, {E::kFailed}, 1, 0, E::kFailed},
+        {"not tested, then tested: one clean retry", true, {E::kNotTested, E::kDone}, 2, 1, E::kDone},
+        {"not tested twice: exactly one clean retry, then the error", true, {E::kNotTested, E::kNotTested, E::kDone}, 2, 1,
+         E::kNotTested},
+        {"not tested, then another failure: that failure", true, {E::kNotTested, E::kFailed}, 2, 1, E::kFailed},
+        {"not tested from an empty work folder: no retry (the same build again)", false, {E::kNotTested, E::kDone}, 1, 0,
+         E::kNotTested},
+    };
+    for (const Case& c : cases) {
+      int runs = 0, empties = 0;
+      bool order_ok = true;
+      const E end = RunGameCodeWithCleanRetry(
+          c.had_files,
+          [&](bool from_start) {
+            order_ok = order_ok && from_start == (runs == 1) && empties == runs;
+            return c.ends[size_t(runs++)];
+          },
+          [&] { ++empties; });
+      Check(end == c.result && runs == c.runs && empties == c.empties && order_ok,
+            std::string("game code retry: ") + c.what + " (" + std::to_string(runs) + " runs, " +
+                std::to_string(empties) + " emptied)");
+    }
+  }
+
+  // Emptying the work folder: its files and folders go, the rest of the install stays; another folder is refused.
+  {
+    fs::create_directories(work / "fm4" / "generated" / "xmediafacade_default", ec);
+    fs::create_directories(install / "user" / "Content", ec);
+    fs::create_directories(install / "bin", ec);
+    const auto bin = std::ios::binary;
+    std::ofstream(work / "fm4" / "generated" / "xmediafacade_default" / "fm4_recomp.0.cpp", bin) << "// old\n";
+    std::ofstream(work / "codegen.key", bin) << "key\n";
+    std::ofstream(install / "gamebuild" / "expected.json", bin) << "{}\n";
+    std::ofstream(install / "user" / "Content" / "save.bin", bin) << "save";
+    std::ofstream(install / "bin" / "fm4_game.dll", bin) << "dll";
+    std::ofstream(install / "fm4.user.toml", bin) << "[x]\n";
+    const bool had = GameBuildWorkHasFiles(work);
+    std::string why, why2;
+    const bool emptied = EmptyGameBuildWork(work, &why);
+    const bool refused = !EmptyGameBuildWork(install / "user", &why2) && fs::exists(install / "user" / "Content" / "save.bin", ec);
+    Check(had && emptied && fs::is_directory(work, ec) && fs::is_empty(work, ec) && !GameBuildWorkHasFiles(work) &&
+              FileText(install / "gamebuild" / "expected.json") == "{}\n" &&
+              FileText(install / "user" / "Content" / "save.bin") == "save" && FileText(install / "bin" / "fm4_game.dll") == "dll" &&
+              FileText(install / "fm4.user.toml") == "[x]\n" && refused,
+          "game code retry: the work folder emptied, the install's saves, settings, game code and kit kept; another "
+          "folder refused (" + why + why2 + ")");
+  }
+
+  // The real code generator on a stale source: the development build's kit (out\fm4\gamebuild) and data\extracted\disc1,
+  // both read only. A facade's generated file is made stale with its stamp left as it was (what an older partition
+  // left on the Steam Deck); the generator as before (no --ignore-stamp) keeps it, setup's command writes it again and
+  // leaves the files whose text is the same untouched.
+  const fs::path disc1 = repo / "data" / "extracted" / "disc1";
+  const GameBuildKit kit = FindGameBuildKit(repo / "out" / "fm4");
+  if (!kit.ok() || !fs::exists(disc1 / "default.xexp", ec)) {
+    std::printf("skip  the code generator on a stale source (no out\\fm4\\gamebuild or data\\extracted\\disc1)\n");
+  } else {
+    fs::remove_all(work, ec);
+    std::string why;
+    const auto t0 = std::chrono::steady_clock::now();
+    const int first = RunSetupCodegen(kit, disc1, work, true, true, &why);
+    const fs::path facade = work / "fm4" / "generated" / "xmediafacade_default";
+    const fs::path main_dir = work / "fm4" / "generated" / "default";
+    auto first_cpp = [&](const fs::path& dir) {
+      fs::path best;
+      for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+        if (it->path().extension() == ".cpp" && (best.empty() || it->path() < best)) best = it->path();
+      }
+      return best;
+    };
+    const fs::path stale = first_cpp(facade), other = first_cpp(main_dir);
+    const std::string fresh_text = stale.empty() ? std::string() : FileText(stale);
+    std::ofstream(stale, std::ios::binary | std::ios::trunc) << "// left by an earlier version\n" << fresh_text;
+    const auto other_time = fs::last_write_time(other, ec);
+    const int old_way = RunSetupCodegen(kit, disc1, work, true, false, &why);
+    const bool kept_stale = FileText(stale) != fresh_text;
+    const bool old_skipped = FileText(work / "codegen.log").find("3 module(s) up to date") != std::string::npos;
+    const int setup_way = RunSetupCodegen(kit, disc1, work, true, true, &why);
+    const std::string log = FileText(work / "codegen.log");
+    const size_t at = log.find("Codegen summary");
+    const std::string summary = at == std::string::npos ? std::string("no summary") : log.substr(at, log.find('\n', at) - at);
+    const bool rewritten = !fresh_text.empty() && FileText(stale) == fresh_text;
+    const bool others_untouched = !other.empty() && fs::last_write_time(other, ec) == other_time;
+    Check(first == 0 && old_way == 0 && setup_way == 0 && !stale.empty() && kept_stale && old_skipped && rewritten &&
+              others_untouched && summary.find("0 module(s) up to date") != std::string::npos,
+          "game code: a stale facade source kept by the generator's stamp, written again by setup's command (" +
+              PathToUtf8(stale.filename()) + "; " + summary + "; " +
+              std::to_string(int(std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count())) +
+              " s) " + why);
+  }
+  fs::remove_all(base, ec);
+}
+
 int main(int argc, char** argv) {
   if (argc >= 5 && std::string(argv[1]) == "--measure") return Measure(argc, argv);
   if (argc >= 3 && std::string(argv[1]) == "--steam-account") {
@@ -6310,6 +6535,11 @@ int main(int argc, char** argv) {
     std::printf("%s\n", g_failed ? "FAILED" : "all passed");
     return g_failed ? 1 : 0;
   }
+  if (argc >= 4 && std::string(argv[3]) == "--game-code") {  // the game code's generator and clean retry alone
+    GameCodeRetryTests(repo, scratch);
+    std::printf("%s\n", g_failed ? "FAILED" : "all passed");
+    return g_failed ? 1 : 0;
+  }
   JobTests();
   JobRuleTests(repo);
   if (argc >= 4 && std::string(argv[3]) == "--jobs") {  // the job budget's and pool's checks alone
@@ -6360,6 +6590,7 @@ int main(int argc, char** argv) {
     std::printf("%s\n", g_failed ? "FAILED" : "all passed");
     return g_failed ? 1 : 0;
   }
+  GameCodeRetryTests(repo, scratch);
 
   // SHA-1 (FIPS 180 test vectors).
   Check(ToHex(Sha1::Of("abc", 3)) == "a9993e364706816aba3e25717850c26c9cd0d89d", "sha1 abc");
@@ -6941,6 +7172,81 @@ int main(int argc, char** argv) {
     }
     fs::remove_all(l.paths.user, rec);
     fs::remove_all(lr.paths.user, rec);
+  }
+
+  // The engine sound of a car that gets its own (inventory "own_sound"), recorded beside its revision. One
+  // installed by a setup that didn't record it (Linux before 0.7.2, whose decoder refused: its sound donor's sound) and
+  // without its own banks is to update once; with its banks, or with a recorded sound, it is current.
+  {
+    const InventoryPort* own = nullptr;
+    const InventoryPort* plain = nullptr;
+    for (const InventoryPort& p : inv.ports) {
+      if (p.own_sound && !own) own = &p;
+      if (!p.own_sound && p.source == "fm3.disc1" && p.bank_needs.empty() && !plain) plain = &p;
+    }
+    Check(own && plain && own->game == "fm2023", "engine sound: the inventory's newer cars get their own sound, the others not");
+    if (own && plain) {
+      std::error_code rec;
+      Layout l;
+      l.paths.user = scratch / "sound-state";
+      fs::remove_all(l.paths.user, rec);
+      const fs::path pkg = ContentStore(l) / "00000002" / own->package;
+      const fs::path loose = pkg / "Media" / "DLCZips" / "3103_pri_65";
+      const fs::path lod1 = loose / "Media" / "audio" / "cars" / "Engines" / "Soundbanks" / "LOD1";
+      fs::create_directories(loose / "Media" / "Cars" / own->media, rec);
+      fs::create_directories(ContentStore(l) / "Headers" / "00000002", rec);
+      std::ofstream(ContentStore(l) / "Headers" / "00000002" / (own->package + ".header")) << "h";
+      WriteZip(pkg / "Media" / "DLCZips" / "3103_pri_65.zip", {{"media/cars/" + own->media + "/car.carbin", {1}, 0}}, false);
+      std::ofstream(loose / "Media" / "Cars" / own->media / "Lamps.xml") << "<Lamps/>";
+      std::string media = own->media;
+      for (char& c : media) c = char(std::tolower(static_cast<unsigned char>(c)));
+      auto behind = [&] { return ComputeState(inv, l, ScanResult{}).behind_ports.count(media) > 0; };
+      const fs::path record = PortsRecordPath(l);
+      std::string werr;
+      Check(!HasOwnEngineBanks(pkg) && behind(), "engine sound: no record, no banks of its own (the donor's sound): to update");
+      RecordInstalled(record, {{own->package, own->rev}}, &werr);
+      Check(behind(), "engine sound: its revision recorded but not its sound (setup before 0.7.2): still to update");
+      fs::create_directories(lod1, rec);
+      std::ofstream(lod1 / "F23_Car_Exh.fsb") << "FSB5";
+      Check(HasOwnEngineBanks(pkg) && !behind(), "engine sound: its own banks in the package (a Windows install): current");
+      fs::remove_all(lod1, rec);
+      // rebuilt and still the donor's (a fault a rebuild didn't mend): recorded, not offered again until its rev rises
+      Check(RecordInstalled(record, {{own->package, own->rev}}, {{own->package, false}, {"4d530910480000aa", true}}, &werr) &&
+                LoadPortsRecord(record).OwnSound(own->package) == 0 && LoadPortsRecord(record).OwnSound("4d530910480000aa") == -1 &&
+                !behind(),
+            "engine sound: recorded as the donor's: current; a sound named for a package not installed now is not recorded " + werr);
+      Inventory raised = inv;
+      for (InventoryPort& p : raised.ports) {
+        if (p.media == own->media) ++p.rev;
+      }
+      Check(ComputeState(raised, l, ScanResult{}).behind_ports.count(media) > 0, "engine sound: the donor's, its revision raised: to update");
+      RecordInstalled(record, {{own->package, own->rev}}, {{own->package, true}}, &werr);
+      Check(LoadPortsRecord(record).OwnSound(own->package) == 1 && LoadPortsRecord(record).Rev(own->package) == own->rev && !behind(),
+            "engine sound: recorded as its own: current");
+      Check(ForgetInstalled(record, {own->package}, &werr) && LoadPortsRecord(record).OwnSound(own->package) == -1,
+            "engine sound: a removed package's sound dropped");
+      std::ofstream(record, std::ios::binary | std::ios::trunc)
+          << R"({"packages": {"4d530910480004fa": 7}, "engine_sound": {"4d530910480004fa": "loud", "4d530910480004fb": "donor"}})";
+      Check(LoadPortsRecord(record).OwnSound("4d530910480004fa") == -1 && LoadPortsRecord(record).OwnSound("4D530910480004FB") == 0,
+            "engine sound: read case-blind; a value other than own / donor is no record");
+      // the record of an install: the tracker's "built" lines, only the cars that get their own sound
+      ConvertPlan plan;
+      plan.cars = {own, plain};
+      InstallTracker donor_run, own_run;
+      ConvertProgress b;
+      b.step = "built";
+      b.status = "OK";
+      b.car = own->media;
+      own_run.OnProgress(b);
+      b.what = "donor engine sound";
+      donor_run.OnProgress(b);
+      const std::vector<std::string> both = {own->media, plain->media};
+      const std::map<std::string, bool> d = CarSounds(plan, both, donor_run), o = CarSounds(plan, both, own_run);
+      Check(d.size() == 1 && d.count(own->package) && !d.at(own->package) && o.size() == 1 && o.at(own->package) &&
+                CarSounds(plan, {plain->media}, donor_run).empty(),
+            "engine sound: recorded from the built lines (donor engine sound or not), the cars without their own left out");
+      fs::remove_all(l.paths.user, rec);
+    }
   }
 
   // Forza Motorsport (2023)'s car packs (scripts\data\newer_cars.json "packs"): the game's folder found
@@ -8040,6 +8346,11 @@ int main(int argc, char** argv) {
       const bool us_refused = !PrepareCodegen(kit, game, ed_dir / "work", &cmd, &e2, true);
       Check(rev1_ok && us_refused && e2.find("default.xexp") != std::string::npos,
             "game code: no .xexp needed for a print with the update built in; required for the others (" + e2 + ")");
+      // The generator writes every module, whatever its own stamp says.
+      Check(cmd.size() == 4 && PathFromUtf8(cmd[0]) == kit.codegen && cmd[1] == "codegen" && cmd[2] == "--ignore-stamp" &&
+                PathFromUtf8(cmd[3]) == ed_dir / "work" / "fm4" / "fm4_manifest.toml",
+            "game code: the generator's command is codegen --ignore-stamp <manifest> (" +
+                (cmd.empty() ? std::string() : cmd.back()) + ")");
       const fs::path gen = ed_dir / "generated";
       const char* sizes[] = {"0xF50000ull", "0x2B0000ull", "0x240000ull"};
       size_t k = 0;

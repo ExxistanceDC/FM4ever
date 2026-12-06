@@ -39,7 +39,7 @@ const Tables& GetTables() {
 
 }  // namespace
 
-int Process(float frame[kChannels][kFrameSamples], State& state) {
+int Process(float frame[kChannels][kFrameSamples], State& state, bool cuts) {
   const Tables& tables = GetTables();
   int changed = 0;
   for (int ch = 0; ch < kChannels; ++ch) {
@@ -62,7 +62,14 @@ int Process(float frame[kChannels][kFrameSamples], State& state) {
       for (int k = 0; k < 5; ++k) {
         peak = std::max(peak, std::fabs(h[k + 2] - 2.0 * h[k + 1] + h[k]));
       }
-      if (peak > std::max(kStepRatio * state.roughness[ch], kStepFloor)) {
+      bool step = peak > std::max(kStepRatio * state.roughness[ch], kStepFloor);
+      if (!step && cuts && std::fabs(p1) >= kCutLevel) {
+        // The cut rule (mix_declick.h): the frame starts near zero after a clear level.
+        double quiet = 0;
+        for (int i = 0; i < kCutSamples; ++i) quiet = std::max(quiet, std::fabs(x[i]));
+        step = quiet <= kCutQuiet && std::fabs(p1) >= kCutRatio * quiet;
+      }
+      if (step) {
         const double x0 = x[0], x1 = x[1];
         const double step = ((x0 - (2.0 * p1 - p2)) + ((2.0 * x0 - x1) - p1)) * 0.5;
         for (int i = 0; i < kFadeSamples; ++i) x[i] -= step * tables.fade[i];

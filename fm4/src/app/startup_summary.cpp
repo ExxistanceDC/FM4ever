@@ -395,9 +395,11 @@ void LogSummary() {
   LogDisplay(DisplayLine(), false);
   REXLOG_INFO("[fm4ever] PC DISPLAY: {}", SettingsLine(Page::kDisplay, false));
   REXLOG_INFO("[fm4ever] PC GRAPHICS: {}", SettingsLine(Page::kGraphics, false));
-  REXLOG_INFO("[fm4ever] HUD: {}", SettingsLine(Page::kHud, false));  // COCKPIT FOV
+  REXLOG_INFO("[fm4ever] HUD: {}", SettingsLine(Page::kHud, false));  // COCKPIT FOV, POWER UNITS
   const std::string enhancements = SettingsLine(Page::kEnhancements, true);
   REXLOG_INFO("[fm4ever] ENHANCEMENTS: {}", enhancements.empty() ? "all at their defaults" : enhancements);
+  const std::string gameplay = SettingsLine(Page::kGameplay, true);
+  REXLOG_INFO("[fm4ever] GAMEPLAY: {}", gameplay.empty() ? "all at their defaults" : gameplay);
   REXLOG_INFO("[fm4ever] KEYBOARD + MOUSE: {}", SettingsLine(Page::kControls, false));
   REXLOG_INFO("[fm4ever] Install: {}", InstallLine());
   REXLOG_INFO("[fm4ever] Game files: {}", ContentLine());

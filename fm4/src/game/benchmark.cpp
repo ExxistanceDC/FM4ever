@@ -1092,6 +1092,7 @@ std::string SettingsText() {
       if ((k < hidden.size() && hidden[k]) || rows[k].choices.size() < 2) continue;
       if (page == fm4::settings::Page::kEnhancements && rows[k].label != "REAL WHEELS") continue;
       if (rows[k].label == "SMOOTH MIRROR") continue;
+      if (rows[k].label == "POWER UNITS") continue;  // No power readout in the replay
       if (rows[k].label == "PRESET") continue;  // The rows below it say what it set
       // A run always draws the motion blur (gpu\shadow_capture.cpp), whatever the row says.
       if (rows[k].label == "MOTION BLUR") continue;

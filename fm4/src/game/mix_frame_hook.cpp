@@ -7,7 +7,9 @@
 //   frame is changed in place before the original runs, so what is submitted (and what the tap's
 //   own capture copy gets) is the de-clicked frame. Its history is dropped after a gap of more than
 //   50 ms between frames (a pause, a load, the audio device going away), so a step is only ever
-//   judged against the frame that really came before.
+//   judged against the frame that really came before. fm4_mix_declick_cuts (on by
+//   default) adds its cut rule: a sound stopped dead into silence, however quiet. Its state is
+//   logged once, at the first frame.
 // - Development builds: fm4_debug_audio_dump appends each frame as submitted (after the de-click),
 //   fm4_debug_audio_dump_raw each frame as the game mixed it (before), to files for offline
 //   analysis; fm4_debug_audio_peak logs the largest sample once a
@@ -28,6 +30,10 @@
 #include "game/guest_call.h"
 #include "game/mix_declick.h"
 
+REXCVAR_DEFINE_BOOL(fm4_mix_declick_cuts, true, "FM4",
+                    "The mix-block de-click also smooths a sound stopped dead on a block edge into "
+                    "silence, however quiet (the menu ticks' pops). On by default; false "
+                    "gives the old sound, to compare");
 FM4_DEV_CVAR_BOOL(fm4_debug_audio_peak, false, "FM4",
                   "Test runs: log the peak of the game's mixed audio output once a second");
 FM4_DEV_CVAR_STRING(fm4_debug_audio_dump, "", "FM4",
@@ -99,7 +105,15 @@ REX_HOOK_RAW(sub_82C61008) {
     g_last_frame = now;
     float frame[fm4::mix_declick::kChannels][fm4::mix_declick::kFrameSamples];
     LoadFrame(guest, frame);
-    if (fm4::mix_declick::Process(frame, g_declick) > 0) StoreFrame(frame, guest);
+    const bool cuts = REXCVAR_GET(fm4_mix_declick_cuts);
+    static bool reported = false;
+    if (!reported) {
+      reported = true;
+      REXLOG_INFO("[fm4] mix de-click: cut rule {} (fm4_mix_declick_cuts)", cuts ? "on" : "off");
+    }
+    if (fm4::mix_declick::Process(frame, g_declick, cuts) > 0) {
+      StoreFrame(frame, guest);
+    }
 
     if (!REXCVAR_GET(fm4_debug_audio_dump).empty()) {
       static FrameDump dump;

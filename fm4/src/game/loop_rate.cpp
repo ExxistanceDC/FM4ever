@@ -39,6 +39,8 @@
 #include "game/aspect.h"
 #include "game/benchmark.h"
 #include "game/frame_probe.h"
+#include "game/gameplay_rules.h"
+#include "game/power_units.h"
 #if FM4EVER_DEV_TOOLS
 #include "game/state_dump.h"
 #endif
@@ -743,6 +745,10 @@ void FM4LoopDt(PPCRegister& f31, PPCRegister& r30) {
   const int64_t now = QpcNow();
   const int64_t last = g_last_tick;
   g_last_tick = now;
+  // GAMEPLAY > TIRE GRIP MORE's AI cap into the game's settings object (nothing with it ORIGINAL).
+  fm4::gameplay_rules::OnGameLoop(rex::system::kernel_state()->memory()->virtual_membase());
+  // HUD > POWER UNITS into the game's unit table (nothing with it DEFAULT).
+  fm4::power_units::OnGameLoop(rex::system::kernel_state()->memory()->virtual_membase());
 #if FM4EVER_DEV_TOOLS
   // Test aids: the cars as the last iteration left them, and a fixed step.
   fm4::state_dump::OnIteration(rex::system::kernel_state()->memory()->virtual_membase());
@@ -1138,6 +1144,8 @@ void OnScriptedPress(double at_seconds) {
 }
 
 bool GameLoopAboveVblank() { return g_above_vblank.load(std::memory_order_relaxed); }
+
+uint64_t GameLoopIterations() { return g_loop_iterations.load(std::memory_order_relaxed); }
 bool SessionLoading() { return g_loading_shared.load(std::memory_order_relaxed); }
 
 int GameLoopCapFps() {

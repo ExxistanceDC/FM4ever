@@ -101,6 +101,7 @@ InventoryPort ReadPort(const JsonValue& p) {
   port.package = Lower(p.Str("package"));
   port.rev = Rev(p);
   port.rev_note = p.Str("rev_note");
+  port.own_sound = p.Bool("own_sound", false);
   if (const JsonValue* files = p.Find("source_files"); files && files->IsArray()) {
     for (const JsonValue& f : files->array) port.source_files.push_back(f.string);
   }

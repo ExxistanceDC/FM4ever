@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Block-compressed texture decoding (BC1, BC3, BC4, BC5, BC7), stdlib only.
+"""Block-compressed texture decoding (BC1, BC3, BC4, BC5, BC7, signed BC4 / BC5), stdlib only.
 
     import bcn
     rgba = bcn.decode(fmt, data, width, height)      # bytes, width * height * 4 (RGBA8)
     px = bcn.decode_block(fmt, block)                # 16 RGBA tuples of one 4 x 4 block
 
-fmt is "bc1", "bc3", "bc4", "bc5" or "bc7"; blocks in row-major order (the PC / DXGI layout).  BC5 gives
-R = x, G = y, B = 0, A = 255; BC4 gives grey.  Used for Forza Motorsport 2023's .swatchbin textures
-(modelbin.py, fm23car.py).
+fmt is "bc1", "bc3", "bc4", "bc5", "bc7", "bc4s" or "bc5s"; blocks in row-major order (the PC / DXGI layout).  BC5
+gives R = x, G = y, B = 0, A = 255; BC4 gives grey.  bc4s / bc5s: the signed forms, their non-negative half scaled to
+0..255 (_bc4s_values).  Used for Forza Motorsport 2023's .swatchbin textures (modelbin.py, fm23car.py).
 
 Written from the formats as Microsoft documents them (Direct3D 11 "Texture Block Compression": BC1-BC5, and
 the BC7 format: eight modes, endpoint p-bits, partition and anchor tables, index weights 2 / 3 / 4 bits,
@@ -47,6 +47,23 @@ def _bc4_values(block):
     else:
         v = [a0, a1] + [((5 - k) * a0 + k * a1) // 5 for k in range(1, 5)] + [0, 255]
     return [v[(bits >> (3 * i)) & 7] for i in range(16)]
+
+
+def _bc4s_values(block):
+    """A signed BC4 block (BC4_SNORM: int8 endpoints, -128 read as -127; the six-value form's extra values -127 and
+    127) as bytes 0..255 of its non-negative half: value * 255 / 127, rounded, negatives 0.  The newer Forza games store
+    LDR maps this way with their content in 0..127 (TXCH codes 4 and 6: a flat normal reads 64 decoded as unsigned, 128
+    here, as a code-5 map's) [V: FH5's and FM7's car zips and libraries]."""
+    a0, a1 = max(-127, block[0] - 256 * (block[0] > 127)), max(-127, block[1] - 256 * (block[1] > 127))
+    bits = int.from_bytes(block[2:8], "little")
+    if a0 > a1:
+        v = [7 * a0, 7 * a1] + [(7 - k) * a0 + k * a1 for k in range(1, 7)]
+        d = 7
+    else:
+        v = [5 * a0, 5 * a1] + [(5 - k) * a0 + k * a1 for k in range(1, 5)] + [-5 * 127, 5 * 127]
+        d = 5
+    out = [min(255, (2 * max(0, x) * 255 + d * 127) // (2 * d * 127)) for x in v]
+    return [out[(bits >> (3 * i)) & 7] for i in range(16)]
 
 
 # ---------------------------------------------------------------------------------------------- BC7
@@ -167,7 +184,7 @@ def _bc7_block(block):
 
 # ---------------------------------------------------------------------------------------------- API
 
-BLOCK_BYTES = {"bc1": 8, "bc4": 8, "bc3": 16, "bc5": 16, "bc7": 16}
+BLOCK_BYTES = {"bc1": 8, "bc4": 8, "bc3": 16, "bc5": 16, "bc7": 16, "bc4s": 8, "bc5s": 16}
 
 
 def decode_block(fmt, block):
@@ -180,6 +197,11 @@ def decode_block(fmt, block):
         return [(v, v, v, 255) for v in _bc4_values(block)]
     if fmt == "bc5":
         r, g = _bc4_values(block[:8]), _bc4_values(block[8:])
+        return [(r[i], g[i], 0, 255) for i in range(16)]
+    if fmt == "bc4s":
+        return [(v, v, v, 255) for v in _bc4s_values(block)]
+    if fmt == "bc5s":
+        r, g = _bc4s_values(block[:8]), _bc4s_values(block[8:])
         return [(r[i], g[i], 0, 255) for i in range(16)]
     if fmt == "bc7":
         if _P3 is None:

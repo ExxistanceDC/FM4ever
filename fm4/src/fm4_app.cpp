@@ -1,6 +1,7 @@
 // fm4 - Forza Motorsport 4 static recompilation host application (FM4ever.exe).
 #include "fm4_app.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -34,6 +35,7 @@
 #include "app/crash_handler.h"
 #include "app/file_query_debug.h"
 #include "app/first_run_resolution.h"
+#include "app/gameplay_credit.h"
 #include "app/game_code_message.h"
 #include "app/gpu_check.h"
 #include "app/install_paths.h"
@@ -58,6 +60,7 @@
 #include "game/arcade_cars.h"
 #include "game/benchmark.h"
 #include "game/bigshot.h"
+#include "game/gameplay_rules.h"
 
 
 
@@ -167,9 +170,15 @@ std::optional<rex::PathConfig> Fm4App::OnFinalizePaths(const rex::PathConfig& de
     const bool named = !tag.empty() && tag.size() <= 15 && tag != "User";
     const bool xuid_set = rex::cvar::GetFlagSource("user_xuid") != rex::cvar::Source::kDefault && !xuid.empty();
     if (!named || !xuid_set) {
-      const std::string msg =
-          "FM4ever has no profile yet.\n\nOpen FM4ever-Setup.exe next to the game and make a profile (your "
-          "Xbox profile name), or import your Xbox 360 save, then start the game again.";
+#if defined(_WIN32)
+      constexpr const char* kSetupName = "FM4ever-Setup.exe";
+#else
+      constexpr const char* kSetupName = "FM4ever-Setup";  // the Linux / Deck name (game_code_message.cpp)
+#endif
+      const std::string msg = fmt::format(
+          "FM4ever has no profile yet.\n\nOpen {} next to the game and make a profile (your "
+          "Xbox profile name), or import your Xbox 360 save, then start the game again.",
+          kSetupName);
       REXLOG_ERROR("fm4: no profile (user_xuid {}, user_gamertag {}): {}", xuid_set ? "set" : "not set",
                    named ? "set" : "not set or the default", msg);
       rex::ShowSimpleMessageBox(rex::SimpleMessageBoxType::Error, msg);
@@ -188,11 +197,17 @@ std::optional<rex::PathConfig> Fm4App::OnFinalizePaths(const rex::PathConfig& de
   }
   fs::remove(probe, ec);
   if (!writable) {
+#if defined(_WIN32)
+    constexpr const char* kGameName = "FM4ever.exe";
+#else
+    constexpr const char* kGameName = "FM4ever";  // the Linux / Deck program's name
+#endif
     const std::string msg = fmt::format(
         "FM4ever can't write to {}\n\nYour saves and installed packs live there. Move FM4ever to a folder "
         "you own (a games folder on another drive, or a USB drive){}.",
         fm4::PathText(paths.user_data_root),
-        layout.portable ? ", or delete portable.txt next to FM4ever.exe for a normal install" : "");
+        layout.portable ? fmt::format(", or delete portable.txt next to {} for a normal install", kGameName)
+                        : std::string());
     REXLOG_ERROR("fm4: {}", msg);
     rex::ShowSimpleMessageBox(rex::SimpleMessageBoxType::Error, msg);
     std::exit(1);
@@ -312,6 +327,7 @@ void Fm4App::OnPostSetup() {
   fm4::quit_dialog::Initialize(&app_context());
   fm4::room_dialog::Initialize(&app_context());
   fm4::laps_dialog::Initialize(&app_context());
+  fm4::gameplay_credit::Initialize(&app_context());  // GAMEPLAY's credit line
   fm4::options_prompt::Initialize(&app_context());  // the mode select's OPTIONS prompt
   fm4::title_version::Initialize(&app_context());   // FM4ever's version on the title
   fm4::achievements_page::Initialize(&app_context());
@@ -529,6 +545,21 @@ constexpr char kPortedTrackRacesOffSql[] =
     "AND Id BETWEEN 4100101 AND 4999199 AND Id % 1000 BETWEEN 101 AND 199) WHERE Id IN (SELECT EventId FROM "
     "Races WHERE Id BETWEEN 4100101 AND 4999199 AND Id % 1000 BETWEEN 101 AND 199);\r\n"
     "DELETE FROM Races WHERE Id BETWEEN 4100101 AND 4999199 AND Id % 1000 BETWEEN 101 AND 199;\r\n";
+
+// Three race / track-only cars filed as Production (a base-port bug fix: built in, no setting). FM4's
+// own rule for Data_Car.CarTypeID (List_CarType 1 Production, 2 Custom Tuned, 3 Race Class): type 3 is
+// exactly the 83 team race cars with a race number and HasRaceLivery 1; type 2 holds the race-spec and
+// track cars without a race livery (360 / 355 Challenge, F430 Scuderia, FXX, 599XX, Zonda R, F50 GT,
+// F40 Competizione ...). The Lamborghini Diablo GTR '99 (Data_Car 324), the Dodge Viper Competition
+// Coupe '03 (482) and the SEAT Leon Supercup '07 (657) are such cars but filed as 1; here they get 2.
+// Only their career eligibility moves (EventRestrictions' car-type filter): out of Production events 94
+// (region 2: the Diablo GTR and the Leon) and 120 (Dodge: the Viper); no Custom Tuned event takes them
+// (20, 23, 57, 78 and 454 ask for other makes or region 1). The save holds no car type (Career_Garage
+// has none, the garage view reads Data_Car; results are by event and race id), so an existing career
+// keeps its cars and results. Reads this literal and checks it on the database the game builds.
+constexpr char kCarFilingFixSql[] =
+    "UPDATE Data_Car SET CarTypeID = 2 WHERE CarTypeID = 1 AND MediaName IN ('LAM_DiabloGTR_99', 'DOD_ViperCC_03', "
+    "'SEA_LeonSupercup_07');\r\n";
 }  // namespace
 
 void Fm4App::InstallBuiltinContent() {
@@ -590,6 +621,10 @@ void Fm4App::InstallBuiltinContent() {
   // After the unicorn unlock's number, so the arcade cars stay hidden whichever runs first.
   builtin("4d530910480f0003", 4003, "FM4ever: arcade cars", "900000001_execute.sql",
           fm4::arcade_cars::HideSql());
+  // The three race cars filed as Production, filed as Custom Tuned (kCarFilingFixSql above): after every
+  // disc, title update and pack patch, so whichever of them defines or changes the cars, the fix comes last.
+  builtin("4d530910480f0006", 4006, "FM4ever: car type fixes", "900000003_execute.sql", kCarFilingFixSql);
+  REXLOG_INFO("fm4: car type fixes in place (Diablo GTR, Viper Competition Coupe, Leon Supercup: Custom Tuned)");
 
   // ENHANCEMENTS > PORTED TRACK RACES. Each ported track's package adds races to existing
   // career Event List events with a patch of its own (scripts\data\fm3track.py EVENT_RACES:
@@ -607,6 +642,21 @@ void Fm4App::InstallBuiltinContent() {
     builtin("4d530910480f0004", 4004, "FM4ever: ported track races off", "900000002_execute.sql",
             kPortedTrackRacesOffSql);
     REXLOG_INFO("fm4: ported track races left out (fm4_ported_track_races = false)");
+  }
+
+  // My Profile > OPTIONS > GAMEPLAY (game\gameplay_rules.h): the rows away from ORIGINAL as one package
+  // whose patch runs after every other; none at all with every row ORIGINAL (the game's data as without the page).
+  {
+    namespace rules = fm4::gameplay_rules;
+    const rules::Rules active = rules::FromSettings();
+    rules::SetActive(active);
+    const std::string sql = rules::Sql(active);
+    if (!sql.empty()) {
+      builtin(rules::kPackage, rules::kOffer, rules::kDisplayName, rules::kPatch, sql);
+      REXLOG_INFO("fm4: gameplay rules in place ({} statements)", std::count(sql.begin(), sql.end(), '\n'));
+    } else if (builtin(rules::kPackage, rules::kOffer, "", "", "")) {
+      REXLOG_INFO("fm4: gameplay rules removed (every GAMEPLAY row ORIGINAL)");
+    }
   }
 }
 

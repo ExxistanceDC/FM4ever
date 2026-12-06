@@ -254,6 +254,18 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
 elseif(MSVC)
     target_compile_options(fm4ever_vorbis PRIVATE /fp:precise /w)
 endif()
+# libvorbis's own float M_PI on every platform. lib/os.h defines M_PI as (3.1415926536f) only when the
+# system has none: MSVC's <math.h> has none, glibc's and Apple's have a double one, and mdct_init's (M_PI/n)*(...)
+# then makes other MDCT tables, which fm4sound_selftest refuses (the FM2023 cars keep their donors' sounds).
+# native/vorbis_float_pi.h, force-included into this target alone, includes <math.h> and defines the float M_PI
+# first, so every system builds the Windows build's tables and libvorbis's files stay unmodified. libvorbis's other
+# uses of M_PI (envelope.c, lsp.c) take the same float everywhere too; libogg has none.
+set(FM4EVER_VORBIS_PI ${CMAKE_CURRENT_SOURCE_DIR}/native/vorbis_float_pi.h)
+if(MSVC)  # cl and clang-cl
+    target_compile_options(fm4ever_vorbis PRIVATE "SHELL:/FI\"${FM4EVER_VORBIS_PI}\"")
+else()
+    target_compile_options(fm4ever_vorbis PRIVATE "SHELL:-include \"${FM4EVER_VORBIS_PI}\"")
+endif()
 if(NOT WIN32)
     target_link_libraries(fm4ever_vorbis PRIVATE m)
 endif()
@@ -369,6 +381,22 @@ target_link_libraries(fm4ever_setup_tests PRIVATE fm4ever_setup_core fm4ever_min
 target_include_directories(fm4ever_setup_tests PRIVATE native)  # fm4jobs.h: the job-count rule's table of cases
 add_test(NAME fm4ever_setup_core
     COMMAND fm4ever_setup_tests ${CMAKE_CURRENT_SOURCE_DIR}/.. $ENV{TEMP}/fm4ever_setup_tests)
+# libvorbis's float M_PI wins over a system's double one (native/vorbis_float_pi.h): mdct.c built as
+# fm4ever_vorbis builds it, after a double M_PI defined as glibc's <math.h> does, makes the tables fm4sound expects.
+add_executable(fm4ever_vorbis_pi_test tests/vorbis_pi_test.c thirdparty/libvorbis/lib/mdct.c)
+target_include_directories(fm4ever_vorbis_pi_test PRIVATE thirdparty/libogg/include thirdparty/libvorbis/include
+    thirdparty/libvorbis/lib)
+if(MSVC)
+    target_compile_options(fm4ever_vorbis_pi_test PRIVATE /fp:precise /w
+        "SHELL:/FI\"${CMAKE_CURRENT_SOURCE_DIR}/tests/vorbis_double_pi.h\"" "SHELL:/FI\"${FM4EVER_VORBIS_PI}\"")
+else()
+    target_compile_options(fm4ever_vorbis_pi_test PRIVATE -ffp-contract=off -fno-fast-math -w
+        "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/tests/vorbis_double_pi.h\"" "SHELL:-include \"${FM4EVER_VORBIS_PI}\"")
+endif()
+if(NOT WIN32)
+    target_link_libraries(fm4ever_vorbis_pi_test PRIVATE m)
+endif()
+add_test(NAME fm4ever_setup_vorbis_pi COMMAND fm4ever_vorbis_pi_test)
 # The converters' installs replace a pack only once the new copy is complete (scripts\data\pack_install.py).
 if(FM4SETUP_PYTHON)
     add_test(NAME fm4ever_setup_pack_install

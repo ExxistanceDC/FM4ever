@@ -14,13 +14,19 @@
 #                   end-user one (the released package is the end-user build, as a Windows release)
 #   -NoAppImage     the tar.gz only
 #   -Jobs           the AppImage's compressors at once (tar2sqfs -j; default: every core)
+#   -KitLevel       the game code's CPU levels built for the kit's hashes: both (the default, what a release needs),
+#                   or v3 / v2 alone (a Steam Deck test: the Deck is x86-64-v3; a release refuses such a kit)
+#   -CompilerCache  every CMake compile here and in Build-Linux.ps1 through sccache (scripts\build\CompilerCache.ps1):
+#                   an empty -Out reuses the objects of an earlier build of the same sources, also one in another
+#                   folder (setup's tools for this PC, a Windows build: the same folders only). The game code's kit
+#                   build (fm4ever-gamebuild) is not cached.
 #
 # Needs the Windows build's generated game code (fm4\generated) and Tools\linux-sysroot, Tools\llvm-linux,
 # Tools\python-linux, Tools\fonts-selawik, Tools\fonts-barlow, Tools\fonts-dejavu, Tools\fonts-liberation (bootstrap\Install-Toolchain.ps1). Writes only under -Out:
 #   game\                    the Linux game build (Build-Linux.ps1): FM4ever, the runtime, the GPU plugin
 #   setup-linux\             setup cross-built for Linux (FM4ever-Setup, fm4native.so, fm4ever_setup_tests)
 #   setup-win\               setup's tools for this PC (fm4ever-gamebuild, for the hashes)
-#   gamecode\                the game code built here with the Linux plan, both CPU levels: expected.json
+#   gamecode\                the game code built here with the Linux plan, both CPU levels (-KitLevel): expected.json
 #   stage\FM4ever\           the program folder as it is packed
 #   FM4ever-linux-setup.tar.gz         the package (with Linux file modes and the Python's links)
 #   FM4ever-Setup-x86_64.AppImage      the same program folder as one file to double-click: the AppImage
@@ -31,7 +37,8 @@
 # The game code built here (gamecode\) is for the hashes only: it never goes into a package.
 [CmdletBinding()]
 param([string]$Out = '', [switch]$SkipGame, [switch]$SkipKitBuild, [string]$Sdk = '',
-      [switch]$DevTools, [switch]$NoAppImage, [int]$Jobs = 0, [switch]$SkipConverterStage)
+      [switch]$DevTools, [switch]$NoAppImage, [int]$Jobs = 0, [switch]$SkipConverterStage,
+      [ValidateSet('both', 'v3', 'v2')][string]$KitLevel = 'both', [switch]$CompilerCache)
 if ($Jobs -le 0) { $Jobs = [Environment]::ProcessorCount }
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -62,12 +69,20 @@ foreach ($f in 'fonts-selawik\selawk.ttf', 'fonts-selawik\selawkb.ttf', 'fonts-b
            'fonts-dejavu\ttf\DejaVuSans.ttf', 'fonts-dejavu\ttf\DejaVuSans-Bold.ttf',
            'fonts-liberation\LiberationSans-Regular.ttf', 'fonts-liberation\LiberationSans-Bold.ttf') { Need (Join-Path $tools $f) 'a font' }
 
-# 1. The Linux game (FM4ever, the runtime, the GPU plugin), and the hook slots and exports its game code gets.
+# 1. The Linux game (FM4ever, the runtime, the GPU plugin), and the hook slots and exports its game code gets; not
+# CMake's fm4_game.so and facades (-SlotsOnly), which the package never holds.
 $game = Join-Path $Out 'game'
+# The compile cache's base folders (the Linux builds map their paths): Build-Linux.ps1's, which reuses this server,
+# and this -Out.
+. (Join-Path $Root 'scripts\build\CompilerCache.ps1')
+New-Item -ItemType Directory -Force $game | Out-Null
+$sdkDir = if ($Sdk) { (Resolve-Path $Sdk).Path } else { Join-Path $Root 'sdk\rexglue-sdk' }
+$launcher = Get-CompilerCacheArgs -Enable:$CompilerCache -BaseDirs $Root, $sdkDir, $Out, $game
 if (-not $SkipGame) {
-    $gameArgs = @('-Out', $game)
+    $gameArgs = @('-Out', $game, '-SlotsOnly')
     if ($Sdk) { $gameArgs += @('-Sdk', $Sdk) }
     if ($DevTools) { $gameArgs += '-DevTools' }
+    if ($CompilerCache) { $gameArgs += '-CompilerCache' }
     Invoke-Step 'the Linux game build (Build-Linux.ps1)' {
         powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Build-Linux.ps1') @gameArgs | Out-Host
     }
@@ -86,21 +101,25 @@ $outMap = "-ffile-prefix-map=$(& $fwd $Out)/="
 $flags = "-march=x86-64-v2 $rootMap $outMap"
 $setupLinux = Join-Path $Out 'setup-linux'
 Invoke-Step 'setup for Linux: configure' {
-    cmake -S $project -B $setupLinux -G Ninja --toolchain $toolchain -DCMAKE_BUILD_TYPE=Release "-DCMAKE_C_FLAGS=$flags" `
+    cmake -S $project -B $setupLinux -G Ninja --toolchain $toolchain -DCMAKE_BUILD_TYPE=Release @launcher "-DCMAKE_C_FLAGS=$flags" `
         "-DCMAKE_CXX_FLAGS=$flags" "-DCMAKE_PREFIX_PATH=$(& $fwd $sdkInstall)" `
         "-DSDL3_DIR=$(& $fwd (Join-Path $sdkInstall 'lib\cmake\SDL3'))" | Select-Object -Last 1 | Out-Host
 }
 Invoke-Step 'setup for Linux: build' { ninja -C $setupLinux | Select-Object -Last 2 | Out-Host }
+Write-CompilerCacheStats
+# setup's tools for this PC are a Windows build: the cache without base folders (CompilerCache.ps1).
+$launcher = Get-CompilerCacheArgs -Enable:$CompilerCache
 $setupWin = Join-Path $Out 'setup-win'
 $llvm = & $fwd (Join-Path $tools 'llvm\bin')
 Invoke-Step 'setup''s tools for this PC: configure' {
-    cmake -S $project -B $setupWin -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_C_COMPILER=$llvm/clang.exe" `
+    cmake -S $project -B $setupWin -G Ninja -DCMAKE_BUILD_TYPE=Release @launcher "-DCMAKE_C_COMPILER=$llvm/clang.exe" `
         "-DCMAKE_CXX_COMPILER=$llvm/clang++.exe" "-DCMAKE_LINKER=$llvm/lld-link.exe" "-DCMAKE_CXX_FLAGS=-march=x86-64-v2" `
         "-DCMAKE_RC_COMPILER=$(& $fwd (Join-Path $tools 'msvc\Windows Kits\10\bin\10.0.26100.0\x64\rc.exe'))" `
         "-DCMAKE_PREFIX_PATH=$(& $fwd (Join-Path $Root 'out\sdk-install'))" "-DSDL3_DIR=$(& $fwd (Join-Path $Root 'out\sdk-install\cmake'))" |
         Select-Object -Last 1 | Out-Host
 }
 Invoke-Step 'setup''s tools for this PC: build' { ninja -C $setupWin fm4ever_gamebuild | Select-Object -Last 1 | Out-Host }
+Write-CompilerCacheStats
 
 # 4. The game code with setup's Linux plan, here, from the Windows build's generated code: its SHA-256s are what setup
 # on the player's machine checks its own build against (expected.json). Both CPU levels.
@@ -109,14 +128,21 @@ $clangInclude = Join-Path $clangResource 'include'
 $sdkInclude = Join-Path $sdkInstall 'include'
 $gamecode = Join-Path $Out 'gamecode'
 $expected = Join-Path $gamecode 'expected.json'
+# The work folders of the levels built (-KitLevel): their dependency lists give the kit's headers.
+$kitWork = @(switch ($KitLevel) {
+    'both' { (Join-Path $gamecode 'work'), (Join-Path $gamecode 'work-v3') }
+    'v3' { Join-Path $gamecode 'work-v3' }
+    'v2' { Join-Path $gamecode 'work' }
+})
 if (-not $SkipKitBuild -or -not (Test-Path $expected)) {
     New-Item -ItemType Directory -Force $gamecode | Out-Null
-    Invoke-Step 'the game code with the Linux plan (for its hashes)' {
+    Invoke-Step "the game code with the Linux plan (for its hashes; levels: $KitLevel)" {
         & (Join-Path $setupWin 'setup\fm4ever_gamebuild.exe') --target linux --clang (Join-Path $tools 'llvm\bin\clang.exe') `
             --lld (Join-Path $tools 'llvm\bin\ld.lld.exe') --clang-include $clangInclude --sdk-include $sdkInclude `
             --runtime-lib (Join-Path $sdkInstall 'lib\librexruntime.so') --generated (Join-Path $Root 'fm4\generated') `
             --slots (Join-Path $slotsDir 'fm4_game_slots.cpp') --version-script (Join-Path $slotsDir 'fm4_game.map') `
-            --work (Join-Path $gamecode 'work') --work-v3 (Join-Path $gamecode 'work-v3') --expected-out $expected | Out-Host
+            --work (Join-Path $gamecode 'work') --work-v3 (Join-Path $gamecode 'work-v3') --levels $KitLevel `
+            --expected-out $expected | Out-Host
     }
 }
 
@@ -126,7 +152,7 @@ Invoke-Step 'the game code''s imports and exports' {
     python -I (Join-Path $PSScriptRoot 'check_game_so.py') --nm (Join-Path $tools 'llvm\bin\llvm-nm.exe') `
         --exe (Join-Path $gameDist 'FM4ever') --runtime (Join-Path $sdkInstall 'lib\librexruntime.so') `
         --sysroot (Join-Path $tools 'linux-sysroot') --map (Join-Path $slotsDir 'fm4_game.map') `
-        --readelf (Join-Path $tools 'llvm\bin\llvm-readelf.exe') (Join-Path $gamecode 'work') (Join-Path $gamecode 'work-v3') | Out-Host
+        --readelf (Join-Path $tools 'llvm\bin\llvm-readelf.exe') @kitWork | Out-Host
 }
 
 # 5. The program folder.
@@ -200,7 +226,7 @@ Invoke-Step 'the kit''s headers and files' {
     python -I (Join-Path $PSScriptRoot 'stage_linux_kit.py') --dest $kit --clang-include $clangInclude --sdk-include $sdkInclude `
         --config (Join-Path $Root 'fm4\config') --generated (Join-Path $Root 'fm4\generated') `
         --slots (Join-Path $slotsDir 'fm4_game_slots.cpp') --map (Join-Path $slotsDir 'fm4_game.map') --expected $expected `
-        --version $fm4Version (Join-Path $gamecode 'work') (Join-Path $gamecode 'work-v3') | Out-Host
+        --version $fm4Version @kitWork | Out-Host
 }
 # The car converter's scripts and bundled files (scripts\build\stage_converter.py, without its Windows Python;
 # precompiled by this PC's Python 3.13), with fm4native.so beside fzip.py. The Linux Python goes in at packing.

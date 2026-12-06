@@ -16,7 +16,7 @@ endif()
 # all take it from here. Three parts, major.minor.patch (the Windows version resources need them). The
 # tester builds ran 0.4.x up to 0.4.12; the first public release is 0.7.0. Bump
 # it before each release.
-set(FM4EVER_VERSION 0.7.2)
+set(FM4EVER_VERSION 0.7.3)
 string(REPLACE "." ";" _fm4ever_parts "${FM4EVER_VERSION}")
 list(GET _fm4ever_parts 0 FM4EVER_VERSION_MAJOR)
 list(GET _fm4ever_parts 1 FM4EVER_VERSION_MINOR)
@@ -55,6 +55,22 @@ endif()
 option(FM4_GAME_FREESTANDING "Build the game code with Clang alone, as FM4Ever Setup does" ON)
 if(FM4_GAME_FREESTANDING)
     set(REXGLUE_EXTERNAL_GUEST_BUILD ON)  # generated/dll_targets.cmake: no CMake targets for the facades
+endif()
+# The Linux build without CMake's game code (scripts\build\linux\Build-LinuxSetup.ps1): the hook slots and exports
+# only, which setup's Linux plan builds the game code with; no fm4_game.so and no facades. FM4ever is the same.
+option(FM4_LINUX_SLOTS_ONLY "Linux: build the hook slots, not fm4_game.so and the facades" OFF)
+if(FM4_LINUX_SLOTS_ONLY)
+    if(FM4_GAME_FREESTANDING)
+        message(FATAL_ERROR "FM4_LINUX_SLOTS_ONLY is for the Linux build")
+    endif()
+    set(REXGLUE_EXTERNAL_GUEST_BUILD ON)
+endif()
+# The game code's CPU levels this tree builds (Windows): both (the default: bin\ gets this PC's, the kit and
+# expected.json both), or host (this PC's alone: a development or test tree that is never packaged).
+set(FM4_GAME_LEVELS both CACHE STRING "CPU levels of the game code: both, or host (this PC's only; no kit)")
+set_property(CACHE FM4_GAME_LEVELS PROPERTY STRINGS both host)
+if(NOT FM4_GAME_LEVELS MATCHES "^(both|host)$")
+    message(FATAL_ERROR "FM4_GAME_LEVELS is both or host, not ${FM4_GAME_LEVELS}")
 endif()
 # The generated code must already be in the manifest's form when the build files are made (its
 # dll_targets.cmake decides which targets exist): code generated before fm4_manifest.toml said
@@ -170,6 +186,7 @@ set(FM4_SOURCES
     src/app/file_query_debug.cpp
     src/app/first_run_pick.cpp
     src/app/first_run_resolution.cpp
+    src/app/gameplay_credit.cpp
     src/app/game_code_cpu.cpp
     src/app/game_code_message.cpp
     src/app/gpu_check.cpp
@@ -218,6 +235,7 @@ set(FM4_SOURCES
     src/game/event_unlock.cpp
     src/game/extreme_camera.cpp
     src/game/fov.cpp
+    src/game/gameplay_rules.cpp
     src/game/frame_probe.cpp
     src/game/debug_camera.cpp
     src/game/garage.cpp
@@ -248,6 +266,7 @@ set(FM4_SOURCES
     src/game/pause_hud_row.cpp
     src/game/pc_settings_menu.cpp
     src/game/photo_camera.cpp
+    src/game/power_units.cpp
     src/game/prompt_keys.cpp
     src/game/prompt_strings.cpp
     src/game/pvs_fixes.cpp
@@ -400,6 +419,12 @@ target_include_directories(fm4_quick_race_laps_test PRIVATE ${CMAKE_CURRENT_SOUR
 # fm4_grid_size_test, then out\fm4\fm4_grid_size_test.exe.
 add_executable(fm4_grid_size_test EXCLUDE_FROM_ALL src/game/grid_size_test.cpp)
 target_include_directories(fm4_grid_size_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# GAMEPLAY's database rules (src/game/gameplay_rules.h): cmake --build out\fm4 --target
+# fm4_gameplay_rules_test, then out\fm4\fm4_gameplay_rules_test.exe.
+add_executable(fm4_gameplay_rules_test EXCLUDE_FROM_ALL src/game/gameplay_rules_test.cpp)
+target_include_directories(fm4_gameplay_rules_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The tree's FM4EVER_UNRELEASED, as the game code sees it.
+target_compile_definitions(fm4_gameplay_rules_test PRIVATE FM4EVER_UNRELEASED=$<BOOL:${FM4EVER_UNRELEASED}>)
 # The unit test of the log's profile masking (src/app/log_privacy.h); built only when asked for:
 # SELECT on the mode select: when it opens OPTIONS and where its prompt goes: cmake --build out\fm4 --target
 # fm4_mode_select_options_test, then out\fm4\fm4_mode_select_options_test.exe.
@@ -601,6 +626,34 @@ if(FM4_GAME_DLL)
         get_filename_component(_fm4_sdk_include ${rexglue_DIR}/../../../include ABSOLUTE)
         set(_fm4_game_work ${_fm4_slots_dir}/work)
         set(_fm4_game_work_v3 ${_fm4_slots_dir}/work-v3)
+        # FM4_GAME_LEVELS host: only the level this PC runs is built (it goes to bin\, the same bytes as in a build
+        # of both); no other level's DLLs, expected.json with this level alone, and no kit (gamebuild\), so the tree
+        # can't be packaged (scripts\build\ReleaseFiles.ps1 refuses it).
+        if(FM4_GAME_LEVELS STREQUAL "host")
+            set(_fm4_game_levels --levels host)
+        else()
+            set(_fm4_game_levels --levels both)
+        endif()
+        # The code generator rewrites codegen.build.stamp (and fm4_manifest.toml, after it) on every run, so it runs
+        # in every build and a dependency on that stamp reran the game-code build every time. Its per-module
+        # codegen.stamp (the inputs' fingerprint and the outputs) changes only when the generated code can: copied
+        # here only when it differs (restat), it is what the game-code build waits for.
+        set(_fm4_codegen_copies)
+        set(_fm4_codegen_copy_cmds)
+        foreach(_fm4_module default xmediafacade_default speechfacade_default)
+            list(APPEND _fm4_codegen_copies ${_fm4_slots_dir}/codegen-${_fm4_module}.stamp)
+            list(APPEND _fm4_codegen_copy_cmds COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                ${CMAKE_CURRENT_SOURCE_DIR}/generated/${_fm4_module}/codegen.stamp
+                ${_fm4_slots_dir}/codegen-${_fm4_module}.stamp)
+        endforeach()
+        add_custom_command(
+            OUTPUT ${_fm4_codegen_copies}
+            ${_fm4_codegen_copy_cmds}
+            DEPENDS ${REXGLUE_ENTRYPOINT_INCLUDE_DIR}/codegen.build.stamp
+            COMMENT "The code generator's stamps"
+            VERBATIM)
+        # Reruns when the hook slots or the generated code change, and when a source, header, the compiler, the
+        # linker or the runtime library the last run read changes (its DEPFILE).
         add_custom_command(
             OUTPUT ${_fm4_slots_dir}/gamebuild.stamp
             BYPRODUCTS ${FM4_BIN_DIR}/fm4_game.dll ${FM4_BIN_DIR}/fm4_game.lib
@@ -611,11 +664,12 @@ if(FM4_GAME_DLL)
                 --clang-include ${_fm4_clang_resource}/include --sdk-include ${_fm4_sdk_include}
                 --runtime-lib $<TARGET_LINKER_FILE:rex::runtime>
                 --generated ${CMAKE_CURRENT_SOURCE_DIR}/generated --slots ${_fm4_slots_dir}/fm4_game_slots.cpp
-                --work ${_fm4_game_work} --work-v3 ${_fm4_game_work_v3} --dest ${FM4_BIN_DIR}
+                --work ${_fm4_game_work} --work-v3 ${_fm4_game_work_v3} --dest ${FM4_BIN_DIR} ${_fm4_game_levels}
                 --expected-out ${_fm4_slots_dir}/expected.json
+                --depfile ${_fm4_slots_dir}/gamebuild.d --depfile-target ${_fm4_slots_dir}/gamebuild.stamp
             COMMAND ${CMAKE_COMMAND} -E touch ${_fm4_slots_dir}/gamebuild.stamp
-            DEPENDS ${_fm4_slots_dir}/hook_slots.stamp
-                ${REXGLUE_ENTRYPOINT_INCLUDE_DIR}/codegen.build.stamp fm4ever_gamebuild
+            DEPENDS ${_fm4_slots_dir}/hook_slots.stamp ${_fm4_codegen_copies} fm4ever_gamebuild
+            DEPFILE ${_fm4_slots_dir}/gamebuild.d
             COMMENT "fm4_game.dll and the facade DLLs (Clang alone)"
             VERBATIM)
         add_custom_target(fm4_game ALL
@@ -623,18 +677,26 @@ if(FM4_GAME_DLL)
         add_dependencies(fm4_game fm4_codegen)
         # What setup builds with, next to it (gamebuild\): the compiler, the linker and the headers
         # this build read, the code generator, FM4ever's function map and partitions, the hook slots and
-        # the hashes (scripts\build\stage_gamebuild.py; only changed files are copied).
-        add_custom_target(fm4_gamebuild_kit ALL
-            COMMAND ${FM4_GAME_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/build/stage_gamebuild.py
-                --dest ${CMAKE_CURRENT_BINARY_DIR}/gamebuild --work ${_fm4_game_work} --work ${_fm4_game_work_v3}
-                --llvm-bin ${_fm4_llvm_bin} --clang-resource ${_fm4_clang_resource}
-                --sdk-include ${_fm4_sdk_include} --runtime-lib $<TARGET_LINKER_FILE:rex::runtime>
-                --codegen $<TARGET_FILE:rex::rexglue> --config ${CMAKE_CURRENT_SOURCE_DIR}/config
-                --generated ${CMAKE_CURRENT_SOURCE_DIR}/generated
-                --slots ${_fm4_slots_dir}/fm4_game_slots.cpp --expected ${_fm4_slots_dir}/expected.json
-                --version ${FM4EVER_VERSION}
-            VERBATIM)
-        add_dependencies(fm4_gamebuild_kit fm4_game)
+        # the hashes (scripts\build\stage_gamebuild.py; only changed files are copied). Both levels only.
+        if(NOT FM4_GAME_LEVELS STREQUAL "host")
+            add_custom_target(fm4_gamebuild_kit ALL
+                COMMAND ${FM4_GAME_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/build/stage_gamebuild.py
+                    --dest ${CMAKE_CURRENT_BINARY_DIR}/gamebuild --work ${_fm4_game_work} --work ${_fm4_game_work_v3}
+                    --llvm-bin ${_fm4_llvm_bin} --clang-resource ${_fm4_clang_resource}
+                    --sdk-include ${_fm4_sdk_include} --runtime-lib $<TARGET_LINKER_FILE:rex::runtime>
+                    --codegen $<TARGET_FILE:rex::rexglue> --config ${CMAKE_CURRENT_SOURCE_DIR}/config
+                    --generated ${CMAKE_CURRENT_SOURCE_DIR}/generated
+                    --slots ${_fm4_slots_dir}/fm4_game_slots.cpp --expected ${_fm4_slots_dir}/expected.json
+                    --version ${FM4EVER_VERSION}
+                VERBATIM)
+            add_dependencies(fm4_gamebuild_kit fm4_game)
+        endif()
+    elseif(FM4_LINUX_SLOTS_ONLY)
+        # Only the hook slots and the exports (fm4_game_slots.cpp, fm4_game.map), for setup's Linux plan
+        # (scripts\build\linux\Build-LinuxSetup.ps1 builds the game code with it, for the kit's hashes): CMake's own
+        # fm4_game.so and facades are not built.
+        add_custom_target(fm4_game ALL DEPENDS ${_fm4_slots_dir}/hook_slots.stamp)
+        add_dependencies(fm4_game fm4_codegen)
     else()
         # The stamp attaches the command to this target; its .cpp outputs are byproducts, rewritten
         # only when they change, so an unchanged hook set does not relink the DLL.
@@ -697,6 +759,9 @@ if(FM4_GAME_DLL)
         # FM4ever's own message rather than the system loader's stop before any of our code, as delay-load does on
         # Windows. The exe still relinks after it, so a development build's pair stays together.
         set(_fm4_game_link ${CMAKE_CURRENT_BINARY_DIR}/fm4_game.so)
+        if(FM4_LINUX_SLOTS_ONLY)
+            set(_fm4_game_link)  # no fm4_game.so in this tree
+        endif()
         target_link_libraries(fm4 PRIVATE ${CMAKE_DL_LIBS})
     endif()
     target_link_libraries(fm4 PRIVATE

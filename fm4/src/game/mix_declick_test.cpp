@@ -2,9 +2,9 @@
 // then run:
 //   cmake --build out\fm4 --target fm4_mix_declick_test
 //   out\fm4\fm4_mix_declick_test.exe                     (exit code 0 = every case passed)
-//   out\fm4\fm4_mix_declick_test.exe <in> <out>          de-clicks a frame dump (fm4_debug_audio_dump's
+//   out\fm4\fm4_mix_declick_test.exe <in> <out> [cuts] de-clicks a frame dump
 //       format: 256 x 6 big-endian floats per frame, channel after channel), for comparison with
-//       an offline model
+//       after channel), for comparison with offline model; cuts: with the cut rule
 #include <bit>
 #include <chrono>
 #include <cmath>
@@ -108,6 +108,69 @@ void TestStep(int channel, double step) {
   Check(others_identical, what);
 }
 
+// The cut rule: a quiet tone stopped dead on frame 50's edge into digital silence, in
+// channel `channel` only, at `level` peak. Without the rule it is below the 0.003 floor and left
+// alone; with it, that one start is smoothed and nothing else changes.
+void TestQuietCut(int channel, double level) {
+  for (int cuts = 0; cuts < 2; ++cuts) {
+    State state;
+    Frame previous{};
+    int changed_frames = 0;
+    bool others_identical = true;
+    double before = 0, after = 0;
+    for (long f = 0; f < 80; ++f) {
+      Frame frame{}, original;
+      for (int i = 0; i < kFrameSamples && f < 50; ++i) {
+        const long n = f * kFrameSamples + i;
+        frame[channel][i] = static_cast<float>(level * std::sin(2 * 3.141592653589793 * 700.0 * n / 48000.0 + 0.4));
+      }
+      std::memcpy(original, frame, sizeof(frame));
+      if (f == 50) before = MaxSecondDifferenceAtStart(previous[channel], original[channel]);
+      changed_frames += Process(frame, state, cuts != 0) > 0;
+      if (f == 50) after = MaxSecondDifferenceAtStart(previous[channel], frame[channel]);
+      for (int ch = 0; ch < kChannels; ++ch) {
+        if (ch != channel && std::memcmp(original[ch], frame[ch], sizeof(frame[ch])) != 0) others_identical = false;
+      }
+      std::memcpy(previous, frame, sizeof(frame));
+    }
+    char what[200];
+    std::snprintf(what, sizeof(what), "a tone of %.4f cut into silence in channel %d, cut rule %s: changed %d (want %d)",
+                  level, channel, cuts ? "on" : "off", changed_frames, cuts);
+    Check(changed_frames == cuts, what);
+    if (cuts) {
+      std::snprintf(what, sizeof(what), "the cut of %.4f in channel %d: the start's second difference %.6f -> %.6f",
+                    level, channel, before, after);
+      Check(after < before / 4, what);
+    }
+    std::snprintf(what, sizeof(what), "a cut in channel %d: the other channels bit-identical", channel);
+    Check(others_identical, what);
+  }
+}
+
+// The cut rule leaves alone: a smooth signal, a quiet one, a sound that ends by itself, silence.
+void TestCutRuleLeavesAlone() {
+  State state;
+  int changed = 0;
+  bool identical = true;
+  for (long f = 0; f < 400; ++f) {
+    Frame frame, original;
+    Fill(frame, f);
+    // channel 0 at -66 dBFS; channel 1 fading out over frames 100..140 and silent after; channel 2 silent
+    for (int i = 0; i < kFrameSamples; ++i) {
+      const long n = f * kFrameSamples + i;
+      frame[0][i] = static_cast<float>(frame[0][i] * 0.0005);
+      const double fade = n < 100L * kFrameSamples ? 1.0 : std::max(0.0, 1.0 - (n - 100.0 * kFrameSamples) / (40.0 * kFrameSamples));
+      frame[1][i] = static_cast<float>(frame[1][i] * fade * fade);
+      frame[2][i] = 0.0f;
+    }
+    std::memcpy(original, frame, sizeof(frame));
+    changed += Process(frame, state, true);
+    identical = identical && std::memcmp(original, frame, sizeof(frame)) == 0;
+  }
+  Check(changed == 0, "cut rule on: a smooth, a quiet, a fading and a silent channel: no frame changed");
+  Check(identical, "cut rule on: bit-identical");
+}
+
 void TestResetPrimesOnly() {
   State state;
   Frame a, b;
@@ -138,7 +201,7 @@ void TimeIt() {
   std::printf("cost: %.2f us a frame (%d frames; a frame lasts 5333 us)\n", us / (rounds * 200), rounds * 200);
 }
 
-int ProcessDump(const char* in_path, const char* out_path) {
+int ProcessDump(const char* in_path, const char* out_path, bool cuts) {
   std::FILE* in = std::fopen(in_path, "rb");
   std::FILE* out = std::fopen(out_path, "wb");
   if (!in || !out) {
@@ -153,7 +216,7 @@ int ProcessDump(const char* in_path, const char* out_path) {
     for (int i = 0; i < kChannels * kFrameSamples; ++i) {
       (&frame[0][0])[i] = std::bit_cast<float>(std::byteswap(words[i]));
     }
-    changed += Process(frame, state);
+    changed += Process(frame, state, cuts);
     for (int i = 0; i < kChannels * kFrameSamples; ++i) {
       words[i] = std::byteswap(std::bit_cast<uint32_t>((&frame[0][0])[i]));
     }
@@ -169,10 +232,12 @@ int ProcessDump(const char* in_path, const char* out_path) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc == 3) return ProcessDump(argv[1], argv[2]);
+  if (argc == 3 || argc == 4) return ProcessDump(argv[1], argv[2], argc == 4 && std::strcmp(argv[3], "cuts") == 0);
   TestSmoothSignalUntouched();
   for (int ch = 0; ch < kChannels; ++ch) TestStep(ch, ch % 2 ? -0.3 : 0.2);
   TestStep(1, 0.05);
+  for (int ch = 0; ch < kChannels; ++ch) TestQuietCut(ch, ch % 2 ? 0.0025 : 0.0006);
+  TestCutRuleLeavesAlone();
   TestResetPrimesOnly();
   TimeIt();
   std::printf(g_failed ? "%d case(s) FAILED\n" : "all cases passed\n", g_failed);

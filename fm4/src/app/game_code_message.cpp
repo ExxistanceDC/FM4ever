@@ -42,18 +42,18 @@ namespace {
 
 constexpr wchar_t kTitle[] = L"FM4ever";
 constexpr wchar_t kNeedsMaking[] =
-    L"FM4ever's game code needs to be made for this version.\n\n"
+    L"FM4ever's game code needs to be recompiled for this version.\n\n"
     L"Setup can do that now; it can take a few minutes. The game closes first.";
 constexpr wchar_t kNoSetup[] =
-    L"FM4ever's game code needs to be made for this version, and FM4ever-Setup.exe isn't next to the game to do it.\n\n"
+    L"FM4ever's game code needs to be recompiled for this version, and FM4ever-Setup.exe isn't next to the game to do it.\n\n"
     L"Unzip the FM4ever download into this folder again, then open FM4ever-Setup.exe.";
 constexpr wchar_t kSetupOlder[] =
-    L"FM4ever's game code needs to be made for this version, and the FM4ever-Setup.exe next to the game is from an "
+    L"FM4ever's game code needs to be recompiled for this version, and the FM4ever-Setup.exe next to the game is from an "
     L"older version.\n\n"
     L"Unzip the FM4ever download into this folder again, then open FM4ever-Setup.exe.";
 constexpr wchar_t kSetupWontStart[] =
     L"FM4ever-Setup.exe didn't start.\n\n"
-    L"Open it yourself from the game's folder. It makes the game code for this version; then start the game again.";
+    L"Open it yourself from the game's folder. It recompiles the game code for this version; then start the game again.";
 constexpr wchar_t kOpenSetup[] = L"Open setup";
 constexpr wchar_t kClose[] = L"Close";
 // Setup's arguments: the version this game checks for, and why it refused (setup\app\main.cpp).
@@ -215,19 +215,19 @@ int SetupKnowsStamp(const std::string& path) {
 // Game Mode on the Steam Deck has no terminal), also on stderr. The wording follows the Windows texts above.
 void ShowAndExit(Reason reason) {
   constexpr const char* kNeedsMaking =
-      "FM4ever's game code needs to be made for this version.\n\n"
+      "FM4ever's game code needs to be recompiled for this version.\n\n"
       "Setup can do that now; it can take a few minutes. The game closes first.";
   constexpr const char* kNoSetup =
-      "FM4ever's game code needs to be made for this version, and FM4ever-Setup isn't next to the game to do it.\n\n"
+      "FM4ever's game code needs to be recompiled for this version, and FM4ever-Setup isn't next to the game to do it.\n\n"
       "Unpack the FM4ever download into this folder again, then open FM4ever-Setup.";
   constexpr const char* kSetupOlder =
-      "FM4ever's game code needs to be made for this version, and the FM4ever-Setup next to the game is from an older "
+      "FM4ever's game code needs to be recompiled for this version, and the FM4ever-Setup next to the game is from an older "
       "version.\n\n"
       "Unpack the FM4ever download into this folder again, then open FM4ever-Setup.";
   constexpr const char* kSetupWontStart =
       "FM4ever-Setup didn't start.\n\n"
-      "Open it yourself from the game's folder. It makes the game code for this version; then start the game again.";
-  std::fputs("FM4ever's game code needs to be made for this version: run FM4ever-Setup next to the game.\n", stderr);
+      "Open it yourself from the game's folder. It recompiles the game code for this version; then start the game again.";
+  std::fputs("FM4ever's game code needs to be recompiled for this version: run FM4ever-Setup next to the game.\n", stderr);
   char exe[4096] = {};
   const ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
   std::string folder = n > 0 ? std::string(exe, size_t(n)) : std::string();

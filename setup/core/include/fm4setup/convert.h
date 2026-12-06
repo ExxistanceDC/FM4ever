@@ -73,16 +73,25 @@ bool ParseProgressLine(const std::string& line, ConvertProgress& out);
 // The cars `hzbatch.py install --only ...` put in, from its progress lines (each car's revision is recorded
 // only once its install succeeded). Each "install" line names the car it starts; that car is in once the next one starts
 // (the script stops at a failed copy), and the last one once the install ended well.
+// It also notes the cars built with their sound donor's engine sound in place of their own (a "built" line with
+// "what": "donor engine sound").
 class InstallTracker {
  public:
   void OnProgress(const ConvertProgress& p);
   std::vector<std::string> Installed(bool exit_ok) const;
+  const std::set<std::string>& DonorSound() const { return donor_sound_; }  // lower-case media names
 
  private:
   std::vector<std::string> started_;
+  std::set<std::string> donor_sound_;
 };
 
 // Package -> rev for these cars of the plan (by MediaName), for the record (fm4setup/ports_record.h).
 std::map<std::string, int> CarRevisions(const ConvertPlan& plan, const std::vector<std::string>& media);
+
+// Package -> engine sound (true its own, false its sound donor's, as the tracker saw them built) for these cars of the
+// plan that get their own (InventoryPort::own_sound), for the record.
+std::map<std::string, bool> CarSounds(const ConvertPlan& plan, const std::vector<std::string>& media,
+                                      const InstallTracker& tracker);
 
 }  // namespace fm4setup

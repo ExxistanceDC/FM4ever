@@ -31,10 +31,18 @@
 #                   setting, said in the log's first lines).
 #   -LoggingSplit   with -LoggingBuild: the command thread split in two, the recording thread alone on a core
 #                   (FM4EVER_LOGGING_SPLIT).
+#
+#   -SlotsOnly      without CMake's game code (FM4_LINUX_SLOTS_ONLY): FM4ever, the runtime, the GPU plugin and the
+#                   hook slots and exports only; no fm4_game.so, no facades and no tarball. For Build-LinuxSetup.ps1,
+#                   whose package never holds the game code (setup builds it with its own plan).
+#
+#   -CompilerCache  the SDK's and fm4's compiles through sccache (scripts\build\CompilerCache.ps1): empty trees reuse
+#                   the objects of an earlier build of the same sources, also one in another -Out or source folder.
+#                   Every path is mapped (above), so the objects are the same bytes as without it.
 [CmdletBinding()]
 param([string]$Out = '', [string]$Sdk = '', [switch]$SkipSdk, [switch]$Clean, [switch]$DevTools,
       [ValidateSet('v2', 'v3')][string]$CpuLevel = 'v2', [ValidateSet('large', 'small')][string]$CodeModel = 'large',
-      [switch]$Lto, [switch]$LoggingBuild, [switch]$LoggingSplit)
+      [switch]$Lto, [switch]$LoggingBuild, [switch]$LoggingSplit, [switch]$SlotsOnly, [switch]$CompilerCache)
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 . (Join-Path $Root 'env.ps1') | Out-Null
@@ -78,10 +86,13 @@ $flags = "$march -ffp-contract=off -gline-tables-only -fdebug-compilation-dir=. 
 $ltoFlags = @()
 if ($Lto) { $ltoFlags = @('-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON', '-DCMAKE_POLICY_DEFAULT_CMP0069=NEW') }
 Write-Host "Linux build: $CpuLevel, code model $CodeModel$(if ($Lto) { ', ThinLTO' })"
+# The compile cache's base folders: the ones the prefix maps above take out.
+. (Join-Path $Root 'scripts\build\CompilerCache.ps1')
+$launcher = Get-CompilerCacheArgs -Enable:$CompilerCache -BaseDirs $Root, (Resolve-Path $Sdk).Path, (Resolve-Path $Out).Path
 
 if (-not $SkipSdk) {
     Invoke-Step 'SDK: configure' {
-        cmake -S $Sdk -B $sdkBuild -G Ninja --toolchain $toolchain -DCMAKE_BUILD_TYPE=Release `
+        cmake -S $Sdk -B $sdkBuild -G Ninja --toolchain $toolchain -DCMAKE_BUILD_TYPE=Release @launcher `
             "-DCMAKE_C_FLAGS=$flags" "-DCMAKE_CXX_FLAGS=$flags" "-DCMAKE_INSTALL_PREFIX=$(& $fwd $sdkInstall)" `
             "-DREXGLUE_X64_CODE_MODEL=$CodeModel" @ltoFlags -DCMAKE_EXPORT_COMPILE_COMMANDS=ON `
             -DREXGLUE_BUILD_TESTS=OFF -DREXGLUE_DXBC_TRANSLATOR=ON -DREXGLUE_REGISTER_PACKAGE=OFF | Out-Host
@@ -98,21 +109,24 @@ Invoke-Step 'codegen check (host)' {
 
 Invoke-Step 'fm4: configure' {
     cmake -S (Join-Path $Root 'fm4') -B $fm4Build -G Ninja --toolchain $toolchain -DCMAKE_BUILD_TYPE=Release `
-        "-DCMAKE_C_FLAGS=$flags" "-DCMAKE_CXX_FLAGS=$flags" "-DCMAKE_PREFIX_PATH=$(& $fwd $sdkInstall)" `
+        "-DCMAKE_C_FLAGS=$flags" "-DCMAKE_CXX_FLAGS=$flags" "-DCMAKE_PREFIX_PATH=$(& $fwd $sdkInstall)" @launcher `
         "-DFM4_CODEGEN_CHECK=$(& $fwd $check)" -DFM4_RENDERER_LIVE_VULKAN=ON -DFM4_RENDERER_TESTS=OFF `
         "-DREXGLUE_X64_CODE_MODEL=$CodeModel" @ltoFlags -DCMAKE_EXPORT_COMPILE_COMMANDS=ON `
         "-DFM4EVER_DEV_TOOLS=$(if ($DevTools) { 'ON' } else { 'OFF' })" -DFM4EVER_UNRELEASED=OFF `
         "-DFM4EVER_LOGGING_BUILD=$(if ($LoggingBuild) { 'ON' } else { 'OFF' })" `
-        "-DFM4EVER_LOGGING_SPLIT=$(if ($LoggingSplit) { 'ON' } else { 'OFF' })" |
+        "-DFM4EVER_LOGGING_SPLIT=$(if ($LoggingSplit) { 'ON' } else { 'OFF' })" `
+        "-DFM4_LINUX_SLOTS_ONLY=$(if ($SlotsOnly) { 'ON' } else { 'OFF' })" |
         Select-Object -Last 3 | Out-Host
 }
 Invoke-Step 'fm4: build' { ninja -C $fm4Build | Select-Object -Last 3 | Out-Host }
+Write-CompilerCacheStats
 
 # The program folder. Portable (portable.txt): the log, saves and caches stay inside it.
 Write-Host "== program folder: $dist"
 if (Test-Path $dist) { & (Join-Path $Root 'scripts\run\Recycle-Item.ps1') -Path $dist }
 New-Item -ItemType Directory -Force $dist, (Join-Path $dist 'game'), (Join-Path $dist 'update') | Out-Null
-foreach ($f in 'FM4ever', 'fm4_game.so', 'fm4_XMediaFacade_default.so', 'fm4_SpeechFacade_default.so') {
+$distFiles = if ($SlotsOnly) { @('FM4ever') } else { @('FM4ever', 'fm4_game.so', 'fm4_XMediaFacade_default.so', 'fm4_SpeechFacade_default.so') }
+foreach ($f in $distFiles) {
     Copy-Item (Join-Path $fm4Build $f) $dist
 }
 foreach ($f in 'librexruntime.so', 'librexgpu-xenos.so') { Copy-Item (Join-Path $sdkInstall "lib\$f") $dist }
@@ -154,7 +168,14 @@ $toml = @($toml) + @('', '# --- Linux ------------------------------------------
 # A run on Linux starts from fm4ever.sh, whose line endings must stay LF.
 if ([IO.File]::ReadAllText((Join-Path $dist 'fm4ever.sh')).Contains("`r")) { throw 'fm4ever.sh has CR line endings' }
 
+$size = (Get-ChildItem $dist -Recurse -File | Measure-Object Length -Sum).Sum
+if ($SlotsOnly) {
+    # Without the game code the folder doesn't run on its own: no tarball (an earlier one is not this build's).
+    $tarball = Join-Path $Out 'FM4ever-linux.tar.gz'
+    if (Test-Path -LiteralPath $tarball) { & (Join-Path $Root 'scripts\run\Recycle-Item.ps1') -Path $tarball }
+    Write-Host ("Linux build (no game code): {0} ({1:N0} MB)" -f $dist, ($size / 1MB))
+    return
+}
 $tarball = Join-Path $Out 'FM4ever-linux.tar.gz'
 Invoke-Step 'tarball' { python -I (Join-Path $PSScriptRoot 'pack_linux.py') $dist $tarball }
-$size = (Get-ChildItem $dist -Recurse -File | Measure-Object Length -Sum).Sum
 Write-Host ("Linux build: {0} ({1:N0} MB), {2}" -f $dist, ($size / 1MB), $tarball)

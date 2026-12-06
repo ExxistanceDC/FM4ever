@@ -128,7 +128,8 @@ function Get-UnreleasedExeProblem {
 }
 
 # Why a build tree may not be packaged for its unreleased features: its CMake cache's FM4EVER_UNRELEASED, then its
-# FM4ever.exe's bytes. Rebuild it with -DFM4EVER_UNRELEASED=OFF first.
+# FM4ever.exe's bytes. Rebuild it with -DFM4EVER_UNRELEASED=OFF first. Also refused: a tree that builds one CPU level
+# of the game code (FM4_GAME_LEVELS host).
 function Get-UnreleasedBuildProblems {
     param([Parameter(Mandatory)][string]$Build)
     $cache = Join-Path $Build 'CMakeCache.txt'
@@ -140,6 +141,25 @@ function Get-UnreleasedBuildProblems {
         }
     }
     Get-UnreleasedExeProblem -Exe (Join-Path $Build 'FM4ever.exe')
+    # A tree that builds one CPU level of the game code (FM4_GAME_LEVELS host) has no kit of its own
+    if (Test-Path -LiteralPath $cache) {
+        $l = [regex]::Match([IO.File]::ReadAllText($cache), '(?m)^FM4_GAME_LEVELS:STRING=(\w*)')
+        if ($l.Success -and $l.Groups[1].Value -ne 'both') {
+            "$Build builds one CPU level of the game code (FM4_GAME_LEVELS=$($l.Groups[1].Value)): packages need both - " +
+                "cmake -DFM4_GAME_LEVELS=both $Build and build first"
+        }
+    }
+}
+
+# Why a game-code kit's expected.json can't go into a package: it lacks a CPU level (a Steam Deck test's,
+# Build-LinuxSetup.ps1 -KitLevel). One line, or nothing.
+function Get-KitLevelProblem {
+    param([Parameter(Mandatory)][string]$Expected)
+    if (-not (Test-Path -LiteralPath $Expected)) { return "no $Expected" }
+    $levels = @(([IO.File]::ReadAllText($Expected) | ConvertFrom-Json).PSObject.Properties.Name)
+    foreach ($want in 'x86-64-v2', 'x86-64-v3') {
+        if ($levels -notcontains $want) { return "$Expected has no $want hashes (built for one CPU level): not for any package" }
+    }
 }
 
 # Every release must hold these (paths inside the program folder, forward slashes).
@@ -190,6 +210,8 @@ function Get-LinuxProgramProblems {
     foreach ($p in (Get-SetupExeProblems -Exe $setup -Root $Root)) { "Linux: $p" }
     $u = Get-UnreleasedExeProblem -Exe $game
     if ($u) { "Linux: $u" }
+    $k = Get-KitLevelProblem -Expected (Join-Path $Folder 'gamebuild\expected.json')
+    if ($k) { "Linux: $k" }
 }
 
 # The pipeline key list: optional, as the game works without it, so not a required file. The release scripts

@@ -191,3 +191,22 @@ registers = ["r3"]
 address = 0x8240FEC4
 name = "FM4GaragePartsLimit"
 registers = ["r3"]
+
+# GAMEPLAY > WORLD TOUR LENGTH (fm4\src\game\gameplay_rules.cpp).
+# World Tour's laps are each calendar stop's signed byte +0xC (Calendar.cal), read in two places; the hooks scale
+# the value read, so nothing is stored. sub_82484F08 (stop -> race parameters, for the World Tour pre-race screen
+# sub_825D9E40 and the race builder sub_82492210's World Tour branch): `lbz r11, 0xc(r29)`, `extsb r11, r11` at
+# 0x82485154, `cmpwi cr6, r11, -1`, `stw r11, 4(r31)` - after the extsb the hook sets r11. The map's stop panel
+# sub_8263A920: `lbz r11, 0xc(r30)` at 0x8263AC84, `extsb r4, r11` at 0x8263AC98, `bl sub_829B4B00` (the number
+# printed) - after the extsb the hook sets r4.
+[[midasm_hook]]
+address = 0x82485154
+name = "FM4WorldTourLaps"
+registers = ["r11"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x8263AC98
+name = "FM4WorldTourPanelLaps"
+registers = ["r4"]
+after_instruction = true

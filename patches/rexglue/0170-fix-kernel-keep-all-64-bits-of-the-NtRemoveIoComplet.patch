@@ -1,0 +1,92 @@
+From 2c85e247fce18d89bd6954bda1b0fbff59563bc2 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 170/170] fix(kernel): keep all 64 bits of the
+ NtRemoveIoCompletion timeout
+
+Ported from upstream 1266bae5 by Rien G, to the v0.10.1 base (upstream
+rexglue-sdk, BSD 3-Clause License; Copyright (c) 2026 Tom Clay). The timeout
+was cut to 32 bits before the wait. A relative timeout is negative: cut, it
+became a small positive value, read as an absolute time, which on this base
+waits 0 ms. A wait for a completion with a timeout returned STATUS_TIMEOUT at
+once instead of waiting. On this base the code is NtRemoveIoCompletion_entry in
+src/kernel/xboxkrnl/xboxkrnl_io.cpp.
+
+tests/unit/kernel/io_exports_test.cpp (kernel_io_tests): upstream's case, a
+completion set and removed, then a 50 ms relative wait on the empty port that
+times out no sooner than 40 ms. Without the fix the wait returns at once.
+---
+ src/kernel/xboxkrnl/xboxkrnl_io.cpp   |  3 ++-
+ tests/unit/kernel/io_exports_test.cpp | 32 +++++++++++++++++++++++++++
+ 2 files changed, 34 insertions(+), 1 deletion(-)
+
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_io.cpp b/src/kernel/xboxkrnl/xboxkrnl_io.cpp
+index 0430c17f..548693fa 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_io.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_io.cpp
+@@ -523,7 +523,8 @@ u32 NtRemoveIoCompletion_entry(u32 handle, mapped_u32 key_context, mapped_u32 ap
+     return X_STATUS_INVALID_HANDLE;
+   }
+ 
+-  uint64_t timeout_ticks = timeout ? static_cast<uint32_t>(*timeout)
++  // A relative timeout is negative, so it needs all 64 bits.
++  uint64_t timeout_ticks = timeout ? static_cast<uint64_t>(*timeout)
+                                    : static_cast<uint64_t>(std::numeric_limits<int64_t>::min());
+   XIOCompletion::IONotification notification;
+   if (port->WaitForNotification(timeout_ticks, &notification)) {
+diff --git a/tests/unit/kernel/io_exports_test.cpp b/tests/unit/kernel/io_exports_test.cpp
+index 658aef61..79455260 100644
+--- a/tests/unit/kernel/io_exports_test.cpp
++++ b/tests/unit/kernel/io_exports_test.cpp
+@@ -35,6 +35,9 @@
+ 
+ REX_EXTERN(__imp__NtOpenFile);
+ REX_EXTERN(__imp__NtClose);
++REX_EXTERN(__imp__NtCreateIoCompletion);
++REX_EXTERN(__imp__NtSetIoCompletion);
++REX_EXTERN(__imp__NtRemoveIoCompletion);
+ 
+ using rex::X_STATUS;
+ 
+@@ -110,6 +113,13 @@ class Caller {
+     const uint16_t swapped = __builtin_bswap16(value);
+     std::memcpy(memory_->TranslateVirtual(address), &swapped, 2);
+   }
++  // A 64-bit value (an NT time or interval), big-endian.
++  uint32_t AllocQuad(int64_t value) {
++    const uint32_t address = Alloc(8);
++    const uint64_t swapped = __builtin_bswap64(static_cast<uint64_t>(value));
++    std::memcpy(memory_->TranslateVirtual(address), &swapped, 8);
++    return address;
++  }
+   uint32_t Load32(uint32_t address) {
+     uint32_t value;
+     std::memcpy(&value, memory_->TranslateVirtual(address), 4);
+@@ -186,3 +196,25 @@ TEST_CASE("files: NtOpenFile as a title's DeleteFile opens refuses a folder", "[
+                     kShareAll, kNonDirectoryFile | kOpenForBackupIntent}) == 0);
+   CHECK(c.Kernel(__imp__NtClose, {c.Load32(handle_ptr)}) == 0);
+ }
++
++TEST_CASE("io completion: set remove and timeout", "[kernel][files]") {
++  Caller c;
++  const uint32_t port_ptr = c.Alloc(4);
++  REQUIRE(c.Kernel(__imp__NtCreateIoCompletion, {port_ptr, 0, 0, 0}) == 0);
++  const uint32_t port = c.Load32(port_ptr);
++  const uint32_t key = c.Alloc(4);
++  const uint32_t context = c.Alloc(4);
++  const uint32_t status_block = c.Alloc(8);
++  CHECK(c.Kernel(__imp__NtSetIoCompletion, {port, 11, 22, 0, 33}) == 0);
++  CHECK(c.Kernel(__imp__NtRemoveIoCompletion,
++                 {port, key, context, status_block, c.AllocQuad(-500000)}) == 0);
++  CHECK(c.Load32(key) == 11);
++  CHECK(c.Load32(context) == 22);
++  CHECK(c.Load32(status_block + 4) == 33);
++  // A relative timeout is negative and waits its whole length on an empty port.
++  const auto start = std::chrono::steady_clock::now();
++  CHECK(c.Kernel(__imp__NtRemoveIoCompletion,
++                 {port, key, context, status_block, c.AllocQuad(-500000)}) == X_STATUS_TIMEOUT);
++  CHECK(std::chrono::steady_clock::now() - start >= std::chrono::milliseconds(40));
++  CHECK(c.Kernel(__imp__NtClose, {port}) == 0);
++}
+-- 
+2.56.0.windows.1
+

@@ -16,6 +16,8 @@ namespace fm4::game {
 
 // Whether the game loop runs faster than the vblank now (paced by FM4ever). Any thread.
 bool GameLoopAboveVblank();
+// The game loop's iterations so far (one a game frame, counted as each ends). Any thread.
+uint64_t GameLoopIterations();
 // Whether the main loop's session is loading now (its loaded flag not yet set: from the load's
 // start to the hand-over, its loading screen up all along). Any thread.
 bool SessionLoading();

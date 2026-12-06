@@ -45,8 +45,11 @@ void Initialize(rex::ui::WindowedAppContext* context, rex::ui::Window* window);
 // the game's own CONTROLLER page (game\controller_options.cpp) and saved here like the others.
 // kHud neither: COCKPIT FOV, added to the game's HUD page, both My Profile > OPTIONS > HUD and the one the
 // race's pause menu opens (a PC GRAPHICS row earlier; game\pause_hud_row.cpp).
+// POWER UNITS follows it there (game\power_units.cpp).
 // kControls: KEYBOARD + MOUSE (named CONTROLS earlier; app\keyboard_input.h).
-enum class Page { kDisplay, kGraphics, kEnhancements, kDiagnostics, kController, kHud, kControls };
+// kGameplay: GAMEPLAY, after ENHANCEMENTS (game\gameplay_rules.h): rule changes to the game, every row's first
+// value FM4 as it is, all applied from the next start but WORLD TOUR LENGTH (at once).
+enum class Page { kDisplay, kGraphics, kEnhancements, kDiagnostics, kController, kHud, kControls, kGameplay };
 
 // The page's settings as they are now, for the menu (any thread).
 std::vector<Setting> Snapshot(Page page);

@@ -106,7 +106,14 @@ std::set<std::string> InstalledPortMedia(const Layout& layout);
 struct InstalledPort {
   std::string package;
   int rev = 1;
+  int own_sound = -1;                  // PortsRecord::OwnSound: 1 its own engine sound, 0 its donor's, -1 none
+  std::filesystem::path folder;        // its package's folder in the content store
 };
+
+// Whether an installed package holds a car's own engine sound banks: loose .fsb files under a DLCZips folder's
+// Media/audio/cars/Engines/Soundbanks/LOD1 (fm23car.py fm2023_engine_sound; a car built with its sound donor's FM4
+// sound has none there).
+bool HasOwnEngineBanks(const std::filesystem::path& package_folder);
 std::map<std::string, InstalledPort> InstalledPorts(const Layout& layout);
 
 ContentState ComputeState(const Inventory& inv, const Layout& layout, const ScanResult& scan);

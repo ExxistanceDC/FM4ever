@@ -112,6 +112,10 @@ struct InventoryPort {
   // on what changed (optional). An installed car whose recorded rev is lower is "to update" (fm4setup/ports_record.h).
   int rev = 1;
   std::string rev_note;
+  // It gets its own engine sound, made from its source game's sound bank (inventory
+  // "own_sound": a newer Forza car). When that can't be made, the conversion builds it
+  // with its sound donor's FM4 sound instead (fm4setup/ports_record.h records which).
+  bool own_sound = false;
   // The files it is made from under its row's made_from folder (an FM2023 car's zip): the row is found only when they
   // are all there.
   std::vector<std::string> source_files;

@@ -178,8 +178,27 @@ std::filesystem::path GameBuildWork(const std::filesystem::path& exe_dir);
 // FM4ever.exe's folder.
 bool GameCodeReady(const GameBuildKit& kit, const std::filesystem::path& exe_dir);
 
+// Whether the work folder holds anything (an earlier run's generated code, objects or DLLs).
+bool GameBuildWorkHasFiles(const std::filesystem::path& work);
+// Empties setup's work folder (<install>/gamebuild/work: generated code, objects, DLLs; nothing else of the
+// install) and makes it again, empty. Refuses any other folder. False + error when something stays.
+bool EmptyGameBuildWork(const std::filesystem::path& work, std::string* error);
+
+// How one run of the game-code build ended.
+enum class GameCodeRunEnd {
+  kDone,       // built and checked, or stopped by the player
+  kFailed,     // an error other than the check
+  kNotTested,  // built, but the DLLs are not the tested ones (expected.json)
+};
+// The game-code build's safety net: a run whose DLLs are not the tested ones, when the work folder held
+// an earlier run's files, is run once more after empty_work, from the start, so nothing left from an earlier
+// version can survive. Only once: the second run's end is the result. run(true) is that second run.
+GameCodeRunEnd RunGameCodeWithCleanRetry(bool work_had_files, const std::function<GameCodeRunEnd(bool from_start)>& run,
+                                         const std::function<void()>& empty_work);
+
 // The code generator's input: work/fm4/fm4_manifest.toml naming the installed game, the kit's
-// config and partition files copied beside it. Returns the command to run (in work/fm4).
+// config and partition files copied beside it. Returns the command to run (in work/fm4): the generator
+// always writes every module (--ignore-stamp), leaving files whose text is the same untouched.
 // with_update: the game's three executables have the title update's .xexp files beside them (the prints
 // that take the update; false for Rev 1 and the Essentials Edition, which have it built in).
 bool PrepareCodegen(const GameBuildKit& kit, const std::filesystem::path& game_dir,

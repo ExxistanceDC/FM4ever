@@ -232,6 +232,7 @@ bool ParseProgressLine(const std::string& line, ConvertProgress& out) {
 
 void InstallTracker::OnProgress(const ConvertProgress& p) {
   if (p.step == "install" && !p.car.empty()) started_.push_back(p.car);
+  if (p.step == "built" && p.status == "OK" && p.what == "donor engine sound") donor_sound_.insert(Lower(p.car));
 }
 
 std::vector<std::string> InstallTracker::Installed(bool exit_ok) const {
@@ -245,6 +246,19 @@ std::map<std::string, int> CarRevisions(const ConvertPlan& plan, const std::vect
   for (const std::string& m : media) {
     for (const InventoryPort* p : plan.cars) {
       if (Lower(p->media) == Lower(m) && !p->package.empty()) out[p->package] = p->rev;
+    }
+  }
+  return out;
+}
+
+std::map<std::string, bool> CarSounds(const ConvertPlan& plan, const std::vector<std::string>& media,
+                                      const InstallTracker& tracker) {
+  std::map<std::string, bool> out;
+  for (const std::string& m : media) {
+    for (const InventoryPort* p : plan.cars) {
+      if (p->own_sound && Lower(p->media) == Lower(m) && !p->package.empty()) {
+        out[p->package] = !tracker.DonorSound().count(Lower(m));
+      }
     }
   }
   return out;

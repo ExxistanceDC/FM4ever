@@ -36,7 +36,7 @@ $env:LIB = @("$vc\lib\x64", "$k\Lib\$s\ucrt\x64", "$k\Lib\$s\um\x64") -join ';'
 # Git's usr\bin is deliberately absent: its coreutils link.exe would shadow the MSVC linker.
 $env:PATH = @(
     "$T\llvm\bin", "$T\cmake\bin", "$T\ninja", "$T\git\cmd", "$T\pwsh",
-    "$T\dxc\bin\x64", "$T\xdvdfs", "$T\py\Scripts", "$T\gh\bin",
+    "$T\dxc\bin\x64", "$T\xdvdfs", "$T\py\Scripts", "$T\gh\bin", "$T\sccache",
     "$vc\bin\Hostx64\x64", "$k\bin\$s\x64", "$k\bin\$s\x64\ucrt",
     "$env:SystemRoot\System32", "$env:SystemRoot", "$env:SystemRoot\System32\Wbem",
     "$env:SystemRoot\System32\WindowsPowerShell\v1.0"
@@ -66,6 +66,17 @@ if (Test-Path -LiteralPath $localEnv) {
         if ($line -match '^\s*(FM4_[A-Z0-9_]+)\s*=\s*(.*?)\s*$') { Set-Item -LiteralPath "env:$($Matches[1])" -Value $Matches[2] }
     }
 }
+
+# The optional compile cache (Tools\sccache; the build scripts' -CompilerCache switch, scripts\build\CompilerCache.ps1):
+# its objects in FM4_SCCACHE_DIR (local-env.txt; a roomy drive) or Tools\cache\sccache, at most FM4_SCCACHE_SIZE
+# (default 10G, the least recently used dropped first). No settings file outside the project is read: SCCACHE_CONF
+# names one in Tools\home, which need not exist. The server is a per-user process started on demand, gone after 10
+# idle minutes. SCCACHE_DIRECT off: every compile is preprocessed and keyed on that text, so a changed header always
+# misses (sccache's "direct mode" keys on the header files it recorded instead, and can miss a newly added one).
+$env:SCCACHE_DIR        = if ($env:FM4_SCCACHE_DIR) { $env:FM4_SCCACHE_DIR } else { Join-Path $T 'cache\sccache' }
+$env:SCCACHE_CACHE_SIZE = if ($env:FM4_SCCACHE_SIZE) { $env:FM4_SCCACHE_SIZE } else { '10G' }
+$env:SCCACHE_CONF       = Join-Path $T 'home\sccache.toml'
+$env:SCCACHE_DIRECT     = 'false'
 
 Write-Host "FM4 toolchain: clang $($lock.llvm.version), MSVC $($lock.msvc.version), SDK $s  (root $R)"
 } $PSScriptRoot

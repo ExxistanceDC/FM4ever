@@ -18,6 +18,9 @@ the Arial Bold typeface (Monotype), as shapes in the pictures. No font file ship
 The Photo Studio (convert/bundle/data/mods/homespaces/kit/studio) is FM4ever's own work; its floor
 and its plinth's metal are made from two CC0 textures, listed below.
 
+Ideas, not software: the options on the GAMEPLAY page are inspired by Project Forza Plus 4, a Forza
+Motorsport 4 mod. They are FM4ever's own code; none of the mod's files is included or read.
+
 Contents
 ----------------------------------------------------------------------------------------------------
   1. ReXGlue SDK, with portions of Xenia - BSD-3-Clause

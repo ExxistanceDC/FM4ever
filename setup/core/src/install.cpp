@@ -245,8 +245,8 @@ bool SameContentAsRow(StfsPackage& pkg, const InstallItem& item, uint64_t size, 
   return pkg.HeaderMatchesContentId(why);
 }
 
-// The technical line under the message setup shows when a package's SHA-1 doesn't match
-// (InstallPackagesWithAlternatives looks for "SHA-1 doesn't match"), naming every SHA-1 setup takes for the pack.
+// The technical line under), naming
+// every SHA-1 setup takes for the pack.
 std::string PackageShaError(const InstallItem& item, const std::string& sha) {
   std::string expected = item.sha1;
   if (item.kind == InstallItem::Kind::kPackage && item.src) {

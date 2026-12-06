@@ -7,6 +7,12 @@
 // The registries give each port a `rev` (inventory.json's ports and track_ports, arcade_cars.json for the arcade set).
 // An installed package whose recorded rev is lower than that is "to update"; a package with no record counts as rev 1
 // (ports installed before the record existed). A package's entry is written only after its install succeeded.
+//
+// The engine sound of a car that gets its own (inventory "own_sound") is recorded too: "own", or "donor"
+// when the conversion couldn't make it and the car has its sound donor's FM4 sound. A car with no such entry was
+// installed by a setup that didn't record it (before 0.7.2): ComputeState (fm4setup/state.h) then looks in its
+// package for its own sound banks, and offers a car without them to update once. A car recorded "donor" isn't offered
+// again until its rev rises, so a fault a rebuild can't mend doesn't bring it back each time.
 #pragma once
 
 #include <filesystem>
@@ -20,9 +26,13 @@ namespace fm4setup {
 
 struct PortsRecord {
   std::map<std::string, int> revs;  // package name (lower case) -> the rev installed
+  // package name (lower case) -> its engine sound as installed: true its own, false its sound donor's
+  std::map<std::string, bool> own_sound;
 
   // The rev installed: the record's, else 1.
   int Rev(const std::string& package) const;
+  // The engine sound recorded: 1 its own, 0 its sound donor's, -1 none recorded.
+  int OwnSound(const std::string& package) const;
 };
 
 // <user>\fm4_ports.json
@@ -37,6 +47,9 @@ bool SavePortsRecord(const std::filesystem::path& path, const PortsRecord& recor
 // After installs: these packages (name -> rev) merged into the file as it is now, then saved. Safe to call from any
 // thread (one at a time).
 bool RecordInstalled(const std::filesystem::path& path, const std::map<std::string, int>& installed, std::string* error);
+// The same, with the engine sounds of those that get their own (package -> true its own, false its donor's).
+bool RecordInstalled(const std::filesystem::path& path, const std::map<std::string, int>& installed,
+                     const std::map<std::string, bool>& own_sound, std::string* error);
 
 // After packages were removed: their entries dropped.
 bool ForgetInstalled(const std::filesystem::path& path, const std::set<std::string>& packages, std::string* error);

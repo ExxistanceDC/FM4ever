@@ -1,9 +1,9 @@
-// A line under the car colour screen's swatches that follows the highlighted swatch (the UI half). A
-// prototype in the development build only (fm4_debug_paint_name, default off): it shows the swatch's
-// paint name from the table bin\paint-names.tsv (game\paint_names.h, section 12), nothing for a race
-// livery, and for a swatch the table does not cover a placeholder, "PAINT <n> - <RRGGBB>" (the swatch's
-// place and its Combo_Colors RGB); in the button bar's font, size and colour. The three hooks below are
-// in both builds (the hook set is the same); in the end-user build they only call the game's functions.
+// A line under the car colour screen's swatches that follows the highlighted swatch (the UI half). In the
+// development build only (fm4_debug_paint_name, default on there; the end-user build has no such line): it
+// shows the swatch's paint name from the table bin\paint-names.tsv (game\paint_names.h, section 12), nothing
+// for a race livery, and for a swatch the table does not cover a placeholder, "PAINT <n> - <RRGGBB>" (the
+// swatch's place and its Combo_Colors RGB); in the button bar's font, size and colour. The three hooks below
+// are in both builds (the hook set is the same); in the end-user build they only call the game's functions.
 //
 // The table's key is the car's Data_Car.MediaName and the swatch's Combo_Colors.Sequence, read from the colour list's
 // item (+8), never the swatch's place: 12 cars' Sequences have gaps (FER_360_99 has no 4 and 6, so its 4th swatch is
@@ -120,7 +120,7 @@ REX_EXTERN(__imp__sub_824FFFD8);
 REX_EXTERN(__imp__sub_824E8708);
 
 #if FM4EVER_DEV_TOOLS
-REXCVAR_DEFINE_BOOL(fm4_debug_paint_name, false, "FM4",
+REXCVAR_DEFINE_BOOL(fm4_debug_paint_name, true, "FM4",
                     "Test aid: on the car colour screen (the dealership, Free Play, MY CARS), a line under the "
                     "swatches shows the highlighted swatch's paint name (bin\\paint-names.tsv; nothing for a race "
                     "livery; its place and RGB when the table has no name for it). Read every frame");
@@ -175,6 +175,9 @@ constexpr uint32_t kDatabaseGlobal = 0x82DC44B4;
 constexpr uint32_t kDatabasePrepare = 0x18;              // (out record set, connection, SQL text)
 constexpr uint32_t kRecordRelease = 0x8, kRecordText = 0x38;  // GetText(record set, row, column, 0)
 constexpr const char* kTableFile = "paint-names.tsv";    // in bin\ (fm4setup::BinFolder)
+
+
+
 constexpr size_t kMaxMediaName = 128;
 
 bool Plausible(uint32_t a) { return a >= 0x00100000u && a < 0xE0000000u && !(a & 3); }
@@ -268,6 +271,20 @@ const fm4::paint_names::Table& Names() {
   fm4::paint_names::Parse(text, table);
   REXLOG_INFO("[paint name] {}: {} swatches{}", fm4setup::PathToUtf8(path), table.rows,
               table.skipped ? fmt::format(", {} lines not understood", table.skipped) : std::string());
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   return table;
 }
 

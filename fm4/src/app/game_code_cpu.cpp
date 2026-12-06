@@ -32,7 +32,7 @@ void CheckBeforeGameCode() {
   if (fm4setup::HostCpuLevel() == fm4setup::CpuLevel::kV3) return;
   MessageBoxW(nullptr,
               L"FM4ever was set up on a PC with a newer processor, and its game code can't run on this one.\n\n"
-              L"Open FM4ever-Setup.exe next to the game and install again: it makes the game code for this PC "
+              L"Open FM4ever-Setup.exe next to the game and install again: it recompiles the game code for this PC "
               L"(a few minutes).",
               L"FM4ever", MB_OK | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND);
   std::exit(1);

@@ -13,6 +13,11 @@
     released one.
 
     A fresh clone first applies the patch queue to the SDK: scripts\build\Apply-SdkPatches.ps1.
+
+    -CompilerCache compiles through sccache (Tools\sccache, scripts\build\CompilerCache.ps1): an empty build tree reuses
+    the objects of an earlier build of the same sources in the same folders (for another copy of the sources, build it
+    through a junction at the earlier path). Without it the tree builds as before (a tree configured with the cache
+    drops it again).
 .EXAMPLE
     . .\env.ps1; scripts\build\Build-Sdk.ps1
 .EXAMPLE
@@ -24,7 +29,8 @@ param(
     [string]$Build = '',
     [string]$Install = '',
     [ValidateSet('Release', 'RelWithDebInfo')][string]$Config = 'Release',
-    [switch]$Tests
+    [switch]$Tests,
+    [switch]$CompilerCache
 )
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -43,7 +49,10 @@ $ErrorActionPreference = 'Continue'
 $map = ((Split-Path -Parent (Split-Path -Parent $Sdk)) -replace '\\', '/').TrimEnd('/') + '/'
 $cflags = "-march=x86-64-v2 -gline-tables-only -fmacro-prefix-map=$map="
 $ldflags = '-Wl,/DEBUG -Wl,/OPT:REF -Wl,/OPT:ICF -Wl,/pdbaltpath:%_PDB%'
-& cmake -S $Sdk -B $Build -G 'Ninja Multi-Config' '-DCMAKE_CONFIGURATION_TYPES=Release;RelWithDebInfo' `
+# The compile cache without base folders: a Windows build's objects name their folders (CompilerCache.ps1).
+. (Join-Path $PSScriptRoot 'CompilerCache.ps1')
+$launcher = Get-CompilerCacheArgs -Enable:$CompilerCache
+& cmake -S $Sdk -B $Build -G 'Ninja Multi-Config' '-DCMAKE_CONFIGURATION_TYPES=Release;RelWithDebInfo' @launcher `
     -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_LINKER_TYPE=LLD `
     "-DCMAKE_C_FLAGS=$cflags" "-DCMAKE_CXX_FLAGS=$cflags" `
     "-DCMAKE_EXE_LINKER_FLAGS=$ldflags" "-DCMAKE_SHARED_LINKER_FLAGS=$ldflags" `
@@ -52,6 +61,7 @@ $ldflags = '-Wl,/DEBUG -Wl,/OPT:REF -Wl,/OPT:ICF -Wl,/pdbaltpath:%_PDB%'
 if ($LASTEXITCODE) { throw 'SDK configure failed' }
 & cmake --build $Build --config $Config
 if ($LASTEXITCODE) { throw 'SDK build failed' }
+Write-CompilerCacheStats
 & cmake --install $Build --config $Config
 if ($LASTEXITCODE) { throw 'SDK install failed' }
 Write-Output "SDK built ($Config) and installed: $Install"
