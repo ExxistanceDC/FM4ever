@@ -474,7 +474,7 @@ trademarks of their respective owners.
 - POWER UNITS option: show engine power in HP, PS or kW, whatever your units setting
 
 *Improvements*
-- Fewer pops and clicks in the sound
+- Fewer pops and clicks in the sound (thanks to i2kiselev and barbo500 for their research into the causes)
 
 *Fixes*
 - Linux and Steam Deck: Forza Motorsport (2023) cars now have their own engine sounds
