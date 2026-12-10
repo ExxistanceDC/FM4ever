@@ -377,7 +377,7 @@ pack is staged, then moved, on the same drive).
 
 ### Windows
 
-1. Run the installer (`FM4ever-Setup.exe`). Keep the game closed while setup runs.
+1. Run the installer (`FM4ever-Setup.exe`). Keep the game closed while Setup runs.
 2. **Install type.** Choose a **Normal** install (recommended: saves and packs go in your Windows user
    folder, so they survive updates and reinstalls) or a **Portable** one (everything stays in one
    folder, saves included).
@@ -399,7 +399,7 @@ check for new versions) and **Uninstall**.
 
 1. Run the AppImage; no package manager needed.
 2. Choose a normal or portable install, and the AppImage installs itself there.
-3. The same setup steps as Windows follow: required game files, user profile, optional content, then
+3. The same Setup steps as Windows follow: required game files, user profile, optional content, then
    install (steps 3-6 above).
 4. Optionally, add FM4ever to your Steam library from Setup's **App options**, so it starts from Game
    Mode. On a Steam Deck, switch to desktop mode to do this.
@@ -466,6 +466,34 @@ trademarks of their respective owners.
 <details>
 <summary>Version history</summary>
 <br>
+
+**Version 0.7.5 (12/11/2026)**
+
+*New*
+- Use your own music. Choose a music folder in Setup and turn on CUSTOM MUSIC in the game's AUDIO options
+- An in-game guide, as on the Xbox 360 (activated via the Xbox button, BACK + START, or F1). Play your music, adjust volume, view achievements, take screenshots and more
+- Ported cars show the game they come from in the car lists
+- A GRID row in Quick Race. Race any track with 12 to 16 cars
+- Paint names. Every car's colors show their names under the swatches, the maker's own where known (report any errors that you may find!)
+
+*Improvements*
+- Better performance: multi-threading on Windows, and faster races with AA (MSAA) on
+- True fractional scaling: 1080p and other screen sizes are drawn at their exact size, and DLSS and FSR scale straight to your display
+- Smoother frame pacing when playing at 60 fps on 120 Hz displays with VSYNC on
+- Sidewinder Proving Grounds' layouts use their Forza Motorsport 2 names, and Tokyo Circuit looks better with baked building shadows and softer shadow edges
+
+*Fixes*
+- The paint shop no longer gets stuck loading on the Fast & Furious 2015 Charger, Ghibli S, Road Runner and Hemi Barracuda, and they now take vinyls
+- Much shorter wait after races on profiles with a big garage
+- Shader stutter the first time you race a track, and music stutter while an event loads
+- Collision boxes for Forza Horizon and other ported cars
+- A crash while loading a race with CAR DETAIL above DEFAULT and a custom livery
+- Setup recognizes more Title Updates and the LCE: Day1 DLC Pack
+- Hot Lap has no lap limit again, as on the Xbox 360
+- Race and menu music now starts on a different song each time, as on the Xbox 360
+- Many ported cars fixes: in-car countdown view, cockpit gauges and markings, mirror shadows, the Abarth 595 esseesse's hands
+- Chase cameras no longer jump up under the Sidewinder bridge and on Rally di Positano
+- Other small fixes
 
 **Version 0.7.3 (12/06/2026)**
 
