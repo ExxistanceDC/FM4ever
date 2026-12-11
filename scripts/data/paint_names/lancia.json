@@ -1,0 +1,198 @@
+{
+ "format": 1,
+ "make": "Lancia",
+ "about": "Lancia paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "ll-lancia-giallo": {
+   "url": "https://rmsothebys.com/auctions/mo19/lots/r0111-1992-lancia-delta-hf-integrale-evoluzione-giallo-ferrari/",
+   "what": "RM Sotheby's, 1992 Lancia Delta HF Integrale Evoluzione 'Giallo Ferrari': one of 400 Giallo Ferrari editions (seen as a search snippet); another special edition was Verde York"
+  },
+  "ll-lancia-mc": {
+   "url": "https://lanciamc.co.uk/lancia-delta-integrale/",
+   "what": "Lancia Motor Club, Delta Integrale: Evoluzione (1991-92) paints: three solids white, rosso Monza, lord blue, plus extra-cost metallescente black, Madras blue, winner red, derby green; Evoluzione II (1993): bianco, rosso Monza, blu Lancia"
+  },
+  "ll-stratos-auc": {
+   "url": "https://www.sportscarmarket.com/profile/1975-lancia-stratos-hf-stradale",
+   "what": "Auction / dealer records for individual Stratos HF Stradale (Sports Car Market, RM Sotheby's, Girardo; seen as search snippets): original colours Rosso Arancio (PPG/Italver code on one 1974 car), Stratos red, Azzurro (factory record, 1975 car), Verde Pistacchio (1974 car). No factory colour chart found"
+  }
+ },
+ "cars": {
+  "LAN_037Stradale_82": {
+   "car_id": 1295,
+   "year": 1982,
+   "make": "Lancia",
+   "model": "037 Stradale",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "LAN_DeltaS4_86": {
+   "car_id": 1534,
+   "year": 1986,
+   "make": "Lancia",
+   "model": "Delta S4",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "LAN_Delta_92": {
+   "car_id": 323,
+   "year": 1992,
+   "make": "Lancia",
+   "model": "Delta HF Integrale Evoluzione",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Monza",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-lancia-mc",
+      "ll-lancia-giallo"
+     ],
+     "note": "the solid red, the Integrale's standard red"
+    },
+    "2": {
+     "name": "Winner Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-lancia-mc",
+      "ll-lancia-giallo"
+     ],
+     "note": "a dark red; the Evoluzione's extra-cost metallescente red",
+     "runner_up": "Rosso Monza"
+    },
+    "3": {
+     "name": "Bianco",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-lancia-mc",
+      "ll-lancia-giallo"
+     ],
+     "note": "the solid white; the list gives it only as bianco / white",
+     "runner_up": "White"
+    },
+    "4": {
+     "name": "Giallo Ferrari",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-lancia-mc",
+      "ll-lancia-giallo"
+     ],
+     "note": "a golden yellow; the 400-car Giallo Ferrari edition of 1992",
+     "runner_up": "Yellow"
+    },
+    "5": {
+     "name": "Madras Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-lancia-mc",
+      "ll-lancia-giallo"
+     ],
+     "note": "a mid blue metallic; the extra-cost metallescente blue",
+     "runner_up": "Lord Blue"
+    },
+    "6": {
+     "name": "Lord Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-lancia-mc",
+      "ll-lancia-giallo"
+     ],
+     "note": "a dark solid blue; the Evoluzione's solid blue (Blu Lancia on the Evoluzione II)",
+     "runner_up": "Madras Blue"
+    }
+   }
+  },
+  "LAN_Stratos_74": {
+   "car_id": 458,
+   "year": 1974,
+   "make": "Lancia",
+   "model": "Stratos",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Azzurro",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-stratos-auc"
+     ],
+     "note": "a bright light blue; a factory record names the Stratos blue only as Azzurro",
+     "runner_up": "Light Blue"
+    },
+    "2": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "ll-stratos-auc"
+     ],
+     "note": "a dark navy solid; no factory name found"
+    },
+    "3": {
+     "name": "Rosso Arancio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-stratos-auc"
+     ],
+     "note": "a red-orange solid; recorded on a 1974 car (PPG / Italver code), Stratos red was another name used",
+     "runner_up": "Red"
+    },
+    "4": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "ll-stratos-auc"
+     ],
+     "note": "a solid yellow; no Stratos yellow name found",
+     "runner_up": "Giallo"
+    },
+    "5": {
+     "name": "Verde Pistacchio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-stratos-auc"
+     ],
+     "note": "a bright yellow-green; the pistachio green is the Stratos' known green, the swatch is brighter",
+     "runner_up": "Light Green"
+    }
+   }
+  }
+ }
+}

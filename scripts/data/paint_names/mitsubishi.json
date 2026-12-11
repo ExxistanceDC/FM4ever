@@ -1,0 +1,979 @@
+{
+ "format": 1,
+ "make": "Mitsubishi",
+ "about": "Mitsubishi paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "mit-ac-colt-ralliart": {
+   "url": "https://www.australiancar.reviews/?p=54035",
+   "what": "Australian Car Reviews, Colt Ralliart (seen as a search snippet; the page refused the fetch): Australian-market Ralliart finishes White, White pearl, Cool Silver (metallic), Gunmetal (pearlescent), Red (metallic), Black (pearlescent)"
+  },
+  "mit-atu-eclipse-1995": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mitsubishi/1995/eclipse",
+   "what": "AutomotiveTouchup, 1995 Mitsubishi Eclipse (aftermarket): Saronno Red PRB / R87, Durango Copper Mica P01, Biscayne Green Mica Y76, Everett Green Metallic G36, Minden Silver Mica A52, Northstar White W12 (also Arctic White), Kalapana Black PX8 / X13 and more"
+  },
+  "mit-atu-eclipse-2003": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mitsubishi/2003/eclipse",
+   "what": "AutomotiveTouchup, 2003 Mitsubishi Eclipse (aftermarket, several years mixed): Sterling Silver Metallic A68, Chrome Blue Pearl / Dark Blue Pearl Metallic B30, Dark Gray Pearl / Titanium Pearl H32, Dover White Pearl W69, Alloy Green Pearl G67, Ultra Red Pearl P06, Saronno Red R87, Kalapana Black X13, Light Blue Metallic / Steel Blue Pearl T19 and more"
+  },
+  "mit-atu-eclipse-2006": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mitsubishi/2006/eclipse",
+   "what": "AutomotiveTouchup, 2006 Mitsubishi Eclipse (aftermarket): Liquid Silver Metallic A33, Titanium Pearl H32, Ultra Red Pearl P06, Pure Red P18, Rotor Glow / Sunset Pearl M03, Blue Pearl / UV Blue Pearl T60, Frost White Pearl W26, Kalapana Black X13 and more"
+  },
+  "mit-atu-evo-2006": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mitsubishi/2006/lancer-evolution",
+   "what": "AutomotiveTouchup, 2006 Mitsubishi Lancer Evolution (aftermarket): Graphite Gray Pearl FB / A39, Cool Silver Metallic CE / A31, Wicked White QBA / W37, Electric Blue Pearl T70, Phoenix Red P85 and more"
+  },
+  "mit-atu-galant-1992": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mitsubishi/1992/galant",
+   "what": "AutomotiveTouchup, 1992 Mitsubishi Galant (aftermarket, all trims): Ascot Silver Metallic H84, Morocco Red Mica / Metallic QW / PRG / R25, Sable Black X94, Summit White W09 / PW4, Newcastle Green Metallic G34, Belize Green Metallic G31, Barbados Blue Metallic B42, Somerset Blue Metallic B45, Mojave Brown Metallic C41 and more"
+  },
+  "mit-auto123-eclipse-2003": {
+   "url": "https://auto123.com/en/new-cars/technical-specs/mitsubishi/eclipse/2003/base/gt",
+   "what": "Auto123, 2003 Mitsubishi Eclipse GT colours: Dover White, Kalapana Black, Saronno Red, Steel Blue Pearl, Sterling Silver Metallic, Titanium Pearl, Ultra Red"
+  },
+  "mit-automobile-fto": {
+   "url": "https://automobile.fandom.com/wiki/Mitsubishi_FTO",
+   "what": "Automobile wiki, FTO (seen as a search snippet): paint codes Passion Red R71, Pyrenees Black X08, Scotia White W83, Symphonic Silver A26A, Icecelle Blue T73 and more (does not say which years)"
+  },
+  "mit-cars-eclipse-1995": {
+   "url": "https://www.cars.com/research/mitsubishi-eclipse-1995",
+   "what": "Cars.com, 1995 Eclipse expert review: the Durango Copper is 'a funky pumpkin shade of orange that Mitsubishi calls Durango Copper'"
+  },
+  "mit-cars-eclipse-2003": {
+   "url": "https://www.cars.com/research/mitsubishi-eclipse-2003/specs/100281/",
+   "what": "Cars.com, 2003 Mitsubishi Eclipse GTS specs and colours: Chrome Blue, Flash Blue Pearl, Sterling Silver Metallic, Saronno Red, Steel Blue Pearl, Alloy Green Pearl, Titanium Pearl, Dover White Pearl, Kalapana Black"
+  },
+  "mit-carsdirect-evo-2006": {
+   "url": "https://www.carsdirect.com/mitsubishi/lancer-evolution/2006/colors",
+   "what": "CarsDirect, 2006 Mitsubishi Lancer Evolution colours: Apex Silver Metallic, Electric Blue Pearl, Graphite Gray Pearl, Rally Red, Tarmac Black Pearl, Wicked White (all trims); Edmunds snippet agrees (Apex Silver, Graphite Gray, Rally Red, Electric Blue, Wicked White, Tarmac Black)"
+  },
+  "mit-carspecs-eclipse-1995": {
+   "url": "https://www.carspecs.us/cars/1995/mitsubishi/eclipse",
+   "what": "Carspecs.us, 1995 Mitsubishi Eclipse: Biscayne Green Pearl, Durango Copper Pearl, Everett Green Metallic, Kalapana Black, Minden Silver Pearl, Northstar White, Saronno Red (seven colours, one list for the model year)"
+  },
+  "mit-carspecs-eclipse-2006": {
+   "url": "https://www.carspecs.us/cars/2006/mitsubishi/eclipse",
+   "what": "Carspecs.us, 2006 Mitsubishi Eclipse GS: Frost White Pearl, Kalapana Black, Liquid Silver Metallic, Pure Red, Sunset Pearlescent, Titanium Pearl, Ultra Red Pearl, UV Blue Pearl"
+  },
+  "mit-carspecs-galant-1992": {
+   "url": "https://www.carspecs.us/cars/1992/mitsubishi/galant/696",
+   "what": "Carspecs.us, 1992 Mitsubishi Galant (also shown for the VR-4 page): Ascot Silver Metallic, Barbados Blue Metallic, Belize Green Metallic, Kensington Gray Metallic, Light Beige Metallic, Mojave Brown Metallic, Morocco Red Pearl Metallic, Newcastle Green Metallic, Nile Black Metallic, Sable Black, Somerset Blue Metallic, Summit White (one list for the whole Galant range; it does not say which colours the VR-4 had)"
+  },
+  "mit-classicregister-evo-tme": {
+   "url": "https://classicregister.com/guides/info-guide-1999-2001-mitsubishi-lancer-evolution-vi-gsr-tommi-makinen",
+   "what": "Classic Register guide, Evolution 6.5 Tommi Makinen Edition original colours with codes: Canal Blue D85, Passion Red R71, Pyrenees Black Pearl X08, Satellite Silver A69, Scotia White W83 (it covers the TME only; the standard Evo VI GSR is promised in a separate guide)"
+  },
+  "mit-fandom-starion": {
+   "url": "https://automobile.fandom.com/wiki/Mitsubishi_Starion",
+   "what": "Automobile wiki and Dr. ColorChip, 1988 Starion (seen as a search snippet; the pages themselves would not open): the 1988 list holds Palermo Gray Metallic L83 / PV2, Rio Red (also Mexican Red) R04 / PR2, Bordeaux Red R48, Grace Silver, Sophia White W09 and Serbia Black X15 / PX1; Nevada Sand Metallic H23 is in the wiki's general list"
+  },
+  "mit-gt-evo6": {
+   "url": "https://gran-turismo.fandom.com/wiki/Mitsubishi_Lancer_Evolution_VI_GSR_%2799",
+   "what": "Gran Turismo wiki, Lancer Evolution VI GSR '99 (game catalogue, seen as search snippets; the page refused the fetch): Scotia White, Satellite Silver Metallic, Pyrenees Black Pearl, Reims Blue (shown as 'Lance Blue', which the wiki calls an error) and Issel Blue Pearl; the T.M. Edition adds Passion Red and Canal Blue"
+  },
+  "mit-gt-fto": {
+   "url": "https://gran-turismo.fandom.com/wiki/Mitsubishi_FTO_GP_Version_R_'99",
+   "what": "Gran Turismo wiki, FTO GP Version R '99 and FTO GPX '99 (game catalogue, seen as a search snippet): GP Version R in Scotia White, Passion Red and Pyrenees Black Pearl; the GPX list also holds Symphonic Silver Metallic, Issel Blue Pearl and Kielder Green Pearl"
+  },
+  "mit-gt-gto": {
+   "url": "https://gran-turismo.fandom.com/wiki/Mitsubishi_GTO_SR_%2798",
+   "what": "Gran Turismo wiki, GTO SR '98 / GTO Twin Turbo '96 (a game catalogue, seen as search snippets; the pages themselves refused the fetch): Mariana Blue Pearl, Timber Green (Pearl), Passion Red, Hamilton Silver Metallic, Galaxy White Pearl, Pyrenees Black Pearl"
+  },
+  "mit-jct-fto": {
+   "url": "https://cars.japanesecartrade.com/detail/mitsubishi/fto/gpx/174998",
+   "what": "Japanese Car Trade, FTO GPX 1999/08 (seen as a search snippet): colours Pyrenees Black, Scotia White, Passion Red, Symphonic Silver"
+  },
+  "mit-press-eclipse-2006": {
+   "url": "https://media.mitsubishicars.com/en-US/releases/release-2298ea9c83ace8b9d5d7e8f44b06fc26-2006-mitsubishi-eclipse-exterior-design",
+   "what": "Mitsubishi US press release, 2006 Eclipse exterior design (seen as a search snippet; the page refused the fetch): eight colours Liquid Silver, Ultra Red, Pure Red, Titanium Pearl, Solid Black, Frost White Pearl, UV Blue and Sunset Pearlescent"
+  },
+  "mit-press-evo-ix-se": {
+   "url": "https://media.mitsubishicars.com/en-US/releases/release-afebe5d6655d289c9af4e6914b06fc18-new-mitsubishi-lancer-evolution-ix-rockets-forward-with-brute-power-and-race-inspired-performance",
+   "what": "Mitsubishi US releases for the 2006 Evo IX (seen as a search snippet): the Evolution SE came in Apex Silver, Graphite Gray and Tarmac Black; a Japan launch summary (The Auto Channel, 2006-08-29) gives the Japanese Evo IX MR GSR colours Cool Silver Metallic, White Pearl, Medium Purplish Gray Mica and Solid Red"
+  },
+  "mit-press-evo-mr": {
+   "url": "https://www2020.theautochannel.com/news/2004/10/15/254011.html",
+   "what": "Mitsubishi US press release 'Lancer Evolution evolves highest-performance MR edition' (seen as a search snippet, mirrored on The Auto Channel; the Mitsubishi page refused the fetch): the MR Edition comes in four colours, Wicked White, Rally Red, Apex Silver and Graphite Gray; Graphite Gray is exclusive to the MR"
+  },
+  "mit-press-evo-x-2008": {
+   "url": "https://media.mitsubishicars.com/en-US/releases/release-211504dc6cab6e449ea526b54b06fc4c-all-new-2008-mitsubishi-lancer-evolution-makes-a-maximum-performance-statement-melding-concept-car-design-with-rally-heritage",
+   "what": "Mitsubishi US press release, 2008 Lancer Evolution (seen as a search snippet): 'a choice of five vibrant colors: Apex Silver, Graphite Gray, Octane Blue, Rally Red and Wicked White'"
+  },
+  "mit-ps-3000gt-gto": {
+   "url": "https://paintscratch.com/touch_up_paint/Mitsubishi/1998-Mitsubishi-3000GT.html",
+   "what": "PaintScratch, 3000GT pages (aftermarket, seen as search results): Galaxy White Pearl Tricoat W75, Pyreness Black Pearl X08, Passion Red R71"
+  },
+  "mit-ps-starion-1988": {
+   "url": "https://paintscratch.com/touch_up_paint/Mitsubishi/1988-Mitsubishi-Starion.html",
+   "what": "PaintScratch, 1988 Starion (aftermarket; seen as search results): Palermo Gray Metallic L83, Summit White W09 / PW4, Passion Red R71 (the model page names Fiji Blue, Seychelles Red, Canadian Green, Serbia Black, Mezzon Gold, Kaiser Silver, Palermo Gray across all years)"
+  },
+  "mit-uk-colt-2009": {
+   "url": "https://cache4.pakwheels.com/system/brochures/758/original/Mitsubishi-Colt-2009-UK.pdf",
+   "what": "Mitsubishi UK Colt brochure 2009 (PDF, colours page read with pypdf): Lunar Silver (M) A50, Spicy Red (S) P04, Graphite Blue (M) D09, Atlantis Blue (P) T96, Smoked Grey (M) U05, Porcelain White (S) W16, Sparkling Black (M) X62; the table's tick marks per model (CZ1 / CZ2 / Ralliart) did not survive text extraction, so which of the seven the Ralliart had is read from the pattern, not confirmed"
+  }
+ },
+ "cars": {
+  "MIT_ColtRalliart_10": {
+   "car_id": 1263,
+   "year": 2010,
+   "make": "Mitsubishi",
+   "model": "Colt Ralliart",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Porcelain White",
+     "code": "W16",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mit-uk-colt-2009",
+      "mit-ac-colt-ralliart"
+     ],
+     "note": "the solid light colour, shown light grey; Porcelain White is the only solid white (Lunar Silver is a metallic); from the 2009 UK Colt brochure (the Ralliart's own column could not be read from the PDF text)",
+     "runner_up": "Lunar Silver"
+    },
+    "2": {
+     "name": "Sparkling Black",
+     "code": "X62",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-uk-colt-2009"
+     ],
+     "note": "the black metallic; from the 2009 UK Colt brochure (the Ralliart's own column could not be read from the PDF text)"
+    },
+    "3": {
+     "name": "Spicy Red",
+     "code": "P04",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-uk-colt-2009"
+     ],
+     "note": "the solid red; from the 2009 UK Colt brochure (the Ralliart's own column could not be read from the PDF text)"
+    }
+   }
+  },
+  "MIT_EclipseGSX_95": {
+   "car_id": 327,
+   "year": 1995,
+   "make": "Mitsubishi",
+   "model": "Eclipse GSX",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Saronno Red",
+     "code": "R87",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mit-carspecs-eclipse-1995",
+      "mit-atu-eclipse-1995"
+     ],
+     "note": "the solid red; the only red; the 1995 palette has seven colours, one for each swatch"
+    },
+    "2": {
+     "name": "Durango Copper Pearl",
+     "code": "P01",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mit-carspecs-eclipse-1995",
+      "mit-atu-eclipse-1995",
+      "mit-cars-eclipse-1995"
+     ],
+     "note": "the orange; Cars.com calls it a pumpkin orange (touch-up sites say Durango Copper Mica); the 1995 palette has seven colours, one for each swatch"
+    },
+    "3": {
+     "name": "Biscayne Green Pearl",
+     "code": "Y76",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-carspecs-eclipse-1995",
+      "mit-atu-eclipse-1995"
+     ],
+     "note": "a pale yellow-green metallic; Biscayne Green is the palette's pale green (touch-up sites say Biscayne Green Mica); the 1995 palette has seven colours, one for each swatch"
+    },
+    "4": {
+     "name": "Everett Green Metallic",
+     "code": "G36",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mit-carspecs-eclipse-1995",
+      "mit-atu-eclipse-1995"
+     ],
+     "note": "the dark green; the only dark green; the 1995 palette has seven colours, one for each swatch"
+    },
+    "5": {
+     "name": "Northstar White",
+     "code": "W12",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-carspecs-eclipse-1995",
+      "mit-atu-eclipse-1995"
+     ],
+     "note": "a solid off-white, shown light grey; Northstar White is the palette's solid white; the 1995 palette has seven colours, one for each swatch",
+     "runner_up": "Minden Silver Pearl"
+    },
+    "6": {
+     "name": "Minden Silver Pearl",
+     "code": "A52",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-carspecs-eclipse-1995",
+      "mit-atu-eclipse-1995"
+     ],
+     "note": "a pale metallic silver-beige; Minden Silver (touch-up sites say Minden Silver Mica) is the palette's silver; the 1995 palette has seven colours, one for each swatch",
+     "runner_up": "Northstar White"
+    },
+    "7": {
+     "name": "Kalapana Black",
+     "code": "X13",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mit-carspecs-eclipse-1995",
+      "mit-atu-eclipse-1995"
+     ],
+     "note": "the solid black; the only black; the 1995 palette has seven colours, one for each swatch"
+    }
+   }
+  },
+  "MIT_EclipseGTS_03": {
+   "car_id": 329,
+   "year": 2003,
+   "make": "Mitsubishi",
+   "model": "Eclipse GTS",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Dover White Pearl",
+     "code": "W69",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-cars-eclipse-2003",
+      "mit-auto123-eclipse-2003",
+      "mit-atu-eclipse-2003"
+     ],
+     "note": "a pale off-white metallic, shown yellow-grey; the 2003 white; the 2003 US colours are from Cars.com and Auto123, the codes from a touch-up site that mixes years",
+     "runner_up": "Sterling Silver Metallic"
+    },
+    "2": {
+     "name": "Alloy Green Pearl",
+     "code": "G67",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-cars-eclipse-2003",
+      "mit-atu-eclipse-2003"
+     ],
+     "note": "the dark green; the only green; the 2003 US colours are from Cars.com and Auto123, the codes from a touch-up site that mixes years"
+    },
+    "3": {
+     "name": "Ultra Red Pearl",
+     "code": "P06",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-auto123-eclipse-2003",
+      "mit-atu-eclipse-2003"
+     ],
+     "note": "a dark maroon metallic; Ultra Red is the dark red (Saronno Red the bright one); the 2003 US colours are from Cars.com and Auto123, the codes from a touch-up site that mixes years",
+     "runner_up": "Saronno Red"
+    },
+    "4": {
+     "name": "Kalapana Black",
+     "code": "X13",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mit-cars-eclipse-2003",
+      "mit-auto123-eclipse-2003",
+      "mit-atu-eclipse-2003"
+     ],
+     "note": "the solid black; the 2003 US colours are from Cars.com and Auto123, the codes from a touch-up site that mixes years"
+    },
+    "5": {
+     "name": "Titanium Pearl",
+     "code": "H32",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-cars-eclipse-2003",
+      "mit-auto123-eclipse-2003",
+      "mit-atu-eclipse-2003"
+     ],
+     "note": "a dark blue-grey metallic; the 2003 dark grey; the 2003 US colours are from Cars.com and Auto123, the codes from a touch-up site that mixes years"
+    },
+    "6": {
+     "name": "Sterling Silver Metallic",
+     "code": "A68",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-cars-eclipse-2003",
+      "mit-auto123-eclipse-2003",
+      "mit-atu-eclipse-2003"
+     ],
+     "note": "the light silver; the 2003 US colours are from Cars.com and Auto123, the codes from a touch-up site that mixes years"
+    },
+    "7": {
+     "name": "Steel Blue Pearl",
+     "code": "T19",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-cars-eclipse-2003",
+      "mit-auto123-eclipse-2003",
+      "mit-atu-eclipse-2003"
+     ],
+     "note": "a pale blue-grey metallic; Steel Blue Pearl is the light blue; the 2003 US colours are from Cars.com and Auto123, the codes from a touch-up site that mixes years"
+    },
+    "8": {
+     "name": "Flash Blue Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-cars-eclipse-2003"
+     ],
+     "note": "the dark solid blue; Cars.com lists Flash Blue Pearl and Chrome Blue (touch-up sites call the dark blue Chrome Blue Pearl B30); the 2003 US colours are from Cars.com and Auto123, the codes from a touch-up site that mixes years",
+     "runner_up": "Chrome Blue"
+    }
+   }
+  },
+  "MIT_EclipseGT_06": {
+   "car_id": 328,
+   "year": 2006,
+   "make": "Mitsubishi",
+   "model": "Eclipse GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Ultra Red Pearl",
+     "code": "P06",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-eclipse-2006",
+      "mit-carspecs-eclipse-2006",
+      "mit-atu-eclipse-2006"
+     ],
+     "note": "the dark red metallic; the 2006 Eclipse had eight colours, one for each swatch",
+     "runner_up": "Pure Red"
+    },
+    "2": {
+     "name": "Sunset Pearlescent",
+     "code": "M03",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-eclipse-2006",
+      "mit-carspecs-eclipse-2006",
+      "mit-atu-eclipse-2006"
+     ],
+     "note": "the orange metallic (touch-up sites call it Rotor Glow / Sunset Pearl); the 2006 Eclipse had eight colours, one for each swatch"
+    },
+    "3": {
+     "name": "Pure Red",
+     "code": "P18",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-eclipse-2006",
+      "mit-carspecs-eclipse-2006",
+      "mit-atu-eclipse-2006"
+     ],
+     "note": "the solid red; the 2006 Eclipse had eight colours, one for each swatch",
+     "runner_up": "Ultra Red Pearl"
+    },
+    "4": {
+     "name": "UV Blue Pearl",
+     "code": "T60",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-eclipse-2006",
+      "mit-carspecs-eclipse-2006",
+      "mit-atu-eclipse-2006"
+     ],
+     "note": "the strong blue metallic; the 2006 Eclipse had eight colours, one for each swatch"
+    },
+    "5": {
+     "name": "Frost White Pearl",
+     "code": "W26",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mit-press-eclipse-2006",
+      "mit-carspecs-eclipse-2006",
+      "mit-atu-eclipse-2006"
+     ],
+     "note": "a pale grey-white metallic; the only white in the list; the 2006 Eclipse had eight colours, one for each swatch",
+     "runner_up": "Liquid Silver"
+    },
+    "6": {
+     "name": "Liquid Silver",
+     "code": "A33",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mit-press-eclipse-2006",
+      "mit-carspecs-eclipse-2006",
+      "mit-atu-eclipse-2006"
+     ],
+     "note": "the mid grey metallic; Liquid Silver (Metallic) rather than Titanium Pearl, which is darker; the 2006 Eclipse had eight colours, one for each swatch",
+     "runner_up": "Titanium Pearl"
+    },
+    "7": {
+     "name": "Titanium Pearl",
+     "code": "H32",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-eclipse-2006",
+      "mit-carspecs-eclipse-2006",
+      "mit-atu-eclipse-2006"
+     ],
+     "note": "the dark charcoal metallic; the 2006 Eclipse had eight colours, one for each swatch",
+     "runner_up": "Liquid Silver"
+    },
+    "8": {
+     "name": "Kalapana Black",
+     "code": "X13",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-eclipse-2006",
+      "mit-carspecs-eclipse-2006",
+      "mit-atu-eclipse-2006"
+     ],
+     "note": "the solid black (the press release says Solid Black, Carspecs and Kelley Blue Book Kalapana Black); the 2006 Eclipse had eight colours, one for each swatch"
+    }
+   }
+  },
+  "MIT_FTO_98": {
+   "car_id": 349,
+   "year": 1998,
+   "make": "Mitsubishi",
+   "model": "FTO",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Scotia White",
+     "code": "W83",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-gt-fto",
+      "mit-jct-fto",
+      "mit-automobile-fto"
+     ],
+     "note": "the solid white; the 1998 FTO's own colour chart was not found, the three names are those shared by the FTO sources"
+    },
+    "2": {
+     "name": "Passion Red",
+     "code": "R71",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-gt-fto",
+      "mit-jct-fto",
+      "mit-automobile-fto"
+     ],
+     "note": "the solid red; the 1998 FTO's own colour chart was not found, the three names are those shared by the FTO sources"
+    },
+    "3": {
+     "name": "Pyrenees Black",
+     "code": "X08",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-gt-fto",
+      "mit-jct-fto",
+      "mit-automobile-fto"
+     ],
+     "note": "the black (Pyrenees Black Pearl in the game catalogue); the 1998 FTO's own colour chart was not found, the three names are those shared by the FTO sources"
+    }
+   }
+  },
+  "MIT_GTO_97": {
+   "car_id": 357,
+   "year": 1997,
+   "make": "Mitsubishi",
+   "model": "GTO",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Pyrenees Black Pearl",
+     "code": "X08",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-gt-gto",
+      "mit-ps-3000gt-gto"
+     ],
+     "note": "the black; Pyrenees Black Pearl is the GTO's black (the US 3000GT calls the same paint Pyreness Black Pearl); the GTO's Japanese colours come from a game catalogue plus US 3000GT paint codes, not a Mitsubishi Japan brochure"
+    },
+    "2": {
+     "name": "Hamilton Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-gt-gto"
+     ],
+     "note": "the mid grey metallic; the GTO's only silver (no code found); the GTO's Japanese colours come from a game catalogue plus US 3000GT paint codes, not a Mitsubishi Japan brochure"
+    },
+    "3": {
+     "name": "Galaxy White Pearl",
+     "code": "W75",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-gt-gto",
+      "mit-ps-3000gt-gto"
+     ],
+     "note": "the white; the GTO's white (Galaxy White Pearl Tricoat on the US car); the GTO's Japanese colours come from a game catalogue plus US 3000GT paint codes, not a Mitsubishi Japan brochure"
+    },
+    "4": {
+     "name": "Passion Red",
+     "code": "R71",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-gt-gto",
+      "mit-ps-3000gt-gto"
+     ],
+     "note": "the solid red; the GTO's red; the GTO's Japanese colours come from a game catalogue plus US 3000GT paint codes, not a Mitsubishi Japan brochure"
+    },
+    "5": {
+     "name": "Timber Green Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mit-gt-gto"
+     ],
+     "note": "a very dark green with a blue tint; Timber Green Pearl rather than Mariana Blue Pearl, the GTO's other dark colour (no code found); the GTO's Japanese colours come from a game catalogue plus US 3000GT paint codes, not a Mitsubishi Japan brochure",
+     "runner_up": "Mariana Blue Pearl"
+    }
+   }
+  },
+  "MIT_GalantVR4_92": {
+   "car_id": 1381,
+   "year": 1992,
+   "make": "Mitsubishi",
+   "model": "Galant VR-4",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Kensington Gray Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-carspecs-galant-1992"
+     ],
+     "note": "the dark grey metallic; the only dark grey in the list (no code found); the sources list the whole 1992 Galant range, not the VR-4 alone",
+     "runner_up": "Ascot Silver Metallic"
+    },
+    "2": {
+     "name": "Ascot Silver Metallic",
+     "code": "H84",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-carspecs-galant-1992",
+      "mit-atu-galant-1992"
+     ],
+     "note": "the lighter silver metallic; the sources list the whole 1992 Galant range, not the VR-4 alone",
+     "runner_up": "Kensington Gray Metallic"
+    },
+    "3": {
+     "name": "Morocco Red Pearl Metallic",
+     "code": "R25",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-carspecs-galant-1992",
+      "mit-atu-galant-1992"
+     ],
+     "note": "the red metallic; the only red in the list (listed as Morocco Red Mica / Metallic by the touch-up site); the sources list the whole 1992 Galant range, not the VR-4 alone"
+    },
+    "4": {
+     "name": "Sable Black",
+     "code": "X94",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-carspecs-galant-1992",
+      "mit-atu-galant-1992"
+     ],
+     "note": "the solid black; the sources list the whole 1992 Galant range, not the VR-4 alone",
+     "runner_up": "Nile Black Metallic"
+    },
+    "5": {
+     "name": "Summit White",
+     "code": "W09",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-carspecs-galant-1992",
+      "mit-atu-galant-1992"
+     ],
+     "note": "the solid white; the sources list the whole 1992 Galant range, not the VR-4 alone"
+    }
+   }
+  },
+  "MIT_HKS_06": {
+   "car_id": 361,
+   "year": 2006,
+   "make": "Mitsubishi",
+   "model": "HKS Lancer Evolution race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MIT_LCELancerEvoXGSR_08": {
+   "car_id": 1575,
+   "year": 2008,
+   "make": "Mitsubishi",
+   "model": "Lancer Evolution X GSR (Limited Collector's Edition)",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MIT_LancerEvoIXMR_06": {
+   "car_id": 374,
+   "year": 2006,
+   "make": "Mitsubishi",
+   "model": "Lancer Evolution IX MR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Graphite Gray Pearl",
+     "code": "A39",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-evo-mr",
+      "mit-carsdirect-evo-2006",
+      "mit-press-evo-ix-se",
+      "mit-atu-evo-2006"
+     ],
+     "note": "the dark grey metallic; the US MR Edition palette (the 2005 MR press release and the 2006 colour list); the Japanese Evo IX MR used other names (Cool Silver Metallic, White Pearl, Medium Purplish Gray Mica, Solid Red)"
+    },
+    "2": {
+     "name": "Apex Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-evo-mr",
+      "mit-carsdirect-evo-2006",
+      "mit-press-evo-ix-se"
+     ],
+     "note": "the light silver; the US MR Edition palette (the 2005 MR press release and the 2006 colour list); the Japanese Evo IX MR used other names (Cool Silver Metallic, White Pearl, Medium Purplish Gray Mica, Solid Red)"
+    },
+    "3": {
+     "name": "Wicked White",
+     "code": "W37",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-evo-mr",
+      "mit-carsdirect-evo-2006",
+      "mit-press-evo-ix-se",
+      "mit-atu-evo-2006"
+     ],
+     "note": "the solid white; the US MR Edition palette (the 2005 MR press release and the 2006 colour list); the Japanese Evo IX MR used other names (Cool Silver Metallic, White Pearl, Medium Purplish Gray Mica, Solid Red)"
+    },
+    "4": {
+     "name": "Rally Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-evo-mr",
+      "mit-carsdirect-evo-2006",
+      "mit-press-evo-ix-se"
+     ],
+     "note": "the solid red; the US MR Edition palette (the 2005 MR press release and the 2006 colour list); the Japanese Evo IX MR used other names (Cool Silver Metallic, White Pearl, Medium Purplish Gray Mica, Solid Red)"
+    }
+   }
+  },
+  "MIT_LancerEvoVIGSR_99": {
+   "car_id": 375,
+   "year": 1999,
+   "make": "Mitsubishi",
+   "model": "Lancer Evolution VI GSR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Scotia White",
+     "code": "W83",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-gt-evo6",
+      "mit-classicregister-evo-tme"
+     ],
+     "note": "the solid white; no Japanese factory chart for the standard Evo VI GSR was found (the Classic Register guide covers the Tommi Makinen Edition only)"
+    },
+    "2": {
+     "name": "Satellite Silver Metallic",
+     "code": "A69",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-gt-evo6",
+      "mit-classicregister-evo-tme"
+     ],
+     "note": "the mid grey metallic; the Evo VI's silver (the code is the Tommi Makinen Edition's); no Japanese factory chart for the standard Evo VI GSR was found (the Classic Register guide covers the Tommi Makinen Edition only)",
+     "runner_up": "Cool Silver Metallic"
+    },
+    "3": {
+     "name": "Pyrenees Black Pearl",
+     "code": "X08",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-gt-evo6",
+      "mit-classicregister-evo-tme"
+     ],
+     "note": "the black; no Japanese factory chart for the standard Evo VI GSR was found (the Classic Register guide covers the Tommi Makinen Edition only)"
+    },
+    "4": {
+     "name": "Reims Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mit-gt-evo6"
+     ],
+     "note": "a strong saturated blue; Reims Blue against Issel Blue Pearl, the Evo VI's other blue (no code found); no Japanese factory chart for the standard Evo VI GSR was found (the Classic Register guide covers the Tommi Makinen Edition only)",
+     "runner_up": "Issel Blue Pearl"
+    }
+   }
+  },
+  "MIT_LancerEvoVIIIMR_04": {
+   "car_id": 378,
+   "year": 2004,
+   "make": "Mitsubishi",
+   "model": "Lancer Evolution VIII MR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Graphite Gray Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-evo-mr",
+      "mit-carsdirect-evo-2006"
+     ],
+     "note": "a very dark blue-grey metallic; Graphite Gray is the MR's own colour; the MR Edition's four colours match the four swatches"
+    },
+    "2": {
+     "name": "Apex Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-evo-mr",
+      "mit-carsdirect-evo-2006"
+     ],
+     "note": "the light silver; the MR Edition's four colours match the four swatches"
+    },
+    "3": {
+     "name": "Wicked White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-evo-mr",
+      "mit-carsdirect-evo-2006"
+     ],
+     "note": "the solid white; the MR Edition's four colours match the four swatches"
+    },
+    "4": {
+     "name": "Rally Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-evo-mr",
+      "mit-carsdirect-evo-2006"
+     ],
+     "note": "the solid red; the MR Edition's four colours match the four swatches"
+    }
+   }
+  },
+  "MIT_LancerEvoXGSRGameStation_08": {
+   "car_id": 1196,
+   "year": 2008,
+   "make": "Mitsubishi",
+   "model": "Lancer Evolution X GSR (Game Station)",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MIT_LancerEvoXGSR_08": {
+   "car_id": 1009,
+   "year": 2008,
+   "make": "Mitsubishi",
+   "model": "Lancer Evolution X GSR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rally Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-evo-x-2008"
+     ],
+     "note": "the dark red metallic; the 2008 Evolution had exactly five colours, one for each swatch"
+    },
+    "2": {
+     "name": "Octane Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-evo-x-2008"
+     ],
+     "note": "the strong blue metallic; the only blue; the 2008 Evolution had exactly five colours, one for each swatch"
+    },
+    "3": {
+     "name": "Wicked White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-evo-x-2008"
+     ],
+     "note": "the solid white; the 2008 Evolution had exactly five colours, one for each swatch"
+    },
+    "4": {
+     "name": "Apex Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-evo-x-2008"
+     ],
+     "note": "the mid grey metallic (silver); the 2008 Evolution had exactly five colours, one for each swatch",
+     "runner_up": "Graphite Gray"
+    },
+    "5": {
+     "name": "Graphite Gray",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-press-evo-x-2008"
+     ],
+     "note": "the near-black metallic; the darkest of the five; the 2008 Evolution had exactly five colours, one for each swatch",
+     "runner_up": "Apex Silver"
+    }
+   }
+  },
+  "MIT_Starion_88": {
+   "car_id": 1297,
+   "year": 1988,
+   "make": "Mitsubishi",
+   "model": "Starion ESI-R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Palermo Gray Metallic",
+     "code": "L83",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-fandom-starion",
+      "mit-ps-starion-1988"
+     ],
+     "note": "a mid grey metallic; Palermo Gray is the 1988 Starion's grey; no 1988 brochure was found, the 1988 list is from a paint-code compilation",
+     "runner_up": "Grace Silver"
+    },
+    "2": {
+     "name": "Rio Red",
+     "code": "R04",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mit-fandom-starion",
+      "mit-ps-starion-1988"
+     ],
+     "note": "the solid red; Rio Red (also called Mexican Red) is the 1988 solid red in the compilation; no 1988 brochure was found, the 1988 list is from a paint-code compilation",
+     "runner_up": "Passion Red"
+    },
+    "3": {
+     "name": "Grace Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mit-fandom-starion"
+     ],
+     "note": "a warm light grey metallic; Grace Silver is the only silver in the 1988 list (no code found); no 1988 brochure was found, the 1988 list is from a paint-code compilation",
+     "runner_up": "Nevada Sand Metallic"
+    },
+    "4": {
+     "name": "Serbia Black",
+     "code": "X15",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-fandom-starion"
+     ],
+     "note": "the solid black; Serbia Black is the 1988 black; no 1988 brochure was found, the 1988 list is from a paint-code compilation"
+    },
+    "5": {
+     "name": "Summit White",
+     "code": "W09",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mit-fandom-starion",
+      "mit-ps-starion-1988"
+     ],
+     "note": "the solid white; the 1988 white W09 is named Summit White by one source and Sophia White by the other",
+     "runner_up": "Sophia White"
+    }
+   }
+  }
+ }
+}

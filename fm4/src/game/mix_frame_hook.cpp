@@ -10,10 +10,16 @@
 //   judged against the frame that really came before. fm4_mix_declick_cuts (on by
 //   default) adds its cut rule: a sound stopped dead into silence, however quiet. Its state is
 //   logged once, at the first frame.
+// - The player's own music: mixed into the front channels after the de-click while CUSTOM MUSIC is on
+//   (app\custom_music_host.h); game\custom_music_hooks.cpp keeps FM4's own music levels where it owns the context.
+// - Repeated blocks (game\audio_repeat.h), always on: a block as the game mixed it that
+//   repeats one of the four before it (its mixer was late) is counted; a log line at most every
+//   5 s while there are any.
 // - Development builds: fm4_debug_audio_dump appends each frame as submitted (after the de-click),
 //   fm4_debug_audio_dump_raw each frame as the game mixed it (before), to files for offline
 //   analysis; fm4_debug_audio_peak logs the largest sample once a
 //   second.
+#include <algorithm>
 #include <bit>
 #include <chrono>
 #include <cmath>
@@ -26,7 +32,10 @@
 #include <rex/hook.h>
 #include <rex/logging.h>
 
+#include "app/custom_music_host.h"
 #include "app/dev_tools.h"
+#include "game/audio_repeat.h"
+#include "game/custom_music_hooks.h"
 #include "game/guest_call.h"
 #include "game/mix_declick.h"
 
@@ -72,6 +81,40 @@ struct FrameDump {
 fm4::mix_declick::State g_declick;
 std::chrono::steady_clock::time_point g_last_frame;
 
+// Repeated blocks (game\audio_repeat.h): counted always, logged at most every 5 s
+// while there are any.
+constexpr auto kRepeatLogEvery = std::chrono::seconds(5);
+constexpr float kSilentFloor = 1e-5f;
+fm4::audio_repeat::Detector g_repeats;
+struct RepeatLog {
+  std::chrono::steady_clock::time_point since{};
+  uint64_t blocks = 0, repeated = 0, total = 0;
+} g_repeat_log;
+
+void CountRepeat(uint64_t hash, const float frame[][fm4::mix_declick::kFrameSamples],
+                 std::chrono::steady_clock::time_point now) {
+  const float* samples = &frame[0][0];
+  float peak = 0.0f;
+  for (uint32_t i = 0; i < kFrameBytes / 4; ++i) peak = std::max(peak, std::fabs(samples[i]));
+  RepeatLog& log = g_repeat_log;
+  if (log.since == std::chrono::steady_clock::time_point{}) log.since = now;
+  ++log.blocks;
+  if (g_repeats.Add(hash, !(peak > kSilentFloor))) {
+    ++log.repeated;
+    ++log.total;
+  }
+  if (now - log.since < kRepeatLogEvery) return;
+  if (log.repeated) {
+    REXLOG_INFO("[audio] {} of {} sound blocks in the last {:.1f} s repeated an earlier block: the "
+                "game's mixer was late ({} since the start)",
+                log.repeated, log.blocks,
+                std::chrono::duration<double>(now - log.since).count(), log.total);
+  }
+  log.since = now;
+  log.blocks = 0;
+  log.repeated = 0;
+}
+
 // The guest's big-endian frame <-> host floats.
 void LoadFrame(const uint8_t* guest, float frame[][fm4::mix_declick::kFrameSamples]) {
   float* out = &frame[0][0];
@@ -100,20 +143,24 @@ REX_HOOK_RAW(sub_82C61008) {
       raw.Write(REXCVAR_GET(fm4_debug_audio_dump_raw), guest);
     }
 
+    const uint64_t hash = fm4::audio_repeat::HashFrame(guest);  // as the game mixed it
     const auto now = std::chrono::steady_clock::now();
     if (now - g_last_frame > kHistoryGap) g_declick.Reset();
     g_last_frame = now;
     float frame[fm4::mix_declick::kChannels][fm4::mix_declick::kFrameSamples];
     LoadFrame(guest, frame);
+    CountRepeat(hash, frame, now);
     const bool cuts = REXCVAR_GET(fm4_mix_declick_cuts);
     static bool reported = false;
     if (!reported) {
       reported = true;
       REXLOG_INFO("[fm4] mix de-click: cut rule {} (fm4_mix_declick_cuts)", cuts ? "on" : "off");
     }
-    if (fm4::mix_declick::Process(frame, g_declick, cuts) > 0) {
-      StoreFrame(frame, guest);
-    }
+    bool changed = fm4::mix_declick::Process(frame, g_declick, cuts) > 0;
+    // The player's own music (app\custom_music_host.h), after the de-click: only while it runs.
+    if (fm4::custom_music::Active()) changed = fm4::custom_music::MixFrame(frame) || changed;
+    if (changed) StoreFrame(frame, guest);
+    fm4::custom_music_game::Frame(base);
 
     if (!REXCVAR_GET(fm4_debug_audio_dump).empty()) {
       static FrameDump dump;

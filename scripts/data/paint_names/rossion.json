@@ -1,0 +1,227 @@
+{
+ "format": 1,
+ "make": "Rossion",
+ "about": "Rossion paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8a-ros-ecr": {
+   "url": "https://exclusivecarregistry.com/model/rossion/q1",
+   "what": "Exclusive Car Registry, Rossion Q1: 12 colour entries including Grigio Silverstone and Monaco Pearl Orange (owner-reported colour groups such as Black, Blue, Green, Grey, not a maker palette)"
+  },
+  "m8a-ros-highmotor": {
+   "url": "https://www.highmotor.com/en/rossion-q1.html",
+   "what": "High Motor article on the Rossion Q1: 17 body colours, each named after a racing circuit, only three examples given: Catalunya red, Laguna Seca blue, Spa yellow"
+  },
+  "m8a-ros-sepang": {
+   "url": "https://www.motorious.com/articles/handpicked/rare-sepang-yellow-2009-rossion-q1/",
+   "what": "Motorious auction article: a 2009 Rossion Q1 in 'SePang Yellow', the only one in Rossion's registry; an example colour name, not a palette"
+  },
+  "m8a-ros-site": {
+   "url": "http://rossioncars.com/models/q1/colors/exterior",
+   "what": "Rossion's own exterior colours page (seen as a search snippet; the page text was empty on fetch): colours in three finishes, Sensory Pearl, Metallic and Non-Metallic; the colour names are not in the text"
+  }
+ },
+ "cars": {
+  "ROS_Q1_10": {
+   "car_id": 1248,
+   "year": 2010,
+   "make": "Rossion",
+   "model": "Q1",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site"
+     ],
+     "note": "a dark grey metallic. Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name."
+    },
+    "2": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site"
+     ],
+     "note": "a mid grey metallic. Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name."
+    },
+    "3": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site"
+     ],
+     "note": "a light grey metallic. Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name."
+    },
+    "4": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site"
+     ],
+     "note": "a white metallic. Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name."
+    },
+    "5": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site"
+     ],
+     "note": "a dark red metallic. Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name."
+    },
+    "6": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site",
+      "m8a-ros-highmotor"
+     ],
+     "note": "a red solid; probably the circuit red 'Catalunya red' (a guess, only the name was found). Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name.",
+     "runner_up": "Catalunya Red"
+    },
+    "7": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site",
+      "m8a-ros-ecr"
+     ],
+     "note": "an orange metallic; the registry has a Monaco Pearl Orange, not matched to this swatch. Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name."
+    },
+    "8": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site"
+     ],
+     "note": "a bright yellow metallic. Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name."
+    },
+    "9": {
+     "name": "Light Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site",
+      "m8a-ros-sepang"
+     ],
+     "note": "a lighter yellow solid; probably 'Spa yellow' or 'SePang Yellow' (a guess, no shades found). Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name.",
+     "runner_up": "Spa Yellow"
+    },
+    "10": {
+     "name": "Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site"
+     ],
+     "note": "a mid green metallic. Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name."
+    },
+    "11": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site"
+     ],
+     "note": "a very dark green solid. Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name."
+    },
+    "12": {
+     "name": "Forest Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site"
+     ],
+     "note": "a dark green metallic. Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name."
+    },
+    "13": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site"
+     ],
+     "note": "a mid blue solid; probably 'Laguna Seca blue' (a guess, only the name was found). Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name.",
+     "runner_up": "Laguna Seca Blue"
+    },
+    "14": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site"
+     ],
+     "note": "a strong dark blue metallic. Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name."
+    },
+    "15": {
+     "name": "Navy Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site"
+     ],
+     "note": "a dark navy metallic. Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name."
+    },
+    "16": {
+     "name": "Midnight Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site"
+     ],
+     "note": "a very dark blue metallic. Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name."
+    },
+    "17": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ros-highmotor",
+      "m8a-ros-site"
+     ],
+     "note": "a black metallic. Rossion built each car to order in 17 colours named after racing circuits, but only Catalunya red, Laguna Seca blue and Spa yellow could be found by name, so this is a plain colour name."
+    }
+   }
+  }
+ }
+}

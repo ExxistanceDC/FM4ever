@@ -1,0 +1,379 @@
+{
+ "format": 1,
+ "make": "Scion",
+ "about": "Scion paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8b-ap-frs": {
+   "url": "https://www.autopadre.com/colors/scion-fr-s",
+   "what": "AutoPadre, Scion FR-S 2013 (7): Argento (Silver), Asphalt (Gray), Firestorm (Red), Hot Lava (Red), Raven (Black), Ultramarine (Blue), Whiteout; no codes"
+  },
+  "m8b-ap-tc": {
+   "url": "https://www.autopadre.com/colors/scion-tc",
+   "what": "AutoPadre, Scion tC colours (names only): 2005 (8) Absolutely Red, Azure Pearl, Black Cherry Pearl, Black Sand Pearl, Flint Mica, Indigo Ink Pearl, Silver Streak Mica, Super White; 2012 (7) Black, Cement, Classic Silver Metallic, Magnetic Gray Metallic, Nautical Blue Metallic, Sizzling Crimson Mica, Super White (the same seven for 2011 and 2013)"
+  },
+  "m8b-ap-xd": {
+   "url": "https://www.autopadre.com/colors/scion-xd",
+   "what": "AutoPadre, Scion xD 2009 (7): Barcelona Red Metallic, Black Sand Pearl, Electric Wasabi, Magnetic Gray Metallic, Nautical Blue Metallic, Silver Streak Mica, Super White; no codes"
+  },
+  "m8b-atu-frs13": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/scion/2013/fr-s",
+   "what": "AutomotiveTouchup, 2013 Scion FR-S (aftermarket): Whiteout Pearl 37J, Asphalt Metallic 61K, Firestorm C7P, Raven Pearl D4S, Argento Metallic D6S, Ultramarine Metallic E8H, Hot Lava Metallic H8R"
+  },
+  "m8b-atu-tc05": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/scion/2005/tc",
+   "what": "AutomotiveTouchup, 2005 Scion tC (aftermarket, Toyota codes): Flint Mica 1E0, Silver Streak Mica 1E7, Black Sand Pearl 209, Absolutely Red 3P0, Black Cherry Pearl 3P2, Super White II 040, Indigo Ink Pearl 8P4, Azure Pearl 8Q6"
+  },
+  "m8b-atu-tc12": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/scion/2012/tc",
+   "what": "AutomotiveTouchup, 2012 Scion tC (aftermarket, several years mixed): Blizzard Pearl 070, Classic Silver Metallic 1F7, Magnetic Gray Metallic 1G3, Cement Gray Metallic 1H5, Black 202, Black Sand Pearl 209, Absolutely Red 3P0, Sizzling Crimson Mica 3R0, Super White II 040, Sun Fusion 5A3, Nautical Blue Metallic 8S6"
+  },
+  "m8b-atu-xd09": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/scion/2009/xd",
+   "what": "AutomotiveTouchup, 2009 Scion xD (aftermarket, Toyota codes): Silver Streak Mica 1E7, Classic Silver Metallic 1F7, Magnetic Gray Metallic 1G3, Black Sand Pearl 209, Barcelona Red Mica 3R3, Super White II 040, Nautical Blue Metallic 8S6"
+  }
+ },
+ "cars": {
+  "SCI_FRS_13": {
+   "car_id": 1548,
+   "year": 2013,
+   "make": "Scion",
+   "model": "FR-S",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Firestorm",
+     "code": "C7P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-frs",
+      "m8b-atu-frs13"
+     ],
+     "note": "the solid red; Firestorm"
+    },
+    "2": {
+     "name": "Hot Lava",
+     "code": "H8R",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-frs",
+      "m8b-atu-frs13"
+     ],
+     "note": "the orange metallic; Hot Lava"
+    },
+    "3": {
+     "name": "Ultramarine",
+     "code": "E8H",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-frs",
+      "m8b-atu-frs13"
+     ],
+     "note": "the mid blue metallic; Ultramarine (Ultramarine Metallic)"
+    },
+    "4": {
+     "name": "Raven",
+     "code": "D4S",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-frs",
+      "m8b-atu-frs13"
+     ],
+     "note": "the black; Raven (Raven Pearl)"
+    },
+    "5": {
+     "name": "Asphalt",
+     "code": "61K",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ap-frs",
+      "m8b-atu-frs13"
+     ],
+     "note": "the dark grey metallic; Asphalt (Asphalt Metallic)"
+    },
+    "6": {
+     "name": "Argento",
+     "code": "D6S",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ap-frs",
+      "m8b-atu-frs13"
+     ],
+     "note": "the light silver metallic; Argento (Argento Metallic)",
+     "runner_up": "Whiteout"
+    },
+    "7": {
+     "name": "Whiteout",
+     "code": "37J",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-frs",
+      "m8b-atu-frs13"
+     ],
+     "note": "the white; Whiteout (Whiteout Pearl)",
+     "runner_up": "Argento"
+    }
+   }
+  },
+  "SCI_tC_05": {
+   "car_id": 463,
+   "year": 2005,
+   "make": "Scion",
+   "model": "tC",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Super White",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-tc",
+      "m8b-atu-tc05"
+     ],
+     "note": "the solid white; Toyota's code 040 is Super White II"
+    },
+    "2": {
+     "name": "Silver Streak Mica",
+     "code": "1E7",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-ap-tc",
+      "m8b-atu-tc05"
+     ],
+     "note": "a mid grey metallic that looks darker than silver in game; Silver Streak Mica, Flint Mica the other candidate",
+     "runner_up": "Flint Mica"
+    },
+    "3": {
+     "name": "Flint Mica",
+     "code": "1E0",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-ap-tc",
+      "m8b-atu-tc05"
+     ],
+     "note": "a very dark grey metallic; Flint Mica, Indigo Ink Pearl the other candidate",
+     "runner_up": "Indigo Ink Pearl"
+    },
+    "4": {
+     "name": "Black Sand Pearl",
+     "code": "209",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-tc",
+      "m8b-atu-tc05"
+     ],
+     "note": "the black; the only black of the 2005 list"
+    },
+    "5": {
+     "name": "Azure Pearl",
+     "code": "8Q6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ap-tc",
+      "m8b-atu-tc05"
+     ],
+     "note": "the light blue-grey metallic; Azure Pearl, the lighter of the two blues",
+     "runner_up": "Silver Streak Mica"
+    },
+    "6": {
+     "name": "Indigo Ink Pearl",
+     "code": "8P4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ap-tc",
+      "m8b-atu-tc05"
+     ],
+     "note": "the deep blue metallic; Indigo Ink Pearl, the darker blue of the list",
+     "runner_up": "Azure Pearl"
+    },
+    "7": {
+     "name": "Black Cherry Pearl",
+     "code": "3P2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-tc",
+      "m8b-atu-tc05"
+     ],
+     "note": "the very dark maroon; Black Cherry Pearl (Absolutely Red is the bright solid red, which is not among the swatches)"
+    }
+   }
+  },
+  "SCI_tC_12": {
+   "car_id": 1501,
+   "year": 2012,
+   "make": "Scion",
+   "model": "tC",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Magnetic Gray Metallic",
+     "code": "1G3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ap-tc",
+      "m8b-atu-tc12"
+     ],
+     "note": "the dark slate grey metallic; Magnetic Gray Metallic",
+     "runner_up": "Cement"
+    },
+    "2": {
+     "name": "Classic Silver Metallic",
+     "code": "1F7",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-tc",
+      "m8b-atu-tc12"
+     ],
+     "note": "the light silver metallic; Classic Silver Metallic"
+    },
+    "3": {
+     "name": "Cement",
+     "code": "1H5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ap-tc",
+      "m8b-atu-tc12"
+     ],
+     "note": "the flat mid grey (solid in game); Cement, listed as Cement Gray Metallic by the paint seller",
+     "runner_up": "Magnetic Gray Metallic"
+    },
+    "4": {
+     "name": "Sizzling Crimson Mica",
+     "code": "3R0",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-tc",
+      "m8b-atu-tc12"
+     ],
+     "note": "the dark red metallic; Sizzling Crimson Mica"
+    },
+    "5": {
+     "name": "Nautical Blue Metallic",
+     "code": "8S6",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-tc",
+      "m8b-atu-tc12"
+     ],
+     "note": "the very dark blue metallic; Nautical Blue Metallic"
+    },
+    "6": {
+     "name": "Black",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-tc",
+      "m8b-atu-tc12"
+     ],
+     "note": "the solid black"
+    },
+    "7": {
+     "name": "Super White",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-tc",
+      "m8b-atu-tc12"
+     ],
+     "note": "the solid white; Toyota's code 040 is Super White II"
+    }
+   }
+  },
+  "SCI_xD_09": {
+   "car_id": 1061,
+   "year": 2009,
+   "make": "Scion",
+   "model": "xD",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Barcelona Red Metallic",
+     "code": "3R3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-xd",
+      "m8b-atu-xd09"
+     ],
+     "note": "the dark red metallic; Barcelona Red (Toyota 3R3 Barcelona Red Mica)"
+    },
+    "2": {
+     "name": "Nautical Blue Metallic",
+     "code": "8S6",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-xd",
+      "m8b-atu-xd09"
+     ],
+     "note": "the very dark blue metallic; Nautical Blue Metallic"
+    },
+    "3": {
+     "name": "Super White",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-xd",
+      "m8b-atu-xd09"
+     ],
+     "note": "the solid white; Toyota's code 040 is Super White II"
+    },
+    "4": {
+     "name": "Silver Streak Mica",
+     "code": "1E7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ap-xd",
+      "m8b-atu-xd09"
+     ],
+     "note": "the light silver metallic; Silver Streak Mica",
+     "runner_up": "Classic Silver Metallic"
+    },
+    "5": {
+     "name": "Magnetic Gray Metallic",
+     "code": "1G3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-xd",
+      "m8b-atu-xd09"
+     ],
+     "note": "the dark grey metallic; Magnetic Gray Metallic"
+    },
+    "6": {
+     "name": "Black Sand Pearl",
+     "code": "209",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-xd",
+      "m8b-atu-xd09"
+     ],
+     "note": "the black metallic; Black Sand Pearl, the only black of the 2009 list"
+    }
+   }
+  }
+ }
+}

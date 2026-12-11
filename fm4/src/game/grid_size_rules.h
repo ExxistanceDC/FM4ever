@@ -26,6 +26,15 @@ constexpr uint32_t QuickRaceAi(uint32_t mode, uint32_t ai, int cars) {
   return ai < want ? want : ai;
 }
 
+// The AI count with Quick Race's own GRID choice (the RACE SETTINGS dialog): `chosen` 12-16 cars sets
+// that field exactly (12 the game's own 11 AI, also under a bigger setting; more than 16 is 16), 0 (no choice) leaves
+// it to the setting's field `cars` as QuickRaceAi. Other modes as the game has them.
+constexpr uint32_t QuickRaceAiChosen(uint32_t mode, uint32_t ai, int cars, int chosen) {
+  if (mode != kModeQuickRace) return ai;
+  if (chosen < 12) return QuickRaceAi(mode, ai, cars);
+  return uint32_t((chosen > 16 ? 16 : chosen) - 1);
+}
+
 // The car count the render scenario is chosen by (sub_826DE348: <= 8 "8-Car", <= 12 "12-Car", more "16-Car",
 // which drops the crowds, car damage and the live reflection cube). With `normal_look` a field over 12 cars
 // is drawn as the 12-car one; split screen keeps its own scenarios.

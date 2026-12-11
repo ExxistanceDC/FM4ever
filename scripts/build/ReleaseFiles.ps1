@@ -23,9 +23,8 @@ function Copy-ReleaseFiles {
     # (the player's, through setup).
     # pipeline-keys.fm4pkey: the shader combinations the game compiles ahead, hashes and state bits only (no
     # microcode); in the program folder so an update replaces it. Without it the game works as before.
-    # paint-names.tsv: our own list of maker paint names for the car colour screen,
-    # no game data; likewise optional. The colour screen's line is a development aid, so the development flavour
-    # only: an end-user package never carries the table, not even a copy an earlier build left in the tree.
+    # paint-names.tsv: our own list of maker paint names for the car colour screen (scripts\data\paint_names.py),
+    # no game data; in every package since 0.7.5: the colour screen's line reads it.
     # The layout (fm4setup::BinFolder, setup\core\include\fm4setup\install_layout.h): beside the exes only what
     # Windows loads with them before FM4ever's code runs (rexruntime.dll; the VC++ runtime below), the settings and
     # the notices; everything else in bin\, where the build tree has it too.
@@ -35,8 +34,7 @@ function Copy-ReleaseFiles {
     $files = 'FM4ever-Setup.exe', 'FM4ever.exe', 'rexruntime.dll', 'THIRD-PARTY-NOTICES.txt'
     $binFiles = 'inventory.json', 'rexgpu-xenos.dll',
                 'amd_fidelityfx_loader_dx12.dll', 'amd_fidelityfx_upscaler_dx12.dll', 'amd_fidelityfx_framegeneration_dx12.dll',
-                'sl.interposer.dll', 'sl.common.dll', 'sl.reflex.dll', 'sl.pcl.dll', 'pipeline-keys.fm4pkey'
-    if (-not $PlayerSettings) { $binFiles += 'paint-names.tsv' }
+                'sl.interposer.dll', 'sl.common.dll', 'sl.reflex.dll', 'sl.pcl.dll', 'pipeline-keys.fm4pkey', 'paint-names.tsv'
     foreach ($f in $files) {
         $src = Join-Path $Build $f
         if (Test-Path $src) { Copy-Item $src $Dist } else { Write-Output "  (not in the build: $f)" }
@@ -165,7 +163,7 @@ function Get-KitLevelProblem {
 # Every release must hold these (paths inside the program folder, forward slashes).
 $ReleaseRequiredFiles = 'FM4ever.exe', 'FM4ever-Setup.exe', 'fm4.toml', 'rexruntime.dll',
     'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp140_atomic_wait.dll',
-    'THIRD-PARTY-NOTICES.txt', 'LICENSE.md', 'bin/inventory.json', 'bin/rexgpu-xenos.dll',
+    'THIRD-PARTY-NOTICES.txt', 'LICENSE.md', 'bin/inventory.json', 'bin/paint-names.tsv', 'bin/rexgpu-xenos.dll',
     'bin/amd_fidelityfx_loader_dx12.dll', 'bin/amd_fidelityfx_upscaler_dx12.dll', 'bin/amd_fidelityfx_framegeneration_dx12.dll',
     'bin/sl.interposer.dll', 'bin/sl.common.dll', 'bin/sl.reflex.dll', 'bin/sl.pcl.dll',
     'gamebuild/expected.json', 'convert/scripts/data/fzip.py', 'convert/scripts/data/fm4native.dll'
@@ -179,7 +177,7 @@ $ReleaseRootFiles = 'FM4ever.exe', 'FM4ever-Setup.exe', 'rexruntime.dll', 'vcrun
 # The Linux release's (scripts\build\linux\Build-LinuxSetup.ps1's program folder): every one must be there, and
 # only these are at the top (the runtime and the GPU plugin beside FM4ever, where its run path finds them).
 $ReleaseRequiredFilesLinux = 'FM4ever', 'FM4ever-Setup', 'fm4.toml', 'librexruntime.so', 'librexgpu-xenos.so', 'fm4ever.sh',
-    'THIRD-PARTY-NOTICES.txt', 'LICENSE.md', 'bin/inventory.json', 'gamebuild/expected.json', 'gamebuild/version.txt',
+    'THIRD-PARTY-NOTICES.txt', 'LICENSE.md', 'bin/inventory.json', 'bin/paint-names.tsv', 'gamebuild/expected.json', 'gamebuild/version.txt',
     'gamebuild/bin/clang', 'gamebuild/bin/lld', 'gamebuild/bin/rexglue', 'convert/scripts/data/fzip.py',
     'convert/scripts/data/fm4native.so', 'python/bin/python3'
 $ReleaseRootFilesLinux = 'FM4ever', 'FM4ever-Setup', 'librexruntime.so', 'librexgpu-xenos.so', 'fm4ever.sh', 'fm4.toml',

@@ -1,0 +1,4604 @@
+{
+ "format": 1,
+ "make": "Ford",
+ "about": "Ford paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "fc-atu-ford56": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ford/1956/f100",
+   "what": "AutomotiveTouchup, 1956 Ford (all models): Nocturne Blue Metallic, Diamond Blue D, Meadowmist Green G, Platinum Gray H, Goldenglow Yellow M, Meadow Green U, Pine Ridge Green Metallic F, Bermuda Blue C (aftermarket; car list)"
+  },
+  "fc-atu-ford64": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ford/1964/all-models",
+   "what": "AutomotiveTouchup, 1964 Ford (all models): Chantilly Beige Metallic Z, Vintage Burgundy Metallic X, Wimbledon White M, Rangoon Red J, Dynasty Green Metallic D, Guardsman Blue Metallic F, Skylight Blue Y, Pagoda Green B, Silver Smoke Gray Metallic K, Navajo Beige T, Prairie Bronze Metallic P and others (aftermarket)"
+  },
+  "fc-atu-ford66": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ford/1966/all-models",
+   "what": "AutomotiveTouchup, 1966 Ford (all models): Ivy Green Metallic, Tahoe Turquoise Metallic, Signal Flare Red, Silver Frost Metallic, Springtime Yellow, Sahara Beige H, Arcadian Blue F, Nightmist Blue Metallic K, Candy Apple Red T, Emberglow Metallic V, Vintage Burgundy Metallic X, Sauterne Gold Metallic Z, Wimbledon White M (aftermarket; also Mercury colours)"
+  },
+  "fc-atu-ford73": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ford/1973/all-models",
+   "what": "AutomotiveTouchup, 1973 Ford (all models), which carries the Pinto codes: Bright Yellow 6E, Medium Brown Metallic 5H, Dark Blue Metallic 3G, Blue Glow Metallic 3K, Ivy Glow Metallic / Ivy Bronze Metallic 4C, Scandia Green Metallic / Medium Green Metallic 4P, Gold Glow Metallic 6G, Pinto Red / Bright Red 2B, Wimbledon White 9A, Saddle Tan Metallic"
+  },
+  "fc-autopaper-tbird57": {
+   "url": "https://www.autopaper.com/1957-ford-thunderbird-sales-brochure-features-34-two-tone-color-combinations.php",
+   "what": "Dealer brochure listing for the 1957 Thunderbird (seen as a search snippet): 34 two-tone combinations, including Inca Gold with Raven Black and Raven Black with Starmist Blue"
+  },
+  "fc-cca-deluxe-1940": {
+   "url": "https://classiccarsarena.com/ford/deluxe/colors/1940",
+   "what": "Classic Cars Arena, 1940 Ford Deluxe factory colours (six of the twelve listed, with hue words): Sahara Sand light desert-tan, Black, Folkstone Gray medium gray, Mandarin Maroon dark maroon with a slight orange lean, Lyon Blue mid blue, Yosemite Green deep olive-tinted green"
+  },
+  "fc-cca-f100-56": {
+   "url": "https://classiccarsarena.com/ford/f-100/colors",
+   "what": "Classic Cars Arena, 1956 Ford F-100 colours with codes and hue words: Raven Black A, Nocturne Blue B dark navy, Diamond Blue D pale blue-gray, Colonial White E, Meadowmist Green G soft sage, Platinum Gray H light silver-gray, Goldenglow Yellow M, Torch Red R (also called Vermilion), Meadow Green U muted mid green"
+  },
+  "fc-chipfixx-pinto": {
+   "url": "https://www.chipfixx.ca/pages/ford-pinto-paint-codes",
+   "what": "ChipFixx Ford Pinto colour list for 1973, 12 colours: Avocado 4B, Bright Dark Blue 3G/3K, Bright Red 2B, Gold Glow 6F, Ivy Bronze 4C, Medium Blue 3D, Medium Bright Yellow 6E, Medium Brown Ginger 5H, Medium Green 4P, Orange 5W, Tan 5L, White 9A"
+  },
+  "fc-efs-xaxb": {
+   "url": "https://earlyfalconspares.com.au/pages/xa-xb-information",
+   "what": "Early Falcon Spares, XA / XB information: XB paint codes A Yellow Sand, B Onyx Black, H Tropic Gold metallic, J Calypso Green, L Mushroom Beige, M Yellow Blaze, P Emerald Fire, R Copper Bronze metallic, S Yellow Glow, U Burnt Orange, V Apollo Blue, X Red Pepper, Z Wild Violet, 3 Polar White, 6 Mulberry metallic, 7 Walnut Glow metallic, 9 Sandstone Beige"
+  },
+  "fc-fordbarn-1940": {
+   "url": "https://www.fordbarn.com/forum/showthread.php?t=258490&showall=1",
+   "what": "Ford Barn, '12 colors available in 1940' (seen as a search snippet): Black, Lyon Blue, Folkestone Gray, Mandarin Maroon, Cloud Mist Gray and Yosemite Green all year on the DeLuxe; Garnet Maroon added April 1940; Acadia Green only as part of a combination; Yosemite Green very dark; Cloud Mist Gray more gray than green"
+  },
+  "fc-fordf100s-56": {
+   "url": "https://www.fordf100s.com/parts/paint-color-codes/",
+   "what": "fordf100s.com, 1956 factory colours (service names): Black, Nocturne Blue, Diamond Blue, Colonial White, Meadow Mist Green, Torch Red, Meadow Green, Golden Glow Yellow, Platinum Gray"
+  },
+  "fc-galaxie-66": {
+   "url": "https://socal-galaxie.squarespace.com/1966",
+   "what": "1966 Ford full-size registry, exterior colours: A Raven Black, F Arcadian Blue, H Antique Bronze Poly, K NightMist Blue Poly, M Wimbledon White, P Sandalwood, R Ivy Green, T Candy Apple, U Tahoe Turquoise, V Emberglo Poly, X Vintage Burgundy Poly, Y Silver Blue Poly, Z Sauterne Gold Poly, 4 Silver Frost Poly, 5 Signal Flare Red, 8 Springtime Yellow (Country Squire availability not stated; H / P differ from the other sources)"
+  },
+  "fc-gt351-colours": {
+   "url": "https://www.gt351.com.au/gt-colour-codes/",
+   "what": "GT351 (Australian GT Falcon site), 'GT Colour Codes' table for the XB GT with sedan production counts: X Red Pepper 280, M Yellow Blaze 262, 3 Polar White 218, U Burnt Orange 164, V Apollo Blue 130, 6 Mulberry 110, H Tropic Gold 89, P Emerald Fire 83, K Tango 69, B Onyx Black 65, 2 Tropicana Green 57, E/9 Sandstone Beige, R Copper Bronze Met., 7 Walnut Glow, Y Kelly Green, C Sky View Blue, 5 Deep Aqua, F Frosted Lime, T Outback Bronze, Z Sherwood Green Met., 4 Neptune Blue, G Banana Blush, L Mushroom Beige and many special-order colours (Y-codes); the table runs into 1976 so a few names may be later cars"
+  },
+  "fc-gt351-xb": {
+   "url": "https://www.gt351.com.au/ford-falcon-xb-gt/",
+   "what": "GT351, XB GT page: the same colour table (Red Pepper, Yellow Blaze and Polar White the most common); no stripe or roof colour information"
+  },
+  "fc-itstillruns-1940": {
+   "url": "https://itstillruns.com/paint-codes-1940-ford-cars-8792398.html",
+   "what": "Paint Codes for 1940 Ford Cars: the 12 colours of 1940 with Ford codes: Acadia Green M3903, Black M1724, Claret Maroon M1785, Cloud Mist Gray M1787, Como Blue M1798, Cotswold Gray M3906, Folkstone Gray M1776, Garnet Maroon M3905, Lyon Blue M1799, Mandarin Maroon M1796, Sahara Sand M1797, Yosemite Green M1800"
+  },
+  "fc-od-ford64": {
+   "url": "https://over-drive-magazine.com/2023/12/19/1964-ford-full-size-cars-fact-sheet",
+   "what": "Over Drive magazine, 1964 Ford full-size fact sheet, body paint codes: A Raven Black, B Pagoda Green, D Dynasty Green, F Guardsman Blue, G Prairie Tan, H Caspian Blue, J Rangoon Red, K Silversmoke Gray, L Samoan Coral, M Wimbledon White, P Prairie Bronze, R Phoenician Yellow, S Cascade Green, T Navaho Beige, V Sunlight Yellow, W Rose Beige, X Vintage Burgundy, Y Skylight Blue, Z Chantilly Beige (full-size list; the Fairlane list was not found separately)"
+  },
+  "fc-od-ford66": {
+   "url": "https://over-drive-magazine.com/2024/11/13/1966-ford-full-size-cars-fact-sheet/",
+   "what": "Over Drive magazine, 1966 Ford full-size fact sheet, body colours: Silver Frost 4, Springtime Yellow 8, Raven Black A, Arcadian Blue F, Sahara Beige H, Nightmist Blue K, Wimbledon White M, Antique Bronze P, Ivy Green R, Candy Apple Red T, Tahoe Turquoise U, Emberglo V, Vintage Burgundy X, Silver Blue Y, Sauterne Gold Z (Country Squire availability not stated)"
+  },
+  "fc-paintscratch-1957": {
+   "url": "https://www.paintscratch.com/touch_up_paint/Ford/1957.html",
+   "what": "PaintScratch, Ford 1957 touch-up page: names tracked for 1957 Ford include Dusk Rose, Inca Gold, Coral Sand, Colonial White, Starmist Blue, Willow Green, Flame Red, Raven Black (names only, no Thunderbird-specific list)"
+  },
+  "fc-porthole-57": {
+   "url": "https://www.portholeauthority.com/thunderbirdETC/tbird/colors57.html",
+   "what": "Porthole Authority (Thunderbird colour archive), 1957 body colours: Flame Red V, Raven Black A, Colonial White E, Starmist Blue F, Willow Green J, Gunmetal Gray Iridescent (N from Sept 1956, H from 1957), Inca Gold Y, Coral Sand Z, Thunderbird Bronze Iridescent Q, Dusk Rose X; late 1957 Sun Gold G, Torch Red R, Azure Blue L, Seaspray Green"
+  },
+  "fc-rsoc-rs3100": {
+   "url": "https://rsownersclubaust.com.au/rs-cars/ford-capri-rs3100-1974/",
+   "what": "RS Owners Club (Australia), Capri RS3100 1974: the same seven colours and counts; gold decals around the power bulge and rear panel and a triple gold line down the sides"
+  },
+  "fc-supercar-rs3100": {
+   "url": "https://www.supercarnostalgia.com/blog/ford-capri-rs3100",
+   "what": "Supercar Nostalgia, Ford Capri RS3100 guide: seven exterior colours with cars built: Diamond White 60, Sebring Red 59, Daytona Yellow 49, Olympic Blue 27, Modena Green 25, Stardust Silver 20, Marine Blue 10 (250 cars)"
+  },
+  "fm-atu-05": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ford/2005/mustang",
+   "what": "AutomotiveTouchup, 2005 Ford Mustang list: Torch Red D3, Screaming Yellow D6, Redfire Metallic G2, Legend Lime Metallic P1, Windveil Blue Metallic P3, Sonic Blue Pearl SN, Mineral Grey Metallic TK, Satin Silver Metallic TL, Black UA (aftermarket)"
+  },
+  "fm-atu-65": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ford/1965/mustang",
+   "what": "AutomotiveTouchup, 1965 Ford Mustang touch-up list (incomplete: Poppy Red, Twilight Turquoise Metallic, Navajo Beige, Springtime Yellow, Silver Smoke Gray Metallic, Wimbledon White, Vintage Burgundy Metallic; aftermarket)"
+  },
+  "fm-atu-78-snip": {
+   "url": "https://automotivetouchup.com/touch-up-paint/ford/1978/all-models",
+   "what": "AutomotiveTouchup 1978 Ford list and CJ Pony Parts paint-code chart (seen as a search snippet): 1G Silver Metallic (M5299), 9D Polar White (M5418), 2R Bright Red, 85 Tangerine; with the MustangSpecs 1978 list: 1C Black, 3A Dark Midnight Blue, 46 Dark Jade, 5M Medium Chestnut, 5Q Dark Brown, 6E Bright Yellow, 7H Bright Aqua, 7Q Light Aqua, 83 Chamois, 8W Chamois Glow"
+  },
+  "fm-boss302com": {
+   "url": "https://www.boss302.com/paint.php",
+   "what": "Boss 302 registry site, 'Paint By Numbers': the 1969 Boss 302 came in four colours only, code 9 Bright Yellow (649 built), 3 Calypso Coral (410), 6 Acapulco Blue (375), M Wimbledon White (194)"
+  },
+  "fm-classicpony-71": {
+   "url": "https://www.classicponycars.com/71data.html",
+   "what": "Classic Pony Cars, 1971 Mustang data plate decoder, colour codes: A Raven Black, B Maroon Met., C Dark Ivy Green Met., D Grabber Yellow, E Yellow Gold, I Grabber Lime, J Grabber Blue, M Wimbledon White, N Pastel Blue, P Med. Green Met., V Light Pewter Met., Z Grabber Green, 3 Bright Red, 5 Med. Brown Met., 6 Silver Blue Met., 8 Light Gold"
+  },
+  "fm-henryford-64half": {
+   "url": "https://ophelia.sdsu.edu:8443/henryford_org/03-23-2014/exhibits/showroom/1965/colors.html",
+   "what": "Henry Ford museum showroom exhibit (archived copy), 'colors' page for the 1964-1/2 Mustang: Raven Black, Caspian Blue, Poppy Red, Skylight Blue, Pagoda Green, Rangoon Red, Prairie Bronze, Chantilly Beige, Dynasty Green, Silversmoke Gray, Sunlight Yellow, Cascade Green, Guardsman Blue, Wimbledon White, Vintage Burgundy"
+  },
+  "fm-mspecs-05-tag": {
+   "url": "https://www.mustangspecs.com/tag/2005-ford-mustang-colors",
+   "what": "MustangSpecs 2005 Mustang colour page: ten colours, Black, Satin Silver, Mineral Gray, Sonic Blue, Windveil Blue, Legend Lime, Performance White, Redfire, Screaming Yellow, Torch Red"
+  },
+  "fm-mspecs-65-tag": {
+   "url": "https://www.mustangspecs.com/tag/1965-ford-mustang-colors",
+   "what": "MustangSpecs, 1965 Mustang colour gallery page: 19 colours (the names above plus Silver Blue and Playboy Pink)"
+  },
+  "fm-mspecs-71-search": {
+   "url": "https://www.mustangspecs.com/tag/1971-ford-mustang-colors",
+   "what": "MustangSpecs 1971 Mustang colour pages (seen as a search snippet): Raven Black, Maroon, Light Gold, Bright Silver Blue, Medium Brown, Bright Lime, Bright Red, Grabber Green, Light Pewter, Medium Green, Grabber Yellow, Pastel Blue, Grabber Blue, Dark Green, Medium Bright Yellow, Wimbledon White, Medium Yellow Gold; three yellows in 1971: Medium Yellow Gold, Medium Bright Yellow, Grabber Yellow (Mustang Attitude)"
+  },
+  "fm-mspecs-boss-13": {
+   "url": "https://mustangspecs.com/?p=17047",
+   "what": "MustangSpecs, 2013 Boss 302 and Boss Laguna Seca 302: standard 2013 Boss 302 in Performance White, School Bus Yellow, Race Red, Grabber Blue and Gotta Have It Green Metallic Tri-Coat; Laguna Seca in Black and School Bus Yellow"
+  },
+  "fm-mspecs-boss302-69": {
+   "url": "https://www.mustangspecs.com/1969-ford-mustang-boss/",
+   "what": "MustangSpecs, 1969 Boss 302 guide: exterior colours Bright Yellow, Calypso Coral, Wimbledon White, Acapulco Blue"
+  },
+  "fm-mspecs-boss429-70": {
+   "url": "https://www.mustangspecs.com/1970-ford-mustang-boss-429/",
+   "what": "MustangSpecs, 1970 Boss 429 guide: five exterior colours Grabber Orange, Grabber Green, Grabber Blue, Calypso Coral, Pastel Blue"
+  },
+  "fm-mspecs-hextable": {
+   "url": "https://www.mustangspecs.com/?p=3604",
+   "what": "MustangSpecs all-years Mustang colour table (credits paintref.com), names, codes, Ford numbers: 1965 colours (Arcadian Blue, Caspian Blue, Champagne Beige, Dynasty Green, Honey Gold, Ivy Green, Phoenician Yellow, Poppy Red, Prairie Bronze, Rangoon Red, Raven Black, Silver Blue, Silver Smoke Gray, Springtime Yellow, Tropical Turquoise, Twilight Turquoise, Vintage Burgundy, Wimbledon White); the 1964-1/2 list with Skylight Blue Y and Sunlight Yellow V; the 1970, 1971 and 1978 lists with codes"
+  },
+  "fm-mspecs-kingcobra": {
+   "url": "https://www.mustangspecs.com/?p=14809",
+   "what": "MustangSpecs, 1978 King Cobra guide: the real car came in Red, Silver, Black, Brown, Blue and White; stripe sets orange and gold, red and black, blue and blue"
+  },
+  "fm-ponies-65-66": {
+   "url": "https://thecareandfeedingofponies.blogspot.com/2008/04/paint-codes.html",
+   "what": "Care and Feeding of Ponies blog, 'paint codes': 1965 and 1966 Mustang code / name / PPG table: A Raven Black, C Honey Gold, D Dynasty Green, F Arcadian Blue, H Caspian Blue, I Champagne Beige, J Rangoon Red, K Silversmoke Gray, M Wimbledon White, O Tropical Turquoise, P Prairie Bronze, R Ivy Green, X Vintage Burgundy, Y Skylight Blue (1964-1/2 only), 3 Poppy Red, 5 Twilight Turquoise, 7 Phoenician Yellow (discontinued 2/65), 8 Springtime Yellow (new 2/65)"
+  },
+  "fm-press-boss-13": {
+   "url": "https://ophelia.sdsu.edu:8443/ford/06-03-2012/news-center/press-releases-detail/pr-ford-mustang-boss-3022658-back-35553.html",
+   "what": "Ford press release for the Boss 302 (archived copy, seen as a search snippet): Deep Impact Blue and Gotta Have It Green are new for 2013, School Bus Yellow added on Boss 302 and Laguna Seca, Competition Orange deleted"
+  },
+  "fm-steeda-05-14": {
+   "url": "https://steeda.com/2005-2014-mustang-colors",
+   "what": "Steeda, Mustang 2005-2014 paint colours with codes and years: Torch Red D3, Screaming Yellow D6, Redfire G2, Performance White HP, Legend Lime P1, Sonic Blue SN, Mineral Grey TK, Satin Silver TL, Black UA (all 2005); Grabber Blue CI 2010-14, School Bus Yellow B1 2013 (Boss 302 only), Gotta Have It Green HD 2013-14, Race Red PQ, Deep Impact Blue J4"
+  },
+  "fmo-esc-cos-92-bro": {
+   "url": "https://xr793.com/wp-content/uploads/2020/10/1992-Ford-Escort-RS-Cosworth-V1-UK.pdf",
+   "what": "Ford UK Escort RS Cosworth brochure, January 1992 (scan archive), 'Colours and trims': body colours Solid: Diamond White, Radiant Red, Black; Metallic (at extra cost): Polaris Grey, Pacifica Blue, Mallard Green (read from the scan)"
+  },
+  "fmo-esc-cos-rsoc": {
+   "url": "https://rsownersclubaust.com.au/rs-cars/escort-rs-cosworth/",
+   "what": "RS Owners Club Australia, Escort RS Cosworth page: six colours Diamond White, Radiant Red, Black, Polaris Grey, Pacifica Blue, Mallard Green"
+  },
+  "fmo-fiesta-09-bro": {
+   "url": "https://xr793.com/wp-content/uploads/2022/09/2009-Ford-Fiesta-UK.pdf",
+   "what": "Ford UK Fiesta brochure, 2009 (scan archive), 'Exterior colours': solid Colorado Red, Blazer Blue, Frozen White; metallic Cedar, Avalon, Moondust Silver, Ocean, Squeeze, Sea Grey, Tango, Spa, Panther Black, Morello, Vision, Hot Magenta (read from the rendered page; the colour chart shows a picture of each)"
+  },
+  "fmo-focusrs-09-bro": {
+   "url": "https://xr793.com/wp-content/uploads/2020/10/2009-Ford-Focus-RS-UK.pdf",
+   "what": "Ford UK Focus RS brochure, 2009 (scan archive), caption: 'The Ford Focus RS is offered in three body colours: Ultimate Green..., Frozen White and Performance Blue'"
+  },
+  "fmo-fusion-10-atu": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ford/2010/fusion/",
+   "what": "AutomotiveTouchup, 2010 Ford Fusion: Sangria Red Metallic JV, Sport Blue Metallic U1, Brilliant Silver Metallic UI, Tuxedo Black Metallic UH, Ingot Silver UX, White Platinum Pearl UG (aftermarket)"
+  },
+  "fmo-fusion-10-bro": {
+   "url": "https://xr793.com/wp-content/uploads/2022/07/2010-Ford-Fusion-CN.pdf",
+   "what": "Ford USA 2010 Fusion brochure (fordvehicles.com, scan archive), 'Exterior colors': Sangria Red Metallic, Sport Blue Metallic, Sterling Grey Metallic, White Platinum Metallic Tri-Coat, Brilliant Silver Metallic, White Suede, Atlantis Green Metallic, Smokestone Metallic, Light Ice Blue Metallic, Tuxedo Black Metallic; Fusion Sport: Sangria Red, Sport Blue, Tuxedo Black, Brilliant Silver"
+  },
+  "fmo-ka-11-bro": {
+   "url": "https://xr793.com/wp-content/uploads/2022/09/2011-Ford-Ka-UK.pdf",
+   "what": "Ford UK Ka brochure, July 2010 (scan archive), 'Exterior colours': solid Crystal, Sunrise; metallic Scuba, Dive, Moonlight, Strobe, Midnight; special metallic Piste, Blush (nine colours, read from the rendered page)"
+  },
+  "fmo-raptor-11-atu": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ford/2010/fusion/",
+   "what": "AutomotiveTouchup Ford lists (aftermarket): Oxford White YZ, Ingot Silver Metallic UX, Tuxedo Black Metallic UH, Blue Flame Metallic SZ"
+  },
+  "fmo-raptor-11-bro": {
+   "url": "https://xr793.com/wp-content/uploads/2016/10/2011-Ford-F150.pdf",
+   "what": "Ford USA 2011 F-150 brochure (fordvehicles.com, scan archive), SVT RAPTOR colours: Oxford White, Blue Flame Metallic, Ingot Silver Metallic (new for 2011), Tuxedo Black Metallic, Molten Orange Metallic Tri-coat (added cost)"
+  },
+  "fmo-rs200-rsoc": {
+   "url": "https://www.rsownersclub.co.uk/?p=258",
+   "what": "RS Owners Club (UK), RS200 page: all cars began as a white painted gel-coat car; Ford painted a very small number red, blue and black during the public sales programme"
+  },
+  "fmo-rs200-rsocaus": {
+   "url": "https://rsownersclubaust.com.au/rs-cars/rs200/",
+   "what": "RS Owners Club Australia, RS200 page: built in Diamond White; several red and blue cars were also assembled"
+  },
+  "fmo-rs200-snip": {
+   "url": "https://www.motor1.com/news/744389/red-ford-rs200-for-sale/",
+   "what": "Motor1 and other listings (seen as search snippets): most road RS200s white, a red S one of about four red from the factory; black cars noted as one of two factory black"
+  },
+  "fmo-rs500-bro": {
+   "url": "https://xr793.com/wp-content/uploads/2022/09/1987-Ford-Sierra-RS-500-Cosworth-UK.pdf",
+   "what": "Ford UK Sierra RS500 Cosworth brochure, July 1987 (scan archive): 'Colour and main patterned trim' lists the solid colour Black with 'Roma' Grey trim only (read from the scan)"
+  },
+  "fmo-rs500-motorsport": {
+   "url": "https://www.motorsportmagazine.com/archive/article/may-2017/74/how-rs500s-were-created/",
+   "what": "Motor Sport magazine, 'How the RS500s were created' (May 2017): 392 black, 52 Moonstone Blue and 56 white (incl. four prototypes); all were meant to be black"
+  },
+  "fmo-rs500-scn": {
+   "url": "https://supercarnostalgia.com/blog/ford-sierra-cosworth-rs500",
+   "what": "Supercar Nostalgia, Sierra Cosworth RS500: of 500 cars 394 Black, 56 Diamond White, 52 Moonstone Blue; Genk did not have enough Black cars"
+  },
+  "fmo-st06-bro": {
+   "url": "https://xr793.com/wp-content/uploads/2020/10/2006-Ford-Focus-UK.pdf",
+   "what": "Ford UK Focus brochure, 2006 (scan archive), body colours page: Colorado Red, Deep Navy, Diamond White (solid); Aquarius, Kelp, Ink Blue, Jeans, Sea Grey, Tango Red, Moondust Silver, Panther Black, Tonic (metallic); Electric Orange (tri-coat metallic, ST only), Performance Blue (metallic, ST only)"
+  },
+  "fmo-st06-bro07": {
+   "url": "https://xr793.com/wp-content/uploads/2020/10/2007-Ford-Focus-UK.pdf",
+   "what": "Ford UK Focus brochure, 2007 (scan archive): same palette with Frozen White in place of Diamond White, Ocean Blue, Verdigris; Electric Orange and Performance Blue ST only"
+  },
+  "fmo-st06-fastcar": {
+   "url": "https://www.fastcar.co.uk/?p=2580",
+   "what": "FastCar (seen as a search snippet): the Mk2 Focus ST's colours were Electric Orange, Diamond White (later Frozen White), Panther Black, Colorado Red, Moondust Silver, Sea Grey and Performance Blue"
+  },
+  "fmo-st13-bro": {
+   "url": "https://xr793.com/wp-content/uploads/2022/09/2013-Ford-Focus-ST-UK.pdf",
+   "what": "Ford UK Focus ST brochure, December 2012 (scan archive), 'Colour and trim': Frozen White (solid), Race Red (solid), Panther Black (metallic), Spirit Blue (metallic), Tangerine Scream (special metallic), Moondust Silver (metallic) (read from the rendered page)"
+  },
+  "fmo-svt-manual": {
+   "url": "https://www.manualslib.com/manual/641725/Ford-Svt-Focus.html",
+   "what": "Ford SVT Focus owner's manual supplement (seen as a search snippet): exterior colours CD Silver, Pitch Black, Sonic Blue, Infra-Red, plus Competition Orange and Screaming Yellow with the European Appearance Package only"
+  },
+  "fmo-svt-paint-snip": {
+   "url": "https://www.cjponyparts.com/resources/focus-paint-codes",
+   "what": "CJ Pony Parts Focus paint codes and AutomotiveTouchup 2003 list (seen as search snippets): Pitch Black UA, Screaming Yellow D6, Egg Yolk / Zinc Yellow B7 (general Focus)"
+  },
+  "fmo-svt-wiki": {
+   "url": "https://en.wikipedia.org/wiki/Ford_Focus_(first_generation)",
+   "what": "Wikipedia, Ford Focus (first generation), SVT section: exterior colour choices CD Silver, Infra-Red Tintcoat, Sonic Blue and Pitch Black; the European Appearance Package added Screamin' Yellow and Competition Orange (2003)"
+  },
+  "fmo-taurus-10-atu": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ford/2010/taurus/",
+   "what": "AutomotiveTouchup, 2010 Ford Taurus and Fusion lists (aftermarket): Red Candy Metallic U6, White Platinum Pearl UG, Tuxedo Black Metallic UH, Steel Blue Metallic UN, Cinnamon Metallic HT, Atlantis Green Metallic UL, Ingot Silver UX, Gold Leaf UP"
+  },
+  "fmo-taurus-10-bro": {
+   "url": "https://xr793.com/wp-content/uploads/2016/10/2010-Ford-Taurus.pdf",
+   "what": "Ford USA 2010 Taurus brochure (fordvehicles.com, scan archive), 'Exterior colors' and SHO table: Tuxedo Black Metallic, Cinnamon Metallic, White Platinum Metallic Tri-Coat, Gold Leaf Metallic, Red Candy Metallic Tinted Clearcoat, Ingot Silver Metallic, Steel Blue Metallic, White Suede, Atlantis Green Metallic; SHO: Cinnamon, Red Candy, White Platinum, Ingot Silver, Steel Blue, Atlantis Green, Tuxedo Black"
+  },
+  "fs-atu-gt500-07": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ford/2007/shelby-gt500",
+   "what": "AutomotiveTouchup, 2007 Ford Shelby GT500 (aftermarket list, generic Ford names): Colorado Red D3, Alloy Pearl Metallic G5, Vista Blue Metallic G9, Hi Performance White HP, Tungsten Gray Metallic T8, Valencia U3, Ebony UA"
+  },
+  "fs-autopadre-gt": {
+   "url": "https://www.autopadre.com/colors/ford-gt",
+   "what": "AutoPadre Ford GT colour list: 2005 Centennial White, Mark II Black, Mark IV Red, Midnight Blue Metallic, Quick Silver Metallic, Speed Yellow (six colours); 2006 the same minus Quick Silver, plus Tungsten Gray Metallic and Heritage Blue (seen as a search result page)"
+  },
+  "fs-fordmuscle-13": {
+   "url": "https://www.fordmuscle.com/news/2013-shelby-gt500-order-guide-hits-web/",
+   "what": "Ford Muscle, '2013 Shelby GT500 order guide hits web': new colours Deep Impact Blue Metallic J4, Red Candy Metallic Tinted Clearcoat RZ, Grabber Blue CI, Sterling Gray Metallic UJ"
+  },
+  "fs-hagerty-gt": {
+   "url": "https://www.hagerty.com/media/?p=124469",
+   "what": "Hagerty 2005-06 Ford GT buyer's guide: 2005 colours Centennial White, Mark II Black, Mark IV Red, Midnight Blue Metallic, Speed Yellow and the 2005-only Quick Silver Metallic; Tungsten Grey replaced silver in 2006 (seen as a search snippet; the page itself would not load)"
+  },
+  "fs-mustangsource-gt500-07": {
+   "url": "https://themustangsource.com/forums/f727/gt500-product-summary-order-codes-432783/",
+   "what": "Forum post of Ford's 2007 Shelby GT500 product summary and order codes (March 2006): exterior Torch Red Clearcoat D3, Alloy Clearcoat Metallic G5, Vista Blue Clearcoat G9, Performance White Clearcoat HP, Tungsten Grey Clearcoat T8, Grabber Orange U3, Ebony Clearcoat UA; tape stripe colours Performance White 854, Vista Blue 858, Tungsten 856, Satin Silver 857; over-the-top racing stripe and GT500 side stripes on the coupe"
+  },
+  "fs-mustangspecs-10": {
+   "url": "https://www.mustangspecs.com/2010-ford-mustang-shelby-gt-500/",
+   "what": "Mustangspecs, 2010 Ford Mustang Shelby GT500: Brilliant Silver Metallic, Sterling Gray Metallic, Kona Blue Metallic, Grabber Blue, Torch Red, Performance White, Black; stripe colours Silver, Oxford White, Satin Black, Grabber Blue, Torch Red"
+  },
+  "fs-order-guide-10": {
+   "url": "https://www.shnack.com/docs/2010_Shelby_GT500_Order_Guide.pdf",
+   "what": "Ford 2010 Shelby GT500 order guide (Ford 'proprietary' dated 12/16/08), read with pypdf: paint names and order codes Grabber Blue CI, Torch Red D3, Performance White HP, Kona Blue Metallic L6, Black UA, Brilliant Silver Metallic UI, Sterling Grey Metallic UJ; new for 2010 Brilliant Silver, Kona Blue, Grabber Blue, Sterling Gray; discontinued Alloy, Vista Blue, Grabber Orange, Vapor Silver; interior choice sets the stripe colour (black, white, silver, Grabber Blue, red accents)"
+  },
+  "fs-order-guide-13": {
+   "url": "https://themustangsource.com/forums/attachments/f726/102661d1330608720-2013-mustang-order-guides-including-gt500-price-lists-2013-gt500-order-guide.pdf",
+   "what": "Ford 2013 Shelby GT500 order guide (dated 03/01/12), read with pypdf: Grabber Blue CI, Performance White HP, Deep Impact Blue Metallic J4, Race Red PQ, Red Candy Metallic Tinted Clearcoat RZ, Black UA, Ingot Silver Metallic UX, Sterling Gray Metallic UJ; new for 2013: Deep Impact Blue, Red Candy, Grabber Blue, Sterling Gray; stripe colour set by the interior accent (black, white, blue, red)"
+  },
+  "fs-order-guide-gt-06": {
+   "url": "https://archive.org/download/manualsonline-id-ed320232-99a5-4018-bcba-8153dd6fe77e/ed320232-99a5-4018-bcba-8153dd6fe77e.pdf",
+   "what": "Ford 2006 model year Ford GT guide (scan of Ford's product information, read with pypdf): added for 2006 Tungsten Silver / Tungsten Grey Clearcoat Metallic T8 and Heritage Blue GL (Heritage Paint Livery 68G, Epic Orange stripes); deleted Quick Silver Clearcoat Metallic; painted racing stripe (97P) availability: Speed Yellow BZ with black, Mark IV Red D3 with white, Midnight Blue Clearcoat Metallic LA with white, Tungsten Grey T8 with silver, Mark II Black UA with silver, Centennial White WT with blue; the body-side tape stripes were silver, white, black or blue"
+  },
+  "fs-supercars-gt40": {
+   "url": "https://www.supercars.net/blog/1965-ford-gt40-mark/",
+   "what": "Supercars.net GT40 Mk I pages and gt40s.com forum threads (seen as search snippets): GT40s had no single factory palette; road cars are recorded in colours such as Azure Blue, Carmen Red, Borneo Green; Ford Advanced Vehicles team colour Linden Green; Gulf cars Powder Blue and Marigold; no list for the 1966 Mk II found"
+  },
+  "fs-supercars-gtx1": {
+   "url": "https://www.supercars.net/blog/2005-ford-gtx1/",
+   "what": "Supercars.net, 2005 Ford GTX1: the SEMA concept / SEMA Edition painted Valencia Yellow with Tungsten Silver stripes (Ford's 2005 press text, repeated by dealer listings); a few pages say Valencia Orange; the GTX1 was a roadster built on the Ford GT, in the Ford GT colours"
+  }
+ },
+ "cars": {
+  "FOR_01_Falcon_09": {
+   "car_id": 1129,
+   "year": 2009,
+   "make": "Ford",
+   "model": "#1 TeamVodafone FG Falcon",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_10_Mustang_04": {
+   "car_id": 525,
+   "year": 2004,
+   "make": "Ford",
+   "model": "#10 Tiger Racing Mustang",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_17_FGFalcon_11": {
+   "car_id": 1447,
+   "year": 2011,
+   "make": "Ford",
+   "model": "#17 FG Falcon",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_19_FGFalcon_11": {
+   "car_id": 1410,
+   "year": 2011,
+   "make": "Ford",
+   "model": "#19 FG Falcon",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_1_Fusion_11": {
+   "car_id": 1472,
+   "year": 2011,
+   "make": "Ford",
+   "model": "#1 Fusion Stock Car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_25_FGFalcon_09": {
+   "car_id": 1162,
+   "year": 2009,
+   "make": "Ford",
+   "model": "#25 Britek Motorsport FG Falcon",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_40_GTR_09": {
+   "car_id": 1222,
+   "year": 2009,
+   "make": "Ford",
+   "model": "#40 GT race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_4_FGFalcon_11": {
+   "car_id": 1449,
+   "year": 2011,
+   "make": "Ford",
+   "model": "#4 FG Falcon",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_5_FGFalcon_09": {
+   "car_id": 1157,
+   "year": 2009,
+   "make": "Ford",
+   "model": "#5 Ford Performance Racing FG Falcon",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_5_FGFalcon_11": {
+   "car_id": 1412,
+   "year": 2011,
+   "make": "Ford",
+   "model": "#5 FG Falcon",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_9_FGFalcon_09": {
+   "car_id": 1158,
+   "year": 2009,
+   "make": "Ford",
+   "model": "#9 SP Tools Racing FG Falcon",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_9_FGFalcon_11": {
+   "car_id": 1415,
+   "year": 2011,
+   "make": "Ford",
+   "model": "#9 FG Falcon",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_Capri_74": {
+   "car_id": 51529,
+   "year": 1974,
+   "make": "Ford",
+   "model": "Capri RS3100",
+   "origin": "port from Forza Horizon 2 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Sebring Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-supercar-rs3100",
+      "fc-rsoc-rs3100"
+     ],
+     "note": "the red; the only red of the seven RS3100 colours"
+    },
+    "2": {
+     "name": "Daytona Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-supercar-rs3100",
+      "fc-rsoc-rs3100"
+     ],
+     "note": "the mustard yellow; the only yellow"
+    },
+    "3": {
+     "name": "Modena Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-supercar-rs3100",
+      "fc-rsoc-rs3100"
+     ],
+     "note": "the mid green; the only green"
+    },
+    "4": {
+     "name": "Olympic Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-supercar-rs3100",
+      "fc-rsoc-rs3100"
+     ],
+     "note": "the lighter, greyer blue of the two RS3100 blues",
+     "runner_up": "Marine Blue"
+    },
+    "5": {
+     "name": "Marine Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-supercar-rs3100",
+      "fc-rsoc-rs3100"
+     ],
+     "note": "the very dark blue metallic",
+     "runner_up": "Olympic Blue"
+    },
+    "6": {
+     "name": "Stardust Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-supercar-rs3100",
+      "fc-rsoc-rs3100"
+     ],
+     "note": "the mid grey metallic"
+    },
+    "7": {
+     "name": "Diamond White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-supercar-rs3100",
+      "fc-rsoc-rs3100"
+     ],
+     "note": "the light grey-white (the game's white is a pale grey)"
+    }
+   }
+  },
+  "FOR_CountrySquire_66": {
+   "car_id": 1484,
+   "year": 1966,
+   "make": "Ford",
+   "model": "Country Squire",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Sauterne Gold",
+     "code": "Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-od-ford66",
+      "fc-galaxie-66",
+      "fc-atu-ford66"
+     ],
+     "note": "the pale champagne-gold metallic",
+     "runner_up": "Antique Bronze"
+    },
+    "2": {
+     "name": "Ivy Green",
+     "code": "R",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-od-ford66",
+      "fc-galaxie-66",
+      "fc-atu-ford66"
+     ],
+     "note": "the dark green metallic; the only dark green of 1966"
+    },
+    "3": {
+     "name": "Candy Apple Red",
+     "code": "T",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-od-ford66",
+      "fc-galaxie-66",
+      "fc-atu-ford66"
+     ],
+     "note": "the bright red metallic; Signal Flare Red was the solid red",
+     "runner_up": "Signal Flare Red"
+    },
+    "4": {
+     "name": "Vintage Burgundy",
+     "code": "X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-od-ford66",
+      "fc-galaxie-66",
+      "fc-atu-ford66"
+     ],
+     "note": "the dark red metallic (Vintage Burgundy Poly)"
+    },
+    "5": {
+     "name": "Emberglo",
+     "code": "V",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-od-ford66",
+      "fc-galaxie-66",
+      "fc-atu-ford66"
+     ],
+     "note": "the copper-pink metallic (Emberglo Poly)"
+    },
+    "6": {
+     "name": "Springtime Yellow",
+     "code": "8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-od-ford66",
+      "fc-galaxie-66",
+      "fc-atu-ford66"
+     ],
+     "note": "the pale yellow solid"
+    },
+    "7": {
+     "name": "Tahoe Turquoise",
+     "code": "U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-od-ford66",
+      "fc-galaxie-66",
+      "fc-atu-ford66"
+     ],
+     "note": "the light teal metallic"
+    },
+    "8": {
+     "name": "Arcadian Blue",
+     "code": "F",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-od-ford66",
+      "fc-galaxie-66",
+      "fc-atu-ford66"
+     ],
+     "note": "the light blue solid",
+     "runner_up": "Silver Blue"
+    },
+    "9": {
+     "name": "Silver Blue",
+     "code": "Y",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-od-ford66",
+      "fc-galaxie-66",
+      "fc-atu-ford66"
+     ],
+     "note": "the pale blue metallic (Silver Blue Poly)",
+     "runner_up": "Arcadian Blue"
+    },
+    "10": {
+     "name": "Nightmist Blue",
+     "code": "K",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-od-ford66",
+      "fc-galaxie-66",
+      "fc-atu-ford66"
+     ],
+     "note": "the very dark blue metallic (Nightmist Blue Poly)"
+    },
+    "11": {
+     "name": "Raven Black",
+     "code": "A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fc-od-ford66",
+      "fc-galaxie-66",
+      "fc-atu-ford66"
+     ],
+     "note": "the black"
+    },
+    "12": {
+     "name": "Antique Bronze",
+     "code": "P",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-od-ford66",
+      "fc-galaxie-66"
+     ],
+     "note": "the gold-brown metallic (Antique Bronze Poly); Sauterne Gold is the other gold",
+     "runner_up": "Sauterne Gold"
+    },
+    "13": {
+     "name": "Sahara Beige",
+     "code": "H",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-od-ford66",
+      "fc-atu-ford66"
+     ],
+     "note": "the tan solid; the registry calls the beige Sandalwood, others Sahara Beige",
+     "runner_up": "Sandalwood"
+    },
+    "14": {
+     "name": "Silver Frost",
+     "code": "4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-od-ford66",
+      "fc-galaxie-66",
+      "fc-atu-ford66"
+     ],
+     "note": "the light grey metallic (Silver Frost Poly)"
+    },
+    "15": {
+     "name": "Wimbledon White",
+     "code": "M",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fc-od-ford66",
+      "fc-galaxie-66",
+      "fc-atu-ford66"
+     ],
+     "note": "the white"
+    }
+   }
+  },
+  "FOR_Coupe_40": {
+   "car_id": 1530,
+   "year": 1940,
+   "make": "Ford",
+   "model": "Coupe",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": "M1724",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fc-itstillruns-1940",
+      "fc-cca-deluxe-1940"
+     ],
+     "note": "the black"
+    },
+    "2": {
+     "name": "Cloud Mist Gray",
+     "code": "M1787",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-itstillruns-1940",
+      "fc-cca-deluxe-1940",
+      "fc-fordbarn-1940"
+     ],
+     "note": "a grey-teal; Cloud Mist Gray was a gray that read green, a standard colour all year",
+     "runner_up": "Folkstone Gray"
+    },
+    "3": {
+     "name": "Cloud Mist Gray",
+     "code": "M1787",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-itstillruns-1940",
+      "fc-cca-deluxe-1940",
+      "fc-fordbarn-1940"
+     ],
+     "note": "a grey-teal; Cloud Mist Gray was a gray that read green, a standard colour all year",
+     "runner_up": "Folkstone Gray",
+     "variant": "dark green second colour"
+    },
+    "4": {
+     "name": "Acadia Green",
+     "code": "M3903",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-itstillruns-1940",
+      "fc-cca-deluxe-1940",
+      "fc-fordbarn-1940"
+     ],
+     "note": "a mid green; the 1940 greens are Acadia and Yosemite",
+     "runner_up": "Yosemite Green"
+    },
+    "5": {
+     "name": "Yosemite Green",
+     "code": "M1800",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-itstillruns-1940",
+      "fc-cca-deluxe-1940",
+      "fc-fordbarn-1940"
+     ],
+     "note": "a dark teal-green; Yosemite Green is the darkest green of 1940",
+     "runner_up": "Acadia Green"
+    },
+    "6": {
+     "name": "Lyon Blue",
+     "code": "M1799",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-itstillruns-1940",
+      "fc-cca-deluxe-1940",
+      "fc-fordbarn-1940"
+     ],
+     "note": "a deep mid blue; the 1940 blues are Lyon Blue and Como Blue",
+     "runner_up": "Como Blue"
+    },
+    "7": {
+     "name": "Garnet Maroon",
+     "code": "M3905",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-itstillruns-1940",
+      "fc-cca-deluxe-1940",
+      "fc-fordbarn-1940"
+     ],
+     "note": "a crimson-leaning dark red; 1940 had three maroons and the swatch cannot tell them apart",
+     "runner_up": "Claret Maroon"
+    },
+    "8": {
+     "name": "Claret Maroon",
+     "code": "M1785",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-itstillruns-1940",
+      "fc-cca-deluxe-1940"
+     ],
+     "note": "a very dark purple-leaning maroon; Mandarin Maroon leaned orange",
+     "runner_up": "Mandarin Maroon"
+    },
+    "9": {
+     "name": "Claret Maroon",
+     "code": "M1785",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-itstillruns-1940",
+      "fc-cca-deluxe-1940"
+     ],
+     "note": "a very dark purple-leaning maroon; Mandarin Maroon leaned orange",
+     "runner_up": "Mandarin Maroon",
+     "variant": "sand second colour"
+    },
+    "10": {
+     "name": "Sahara Sand",
+     "code": "M1797",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-itstillruns-1940",
+      "fc-cca-deluxe-1940"
+     ],
+     "note": "the light tan-grey; Sahara Sand is the only tan of 1940",
+     "runner_up": "Cloud Mist Gray"
+    },
+    "11": {
+     "name": "Sahara Sand",
+     "code": "M1797",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-itstillruns-1940",
+      "fc-cca-deluxe-1940"
+     ],
+     "note": "the light tan-grey; Sahara Sand is the only tan of 1940",
+     "runner_up": "Cloud Mist Gray",
+     "variant": "black second colour"
+    },
+    "12": {
+     "name": "Sahara Sand",
+     "code": "M1797",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-itstillruns-1940",
+      "fc-cca-deluxe-1940"
+     ],
+     "note": "the light tan-grey; Sahara Sand is the only tan of 1940",
+     "runner_up": "Cloud Mist Gray",
+     "variant": "dark maroon second colour"
+    }
+   }
+  },
+  "FOR_EscortRS1800_77": {
+   "car_id": 1302,
+   "year": 1977,
+   "make": "Ford",
+   "model": "Escort RS1800",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_EscortRSCosworth_92": {
+   "car_id": 1272,
+   "year": 1992,
+   "make": "Ford",
+   "model": "Escort RS Cosworth",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Radiant Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-esc-cos-92-bro",
+      "fmo-esc-cos-rsoc"
+     ],
+     "note": "the solid red"
+    },
+    "2": {
+     "name": "Pacifica Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-esc-cos-92-bro",
+      "fmo-esc-cos-rsoc"
+     ],
+     "note": "the dark blue metallic; the only blue in the Escort Cosworth palette"
+    },
+    "3": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-esc-cos-92-bro",
+      "fmo-esc-cos-rsoc"
+     ],
+     "note": "the solid black (Ash Black on the later Monte Carlo edition)"
+    },
+    "4": {
+     "name": "Polaris Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-esc-cos-92-bro",
+      "fmo-esc-cos-rsoc"
+     ],
+     "note": "the blue-grey metallic; Polaris Grey is the only grey metallic of the palette"
+    },
+    "5": {
+     "name": "Diamond White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-esc-cos-92-bro",
+      "fmo-esc-cos-rsoc"
+     ],
+     "note": "the off-white solid; the swatch is slightly grey but Diamond White is the only white"
+    }
+   }
+  },
+  "FOR_F100_56": {
+   "car_id": 1682,
+   "year": 1956,
+   "make": "Ford",
+   "model": "F-100",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Torch Red",
+     "code": "R",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-cca-f100-56",
+      "fc-fordf100s-56"
+     ],
+     "note": "the red (also called Vermilion)"
+    },
+    "2": {
+     "name": "Goldenglow Yellow",
+     "code": "M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-cca-f100-56",
+      "fc-fordf100s-56",
+      "fc-atu-ford56"
+     ],
+     "note": "the yellow; the only yellow of 1956"
+    },
+    "3": {
+     "name": "Meadow Green",
+     "code": "U",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-cca-f100-56",
+      "fc-fordf100s-56",
+      "fc-atu-ford56"
+     ],
+     "note": "the lighter, yellower green of the two",
+     "runner_up": "Meadowmist Green"
+    },
+    "4": {
+     "name": "Meadowmist Green",
+     "code": "G",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-cca-f100-56",
+      "fc-fordf100s-56",
+      "fc-atu-ford56"
+     ],
+     "note": "the soft blue-green of the two",
+     "runner_up": "Meadow Green"
+    },
+    "5": {
+     "name": "Diamond Blue",
+     "code": "D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-cca-f100-56",
+      "fc-fordf100s-56",
+      "fc-atu-ford56"
+     ],
+     "note": "the pale blue"
+    },
+    "6": {
+     "name": "Nocturne Blue",
+     "code": "B",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-cca-f100-56",
+      "fc-fordf100s-56",
+      "fc-atu-ford56"
+     ],
+     "note": "the dark blue metallic (listed as Nocturne Blue Metallic)"
+    },
+    "7": {
+     "name": "Raven Black",
+     "code": "A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fc-cca-f100-56",
+      "fc-fordf100s-56"
+     ],
+     "note": "the black"
+    },
+    "8": {
+     "name": "Platinum Gray",
+     "code": "H",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-cca-f100-56",
+      "fc-fordf100s-56",
+      "fc-atu-ford56"
+     ],
+     "note": "the light silver-grey"
+    },
+    "9": {
+     "name": "Colonial White",
+     "code": "E",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fc-cca-f100-56",
+      "fc-fordf100s-56"
+     ],
+     "note": "the white"
+    }
+   }
+  },
+  "FOR_Fairlane_64": {
+   "car_id": 1333,
+   "year": 1964,
+   "make": "Ford",
+   "model": "Fairlane",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Chantilly Beige",
+     "code": "Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-ford64",
+      "fc-od-ford64"
+     ],
+     "note": "the pale cream; Ford's 1964 list has Chantilly Beige (metallic) and Wimbledon White as the nearest light colours",
+     "runner_up": "Wimbledon White"
+    },
+    "2": {
+     "name": "Vintage Burgundy",
+     "code": "X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-atu-ford64",
+      "fc-od-ford64"
+     ],
+     "note": "the dark red metallic; Vintage Burgundy is the 1964 dark metallic red"
+    }
+   }
+  },
+  "FOR_Fiesta_09": {
+   "car_id": 1082,
+   "year": 2009,
+   "make": "Ford",
+   "model": "Fiesta",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Ocean",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fmo-fiesta-09-bro"
+     ],
+     "note": "the mid blue metallic; the Fiesta had two blue metallics, Ocean and the lighter Vision",
+     "runner_up": "Vision"
+    },
+    "2": {
+     "name": "Colorado Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-fiesta-09-bro"
+     ],
+     "note": "the solid red"
+    },
+    "3": {
+     "name": "Frozen White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-fiesta-09-bro"
+     ],
+     "note": "the solid white"
+    },
+    "4": {
+     "name": "Moondust Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-fiesta-09-bro"
+     ],
+     "note": "the light grey metallic"
+    },
+    "5": {
+     "name": "Sea Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-fiesta-09-bro"
+     ],
+     "note": "the dark grey metallic (the list calls it dark blue, the colour is a slate grey)",
+     "runner_up": "Blazer Blue"
+    },
+    "6": {
+     "name": "Panther Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-fiesta-09-bro"
+     ],
+     "note": "the black metallic"
+    }
+   }
+  },
+  "FOR_FocusRS500_10": {
+   "car_id": 1536,
+   "year": 2010,
+   "make": "Ford",
+   "model": "Focus RS500",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour. The real colour: Matt Black (a 3M foil finish with matching black wheels; the swatch shown by the game is a dark blue-grey metallic)"
+    }
+   }
+  },
+  "FOR_FocusRS_09": {
+   "car_id": 1086,
+   "year": 2009,
+   "make": "Ford",
+   "model": "Focus RS",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Performance Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-focusrs-09-bro"
+     ],
+     "note": "the blue metallic; one of the RS's three colours"
+    },
+    "2": {
+     "name": "Frozen White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-focusrs-09-bro"
+     ],
+     "note": "the solid white"
+    },
+    "3": {
+     "name": "Ultimate Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-focusrs-09-bro"
+     ],
+     "note": "the green metallic, the RS's signature colour"
+    }
+   }
+  },
+  "FOR_FocusST_06": {
+   "car_id": 616,
+   "year": 2006,
+   "make": "Ford",
+   "model": "Focus ST",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Electric Orange",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-st06-bro",
+      "fmo-st06-fastcar"
+     ],
+     "note": "the orange metallic (a tri-coat, ST only)"
+    },
+    "2": {
+     "name": "Colorado Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-st06-bro",
+      "fmo-st06-fastcar"
+     ],
+     "note": "the solid red; the other red in the range, Tango Red, is metallic",
+     "runner_up": "Tango Red"
+    },
+    "3": {
+     "name": "Performance Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-st06-bro",
+      "fmo-st06-fastcar"
+     ],
+     "note": "the strong blue metallic (ST only)"
+    },
+    "4": {
+     "name": "Diamond White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-st06-bro",
+      "fmo-st06-fastcar",
+      "fmo-st06-bro07"
+     ],
+     "note": "the white solid; the 2006 brochure says Diamond White, the 2007 one Frozen White",
+     "runner_up": "Frozen White"
+    },
+    "5": {
+     "name": "Moondust Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-st06-bro",
+      "fmo-st06-fastcar"
+     ],
+     "note": "the light grey metallic"
+    },
+    "6": {
+     "name": "Sea Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-st06-bro",
+      "fmo-st06-fastcar"
+     ],
+     "note": "the dark grey metallic",
+     "runner_up": "Magnetic"
+    },
+    "7": {
+     "name": "Panther Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-st06-bro",
+      "fmo-st06-fastcar"
+     ],
+     "note": "the black metallic"
+    }
+   }
+  },
+  "FOR_FocusST_12": {
+   "car_id": 1399,
+   "year": 2013,
+   "make": "Ford",
+   "model": "Focus ST",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Tangerine Scream",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-st13-bro"
+     ],
+     "note": "the orange-yellow metallic; the one special metallic colour of the ST",
+     "runner_up": "Race Red"
+    },
+    "2": {
+     "name": "Spirit Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-st13-bro"
+     ],
+     "note": "the strong blue metallic (the US call it Performance Blue)",
+     "runner_up": "Performance Blue"
+    },
+    "3": {
+     "name": "Race Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-st13-bro"
+     ],
+     "note": "the solid red"
+    },
+    "4": {
+     "name": "Panther Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-st13-bro"
+     ],
+     "note": "the black metallic"
+    },
+    "5": {
+     "name": "Moondust Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-st13-bro"
+     ],
+     "note": "the light grey metallic"
+    },
+    "6": {
+     "name": "Frozen White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-st13-bro"
+     ],
+     "note": "the solid white"
+    }
+   }
+  },
+  "FOR_FocusSVT_03": {
+   "car_id": 346,
+   "year": 2003,
+   "make": "Ford",
+   "model": "Focus SVT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Sonic Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-svt-wiki",
+      "fmo-svt-manual"
+     ],
+     "note": "the dark blue metallic; the SVT's only blue"
+    },
+    "2": {
+     "name": "Infra-Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fmo-svt-wiki",
+      "fmo-svt-manual"
+     ],
+     "note": "the bright red solid; the SVT's regular red is Infra-Red (a tintcoat), told from the dark red swatch only by lightness",
+     "runner_up": "Dark Red"
+    },
+    "3": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "fmo-svt-wiki",
+      "fmo-svt-manual"
+     ],
+     "note": "a deep red solid; the SVT list has only one red, so no Ford name could be tied to this swatch",
+     "runner_up": "Infra-Red"
+    },
+    "4": {
+     "name": "Competition Orange",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fmo-svt-wiki",
+      "fmo-svt-manual"
+     ],
+     "note": "the red-orange solid; Competition Orange was a European Appearance Package colour",
+     "runner_up": "Dark Red"
+    },
+    "5": {
+     "name": "Screaming Yellow",
+     "code": "D6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-svt-wiki",
+      "fmo-svt-manual",
+      "fmo-svt-paint-snip"
+     ],
+     "note": "the bright yellow solid; Screaming Yellow was a European Appearance Package colour",
+     "runner_up": "Egg Yolk Yellow"
+    },
+    "6": {
+     "name": "CD Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-svt-wiki",
+      "fmo-svt-manual"
+     ],
+     "note": "the light grey metallic"
+    },
+    "7": {
+     "name": "Pitch Black",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-svt-wiki",
+      "fmo-svt-manual",
+      "fmo-svt-paint-snip"
+     ],
+     "note": "the black"
+    }
+   }
+  },
+  "FOR_FusionSport_10": {
+   "car_id": 1258,
+   "year": 2010,
+   "make": "Ford",
+   "model": "Fusion Sport",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Sport Blue Metallic",
+     "code": "U1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-fusion-10-bro",
+      "fmo-fusion-10-atu"
+     ],
+     "note": "the blue metallic; the Sport's own blue"
+    },
+    "2": {
+     "name": "Brilliant Silver Metallic",
+     "code": "UI",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-fusion-10-bro",
+      "fmo-fusion-10-atu"
+     ],
+     "note": "the light grey metallic"
+    },
+    "3": {
+     "name": "Sangria Red Metallic",
+     "code": "JV",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-fusion-10-bro",
+      "fmo-fusion-10-atu"
+     ],
+     "note": "the dark red metallic"
+    },
+    "4": {
+     "name": "Tuxedo Black Metallic",
+     "code": "UH",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-fusion-10-bro",
+      "fmo-fusion-10-atu"
+     ],
+     "note": "the black"
+    }
+   }
+  },
+  "FOR_FusionStockCar_07": {
+   "car_id": 1121,
+   "year": 2008,
+   "make": "Ford",
+   "model": "Fusion Stock Car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a stock car with a single swatch (a livery base): the picker shows no colour"
+    }
+   }
+  },
+  "FOR_GT40_66": {
+   "car_id": 355,
+   "year": 1966,
+   "make": "Ford",
+   "model": "GT40",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "fs-supercars-gt40"
+     ],
+     "note": "a bright solid yellow; the six swatches are the same set as the 2005 Ford GT's and no Ford palette for the 1966 GT40 was found",
+     "runner_up": "Speed Yellow",
+     "variant": "black stripes"
+    },
+    "2": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "fs-supercars-gt40"
+     ],
+     "note": "a solid red; no GT40 factory palette found",
+     "runner_up": "Mark IV Red",
+     "variant": "white stripes"
+    },
+    "3": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "fs-supercars-gt40"
+     ],
+     "note": "a dark blue metallic; no GT40 factory palette found",
+     "runner_up": "Midnight Blue",
+     "variant": "white stripes"
+    },
+    "4": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "fs-supercars-gt40"
+     ],
+     "note": "the solid black",
+     "runner_up": "Mark II Black",
+     "variant": "white stripes"
+    },
+    "5": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "fs-supercars-gt40"
+     ],
+     "note": "a mid grey metallic; no GT40 factory palette found",
+     "runner_up": "Quick Silver",
+     "variant": "black stripes"
+    },
+    "6": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "fs-supercars-gt40"
+     ],
+     "note": "the solid white",
+     "runner_up": "Centennial White",
+     "variant": "black stripes"
+    }
+   }
+  },
+  "FOR_GTX1_06": {
+   "car_id": 1623,
+   "year": 2006,
+   "make": "Ford",
+   "model": "GTX1",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Valencia Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fs-supercars-gtx1"
+     ],
+     "note": "the orange-yellow of the GTX1 SEMA Edition with its grey (Tungsten Silver) stripes; Ford's press text calls it Valencia Yellow, a few pages Valencia Orange. No code found; not a Ford GT catalogue colour",
+     "runner_up": "Valencia Orange",
+     "variant": "grey stripes"
+    },
+    "2": {
+     "name": "Speed Yellow",
+     "code": "BZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-gt-06",
+      "fs-autopadre-gt",
+      "fs-supercars-gtx1"
+     ],
+     "note": "the solid yellow",
+     "variant": "black stripes"
+    },
+    "3": {
+     "name": "Midnight Blue",
+     "code": "LA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-gt-06",
+      "fs-autopadre-gt",
+      "fs-supercars-gtx1"
+     ],
+     "note": "the dark blue metallic (Midnight Blue Clearcoat Metallic)",
+     "variant": "white stripes"
+    },
+    "4": {
+     "name": "Midnight Blue",
+     "code": "LA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-gt-06",
+      "fs-autopadre-gt",
+      "fs-supercars-gtx1"
+     ],
+     "note": "the dark blue metallic (Midnight Blue Clearcoat Metallic)",
+     "variant": "grey stripes"
+    },
+    "5": {
+     "name": "Mark IV Red",
+     "code": "D3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-gt-06",
+      "fs-autopadre-gt",
+      "fs-supercars-gtx1"
+     ],
+     "note": "the solid red",
+     "variant": "white stripes"
+    },
+    "6": {
+     "name": "Mark II Black",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-gt-06",
+      "fs-autopadre-gt",
+      "fs-supercars-gtx1"
+     ],
+     "note": "the solid black",
+     "variant": "grey stripes"
+    },
+    "7": {
+     "name": "Mark II Black",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-gt-06",
+      "fs-autopadre-gt",
+      "fs-supercars-gtx1"
+     ],
+     "note": "the solid black",
+     "variant": "yellow stripes"
+    },
+    "8": {
+     "name": "Tungsten Grey",
+     "code": "T8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-gt-06",
+      "fs-autopadre-gt",
+      "fs-supercars-gtx1"
+     ],
+     "note": "the mid grey metallic; the 2006 silver (Quick Silver was dropped for 2006)",
+     "runner_up": "Quick Silver",
+     "variant": "black stripes"
+    },
+    "9": {
+     "name": "Tungsten Grey",
+     "code": "T8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-gt-06",
+      "fs-autopadre-gt",
+      "fs-supercars-gtx1"
+     ],
+     "note": "the mid grey metallic; the 2006 silver (Quick Silver was dropped for 2006)",
+     "runner_up": "Quick Silver",
+     "variant": "white stripes"
+    },
+    "10": {
+     "name": "Centennial White",
+     "code": "WT",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-gt-06",
+      "fs-autopadre-gt",
+      "fs-supercars-gtx1"
+     ],
+     "note": "the solid white",
+     "variant": "dark blue stripes"
+    }
+   }
+  },
+  "FOR_GT_05": {
+   "car_id": 348,
+   "year": 2005,
+   "make": "Ford",
+   "model": "GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Mark IV Red",
+     "code": "D3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-gt-06",
+      "fs-autopadre-gt",
+      "fs-hagerty-gt"
+     ],
+     "note": "the solid red; the most common GT colour (code from the 2006 guide; the colour was carried over)",
+     "variant": "white stripes"
+    },
+    "2": {
+     "name": "Speed Yellow",
+     "code": "BZ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-gt-06",
+      "fs-autopadre-gt",
+      "fs-hagerty-gt"
+     ],
+     "note": "the solid yellow (code from the 2006 guide; the colour was carried over)",
+     "variant": "black stripes"
+    },
+    "3": {
+     "name": "Centennial White",
+     "code": "WT",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-gt-06",
+      "fs-autopadre-gt",
+      "fs-hagerty-gt"
+     ],
+     "note": "the solid white; the white with blue stripes is the Le Mans look (code from the 2006 guide; the colour was carried over)",
+     "variant": "blue stripes"
+    },
+    "4": {
+     "name": "Quick Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-gt-06",
+      "fs-autopadre-gt",
+      "fs-hagerty-gt"
+     ],
+     "note": "the mid grey metallic; Quick Silver Metallic was the 2005 silver (replaced by Tungsten Grey in 2006). No paint code found",
+     "runner_up": "Tungsten Grey",
+     "variant": "black stripes"
+    },
+    "5": {
+     "name": "Midnight Blue",
+     "code": "LA",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-gt-06",
+      "fs-autopadre-gt",
+      "fs-hagerty-gt"
+     ],
+     "note": "the dark blue metallic (Midnight Blue Clearcoat Metallic) (code from the 2006 guide; the colour was carried over)",
+     "variant": "white stripes"
+    },
+    "6": {
+     "name": "Mark II Black",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-gt-06",
+      "fs-autopadre-gt",
+      "fs-hagerty-gt"
+     ],
+     "note": "the solid black (code from the 2006 guide; the colour was carried over)",
+     "variant": "grey stripes"
+    }
+   }
+  },
+  "FOR_Ka_11": {
+   "car_id": 1358,
+   "year": 2011,
+   "make": "Ford",
+   "model": "Ka",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Scuba",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fmo-ka-11-bro"
+     ],
+     "note": "the light sky-blue metallic; Scuba is the lighter / greener of the Ka's two blues",
+     "runner_up": "Dive"
+    },
+    "2": {
+     "name": "Dive",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fmo-ka-11-bro"
+     ],
+     "note": "the deeper blue metallic; Dive is the stronger of the Ka's two blues",
+     "runner_up": "Scuba"
+    },
+    "3": {
+     "name": "Blush",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-ka-11-bro"
+     ],
+     "note": "the dark magenta metallic (a special metallic)"
+    },
+    "4": {
+     "name": "Sunrise",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-ka-11-bro"
+     ],
+     "note": "the solid red"
+    },
+    "5": {
+     "name": "Midnight",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-ka-11-bro"
+     ],
+     "note": "the black (the brochure calls it a metallic)"
+    },
+    "6": {
+     "name": "Strobe",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-ka-11-bro"
+     ],
+     "note": "the dark grey metallic (the list calls it blue)",
+     "runner_up": "Moonlight"
+    },
+    "7": {
+     "name": "Moonlight",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-ka-11-bro"
+     ],
+     "note": "the light grey metallic",
+     "runner_up": "Strobe"
+    },
+    "8": {
+     "name": "Piste",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-ka-11-bro"
+     ],
+     "note": "the pearly white metallic (a special metallic)",
+     "runner_up": "Crystal"
+    },
+    "9": {
+     "name": "Crystal",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-ka-11-bro"
+     ],
+     "note": "the solid white",
+     "runner_up": "Piste"
+    }
+   }
+  },
+  "FOR_LCESVTRaptor_12": {
+   "car_id": 1574,
+   "year": 2011,
+   "make": "Ford",
+   "model": "F-150 SVT Raptor LCE",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_MustangBOSS429_70": {
+   "car_id": 404,
+   "year": 1970,
+   "make": "Ford",
+   "model": "Mustang Boss 429",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Grabber Orange",
+     "code": "U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-mspecs-boss429-70",
+      "fm-mspecs-hextable"
+     ],
+     "note": "the bright orange; the 1970 Boss 429 came in five colours and this is the only orange"
+    },
+    "2": {
+     "name": "Calypso Coral",
+     "code": "1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-mspecs-boss429-70",
+      "fm-mspecs-hextable"
+     ],
+     "note": "the red solid (Calypso Coral is an orange-red); the only red of the five"
+    },
+    "3": {
+     "name": "Grabber Blue",
+     "code": "J",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-mspecs-boss429-70",
+      "fm-mspecs-hextable"
+     ],
+     "note": "the bright blue"
+    },
+    "4": {
+     "name": "Pastel Blue",
+     "code": "N",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-mspecs-boss429-70",
+      "fm-mspecs-hextable"
+     ],
+     "note": "the pale blue metallic; the only light blue of the five"
+    },
+    "5": {
+     "name": "Grabber Green",
+     "code": "Z",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-mspecs-boss429-70",
+      "fm-mspecs-hextable"
+     ],
+     "note": "the teal green (Grabber Green is a blue-leaning green)"
+    }
+   }
+  },
+  "FOR_MustangBoss302_13": {
+   "car_id": 1567,
+   "year": 2013,
+   "make": "Ford",
+   "model": "Mustang Boss 302",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "School Bus Yellow",
+     "code": "B1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-mspecs-boss-13",
+      "fm-steeda-05-14",
+      "fm-press-boss-13"
+     ],
+     "note": "the orange-yellow solid (School Bus Yellow is a deep yellow-orange, new for 2013); Competition Orange was dropped for 2013"
+    },
+    "2": {
+     "name": "Gotta Have It Green",
+     "code": "HD",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-mspecs-boss-13",
+      "fm-steeda-05-14",
+      "fm-press-boss-13"
+     ],
+     "note": "the lime-yellow green metallic; a 2013 Boss 302 colour"
+    },
+    "3": {
+     "name": "Grabber Blue",
+     "code": "CI",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-mspecs-boss-13",
+      "fm-steeda-05-14",
+      "fm-press-boss-13"
+     ],
+     "note": "the bright blue solid; the Boss 302's blue (Deep Impact Blue was not on the Boss 302)",
+     "runner_up": "Deep Impact Blue"
+    },
+    "4": {
+     "name": "Race Red",
+     "code": "PQ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-mspecs-boss-13",
+      "fm-steeda-05-14",
+      "fm-press-boss-13"
+     ],
+     "note": "the red solid"
+    },
+    "5": {
+     "name": "Performance White",
+     "code": "HP",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-mspecs-boss-13",
+      "fm-steeda-05-14",
+      "fm-press-boss-13"
+     ],
+     "note": "the white"
+    }
+   }
+  },
+  "FOR_MustangBoss302_69": {
+   "car_id": 1668,
+   "year": 1969,
+   "make": "Ford",
+   "model": "Mustang Boss 302",
+   "origin": "port from Forza Horizon 2 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Calypso Coral",
+     "code": "3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-boss302com",
+      "fm-mspecs-boss302-69"
+     ],
+     "note": "the orange-red solid; one of the four 1969 Boss 302 colours and the only red"
+    },
+    "2": {
+     "name": "Bright Yellow",
+     "code": "9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-boss302com",
+      "fm-mspecs-boss302-69"
+     ],
+     "note": "the yellow solid; the only yellow of the four"
+    },
+    "3": {
+     "name": "Acapulco Blue",
+     "code": "6",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-boss302com",
+      "fm-mspecs-boss302-69"
+     ],
+     "note": "the blue; the only blue of the four (a 1969 Boss 302 colour only)"
+    },
+    "4": {
+     "name": "Wimbledon White",
+     "code": "M",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-boss302com",
+      "fm-mspecs-boss302-69"
+     ],
+     "note": "the white (the swatch is very light grey)"
+    }
+   }
+  },
+  "FOR_MustangCobraR_00": {
+   "car_id": 405,
+   "year": 2000,
+   "make": "Ford",
+   "model": "Mustang SVT Cobra R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour. The real colour: Performance Red, the only colour of the 2000 Cobra R (300 built)"
+    }
+   }
+  },
+  "FOR_MustangGT_05": {
+   "car_id": 406,
+   "year": 2005,
+   "make": "Ford",
+   "model": "Mustang GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Torch Red",
+     "code": "D3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-steeda-05-14",
+      "fm-mspecs-05-tag",
+      "fm-atu-05"
+     ],
+     "note": "the bright red solid; Ford's 2005 solid red",
+     "runner_up": "Redfire Metallic"
+    },
+    "2": {
+     "name": "Redfire Metallic",
+     "code": "G2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-steeda-05-14",
+      "fm-mspecs-05-tag",
+      "fm-atu-05"
+     ],
+     "note": "the dark red; the 2005 palette's darker red (a metallic)",
+     "runner_up": "Torch Red"
+    },
+    "3": {
+     "name": "Screaming Yellow",
+     "code": "D6",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-steeda-05-14",
+      "fm-mspecs-05-tag",
+      "fm-atu-05"
+     ],
+     "note": "the yellow"
+    },
+    "4": {
+     "name": "Legend Lime Metallic",
+     "code": "P1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-steeda-05-14",
+      "fm-mspecs-05-tag",
+      "fm-atu-05"
+     ],
+     "note": "the dark olive-green metallic, by elimination (it is the only green of the ten); the real colour is a brighter lime"
+    },
+    "5": {
+     "name": "Sonic Blue",
+     "code": "SN",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fm-steeda-05-14",
+      "fm-mspecs-05-tag",
+      "fm-atu-05"
+     ],
+     "note": "the deep blue metallic; Sonic Blue and Windveil Blue are the two blues and are told apart by depth",
+     "runner_up": "Windveil Blue"
+    },
+    "6": {
+     "name": "Windveil Blue Metallic",
+     "code": "P3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fm-steeda-05-14",
+      "fm-mspecs-05-tag",
+      "fm-atu-05"
+     ],
+     "note": "the greyer, paler blue metallic",
+     "runner_up": "Sonic Blue"
+    },
+    "7": {
+     "name": "Performance White",
+     "code": "HP",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-steeda-05-14",
+      "fm-mspecs-05-tag",
+      "fm-atu-05"
+     ],
+     "note": "the white"
+    },
+    "8": {
+     "name": "Satin Silver Metallic",
+     "code": "TL",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-steeda-05-14",
+      "fm-mspecs-05-tag",
+      "fm-atu-05"
+     ],
+     "note": "the mid grey metallic, the lighter of the two greys",
+     "runner_up": "Mineral Grey Metallic"
+    },
+    "9": {
+     "name": "Mineral Grey Metallic",
+     "code": "TK",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-steeda-05-14",
+      "fm-mspecs-05-tag",
+      "fm-atu-05"
+     ],
+     "note": "the dark warm grey metallic, the darker of the two greys",
+     "runner_up": "Satin Silver Metallic"
+    },
+    "10": {
+     "name": "Black",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-steeda-05-14",
+      "fm-mspecs-05-tag",
+      "fm-atu-05"
+     ],
+     "note": "the black"
+    }
+   }
+  },
+  "FOR_MustangKingCobra_78": {
+   "car_id": 1066,
+   "year": 1978,
+   "make": "Ford",
+   "model": "Mustang II King Cobra",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": "1C",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-mspecs-hextable",
+      "fm-atu-78-snip",
+      "fm-mspecs-kingcobra"
+     ],
+     "note": "the black"
+    },
+    "2": {
+     "name": "Bright Red",
+     "code": "2R",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-mspecs-hextable",
+      "fm-atu-78-snip",
+      "fm-mspecs-kingcobra"
+     ],
+     "note": "the solid red"
+    },
+    "3": {
+     "name": "Tangerine",
+     "code": "85",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-mspecs-hextable",
+      "fm-atu-78-snip",
+      "fm-mspecs-kingcobra"
+     ],
+     "note": "the orange solid; Tangerine is the 1978 palette's orange"
+    },
+    "4": {
+     "name": "Bright Yellow",
+     "code": "6E",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-mspecs-hextable",
+      "fm-atu-78-snip",
+      "fm-mspecs-kingcobra"
+     ],
+     "note": "the yellow solid"
+    },
+    "5": {
+     "name": "Chamois",
+     "code": "83",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-mspecs-hextable",
+      "fm-atu-78-snip",
+      "fm-mspecs-kingcobra"
+     ],
+     "note": "the pale peach-cream solid",
+     "runner_up": "Chamois Glow"
+    },
+    "6": {
+     "name": "Chamois Glow",
+     "code": "8W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-mspecs-hextable",
+      "fm-atu-78-snip",
+      "fm-mspecs-kingcobra"
+     ],
+     "note": "the gold-tan metallic",
+     "runner_up": "Chamois"
+    },
+    "7": {
+     "name": "Dark Jade",
+     "code": "46",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-mspecs-hextable",
+      "fm-atu-78-snip",
+      "fm-mspecs-kingcobra"
+     ],
+     "note": "the very dark teal-green; the 1978 palette's dark green"
+    },
+    "8": {
+     "name": "Bright Aqua",
+     "code": "7H",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fm-mspecs-hextable",
+      "fm-atu-78-snip",
+      "fm-mspecs-kingcobra"
+     ],
+     "note": "the mid blue; the swatch is not metallic but Bright Aqua is the deeper of the two aqua blues",
+     "runner_up": "Dark Midnight Blue"
+    },
+    "9": {
+     "name": "Light Aqua",
+     "code": "7Q",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-mspecs-hextable",
+      "fm-atu-78-snip",
+      "fm-mspecs-kingcobra"
+     ],
+     "note": "the grey-blue; the lighter of the two aqua blues",
+     "runner_up": "Bright Aqua"
+    },
+    "10": {
+     "name": "Medium Chestnut",
+     "code": "5M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-mspecs-hextable",
+      "fm-atu-78-snip",
+      "fm-mspecs-kingcobra"
+     ],
+     "note": "the red-brown solid"
+    },
+    "11": {
+     "name": "Dark Brown",
+     "code": "5Q",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-mspecs-hextable",
+      "fm-atu-78-snip",
+      "fm-mspecs-kingcobra"
+     ],
+     "note": "the dark brown solid"
+    },
+    "12": {
+     "name": "Silver Metallic",
+     "code": "1G",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-mspecs-hextable",
+      "fm-atu-78-snip",
+      "fm-mspecs-kingcobra"
+     ],
+     "note": "the light grey metallic"
+    },
+    "13": {
+     "name": "Polar White",
+     "code": "9D",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-mspecs-hextable",
+      "fm-atu-78-snip",
+      "fm-mspecs-kingcobra"
+     ],
+     "note": "the white (listed as plain White on some sites)"
+    }
+   }
+  },
+  "FOR_MustangMach1_71": {
+   "car_id": 1320,
+   "year": 1971,
+   "make": "Ford",
+   "model": "Mustang Mach 1",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Wimbledon White",
+     "code": "M",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-classicpony-71",
+      "fm-mspecs-hextable",
+      "fm-mspecs-71-search"
+     ],
+     "note": "the white",
+     "variant": "black stripes"
+    },
+    "2": {
+     "name": "Bright Red",
+     "code": "3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-classicpony-71",
+      "fm-mspecs-hextable",
+      "fm-mspecs-71-search"
+     ],
+     "note": "the solid red",
+     "variant": "black stripes"
+    },
+    "3": {
+     "name": "Medium Bright Yellow",
+     "code": "2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-classicpony-71",
+      "fm-mspecs-hextable",
+      "fm-mspecs-71-search"
+     ],
+     "note": "the gold-yellow solid; 1971 had three yellows (Grabber Yellow was the lemon one)",
+     "runner_up": "Grabber Yellow",
+     "variant": "black stripes"
+    },
+    "4": {
+     "name": "Medium Yellow Gold",
+     "code": "E",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-classicpony-71",
+      "fm-mspecs-hextable",
+      "fm-mspecs-71-search"
+     ],
+     "note": "the dark mustard-gold solid",
+     "runner_up": "Medium Bright Yellow",
+     "variant": "black stripes"
+    },
+    "5": {
+     "name": "Medium Green",
+     "code": "P",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fm-classicpony-71",
+      "fm-mspecs-hextable",
+      "fm-mspecs-71-search"
+     ],
+     "note": "the pale green; the swatch is a light grass green and the 1971 list has Medium Green (a light green) and Grabber Lime (yellower)",
+     "runner_up": "Grabber Lime",
+     "variant": "black stripes"
+    },
+    "6": {
+     "name": "Grabber Green",
+     "code": "Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-classicpony-71",
+      "fm-mspecs-hextable",
+      "fm-mspecs-71-search"
+     ],
+     "note": "the bright green",
+     "runner_up": "Medium Green",
+     "variant": "black stripes"
+    },
+    "7": {
+     "name": "Dark Green",
+     "code": "C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-classicpony-71",
+      "fm-mspecs-hextable",
+      "fm-mspecs-71-search"
+     ],
+     "note": "the very dark green metallic (the data-plate list calls it Dark Ivy Green Metallic)",
+     "variant": "light grey stripes"
+    },
+    "8": {
+     "name": "Grabber Blue",
+     "code": "J",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-classicpony-71",
+      "fm-mspecs-hextable",
+      "fm-mspecs-71-search"
+     ],
+     "note": "the bright blue",
+     "variant": "black stripes"
+    },
+    "9": {
+     "name": "Bright Silver Blue",
+     "code": "6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-classicpony-71",
+      "fm-mspecs-hextable",
+      "fm-mspecs-71-search"
+     ],
+     "note": "the mid blue metallic (the data-plate list calls it Silver Blue Metallic)",
+     "runner_up": "Grabber Blue",
+     "variant": "light grey stripes"
+    },
+    "10": {
+     "name": "Light Pewter",
+     "code": "V",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-classicpony-71",
+      "fm-mspecs-hextable",
+      "fm-mspecs-71-search"
+     ],
+     "note": "the mid grey metallic (Light Pewter Metallic)",
+     "variant": "black stripes"
+    },
+    "11": {
+     "name": "Raven Black",
+     "code": "A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-classicpony-71",
+      "fm-mspecs-hextable",
+      "fm-mspecs-71-search"
+     ],
+     "note": "the black",
+     "variant": "light grey stripes"
+    }
+   }
+  },
+  "FOR_MustangSVTCobraR_93": {
+   "car_id": 1041,
+   "year": 1993,
+   "make": "Ford",
+   "model": "Mustang SVT Cobra R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour. The real colour: Vibrant Red, the only colour of the 1993 Cobra R (107 built)"
+    }
+   }
+  },
+  "FOR_Mustang_65": {
+   "car_id": 1355,
+   "year": 1965,
+   "make": "Ford",
+   "model": "Mustang",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Skylight Blue",
+     "code": "Y",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fm-henryford-64half",
+      "fm-mspecs-hextable",
+      "fm-ponies-65-66"
+     ],
+     "note": "the pale sky blue metallic. By colour it is Skylight Blue, but the charts mark that colour as 1964-1/2 only; the 1965 pale blue is Arcadian Blue (greyer)",
+     "runner_up": "Arcadian Blue",
+     "variant": "cream stripes"
+    },
+    "2": {
+     "name": "Silversmoke Gray",
+     "code": "K",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag",
+      "fm-atu-65"
+     ],
+     "note": "the mid grey metallic (listed as Silver Smoke Gray on some sites)",
+     "variant": "cream stripes"
+    },
+    "3": {
+     "name": "Dynasty Green",
+     "code": "D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag"
+     ],
+     "note": "the light blue-green metallic; the 1965 greens-with-blue tint were Dynasty Green and Tropical Turquoise",
+     "runner_up": "Tropical Turquoise",
+     "variant": "cream stripes"
+    },
+    "4": {
+     "name": "Tropical Turquoise",
+     "code": "O",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag"
+     ],
+     "note": "the light turquoise solid",
+     "runner_up": "Dynasty Green",
+     "variant": "cream stripes"
+    },
+    "5": {
+     "name": "Twilight Turquoise",
+     "code": "5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag",
+      "fm-atu-65"
+     ],
+     "note": "the deep teal metallic; the 1965 palette's darkest turquoise",
+     "variant": "cream stripes"
+    },
+    "6": {
+     "name": "Caspian Blue",
+     "code": "H",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag"
+     ],
+     "note": "the very dark blue solid; the 1965 palette's darkest blue",
+     "runner_up": "Guardsman Blue",
+     "variant": "cream stripes"
+    },
+    "7": {
+     "name": "Ivy Green",
+     "code": "R",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag"
+     ],
+     "note": "the dark grey-green metallic; Ivy Green is the 1965 palette's dark green",
+     "runner_up": "Dynasty Green",
+     "variant": "cream stripes"
+    },
+    "8": {
+     "name": "Springtime Yellow",
+     "code": "8",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag",
+      "fm-atu-65"
+     ],
+     "note": "the muted yellow solid. 1965 had two yellows, Phoenician Yellow (to February 1965) and Springtime Yellow (from then); the swatch is a deeper yellow than either",
+     "runner_up": "Phoenician Yellow",
+     "variant": "black stripes"
+    },
+    "9": {
+     "name": "Honey Gold",
+     "code": "C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag"
+     ],
+     "note": "the light gold metallic; told from Champagne Beige by its yellower tint",
+     "runner_up": "Champagne Beige",
+     "variant": "cream stripes"
+    },
+    "10": {
+     "name": "Poppy Red",
+     "code": "3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag",
+      "fm-atu-65"
+     ],
+     "note": "the orange-red solid (Poppy Red is Ford's orange-leaning red)",
+     "runner_up": "Rangoon Red",
+     "variant": "black stripes"
+    },
+    "11": {
+     "name": "Rangoon Red",
+     "code": "J",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag"
+     ],
+     "note": "the deep red solid",
+     "runner_up": "Poppy Red",
+     "variant": "cream stripes"
+    },
+    "12": {
+     "name": "Vintage Burgundy",
+     "code": "X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag",
+      "fm-atu-65"
+     ],
+     "note": "the dark wine-red metallic",
+     "variant": "cream stripes"
+    },
+    "13": {
+     "name": "Prairie Bronze",
+     "code": "P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag"
+     ],
+     "note": "the brown metallic",
+     "variant": "cream stripes"
+    },
+    "14": {
+     "name": "Raven Black",
+     "code": "A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag"
+     ],
+     "note": "the black",
+     "variant": "red stripes"
+    },
+    "15": {
+     "name": "Raven Black",
+     "code": "A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag"
+     ],
+     "note": "the black",
+     "variant": "cream stripes"
+    },
+    "16": {
+     "name": "Champagne Beige",
+     "code": "I",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag"
+     ],
+     "note": "the grey-beige metallic",
+     "runner_up": "Honey Gold",
+     "variant": "cream stripes"
+    },
+    "17": {
+     "name": "Wimbledon White",
+     "code": "M",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fm-ponies-65-66",
+      "fm-mspecs-hextable",
+      "fm-mspecs-65-tag",
+      "fm-atu-65"
+     ],
+     "note": "the white (the swatch is a cream white)",
+     "variant": "blue stripes"
+    }
+   }
+  },
+  "FOR_Mustang_95": {
+   "car_id": 1510,
+   "year": 1995,
+   "make": "Ford",
+   "model": "Mustang Cobra R",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour. The car is the 1995 Mustang SVT Cobra R (the project's car list names it Mustang Cobra R); every 1995 Cobra R was Crystal White, 250 built"
+    }
+   }
+  },
+  "FOR_Pinto_71": {
+   "car_id": 1464,
+   "year": 1973,
+   "make": "Ford",
+   "model": "Pinto",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Bright Red",
+     "code": "2B",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-chipfixx-pinto",
+      "fc-atu-ford73"
+     ],
+     "note": "the solid red (Pinto Red)"
+    },
+    "2": {
+     "name": "Orange",
+     "code": "5W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-chipfixx-pinto"
+     ],
+     "note": "the solid orange; the only orange of 1973"
+    },
+    "3": {
+     "name": "Medium Bright Yellow",
+     "code": "6E",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-chipfixx-pinto",
+      "fc-atu-ford73"
+     ],
+     "note": "the solid yellow (Bright Yellow)"
+    },
+    "4": {
+     "name": "Medium Green",
+     "code": "4P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-chipfixx-pinto",
+      "fc-atu-ford73"
+     ],
+     "note": "the light green metallic (Scandia Green Metallic)",
+     "runner_up": "Avocado"
+    },
+    "5": {
+     "name": "Avocado",
+     "code": "4B",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-chipfixx-pinto"
+     ],
+     "note": "the olive green solid",
+     "runner_up": "Medium Green"
+    },
+    "6": {
+     "name": "Ivy Bronze",
+     "code": "4C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-chipfixx-pinto",
+      "fc-atu-ford73"
+     ],
+     "note": "the dark green metallic (Ivy Glow Metallic)"
+    },
+    "7": {
+     "name": "Bright Dark Blue",
+     "code": "3G",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-chipfixx-pinto",
+      "fc-atu-ford73"
+     ],
+     "note": "the deep blue metallic (Dark Blue Metallic)",
+     "runner_up": "Medium Blue"
+    },
+    "8": {
+     "name": "Medium Blue",
+     "code": "3D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-chipfixx-pinto"
+     ],
+     "note": "the brighter blue metallic",
+     "runner_up": "Bright Dark Blue"
+    },
+    "9": {
+     "name": "Medium Brown Ginger",
+     "code": "5H",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-chipfixx-pinto",
+      "fc-atu-ford73"
+     ],
+     "note": "the brown metallic (Medium Brown Metallic)"
+    },
+    "10": {
+     "name": "Gold Glow",
+     "code": "6F",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-chipfixx-pinto",
+      "fc-atu-ford73"
+     ],
+     "note": "the pale gold-brown metallic; Tan is the other beige-brown",
+     "runner_up": "Tan"
+    },
+    "11": {
+     "name": "White",
+     "code": "9A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fc-chipfixx-pinto",
+      "fc-atu-ford73"
+     ],
+     "note": "the white (Wimbledon White)"
+    }
+   }
+  },
+  "FOR_RS200Evolution_87": {
+   "car_id": 1108,
+   "year": 1985,
+   "make": "Ford",
+   "model": "RS200 Evolution",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Diamond White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fmo-rs200-rsocaus",
+      "fmo-rs200-rsoc"
+     ],
+     "note": "the white; every RS200 began white and the Australian RS Owners Club calls the road colour Diamond White; no Ford chart for the RS200 was found",
+     "runner_up": "White"
+    },
+    "2": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "fmo-rs200-rsoc",
+      "fmo-rs200-rsocaus"
+     ],
+     "note": "a mid blue solid; Ford painted a few RS200s blue but no paint name was found"
+    },
+    "3": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "fmo-rs200-rsoc",
+      "fmo-rs200-snip"
+     ],
+     "note": "a bright red solid; a few cars were painted red at the factory, no Ford name was found (one registrar calls it Rosso Red)",
+     "runner_up": "Rosso Red"
+    },
+    "4": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "fmo-rs200-rsoc",
+      "fmo-rs200-snip"
+     ],
+     "note": "the black; only a couple of cars were painted black at the factory"
+    }
+   }
+  },
+  "FOR_RS500_87": {
+   "car_id": 1293,
+   "year": 1987,
+   "make": "Ford",
+   "model": "Sierra RS500 Cosworth",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Diamond White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-rs500-scn",
+      "fmo-rs500-motorsport"
+     ],
+     "note": "the white; 56 RS500s were white (Diamond White) because Genk ran short of black cars"
+    },
+    "2": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-rs500-bro",
+      "fmo-rs500-scn",
+      "fmo-rs500-motorsport"
+     ],
+     "note": "the black; the RS500's one catalogued colour (about 390 cars)"
+    },
+    "3": {
+     "name": "Moonstone Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-rs500-scn",
+      "fmo-rs500-motorsport"
+     ],
+     "note": "the blue-grey metallic; 52 RS500s were Moonstone Blue, the only colour besides black and white"
+    }
+   }
+  },
+  "FOR_SVTRaptorHALO_12": {
+   "car_id": 1625,
+   "year": 2011,
+   "make": "Ford",
+   "model": "F-150 SVT Raptor Halo Edition",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_SVTRaptor_12": {
+   "car_id": 1460,
+   "year": 2011,
+   "make": "Ford",
+   "model": "F-150 SVT Raptor",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Molten Orange Metallic Tri-coat",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-raptor-11-bro"
+     ],
+     "note": "the orange metallic; the Raptor's added-cost colour",
+     "variant": "black stripes"
+    },
+    "2": {
+     "name": "Molten Orange Metallic Tri-coat",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-raptor-11-bro"
+     ],
+     "note": "the orange metallic; the Raptor's added-cost colour"
+    },
+    "3": {
+     "name": "Blue Flame Metallic",
+     "code": "SZ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-raptor-11-bro",
+      "fmo-raptor-11-atu"
+     ],
+     "note": "the blue metallic",
+     "variant": "black stripes"
+    },
+    "4": {
+     "name": "Blue Flame Metallic",
+     "code": "SZ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-raptor-11-bro",
+      "fmo-raptor-11-atu"
+     ],
+     "note": "the blue metallic"
+    },
+    "5": {
+     "name": "Tuxedo Black Metallic",
+     "code": "UH",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-raptor-11-bro",
+      "fmo-raptor-11-atu"
+     ],
+     "note": "the black",
+     "variant": "black stripes"
+    },
+    "6": {
+     "name": "Tuxedo Black Metallic",
+     "code": "UH",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-raptor-11-bro",
+      "fmo-raptor-11-atu"
+     ],
+     "note": "the black"
+    },
+    "7": {
+     "name": "Ingot Silver Metallic",
+     "code": "UX",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-raptor-11-bro",
+      "fmo-raptor-11-atu"
+     ],
+     "note": "the light grey metallic (new for 2011)",
+     "variant": "black stripes"
+    },
+    "8": {
+     "name": "Ingot Silver Metallic",
+     "code": "UX",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-raptor-11-bro",
+      "fmo-raptor-11-atu"
+     ],
+     "note": "the light grey metallic (new for 2011)"
+    },
+    "9": {
+     "name": "Oxford White",
+     "code": "YZ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-raptor-11-bro",
+      "fmo-raptor-11-atu"
+     ],
+     "note": "the white solid",
+     "variant": "black stripes"
+    },
+    "10": {
+     "name": "Oxford White",
+     "code": "YZ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fmo-raptor-11-bro",
+      "fmo-raptor-11-atu"
+     ],
+     "note": "the white solid"
+    }
+   }
+  },
+  "FOR_ShelbyGT500LCE_13": {
+   "car_id": 1606,
+   "year": 2013,
+   "make": "Ford",
+   "model": "Shelby GT500 Rockstar Energy",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_ShelbyGT500_10": {
+   "car_id": 1185,
+   "year": 2010,
+   "make": "Ford",
+   "model": "Shelby GT500",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Grabber Blue",
+     "code": "CI",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the bright solid blue",
+     "variant": "white stripes"
+    },
+    "2": {
+     "name": "Grabber Blue",
+     "code": "CI",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the bright solid blue"
+    },
+    "3": {
+     "name": "Kona Blue",
+     "code": "L6",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the dark blue metallic (Kona Blue Metallic); the only other blue is Grabber Blue"
+    },
+    "4": {
+     "name": "Torch Red",
+     "code": "D3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the solid red",
+     "variant": "white stripes"
+    },
+    "5": {
+     "name": "Torch Red",
+     "code": "D3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the solid red",
+     "variant": "black stripes"
+    },
+    "6": {
+     "name": "Torch Red",
+     "code": "D3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the solid red"
+    },
+    "7": {
+     "name": "Performance White",
+     "code": "HP",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the solid white"
+    },
+    "8": {
+     "name": "Performance White",
+     "code": "HP",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the solid white",
+     "variant": "silver stripes"
+    },
+    "9": {
+     "name": "Performance White",
+     "code": "HP",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the solid white",
+     "variant": "Grabber Blue stripes"
+    },
+    "10": {
+     "name": "Performance White",
+     "code": "HP",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the solid white",
+     "variant": "red stripes"
+    },
+    "11": {
+     "name": "Brilliant Silver",
+     "code": "UI",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the light silver metallic (Brilliant Silver Metallic)",
+     "runner_up": "Sterling Gray"
+    },
+    "12": {
+     "name": "Brilliant Silver",
+     "code": "UI",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the light silver metallic (Brilliant Silver Metallic)",
+     "runner_up": "Sterling Gray",
+     "variant": "black stripes"
+    },
+    "13": {
+     "name": "Sterling Gray",
+     "code": "UJ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the dark grey metallic (Sterling Grey Metallic)",
+     "runner_up": "Brilliant Silver"
+    },
+    "14": {
+     "name": "Sterling Gray",
+     "code": "UJ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the dark grey metallic (Sterling Grey Metallic)",
+     "runner_up": "Brilliant Silver",
+     "variant": "black stripes"
+    },
+    "15": {
+     "name": "Sterling Gray",
+     "code": "UJ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the dark grey metallic (Sterling Grey Metallic)",
+     "runner_up": "Brilliant Silver",
+     "variant": "silver stripes"
+    },
+    "16": {
+     "name": "Black",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the solid black"
+    },
+    "17": {
+     "name": "Black",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-order-guide-10",
+      "fs-mustangspecs-10"
+     ],
+     "note": "the solid black",
+     "variant": "white stripes"
+    }
+   }
+  },
+  "FOR_ShelbyGT500_13": {
+   "car_id": 1553,
+   "year": 2013,
+   "make": "Ford",
+   "model": "Shelby GT500",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Grabber Blue",
+     "code": "CI",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the bright solid blue",
+     "variant": "white stripes"
+    },
+    "2": {
+     "name": "Grabber Blue",
+     "code": "CI",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the bright solid blue",
+     "variant": "black stripes"
+    },
+    "3": {
+     "name": "Grabber Blue",
+     "code": "CI",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the bright solid blue"
+    },
+    "4": {
+     "name": "Deep Impact Blue",
+     "code": "J4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the dark blue metallic (Deep Impact Blue Metallic)",
+     "runner_up": "Grabber Blue"
+    },
+    "5": {
+     "name": "Deep Impact Blue",
+     "code": "J4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the dark blue metallic (Deep Impact Blue Metallic)",
+     "runner_up": "Grabber Blue",
+     "variant": "red stripes"
+    },
+    "6": {
+     "name": "Deep Impact Blue",
+     "code": "J4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the dark blue metallic (Deep Impact Blue Metallic)",
+     "runner_up": "Grabber Blue",
+     "variant": "black stripes"
+    },
+    "7": {
+     "name": "Deep Impact Blue",
+     "code": "J4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the dark blue metallic (Deep Impact Blue Metallic)",
+     "runner_up": "Grabber Blue",
+     "variant": "white stripes"
+    },
+    "8": {
+     "name": "Race Red",
+     "code": "PQ",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the deep solid red; the 2013 car had two reds, Race Red (solid) and Red Candy (metallic tinted), and the solid one is Race Red, though the swatch is deeper than the real colour",
+     "runner_up": "Red Candy"
+    },
+    "9": {
+     "name": "Race Red",
+     "code": "PQ",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the deep solid red; the solid red is Race Red, though the swatch is deeper than the real colour",
+     "runner_up": "Red Candy",
+     "variant": "blue stripes"
+    },
+    "10": {
+     "name": "Race Red",
+     "code": "PQ",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the deep solid red; the solid red is Race Red, though the swatch is deeper than the real colour",
+     "runner_up": "Red Candy",
+     "variant": "black stripes"
+    },
+    "11": {
+     "name": "Race Red",
+     "code": "PQ",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the deep solid red; the solid red is Race Red, though the swatch is deeper than the real colour",
+     "runner_up": "Red Candy",
+     "variant": "white stripes"
+    },
+    "12": {
+     "name": "Red Candy",
+     "code": "RZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the maroon metallic (Red Candy Metallic Tinted Clearcoat), a new 2013 colour",
+     "runner_up": "Race Red"
+    },
+    "13": {
+     "name": "Red Candy",
+     "code": "RZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the maroon metallic (Red Candy Metallic Tinted Clearcoat)",
+     "runner_up": "Race Red",
+     "variant": "black stripes"
+    },
+    "14": {
+     "name": "Red Candy",
+     "code": "RZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the maroon metallic (Red Candy Metallic Tinted Clearcoat)",
+     "runner_up": "Race Red",
+     "variant": "white stripes"
+    },
+    "15": {
+     "name": "Performance White",
+     "code": "HP",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the solid white"
+    },
+    "16": {
+     "name": "Performance White",
+     "code": "HP",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the solid white",
+     "variant": "blue stripes"
+    },
+    "17": {
+     "name": "Performance White",
+     "code": "HP",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the solid white",
+     "variant": "red stripes"
+    },
+    "18": {
+     "name": "Performance White",
+     "code": "HP",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the solid white",
+     "variant": "black stripes"
+    },
+    "19": {
+     "name": "Ingot Silver",
+     "code": "UX",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the light silver metallic (Ingot Silver Metallic); the lighter of the two grey metallics",
+     "runner_up": "Sterling Gray"
+    },
+    "20": {
+     "name": "Ingot Silver",
+     "code": "UX",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the light silver metallic (Ingot Silver Metallic)",
+     "runner_up": "Sterling Gray",
+     "variant": "blue stripes"
+    },
+    "21": {
+     "name": "Ingot Silver",
+     "code": "UX",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the light silver metallic (Ingot Silver Metallic)",
+     "runner_up": "Sterling Gray",
+     "variant": "red stripes"
+    },
+    "22": {
+     "name": "Ingot Silver",
+     "code": "UX",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the light silver metallic (Ingot Silver Metallic)",
+     "runner_up": "Sterling Gray",
+     "variant": "black stripes"
+    },
+    "23": {
+     "name": "Sterling Gray",
+     "code": "UJ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the dark grey metallic (Sterling Gray Metallic); the darker of the two grey metallics",
+     "runner_up": "Ingot Silver"
+    },
+    "24": {
+     "name": "Sterling Gray",
+     "code": "UJ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the dark grey metallic (Sterling Gray Metallic)",
+     "runner_up": "Ingot Silver",
+     "variant": "blue stripes"
+    },
+    "25": {
+     "name": "Sterling Gray",
+     "code": "UJ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the dark grey metallic (Sterling Gray Metallic)",
+     "runner_up": "Ingot Silver",
+     "variant": "red stripes"
+    },
+    "26": {
+     "name": "Sterling Gray",
+     "code": "UJ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the dark grey metallic (Sterling Gray Metallic)",
+     "runner_up": "Ingot Silver",
+     "variant": "black stripes"
+    },
+    "27": {
+     "name": "Sterling Gray",
+     "code": "UJ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the dark grey metallic (Sterling Gray Metallic)",
+     "runner_up": "Ingot Silver",
+     "variant": "white stripes"
+    },
+    "28": {
+     "name": "Black",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the solid black"
+    },
+    "29": {
+     "name": "Black",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the solid black",
+     "variant": "red stripes"
+    },
+    "30": {
+     "name": "Black",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the solid black",
+     "variant": "black stripes"
+    },
+    "31": {
+     "name": "Black",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-order-guide-13",
+      "fs-fordmuscle-13"
+     ],
+     "note": "the solid black",
+     "variant": "white stripes"
+    }
+   }
+  },
+  "FOR_TaurusSHO_10": {
+   "car_id": 1241,
+   "year": 2010,
+   "make": "Ford",
+   "model": "Taurus SHO",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Red Candy Metallic Tinted Clearcoat",
+     "code": "U6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-taurus-10-bro",
+      "fmo-taurus-10-atu"
+     ],
+     "note": "the deep red metallic; the SHO's only red",
+     "runner_up": "Cinnamon Metallic"
+    },
+    "2": {
+     "name": "Cinnamon Metallic",
+     "code": "HT",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-taurus-10-bro",
+      "fmo-taurus-10-atu"
+     ],
+     "note": "the dark maroon-brown metallic",
+     "runner_up": "Red Candy Metallic Tinted Clearcoat"
+    },
+    "3": {
+     "name": "White Platinum Metallic Tri-Coat",
+     "code": "UG",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-taurus-10-bro",
+      "fmo-taurus-10-atu"
+     ],
+     "note": "the white metallic; White Suede is not an SHO colour",
+     "runner_up": "White Suede"
+    },
+    "4": {
+     "name": "Steel Blue Metallic",
+     "code": "UN",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-taurus-10-bro",
+      "fmo-taurus-10-atu"
+     ],
+     "note": "the dark blue metallic"
+    },
+    "5": {
+     "name": "Ingot Silver Metallic",
+     "code": "UX",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-taurus-10-bro",
+      "fmo-taurus-10-atu"
+     ],
+     "note": "the light grey metallic"
+    },
+    "6": {
+     "name": "Tuxedo Black Metallic",
+     "code": "UH",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fmo-taurus-10-bro",
+      "fmo-taurus-10-atu"
+     ],
+     "note": "the black (the swatch is solid, the real paint is metallic)"
+    }
+   }
+  },
+  "FOR_Thunderbird_57": {
+   "car_id": 1283,
+   "year": 1957,
+   "make": "Ford",
+   "model": "Thunderbird",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Raven Black",
+     "code": "A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fc-porthole-57",
+      "fc-paintscratch-1957"
+     ],
+     "note": "the black"
+    },
+    "2": {
+     "name": "Gunmetal Gray Iridescent",
+     "code": "N",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-porthole-57"
+     ],
+     "note": "the mid grey metallic; the only grey of 1957 (code N from Sept 1956, H from mid 1957)"
+    },
+    "3": {
+     "name": "Colonial White",
+     "code": "E",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fc-porthole-57",
+      "fc-paintscratch-1957"
+     ],
+     "note": "the white"
+    },
+    "4": {
+     "name": "Starmist Blue",
+     "code": "F",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-porthole-57",
+      "fc-paintscratch-1957"
+     ],
+     "note": "the pale sky blue; the later Azure Blue (after October 1957) is the other light blue",
+     "runner_up": "Azure Blue"
+    },
+    "5": {
+     "name": "Willow Green",
+     "code": "J",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-porthole-57",
+      "fc-paintscratch-1957"
+     ],
+     "note": "the soft grey-green"
+    },
+    "6": {
+     "name": "Inca Gold",
+     "code": "Y",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-porthole-57",
+      "fc-paintscratch-1957",
+      "fc-autopaper-tbird57"
+     ],
+     "note": "the pale yellow; Sun Gold came late in 1957",
+     "runner_up": "Sun Gold"
+    },
+    "7": {
+     "name": "Coral Sand",
+     "code": "Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-porthole-57",
+      "fc-paintscratch-1957"
+     ],
+     "note": "the salmon-orange; the only coral of 1957",
+     "runner_up": "Dusk Rose"
+    },
+    "8": {
+     "name": "Dusk Rose",
+     "code": "X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-porthole-57",
+      "fc-paintscratch-1957"
+     ],
+     "note": "the pale pink"
+    },
+    "9": {
+     "name": "Flame Red",
+     "code": "V",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-porthole-57",
+      "fc-paintscratch-1957"
+     ],
+     "note": "the bright red; Torch Red replaced it late in 1957",
+     "runner_up": "Torch Red"
+    },
+    "10": {
+     "name": "Thunderbird Bronze Iridescent",
+     "code": "Q",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-porthole-57",
+      "fc-paintscratch-1957"
+     ],
+     "note": "the red-brown metallic; the only bronze of 1957"
+    }
+   }
+  },
+  "FOR_TransitSSV_11": {
+   "car_id": 1477,
+   "year": 2011,
+   "make": "Ford",
+   "model": "Transit SuperSportVan",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FOR_XBFalconGT_73": {
+   "car_id": 1278,
+   "year": 1973,
+   "make": "Ford",
+   "model": "Falcon XB GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Yellow Blaze",
+     "code": "M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-gt351-colours",
+      "fc-efs-xaxb",
+      "fc-gt351-xb"
+     ],
+     "note": "the strong yellow; one of the most common XB GT colours",
+     "variant": "black stripe"
+    },
+    "2": {
+     "name": "Banana Blush",
+     "code": "G",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-gt351-colours"
+     ],
+     "note": "a pale yellow; the other pale yellows are Yellow Sand and Yellow Glow",
+     "runner_up": "Yellow Sand",
+     "variant": "black stripe"
+    },
+    "3": {
+     "name": "Red Pepper",
+     "code": "X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-gt351-colours",
+      "fc-efs-xaxb",
+      "fc-gt351-xb"
+     ],
+     "note": "the solid red; the most common XB GT colour",
+     "variant": "black stripe"
+    },
+    "4": {
+     "name": "Burnt Orange",
+     "code": "U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-gt351-colours",
+      "fc-efs-xaxb"
+     ],
+     "note": "the bright orange solid",
+     "runner_up": "Tango",
+     "variant": "black stripe"
+    },
+    "5": {
+     "name": "Tropicana Green",
+     "code": "2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-gt351-colours"
+     ],
+     "note": "a bright lime green solid; Frosted Lime is the other light green",
+     "runner_up": "Frosted Lime",
+     "variant": "black stripe"
+    },
+    "6": {
+     "name": "Sherwood Green",
+     "code": "Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-gt351-colours"
+     ],
+     "note": "the dark green metallic (Sherwood Green Met.); Emerald Fire is the brighter green",
+     "runner_up": "Emerald Fire",
+     "variant": "light grey stripe"
+    },
+    "7": {
+     "name": "Emerald Fire",
+     "code": "P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-gt351-colours",
+      "fc-efs-xaxb"
+     ],
+     "note": "the bright green metallic",
+     "runner_up": "Sherwood Green",
+     "variant": "dark green stripe"
+    },
+    "8": {
+     "name": "Apollo Blue",
+     "code": "V",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-gt351-colours",
+      "fc-efs-xaxb",
+      "fc-gt351-xb"
+     ],
+     "note": "the mid blue metallic",
+     "runner_up": "Sky View Blue",
+     "variant": "light grey stripe"
+    },
+    "9": {
+     "name": "Neptune Blue",
+     "code": "4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-gt351-colours"
+     ],
+     "note": "a deep blue solid; Rothmans Blue was a special-order dark blue",
+     "runner_up": "Rothmans Blue",
+     "variant": "black stripe"
+    },
+    "10": {
+     "name": "Mulberry",
+     "code": "6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-gt351-colours",
+      "fc-efs-xaxb"
+     ],
+     "note": "the magenta-purple metallic",
+     "variant": "light grey stripe"
+    },
+    "11": {
+     "name": "Walnut Glow",
+     "code": "7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-gt351-colours",
+      "fc-efs-xaxb"
+     ],
+     "note": "the dark red-brown metallic",
+     "runner_up": "Copper Bronze",
+     "variant": "light grey stripe"
+    },
+    "12": {
+     "name": "Copper Bronze",
+     "code": "R",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-gt351-colours",
+      "fc-efs-xaxb"
+     ],
+     "note": "the orange-brown metallic (Copper Bronze Met.)",
+     "runner_up": "Walnut Glow",
+     "variant": "red-brown stripe"
+    },
+    "13": {
+     "name": "Tropic Gold",
+     "code": "H",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-gt351-colours",
+      "fc-efs-xaxb"
+     ],
+     "note": "the gold metallic",
+     "variant": "black stripe"
+    },
+    "14": {
+     "name": "Outback Bronze",
+     "code": "T",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-gt351-colours"
+     ],
+     "note": "a grey-gold metallic; Mushroom Beige is the other muted tone",
+     "runner_up": "Mushroom Beige",
+     "variant": "red-brown stripe"
+    },
+    "15": {
+     "name": "Sandstone Beige",
+     "code": "9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-gt351-colours",
+      "fc-efs-xaxb"
+     ],
+     "note": "the tan solid",
+     "variant": "black stripe"
+    },
+    "16": {
+     "name": "Polar White",
+     "code": "3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-gt351-colours",
+      "fc-efs-xaxb",
+      "fc-gt351-xb"
+     ],
+     "note": "the off-white; Polar White is the common XB GT white (Snow White came in 1976)",
+     "runner_up": "Snow White",
+     "variant": "black stripe"
+    },
+    "17": {
+     "name": "Onyx Black",
+     "code": "B",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fc-gt351-colours",
+      "fc-efs-xaxb"
+     ],
+     "note": "the black",
+     "variant": "light grey stripe"
+    }
+   }
+  },
+  "SHE_GT500_07": {
+   "car_id": 617,
+   "year": 2007,
+   "make": "Ford",
+   "model": "Shelby GT500",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Torch Red",
+     "code": "D3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-mustangsource-gt500-07",
+      "fs-atu-gt500-07"
+     ],
+     "note": "the solid red",
+     "variant": "white stripes"
+    },
+    "2": {
+     "name": "Torch Red",
+     "code": "D3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-mustangsource-gt500-07",
+      "fs-atu-gt500-07"
+     ],
+     "note": "the solid red",
+     "variant": "silver stripes"
+    },
+    "3": {
+     "name": "Vista Blue",
+     "code": "G9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-mustangsource-gt500-07",
+      "fs-atu-gt500-07"
+     ],
+     "note": "the blue metallic; Vista Blue was the GT500's only blue in 2007 (the swatch is darker than the real colour)",
+     "variant": "white stripes"
+    },
+    "4": {
+     "name": "Vista Blue",
+     "code": "G9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-mustangsource-gt500-07",
+      "fs-atu-gt500-07"
+     ],
+     "note": "the blue metallic; Vista Blue was the GT500's only blue in 2007",
+     "variant": "dark grey stripes"
+    },
+    "5": {
+     "name": "Performance White",
+     "code": "HP",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-mustangsource-gt500-07",
+      "fs-atu-gt500-07"
+     ],
+     "note": "the solid white",
+     "variant": "blue stripes"
+    },
+    "6": {
+     "name": "Performance White",
+     "code": "HP",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-mustangsource-gt500-07",
+      "fs-atu-gt500-07"
+     ],
+     "note": "the solid white",
+     "variant": "dark grey stripes"
+    },
+    "7": {
+     "name": "Ebony",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-mustangsource-gt500-07",
+      "fs-atu-gt500-07"
+     ],
+     "note": "the black; Ford's 2007 GT500 summary says Ebony Clearcoat (Black in later years)",
+     "runner_up": "Black",
+     "variant": "white stripes"
+    },
+    "8": {
+     "name": "Ebony",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-mustangsource-gt500-07",
+      "fs-atu-gt500-07"
+     ],
+     "note": "the black; Ford's 2007 GT500 summary says Ebony Clearcoat (Black in later years)",
+     "runner_up": "Black",
+     "variant": "dark grey stripes"
+    },
+    "9": {
+     "name": "Tungsten Grey",
+     "code": "T8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-mustangsource-gt500-07",
+      "fs-atu-gt500-07"
+     ],
+     "note": "the dark grey metallic; Tungsten was the darker of the two grey metallics (Alloy the lighter)",
+     "runner_up": "Alloy",
+     "variant": "dark grey stripes"
+    },
+    "10": {
+     "name": "Tungsten Grey",
+     "code": "T8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-mustangsource-gt500-07",
+      "fs-atu-gt500-07"
+     ],
+     "note": "the dark grey metallic; Tungsten was the darker of the two grey metallics (Alloy the lighter)",
+     "runner_up": "Alloy",
+     "variant": "silver stripes"
+    },
+    "11": {
+     "name": "Alloy",
+     "code": "G5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fs-mustangsource-gt500-07",
+      "fs-atu-gt500-07"
+     ],
+     "note": "the mid grey metallic; the lighter of the two grey metallics",
+     "runner_up": "Tungsten Grey",
+     "variant": "silver stripes"
+    },
+    "12": {
+     "name": "Grabber Orange",
+     "code": "U3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-mustangsource-gt500-07",
+      "fs-atu-gt500-07"
+     ],
+     "note": "the solid orange; the only orange in 2007",
+     "variant": "white stripes"
+    },
+    "13": {
+     "name": "Grabber Orange",
+     "code": "U3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fs-mustangsource-gt500-07",
+      "fs-atu-gt500-07"
+     ],
+     "note": "the solid orange; the only orange in 2007",
+     "variant": "dark grey stripes"
+    }
+   }
+  }
+ }
+}

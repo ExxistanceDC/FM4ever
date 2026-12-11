@@ -1,0 +1,71 @@
+From 36071657dc9865187c2c91138ab0e3ddbd733fdb Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] input: a guest button filter (SetGuestButtonFilter)
+
+While set, every GetState the guest makes passes its buttons through the filter, which returns
+the buttons the guest reads instead: an app can hold a button back for a moment (the first of a
+two-button chord, passed on late when the second does not come) or keep one to itself. Called
+under the input lock on the guest's reads only; not while a UI blocker is held, not for
+GetStateForUI or keystrokes.
+---
+ include/rex/input/input_system.h |  8 ++++++++
+ src/input/input_system.cpp       | 10 ++++++++++
+ 2 files changed, 18 insertions(+)
+
+diff --git a/include/rex/input/input_system.h b/include/rex/input/input_system.h
+index e19e1857..3c97d601 100644
+--- a/include/rex/input/input_system.h
++++ b/include/rex/input/input_system.h
+@@ -72,6 +72,13 @@ class InputSystem : public system::IInputSystem {
+   /// an empty function clears it.
+   void SetFaceButtonSwap(std::function<bool(const DeviceInfo&)> swap);
+ 
++  /// While set, the guest's buttons pass through `filter` on every GetState: it is given the user
++  /// and the buttons the guest would read, and returns the buttons the guest reads instead (an app
++  /// holding a button back for a moment, the first of a two-button chord; or keeping one to
++  /// itself). Called under the input lock on the guest's reads only, not while a UI blocker is
++  /// held, nor for GetStateForUI or keystrokes. An empty function clears it.
++  void SetGuestButtonFilter(std::function<uint16_t(uint32_t user_index, uint16_t buttons)> filter);
++
+   /// While set (a title screen that signs in whichever controller presses start, with the one
+   /// profile on guest user 0): a button pressed on a pad that does not feed user 0, while user 0's
+   /// own pads are idle, makes that pad user 0's (DeviceAssignment::MakeFirstUser), and the guest
+@@ -170,6 +177,7 @@ class InputSystem : public system::IInputSystem {
+   std::atomic<int> ui_input_blockers_{0};
+   std::function<bool(const DeviceInfo&)> guest_device_filter_;  // under mutex_
+   std::function<bool(const DeviceInfo&)> face_button_swap_;     // under mutex_
++  std::function<uint16_t(uint32_t, uint16_t)> guest_button_filter_;  // under mutex_
+   bool SwapsFaceButtons(DeviceId id) const;
+   bool first_user_follows_press_ = false;  // under mutex_
+   // Masked out per user until the guest sees them released.
+diff --git a/src/input/input_system.cpp b/src/input/input_system.cpp
+index c6f79eea..8b63316b 100644
+--- a/src/input/input_system.cpp
++++ b/src/input/input_system.cpp
+@@ -466,6 +466,11 @@ X_RESULT InputSystem::GetState(uint32_t user_index, X_INPUT_STATE* out_state) {
+     out_state->gamepad.buttons = static_cast<uint16_t>(buttons & ~consumed_buttons_[user_index]);
+   }
+ 
++  if (result == X_ERROR_SUCCESS && out_state && guest_button_filter_) {
++    out_state->gamepad.buttons =
++        guest_button_filter_(user_index, static_cast<uint16_t>(out_state->gamepad.buttons));
++  }
++
+   return result;
+ }
+ 
+@@ -564,6 +569,11 @@ void InputSystem::SetFaceButtonSwap(std::function<bool(const DeviceInfo&)> swap)
+   face_button_swap_ = std::move(swap);
+ }
+ 
++void InputSystem::SetGuestButtonFilter(std::function<uint16_t(uint32_t, uint16_t)> filter) {
++  std::lock_guard lock(mutex_);
++  guest_button_filter_ = std::move(filter);
++}
++
+ void InputSystem::SetFirstUserFollowsPress(bool follow) {
+   std::lock_guard lock(mutex_);
+   if (first_user_follows_press_ == follow) {
+-- 
+2.56.0.windows.1
+

@@ -240,7 +240,13 @@ void Relayout(PPCContext& ctx, uint8_t* base, uint32_t layout) {
     }
   }
   Guest g(ctx, base);
-  g.CallVirtual(layout, 0x28, {layout});  // the layout notes the keys again (NoteLayout)
+  g.CallVirtual(layout, 0x28, {layout});
+  // Noted here, not only by its buttons' updates (NoteLayout): a bar with no button up lays out none of them, and was
+  // laid out again every frame while the keyboard's keys were on the screen (the career home's bar).
+  {
+    std::lock_guard lock(g_bar_mutex);
+    if (const auto it = g_bars.find(layout); it != g_bars.end()) it->second = {keys, Load32(base, layout + kBarItems)};
+  }
   REXLOG_INFO("[prompt keys] help bar {:08X} laid out again for the {} prompts", layout,
               keys < 0 ? "controller's" : "keyboard's");
 }

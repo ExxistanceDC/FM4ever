@@ -11,7 +11,7 @@ constexpr int kOff = 0, kOn = 1;
 constexpr int kAaOff = 0, kAaDefault = 1, kAa4x = 3;  // AA (MSAA): OFF, DEFAULT, 2X, 4X
 constexpr int kAnisotropyGame = 0, kAnisotropy16 = 4;  // ANISOTROPIC FILTERING: DEFAULT, 2X, 4X, 8X, 16X
 constexpr int kUpscalingOff = 0;                       // UPSCALING: OFF, then the upscalers
-constexpr int kMatchDisplay = 0;                       // INTERNAL RESOLUTION: MATCH DISPLAY, DEFAULT, then sizes
+constexpr int kMatchDisplay = 0, kXbox360 = 1;         // INTERNAL RESOLUTION: MATCH DISPLAY, DEFAULT, then sizes
 
 // The detail rows, DEFAULT being the Xbox 360's values.
 std::vector<Target> DetailRows(int preset) {
@@ -59,30 +59,29 @@ std::vector<std::string_view> Names(bool linux_build) {
 
 int Custom(bool linux_build) { return int(Names(linux_build).size()) - 1; }
 
-std::vector<Target> Targets(int preset, bool linux_build) {
+std::vector<Target> Targets(int preset, bool linux_build, bool exact_scales) {
   if (preset == kSteamDeck) {
-    // STEAM DECK (the Linux build only): DEFAULT's detail rows
-    // at the screen's own resolution with no upscaler, and FAST SCENE on - the settings the Deck's 60 frames/s were
-    // measured with (-34).
+    // STEAM DECK (the Linux build only): DEFAULT's detail rows at the
+    // screen's own resolution with no upscaler - the settings the Deck's 60
+    // frames/s were measured with (-34; the scene in one pass, FAST SCENE ON
+    // then, always). With the exact scales MATCH DISPLAY draws the panel's
+    // 800 rows; the preset keeps the 720 its 60 frames/s were measured at:
+    // DEFAULT. Without them MATCH DISPLAY draws those 720 rows on the Deck.
     if (!linux_build) return {};
-    std::vector<Target> rows = {{Row::kUpscaling, kUpscalingOff}, {Row::kInternalResolution, kMatchDisplay}};
+    std::vector<Target> rows = {{Row::kUpscaling, kUpscalingOff},
+                                {Row::kInternalResolution, exact_scales ? kXbox360 : kMatchDisplay}};
     for (const Target& t : DetailRows(kDefault)) rows.push_back(t);
-    rows.push_back({Row::kFastScene, kOn});
     return rows;
   }
-  std::vector<Target> rows = DetailRows(preset);
-  // The Linux build's DEFAULT is the Xbox 360's whole scene too: FAST SCENE OFF, which also tells it from STEAM DECK.
-  if (linux_build && preset == kDefault) rows.push_back({Row::kFastScene, kOff});
-  // The Linux build's LOW is for weaker PCs, so FAST SCENE ON. ULTRA and EXTREME
-  // leave it as it is.
-  if (linux_build && preset == kLow) rows.push_back({Row::kFastScene, kOn});
-  return rows;
+  // The detail rows only, on both builds (FAST SCENE, which LOW and the Linux build's DEFAULT set earlier,
+  // is gone).
+  return DetailRows(preset);
 }
 
 std::vector<Row> SetRows(bool linux_build) {
   std::vector<Row> rows;
   for (int preset = 0; preset < Custom(linux_build); ++preset) {
-    for (const Target& t : Targets(preset, linux_build)) {
+    for (const Target& t : Targets(preset, linux_build, false)) {
       if (std::find(rows.begin(), rows.end(), t.row) == rows.end()) rows.push_back(t.row);
     }
   }
@@ -90,15 +89,24 @@ std::vector<Row> SetRows(bool linux_build) {
   return rows;
 }
 
-int Match(const std::function<int(Row)>& choice_of, bool linux_build) {
-  for (int preset = 0; preset < Custom(linux_build); ++preset) {
-    const std::vector<Target> targets = Targets(preset, linux_build);
-    if (std::all_of(targets.begin(), targets.end(),
-                    [&](const Target& t) { return choice_of(t.row) == t.choice; })) {
-      return preset;
-    }
+int Match(const std::function<int(Row)>& choice_of, bool linux_build, bool exact_scales, int prefer) {
+  auto holds = [&](int preset) {
+    const std::vector<Target> targets = Targets(preset, linux_build, exact_scales);
+    return std::all_of(targets.begin(), targets.end(), [&](const Target& t) { return choice_of(t.row) == t.choice; });
+  };
+  const int custom = Custom(linux_build);
+  if (prefer >= 0 && prefer < custom && holds(prefer)) return prefer;
+  // STEAM DECK (the Linux build's) first: DEFAULT's rows and two more.
+  if (linux_build && holds(kSteamDeck)) return kSteamDeck;
+  for (int preset = 0; preset < custom; ++preset) {
+    if (preset != kSteamDeck && holds(preset)) return preset;
   }
-  return Custom(linux_build);
+  return custom;
+}
+
+bool DeckPresetMovesTo720(const std::function<int(Row)>& choice_of, bool saved_fast_scene_on) {
+  return saved_fast_scene_on && Match(choice_of, true, false) == kSteamDeck &&
+         choice_of(Row::kInternalResolution) == kMatchDisplay;
 }
 
 const char* Key(Row row) {
@@ -119,8 +127,6 @@ const char* Key(Row row) {
       return "fm4_smooth_reflections";
     case Row::kSmoothMirror:
       return "fm4_smooth_mirror";
-    case Row::kFastScene:
-      return "fm4_scene_one_pass";
   }
   return "";
 }

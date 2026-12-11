@@ -1,0 +1,290 @@
+{
+ "format": 1,
+ "make": "Abarth",
+ "about": "Abarth paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "atu-abarth10": {
+   "url": "https://automotivetouchup.com/touch-up-paint/fiat/2010/abarth",
+   "what": "AutomotiveTouchup, 2010 Fiat Abarth: names and codes (aftermarket, European names)"
+  },
+  "classicregister-595": {
+   "url": "https://classicregister.com/guides/info-guide-1964-1971-fiat-abarth-595-esse-esse-ss",
+   "what": "Classic Register, 1964-1971 Fiat Abarth 595 esse esse (SS): white with red decals; Fiat whites 212 / 229 / 233 (which one is not confirmed)"
+  },
+  "gtwiki-abarth500": {
+   "url": "https://gran-turismo.fandom.com/wiki/Abarth_500_'09",
+   "what": "Gran Turismo wiki, Abarth 500 '09: Bianco Gara, Bianco Iridato, Grigio Campovolo, Rosso Officina, Nero Scorpione (a game page: a hint only; seen as a search snippet, the page itself would not load)"
+  },
+  "itwiki-abarth500": {
+   "url": "https://it.wikipedia.org/wiki/Abarth_500",
+   "what": "Italian Wikipedia, Abarth 500: Opening Edition in Bianco Gara and Grigio Campovolo; optional Grigio Campovolo, Bianco Iridato, Nero Scorpione"
+  },
+  "rmsothebys-131": {
+   "url": "https://rmsothebys.com/auctions/zu26/lots/r0002-1977-fiat-131-abarth-rally-stradale/",
+   "what": "RM Sotheby's, 1977 Fiat 131 Abarth Rally Stradale: Rosso Arancio paint"
+  },
+  "supercarnostalgia-131": {
+   "url": "https://supercarnostalgia.com/blog/fiat-abarth-131-rally",
+   "what": "Supercar Nostalgia, Fiat Abarth 131 Rally guide: factory colours red, yellow, blue (no names)"
+  },
+  "tup-abarth500": {
+   "url": "https://thetouchuppaint.com/touch-up-paint/fiat/500-abarth",
+   "what": "thetouchuppaint.com, Fiat 500 Abarth: Bianco Gara 268/A, Grigio Campovolo 676/A, Rosso Officina, Nero Scorpione Metallic (aftermarket; seen as a search snippet, the page itself would not load)"
+  },
+  "veloce-abarth": {
+   "url": "https://www.ne.jp/asahi/veloce/chiba/abarth.htm",
+   "what": "VELOCE (Abarth dealer, Japan): later-era 500 colour list with codes (Nero Scorpione 891, Grigio Campovolo 676, Bianco Gara 268, Rosso Officina 111, Grigio Record 695, Bianco Iridato 270)"
+  }
+ },
+ "cars": {
+  "FIA_131AbarthStradale_80": {
+   "car_id": 1124,
+   "year": 1980,
+   "make": "Abarth",
+   "model": "131 Abarth Rally Stradale",
+   "origin": "FM4 base game (car pack)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Arancio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "rmsothebys-131",
+      "supercarnostalgia-131"
+     ],
+     "note": "the usual original colour of the Stradale; an orange-red; Fiat's paint code not found"
+    },
+    "2": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "colour only: the maker's name for a 131 Abarth white was not found"
+    },
+    "3": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "supercarnostalgia-131"
+     ],
+     "note": "factory colours were red, yellow and blue; the Italian names were not found"
+    },
+    "4": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "supercarnostalgia-131"
+     ],
+     "note": "as the blue"
+    }
+   }
+  },
+  "FIA_500AbarthSS_10": {
+   "car_id": 1115,
+   "year": 2010,
+   "make": "Abarth",
+   "model": "500 esseesse (Fiat 500 Abarth SS)",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Bianco Gara",
+     "code": "268/A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-abarth10",
+      "tup-abarth500",
+      "gtwiki-abarth500",
+      "itwiki-abarth500"
+     ],
+     "variant": "red stripe"
+    },
+    "2": {
+     "name": "Bianco Gara",
+     "code": "268/A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-abarth10",
+      "tup-abarth500",
+      "gtwiki-abarth500",
+      "itwiki-abarth500"
+     ],
+     "variant": "black stripe"
+    },
+    "3": {
+     "name": "Bianco Gara",
+     "code": "268/A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-abarth10",
+      "tup-abarth500",
+      "gtwiki-abarth500",
+      "itwiki-abarth500"
+     ],
+     "variant": "no stripe"
+    },
+    "4": {
+     "name": "Rosso Officina",
+     "code": "111",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "gtwiki-abarth500",
+      "tup-abarth500",
+      "veloce-abarth",
+      "atu-abarth10"
+     ],
+     "note": "the 2009-10 Abarth red's name is not confirmed",
+     "runner_up": "Rosso Passionale 176",
+     "variant": "white stripe"
+    },
+    "5": {
+     "name": "Rosso Officina",
+     "code": "111",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "gtwiki-abarth500",
+      "tup-abarth500",
+      "veloce-abarth",
+      "atu-abarth10"
+     ],
+     "note": "the 2009-10 Abarth red's name is not confirmed",
+     "runner_up": "Rosso Passionale 176",
+     "variant": "black stripe"
+    },
+    "6": {
+     "name": "Rosso Officina",
+     "code": "111",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "gtwiki-abarth500",
+      "tup-abarth500",
+      "veloce-abarth",
+      "atu-abarth10"
+     ],
+     "note": "the 2009-10 Abarth red's name is not confirmed",
+     "runner_up": "Rosso Passionale 176",
+     "variant": "no stripe"
+    },
+    "7": {
+     "name": "Nero Scorpione Metallic",
+     "code": "5CE / 876",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-abarth10",
+      "gtwiki-abarth500",
+      "itwiki-abarth500"
+     ],
+     "variant": "red stripe"
+    },
+    "8": {
+     "name": "Nero Scorpione Metallic",
+     "code": "5CE / 876",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-abarth10",
+      "gtwiki-abarth500",
+      "itwiki-abarth500"
+     ],
+     "variant": "white stripe"
+    },
+    "9": {
+     "name": "Nero Scorpione Metallic",
+     "code": "5CE / 876",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-abarth10",
+      "gtwiki-abarth500",
+      "itwiki-abarth500"
+     ],
+     "variant": "no stripe"
+    },
+    "10": {
+     "name": "Bianco Iridato",
+     "code": "270",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "gtwiki-abarth500",
+      "itwiki-abarth500",
+      "veloce-abarth"
+     ],
+     "note": "a pearl white; the swatch is cream",
+     "runner_up": "Bianco Gara 268/A",
+     "variant": "no stripe"
+    },
+    "11": {
+     "name": "Grigio Campovolo",
+     "code": "676/A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-abarth10",
+      "tup-abarth500",
+      "gtwiki-abarth500",
+      "itwiki-abarth500"
+     ],
+     "variant": "red stripe"
+    },
+    "12": {
+     "name": "Grigio Campovolo",
+     "code": "676/A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-abarth10",
+      "tup-abarth500",
+      "gtwiki-abarth500",
+      "itwiki-abarth500"
+     ],
+     "variant": "black stripe"
+    },
+    "13": {
+     "name": "Grigio Campovolo",
+     "code": "676/A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-abarth10",
+      "tup-abarth500",
+      "gtwiki-abarth500",
+      "itwiki-abarth500"
+     ],
+     "variant": "no stripe"
+    }
+   }
+  },
+  "FIA_595_68": {
+   "car_id": 1545,
+   "year": 1968,
+   "make": "Abarth",
+   "model": "595 esseesse",
+   "origin": "port from Forza Horizon 2 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": "229 (or 212 / 233)",
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [
+      "classicregister-595"
+     ],
+     "note": "a car with a single swatch: the picker shows no colour; (was \"Bianco\")"
+    }
+   }
+  }
+ }
+}

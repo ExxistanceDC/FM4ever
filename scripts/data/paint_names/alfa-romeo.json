@@ -1,0 +1,799 @@
+{
+ "format": 1,
+ "make": "Alfa Romeo",
+ "about": "Alfa Romeo paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "alfamontreal-finish": {
+   "url": "https://alfamontreal.info/Montreal/Finish.html",
+   "what": "Alfa Romeo Montreal site, finish codes: AR 223 green, 224 metallic green, 328 mid-blue, 521 red, 601 orange, 602 metallic orange, 741 metallic silver, 825 / 524 metallic brown, 826 metallic gold"
+  },
+  "atu-155-1992": {
+   "url": "https://automotivetouchup.com/touch-up-paint/alfa-romeo/1992/155",
+   "what": "AutomotiveTouchup, 1992 Alfa Romeo 155: Alfa Red 130, Arctic White, Argento Silver Metallic 676, Grigio Canna di Fucile Metallic 638A, Midnight Jade Green Metallic 364 (aftermarket; seen as a search snippet)"
+  },
+  "atu-8c-2008": {
+   "url": "https://automotivetouchup.com/touch-up-paint/alfa-romeo/2008/8c",
+   "what": "AutomotiveTouchup, 2008 Alfa Romeo 8C: Rosso Competizione, Rosso Alfa, Giallo Corsa, Nero Etna Pearl names and codes (aftermarket; mixes years)"
+  },
+  "atu-alfa-1971": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/alfa-romeo/1971/all-models/",
+   "what": "AutomotiveTouchup, 1971 Alfa Romeo (all models), seen as a search result only: Argento Silver Metallic named as a Montreal finish elsewhere"
+  },
+  "atu-brera-2009": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/alfa-romeo/2009/brera",
+   "what": "AutomotiveTouchup, 2009 Alfa Romeo Brera: Blue Montecarlo, Rosso Alfa, Argento Alfa, Rosso Barolo, Grigio Francochamps, Blue Misano, Oro Soave, Nero, Grigio Diamante, Titanio, Nero 1000 Miglia (aftermarket)"
+  },
+  "atu-giulietta-2011": {
+   "url": "https://automotivetouchup.com/touch-up-paint/alfa-romeo/2011/giulietta",
+   "what": "AutomotiveTouchup, 2011 Alfa Romeo Giulietta: Rosso Alfa, Rosso Competizione, Nero Etna, Anthracite / Grigio Magnesio / Blue Profondo and more (aftermarket; the page's name and code groups do not line up)"
+  },
+  "atu-mito-2009": {
+   "url": "https://automotivetouchup.com/touch-up-paint/alfa-romeo/2009/mito",
+   "what": "AutomotiveTouchup, 2009 Alfa Romeo MiTo: Rosso Alfa 289, Giallo Corsa, Nero Etna Pearl, Grigio Grafite, Gardenia and more (aftermarket)"
+  },
+  "heritage-montreal": {
+   "url": "https://www.heritagehubitaly.com/en-uk/heritage/stories/alfa-romeo-montreal",
+   "what": "Stellantis Heritage, Alfa Romeo Montreal: metallic gold, Verde Termico green, Marrone Luci di Bosco brown beige, iconic lobster orange"
+  },
+  "player-research": {
+   "url": "the player's own research (no URL)",
+   "what": "the player's research of the 8C Competizione's paint names: Alfa Rosso Competizione Metallic, Nero Metallic, Giallo Metallic, Nero Metallic"
+  },
+  "topspeed-33s": {
+   "url": "https://www.topspeed.com/cars/car-news/here-s-the-mythical-blue-alfa-romeo-33-stradale-after-a-full-restoration-ar188632.html",
+   "what": "TopSpeed on the one blue 33 Stradale: the other cars were red, the official racing colour (seen as a search snippet)"
+  },
+  "tup-155": {
+   "url": "https://touchuppaint.co.uk/pages/Alfa-Romeo-155",
+   "what": "touchuppaint.co.uk, Alfa Romeo 155: Black 601, Blu Tornado 416, Verde Mela 582, Grigio Titanio 632 (aftermarket; seen as a search snippet)"
+  },
+  "wp-8c": {
+   "url": "https://en.wikipedia.org/wiki/Alfa_Romeo_8C_Competizione",
+   "what": "Wikipedia, 8C Competizione: standard Alfa Red and Black; optional Pearl Yellow and Special Competition Red"
+  }
+ },
+ "cars": {
+  "ALF_155_92": {
+   "car_id": 1393,
+   "year": 1992,
+   "make": "Alfa Romeo",
+   "model": "155 Q4",
+   "origin": "FM4 car pack (DLC)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Alfa",
+     "code": "130",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-155-1992"
+     ],
+     "note": "Alfa Red 130 is the 155's red; Q4 sale listings give Rosso Alfa 130"
+    },
+    "2": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    },
+    "3": {
+     "name": "Argento Silver Metallic",
+     "code": "676",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-155-1992"
+     ]
+    },
+    "4": {
+     "name": "Grigio Canna di Fucile Metallic",
+     "code": "638A",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-155-1992",
+      "tup-155"
+     ],
+     "note": "a dark blue-grey metallic; the 155's greys and blue-greens were Canna di Fucile, Midnight Jade Green and Blu Spazio",
+     "runner_up": "Midnight Jade Green Metallic 364"
+    },
+    "5": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    }
+   }
+  },
+  "ALF_33Stradale_68": {
+   "car_id": 1549,
+   "year": 1968,
+   "make": "Alfa Romeo",
+   "model": "33 Stradale",
+   "origin": "FM4 car pack (DLC)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Alfa",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "topspeed-33s"
+     ],
+     "note": "all but one 33 Stradale were red; the maker's code was not found"
+    },
+    "2": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "topspeed-33s"
+     ],
+     "note": "the one blue car; sources call it Royal Blue, no maker name found",
+     "runner_up": "Royal Blue"
+    }
+   }
+  },
+  "ALF_8CSpider_10": {
+   "car_id": 1597,
+   "year": 2010,
+   "make": "Alfa Romeo",
+   "model": "8C Spider",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Competizione",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "wp-8c"
+     ],
+     "note": "a deep red metallic: the 8C's special red; the Spider's own palette was not found",
+     "runner_up": "Rosso Alfa"
+    },
+    "2": {
+     "name": "Rosso Alfa",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "wp-8c"
+     ],
+     "note": "the standard solid red"
+    },
+    "3": {
+     "name": "Light Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a pale blue-grey solid; no 8C Spider paint matched"
+    },
+    "4": {
+     "name": "Grigio Nuvolari",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "player-research"
+     ],
+     "note": "the player's own research, (it looks grey enough)",
+     "runner_up": "Silver"
+    },
+    "5": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "an off-white metallic-flagged swatch"
+    }
+   }
+  },
+  "ALF_8C_08": {
+   "car_id": 1032,
+   "year": 2007,
+   "make": "Alfa Romeo",
+   "model": "8C Competizione",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Alfa Rosso Competizione Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "player-research"
+     ],
+     "note": "the player's own research"
+    },
+    "2": {
+     "name": "Rosso Alfa",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "wp-8c",
+      "atu-8c-2008"
+     ],
+     "note": "the standard Alfa Red (solid)"
+    },
+    "3": {
+     "name": "Giallo Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "player-research"
+     ],
+     "note": "the player's own research"
+    },
+    "4": {
+     "name": "Nero Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "player-research"
+     ],
+     "note": "the player's own research"
+    }
+   }
+  },
+  "ALF_BreraTi_09": {
+   "car_id": 1127,
+   "year": 2009,
+   "make": "Alfa Romeo",
+   "model": "Brera Italia Independent",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a solid warm grey; no Brera solid grey found"
+    },
+    "2": {
+     "name": "Titanio Metallic",
+     "code": "702B",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-brera-2009"
+     ],
+     "note": "a dark grey metallic; the Brera's greys were Grigio Francochamps, Grigio Diamante and Titanio",
+     "runner_up": "Grigio Francochamps Metallic 585A"
+    },
+    "3": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [
+      "atu-brera-2009"
+     ],
+     "note": "the Brera's solid black (Nero)"
+    },
+    "4": {
+     "name": "Argento Alfa Metallic",
+     "code": "565A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-brera-2009"
+     ]
+    },
+    "5": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a metallic-flagged white; the Brera list shows no metallic white by name"
+    },
+    "6": {
+     "name": "Rosso Alfa",
+     "code": "289",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-brera-2009"
+     ],
+     "note": "the solid red"
+    },
+    "7": {
+     "name": "Blue Misano Metallic",
+     "code": "586A",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-brera-2009"
+     ],
+     "note": "the darker of the two blues",
+     "runner_up": "Blue Montecarlo Metallic 203B"
+    },
+    "8": {
+     "name": "Blue Montecarlo Metallic",
+     "code": "203B",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-brera-2009"
+     ],
+     "note": "the lighter of the two blues",
+     "runner_up": "Blue Misano Metallic 586A"
+    }
+   }
+  },
+  "ALF_GTA_65": {
+   "car_id": 1150,
+   "year": 1965,
+   "make": "Alfa Romeo",
+   "model": "Giulia Sprint GTA Stradale",
+   "origin": "FM4 base game",
+   "swatches": {
+    "1": {
+     "name": "Rosso Alfa",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [],
+     "note": "the GTA's usual red"
+    },
+    "2": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    }
+   }
+  },
+  "ALF_GTV6_86": {
+   "car_id": 1507,
+   "year": 1986,
+   "make": "Alfa Romeo",
+   "model": "GTV-6",
+   "origin": "FM4 car pack (DLC)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Alfa",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [],
+     "note": "Alfa's red; the 1986 code was not found"
+    },
+    "2": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "3": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    },
+    "4": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "5": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    }
+   }
+  },
+  "ALF_GiuliaTZ2_65": {
+   "car_id": 2161,
+   "year": 1965,
+   "make": "Alfa Romeo",
+   "model": "Giulia TZ2",
+   "origin": "port from Forza Horizon 2 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Alfa",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [],
+     "note": "the TZ2's racing red"
+    },
+    "2": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a light grey-white swatch"
+    }
+   }
+  },
+  "ALF_Giulietta_11": {
+   "car_id": 1325,
+   "year": 2011,
+   "make": "Alfa Romeo",
+   "model": "Giulietta",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Bianco Alfa",
+     "code": "217",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-giulietta-2011"
+     ],
+     "note": "the Giulietta's solid white (Glasurit and Chipex list 217)"
+    },
+    "2": {
+     "name": "Rosso Competizione",
+     "code": "148",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-giulietta-2011"
+     ],
+     "note": "the deep red metallic; the Giulietta had it as a pearl (134 / 202) and a metallic (148)",
+     "runner_up": "Rosso Competizione Pearl 134 / 202"
+    },
+    "3": {
+     "name": "Rosso Alfa",
+     "code": "296",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-giulietta-2011"
+     ],
+     "note": "the solid red"
+    },
+    "4": {
+     "name": "Blue Profondo Metallic",
+     "code": "468",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-giulietta-2011"
+     ],
+     "note": "a very dark blue metallic",
+     "runner_up": "Blue Tornado Metallic 475"
+    },
+    "5": {
+     "name": "Nero Etna Pearl",
+     "code": "601",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-giulietta-2011"
+     ],
+     "note": "a black metallic; the Giulietta's black is Nero Etna",
+     "runner_up": "Nero Alfa"
+    },
+    "6": {
+     "name": "Anthracite Grey Metallic",
+     "code": "466",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-giulietta-2011"
+     ],
+     "note": "a dark grey metallic",
+     "runner_up": "Grigio Magnesio Metallic 607"
+    },
+    "7": {
+     "name": "Grigio Magnesio Metallic",
+     "code": "607",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-giulietta-2011"
+     ],
+     "note": "a mid grey metallic",
+     "runner_up": "Anthracite Grey Metallic 466"
+    },
+    "8": {
+     "name": "Argento Alfa Metallic",
+     "code": "289",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-giulietta-2011"
+     ],
+     "note": "a light grey metallic; the silver's name and code share a group on the source page",
+     "runner_up": "Grigio Silverstone Metallic"
+    }
+   }
+  },
+  "ALF_Mito_09": {
+   "car_id": 1080,
+   "year": 2008,
+   "make": "Alfa Romeo",
+   "model": "MiTo",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Alfa",
+     "code": "289",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-mito-2009"
+     ],
+     "note": "the MiTo's solid red"
+    },
+    "2": {
+     "name": "Giallo Corsa",
+     "code": "507A",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-mito-2009"
+     ],
+     "note": "the yellow"
+    },
+    "3": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "the MiTo's white; the maker's name for it was not confirmed"
+    },
+    "4": {
+     "name": "Cream",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a cream metallic; the MiTo list has Gardenia (252A), unconfirmed",
+     "runner_up": "Gardenia Metallic"
+    },
+    "5": {
+     "name": "Light Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a pale blue-grey metallic; the list has Azzurro Metallic 437B, unconfirmed",
+     "runner_up": "Azzurro Metallic"
+    },
+    "6": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "7": {
+     "name": "Grigio Grafite Metallic",
+     "code": "669",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-mito-2009"
+     ],
+     "note": "a dark grey metallic",
+     "runner_up": "Grigio Cana di Fucile Metallic 568A"
+    },
+    "8": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a solid black"
+    }
+   }
+  },
+  "ALF_Montreal_70": {
+   "car_id": 1461,
+   "year": 1970,
+   "make": "Alfa Romeo",
+   "model": "Montreal",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Red",
+     "code": "AR 521",
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "alfamontreal-finish"
+     ],
+     "note": "a solid red, finish AR 521"
+    },
+    "2": {
+     "name": "Orange",
+     "code": "AR 601",
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "alfamontreal-finish"
+     ],
+     "note": "a solid orange, finish AR 601"
+    },
+    "3": {
+     "name": "Lobster Orange",
+     "code": "AR 602",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "alfamontreal-finish",
+      "heritage-montreal"
+     ],
+     "note": "a bright metallic orange; the Heritage site calls the Montreal's orange 'iconic lobster orange'",
+     "runner_up": "Orange"
+    },
+    "5": {
+     "name": "Green",
+     "code": "AR 223",
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "alfamontreal-finish"
+     ],
+     "note": "a solid green, finish AR 223"
+    },
+    "6": {
+     "name": "Verde Termico",
+     "code": "AR 224",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "alfamontreal-finish",
+      "heritage-montreal"
+     ],
+     "note": "the metallic green; the Heritage site names Verde Termico green",
+     "runner_up": "Green"
+    },
+    "7": {
+     "name": "Blue",
+     "code": "AR 328",
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "alfamontreal-finish"
+     ],
+     "note": "a mid blue, finish AR 328 / 347"
+    },
+    "8": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [
+      "alfamontreal-finish"
+     ],
+     "note": "the special-order Italver Black is the only solid black listed"
+    },
+    "9": {
+     "name": "Marrone Luci di Bosco",
+     "code": "AR 825",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "alfamontreal-finish",
+      "heritage-montreal"
+     ],
+     "note": "a tan-brown; the Heritage site names a brown beige",
+     "runner_up": "Brown"
+    },
+    "10": {
+     "name": "Gold",
+     "code": "AR 826",
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "alfamontreal-finish",
+      "heritage-montreal"
+     ],
+     "note": "the metallic gold, finish AR 826"
+    },
+    "11": {
+     "name": "Argento Silver Metallic",
+     "code": "AR 741",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "alfamontreal-finish",
+      "atu-alfa-1971"
+     ],
+     "note": "metallic silver, to 1972"
+    },
+    "12": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a white Montreal is documented (1972); the maker's finish code was not found"
+    }
+   }
+  },
+  "ALF_Spider_86": {
+   "car_id": 1377,
+   "year": 1986,
+   "make": "Alfa Romeo",
+   "model": "Spider Quadrifoglio Verde",
+   "origin": "FM4 base game",
+   "swatches": {
+    "1": {
+     "name": "Rosso Alfa",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [],
+     "note": "Alfa's red; the 1986 code was not found"
+    },
+    "2": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    },
+    "3": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    }
+   }
+  },
+  "ALF_ZagatoTZ3Stradale_12": {
+   "car_id": 1656,
+   "year": 2011,
+   "make": "Alfa Romeo",
+   "model": "TZ3 Stradale Zagato",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "the TZ3 Stradale's own palette was not found"
+    },
+    "2": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "3": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "4": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    }
+   }
+  }
+ }
+}

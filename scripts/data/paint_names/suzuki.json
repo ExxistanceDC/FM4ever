@@ -1,0 +1,204 @@
+{
+ "format": 1,
+ "make": "Suzuki",
+ "about": "Suzuki paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8c-liana-touchup": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/suzuki/2003/liana",
+   "what": "AutomotiveTouchup, Suzuki Liana paint list (2003 page, 22 colours over the Liana's run, no year split): Superior White, Ice Blue Metallic 26W/ZE9, Azure Grey Metallic, Cool Beige Metallic ZA4, Grove Green Metallic Z2T, Bluish Black Pearl Z5J, Cassis Red Pearl Z5K, Silky Silver Metallic ZS/X2S/Z2S and others. No Liana brochure palette was found"
+  },
+  "m8c-sx4-autopadre": {
+   "url": "https://www.autopadre.com/colors/suzuki-sx4",
+   "what": "Autopadre SX4 colours by year: 2010 Azure Gray Metallic, Black Pearl Metallic, Deep Sea Blue Metallic, Quicksilver Metallic, Sunlight Copper Metallic, Vivid Red; 2011 White Water Pearl; 2012 Crimson Red Metallic, Quicksilver Metallic, White Water Pearl"
+  },
+  "m8c-sx4-cars": {
+   "url": "https://www.cars.com/research/suzuki-sx4-2011/specs/330129",
+   "what": "Cars.com, 2011 Suzuki SX4 Crossover AWD, exterior colours: Quicksilver Metallic, Vivid Red, Deep Sea Blue Metallic (the base-sedan page lists White Water Pearl only)"
+  },
+  "m8c-sx4-touchup": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/suzuki/2011/sx4",
+   "what": "AutomotiveTouchup 2011 Suzuki SX4 paint list (all codes): Quicksilver Metallic ZMU, Vivid Red / Fervent Red ZNB, Azure Gray Metallic, Deep Sea Blue Metallic; used for codes only"
+  }
+ },
+ "cars": {
+  "SUZ_1_SX4_11": {
+   "car_id": 1458,
+   "year": 2011,
+   "make": "Suzuki",
+   "model": "#1 SX4 race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "SUZ_Liana_02": {
+   "car_id": 1391,
+   "year": 2002,
+   "make": "Suzuki",
+   "model": "Liana",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Ice Blue Metallic",
+     "code": "26W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8c-liana-touchup"
+     ],
+     "note": "a pale blue-grey metallic. No Liana brochure palette was found: the name is the closest in the Liana touch-up list (all years).",
+     "runner_up": "Light Blue"
+    },
+    "2": {
+     "name": "Superior White",
+     "code": "26U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-liana-touchup"
+     ],
+     "note": "a plain white solid (Suzuki's solid white; code 26U is one of its three). No Liana brochure palette was found: the name is the closest in the Liana touch-up list (all years).",
+     "runner_up": "White"
+    },
+    "3": {
+     "name": "Cool Beige Metallic",
+     "code": "ZA4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-liana-touchup"
+     ],
+     "note": "a sandy beige metallic. No Liana brochure palette was found: the name is the closest in the Liana touch-up list (all years).",
+     "runner_up": "Beige"
+    },
+    "4": {
+     "name": "Grove Green Metallic",
+     "code": "Z2T",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8c-liana-touchup"
+     ],
+     "note": "a dark green metallic. No Liana brochure palette was found: the name is the closest in the Liana touch-up list (all years).",
+     "runner_up": "Dark Green"
+    },
+    "5": {
+     "name": "Silky Silver Metallic",
+     "code": "ZS",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-liana-touchup"
+     ],
+     "note": "a light silver metallic. No Liana brochure palette was found: the name is the closest in the Liana touch-up list (all years).",
+     "runner_up": "Silver"
+    },
+    "6": {
+     "name": "Bluish Black Pearl",
+     "code": "Z5J",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-liana-touchup"
+     ],
+     "note": "a very dark blue-black. No Liana brochure palette was found: the name is the closest in the Liana touch-up list (all years).",
+     "runner_up": "Black"
+    },
+    "7": {
+     "name": "Cassis Red Pearl",
+     "code": "Z5K",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8c-liana-touchup"
+     ],
+     "note": "a dark red-brown metallic. No Liana brochure palette was found: the name is the closest in the Liana touch-up list (all years).",
+     "runner_up": "Dark Red"
+    }
+   }
+  },
+  "SUZ_SX4_11": {
+   "car_id": 1374,
+   "year": 2011,
+   "make": "Suzuki",
+   "model": "SX4",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Vivid Red",
+     "code": "ZNB",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sx4-cars",
+      "m8c-sx4-autopadre",
+      "m8c-sx4-touchup"
+     ],
+     "note": "the solid red; the 2010 and 2011 US lists give Vivid Red as the only red"
+    },
+    "2": {
+     "name": "Deep Sea Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sx4-cars",
+      "m8c-sx4-autopadre"
+     ],
+     "note": "the dark blue metallic"
+    },
+    "3": {
+     "name": "Black Pearl Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sx4-autopadre"
+     ],
+     "note": "the black; named in the 2010 US list, the 2011 list found is incomplete"
+    },
+    "4": {
+     "name": "Azure Gray Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sx4-autopadre"
+     ],
+     "note": "the dark grey; named in the 2010 US list",
+     "runner_up": "Dark Gray"
+    },
+    "5": {
+     "name": "Quicksilver Metallic",
+     "code": "ZMU",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sx4-cars",
+      "m8c-sx4-autopadre",
+      "m8c-sx4-touchup"
+     ],
+     "note": "the light grey silver"
+    },
+    "6": {
+     "name": "White Water Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sx4-cars",
+      "m8c-sx4-autopadre"
+     ],
+     "note": "the white; it is the only 2011 colour on some lists"
+    }
+   }
+  }
+ }
+}

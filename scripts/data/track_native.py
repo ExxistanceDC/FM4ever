@@ -9,25 +9,31 @@ FM4_TRACK_CHECK=1 runs both and raises on any difference (the proof runs).
 """
 import os
 
-VERSION = 3
+VERSION = 6
 XDS_KINDS = {"dxt1": 0, "dxt3": 1, "dxt5": 2, "dxn": 3, "dxt5a": 4, "dxt3a": 5}
 CHECK = bool(os.environ.get("FM4_TRACK_CHECK"))
 _lib = None
+_why = None             # why lib() is None (require's message)
 stats = {}
 
 
 def lib():
     """The bound library, or None."""
-    global _lib
+    global _lib, _why
     if _lib is None:
         _lib = False
         import fzip
         native = None if os.environ.get("FM4_TRACK_PURE") else fzip.load_native()
+        if native is None:
+            _why = ("FM4_TRACK_PURE is set" if os.environ.get("FM4_TRACK_PURE") else "FM4_NATIVE_PURE is set"
+                    if os.environ.get("FM4_NATIVE_PURE") else "no fm4native library found or it would not load (FM4_NATIVE_LIB: "
+                    + (os.environ.get("FM4_NATIVE_LIB") or "not set") + ")")
         if native is not None:
             import ctypes as C
             try:
                 native.fm4track_version.restype = C.c_int
                 native.fm4track_version.argtypes = []
+                _why = f"fm4native is interface {native.fm4track_version()}, these scripts need {VERSION}: rebuild it from setup\\native"
                 if native.fm4track_version() == VERSION:
                     p, sz, i, i64 = C.c_void_p, C.c_size_t, C.c_int, C.c_int64
                     for name, args in (("fm4track_fm1_decode_dxt", [p, sz, i, i, i, p]),
@@ -59,13 +65,41 @@ def lib():
                     native.fm4track_mip_step.argtypes = [p, i64, i64, i64, p, p]
                     native.fm4track_pvs_models.restype = i
                     native.fm4track_pvs_models.argtypes = [p, sz, i64, i64, p, p, i64, p, p, p]
+                    native.fm4track_occ_new.restype = i64
+                    native.fm4track_occ_new.argtypes = [p, p, p, p, p, i64, C.c_double]
+                    native.fm4track_occ_free.restype = None
+                    native.fm4track_occ_free.argtypes = [i64]
+                    native.fm4track_road_rays.restype = i
+                    native.fm4track_road_rays.argtypes = [i64, p, i64, p, C.c_double, C.c_double, p, p]
+                    native.fm4track_shade_at.restype = i
+                    native.fm4track_shade_at.argtypes = [p, i64, p, p, i64, i64, p]
+                    native.fm4track_bake_heights.restype = i
+                    native.fm4track_bake_heights.argtypes = [p, p, p, i64, C.c_double, C.c_double, C.c_double, i64, i64, p]
+                    native.fm4track_bake_blur.restype = i
+                    native.fm4track_bake_blur.argtypes = [p, i64, i64, p, i64, p]
                     native.fm4track_pvs_lookahead.restype = i
                     native.fm4track_pvs_lookahead.argtypes = [i64, p, p, p, p, p, p, p, i64, p, p, i64, p, p, i64, p, i,
                                                               C.c_double, i, i64, i64, p, p, i64, p, p, p, i64, p]
+                    native.fm4track_bake_ids.restype = i
+                    native.fm4track_bake_ids.argtypes = [p, p, p, i64, C.c_double, C.c_double, C.c_double, i64, i64, p, p, p, p]
+                    native.fm4track_bake_reach.restype = i
+                    native.fm4track_bake_reach.argtypes = [p, p, p, i64, i64, i64, C.c_double, p]
                     _lib = native
-            except AttributeError:
-                pass
+                    _why = None
+            except AttributeError as e:
+                _why = f"fm4native lacks a function these scripts need ({e}): rebuild it from setup\\native"
     return _lib or None
+
+
+def require():
+    """The bound library, or a RuntimeError saying why there is none. The track builders' rule (the C
+    builder only): a build never falls back to the Python quietly when the library is missing, will not load or is another
+    interface; the Python stays the reference of FM4_TRACK_CHECK and the selftest."""
+    L = lib()
+    if L is None:
+        raise RuntimeError(f"the track builder needs the C library fm4native: {_why}. Build it (cmake --build out\\fm4 "
+                           "--target fm4native) and set FM4_NATIVE_LIB to its fm4native.dll")
+    return L
 
 
 if CHECK:
@@ -200,6 +234,141 @@ def ray_first(o, dv, v0, e1, e2, tmin, index=False):
         return None
     _count("ray_first")
     return (t, j) if index else t
+
+
+OCC_CELL = 4.0          # m: the occluder index's grid (fm4track_occ_new)
+_occ = {}               # id(occ dict) -> (handle, the dict: kept alive with its handle)
+
+
+def _occ_handle(occ):
+    """The C index of fm1env.road_occluders' dict `occ` (made once, freed at exit), or None."""
+    L = lib()
+    if L is None:
+        return None
+    key = id(occ)
+    if key in _occ and _occ[key][1] is occ:
+        return _occ[key][0]
+    arrs = [_f64(occ[k], 3) for k in ("V0", "E1", "E2", "lo", "hi")]
+    if any(a is None for a in arrs) or any(len(a) != len(arrs[0]) for a in arrs):
+        return None
+    h = L.fm4track_occ_new(*(a.ctypes.data for a in arrs), len(arrs[0]), OCC_CELL)
+    if not h:
+        return None
+    if not _occ:
+        import atexit
+        atexit.register(lambda: [L.fm4track_occ_free(v[0]) for v in _occ.values()])
+    _occ[key] = (h, occ)
+    return h
+
+
+def road_rays(o, occ, sun, cover_h, tmin=0.3):
+    """fm1env.road_rays' (to_sun, cover) for the points `o` (n, 3), or None (sun None: to_sun all False, as the Python)."""
+    L = lib()
+    if L is None:
+        return None
+    import numpy as np
+    o = _f64(o, 3)
+    h = _occ_handle(occ)
+    if o is None or h is None:
+        return None
+    s = None
+    if sun is not None:
+        s = np.ascontiguousarray(np.asarray(sun, np.float64).reshape(3))
+    to_sun, cover = np.zeros(len(o), np.uint8), np.zeros(len(o), np.uint8)
+    if L.fm4track_road_rays(h, o.ctypes.data, len(o), s.ctypes.data if s is not None else None, float(cover_h), float(tmin),
+                            to_sun.ctypes.data, cover.ctypes.data) != 0:
+        return None
+    _count("road_rays")
+    return to_sun.astype(bool), cover.astype(bool)
+
+
+def shade_at(q, pts, shade, k=6):
+    """fm1env road_parts' shade_at (the k nearest map points' weighted value per point of `q`), or None."""
+    L = lib()
+    if L is None:
+        return None
+    import numpy as np
+    q, pts = _f64(q, 3), _f64(pts, 3)
+    shade = np.ascontiguousarray(np.asarray(shade, np.float64))
+    if q is None or pts is None or shade.ndim != 1 or len(shade) != len(pts) or not 1 <= k <= min(16, len(pts)):
+        return None
+    out = np.empty(len(q), np.float64)
+    if L.fm4track_shade_at(q.ctypes.data, len(q), pts.ctypes.data, shade.ctypes.data, len(pts), int(k), out.ctypes.data) != 0:
+        return None
+    _count("shade_at")
+    return out
+
+
+def bake_heights(A, B, C, x0, z0, t, w, h, y):
+    """fm1env._bake_heights_py into the (h, w) float64 grid `y` (in place), or None."""
+    L = lib()
+    if L is None:
+        return None
+    import numpy as np
+    A, B, C = _f64(A, 3), _f64(B, 3), _f64(C, 3)
+    if A is None or B is None or C is None or not (len(A) == len(B) == len(C)) or not isinstance(y, np.ndarray) \
+            or y.dtype != np.float64 or y.shape != (h, w) or not y.flags.c_contiguous:
+        return None
+    if L.fm4track_bake_heights(A.ctypes.data, B.ctypes.data, C.ctypes.data, len(A), float(x0), float(z0), float(t), int(w), int(h),
+                               y.ctypes.data) != 0:
+        return None
+    _count("bake_heights")
+    return y
+
+
+def bake_ids(A, B, C, x0, z0, t, w, h):
+    """fm1env._bake_ids_py's (heights, triangle ids, u, v) grids, or None."""
+    L = lib()
+    if L is None:
+        return None
+    import numpy as np
+    A, B, C = _f64(A, 3), _f64(B, 3), _f64(C, 3)
+    if A is None or B is None or C is None or not (len(A) == len(B) == len(C)):
+        return None
+    y = np.full((h, w), -np.inf)
+    ids = np.full((h, w), -1, np.int64)
+    bu, bv = np.zeros((h, w)), np.zeros((h, w))
+    if L.fm4track_bake_ids(A.ctypes.data, B.ctypes.data, C.ctypes.data, len(A), float(x0), float(z0), float(t), int(w), int(h),
+                           y.ctypes.data, ids.ctypes.data, bu.ctypes.data, bv.ctypes.data) != 0:
+        return None
+    _count("bake_ids")
+    return y, ids, bu, bv
+
+
+def bake_reach(seed, want, y, rad, dz):
+    """fm1env._bake_reach_py's grid, or None."""
+    L = lib()
+    if L is None:
+        return None
+    import numpy as np
+    seed = np.ascontiguousarray(np.asarray(seed, bool)).view(np.uint8)
+    want = np.ascontiguousarray(np.asarray(want, bool)).view(np.uint8)
+    y = np.ascontiguousarray(np.asarray(y, np.float64))
+    if seed.ndim != 2 or seed.shape != want.shape or y.shape != seed.shape or not seed.size or rad < 0:
+        return None
+    out = np.empty(seed.shape)
+    if L.fm4track_bake_reach(seed.ctypes.data, want.ctypes.data, y.ctypes.data, seed.shape[0], seed.shape[1], int(rad), float(dz),
+                             out.ctypes.data) != 0:
+        return None
+    _count("bake_reach")
+    return out
+
+
+def bake_blur(a, k):
+    """fm1env._bake_blur_py's grid, or None."""
+    L = lib()
+    if L is None:
+        return None
+    import numpy as np
+    a = np.ascontiguousarray(np.asarray(a, np.float64))
+    k = np.ascontiguousarray(np.asarray(k, np.float64))
+    if a.ndim != 2 or k.ndim != 1 or not len(k) or not a.size:
+        return None
+    out = np.empty_like(a)
+    if L.fm4track_bake_blur(a.ctypes.data, a.shape[0], a.shape[1], k.ctypes.data, len(k), out.ctypes.data) != 0:
+        return None
+    _count("bake_blur")
+    return out
 
 
 def _f64(a, cols):
@@ -682,6 +851,54 @@ def selftest(rounds=300, seed=14):
             want = None
         got = pvs_models(d, at, nm)
         same(f"pvs_models {nm}", list(got) if got is not None else None, want)
+    # the street's sun map: road_rays over random walls and roofs, shade_at over random map points with equal distances
+    import numpy as np
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tracks"))
+    import fm1env
+    for r in range(max(1, rounds // 30)):
+        g = np.random.default_rng(seed * 11 + r)
+        m = int(g.integers(1, 400))
+        V0 = g.uniform(-60, 60, (m, 3)); V0[:, 1] = g.uniform(-3, 30, m)
+        E1, E2 = g.uniform(-12, 12, (m, 3)), g.uniform(-12, 12, (m, 3))
+        if r % 3 == 0:
+            E1[:, 1] = 0.0; E2[:, 1] = 0.0          # flat roofs: the straight-up rule's hits
+        lo = np.minimum(V0, np.minimum(V0 + E1, V0 + E2)); hi = np.maximum(V0, np.maximum(V0 + E1, V0 + E2))
+        occ = {"V0": V0, "E1": E1, "E2": E2, "lo": lo, "hi": hi, "cen": (lo + hi) / 2, "rad": np.linalg.norm(hi - lo, axis=1) / 2}
+        o = g.uniform(-80, 80, (int(g.integers(1, 300)), 3)); o[:, 1] = g.uniform(-5, 5, len(o))
+        sun = g.normal(size=3); sun[1] = abs(sun[1]) + 0.05; sun /= np.linalg.norm(sun)
+        got = road_rays(o, occ, sun if r % 4 else None, fm1env.ROAD_COVER_H)
+        want = fm1env._road_rays_py(o, occ, sun if r % 4 else None)
+        same(f"road_rays {m} triangles {len(o)} points", None if got is None else [x.tolist() for x in got], [x.tolist() for x in want])
+        P = np.round(g.uniform(-20, 20, (int(g.integers(6, 200)), 3)), 0 if r % 2 else 6)     # rounded: equal distances
+        S = g.uniform(0, 1, len(P))
+        q = np.round(g.uniform(-20, 20, (int(g.integers(1, 100)), 3)), 0 if r % 2 else 6)
+        got = shade_at(q, P, S, 6)
+        same(f"shade_at {len(P)} points {len(q)} queries", None if got is None else got.tolist(),
+             fm1env._shade_at_py(q, P, S, 6).tolist())
+        # the street's bake: heights by triangle (some outside the grid), the blur
+        n = int(g.integers(1, 60))
+        A = g.uniform(-10, 40, (n, 3)); B = A + g.uniform(-15, 15, (n, 3)); C = A + g.uniform(-15, 15, (n, 3))
+        w_, h_ = int(g.integers(8, 80)), int(g.integers(8, 80))
+        got = bake_heights(A, B, C, -2.0, -3.0, 0.5, w_, h_, np.full((h_, w_), -np.inf))
+        same(f"bake_heights {n} triangles {w_}x{h_}", None if got is None else got.tolist(),
+             fm1env._bake_heights_py(A, B, C, -2.0, -3.0, 0.5, w_, h_, np.full((h_, w_), -np.inf)).tolist())
+        a = (g.uniform(0, 1, (h_, w_)) > 0.5) * g.uniform(0, 1, (h_, w_))
+        k = np.exp(-0.5 * (np.arange(-4, 5) / 1.5) ** 2); k /= k.sum()
+        got = bake_blur(a, k)
+        same(f"bake_blur {w_}x{h_}", None if got is None else got.tolist(), fm1env._bake_blur_py(a, k).tolist())
+        # the street under a roof: the triangle under each texel (some at equal heights), the depth under the roof
+        if r % 3 == 0:
+            B[:, 1] = A[:, 1]; C[:, 1] = A[:, 1]
+        got = bake_ids(A, B, C, -2.0, -3.0, 0.5, w_, h_)
+        same(f"bake_ids {n} triangles {w_}x{h_}", None if got is None else [x.tolist() for x in got],
+             [x.tolist() for x in fm1env._bake_ids_py(A, B, C, -2.0, -3.0, 0.5, w_, h_)])
+        sd = g.uniform(0, 1, (h_, w_)) > (0.3 if r % 2 else 0.97)
+        want = (g.uniform(0, 1, (h_, w_)) > 0.4) & ~sd
+        rad = int(g.integers(0, 30))
+        yy = np.round(g.uniform(-3, 3, (h_, w_)), 1)       # (rounded: heights exactly dz apart)
+        got = bake_reach(sd, want, yy, rad, 1.5)
+        same(f"bake_reach {w_}x{h_} rad {rad}", None if got is None else got.tolist(),
+             fm1env._bake_reach_py(sd, want, yy, rad, 1.5).tolist())
     print(f"track_native selftest: {rounds} rounds, {bad} differences; calls {dict(sorted(stats.items()))}")
     return 1 if bad else 0
 

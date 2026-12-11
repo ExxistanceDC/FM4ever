@@ -1,0 +1,71 @@
+{
+ "format": 1,
+ "make": "Buick",
+ "about": "Buick paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "gm-heritage-gsx": {
+   "url": "https://www.gm.com/heritage/collection/buick/1970-buick-gsx",
+   "what": "GM Heritage Center, 1970 Buick GSX: built in Saturn Yellow and Apollo White only"
+  },
+  "musclecars-gsx": {
+   "url": "https://musclecarsillustrated.com/buick-gsx-1970-1971-1972/",
+   "what": "Muscle Cars Illustrated, Buick GSX 1970-72: Saturn Yellow and Apollo White, the 1970 trim tag code QQ for the yellow"
+  },
+  "ps-1987-buick-black": {
+   "url": "https://www.paintscratch.com/touch_up_paint/Buick/1987-Buick-All-Other-Models.html",
+   "what": "PaintScratch, 1987 Buick: Black = code 41 (WA8555)"
+  }
+ },
+ "cars": {
+  "BUI_GSX_70": {
+   "car_id": 1329,
+   "year": 1970,
+   "make": "Buick",
+   "model": "GSX",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Saturn Yellow",
+     "code": "QQ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "gm-heritage-gsx",
+      "musclecars-gsx"
+     ],
+     "note": "the code is the 1970 GSX trim-tag code for the yellow"
+    },
+    "2": {
+     "name": "Apollo White",
+     "code": "10",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "gm-heritage-gsx",
+      "musclecars-gsx"
+     ],
+     "note": "code from a 1970 Buick mid-size paint chart (Glacier White - Apollo White)"
+    }
+   }
+  },
+  "BUI_RegalGNX_87": {
+   "car_id": 417,
+   "year": 1987,
+   "make": "Buick",
+   "model": "Regal GNX",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": "41",
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [
+      "ps-1987-buick-black"
+     ],
+     "note": "a car with a single swatch: the picker shows no colour; (was \"Black\")"
+    }
+   }
+  }
+ }
+}

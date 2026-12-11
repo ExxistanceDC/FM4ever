@@ -46,6 +46,7 @@ FM4_DEV_CVAR_BOOL(fm4_debug_profile_events, false, "FM4",
 REX_EXTERN(sub_826756B0);  // a menu list: add a column (list, TRef* label (consumed), column, enabled, 0)
 REX_EXTERN(sub_82360908);  // text element: set text (TRef*)
 REX_EXTERN(sub_8254F820);  // CMyProfile: a column left (the side title and the pane back home)
+REX_EXTERN(sub_822D0AC8);  // a menu action read (input, context, action, consume)
 REX_EXTERN(__imp__sub_82591DF8);
 
 namespace fm4::achievements_menu {
@@ -150,6 +151,36 @@ namespace fm4::achievements_menu {
 
 void OnProfileInput(uint32_t screen) {
   if (screen && screen == g_screen.load()) fm4::achievements_page::Alive();
+}
+
+// Up / down in the column. The column has no rows, so the game's menu has nothing to move: its input
+// (CMenuCtrl sub_8263EA88) reads up / down (0x50 / 0x53, context 8) and steps the column list shown (menu +0x140;
+// sub_82645C30 / sub_82645BA0 -> the list's single step sub_82624588 / sub_82624770), which with no rows takes its
+// end branch (0x826245E0 / 0x826247C8) and plays FM4's end sound "GridScroll_end" (0x82624650 / 0x82624840) on
+// every press - on top of the page's own move / end sound. While the page shows, those two reads are taken first:
+// a consuming read that matches (sub_822D0AC8 -> sub_822D90E8, consume 1) sets the button's bit in the input's
+// +0x1B8 (0x822D92FC), and every later read of that button this frame finds it there and reads nothing
+// (sub_82378CF8, 0x82378D08-0x82378D34). The page reads the pad on the host side, so it still moves. Only a menu
+// whose shown list has no rows (the list's model +0x70, vtable +4 with +0x74, as the step counts them) is touched,
+// so any other column, AFFINITY and OPTIONS keep the game's own up / down. LB / RB are not read here.
+void OnMenuInput(PPCContext& ctx, uint8_t* base, uint32_t menu, uint32_t input) {
+  constexpr uint32_t kMenuPart = 0x6C, kMenuPartVtable = 0x82051DFC, kMenuList = 0x140;
+  constexpr uint32_t kListVtable = 0x8204D82C, kModel = 0x70, kModelKey = 0x74, kModelCount = 0x4;
+  constexpr uint32_t kMenus = 8, kUp = 0x50, kDown = 0x53;
+  if (!g_screen.load() || !fm4::achievements_page::Showing() || !menu || !input) return;
+  if (Load32(base, menu + kMenuPart) != kMenuPartVtable) return;
+  const uint32_t list = Load32(base, menu + kMenuList);
+  if (!list || Load32(base, list) != kListVtable) return;
+  Guest g(ctx, base);
+  const uint32_t model = Load32(base, list + kModel);
+  const uint32_t rows = model ? g.CallVirtual(model, kModelCount, {model, Load32(base, list + kModelKey)}) : 0;
+  if (rows != 0) return;
+  const bool up = (g.Call(sub_822D0AC8, {input, kMenus, kUp, 1}) & 0xFF) != 0;
+  const bool down = (g.Call(sub_822D0AC8, {input, kMenus, kDown, 1}) & 0xFF) != 0;
+  if ((up || down) && REXCVAR_GET(fm4_debug_profile_events)) {
+    REXLOG_INFO("[achievements] {} taken from the game's empty column list (the page's sound only)",
+                up ? "up" : "down");
+  }
 }
 
 }  // namespace fm4::achievements_menu

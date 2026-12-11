@@ -61,8 +61,30 @@ int main() {
   ExpectText("wear", Sql(r), kTireWearSql);
   r = {};
   r.tire_grip = true;
-  ExpectText("grip", Sql(r), kTireGripSql);
+  // TIRE GRIP MORE writes no statement: the database, from which every PI, class and stat bar is rated,
+  // keeps Turn 10's tyres; only the race cars' tyres get MoreGrip's values. Alone it makes no package at all.
+  ExpectText("grip: no statement", Sql(r), "");
   Expect("grip AI cap", AiTireCap(r) == 1.15f);
+  {
+    const TireGrip t{1.25f, 1.25f, 1.0f, 1.25f, 0.5f, 1.0f};
+    // Compounds 1-8: each of the six x 1.1 to 6 decimals (the reference statement's ROUND(x * 1.1, 6)).
+    for (int c = 1; c <= 8; ++c) {
+      const TireGrip m = MoreGrip(c, t);
+      Expect("grip 1-8 x 1.1", m.lat == 1.375f && m.brake == 1.375f && m.accel0 == 1.1f && m.accel1 == 1.375f &&
+                                   m.fric0 == 0.55f && m.fric1 == 1.1f);
+    }
+    // The drag tire: its two acceleration scales 2.0, the rest as they are.
+    const TireGrip drag = MoreGrip(kDragTireCompound, TireGrip{1.25f, 0.75f, 1.25f, 1.25f, 0.5f, 1.25f});
+    Expect("grip drag", drag == (TireGrip{1.25f, 0.75f, 2.0f, 2.0f, 0.5f, 1.25f}));
+    // Any other id (none in the game: List_TireCompound has 1-9) and 0 (no compound read) unchanged.
+    for (int c : {0, -1, 10, 1009}) Expect("grip other compounds unchanged", MoreGrip(c, t) == t);
+    // To 6 decimals: 1.234567 x 1.1 = 1.3580237 -> 1.358024; 1.2345 x 1.1 = 1.35795 (no rounding).
+    Expect("grip rounds to 6 decimals", GripTimes11(1.234567f) == 1.358024f && GripTimes11(1.2345f) == 1.35795f);
+    // The compound id as the loader reads it: the column's text.
+    Expect("compound id", CompoundId("5", 1) == 5 && CompoundId("9", 1) == 9 && CompoundId("12", 2) == 12);
+    Expect("compound id: not a number", CompoundId("", 0) == 0 && CompoundId("5x", 2) == 0 &&
+                                            CompoundId("-1", 2) == 0 && CompoundId("1234567890", 10) == 0);
+  }
   r = {};
   r.countersteer = true;
   ExpectText("countersteer", Sql(r), kCountersteerSql);
@@ -161,7 +183,7 @@ int main() {
   all.prize_money = 200;
   all.event_length = 150;
   all.level_reward_cars = false;
-  std::string all_sql = std::string(kFuelTanksSql) + kTireWearSql + kTireGripSql + kCountersteerSql + kPrizeDoubleSql +
+  std::string all_sql = std::string(kFuelTanksSql) + kTireWearSql + kCountersteerSql + kPrizeDoubleSql +
                         kEventLength150Sql + kNoRewardCarsSql;
   Expect("all on: AI cap", AiTireCap(all) == 1.15f);
 
@@ -172,6 +194,7 @@ int main() {
   ExpectText("all on", sql, all_sql);
   Expect("one statement per line", OneStatementPerLine(sql));
   Expect("half: one statement per line", OneStatementPerLine(kPrizeHalfSql));
+  Expect("grip reference: one statement per line", OneStatementPerLine(kTireGripReferenceSql));
 
   // The package: a free id after the built-in 0001-0004, its patch after every other number.
   ExpectText("package", kPackage, "4d530910480f0005");

@@ -227,6 +227,9 @@ UninstallPlan PlanUninstall(const Layout& layout) {
                        : n == "fm4_installed"   ? "Installed packs"
                        // which revision of each converted pack setup installed: goes with them
                        : n == "fm4_ports.json"  ? "Installed packs"
+                       // made from the ported cars at their install, so they go with them: their paint names
+                       // (PROFILE_TABLE) and their names cache (kNamesCache, setup_app.cpp)
+                       : n == "fm4_port_paints.tsv" || n == "fm4_ported_names.json" ? "Installed packs"
                        : n == "guest_cache"     ? "Game cache"
                        : n == "fm4_setup_staging" || n == "fm4_convert" ? "Unfinished install"
                                                   : "Other game data";

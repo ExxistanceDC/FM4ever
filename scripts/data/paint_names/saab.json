@@ -1,0 +1,239 @@
+{
+ "format": 1,
+ "make": "Saab",
+ "about": "Saab paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8a-saab-93-touchup": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/saab/2002/9%5Bdash%5D3/",
+   "what": "Automotive Touch-Up and related paint-code pages (seen as search snippets), 2002 Saab 9-3: Black 170, Laser Red 278, Silver Metallic 268, Steel Grey Metallic 279, Polar White 283, Midnight Blue Metallic 257, Cosmic Blue Mica 264, Sun Green Metallic 273, Hazelnut Metallic 286; Lightning Blue and Monte Carlo Yellow Viggen-only"
+  },
+  "m8a-saab-99-classic": {
+   "url": "https://classicregister.com/guides/info-guide-1977-1982-saab-99-turbo",
+   "what": "Classic Register guide to the 1977-1982 Saab 99 Turbo: Black BK01, Cardinal Red Metallic R06, Anthracite Grey Metallic SK02, Sterling Silver Metallic SK01, and the later Acacia Green, Aquamarine Blue and Marble White; no year-by-year palette"
+  },
+  "m8a-saab-99-kontiki": {
+   "url": "https://kontiki2.nl/saab/saab_colors.html",
+   "what": "Kontiki II Saab colour database, Saab 99 (1977-1979 entries): Laguna Blue B10 (1978), Black BK1, Dorado Brown BK2, Jade Green GN12 (1978), Solar Red R4B (1975-1980), Cardinal Red R6B metallic (1977-1979), Coral White W2 (to 1978), Antelope Brown YR6 (1977-78), Sterling Silver SK1 / SK3 metallic (1974-78), Charcoal Grey SK2 metallic (1977-78), Opal Green GN11 (1976-77), Cerulean Blue B9 (1977)"
+  }
+ },
+ "cars": {
+  "SAA_93Aero_02": {
+   "car_id": 267,
+   "year": 2002,
+   "make": "Saab",
+   "model": "9-3 Aero",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Laser Red",
+     "code": "278",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-saab-93-touchup"
+     ],
+     "note": "the solid red. Saab US 2002 colour list (paint-code catalogue)."
+    },
+    "2": {
+     "name": "Polar White",
+     "code": "283",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-saab-93-touchup"
+     ],
+     "note": "a white; Polar White (a solid in the lists) is the only white of 2002. Saab US 2002 colour list (paint-code catalogue)."
+    },
+    "3": {
+     "name": "Steel Grey Metallic",
+     "code": "279",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-saab-93-touchup"
+     ],
+     "note": "a dark grey metallic. Saab US 2002 colour list (paint-code catalogue).",
+     "runner_up": "Silver Metallic"
+    },
+    "4": {
+     "name": "Black",
+     "code": "170",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-saab-93-touchup"
+     ],
+     "note": "the solid black. Saab US 2002 colour list (paint-code catalogue)."
+    }
+   }
+  },
+  "SAA_93TurboX_08": {
+   "car_id": 1095,
+   "year": 2008,
+   "make": "Saab",
+   "model": "9-3 Turbo X",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "SAA_99Turbo_78": {
+   "car_id": 1298,
+   "year": 1978,
+   "make": "Saab",
+   "model": "99 Turbo",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Maroon",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8a-saab-99-kontiki",
+      "m8a-saab-99-classic"
+     ],
+     "note": "a very dark maroon solid; the nearest 1978 Saab colour is Cardinal Red (metallic), which is on swatch 3. Saab 99 colours of 1977-1979 (Kontiki database); FM4's swatches are generic, so the match is by colour and weak.",
+     "runner_up": "Cardinal Red"
+    },
+    "2": {
+     "name": "Solar Red",
+     "code": "R4B",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-saab-99-kontiki",
+      "m8a-saab-99-classic"
+     ],
+     "note": "an orange-red solid; Solar Red is Saab's bright red. Saab 99 colours of 1977-1979 (Kontiki database); FM4's swatches are generic, so the match is by colour and weak.",
+     "runner_up": "Cardinal Red"
+    },
+    "3": {
+     "name": "Cardinal Red",
+     "code": "R6B",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-saab-99-kontiki",
+      "m8a-saab-99-classic"
+     ],
+     "note": "a dark red; Cardinal Red is the Turbo's red (listed as metallic, the swatch is solid). Saab 99 colours of 1977-1979 (Kontiki database); FM4's swatches are generic, so the match is by colour and weak.",
+     "runner_up": "Solar Red"
+    },
+    "4": {
+     "name": "Dorado Brown",
+     "code": "BK2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-saab-99-kontiki",
+      "m8a-saab-99-classic"
+     ],
+     "note": "a very dark brown-red solid; the 1978 browns are Dorado and Antelope, and Dorado is the dark one. Saab 99 colours of 1977-1979 (Kontiki database); FM4's swatches are generic, so the match is by colour and weak.",
+     "runner_up": "Antelope Brown"
+    },
+    "5": {
+     "name": "Light Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8a-saab-99-kontiki",
+      "m8a-saab-99-classic"
+     ],
+     "note": "a soft grey-green solid; the Saab greens near 1978 are Jade Green (1978) and Opal Green (1976-77). Saab 99 colours of 1977-1979 (Kontiki database); FM4's swatches are generic, so the match is by colour and weak.",
+     "runner_up": "Opal Green"
+    },
+    "6": {
+     "name": "Jade Green",
+     "code": "GN12",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-saab-99-kontiki",
+      "m8a-saab-99-classic"
+     ],
+     "note": "a mid green solid; Jade Green is the 1978 green. Saab 99 colours of 1977-1979 (Kontiki database); FM4's swatches are generic, so the match is by colour and weak.",
+     "runner_up": "Opal Green"
+    },
+    "7": {
+     "name": "Steel Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8a-saab-99-kontiki",
+      "m8a-saab-99-classic"
+     ],
+     "note": "a blue metallic; 1978 has no metallic blue in the lists (Laguna Blue is solid, Aquamarine Blue came in 1979). Saab 99 colours of 1977-1979 (Kontiki database); FM4's swatches are generic, so the match is by colour and weak.",
+     "runner_up": "Cerulean Blue"
+    },
+    "8": {
+     "name": "Laguna Blue",
+     "code": "B10",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-saab-99-kontiki",
+      "m8a-saab-99-classic"
+     ],
+     "note": "a dark blue solid; Laguna Blue is the 1978 blue. Saab 99 colours of 1977-1979 (Kontiki database); FM4's swatches are generic, so the match is by colour and weak.",
+     "runner_up": "Cerulean Blue"
+    },
+    "9": {
+     "name": "Coral White",
+     "code": "W2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-saab-99-kontiki",
+      "m8a-saab-99-classic"
+     ],
+     "note": "the solid white. Saab 99 colours of 1977-1979 (Kontiki database); FM4's swatches are generic, so the match is by colour and weak."
+    },
+    "10": {
+     "name": "Charcoal Grey",
+     "code": "SK2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-saab-99-kontiki",
+      "m8a-saab-99-classic"
+     ],
+     "note": "a dark grey metallic; Charcoal Grey (Anthracite, SK02) is the 1977-78 dark grey. Saab 99 colours of 1977-1979 (Kontiki database); FM4's swatches are generic, so the match is by colour and weak.",
+     "runner_up": "Sterling Silver"
+    },
+    "11": {
+     "name": "Sterling Silver",
+     "code": "SK3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-saab-99-kontiki",
+      "m8a-saab-99-classic"
+     ],
+     "note": "a mid grey (solid in the swatch, metallic in the lists); Sterling Silver is the 1978 silver. Saab 99 colours of 1977-1979 (Kontiki database); FM4's swatches are generic, so the match is by colour and weak.",
+     "runner_up": "Charcoal Grey"
+    },
+    "12": {
+     "name": "Black",
+     "code": "BK1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-saab-99-kontiki",
+      "m8a-saab-99-classic"
+     ],
+     "note": "the solid black. Saab 99 colours of 1977-1979 (Kontiki database); FM4's swatches are generic, so the match is by colour and weak."
+    }
+   }
+  }
+ }
+}

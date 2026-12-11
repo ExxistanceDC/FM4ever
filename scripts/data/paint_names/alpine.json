@@ -1,0 +1,151 @@
+{
+ "format": 1,
+ "make": "Alpine",
+ "about": "Alpine paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "largus-a110": {
+   "url": "https://www.largus.fr/geneve/alpine-a110-premiere-edition-les-prix-et-la-fiche-technique-8433398.html",
+   "what": "L'Argus, A110 Premiere Edition: launch colours Bleu Alpine, Blanc Solaire or Noir Profond (seen as a search snippet)"
+  },
+  "solido-a110": {
+   "url": "https://solido.com/en/product/alpine-a110-premiere-edition-blanc-irise-2017-2",
+   "what": "Solido model, A110 Premiere Edition 2017 in Blanc Irise (a model-car listing; seen as a search snippet)"
+  },
+  "sportscar-a110-73": {
+   "url": "https://www.sportscarmarket.com/profile/1973-alpine-a110",
+   "what": "Sports Car Market, 1973 Alpine A110: the iconic Alpine blue (seen as a search snippet)"
+  },
+  "alpine-a110-forum": {
+   "url": "https://forum.alpinerenault.com/viewtopic.php?t=11112",
+   "what": "Alpine Renault forum thread 'Teintes A.110' summarising the January 1973 Renault technical note 00.123 (A110 and A310 colours): blue Alpine (1), Azur (2), Estoril (18), Sierra (20); red Italien (3), Corail (15); white Gardenia (6); grey Montebello (337), Argent (347); yellows Alpine (10), Safran (16), Bouton d'or (22), Citron (24)"
+  },
+  "alpine-a110-blog": {
+   "url": "http://patrickseitert.unblog.fr/2008/09/26/une-ptite-alpine-de-toutes-les-couleurs/",
+   "what": "Blog 'Une p'tite Alpine de toutes les couleurs' (seen as a search snippet): bleu Alpine metallise 1, bleu Azur metallise 2, bleu acier 11; yellows 10, 16 Safran, 22 Bouton d'or"
+  }
+ },
+ "cars": {
+  "REN_AlpineA110_17": {
+   "car_id": 1266,
+   "year": 2017,
+   "make": "Alpine",
+   "model": "A110",
+   "origin": "port from Forza Motorsport 2023 (newer_cars.json, in the launch pack)",
+   "swatches": {
+    "1": {
+     "name": "Bleu Alpine",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "largus-a110"
+     ],
+     "note": "the A110's signature blue; FM2023's swatch is a McLaren paint of a similar blue (the port's own list)"
+    },
+    "2": {
+     "name": "Noir Profond",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "largus-a110"
+     ],
+     "note": "a launch colour; FM2023's swatch is a McLaren black"
+    },
+    "3": {
+     "name": "Blanc Irisé",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "solido-a110",
+      "largus-a110"
+     ],
+     "note": "a pearl white; sources split on the launch white (Blanc Irise or Blanc Solaire); FM2023's swatch is a pearl",
+     "runner_up": "Blanc Solaire"
+    }
+   }
+  },
+  "REN_AlpineA110_73": {
+   "car_id": 51536,
+   "year": 1973,
+   "make": "Alpine",
+   "model": "A110 1600S",
+   "origin": "port from Forza Horizon 2 (horizon_ports.json; the Renault Alpine)",
+   "swatches": {
+    "1": {
+     "name": "Bleu Azur",
+     "code": "2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "alpine-a110-forum",
+      "alpine-a110-blog"
+     ],
+     "note": "a bright blue; the note has four blues (Alpine 1, Azur 2, Estoril 18, Sierra 20) and Azur is a bright metallic blue. Name from the January 1973 Renault technical note for the A110 (as summarised on the Alpine Renault forum); FH2's swatches are generic, so the match is by colour. the pick of wave 8's French set over wave 1's plain names.",
+     "runner_up": "Bleu Estoril"
+    },
+    "2": {
+     "name": "Bleu Alpine",
+     "code": "1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "alpine-a110-forum",
+      "alpine-a110-blog"
+     ],
+     "note": "the strong blue metallic; Alpine's own blue, code 1 (metallic). Name from the January 1973 Renault technical note for the A110 (as summarised on the Alpine Renault forum); FH2's swatches are generic, so the match is by colour. the pick of wave 8's French set over wave 1's plain names.",
+     "runner_up": "Bleu Azur"
+    },
+    "3": {
+     "name": "Rouge Italien",
+     "code": "3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "alpine-a110-forum",
+      "alpine-a110-blog"
+     ],
+     "note": "the solid red; Rouge Italien (3) is the A110's red (Corail 15 is the lighter one). Name from the January 1973 Renault technical note for the A110 (as summarised on the Alpine Renault forum); FH2's swatches are generic, so the match is by colour. the pick of wave 8's French set over wave 1's plain names.",
+     "runner_up": "Rouge Corail"
+    },
+    "4": {
+     "name": "Jaune Safran",
+     "code": "16",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "alpine-a110-forum",
+      "alpine-a110-blog"
+     ],
+     "note": "an amber yellow; the note has Jaune Alpine 10, Safran 16, Bouton d'or 22 and Citron 24, and Safran is the golden one. Name from the January 1973 Renault technical note for the A110 (as summarised on the Alpine Renault forum); FH2's swatches are generic, so the match is by colour. the pick of wave 8's French set over wave 1's plain names.",
+     "runner_up": "Jaune Bouton d'Or"
+    },
+    "5": {
+     "name": "Gris Argent",
+     "code": "347",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "alpine-a110-forum",
+      "alpine-a110-blog"
+     ],
+     "note": "a mid grey metallic; the note's greys are Montebello 337 and Argent 347 (silver). Name from the January 1973 Renault technical note for the A110 (as summarised on the Alpine Renault forum); FH2's swatches are generic, so the match is by colour. the pick of wave 8's French set over wave 1's plain names.",
+     "runner_up": "Gris Montebello"
+    },
+    "6": {
+     "name": "Gris Montebello",
+     "code": "337",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "alpine-a110-forum",
+      "alpine-a110-blog"
+     ],
+     "note": "a light grey solid; the other grey of the note, Montebello 337. Name from the January 1973 Renault technical note for the A110 (as summarised on the Alpine Renault forum); FH2's swatches are generic, so the match is by colour. the pick of wave 8's French set over wave 1's plain names.",
+     "runner_up": "Gris Argent"
+    }
+   }
+  }
+ }
+}

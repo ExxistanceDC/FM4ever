@@ -1,0 +1,1551 @@
+{
+ "format": 1,
+ "make": "Toyota",
+ "about": "Toyota paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8d-221616-altezza04": {
+   "url": "https://221616.com/catalog/toyota/altezza/199810_200507/10017712/photo/511524",
+   "what": "221616.com catalogue, Altezza RS200 April 2004 (GH-SXE10): colours Silver Metallic, Super White II, Dark Blue Mica Metallic, Black (seen as a search snippet)"
+  },
+  "m8d-aeu86": {
+   "url": "https://www.aeu86.org/?p=136",
+   "what": "AE86 owners' site (aeu86.org), Japanese-market colour codes: 1985 White 041, Silver metallic 148, Red 3E6, Medium grey metallic 159, High sonic toning 2X1 (Black metallic 204 + Medium grey metallic 159), Two-tone red 2T6, Two-tone white 2T7; descriptive names written by the site, not Toyota's marketing names"
+  },
+  "m8d-ant-altezza": {
+   "url": "https://ant-llc.co.jp/car/color_code/toyota/altezza/",
+   "what": "ant-llc.co.jp (Japanese colour-code list), Altezza GXE10/SXE10 1998-2005: Silver Metallic 1C0, Super Bright Yellow 576, Super White II 040, Super Red V 3P0, Dark Green Mica 6Q7, Dark Grey Mica Metallic 1E2, Dark Blue Mica 8E3, Dark Blue Mica Metallic 8P4, Black 202, Blue Mica 8M6, Beige Metallic 4R4, Red Mica Metallic 3R3 (Super White Pearl Mica: code 'under investigation'; years per colour not given)"
+  },
+  "m8d-ant-celica": {
+   "url": "https://ant-llc.co.jp/car/color_code/toyota/celica/",
+   "what": "ant-llc.co.jp (Japanese colour-code list), Celica ZZT231/ZZT230 1999-2006: Super White II 040, Silver Metallic 1D0, Black 202, Blue Black Mica Color Clear 210, Super Red V 3P0, Super Bright Yellow 576, Silver Mica Metallic 1E7, Dark Grey Metallic 1D2; ST205/ST203/ST202 1993-1999: Super White II 040, Silver M 199, Black 202, Super Red IV 3L2, Blue Mica Metallic 8L5 (the page has no ST185 entry)"
+  },
+  "m8d-atu-aygo10": {
+   "url": "https://automotivetouchup.com/touch-up-paint/toyota/2010/aygo",
+   "what": "AutomotiveTouchup, 2010 Toyota Aygo (aftermarket; Toyota codes with generic names, not UK marketing names): Super White II 040, Polar White 068, Silver Streak Mica 1E7, Dark Gray Mica 1E0, Absolutely Red 3P0, Barcelona Red Metallic 3R3, Black Diamond Mica 211, Cypress Mica 6T7, Pacific Blue Metallic 8R3 and others; used only for codes"
+  },
+  "m8d-atu-celica92": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/toyota/1992/celica",
+   "what": "AutomotiveTouchup, 1992 Toyota Celica (aftermarket, US list; a touch-up chart, not a brochure): Super White II 040, Super Red 3E5, Black 202, Bluish Gray Metallic 182 and others; used only for the codes of names the Japanese catalogue gives"
+  },
+  "m8d-atu-fj12": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/toyota/2012/fj-cruiser",
+   "what": "AutomotiveTouchup, 2012 Toyota FJ Cruiser (aftermarket): Iceberg 058, Silver Fresco Metallic 1G6, Black 202, Radiant Red 3L5, Quicksand 4V6, Army Green 6V7, Cavalry Blue 8W2 and older FJ colours"
+  },
+  "m8d-atu-mr2-89": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/toyota/1989/mr2",
+   "what": "AutomotiveTouchup, 1989 Toyota MR2 (aftermarket): New White 41/041, Super Silver Metallic 166, Black Metallic 204, Dark Blue Metallic 8E3, Blue Mist Metallic 8G2; a partial list; the Spyder listing for 1989 adds Super White III 043, Dark Gray Metallic 167, Black 202, Super Red II 3E5, Medium Red Pearl 3H4"
+  },
+  "m8d-atu-supra98": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/toyota/1998/supra",
+   "what": "AutomotiveTouchup, 1998 Toyota Supra (aftermarket, several years mixed): Super White II 040, Quicksilver FX Metallic 1B9, Black 202, Renaissance Red 3L2, Imperial Jade Mica 6Q7, Royal Sapphire Pearl 8L5; confirms the names used on ImportArchive"
+  },
+  "m8d-aygo-press": {
+   "url": "https://media.toyota.co.uk/?p=33310",
+   "what": "Toyota UK media site, Aygo press items (seen as search snippets): the Aygo Go! launch release of January 2011 names new colours Chilli Red and Cirrus White with metallic Carbon Quartz as an option; the Aygo Blue has exclusive Cayman Blue metallic; later Fire has Burnt Orange (2012)"
+  },
+  "m8d-aygo-xr793": {
+   "url": "https://xr793.com/wp-content/uploads/2022/12/2011-Toyota-Aygo-UK.pdf",
+   "what": "Toyota UK Aygo brochure scan (xr793.com file named 2011): colours Chilli Red (3P0), Cirrus White (068, AYGO+ and Go!), Carbon Quartz (1E0, metallic, AYGO+ and Go!), Cayman Blue (8U7, metallic, AYGO Blue); the brochure shows these four only"
+  },
+  "m8d-cca-2000gt": {
+   "url": "https://classiccarsarena.com/toyota/2000gt/buyers-guide",
+   "what": "Classic Cars Arena, 2000GT buyer's guide: seven original factory colours Solar Red, White, Pegasus White, Atlantis Green, Bellatrix Yellow, Thunder Silver, Mystery Blue (no descriptions or codes)"
+  },
+  "m8d-ia-mr2-0005": {
+   "url": "https://importarchive.com/toyota/mr2/2000-2005",
+   "what": "ImportArchive, Toyota MR2 Spyder 2000-2005 (US-market codes): Super White 040, Liquid Silver Metallic 1D0 (00-02), Black 202, Solar Yellow 576, Absolutely Red 3P0, Electric Green Mica 6R4 (01-05), Spectra Blue Mica 8M6 (00-05); later years add Silver Streak 1E7, Phantom Gray 1E3, Paradise Blue 8R2"
+  },
+  "m8d-ia-mr2-8589": {
+   "url": "https://importarchive.com/toyota/mr2/1985-1989",
+   "what": "ImportArchive, Toyota MR2 1985-1989 (US-market codes): for 1989 White 043, Gray Metallic 167, Gray on Super Silver 21E (167 + 166, 88-89), Black 202, Super Red 3E5, Medium Red Pearl 3H4, Ice Blue Pearl 8G2, Dark Blue Pearl 8E3"
+  },
+  "m8d-ia-mr2-9195": {
+   "url": "https://importarchive.com/toyota/mr2/1991-1995",
+   "what": "ImportArchive, Toyota MR2 1991-1995 (US-market codes): for 1995 Super White 040, Steel Mist Gray 187, Black 202, Solar Yellow 576, Super Red 3E5, Dark Emerald Pearl 6M1, Tropical Blue Metallic 8B6 (1994-95; Steel Mist Gray 91-95)"
+  },
+  "m8d-ia-prius": {
+   "url": "https://importarchive.com/toyota/prius/2010-2015",
+   "what": "ImportArchive, Toyota Prius 2010-2015 (US-market codes): for 2010-2011 Super White 040, Blizzard Pearl 070, Classic Silver Metallic 1F7, Winter Gray Metallic 8V1, Black 202, Sandy Beach Metallic 4T8, Barcelona Red Metallic 3R3, Blue Ribbon Metallic 8T5 (eight colours)"
+  },
+  "m8d-ia-supra8286": {
+   "url": "https://importarchive.com/toyota/supra/1982-1986",
+   "what": "ImportArchive, Toyota Supra 1982-1986 (US-market codes; descriptive names, finish where stated): for 1984 Super White 035, Gloss Black 202, Camel Metallic 4D3, Super Red 3D1, Deep Maroon Metallic 379 (84-86), Light Blue Metallic 894 (84-85), Dark Blue Metallic 8B4 (84-86); two-tone combinations Mahogany on Deep Maroon 2P4 and Light Blue on Dark Blue 2P3 (84 only)"
+  },
+  "m8d-ia-supra9398": {
+   "url": "https://importarchive.com/toyota/supra/1993.5-1998",
+   "what": "ImportArchive, Toyota Supra 1993.5-1998 (US-market codes): Super White 040 (93-98), Diamond White Pearl 051 (95), Alpine Silver Metallic 199 (93-97), Quicksilver FX 1B9 (98), Black 202, Anthracite Metallic 1A1 (93-95), Renaissance Red 3L2, Deep Jewel Green Pearl 6P3 (96-97), Imperial Jade Mica 6Q7 (98), Baltic Blue Metallic 752 (93-96), Royal Sapphire Pearl 8L5 (97-98)"
+  },
+  "m8d-ia-yaris": {
+   "url": "https://importarchive.com/toyota/yaris/2007-2012",
+   "what": "ImportArchive, Toyota Yaris 2007-2012 (US-market codes): sedan Polar White 068, Silver Streak Mica 1E7, Flint Mica 1E0, Black Sand Pearl 209, Barcelona Red Metallic 3R3, Olive Mist 6U4, Jade Sea Metallic 777, Pacific Blue Metallic 8R3, Nautical Blue Metallic 8S6 (07-08); liftback Polar White, Meteorite Metallic 1F8, Black Sand Pearl, Absolutely Red 3P0, Blazing Blue 8T0, Bayou Blue 8T1"
+  },
+  "m8d-mr2wiki-mk2": {
+   "url": "https://mr2wiki.com/MKII/Paint",
+   "what": "MR2 Wiki, MK2 paint colours by year: 1993 Black 202, Super Red 3E5, Super White II 040, Steel Mist 187, Turquoise Pearl 746, Blue Metallic 8J2; 1994 adds Dark Green Pearl 6M1, Solar Yellow 576, Tropical Blue 8B6; 1995 Silver 199 (10th anniversary edition)"
+  },
+  "m8d-padre-fj": {
+   "url": "https://www.autopadre.com/colors/toyota-fj-cruiser",
+   "what": "AutoPadre (via a search snippet), 2012 Toyota FJ Cruiser colours (7): Army Green, Black, Cavalry Blue, Iceberg (white), Quicksand (beige), Radiant Red, Silver Fresco Metallic"
+  },
+  "m8d-padre-prius": {
+   "url": "https://www.autopadre.com/colors/toyota-prius",
+   "what": "AutoPadre, Toyota Prius colours: 2011 (8) Barcelona Red Metallic, Black, Blizzard Pearl, Blue Ribbon Metallic, Classic Silver Metallic, Sandy Beach Metallic, Super White, Winter Gray Metallic (identical to 2010)"
+  },
+  "m8d-padre-yaris": {
+   "url": "https://www.autopadre.com/colors/toyota-yaris",
+   "what": "AutoPadre, Toyota Yaris colours: 2008 (9) Barcelona Red Metallic, Black Sand Pearl, Dark Blue Mica, Flint Mica (gray), Jade Sea Metallic, Olive Mist, Pacific Blue Metallic, Polar White, Silver Streak Mica"
+  },
+  "m8d-tj-altezza04": {
+   "url": "https://toyota.jp/ucar/catalog/brand-TOYOTA/car-ALTEZZA/200404/10017703/",
+   "what": "Toyota Japan used-car catalogue, Altezza (AS200, April 2004 to July 2005; the RS200 listing on 221616.com shows the same colours): standard Dark Blue Mica Metallic, Super Red V, Black, Silver Metallic, Super White II; option White Pearl Crystal Shine (no codes)"
+  },
+  "m8d-tj-celica-ssi": {
+   "url": "https://toyota.jp/ucar/catalog/brand-TOYOTA/car-CELICA/200208/1011287/",
+   "what": "Toyota Japan used-car catalogue, Celica SS-I August 2002 to April 2004: Super Bright Yellow, Grey Metallic, Super Red V, Black (option Blue Black Mica Color Clear), Silver Mica Metallic, Super White II (no codes)"
+  },
+  "m8d-tj-st185": {
+   "url": "https://toyota.jp/ucar/catalog/brand-TOYOTA/car-CELICA/199108/1002214/",
+   "what": "Toyota Japan used-car catalogue, Celica GT-FOUR (ST185) August 1991 to October 1993: Greenish Yellow Mica Metallic, Medium Turquoise Metallic, Bluish Grey Metallic, Super Red II, Black, Super White II (no codes)"
+  },
+  "m8d-tj-st205": {
+   "url": "https://toyota.jp/ucar/catalog/brand-TOYOTA/car-CELICA/199402/1002193/",
+   "what": "Toyota Japan used-car catalogue, Celica GT-FOUR (ST205) February 1994 to August 1995: Super Bright Yellow, Deep Teal Metallic, Super Red IV, Black, Silver Metallic, Greyish Turquoise Mica Metallic (no white listed on this page, no codes)"
+  },
+  "m8d-tj-st205-95": {
+   "url": "https://toyota.jp/ucar/catalog/brand-TOYOTA/car-CELICA/199508/1002175/",
+   "what": "Toyota Japan used-car catalogue, Celica GT-FOUR (ST205) August 1995 to June 1996: Dark Bluish Grey Metallic, Dark Green Mica, Super Red IV, Black, Silver Metallic, Super White II (no codes)"
+  },
+  "m8d-tj-supra-a70": {
+   "url": "https://toyota.jp/ucar/catalog/brand-TOYOTA/car-SUPRA/199108/1000923/",
+   "what": "Toyota Japan used-car catalogue, Supra 2.0 GT Twin Turbo Wide Body (August 1991 to May 1993): Medium Turquoise Metallic, Bluish Grey Metallic, Super Red II, Black, Blue Metallic, Super White IV (no codes); the 2.5 GT Twin Turbo pages list the same six"
+  },
+  "m8d-tj-supra-rz": {
+   "url": "https://221616.com/catalog/toyota/supra/199305_200207/1000971/",
+   "what": "221616.com catalogue, Supra RZ (JZA80, August 1997 to August 1999): Super White II, Silver Metallic Graphite, Black, Greenish Grey Mica Metallic, Super Red IV, Blue Mica Metallic, Super Bright Yellow; the Toyota Japan catalogue pages for the SZ of 1997 and 1999 list the same seven (no codes)"
+  },
+  "m8d-wiki-2000gt": {
+   "url": "https://en.wikipedia.org/wiki/Toyota_2000GT",
+   "what": "Wikipedia, Toyota 2000GT: most cars were Solar Red or Pegasus White; other colours offered were Thunder Silver metallic, Bellatrix Yellow, Atlantis Green and Twilight Turquoise metallic (no paint codes)"
+  }
+ },
+ "cars": {
+  "TOY_2000GT_69": {
+   "car_id": 247,
+   "year": 1969,
+   "make": "Toyota",
+   "model": "2000GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Pegasus White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-wiki-2000gt",
+      "m8d-cca-2000gt"
+     ],
+     "note": "the white solid; Pegasus White is the 2000GT's white (the buyer's guide also lists a plain 'White').",
+     "runner_up": "White"
+    },
+    "2": {
+     "name": "Thunder Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-wiki-2000gt",
+      "m8d-cca-2000gt"
+     ],
+     "note": "a mid grey metallic; Thunder Silver (metallic) is the only silver or grey."
+    },
+    "3": {
+     "name": "Solar Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-wiki-2000gt",
+      "m8d-cca-2000gt"
+     ],
+     "note": "the red solid; Solar Red, the car's best-known colour."
+    },
+    "4": {
+     "name": "Bellatrix Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-wiki-2000gt",
+      "m8d-cca-2000gt"
+     ],
+     "note": "the yellow solid; Bellatrix Yellow is the only yellow."
+    },
+    "5": {
+     "name": "Twilight Turquoise",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-wiki-2000gt",
+      "m8d-cca-2000gt"
+     ],
+     "note": "a teal metallic; Twilight Turquoise metallic (Wikipedia). One list gives 'Mystery Blue' instead of it.",
+     "runner_up": "Mystery Blue"
+    },
+    "6": {
+     "name": "Atlantis Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-wiki-2000gt",
+      "m8d-cca-2000gt"
+     ],
+     "note": "a dark green; Atlantis Green is the only green."
+    }
+   }
+  },
+  "TOY_25_Supra_06": {
+   "car_id": 585,
+   "year": 2006,
+   "make": "Toyota",
+   "model": "#25 Supra race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "TOY_35_Supra_04": {
+   "car_id": 556,
+   "year": 2004,
+   "make": "Toyota",
+   "model": "#35 Supra race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "TOY_36_Supra_05": {
+   "car_id": 557,
+   "year": 2005,
+   "make": "Toyota",
+   "model": "#36 Supra race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "TOY_3_GT1_99": {
+   "car_id": 555,
+   "year": 1999,
+   "make": "Toyota",
+   "model": "#3 GT-One race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "TOY_6_Supra_05": {
+   "car_id": 558,
+   "year": 2005,
+   "make": "Toyota",
+   "model": "#6 Supra race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "TOY_Altezza_04": {
+   "car_id": 276,
+   "year": 2004,
+   "make": "Toyota",
+   "model": "Altezza RS200",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Silver Metallic",
+     "code": "1C0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-tj-altezza04",
+      "m8d-ant-altezza",
+      "m8d-221616-altezza04"
+     ],
+     "note": "a mid grey metallic; Silver Metallic is the 2004 silver (Toyota Japan list; the code is from the colour-code list). JDM car: Toyota Japan names.",
+     "runner_up": "Dark Grey Mica Metallic"
+    },
+    "2": {
+     "name": "Super White II",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-altezza04",
+      "m8d-ant-altezza",
+      "m8d-221616-altezza04"
+     ],
+     "note": "the white solid; Super White II. JDM car: Toyota Japan names."
+    },
+    "3": {
+     "name": "White Pearl Crystal Shine",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-tj-altezza04"
+     ],
+     "note": "the white metallic; White Pearl Crystal Shine is the 2004 pearl white (an option colour). The colour-code list gives no code for the pearl white."
+    },
+    "4": {
+     "name": "Black",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-altezza04",
+      "m8d-ant-altezza",
+      "m8d-221616-altezza04"
+     ],
+     "note": "the black solid."
+    },
+    "5": {
+     "name": "Super Red V",
+     "code": "3P0",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-altezza04",
+      "m8d-ant-altezza",
+      "m8d-221616-altezza04"
+     ],
+     "note": "the red solid; Super Red V is the only red."
+    },
+    "6": {
+     "name": "Dark Blue Mica Metallic",
+     "code": "8P4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-tj-altezza04",
+      "m8d-ant-altezza",
+      "m8d-221616-altezza04"
+     ],
+     "note": "a dark blue metallic; Dark Blue Mica Metallic is the 2004 blue (the colour-code list also has a plain Dark Blue Mica 8E3).",
+     "runner_up": "Dark Blue Mica"
+    }
+   }
+  },
+  "TOY_Aygo_11": {
+   "car_id": 1361,
+   "year": 2011,
+   "make": "Toyota",
+   "model": "Aygo",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Cirrus White",
+     "code": "068",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8d-aygo-xr793",
+      "m8d-aygo-press",
+      "m8d-atu-aygo10"
+     ],
+     "note": "a light grey solid, taken as the white; Cirrus White is the only solid light colour of the 2011 UK list. Weak palette: the only 2011 UK colour list found has four colours, so the rest are plain names.",
+     "runner_up": "Polar White"
+    },
+    "2": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a light grey metallic; no silver is on the 2011 UK list found. Weak palette: the only 2011 UK colour list found has four colours, so the rest are plain names."
+    },
+    "3": {
+     "name": "Chilli Red",
+     "code": "3P0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-aygo-xr793",
+      "m8d-aygo-press"
+     ],
+     "note": "the red solid; Chilli Red is the standard red. Weak palette: the only 2011 UK colour list found has four colours, so the rest are plain names."
+    },
+    "4": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8d-atu-aygo10"
+     ],
+     "note": "a dark red metallic; no dark red is on the 2011 UK list found (touch-up lists have Barcelona Red Mica 3R3 for the Aygo, but not as a UK name). Weak palette: the only 2011 UK colour list found has four colours, so the rest are plain names."
+    },
+    "5": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a dark green metallic; no green is on the 2011 UK list found. Weak palette: the only 2011 UK colour list found has four colours, so the rest are plain names."
+    },
+    "6": {
+     "name": "Carbon Quartz",
+     "code": "1E0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-aygo-xr793",
+      "m8d-aygo-press"
+     ],
+     "note": "a dark grey metallic; Carbon Quartz is the metallic grey of the 2011 UK list. Weak palette: the only 2011 UK colour list found has four colours, so the rest are plain names."
+    }
+   }
+  },
+  "TOY_CelicaSSI_03": {
+   "car_id": 295,
+   "year": 2003,
+   "make": "Toyota",
+   "model": "Celica SS-I",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Silver Mica Metallic",
+     "code": "1E7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-tj-celica-ssi",
+      "m8d-ant-celica"
+     ],
+     "note": "a light blue-silver metallic; Silver Mica Metallic is the light silver of the 2002-2004 palette. JDM car: Toyota Japan names.",
+     "runner_up": "Grey Metallic"
+    },
+    "2": {
+     "name": "Grey Metallic",
+     "code": "1D2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-tj-celica-ssi",
+      "m8d-ant-celica"
+     ],
+     "note": "a mid grey metallic; Grey Metallic (new in 2002; the code list calls 1D2 Dark Grey Metallic).",
+     "runner_up": "Silver Mica Metallic"
+    },
+    "3": {
+     "name": "Black",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-celica-ssi",
+      "m8d-ant-celica"
+     ],
+     "note": "the black solid."
+    },
+    "4": {
+     "name": "Super White II",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-celica-ssi",
+      "m8d-ant-celica"
+     ],
+     "note": "the white solid."
+    },
+    "5": {
+     "name": "Super Bright Yellow",
+     "code": "576",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-celica-ssi",
+      "m8d-ant-celica"
+     ],
+     "note": "the yellow solid."
+    },
+    "6": {
+     "name": "Super Red V",
+     "code": "3P0",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-celica-ssi",
+      "m8d-ant-celica"
+     ],
+     "note": "the red solid."
+    }
+   }
+  },
+  "TOY_CelicaST185_90": {
+   "car_id": 1517,
+   "year": 1992,
+   "make": "Toyota",
+   "model": "Celica GT-Four (ST185)",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Super Red II",
+     "code": "3E5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-tj-st185",
+      "m8d-atu-celica92"
+     ],
+     "note": "the red solid; Super Red II is the only red. JDM car: Toyota Japan names."
+    },
+    "2": {
+     "name": "Black",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-st185",
+      "m8d-atu-celica92"
+     ],
+     "note": "the black solid."
+    },
+    "3": {
+     "name": "Bluish Grey Metallic",
+     "code": "182",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-tj-st185",
+      "m8d-atu-celica92"
+     ],
+     "note": "a light blue-grey metallic; Bluish Grey Metallic is the only grey (the code is from a touch-up list, not confirmed for the JDM car).",
+     "runner_up": "Medium Turquoise Metallic"
+    },
+    "4": {
+     "name": "Super White II",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-st185",
+      "m8d-atu-celica92"
+     ],
+     "note": "the white solid."
+    }
+   }
+  },
+  "TOY_CelicaST205_94": {
+   "car_id": 1034,
+   "year": 1994,
+   "make": "Toyota",
+   "model": "Celica GT-Four (ST205)",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Super Red IV",
+     "code": "3L2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-st205",
+      "m8d-tj-st205-95",
+      "m8d-ant-celica"
+     ],
+     "note": "the red solid. JDM car: Toyota Japan names."
+    },
+    "2": {
+     "name": "Super White II",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-tj-st205-95",
+      "m8d-ant-celica"
+     ],
+     "note": "the white solid; the 1994 catalogue page shows no white, the later 1995 page and the code list give Super White II."
+    },
+    "3": {
+     "name": "Silver Metallic",
+     "code": "199",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-tj-st205",
+      "m8d-tj-st205-95",
+      "m8d-ant-celica"
+     ],
+     "note": "a mid grey metallic; Silver Metallic (code 199, 'Silver M' in the code list)."
+    },
+    "4": {
+     "name": "Black",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-st205",
+      "m8d-tj-st205-95",
+      "m8d-ant-celica"
+     ],
+     "note": "the black solid."
+    }
+   }
+  },
+  "TOY_CelicaSupra_84": {
+   "car_id": 1072,
+   "year": 1984,
+   "make": "Toyota",
+   "model": "Celica Supra",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Super White",
+     "code": "035",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-supra8286"
+     ],
+     "note": "the white solid; US 1984 Celica Supra (the car's name tells the US market). The name is the register's, Super White is the only white of 1984."
+    },
+    "2": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8d-ia-supra8286"
+     ],
+     "note": "a light white-blue metallic; the 1984 US list has no second white, so this is a plain name.",
+     "runner_up": "Light Blue"
+    },
+    "3": {
+     "name": "Light Blue Metallic",
+     "code": "894",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-supra8286"
+     ],
+     "note": "a light blue metallic; Light Blue Metallic 894 (84-85), the register's description."
+    },
+    "4": {
+     "name": "Dark Blue Metallic",
+     "code": "8B4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-supra8286"
+     ],
+     "note": "a dark blue metallic; Dark Blue Metallic 8B4 (84-86), the register's description."
+    },
+    "5": {
+     "name": "Black",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-supra8286"
+     ],
+     "note": "the black solid; Gloss Black 202."
+    },
+    "6": {
+     "name": "Deep Maroon Metallic",
+     "code": "379",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8d-ia-supra8286"
+     ],
+     "note": "a very dark red-black metallic; Deep Maroon Metallic 379 (84-86) is the closest 1984 colour.",
+     "runner_up": "Black"
+    },
+    "7": {
+     "name": "Super Red",
+     "code": "3D1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-supra8286"
+     ],
+     "note": "the red solid; Super Red 3D1 (83-84)."
+    }
+   }
+  },
+  "TOY_FJCruiser_12": {
+   "car_id": 1651,
+   "year": 2012,
+   "make": "Toyota",
+   "model": "FJ Cruiser",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Cavalry Blue",
+     "code": "8W2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-padre-fj",
+      "m8d-atu-fj12"
+     ],
+     "note": "the blue solid; Cavalry Blue is the only blue of 2012."
+    },
+    "2": {
+     "name": "Quicksand",
+     "code": "4V6",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-padre-fj",
+      "m8d-atu-fj12"
+     ],
+     "note": "a sand-beige solid; Quicksand is the only beige."
+    },
+    "3": {
+     "name": "Army Green",
+     "code": "6V7",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-padre-fj",
+      "m8d-atu-fj12"
+     ],
+     "note": "a dark green solid; Army Green is the only green."
+    },
+    "4": {
+     "name": "Black",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-padre-fj",
+      "m8d-atu-fj12"
+     ],
+     "note": "the black solid."
+    },
+    "5": {
+     "name": "Silver Fresco Metallic",
+     "code": "1G6",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-padre-fj",
+      "m8d-atu-fj12"
+     ],
+     "note": "a light grey metallic; Silver Fresco Metallic is the only silver or grey."
+    },
+    "6": {
+     "name": "Iceberg",
+     "code": "058",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-padre-fj",
+      "m8d-atu-fj12"
+     ],
+     "note": "the white solid; Iceberg is the 2012 white."
+    }
+   }
+  },
+  "TOY_MR2GT_95": {
+   "car_id": 398,
+   "year": 1995,
+   "make": "Toyota",
+   "model": "MR2 GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Super Red",
+     "code": "3E5",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-mr2-9195",
+      "m8d-mr2wiki-mk2"
+     ],
+     "note": "the red solid; Super Red is the only red (US MR2, 1995)."
+    },
+    "2": {
+     "name": "Solar Yellow",
+     "code": "576",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-mr2-9195",
+      "m8d-mr2wiki-mk2"
+     ],
+     "note": "the yellow solid; Solar Yellow is the only yellow."
+    },
+    "3": {
+     "name": "Tropical Blue Metallic",
+     "code": "8B6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-mr2-9195",
+      "m8d-mr2wiki-mk2"
+     ],
+     "note": "a dark blue metallic; Tropical Blue is the only blue of 1995 (Dark Emerald Pearl, the other 1995 colour, is the gap in the game's list)."
+    },
+    "5": {
+     "name": "Steel Mist Gray",
+     "code": "187",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-mr2-9195",
+      "m8d-mr2wiki-mk2"
+     ],
+     "note": "a blue-grey metallic; Steel Mist Gray (a touch-up list calls 187 Bluish Gray Argent Metallic)."
+    },
+    "6": {
+     "name": "Super White",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-mr2-9195",
+      "m8d-mr2wiki-mk2"
+     ],
+     "note": "the white solid."
+    },
+    "7": {
+     "name": "Black",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-mr2-9195",
+      "m8d-mr2wiki-mk2"
+     ],
+     "note": "the black solid."
+    }
+   }
+  },
+  "TOY_MR2SC_89": {
+   "car_id": 1395,
+   "year": 1989,
+   "make": "Toyota",
+   "model": "MR2 Supercharger",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Super Red",
+     "code": "3E5",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-mr2-8589",
+      "m8d-atu-mr2-89"
+     ],
+     "note": "the red solid (US 1989 MR2)."
+    },
+    "2": {
+     "name": "Black",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-mr2-8589",
+      "m8d-atu-mr2-89"
+     ],
+     "note": "the black solid."
+    },
+    "3": {
+     "name": "Super White",
+     "code": "043",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-mr2-8589",
+      "m8d-atu-mr2-89"
+     ],
+     "note": "the white solid; code 043 ('White' on ImportArchive, Super White III on touch-up lists) is the 1989 white."
+    },
+    "4": {
+     "name": "Gray Metallic",
+     "code": "167",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-mr2-8589",
+      "m8d-atu-mr2-89"
+     ],
+     "note": "a dark grey metallic; Gray 167, the 1988-89 grey."
+    },
+    "5": {
+     "name": "Gray Metallic",
+     "code": "167",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-mr2-8589",
+      "m8d-atu-mr2-89"
+     ],
+     "note": "the same dark grey with a second colour; the 1988-89 two-tone Gray on Super Silver, code 21E.",
+     "variant": "two-tone: Super Silver (166) lower body"
+    },
+    "6": {
+     "name": "Ice Blue Pearl",
+     "code": "8G2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-mr2-8589",
+      "m8d-atu-mr2-89"
+     ],
+     "note": "a light blue metallic; Ice Blue 8G2 (Blue Mist Metallic on touch-up lists) is the only light blue."
+    },
+    "7": {
+     "name": "Medium Red Pearl",
+     "code": "3H4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-mr2-8589",
+      "m8d-atu-mr2-89"
+     ],
+     "note": "a maroon metallic; Medium Red Pearl 3H4 is the only dark red.",
+     "runner_up": "Dark Blue Pearl"
+    },
+    "8": {
+     "name": "Dark Blue Pearl",
+     "code": "8E3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-mr2-8589",
+      "m8d-atu-mr2-89"
+     ],
+     "note": "a dark blue metallic; Dark Blue 8E3 (Dark Blue Metallic on touch-up lists)."
+    }
+   }
+  },
+  "TOY_MR2TomsT020_95": {
+   "car_id": 466,
+   "year": 1995,
+   "make": "Toyota",
+   "model": "MR2 Tom's T020",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a tuner car's livery: no name shown"
+    }
+   }
+  },
+  "TOY_MRSTomsW123_02": {
+   "car_id": 467,
+   "year": 2002,
+   "make": "Toyota",
+   "model": "MR-S Tom's W123",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a tuner car's livery: no name shown"
+    }
+   }
+  },
+  "TOY_MRS_02": {
+   "car_id": 399,
+   "year": 2002,
+   "make": "Toyota",
+   "model": "MR2 Spyder",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Liquid Silver Metallic",
+     "code": "1D0",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-mr2-0005"
+     ],
+     "note": "a light grey metallic; Liquid Silver is the 2002 silver. US MR2 Spyder names (the 2002 US list has exactly these seven colours)."
+    },
+    "2": {
+     "name": "Black",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-mr2-0005"
+     ],
+     "note": "the black solid."
+    },
+    "3": {
+     "name": "Super White",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-mr2-0005"
+     ],
+     "note": "the white solid."
+    },
+    "4": {
+     "name": "Absolutely Red",
+     "code": "3P0",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-mr2-0005"
+     ],
+     "note": "the red solid."
+    },
+    "5": {
+     "name": "Solar Yellow",
+     "code": "576",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-mr2-0005"
+     ],
+     "note": "the yellow solid."
+    },
+    "6": {
+     "name": "Electric Green Mica",
+     "code": "6R4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-mr2-0005"
+     ],
+     "note": "a dark green metallic; Electric Green is the only green (a brighter paint than the swatch)."
+    },
+    "7": {
+     "name": "Spectra Blue Mica",
+     "code": "8M6",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-mr2-0005"
+     ],
+     "note": "the blue metallic; Spectra Blue is the only blue of 2002."
+    }
+   }
+  },
+  "TOY_Prius_11": {
+   "car_id": 1340,
+   "year": 2011,
+   "make": "Toyota",
+   "model": "Prius",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Barcelona Red Metallic",
+     "code": "3R3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-prius",
+      "m8d-padre-prius"
+     ],
+     "note": "the red metallic; Barcelona Red is the only red (Absolutely Red came in 2015)."
+    },
+    "2": {
+     "name": "Black",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-prius",
+      "m8d-padre-prius"
+     ],
+     "note": "the black."
+    },
+    "3": {
+     "name": "Blizzard Pearl",
+     "code": "070",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-prius",
+      "m8d-padre-prius"
+     ],
+     "note": "the white metallic; Blizzard Pearl is the pearl white (Super White is the solid one).",
+     "runner_up": "Super White"
+    },
+    "4": {
+     "name": "Blue Ribbon Metallic",
+     "code": "8T5",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-prius",
+      "m8d-padre-prius"
+     ],
+     "note": "the blue metallic; Blue Ribbon is the only blue of 2010-11."
+    },
+    "5": {
+     "name": "Classic Silver Metallic",
+     "code": "1F7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-prius",
+      "m8d-padre-prius"
+     ],
+     "note": "a light grey metallic; Classic Silver Metallic.",
+     "runner_up": "Winter Gray Metallic"
+    },
+    "6": {
+     "name": "Sandy Beach Metallic",
+     "code": "4T8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-prius",
+      "m8d-padre-prius"
+     ],
+     "note": "a sand-beige metallic; Sandy Beach Metallic is the only beige."
+    },
+    "7": {
+     "name": "Winter Gray Metallic",
+     "code": "8V1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-prius",
+      "m8d-padre-prius"
+     ],
+     "note": "a mid grey metallic; Winter Gray Metallic.",
+     "runner_up": "Classic Silver Metallic"
+    }
+   }
+  },
+  "TOY_Soarer430_02": {
+   "car_id": 448,
+   "year": 2002,
+   "make": "Toyota",
+   "model": "Soarer 430SCV",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "TOY_Sprinter_85": {
+   "car_id": 455,
+   "year": 1985,
+   "make": "Toyota",
+   "model": "Sprinter Trueno",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "White",
+     "code": "041",
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8d-aeu86"
+     ],
+     "note": "the white solid; code 041. JDM codes from an owners' site; they are descriptions, not Toyota marketing names."
+    },
+    "2": {
+     "name": "Silver",
+     "code": "148",
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8d-aeu86"
+     ],
+     "note": "a light grey metallic; Silver metallic, code 148. JDM codes from an owners' site; they are descriptions, not Toyota marketing names."
+    },
+    "3": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8d-aeu86"
+     ],
+     "note": "a dark grey solid; the nearest are Medium Grey Metallic 159 and Black Metallic 204 (High Sonic Toning), so no maker name is used. JDM codes from an owners' site; they are descriptions, not Toyota marketing names.",
+     "runner_up": "Black"
+    },
+    "4": {
+     "name": "Red",
+     "code": "3E6",
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8d-aeu86"
+     ],
+     "note": "the red solid; code 3E6. JDM codes from an owners' site; they are descriptions, not Toyota marketing names."
+    }
+   }
+  },
+  "TOY_Supra20GT_92": {
+   "car_id": 460,
+   "year": 1992,
+   "make": "Toyota",
+   "model": "Supra 2.0 GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-supra-a70",
+      "m8d-atu-celica92"
+     ],
+     "note": "the black solid. JDM car: Toyota Japan names."
+    },
+    "2": {
+     "name": "Bluish Grey Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8d-tj-supra-a70"
+     ],
+     "note": "a dark violet-grey metallic; Bluish Grey Metallic is the only grey of the six JDM colours.",
+     "runner_up": "Medium Turquoise Metallic"
+    },
+    "3": {
+     "name": "Super White IV",
+     "code": "050",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-supra-a70"
+     ],
+     "note": "the white solid; Super White IV is the only white (code 050 as on US Supra lists)."
+    },
+    "4": {
+     "name": "Super Red II",
+     "code": "3E5",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-supra-a70",
+      "m8d-atu-celica92"
+     ],
+     "note": "the red solid; Super Red II is the only red."
+    },
+    "5": {
+     "name": "Medium Turquoise Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8d-tj-supra-a70"
+     ],
+     "note": "a dark blue metallic; Medium Turquoise Metallic is a blue-green, the other blue-ish colour of the list.",
+     "runner_up": "Blue Metallic"
+    },
+    "6": {
+     "name": "Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-tj-supra-a70"
+     ],
+     "note": "the blue metallic; Blue Metallic.",
+     "runner_up": "Medium Turquoise Metallic"
+    }
+   }
+  },
+  "TOY_SupraFast7_98": {
+   "car_id": 2287,
+   "year": 1998,
+   "make": "Toyota",
+   "model": "Supra (Fast & Furious)",
+   "origin": "port from Forza Horizon 2 Presents Fast & Furious (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Quicksilver FX Metallic",
+     "code": "1B9",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8d-ia-supra9398",
+      "m8d-atu-supra98"
+     ],
+     "note": "a light grey; Quicksilver FX is the 1998 US silver (Super White 040 is the other light colour). Donor palette of the Fast & Furious car: its swatches repeat the JDM RZ palette, so the match to the 1998 US list is weak.",
+     "runner_up": "Super White"
+    },
+    "2": {
+     "name": "Royal Sapphire Pearl",
+     "code": "8L5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-supra9398",
+      "m8d-atu-supra98"
+     ],
+     "note": "a dark blue metallic; Royal Sapphire Pearl is the only blue of 1998. Donor palette of the Fast & Furious car: its swatches repeat the JDM RZ palette, so the match to the 1998 US list is weak."
+    },
+    "3": {
+     "name": "Renaissance Red",
+     "code": "3L2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-ia-supra9398",
+      "m8d-atu-supra98"
+     ],
+     "note": "a dark red solid; Renaissance Red is the only red. Donor palette of the Fast & Furious car: its swatches repeat the JDM RZ palette, so the match to the 1998 US list is weak."
+    },
+    "4": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8d-ia-supra9398",
+      "m8d-atu-supra98"
+     ],
+     "note": "a dark grey metallic; the nearest 1998 US colour is Imperial Jade Mica 6Q7 (dark green-grey), so no maker name is used. Donor palette of the Fast & Furious car: its swatches repeat the JDM RZ palette, so the match to the 1998 US list is weak.",
+     "runner_up": "Imperial Jade Mica"
+    },
+    "5": {
+     "name": "Black",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-ia-supra9398",
+      "m8d-atu-supra98"
+     ],
+     "note": "the black solid. Donor palette of the Fast & Furious car: its swatches repeat the JDM RZ palette, so the match to the 1998 US list is weak."
+    },
+    "6": {
+     "name": "Dark Violet",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8d-ia-supra9398",
+      "m8d-atu-supra98"
+     ],
+     "note": "a near-black violet metallic; no 1998 US colour matches, so a plain name is used. Donor palette of the Fast & Furious car: its swatches repeat the JDM RZ palette, so the match to the 1998 US list is weak.",
+     "runner_up": "Imperial Jade Mica"
+    }
+   }
+  },
+  "TOY_SupraRZ_98": {
+   "car_id": 461,
+   "year": 1998,
+   "make": "Toyota",
+   "model": "Supra RZ",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Super Red IV",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-supra-rz"
+     ],
+     "note": "the red solid; Super Red IV is the only red. JDM car: Toyota Japan names (no codes found)."
+    },
+    "2": {
+     "name": "Blue Mica Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-tj-supra-rz"
+     ],
+     "note": "a dark blue metallic; Blue Mica Metallic is the only blue."
+    },
+    "3": {
+     "name": "Super White II",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-supra-rz"
+     ],
+     "note": "the white solid."
+    },
+    "4": {
+     "name": "Silver Metallic Graphite",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-tj-supra-rz"
+     ],
+     "note": "a dark grey metallic; Silver Metallic Graphite.",
+     "runner_up": "Greenish Grey Mica Metallic"
+    },
+    "5": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-tj-supra-rz"
+     ],
+     "note": "the black solid."
+    },
+    "6": {
+     "name": "Greenish Grey Mica Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8d-tj-supra-rz"
+     ],
+     "note": "a near-black violet-grey metallic; the remaining grey of the RZ list (Super Bright Yellow, the seventh colour, is not in the game).",
+     "runner_up": "Silver Metallic Graphite"
+    }
+   }
+  },
+  "TOY_TopSecretSupra_98": {
+   "car_id": 475,
+   "year": 1998,
+   "make": "Toyota",
+   "model": "Top Secret Supra",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a tuner car's livery: no name shown"
+    }
+   }
+  },
+  "TOY_YarisS_08": {
+   "car_id": 1047,
+   "year": 2008,
+   "make": "Toyota",
+   "model": "Yaris S",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Polar White",
+     "code": "068",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-padre-yaris",
+      "m8d-ia-yaris"
+     ],
+     "note": "the white solid; Polar White is the 2008 white."
+    },
+    "2": {
+     "name": "Silver Streak Mica",
+     "code": "1E7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-padre-yaris",
+      "m8d-ia-yaris"
+     ],
+     "note": "a light grey metallic; Silver Streak Mica is the silver (Flint Mica is the dark grey).",
+     "runner_up": "Flint Mica"
+    },
+    "3": {
+     "name": "Nautical Blue Metallic",
+     "code": "8S6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8d-padre-yaris",
+      "m8d-ia-yaris"
+     ],
+     "note": "a dark grey-blue metallic; Nautical Blue (07-08, sedan) or Dark Blue Mica (the 2008 list); told apart by tint only.",
+     "runner_up": "Dark Blue Mica"
+    },
+    "4": {
+     "name": "Black Sand Pearl",
+     "code": "209",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8d-padre-yaris",
+      "m8d-ia-yaris"
+     ],
+     "note": "the black; Black Sand Pearl is the only black."
+    },
+    "5": {
+     "name": "Barcelona Red Metallic",
+     "code": "3R3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8d-padre-yaris",
+      "m8d-ia-yaris"
+     ],
+     "note": "the red; Barcelona Red Metallic (sedan list) or Absolutely Red (liftback list, a solid red); told apart by finish only.",
+     "runner_up": "Absolutely Red"
+    },
+    "6": {
+     "name": "Pacific Blue Metallic",
+     "code": "8R3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8d-padre-yaris",
+      "m8d-ia-yaris"
+     ],
+     "note": "a bright blue metallic; Pacific Blue Metallic.",
+     "runner_up": "Blazing Blue"
+    }
+   }
+  }
+ }
+}

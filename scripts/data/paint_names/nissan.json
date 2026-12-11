@@ -1,0 +1,2316 @@
+{
+ "format": 1,
+ "make": "Nissan",
+ "about": "Nissan paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "na-ameblo-kpgc10": {
+   "url": "https://ameblo.jp/koichi-oto/entry-12865655854.html",
+   "what": "Japanese owner blog 'KPGC10 ボディカラー' (read in full): the KPGC10 has three factory body colours, Red, Glare Silver Metallic (グレアシルバーメタリック) and Brown; the author notes the maker's own site calls the brown 'Safari Gold', so its official name is unclear"
+  },
+  "na-atu-g35-2003": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/infiniti/2003/g35/",
+   "what": "AutomotiveTouchup, 2003 Infiniti G35 (aftermarket, read in full): KH3 Black Obsidian / Super Black, WV2 Diamond Graphite Metallic, QX1 Glacier Pearl, B16 Crystal Blue Metallic and more (several markets mixed)"
+  },
+  "na-atu-gtr-2010": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/nissan/2010/gt-r",
+   "what": "AutomotiveTouchup, 2010 Nissan GT-R (aftermarket, read in full): A54 Vibrant Red, KAB Super Silver Metallic, KAD Gun Metallic, KH3 Black Obsidian, QAB White Pearl, LAC / LAG purple pearl and more"
+  },
+  "na-atu-gtr-2012": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/nissan/2012/gt-r",
+   "what": "AutomotiveTouchup, 2012 Nissan GT-R (aftermarket, read in full): A54 Vibrant Red, KAB Super Silver Metallic, KAD Gun Metallic, KH3 Black Obsidian, QAB White Pearl, GAG Black Pearl, RAY Blue Pearl and more"
+  },
+  "na-atu-leaf-2011": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/nissan/2011/leaf",
+   "what": "AutomotiveTouchup, 2011 Nissan Leaf (aftermarket, read in full; it lists 16 codes, several shared with other models): K23 Liquid Platinum Metallic, KH3 Black Obsidian, NAH Red Pearl, QX1 Glacier Pearl, RAT Planet Blue Metallic; a search summary of paint pages maps Super Black KH3, Brilliant Silver K23, Cayenne Red NAH, Glacier Pearl QX1, Blue Ocean RAT"
+  },
+  "na-autoc-350gt-2003": {
+   "url": "https://autoc-one.jp/catalog/nissan/skyline_coupe/fmc986-mc4418/30426/",
+   "what": "AUTO C ONE catalogue, 2003 Skyline Coupe 350GT Premium (read in full): five body colours Super Black, White Pearl 3-coat pearl, Burning Red, Diamond Silver Metallic, Crystal Blue"
+  },
+  "na-classicfrontier-hakosuka": {
+   "url": "https://classicfrontier.jp/hakosuka-original-color/",
+   "what": "Classic Frontier, 'ハコスカの純正色一覧' (read in full): the GT-R (PGC10/KPGC10) colours are Silver Metallic (code 826 per some sources), White, Red and Safari Gold (Safari Gold very rare on the KPGC10); the page's table gives White to all grades, and Brown Metallic to the 2000GT-X only"
+  },
+  "na-edmunds-sentra-ser": {
+   "url": "https://www.edmunds.com/nissan/sentra/2007/st-100863240/features-specs/",
+   "what": "Edmunds and AutoDetective, 2007 Sentra SE-R colours (seen as search snippets): Fresh Powder, Red Alert, Brilliant Silver, Solar Yellow, Magnetic Gray, Sapphire Blue, Super Black"
+  },
+  "na-edmunds-versa-2009": {
+   "url": "https://www.edmunds.com/nissan/versa/2009/hatchback/st-101020466/features-specs/",
+   "what": "Edmunds, 2009 Versa 1.8 SL hatchback colours (seen as a search snippet): Fresh Powder, Super Black, Blue Onyx, Brilliant Silver, Red Alert, Sapphire Blue, Magnetic Gray"
+  },
+  "na-gazoo-r34-vspec2": {
+   "url": "https://gazoo.com/catalog/maker/NISSAN/SKYLINE/199805/1505772/",
+   "what": "GAZOO catalogue, Skyline GT-R V-spec II (Oct 2000 to Aug 2002), seen as a search summary (the page refused the fetch): White, Black Pearl and Sparkling Silver standard; Bayside Blue and White Pearl manufacturer options; Athlete Silver also listed"
+  },
+  "na-gtr-specv": {
+   "url": "https://www.motorauthority.com/news/1031559_live-photos-2010-nissan-gt-r-specv",
+   "what": "Motor Authority and others on the 2010 GT-R SpecV (seen as search snippets): the SpecV came exclusively in Ultimate Black Opal, a purplish black"
+  },
+  "na-gtrusa-1992-r32": {
+   "url": "https://www.gtrusablog.com/2015/07/1992-nissan-skyline-gt-r-colors.html",
+   "what": "Skyline GTR USA, 1992 R32 GT-R colours (read in full): the same codes and names (KH2, KG1, TH1, AH3, 326, BL0, AN0, KL0, 732)"
+  },
+  "na-gtrusa-1993-r32": {
+   "url": "https://www.gtrusablog.com/2015/07/1993-and-1994-nissan-skyline-gt-r.html",
+   "what": "Skyline GTR USA, '1993 and 1994 Nissan Skyline GT-R Colors' (read in full, counts from FAST records): KH2 Gunmetal (Gun Grey Metallic), 732 Black Pearl Metallic, KL0 Spark Silver Metallic, TH1 Dark Blue Pearl, AH3 Red Pearl Metallic, 326 Crystal White, BL0 Greyish Blue Pearl (special order); AN0 Wine Red and KG1 Jet Silver had no 1993 cars"
+  },
+  "na-gtrusa-buyers-kpgc10": {
+   "url": "https://www.gtrusablog.com/2013/08/nissan-skyline-gt-r-buyers-guide.html",
+   "what": "Skyline GTR USA buyer's guide (read in full): KPGC10 paint codes Red, White, Gold, Metallic Lavender(?), Metallic Brown, Silver; the author says the chart may be incomplete or wrong"
+  },
+  "na-gtrusa-guide": {
+   "url": "https://www.gtrusablog.com/2017/02/nissan-skyline-gt-r-and-nissan-gt-r.html",
+   "what": "Skyline GTR USA, complete paint code guide (read in full): R32 KH2 Gun Grey Metallic, KG1 Jet Silver, TH1 Dark Blue Pearl, AH3 Red Pearl Metallic, 732 Black Pearl Metallic, 326 Crystal White, KL0 Spark Silver Metallic, BL0 Greyish Blue Pearl; R33 QM1 White, KH3 Black, KR4 Sonic Silver, KL0 Spark Silver, KN6 Dark Grey Pearl, LP2 Midnight Purple, AN0 Super Clear Red, AR1 Super Clear Red II, AR2 Active Red, BN6 Deep Marine Blue, BT2 Champion Blue (LM Limited); R34 TV2 Bayside Blue, QM1 White, KR4 Sonic Silver, KV2 Athlete Silver, WV2 Sparkling Silver, GV1 Black Pearl, QX1 White Pearl and more; R35 A54 Solid Red, QAB Pearl White, KAD Gun Metallic, KH3 Black Obsidian, KAB Super Silver, LAC Ultimate Black Opal (SpecV)"
+  },
+  "na-importarchive-sentra": {
+   "url": "https://importarchive.com/nissan/sentra/2007-2012",
+   "what": "ImportArchive, Nissan Sentra 2007-2012 (U.S. market codes, read in full): SE-R colours Fresh Powder QM1, Solar Yellow EW3, Red Alert A20, Sapphire Blue B14, Brilliant Silver K23, Magnetic Gray K36, Super Black KH3 (years 2007-08 for the yellow, blue and grey)"
+  },
+  "na-importarchive-versa": {
+   "url": "https://importarchive.com/nissan/versa/2007-2012",
+   "what": "ImportArchive, Nissan Versa 2007-2012 (U.S. market codes, read in full): hatchback Fresh Powder QM1, Brilliant Silver K23, Magnetic Gray K36, Super Black KH3, Red Alert A20, Arctic Blue RAF (2009-12), Sapphire Blue B14 (2007-09), Metallic Blue B17 (2009-12), Blue Onyx B23 (2007-09); Metallic Blue replaced Sapphire Blue in mid 2009"
+  },
+  "na-jdmregistry-r34": {
+   "url": "https://thejdmregistry.com/blog/rarest-r34-gt-r-colours",
+   "what": "The JDM Registry, R34 GT-R colour table (read in full): White QM1, Bayside Blue TV2, Black Pearl GV1, Sonic Silver KR4, Sparkling Silver WV2, Pearl White QX1, Athlete Silver KV2, Millennium Jade JW0 (V-Spec II Nur), Pearl White QT1 (one V-Spec II), Midnight Purple II / III and more"
+  },
+  "na-micra-uk-2011": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2011-Nissan-Micra-UK.pdf",
+   "what": "Nissan UK Micra brochure (08/2010, K13; PDF, colour page read with pypdf): ten body colours with codes, Shiraz AY4, Pearl White QX1, Alabaster White QM1, Tungsten Grey FAA, Tangerine A55, Kuro Black KH3, Active Blue B51, Nightshade GAB, Spring Green JAD, Universal Silver K23"
+  },
+  "na-motorfan-350gt-2003": {
+   "url": "https://car.motor-fan.jp/catalog/NISSAN/10151010/10001367",
+   "what": "Motor-Fan catalogue, Skyline 350GT coupe (Feb 2003), body colours read in full: Super Black, Diamond Silver (M) and Crystal Blue (M) standard, White Pearl (3P) manufacturer option"
+  },
+  "na-motorfan-350gt8": {
+   "url": "https://car.motor-fan.jp/catalog/NISSAN/10151010/10001285",
+   "what": "Motor-Fan catalogue, Skyline 350GT-8 sedan (Jan 2003), read in full: Super Black, Rose Red Pearl, Dark Blue (P), Sparkling Silver (M), Diamond Silver (M) standard, White Pearl (3P) option (the sedan, shown for the grey)"
+  },
+  "na-motorfan-r33-vspec": {
+   "url": "https://car.motor-fan.jp/catalog/NISSAN/10151010/1501428",
+   "what": "Motor-Fan catalogue, Skyline GT-R V-spec (Feb 1997), body colour table read in full: Black, White, Midnight Purple (P), Dark Grey Pearl (M), Sonic Silver (M), Super Clear Red II, Deep Marine Blue (P); no codes on the page"
+  },
+  "na-nissan-2009-lineup": {
+   "url": "https://usa.nissannews.com/en-US/releases/the-2009-nissan-line-up-charting-the-changes?origin=channel-2730&lang=en-US",
+   "what": "Nissan USA, 'The 2009 Nissan Line-up: Charting the Changes' (read in full): four new Versa colours later in the 2009 model year for the hatchback, Red Brick, Metallic Blue, Sonoran Sand and Arctic Blue"
+  },
+  "na-nissan-gtr-2010": {
+   "url": "https://usa.nissannews.com/en-US/releases/release-60174a63db4e461fb992fe36fe852cff-2010-nissan-gt-r-press-kit-3",
+   "what": "Nissan USA, 2010 GT-R press kit (read in full): five exterior colours, Solid Red, Pearl White (new for 2010), Black Obsidian, Gun Metallic and Super Silver; no codes on the page and no SpecV colour named"
+  },
+  "na-nissan-gtr-2012": {
+   "url": "https://usa.nissannews.com/en-US/releases/us-2012-nissan-gt-r-press-kit?origin=channel-246",
+   "what": "Nissan USA, 2012 GT-R press kit (read in full): six exterior colours, Deep Blue Pearl (new), Jet Black (new, replaces Obsidian Black), Solid Red, Gun Metallic, Pearl White and a limited-production 4-stage metallic Super Silver; no codes on the page"
+  },
+  "na-nissan-heritage": {
+   "url": "https://www.nissan-global.com/EN/HERITAGE_COLLECTION/skyline.html",
+   "what": "Nissan Heritage Collection page: the 1972 Skyline Hardtop 2000GT-R (KPGC10) is listed in Silver"
+  },
+  "na-nissan-leaf-2011": {
+   "url": "https://usa.nissannews.com/en-US/releases/release-07ce33b2ac4d4e99acb7d02728b34378-2011-nissan-leaf-press-kit-3",
+   "what": "Nissan USA, 2011 LEAF press kit (seen as a search snippet; the page was not opened): five exterior colours, Glacier Pearl, Blue Ocean, Brilliant Silver, Super Black and Cayenne Red"
+  },
+  "na-r33-colour-counts": {
+   "url": "http://www.r33gt-r.com/p/how-many-r33s-w.html",
+   "what": "R33 GT-R colour production list, seen as a search snippet (the page refused the fetch): QM1 White, KL0 Spark Silver, LP2 Midnight Purple, KR4 Sonic Silver, KH3 Black, KN6 Dark Grey Pearl, BN6 Deep Marine Blue, AN0 Super Clear Red, BT2 Champion Blue, AR1 Super Clear Red II (Nismo Red)"
+  },
+  "nb-221616-s13-92": {
+   "url": "https://221616.com/catalog/nissan/silvia/198805_199310/1507208/",
+   "what": "221616.com used-car catalogue, Silvia PS13 K's, January 1992 to October 1993 (the K's Club Select page 1507204 has the same list): maker standard colours Pearl White, Yellowish Silver two-tone, Super Black / Dark Gray Pearl Metallic two-tone, Dark Grey, Super Red, Purplish Silver two-tone, Velvet Blue and Green Pearl / Dark Gray Pearl Metallic two-tone"
+  },
+  "nb-221616-s14-ks": {
+   "url": "https://221616.com/catalog/nissan/silvia/199310_199901/1502044/",
+   "what": "221616.com, Silvia S14 K's Type S, October 1993 to May 1995 (the K's Type S Super HICAS page 1502002 has the same list): Super Black, Super Red, (Light) Bluish Silver (PM / M), Greenish Blue (P), and option Pearl White (3P)"
+  },
+  "nb-221616-s15": {
+   "url": "https://221616.com/catalog/nissan/silvia/199901_200211/1502004/",
+   "what": "221616.com, Silvia S15 Spec-R b-package, October 1999 to November 2002 (Spec-S pages 1502000 / 1502003 add the standard Deep Marine Blue (P)): standard Clear Silver, Super Black, Super Red, Light Bluish Silver (M) / Deep Marine Blue (P); options Pearl White (3P), Lightning Yellow; a search snippet of the plain Spec-R page also names Sparkling Silver (M)"
+  },
+  "nb-ant-s15": {
+   "url": "https://ant-llc.co.jp/car/color_code/nissan/silvia/",
+   "what": "ANT colour-code table, Silvia S15 (January 1999 to November 2002, all years): Active Red AR2, Super Black KH3, Super Red 526, Sparkling Silver WV2, Sonic Silver KR4, Pearl White WK0, Brilliant Blue TV3, Lightning Yellow EV1, Light Bluish Silver BN5"
+  },
+  "nb-ant-z33": {
+   "url": "https://ant-llc.co.jp/car/color_code/nissan/fairladyz/",
+   "what": "ANT colour-code table, Fairlady Z Z33 (all years, no years per colour): Premium Blaze Red A41, Brilliant Silver Metallic K23, Diamond Black G41, Monterey Blue B17, Dark Blue Pearl BW5, Blade Silver Metallic K51, White Pearl (3-coat) QX1, Premium Passionate Orange A53, Burning Red AX6, Diamond Silver Metallic KY0, Sparkling Silver WV2, Super Black KH3, Sunset Orange A17, Premium Sunshine Yellow E33"
+  },
+  "nb-atu-240sx-1994": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/nissan/1994/240sx",
+   "what": "AutomotiveTouchup, 1994 Nissan 240SX (aftermarket, several years mixed): Super White 326, Charcoal Metallic KG2, Hot Red 526, Aztec Red AG2, Cherry Red Pearl AH3, Juniper Green Metallic DH0, Sandstone Beige Metallic KG4, Super Black KH3, Aspen White Pearl WK0, Sapphire Blue Metallic TK3 and more"
+  },
+  "nb-atu-370z-2009": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/nissan/2009/370z",
+   "what": "AutomotiveTouchup, 2009 and 2010 Nissan 370Z (aftermarket; its names differ from Nissan's): Vibrant Red A54, Black Metallic G41, Liquid Platinum Metallic K23, Gray Metallic K51, Gun Metallic KAD, Black Obsidian KH3, Black Cherry Pearl NAG, White Pearl QAB, Monterey Blue Pearl RAE, Yellow EAC (2009 page only) and more"
+  },
+  "nb-atu-datsun-1970": {
+   "url": "https://automotivetouchup.com/touch-up-paint/datsun/1970",
+   "what": "AutomotiveTouchup, 1970 Datsun (all models, aftermarket): Kiri Gray 106 / 503, Jade Green 152 / 546, Asian Blue 170 / 562, Nissan Blue 471 / 557, Medium Gray 518, Metallic Fuji Blue 564, Sky Blue 570, Off White / Eggshell 637, Toba Blue 660, Green 818, White 821, Monte Carlo Silver Metallic 901, Blue Metallic 903, Ivory 904, Tirolian Dark Green 911, Dark Green 930, Italian Olive 939"
+  },
+  "nb-cs-240sx-1994": {
+   "url": "https://www.carspecs.us/cars/1994/nissan/240sx",
+   "what": "Carspecs.us, 1994 Nissan 240SX (SE Convertible, the only 1994 trim listed): Aspen White Pearl Glow Metallic, Aztec Red, Charcoal Metallic, Cherry Red Pearl Metallic, Juniper Green Metallic, Sandstone Beige Metallic, Sapphire Pearl Metallic, Super Black, Super White"
+  },
+  "nb-gt-z33": {
+   "url": "https://gran-turismo.fandom.com/wiki/Nissan_Fairlady_Z_Roadster_(Z33)_%2703",
+   "what": "Gran Turismo wiki, Fairlady Z Roadster (Z33) '03 (seen as a search snippet, a game catalogue): the Japanese car's colours are named Sunset Orange, Burning Red and Black"
+  },
+  "nb-hz-432": {
+   "url": "https://forums.hybridz.org/topic/51211-z432-color-opinions",
+   "what": "HybridZ forum, 'Z432 color opinions': the 1969 factory colours of the PS30 Fairlady Z432 were seven, GP Silver, GP Red, Yellow, Safari Gold, GP White, Green and Orange, the same seven as the contemporary Fairlady Z and Z-L (a forum post, not a brochure)"
+  },
+  "nb-ia-510": {
+   "url": "https://importarchive.com/datsun/510/1968-1973",
+   "what": "ImportArchive, Datsun 510 (1968-73) paint colours 'for vehicles built for the U.S. market' (a compilation, years given only for some): Off White 655, Alaskan White 831, Thunder Black 505, Ivory 637, Beige 529, Light Gold 938, Beige 020, Safari Brown 906, Yellow 665, Orange 918, Maroon 521, Spanish Red 664, Kasumi Green 554, Leaf Green 546, Olive 939, Green 911, Sky Blue 570, Turquoise 562, Dark Blue 660, Blue 567; White 018, Red 905 and Blue 645 are 1972-73 only, Forest Green 818 and a pale yellow are 1969 only"
+  },
+  "nb-kuruma-z32": {
+   "url": "https://www.kurumaerabi.com/catalog/nissan/21410/fmc005/599/",
+   "what": "Kurumaerabi catalogue, Fairlady Z (Z32) 300ZX Twin Turbo, October 1994 to December 1996 model (the September 1993 page 601 has the same list): Dark Green P, Black, Sensitive Silver M, Platinum Silver, Green P, Super Red, Gun Grey Graphite P, Dark Blue P, Yellow P, Gun Grey P, White P, Sonic Silver M, Black P, Dark Blue Graphite P, Red P, Midnight Purple P, Red, Lightning Yellow, Brown Graphite P (one list for the whole generation; it does not say which colour came in which year or on which grade)"
+  },
+  "nb-kuruma-z33": {
+   "url": "https://www.kurumaerabi.com/catalog/nissan/21410/fmc006/4002/",
+   "what": "Kurumaerabi catalogue, Fairlady Z 3.5, July 2002 to September 2003 model (also pages 4200 and 4004): body colours Brilliant Silver M, Sparkling Silver M, White P (3P), Sunset Orange PM, Blade Silver M, Premium Liquid Silver 3M, Burning Red, Diamond Black P, Diamond Silver M, Super Black, Premium Sunshine Yellow 3P, Premium Passionate Orange 3P, Dark Blue P, Premium Mystic Maroon RP, Premium Blaze Red 3C, Monterey Blue CPM (one list for the whole page; it does not say which grade or year had which)"
+  },
+  "nb-nico-240sx-1994": {
+   "url": "https://forums.nicoclub.com/1994-convertible-info-t161655.html",
+   "what": "Nicoclub forum, '1994 convertible info' (seen as a search snippet, secondhand): says Juniper Green, Charcoal, Sandstone Beige, Sapphire Blue and Aspen Pearl White Glow were colours of the 1994 changes; wording ambiguous about which were dropped"
+  },
+  "nb-press-370z-2010": {
+   "url": "https://usa.nissannews.com/en-US/releases/us-2010-nissan-370z-coupe-press-kit",
+   "what": "Nissan USA press kit, 2010 370Z Coupe: Pearl White, Monterey Blue, Brilliant Silver, Magnetic Black, Solid Red, Platinum Graphite, Black Cherry (new for 2010) and 40th Quartz (40th Anniversary Package only)"
+  },
+  "nb-press-370z-2010-changes": {
+   "url": "https://usa.nissannews.com/en-US/releases/the-2010-nissan-lineup-charting-the-changes",
+   "what": "Nissan USA, 'The 2010 Nissan lineup: charting the changes': the 370Z Coupe gains Black Cherry and drops Chicane Yellow"
+  },
+  "nb-ratsun-510": {
+   "url": "https://ratsun.net/topic/73774-accurate-us-market-datsun-510-paint-codes/",
+   "what": "Ratsun forum, 'accurate US market Datsun 510 paint codes' (owners' posts): 918 is Mexican Orange (common on 1971-73), 906 Safari Brown (gold / orange on a 1972 car), 817 and 818 seen on 1969 cars, Cactus Green is a nickname of the grey-green 546 or Kasumi Green 554"
+  },
+  "nb-wiki-370z": {
+   "url": "https://en.wikipedia.org/wiki/Nissan_370Z",
+   "what": "Wikipedia, Nissan 370Z (seen as a search snippet): the North American car came in Chicane Yellow for 2009 only; Autopadre's 2009 list (also a snippet) holds seven colours including Brilliant Silver, Chicane Yellow and Magnetic Black"
+  }
+ },
+ "cars": {
+  "NIS_12_GTR_08": {
+   "car_id": 1083,
+   "year": 2008,
+   "make": "Nissan",
+   "model": "#12 GT-R race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "NIS_12_GTR_10": {
+   "car_id": 1407,
+   "year": 2010,
+   "make": "Nissan",
+   "model": "#12 GT-R race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "NIS_12_Skyline_03": {
+   "car_id": 545,
+   "year": 2003,
+   "make": "Nissan",
+   "model": "#12 Skyline GT-R race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "NIS_23_GTR_03": {
+   "car_id": 543,
+   "year": 2003,
+   "make": "Nissan",
+   "model": "#23 Skyline GT-R race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "NIS_23_GTR_08": {
+   "car_id": 1026,
+   "year": 2008,
+   "make": "Nissan",
+   "model": "#23 GT-R race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "NIS_23_R390_97": {
+   "car_id": 1142,
+   "year": 1997,
+   "make": "Nissan",
+   "model": "#23 R390 GT1 race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "NIS_240SX_94": {
+   "car_id": 1282,
+   "year": 1994,
+   "make": "Nissan",
+   "model": "240SX",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Aztec Red",
+     "code": "AG2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-cs-240sx-1994",
+      "nb-atu-240sx-1994"
+     ],
+     "note": "the solid red; the 1994 US 240SX list (Carspecs) names nine colours, the codes are from a touch-up site that mixes years",
+     "runner_up": "Hot Red"
+    },
+    "2": {
+     "name": "Cherry Red Pearl Metallic",
+     "code": "AH3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-cs-240sx-1994",
+      "nb-atu-240sx-1994"
+     ],
+     "note": "the dark red metallic; the 1994 US 240SX list (Carspecs) names nine colours, the codes are from a touch-up site that mixes years"
+    },
+    "3": {
+     "name": "Sandstone Beige Metallic",
+     "code": "KG4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-cs-240sx-1994",
+      "nb-atu-240sx-1994"
+     ],
+     "note": "a warm grey-beige metallic; the only beige; the 1994 US 240SX list (Carspecs) names nine colours, the codes are from a touch-up site that mixes years"
+    },
+    "4": {
+     "name": "Juniper Green Metallic",
+     "code": "DH0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-cs-240sx-1994",
+      "nb-atu-240sx-1994",
+      "nb-nico-240sx-1994"
+     ],
+     "note": "the dark green metallic; the only green; the 1994 US 240SX list (Carspecs) names nine colours, the codes are from a touch-up site that mixes years"
+    },
+    "5": {
+     "name": "Super Black",
+     "code": "KH3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-cs-240sx-1994",
+      "nb-atu-240sx-1994"
+     ],
+     "note": "the black; the only black; the 1994 US 240SX list (Carspecs) names nine colours, the codes are from a touch-up site that mixes years"
+    },
+    "6": {
+     "name": "Charcoal Metallic",
+     "code": "KG2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-cs-240sx-1994",
+      "nb-atu-240sx-1994"
+     ],
+     "note": "the dark grey metallic; the 1994 US 240SX list (Carspecs) names nine colours, the codes are from a touch-up site that mixes years"
+    },
+    "7": {
+     "name": "Super White",
+     "code": "326",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-cs-240sx-1994",
+      "nb-atu-240sx-1994"
+     ],
+     "note": "the solid white; the 1994 US 240SX list (Carspecs) names nine colours, the codes are from a touch-up site that mixes years"
+    },
+    "8": {
+     "name": "Aspen White Pearl Glow Metallic",
+     "code": "WK0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-cs-240sx-1994",
+      "nb-atu-240sx-1994"
+     ],
+     "note": "the pearl white metallic; the second white; the 1994 US 240SX list (Carspecs) names nine colours, the codes are from a touch-up site that mixes years",
+     "runner_up": "Super White"
+    }
+   }
+  },
+  "NIS_24_GTR_08": {
+   "car_id": 1147,
+   "year": 2008,
+   "make": "Nissan",
+   "model": "#24 GT-R race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "NIS_32_R390GT1_98": {
+   "car_id": 544,
+   "year": 1998,
+   "make": "Nissan",
+   "model": "#32 R390 GT1 race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "NIS_370Z_10": {
+   "car_id": 1103,
+   "year": 2010,
+   "make": "Nissan",
+   "model": "370Z",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Monterey Blue Pearl",
+     "code": "RAE",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-press-370z-2010",
+      "nb-atu-370z-2009"
+     ],
+     "note": "the strong blue; the only blue; the swatches match the seven 2009-10 US colours (Chicane Yellow was 2009 only), and the touch-up site names the codes differently from Nissan",
+     "runner_up": "Daytona Blue"
+    },
+    "2": {
+     "name": "Chicane Yellow",
+     "code": "EAC",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-press-370z-2010",
+      "nb-press-370z-2010-changes",
+      "nb-wiki-370z",
+      "nb-atu-370z-2009"
+     ],
+     "note": "an amber orange-yellow solid; the 370Z has no orange, Chicane Yellow (2009 only, dropped for 2010) is the closest; the swatches match the seven 2009-10 US colours (Chicane Yellow was 2009 only), and the touch-up site names the codes differently from Nissan",
+     "runner_up": "Solid Red"
+    },
+    "3": {
+     "name": "Solid Red",
+     "code": "A54",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-press-370z-2010",
+      "nb-atu-370z-2009"
+     ],
+     "note": "the solid red (the touch-up site lists A54 as Vibrant Red); the swatches match the seven 2009-10 US colours (Chicane Yellow was 2009 only), and the touch-up site names the codes differently from Nissan",
+     "runner_up": "Black Cherry"
+    },
+    "4": {
+     "name": "Pearl White",
+     "code": "QAB",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-press-370z-2010",
+      "nb-atu-370z-2009"
+     ],
+     "note": "the white; the swatches match the seven 2009-10 US colours (Chicane Yellow was 2009 only), and the touch-up site names the codes differently from Nissan"
+    },
+    "5": {
+     "name": "Brilliant Silver",
+     "code": "K23",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-press-370z-2010",
+      "nb-atu-370z-2009"
+     ],
+     "note": "the light silver metallic (the touch-up site lists K23 as Liquid Platinum Metallic); the swatches match the seven 2009-10 US colours (Chicane Yellow was 2009 only), and the touch-up site names the codes differently from Nissan"
+    },
+    "6": {
+     "name": "Platinum Graphite",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-press-370z-2010"
+     ],
+     "note": "the mid grey metallic; the darker of the two greys (no code found); the swatches match the seven 2009-10 US colours (Chicane Yellow was 2009 only), and the touch-up site names the codes differently from Nissan",
+     "runner_up": "Brilliant Silver"
+    },
+    "7": {
+     "name": "Magnetic Black",
+     "code": "G41",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-press-370z-2010",
+      "nb-atu-370z-2009"
+     ],
+     "note": "the black metallic; the swatches match the seven 2009-10 US colours (Chicane Yellow was 2009 only), and the touch-up site names the codes differently from Nissan"
+    }
+   }
+  },
+  "NIS_3_FairladyZ_03": {
+   "car_id": 541,
+   "year": 2003,
+   "make": "Nissan",
+   "model": "#3 Fairlady Z race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "NIS_3_GTR_08": {
+   "car_id": 1133,
+   "year": 2008,
+   "make": "Nissan",
+   "model": "#3 GT-R race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "NIS_46_FairladyZ_05": {
+   "car_id": 542,
+   "year": 2005,
+   "make": "Nissan",
+   "model": "#46 Fairlady Z race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "NIS_510_70": {
+   "car_id": 1104,
+   "year": 1970,
+   "make": "Nissan",
+   "model": "510",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Beige",
+     "code": "020",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510"
+     ],
+     "note": "a pale grey-beige solid; Beige (020, the compilation also has Beige 529) or Kasumi Green 554, a pale green; weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic",
+     "runner_up": "Kasumi Green"
+    },
+    "2": {
+     "name": "Off White",
+     "code": "655",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510"
+     ],
+     "note": "the cream-white solid; weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic",
+     "runner_up": "Ivory"
+    },
+    "3": {
+     "name": "Alaskan White",
+     "code": "831",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510"
+     ],
+     "note": "the clean white solid; weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic",
+     "runner_up": "Off White"
+    },
+    "4": {
+     "name": "Turquoise",
+     "code": "562",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510",
+      "nb-atu-datsun-1970"
+     ],
+     "note": "a strong light blue solid; Turquoise (562, Asian Blue on the touch-up site); weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic",
+     "runner_up": "Blue"
+    },
+    "5": {
+     "name": "Blue",
+     "code": "567",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510"
+     ],
+     "note": "a mid blue-grey solid; weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic",
+     "runner_up": "Sky Blue"
+    },
+    "6": {
+     "name": "Dark Blue",
+     "code": "660",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510",
+      "nb-atu-datsun-1970"
+     ],
+     "note": "the very dark navy solid; Dark Blue 660 (Toba Blue on the touch-up site); weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic"
+    },
+    "7": {
+     "name": "Olive",
+     "code": "939",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510",
+      "nb-atu-datsun-1970"
+     ],
+     "note": "a dark grey-green solid; Olive 939 (Italian Olive on the touch-up site); weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic",
+     "runner_up": "Green"
+    },
+    "8": {
+     "name": "Green",
+     "code": "911",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510",
+      "nb-atu-datsun-1970"
+     ],
+     "note": "a dark green solid; Green 911 (Tirolian Dark Green on the touch-up site); weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic",
+     "runner_up": "Olive"
+    },
+    "9": {
+     "name": "Leaf Green",
+     "code": "546",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510",
+      "nb-atu-datsun-1970"
+     ],
+     "note": "a muted mid green solid; Leaf Green 546 (the grey-green, Jade Green on the touch-up site); weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic",
+     "runner_up": "Kasumi Green"
+    },
+    "10": {
+     "name": "Light Gold",
+     "code": "938",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510"
+     ],
+     "note": "a khaki-yellow solid; weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic",
+     "runner_up": "Yellow"
+    },
+    "11": {
+     "name": "Yellow",
+     "code": "665",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510"
+     ],
+     "note": "the bright yellow solid; weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic"
+    },
+    "12": {
+     "name": "Ivory",
+     "code": "637",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510",
+      "nb-atu-datsun-1970"
+     ],
+     "note": "a pale cream solid; Ivory 637 (Off White, Eggshell on the touch-up site); weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic",
+     "runner_up": "Off White"
+    },
+    "13": {
+     "name": "Safari Brown",
+     "code": "906",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510",
+      "nb-ratsun-510"
+     ],
+     "note": "a muted orange-brown solid; Safari Brown (gold to orange) rather than the bright Orange 918; weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic",
+     "runner_up": "Orange"
+    },
+    "14": {
+     "name": "Spanish Red",
+     "code": "664",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510"
+     ],
+     "note": "the bright red solid; weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic"
+    },
+    "15": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510"
+     ],
+     "note": "a dark red solid; the compilation's other reds (Maroon, Red 814) do not settle it, so a plain name; weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic",
+     "runner_up": "Maroon"
+    },
+    "16": {
+     "name": "Maroon",
+     "code": "521",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510"
+     ],
+     "note": "a very dark red solid; Maroon is the compilation's dark red; weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic",
+     "runner_up": "Spanish Red"
+    },
+    "17": {
+     "name": "Dark Maroon",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510"
+     ],
+     "note": "the darkest red solid; no second maroon in the list, so a plain name; weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic",
+     "runner_up": "Maroon"
+    },
+    "18": {
+     "name": "Thunder Black",
+     "code": "505",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-ia-510"
+     ],
+     "note": "a dark blue-grey solid; the palette has no other black, so Thunder Black (shown lighter than a true black); weak: no 1970 brochure was found, the names are from a US Datsun 510 compilation (1968-73) and a touch-up site, and the game's palette is generic",
+     "runner_up": "Dark Blue"
+    }
+   }
+  },
+  "NIS_Fairlady432Z_69": {
+   "car_id": 343,
+   "year": 1969,
+   "make": "Nissan",
+   "model": "Fairlady Z 432",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Safari Gold",
+     "code": "920",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-hz-432"
+     ],
+     "note": "the yellow-gold metallic; the only gold; the seven 1969 colours of the Z432 from a forum post, the same number as the swatches"
+    },
+    "2": {
+     "name": "Orange",
+     "code": "918",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-hz-432"
+     ],
+     "note": "the orange solid (the 918 orange of the 432R); the seven 1969 colours of the Z432 from a forum post, the same number as the swatches"
+    },
+    "3": {
+     "name": "GP Red",
+     "code": "905",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-hz-432"
+     ],
+     "note": "the red solid; the seven 1969 colours of the Z432 from a forum post, the same number as the swatches"
+    },
+    "4": {
+     "name": "GP White",
+     "code": "904",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-hz-432"
+     ],
+     "note": "the white solid; the seven 1969 colours of the Z432 from a forum post, the same number as the swatches"
+    },
+    "5": {
+     "name": "GP Silver",
+     "code": "901",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-hz-432"
+     ],
+     "note": "the grey metallic; the seven 1969 colours of the Z432 from a forum post, the same number as the swatches"
+    },
+    "6": {
+     "name": "Green",
+     "code": "907",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-hz-432"
+     ],
+     "note": "the dark green; the only green; the seven 1969 colours of the Z432 from a forum post, the same number as the swatches"
+    },
+    "7": {
+     "name": "Yellow",
+     "code": "919",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-hz-432"
+     ],
+     "note": "the bright yellow solid; the plain yellow against Safari Gold; the seven 1969 colours of the Z432 from a forum post, the same number as the swatches"
+    }
+   }
+  },
+  "NIS_FairladyZ_03": {
+   "car_id": 344,
+   "year": 2003,
+   "make": "Nissan",
+   "model": "Fairlady Z",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Sunset Orange",
+     "code": "A17",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-kuruma-z33",
+      "nb-ant-z33",
+      "nb-gt-z33"
+     ],
+     "note": "the orange metallic; the Z33's only orange in 2002-03; the car is the Japanese Fairlady Z, the names are from a Japanese catalogue list for the whole Z33 page and a code table without years, so the year match is not proven"
+    },
+    "2": {
+     "name": "Burning Red",
+     "code": "AX6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-kuruma-z33",
+      "nb-ant-z33",
+      "nb-gt-z33"
+     ],
+     "note": "the solid red; the car is the Japanese Fairlady Z, the names are from a Japanese catalogue list for the whole Z33 page and a code table without years, so the year match is not proven",
+     "runner_up": "Premium Blaze Red"
+    },
+    "3": {
+     "name": "Premium Mystic Maroon",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-kuruma-z33"
+     ],
+     "note": "a very dark maroon metallic; Premium Mystic Maroon (RP) is the only dark red in the list, and it may be a later colour; the car is the Japanese Fairlady Z, the names are from a Japanese catalogue list for the whole Z33 page and a code table without years, so the year match is not proven",
+     "runner_up": "Diamond Black"
+    },
+    "4": {
+     "name": "White Pearl",
+     "code": "QX1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-kuruma-z33",
+      "nb-ant-z33"
+     ],
+     "note": "the white pearl; the catalogue shows it as White P (3P); the car is the Japanese Fairlady Z, the names are from a Japanese catalogue list for the whole Z33 page and a code table without years, so the year match is not proven"
+    },
+    "5": {
+     "name": "Diamond Silver Metallic",
+     "code": "KY0",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-kuruma-z33",
+      "nb-ant-z33"
+     ],
+     "note": "the light silver metallic; Diamond Silver rather than Brilliant Silver; the car is the Japanese Fairlady Z, the names are from a Japanese catalogue list for the whole Z33 page and a code table without years, so the year match is not proven",
+     "runner_up": "Brilliant Silver Metallic"
+    },
+    "6": {
+     "name": "Sparkling Silver",
+     "code": "WV2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-kuruma-z33",
+      "nb-ant-z33"
+     ],
+     "note": "the mid grey metallic; Sparkling Silver rather than Blade Silver; the car is the Japanese Fairlady Z, the names are from a Japanese catalogue list for the whole Z33 page and a code table without years, so the year match is not proven",
+     "runner_up": "Blade Silver Metallic"
+    },
+    "7": {
+     "name": "Super Black",
+     "code": "KH3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-kuruma-z33",
+      "nb-ant-z33",
+      "nb-gt-z33"
+     ],
+     "note": "the solid black; the car is the Japanese Fairlady Z, the names are from a Japanese catalogue list for the whole Z33 page and a code table without years, so the year match is not proven",
+     "runner_up": "Diamond Black"
+    },
+    "8": {
+     "name": "Dark Blue Pearl",
+     "code": "BW5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-kuruma-z33",
+      "nb-ant-z33"
+     ],
+     "note": "the dark blue metallic; the car is the Japanese Fairlady Z, the names are from a Japanese catalogue list for the whole Z33 page and a code table without years, so the year match is not proven",
+     "runner_up": "Monterey Blue"
+    }
+   }
+  },
+  "NIS_FairladyZvSTwinTurbo_94": {
+   "car_id": 345,
+   "year": 1994,
+   "make": "Nissan",
+   "model": "Fairlady Z Twin Turbo",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Super Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-kuruma-z32"
+     ],
+     "note": "the solid red; Super Red is the list's solid red; weak: the names are from a Japanese catalogue list of the whole Z32 run (no per-year chart found) and no codes were found; names translated from the Japanese",
+     "runner_up": "Red Pearl"
+    },
+    "2": {
+     "name": "White Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-kuruma-z32"
+     ],
+     "note": "the pearl white; weak: the names are from a Japanese catalogue list of the whole Z32 run (no per-year chart found) and no codes were found; names translated from the Japanese"
+    },
+    "3": {
+     "name": "Gun Grey Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-kuruma-z32"
+     ],
+     "note": "a dark grey metallic; Gun Grey Pearl (not Sonic Silver, which is lighter); weak: the names are from a Japanese catalogue list of the whole Z32 run (no per-year chart found) and no codes were found; names translated from the Japanese",
+     "runner_up": "Gun Grey Graphite Pearl"
+    },
+    "4": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-kuruma-z32"
+     ],
+     "note": "the solid black; weak: the names are from a Japanese catalogue list of the whole Z32 run (no per-year chart found) and no codes were found; names translated from the Japanese"
+    },
+    "5": {
+     "name": "Dark Blue Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-kuruma-z32"
+     ],
+     "note": "the dark blue metallic; weak: the names are from a Japanese catalogue list of the whole Z32 run (no per-year chart found) and no codes were found; names translated from the Japanese",
+     "runner_up": "Dark Blue Graphite Pearl"
+    },
+    "6": {
+     "name": "Dark Green Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-kuruma-z32"
+     ],
+     "note": "the dark green metallic; weak: the names are from a Japanese catalogue list of the whole Z32 run (no per-year chart found) and no codes were found; names translated from the Japanese"
+    }
+   }
+  },
+  "NIS_ForzaFairladyZ_03": {
+   "car_id": 1165,
+   "year": 2003,
+   "make": "Nissan",
+   "model": "Forza Motorsport Fairlady Z",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "the Forza Motorsport edition's livery: no name shown"
+    }
+   }
+  },
+  "NIS_GTRFast7_12": {
+   "car_id": 2284,
+   "year": 2012,
+   "make": "Nissan",
+   "model": "GT-R Fast & Furious",
+   "origin": "port from Forza Horizon 2 Presents Fast & Furious (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Deep Blue Pearl",
+     "code": "RAY",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-nissan-gtr-2012",
+      "na-atu-gtr-2012",
+      "na-gtrusa-guide"
+     ],
+     "note": "the dark blue metallic; the 2012 car's new blue (touch-up sites list RAY as Blue Pearl); Forza Horizon 2's own palette matched to the six colours of Nissan's 2012 US GT-R"
+    },
+    "2": {
+     "name": "Gun Metallic",
+     "code": "KAD",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-nissan-gtr-2012",
+      "na-atu-gtr-2012",
+      "na-gtrusa-guide"
+     ],
+     "note": "the dark blue-grey metallic; Forza Horizon 2's own palette matched to the six colours of Nissan's 2012 US GT-R",
+     "runner_up": "Deep Blue Pearl"
+    },
+    "3": {
+     "name": "Jet Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-nissan-gtr-2012"
+     ],
+     "note": "the solid black; Jet Black replaced Obsidian Black for 2012 (no code found); Forza Horizon 2's own palette matched to the six colours of Nissan's 2012 US GT-R"
+    },
+    "4": {
+     "name": "Pearl White",
+     "code": "QAB",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-nissan-gtr-2012",
+      "na-atu-gtr-2012",
+      "na-gtrusa-guide"
+     ],
+     "note": "the pearly white; Forza Horizon 2's own palette matched to the six colours of Nissan's 2012 US GT-R"
+    },
+    "5": {
+     "name": "Solid Red",
+     "code": "A54",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-nissan-gtr-2012",
+      "na-atu-gtr-2012",
+      "na-gtrusa-guide"
+     ],
+     "note": "the solid red; Forza Horizon 2's own palette matched to the six colours of Nissan's 2012 US GT-R"
+    },
+    "6": {
+     "name": "Super Silver",
+     "code": "KAB",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-nissan-gtr-2012",
+      "na-atu-gtr-2012",
+      "na-gtrusa-guide"
+     ],
+     "note": "the light grey metallic; the limited-production Super Silver; Forza Horizon 2's own palette matched to the six colours of Nissan's 2012 US GT-R"
+    }
+   }
+  },
+  "NIS_GTRSpecV_10": {
+   "car_id": 1128,
+   "year": 2010,
+   "make": "Nissan",
+   "model": "GT-R SpecV",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Gun Metallic",
+     "code": "KAD",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-nissan-gtr-2010",
+      "na-atu-gtr-2010",
+      "na-gtrusa-guide"
+     ],
+     "note": "the dark grey metallic; the 2010 US GT-R palette; the real SpecV came only in Ultimate Black Opal, so the swatches are the standard GT-R colours"
+    },
+    "2": {
+     "name": "Black Obsidian",
+     "code": "KH3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-nissan-gtr-2010",
+      "na-atu-gtr-2010",
+      "na-gtrusa-guide",
+      "na-gtr-specv"
+     ],
+     "note": "the solid black; the 2010 US GT-R palette; the real SpecV came only in Ultimate Black Opal, so the swatches are the standard GT-R colours",
+     "runner_up": "Ultimate Black Opal"
+    },
+    "3": {
+     "name": "Pearl White",
+     "code": "QAB",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-nissan-gtr-2010",
+      "na-atu-gtr-2010",
+      "na-gtrusa-guide"
+     ],
+     "note": "the pearly white (new for 2010); the 2010 US GT-R palette; the real SpecV came only in Ultimate Black Opal, so the swatches are the standard GT-R colours"
+    },
+    "4": {
+     "name": "Solid Red",
+     "code": "A54",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-nissan-gtr-2010",
+      "na-atu-gtr-2010",
+      "na-gtrusa-guide"
+     ],
+     "note": "the solid red (touch-up sites call it Vibrant Red); the 2010 US GT-R palette; the real SpecV came only in Ultimate Black Opal, so the swatches are the standard GT-R colours"
+    }
+   }
+  },
+  "NIS_GTR_12": {
+   "car_id": 1558,
+   "year": 2012,
+   "make": "Nissan",
+   "model": "GT-R",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Deep Blue Pearl",
+     "code": "RAY",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-nissan-gtr-2012",
+      "na-atu-gtr-2012",
+      "na-gtrusa-guide"
+     ],
+     "note": "the dark blue metallic; the 2012 car's new blue (touch-up sites list RAY as Blue Pearl); Forza Horizon's own palette matched to the six colours of Nissan's 2012 US GT-R"
+    },
+    "2": {
+     "name": "Gun Metallic",
+     "code": "KAD",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-nissan-gtr-2012",
+      "na-atu-gtr-2012",
+      "na-gtrusa-guide"
+     ],
+     "note": "the dark blue-grey metallic; Forza Horizon's own palette matched to the six colours of Nissan's 2012 US GT-R",
+     "runner_up": "Deep Blue Pearl"
+    },
+    "3": {
+     "name": "Jet Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-nissan-gtr-2012"
+     ],
+     "note": "the solid black; Jet Black replaced Obsidian Black for 2012 (no code found); Forza Horizon's own palette matched to the six colours of Nissan's 2012 US GT-R"
+    },
+    "4": {
+     "name": "Pearl White",
+     "code": "QAB",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-nissan-gtr-2012",
+      "na-atu-gtr-2012",
+      "na-gtrusa-guide"
+     ],
+     "note": "the pearly white; Forza Horizon's own palette matched to the six colours of Nissan's 2012 US GT-R"
+    },
+    "5": {
+     "name": "Solid Red",
+     "code": "A54",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-nissan-gtr-2012",
+      "na-atu-gtr-2012",
+      "na-gtrusa-guide"
+     ],
+     "note": "the solid red; Forza Horizon's own palette matched to the six colours of Nissan's 2012 US GT-R"
+    },
+    "6": {
+     "name": "Super Silver",
+     "code": "KAB",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-nissan-gtr-2012",
+      "na-atu-gtr-2012",
+      "na-gtrusa-guide"
+     ],
+     "note": "the light grey metallic; the limited-production Super Silver; Forza Horizon's own palette matched to the six colours of Nissan's 2012 US GT-R"
+    }
+   }
+  },
+  "NIS_Leaf_11": {
+   "car_id": 1365,
+   "year": 2011,
+   "make": "Nissan",
+   "model": "Leaf",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Blue Ocean",
+     "code": "RAT",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-nissan-leaf-2011",
+      "na-atu-leaf-2011"
+     ],
+     "note": "the light blue metallic; the only blue; the 2011 US Leaf has exactly five colours, one for each swatch"
+    },
+    "2": {
+     "name": "Brilliant Silver",
+     "code": "K23",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-nissan-leaf-2011",
+      "na-atu-leaf-2011"
+     ],
+     "note": "the silvery grey metallic with a blue tint; the only silver; the 2011 US Leaf has exactly five colours, one for each swatch"
+    },
+    "3": {
+     "name": "Glacier Pearl",
+     "code": "QX1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-nissan-leaf-2011",
+      "na-atu-leaf-2011"
+     ],
+     "note": "the pearly off-white; the only white; the 2011 US Leaf has exactly five colours, one for each swatch"
+    },
+    "4": {
+     "name": "Cayenne Red",
+     "code": "NAH",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-nissan-leaf-2011",
+      "na-atu-leaf-2011"
+     ],
+     "note": "the dark red metallic; the only red; the 2011 US Leaf has exactly five colours, one for each swatch"
+    },
+    "5": {
+     "name": "Super Black",
+     "code": "KH3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-nissan-leaf-2011",
+      "na-atu-leaf-2011"
+     ],
+     "note": "the black; the 2011 US Leaf has exactly five colours, one for each swatch"
+    }
+   }
+  },
+  "NIS_Micra_11": {
+   "car_id": 1359,
+   "year": 2011,
+   "make": "Nissan",
+   "model": "Micra",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Tangerine",
+     "code": "A55",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-micra-uk-2011"
+     ],
+     "note": "the orange metallic; the only orange; the UK Micra brochure lists ten colours, nine of them match the swatches (Pearl White is the one left over)"
+    },
+    "2": {
+     "name": "Shiraz",
+     "code": "AY4",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-micra-uk-2011"
+     ],
+     "note": "the solid red; the only bright red; the UK Micra brochure lists ten colours, nine of them match the swatches (Pearl White is the one left over)"
+    },
+    "3": {
+     "name": "Active Blue",
+     "code": "B51",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-micra-uk-2011"
+     ],
+     "note": "the strong blue metallic; the only bright blue; the UK Micra brochure lists ten colours, nine of them match the swatches (Pearl White is the one left over)"
+    },
+    "4": {
+     "name": "Spring Green",
+     "code": "JAD",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-micra-uk-2011"
+     ],
+     "note": "the pale yellow-green metallic; the brochure's only green; the UK Micra brochure lists ten colours, nine of them match the swatches (Pearl White is the one left over)"
+    },
+    "5": {
+     "name": "Alabaster White",
+     "code": "QM1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-micra-uk-2011"
+     ],
+     "note": "the solid white; the UK Micra brochure lists ten colours, nine of them match the swatches (Pearl White is the one left over)",
+     "runner_up": "Pearl White"
+    },
+    "6": {
+     "name": "Universal Silver",
+     "code": "K23",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-micra-uk-2011"
+     ],
+     "note": "the light silver metallic; the UK Micra brochure lists ten colours, nine of them match the swatches (Pearl White is the one left over)"
+    },
+    "7": {
+     "name": "Tungsten Grey",
+     "code": "FAA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-micra-uk-2011"
+     ],
+     "note": "the dark grey-blue metallic; the UK Micra brochure lists ten colours, nine of them match the swatches (Pearl White is the one left over)",
+     "runner_up": "Nightshade"
+    },
+    "8": {
+     "name": "Nightshade",
+     "code": "GAB",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-micra-uk-2011"
+     ],
+     "note": "the very dark brown-red metallic; the UK Micra brochure lists ten colours, nine of them match the swatches (Pearl White is the one left over)",
+     "runner_up": "Tungsten Grey"
+    },
+    "9": {
+     "name": "Kuro Black",
+     "code": "KH3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-micra-uk-2011"
+     ],
+     "note": "the solid black; the UK Micra brochure lists ten colours, nine of them match the swatches (Pearl White is the one left over)"
+    }
+   }
+  },
+  "NIS_R390_98": {
+   "car_id": 567,
+   "year": 1998,
+   "make": "Nissan",
+   "model": "R390 GT1",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "NIS_Sentra_07": {
+   "car_id": 622,
+   "year": 2007,
+   "make": "Nissan",
+   "model": "Sentra SE-R Spec V",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Brilliant Silver",
+     "code": "K23",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-edmunds-sentra-ser",
+      "na-importarchive-sentra"
+     ],
+     "note": "the mid grey metallic; the lighter of the two greys; the 2007 SE-R has exactly seven colours, one for each swatch",
+     "runner_up": "Magnetic Gray"
+    },
+    "2": {
+     "name": "Magnetic Gray",
+     "code": "K36",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-edmunds-sentra-ser",
+      "na-importarchive-sentra"
+     ],
+     "note": "the dark grey metallic; the darker of the two greys; the 2007 SE-R has exactly seven colours, one for each swatch",
+     "runner_up": "Brilliant Silver"
+    },
+    "3": {
+     "name": "Super Black",
+     "code": "KH3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-edmunds-sentra-ser",
+      "na-importarchive-sentra"
+     ],
+     "note": "the solid black; the 2007 SE-R has exactly seven colours, one for each swatch"
+    },
+    "4": {
+     "name": "Fresh Powder",
+     "code": "QM1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-edmunds-sentra-ser",
+      "na-importarchive-sentra"
+     ],
+     "note": "the solid white; the 2007 SE-R has exactly seven colours, one for each swatch"
+    },
+    "5": {
+     "name": "Sapphire Blue",
+     "code": "B14",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-edmunds-sentra-ser",
+      "na-importarchive-sentra"
+     ],
+     "note": "the blue metallic; the only blue; the 2007 SE-R has exactly seven colours, one for each swatch"
+    },
+    "6": {
+     "name": "Solar Yellow",
+     "code": "EW3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-edmunds-sentra-ser",
+      "na-importarchive-sentra"
+     ],
+     "note": "the solid yellow; the only yellow; the 2007 SE-R has exactly seven colours, one for each swatch"
+    },
+    "7": {
+     "name": "Red Alert",
+     "code": "A20",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-edmunds-sentra-ser",
+      "na-importarchive-sentra"
+     ],
+     "note": "the solid red; the only red; the 2007 SE-R has exactly seven colours, one for each swatch"
+    }
+   }
+  },
+  "NIS_SilviaK_92": {
+   "car_id": 439,
+   "year": 1992,
+   "make": "Nissan",
+   "model": "Silvia K's",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Pearl White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-221616-s13-92"
+     ],
+     "note": "the white; the Silvia K's palette of January 1992 to October 1993 from a Japanese used-car catalogue (no codes found); names translated from the Japanese"
+    },
+    "2": {
+     "name": "Yellowish Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-221616-s13-92"
+     ],
+     "note": "a pale gold-beige; Yellowish Silver two-tone, the swatch's second colour is the dark lower colour; the Silvia K's palette of January 1992 to October 1993 from a Japanese used-car catalogue (no codes found); names translated from the Japanese",
+     "runner_up": "Purplish Silver",
+     "variant": "two-tone"
+    },
+    "3": {
+     "name": "Super Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-221616-s13-92"
+     ],
+     "note": "the solid red; the Silvia K's palette of January 1992 to October 1993 from a Japanese used-car catalogue (no codes found); names translated from the Japanese"
+    },
+    "4": {
+     "name": "Super Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-221616-s13-92"
+     ],
+     "note": "the black; the Silvia K's palette of January 1992 to October 1993 from a Japanese used-car catalogue (no codes found); names translated from the Japanese"
+    },
+    "5": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-221616-s13-92"
+     ],
+     "note": "the dark grey; the Silvia K's palette of January 1992 to October 1993 from a Japanese used-car catalogue (no codes found); names translated from the Japanese"
+    },
+    "6": {
+     "name": "Velvet Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-221616-s13-92"
+     ],
+     "note": "the dark blue; the Silvia K's palette of January 1992 to October 1993 from a Japanese used-car catalogue (no codes found); names translated from the Japanese"
+    },
+    "7": {
+     "name": "Purplish Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-221616-s13-92"
+     ],
+     "note": "a pale lilac-blue; Purplish Silver two-tone, the swatch's second colour is the dark lower colour; the Silvia K's palette of January 1992 to October 1993 from a Japanese used-car catalogue (no codes found); names translated from the Japanese",
+     "runner_up": "Yellowish Silver",
+     "variant": "two-tone"
+    }
+   }
+  },
+  "NIS_SilviaKs_94": {
+   "car_id": 440,
+   "year": 1994,
+   "make": "Nissan",
+   "model": "Silvia K's",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Super Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "nb-221616-s14-ks"
+     ],
+     "note": "the black; the K's Type S palette of October 1993 to May 1995 from a Japanese used-car catalogue, five colours for five swatches (no codes found); names translated from the Japanese"
+    },
+    "2": {
+     "name": "Greenish Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-221616-s14-ks"
+     ],
+     "note": "the dark teal metallic; the catalogue marks it P (pearl); the K's Type S palette of October 1993 to May 1995 from a Japanese used-car catalogue, five colours for five swatches (no codes found); names translated from the Japanese"
+    },
+    "3": {
+     "name": "Light Bluish Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-221616-s14-ks"
+     ],
+     "note": "the light blue-silver metallic (the catalogue also writes Bluish Silver PM); the K's Type S palette of October 1993 to May 1995 from a Japanese used-car catalogue, five colours for five swatches (no codes found); names translated from the Japanese"
+    },
+    "4": {
+     "name": "Pearl White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-221616-s14-ks"
+     ],
+     "note": "the white pearl; the catalogue marks it 3P (three-coat); the K's Type S palette of October 1993 to May 1995 from a Japanese used-car catalogue, five colours for five swatches (no codes found); names translated from the Japanese"
+    },
+    "5": {
+     "name": "Super Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "nb-221616-s14-ks"
+     ],
+     "note": "the solid red; the K's Type S palette of October 1993 to May 1995 from a Japanese used-car catalogue, five colours for five swatches (no codes found); names translated from the Japanese"
+    }
+   }
+  },
+  "NIS_SilviaSpecR_00": {
+   "car_id": 441,
+   "year": 2000,
+   "make": "Nissan",
+   "model": "Silvia Spec-R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Deep Marine Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-221616-s15",
+      "nb-ant-s15"
+     ],
+     "note": "the strong blue solid; Deep Marine Blue (P) rather than Brilliant Blue TV3, whose link to the catalogue's names is not known; Silvia S15 palette of 1999-2002 from a Japanese used-car catalogue and a code table (the table has no years)",
+     "runner_up": "Brilliant Blue"
+    },
+    "2": {
+     "name": "Light Bluish Silver",
+     "code": "BN5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-221616-s15",
+      "nb-ant-s15"
+     ],
+     "note": "the light teal-blue metallic; Light Bluish Silver (M); Silvia S15 palette of 1999-2002 from a Japanese used-car catalogue and a code table (the table has no years)",
+     "runner_up": "Clear Silver"
+    },
+    "3": {
+     "name": "Lightning Yellow",
+     "code": "EV1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "nb-221616-s15",
+      "nb-ant-s15"
+     ],
+     "note": "the yellow solid; Silvia S15 palette of 1999-2002 from a Japanese used-car catalogue and a code table (the table has no years)"
+    },
+    "4": {
+     "name": "Super Red",
+     "code": "526",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-221616-s15",
+      "nb-ant-s15"
+     ],
+     "note": "the solid red; Silvia S15 palette of 1999-2002 from a Japanese used-car catalogue and a code table (the table has no years)",
+     "runner_up": "Active Red"
+    },
+    "5": {
+     "name": "Pearl White",
+     "code": "WK0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-221616-s15",
+      "nb-ant-s15"
+     ],
+     "note": "the white pearl; the catalogue marks it 3P (three-coat); Silvia S15 palette of 1999-2002 from a Japanese used-car catalogue and a code table (the table has no years)"
+    },
+    "6": {
+     "name": "Sparkling Silver",
+     "code": "WV2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "nb-221616-s15",
+      "nb-ant-s15"
+     ],
+     "note": "the neutral mid grey metallic; Sparkling Silver (M) rather than Clear Silver; Silvia S15 palette of 1999-2002 from a Japanese used-car catalogue and a code table (the table has no years)",
+     "runner_up": "Clear Silver"
+    },
+    "7": {
+     "name": "Super Black",
+     "code": "KH3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nb-221616-s15",
+      "nb-ant-s15"
+     ],
+     "note": "the black; Silvia S15 palette of 1999-2002 from a Japanese used-car catalogue and a code table (the table has no years)"
+    }
+   }
+  },
+  "NIS_Skyline2000GTR_71": {
+   "car_id": 1042,
+   "year": 1971,
+   "make": "Nissan",
+   "model": "Skyline 2000GT-R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Glare Silver Metallic",
+     "code": "700",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-ameblo-kpgc10",
+      "na-classicfrontier-hakosuka",
+      "na-gtrusa-buyers-kpgc10",
+      "na-nissan-heritage"
+     ],
+     "note": "the light silver metallic; the silver of the GT-R, and the colour Nissan's heritage page lists for the car; the KPGC10 palette is only known from fan and owner pages (no brochure found)",
+     "runner_up": "Silver Metallic"
+    },
+    "2": {
+     "name": "Red",
+     "code": "905",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-ameblo-kpgc10",
+      "na-classicfrontier-hakosuka",
+      "na-gtrusa-buyers-kpgc10"
+     ],
+     "note": "the bright solid red; the GT-R's red; the KPGC10 palette is only known from fan and owner pages (no brochure found)"
+    },
+    "3": {
+     "name": "Safari Gold",
+     "code": "920",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "na-ameblo-kpgc10",
+      "na-classicfrontier-hakosuka"
+     ],
+     "note": "a red-brown solid; the sources' brown / gold (the maker's site calls it Safari Gold, a blog calls it Brown); the KPGC10 palette is only known from fan and owner pages (no brochure found)",
+     "runner_up": "Brown"
+    }
+   }
+  },
+  "NIS_Skyline350GT_03": {
+   "car_id": 443,
+   "year": 2003,
+   "make": "Nissan",
+   "model": "Skyline 350GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Diamond Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-motorfan-350gt-2003",
+      "na-autoc-350gt-2003"
+     ],
+     "note": "the light grey metallic; the catalogue lists it as Diamond Silver (M); the 2003 Japanese 350GT coupe has five colours, the game has six swatches"
+    },
+    "2": {
+     "name": "Sparkling Silver",
+     "code": "WV2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "na-motorfan-350gt8",
+      "na-atu-g35-2003"
+     ],
+     "note": "a dark grey-blue metallic; not a coupe colour in the 2003 catalogues, so taken from the 350GT-8 sedan's dark silver, which shares its code with the US G35's Diamond Graphite; the 2003 Japanese 350GT coupe has five colours, the game has six swatches",
+     "runner_up": "Diamond Graphite Metallic"
+    },
+    "3": {
+     "name": "Super Black",
+     "code": "KH3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-motorfan-350gt-2003",
+      "na-autoc-350gt-2003"
+     ],
+     "note": "the black; the 2003 Japanese 350GT coupe has five colours, the game has six swatches"
+    },
+    "4": {
+     "name": "White Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-motorfan-350gt-2003",
+      "na-autoc-350gt-2003"
+     ],
+     "note": "the pearly white; White Pearl 3-coat pearl, a manufacturer option; the 2003 Japanese 350GT coupe has five colours, the game has six swatches"
+    },
+    "5": {
+     "name": "Crystal Blue",
+     "code": "B16",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-motorfan-350gt-2003",
+      "na-autoc-350gt-2003",
+      "na-atu-g35-2003"
+     ],
+     "note": "the medium blue metallic; the catalogue's Crystal Blue (M) (the US G35 list has B16 Crystal Blue Metallic); the 2003 Japanese 350GT coupe has five colours, the game has six swatches"
+    },
+    "6": {
+     "name": "Burning Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-autoc-350gt-2003"
+     ],
+     "note": "the solid red; the coupe's red; the 2003 Japanese 350GT coupe has five colours, the game has six swatches"
+    }
+   }
+  },
+  "NIS_SkylineGTRVSpecII_02": {
+   "car_id": 445,
+   "year": 2002,
+   "make": "Nissan",
+   "model": "Skyline GT-R V-Spec II",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Bayside Blue",
+     "code": "TV2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-jdmregistry-r34",
+      "na-gazoo-r34-vspec2",
+      "na-gtrusa-guide"
+     ],
+     "note": "the strong blue metallic; the R34's signature colour, an option on the V-Spec II; V-Spec II colours from the GAZOO catalogue summary and R34 registry tables"
+    },
+    "2": {
+     "name": "White",
+     "code": "QM1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-jdmregistry-r34",
+      "na-gazoo-r34-vspec2",
+      "na-gtrusa-guide"
+     ],
+     "note": "the solid white; V-Spec II colours from the GAZOO catalogue summary and R34 registry tables",
+     "runner_up": "White Pearl"
+    },
+    "3": {
+     "name": "White Pearl",
+     "code": "QX1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-jdmregistry-r34",
+      "na-gazoo-r34-vspec2",
+      "na-gtrusa-guide"
+     ],
+     "note": "the pearly white (metallic) one, next to the solid white; White Pearl was the V-Spec II's option white; V-Spec II colours from the GAZOO catalogue summary and R34 registry tables",
+     "runner_up": "White"
+    },
+    "4": {
+     "name": "Sparkling Silver",
+     "code": "WV2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-jdmregistry-r34",
+      "na-gazoo-r34-vspec2",
+      "na-gtrusa-guide"
+     ],
+     "note": "the light grey metallic; the V-Spec II's standard silver (Athlete Silver and Sonic Silver are the other silvers); V-Spec II colours from the GAZOO catalogue summary and R34 registry tables",
+     "runner_up": "Athlete Silver"
+    },
+    "5": {
+     "name": "Black Pearl",
+     "code": "GV1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-jdmregistry-r34",
+      "na-gazoo-r34-vspec2",
+      "na-gtrusa-guide"
+     ],
+     "note": "the black; the V-Spec II's standard black; V-Spec II colours from the GAZOO catalogue summary and R34 registry tables"
+    }
+   }
+  },
+  "NIS_SkylineGTRVSpec_95": {
+   "car_id": 1043,
+   "year": 1997,
+   "make": "Nissan",
+   "model": "Skyline GT-R V-Spec",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Dark Grey Pearl",
+     "code": "KN6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "na-motorfan-r33-vspec",
+      "na-gtrusa-guide",
+      "na-r33-colour-counts"
+     ],
+     "note": "the dark grey metallic; Dark Grey Pearl is the darker of the two greys; the 1997 V-Spec catalogue lists seven colours, the game has eight swatches (the extra strong blue is the LM Limited colour)",
+     "runner_up": "Sonic Silver"
+    },
+    "2": {
+     "name": "Sonic Silver",
+     "code": "KR4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-motorfan-r33-vspec",
+      "na-gtrusa-guide",
+      "na-r33-colour-counts"
+     ],
+     "note": "the light grey metallic; the catalogue's only silver; the 1997 V-Spec catalogue lists seven colours, the game has eight swatches (the extra strong blue is the LM Limited colour)",
+     "runner_up": "Spark Silver Metallic"
+    },
+    "3": {
+     "name": "White",
+     "code": "QM1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-motorfan-r33-vspec",
+      "na-gtrusa-guide",
+      "na-r33-colour-counts"
+     ],
+     "note": "the solid white; the 1997 V-Spec catalogue lists seven colours, the game has eight swatches (the extra strong blue is the LM Limited colour)"
+    },
+    "4": {
+     "name": "Champion Blue",
+     "code": "BT2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "na-gtrusa-guide",
+      "na-r33-colour-counts"
+     ],
+     "note": "a strong saturated blue; Champion Blue (Le Mans Blue), the LM Limited colour, is not in the V-Spec catalogue; the 1997 V-Spec catalogue lists seven colours, the game has eight swatches (the extra strong blue is the LM Limited colour)",
+     "runner_up": "Deep Marine Blue"
+    },
+    "5": {
+     "name": "Deep Marine Blue",
+     "code": "BN6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-motorfan-r33-vspec",
+      "na-gtrusa-guide",
+      "na-r33-colour-counts"
+     ],
+     "note": "the dark blue metallic; the V-Spec catalogue's blue; the 1997 V-Spec catalogue lists seven colours, the game has eight swatches (the extra strong blue is the LM Limited colour)"
+    },
+    "6": {
+     "name": "Midnight Purple",
+     "code": "LP2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-motorfan-r33-vspec",
+      "na-gtrusa-guide",
+      "na-r33-colour-counts"
+     ],
+     "note": "a dark violet metallic; the R33's famous colour-shifting purple; the 1997 V-Spec catalogue lists seven colours, the game has eight swatches (the extra strong blue is the LM Limited colour)",
+     "runner_up": "Dark Grey Pearl"
+    },
+    "7": {
+     "name": "Super Clear Red II",
+     "code": "AR1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-motorfan-r33-vspec",
+      "na-gtrusa-guide",
+      "na-r33-colour-counts"
+     ],
+     "note": "the solid red; the V-Spec catalogue's red (the 1995 car's Super Clear Red was AN0); the 1997 V-Spec catalogue lists seven colours, the game has eight swatches (the extra strong blue is the LM Limited colour)",
+     "runner_up": "Active Red"
+    },
+    "8": {
+     "name": "Black",
+     "code": "KH3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-motorfan-r33-vspec",
+      "na-gtrusa-guide",
+      "na-r33-colour-counts"
+     ],
+     "note": "the solid black; the 1997 V-Spec catalogue lists seven colours, the game has eight swatches (the extra strong blue is the LM Limited colour)"
+    }
+   }
+  },
+  "NIS_SkylineGTR_93": {
+   "car_id": 444,
+   "year": 1993,
+   "make": "Nissan",
+   "model": "Skyline GT-R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Black Pearl Metallic",
+     "code": "732",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "na-gtrusa-1993-r32",
+      "na-gtrusa-1992-r32",
+      "na-gtrusa-guide"
+     ],
+     "note": "the solid black; Black Pearl Metallic is the only black of the R32 GT-R; the 1993 R32 GT-R palette is from enthusiast records (paint codes from chassis data), not a brochure",
+     "runner_up": "Gun Grey Metallic"
+    },
+    "2": {
+     "name": "Spark Silver Metallic",
+     "code": "KL0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-gtrusa-1993-r32",
+      "na-gtrusa-1992-r32",
+      "na-gtrusa-guide"
+     ],
+     "note": "the light silver; the R32's late silver (Jet Silver KG1 had no 1993 cars); the 1993 R32 GT-R palette is from enthusiast records (paint codes from chassis data), not a brochure"
+    },
+    "3": {
+     "name": "Crystal White",
+     "code": "326",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-gtrusa-1993-r32",
+      "na-gtrusa-1992-r32",
+      "na-gtrusa-guide"
+     ],
+     "note": "the solid white; the only white; the 1993 R32 GT-R palette is from enthusiast records (paint codes from chassis data), not a brochure"
+    },
+    "4": {
+     "name": "Red Pearl Metallic",
+     "code": "AH3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-gtrusa-1993-r32",
+      "na-gtrusa-1992-r32",
+      "na-gtrusa-guide"
+     ],
+     "note": "the red; the R32 GT-R's red (Wine Red AN0 had no cars); the 1993 R32 GT-R palette is from enthusiast records (paint codes from chassis data), not a brochure"
+    },
+    "5": {
+     "name": "Dark Blue Pearl",
+     "code": "TH1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-gtrusa-1993-r32",
+      "na-gtrusa-1992-r32",
+      "na-gtrusa-guide"
+     ],
+     "note": "the dark navy metallic; Dark Blue Pearl (the other blue, Greyish Blue Pearl BL0, was a grey-blue special order); the 1993 R32 GT-R palette is from enthusiast records (paint codes from chassis data), not a brochure",
+     "runner_up": "Greyish Blue Pearl"
+    },
+    "6": {
+     "name": "Gun Grey Metallic",
+     "code": "KH2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "na-gtrusa-1993-r32",
+      "na-gtrusa-1992-r32",
+      "na-gtrusa-guide"
+     ],
+     "note": "a very dark metallic; Gun Grey Metallic is the R32's best-known colour, and the game paints it near black; the 1993 R32 GT-R palette is from enthusiast records (paint codes from chassis data), not a brochure",
+     "runner_up": "Black Pearl Metallic"
+    }
+   }
+  },
+  "NIS_SkylineMinesR32_93": {
+   "car_id": 394,
+   "year": 1993,
+   "make": "Nissan",
+   "model": "Skyline GT-R Mine's (R32)",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a tuner car's livery: no name shown"
+    }
+   }
+  },
+  "NIS_SkylineMinesR34_02": {
+   "car_id": 395,
+   "year": 2002,
+   "make": "Nissan",
+   "model": "Skyline GT-R Mine's (R34)",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a tuner car's livery: no name shown"
+    }
+   }
+  },
+  "NIS_TopSecretSilvia_00": {
+   "car_id": 473,
+   "year": 2000,
+   "make": "Nissan",
+   "model": "Top Secret Silvia",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a tuner car's livery: no name shown"
+    }
+   }
+  },
+  "NIS_Versa_09": {
+   "car_id": 1058,
+   "year": 2009,
+   "make": "Nissan",
+   "model": "Versa",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Brilliant Silver",
+     "code": "K23",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-importarchive-versa",
+      "na-nissan-2009-lineup",
+      "na-edmunds-versa-2009"
+     ],
+     "note": "the mid grey metallic; the lighter of the two greys; the 2009 US Versa hatchback palette (the mid-year changes bring in Arctic Blue and Metallic Blue)",
+     "runner_up": "Magnetic Gray"
+    },
+    "2": {
+     "name": "Magnetic Gray",
+     "code": "K36",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-importarchive-versa",
+      "na-nissan-2009-lineup",
+      "na-edmunds-versa-2009"
+     ],
+     "note": "the dark grey metallic; the darker of the two greys; the 2009 US Versa hatchback palette (the mid-year changes bring in Arctic Blue and Metallic Blue)",
+     "runner_up": "Brilliant Silver"
+    },
+    "3": {
+     "name": "Super Black",
+     "code": "KH3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-importarchive-versa",
+      "na-nissan-2009-lineup",
+      "na-edmunds-versa-2009"
+     ],
+     "note": "the black; the 2009 US Versa hatchback palette (the mid-year changes bring in Arctic Blue and Metallic Blue)"
+    },
+    "4": {
+     "name": "Fresh Powder",
+     "code": "QM1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-importarchive-versa",
+      "na-nissan-2009-lineup",
+      "na-edmunds-versa-2009"
+     ],
+     "note": "the solid white; the 2009 US Versa hatchback palette (the mid-year changes bring in Arctic Blue and Metallic Blue)"
+    },
+    "5": {
+     "name": "Arctic Blue",
+     "code": "RAF",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "na-importarchive-versa",
+      "na-nissan-2009-lineup",
+      "na-edmunds-versa-2009"
+     ],
+     "note": "the light blue metallic; Arctic Blue is the light blue, new in 2009; the 2009 US Versa hatchback palette (the mid-year changes bring in Arctic Blue and Metallic Blue)"
+    },
+    "6": {
+     "name": "Metallic Blue",
+     "code": "B17",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "na-importarchive-versa",
+      "na-nissan-2009-lineup",
+      "na-edmunds-versa-2009"
+     ],
+     "note": "the saturated deep blue metallic; one of three dark blues of the 2009 range, Metallic Blue (it replaced Sapphire Blue mid 2009); the 2009 US Versa hatchback palette (the mid-year changes bring in Arctic Blue and Metallic Blue)",
+     "runner_up": "Sapphire Blue"
+    },
+    "7": {
+     "name": "Red Alert",
+     "code": "A20",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "na-importarchive-versa",
+      "na-nissan-2009-lineup",
+      "na-edmunds-versa-2009"
+     ],
+     "note": "the solid red; the 2009 US Versa hatchback palette (the mid-year changes bring in Arctic Blue and Metallic Blue)"
+    }
+   }
+  }
+ }
+}

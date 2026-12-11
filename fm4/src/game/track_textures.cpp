@@ -37,6 +37,8 @@
 #include <rex/memory/utils.h>
 
 #include "game/guest_debug.h"
+#include "game/stream_log.h"
+#include "game/stream_retry.h"
 #include "app/dev_tools.h"
 
 FM4_DEV_CVAR_BOOL(fm4_debug_track_textures, false, "FM4",
@@ -101,6 +103,8 @@ REX_HOOK_RAW(sub_8291E208) {
 REX_HOOK_RAW(sub_8292F918) {
   const uint32_t track = ctx.r3.u32;
   __imp__sub_8292F918(ctx, base);
+  fm4::stream_retry::Clear();
+  fm4::stream_log::OnTrackLoad(base, track);  // development build
   if (!REXCVAR_GET(fm4_debug_track_textures)) return;
   const uint32_t slots = Load32(base, track + 2352), slots_end = Load32(base, track + 2356);
   const uint32_t n = (slots_end - slots) / 28;
@@ -168,10 +172,17 @@ REX_HOOK_RAW(sub_82979AD0) {
 // sub_82868370(texture, path, &archive): reads a track texture (.bix) through the archive's Open, checks
 // 'BIX0' / 'BIX1', returns 1 when loaded.
 REX_HOOK_RAW(sub_82868370) {
-  const uint32_t path = ctx.r4.u32;
+  const uint32_t texture = ctx.r3.u32, path = ctx.r4.u32;
+  fm4::stream_log::OnLoadBegin(base, texture, path, false, ctx);  // development build
   ++t_track_texture_load;
-  __imp__sub_82868370(ctx, base);
+  if (fm4::stream_log::InjectFailure(base, path)) {  // Aid, development build
+    rex::memory::store_and_swap<uint32_t>(base + texture, 0);
+    ctx.r3.u64 = 0;
+  } else {
+    __imp__sub_82868370(ctx, base);
+  }
   --t_track_texture_load;
+  fm4::stream_log::OnLoadEnd(base, ctx.r3.u32);
   if (!REXCVAR_GET(fm4_debug_track_textures) || !path) return;
   std::string p = fm4::GuestString(base, path);
   if (p.find("patch_bin") != std::string::npos) REXLOG_INFO("[tracktex] bix load {} -> {}", p, ctx.r3.u32);

@@ -1,0 +1,202 @@
+{
+ "format": 1,
+ "make": "Smart",
+ "about": "Smart paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8b-ab-smart-snippet": {
+   "url": "https://qatdrrespweb2.autotrader.ca/research/smart/fortwo/2010",
+   "what": "AutoTrader.ca, 2010 smart fortwo (seen as a search snippet): body panels in black, red and white as an option on the Pure; silver, grey or blue metallic panels as options on the Passion; the safety cell (tridion) combines with the body panels"
+  },
+  "m8b-atu-smart10": {
+   "url": "https://automotivetouchup.com/touch-up-paint/smart/2010/fortwo",
+   "what": "AutomotiveTouchup, 2010 smart fortwo (aftermarket, several years mixed): Crystal White EAZ, Silver Metallic EB2, Cool Silver Metallic EN9, River Silver Metallic EAD, Warm Gray Metallic CC2L, Gray Metallic ECG, Jack Black ECA, Night Black EN1, Rally Red ECF, Light Blue Metallic ECE, Electric Blue Metallic ECC, Melon Metallic EAR, Light Lemon EAL, Energy Green Metallic Matte ECD, Chocolate Brown Metallic EBA, Dark Gray Metallic Matte EAI"
+  }
+ },
+ "cars": {
+  "SMA_ForTwo_12": {
+   "car_id": 1448,
+   "year": 2010,
+   "make": "Smart",
+   "model": "fortwo",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Light Blue Metallic",
+     "code": "ECE",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-atu-smart10",
+      "m8b-ab-smart-snippet"
+     ],
+     "note": "the light blue metallic body panels; Light Blue Metallic",
+     "variant": "grey tridion"
+    },
+    "2": {
+     "name": "Light Blue Metallic",
+     "code": "ECE",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-atu-smart10",
+      "m8b-ab-smart-snippet"
+     ],
+     "note": "the light blue metallic body panels; Light Blue Metallic",
+     "variant": "black tridion"
+    },
+    "3": {
+     "name": "Melon Metallic",
+     "code": "EAR",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-atu-smart10",
+      "m8b-ab-smart-snippet"
+     ],
+     "note": "a muted yellow-green metallic; Melon Metallic is the nearest of the smart list (Light Lemon is a yellow, Energy Green is matte)",
+     "runner_up": "Energy Green Metallic",
+     "variant": "grey tridion"
+    },
+    "4": {
+     "name": "Melon Metallic",
+     "code": "EAR",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-atu-smart10",
+      "m8b-ab-smart-snippet"
+     ],
+     "note": "a muted yellow-green metallic; Melon Metallic",
+     "runner_up": "Energy Green Metallic",
+     "variant": "black tridion"
+    },
+    "5": {
+     "name": "Rally Red",
+     "code": "ECF",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-atu-smart10",
+      "m8b-ab-smart-snippet"
+     ],
+     "note": "the solid red; Rally Red",
+     "variant": "grey tridion"
+    },
+    "6": {
+     "name": "Rally Red",
+     "code": "ECF",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-atu-smart10",
+      "m8b-ab-smart-snippet"
+     ],
+     "note": "the solid red; Rally Red",
+     "variant": "black tridion"
+    },
+    "7": {
+     "name": "Jack Black",
+     "code": "ECA",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-atu-smart10",
+      "m8b-ab-smart-snippet"
+     ],
+     "note": "the solid black; the smart list has Jack Black (ECA) and Night Black (EN1), Jack Black being the later code",
+     "runner_up": "Night Black",
+     "variant": "grey tridion"
+    },
+    "8": {
+     "name": "Jack Black",
+     "code": "ECA",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-atu-smart10",
+      "m8b-ab-smart-snippet"
+     ],
+     "note": "the solid black; Jack Black",
+     "runner_up": "Night Black",
+     "variant": "black tridion"
+    },
+    "9": {
+     "name": "Warm Gray Metallic",
+     "code": "CC2L",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-atu-smart10",
+      "m8b-ab-smart-snippet"
+     ],
+     "note": "a warm mid grey metallic; Warm Gray Metallic, Gray Metallic the other candidate",
+     "runner_up": "Gray Metallic",
+     "variant": "grey tridion"
+    },
+    "10": {
+     "name": "Warm Gray Metallic",
+     "code": "CC2L",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-atu-smart10",
+      "m8b-ab-smart-snippet"
+     ],
+     "note": "a warm mid grey metallic; Warm Gray Metallic",
+     "runner_up": "Gray Metallic",
+     "variant": "black tridion"
+    },
+    "11": {
+     "name": "Silver Metallic",
+     "code": "EB2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-atu-smart10",
+      "m8b-ab-smart-snippet"
+     ],
+     "note": "a very light silver metallic; Silver Metallic, Cool Silver Metallic the other candidate",
+     "runner_up": "Cool Silver Metallic",
+     "variant": "grey tridion"
+    },
+    "12": {
+     "name": "Silver Metallic",
+     "code": "EB2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-atu-smart10",
+      "m8b-ab-smart-snippet"
+     ],
+     "note": "a very light silver metallic; Silver Metallic",
+     "runner_up": "Cool Silver Metallic",
+     "variant": "black tridion"
+    },
+    "13": {
+     "name": "Crystal White",
+     "code": "EAZ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-atu-smart10",
+      "m8b-ab-smart-snippet"
+     ],
+     "note": "the solid white; Crystal White",
+     "variant": "grey tridion"
+    },
+    "14": {
+     "name": "Crystal White",
+     "code": "EAZ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-atu-smart10",
+      "m8b-ab-smart-snippet"
+     ],
+     "note": "the solid white; Crystal White",
+     "variant": "black tridion"
+    }
+   }
+  }
+ }
+}

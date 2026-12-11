@@ -1,0 +1,54 @@
+{
+ "format": 1,
+ "make": "Bertone",
+ "about": "Bertone paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "c-topgear-mantide": {
+   "url": "https://www.topgear.com/car-news/concept/stile-bertone-mantide-news-red-%E2%80%99tide-2009",
+   "what": "Top Gear, Stile Bertone Mantide news (2009): the show car was red (headline only, seen as a search snippet)"
+  },
+  "c-wp-mantide": {
+   "url": "https://en.wikipedia.org/wiki/Bertone_Mantide",
+   "what": "Wikipedia, Bertone Mantide: the car later repainted \"Bianco Fuji\""
+  }
+ },
+ "cars": {
+  "BER_Mantide_10": {
+   "car_id": 1242,
+   "year": 2010,
+   "make": "Bertone",
+   "model": "Mantide",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "c-topgear-mantide"
+     ],
+     "note": "the show car's colour; Bertone gave no paint name that was found"
+    },
+    "2": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "c-wp-mantide"
+     ],
+     "note": "Bertone named no white; 'Bianco Fuji' is a later owner's repaint name, not a Bertone paint"
+    },
+    "3": {
+     "name": "Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "an acid green; no name found"
+    }
+   }
+  }
+ }
+}

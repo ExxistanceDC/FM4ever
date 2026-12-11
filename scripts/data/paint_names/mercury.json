@@ -1,0 +1,104 @@
+{
+ "format": 1,
+ "make": "Mercury",
+ "about": "Mercury paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "mmm-cougarclub-codes": {
+   "url": "https://cougarclub2.org/techlibrary/dataplates/colorcodes/",
+   "what": "Cougar Club of America, data plate colour codes, 1970 lines: Pastel Blue N (11683), Competition Gold U (2232, also called Ford Grabber Orange), Competition Orange 1 (60449, the same colour as 1968 Calypso Coral), Competition Yellow D (2214, listed as Bright Yellow), Competition Blue J (2230, also called Ford Grabber Blue), Competition Green Z (2231)"
+  },
+  "mmm-cougarclub-elim": {
+   "url": "https://cougarclub2.org/registry/eliminator/",
+   "what": "Cougar Club of America, Eliminator registry: 1970 colours Competition Orange 1 (Ditzler 60449), Competition Yellow D (2214), Competition Blue J (2230), Competition Gold U (2232), Competition Green Z (2231), Pastel Blue N (11683); Special Order Black"
+  },
+  "mmm-cougarreg-elim": {
+   "url": "https://eliminator.cougarregistry.com/definition/",
+   "what": "Cougar Registry (Eliminator), definition page: the 1970 Eliminator's six standard colours with codes: 1 Competition Orange, D Competition Yellow, J Competition Blue, M Pastel Blue, U Competition Gold, Z Competition Green; other colours were special order"
+  }
+ },
+ "cars": {
+  "MRC_CougarEliminator_70": {
+   "car_id": 1280,
+   "year": 1970,
+   "make": "Mercury",
+   "model": "Cougar Eliminator",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Competition Orange",
+     "code": "1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-cougarreg-elim",
+      "mmm-cougarclub-elim",
+      "mmm-cougarclub-codes"
+     ],
+     "note": "a red-orange solid; Competition Orange was the Eliminator's deeper orange (the 1968 Calypso Coral colour); Competition Gold was the brighter Grabber Orange",
+     "runner_up": "Competition Gold"
+    },
+    "2": {
+     "name": "Competition Gold",
+     "code": "U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-cougarreg-elim",
+      "mmm-cougarclub-elim",
+      "mmm-cougarclub-codes"
+     ],
+     "note": "a bright amber-orange solid; Competition Gold is the Ford Grabber Orange",
+     "runner_up": "Competition Orange"
+    },
+    "3": {
+     "name": "Competition Yellow",
+     "code": "D",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-cougarreg-elim",
+      "mmm-cougarclub-elim",
+      "mmm-cougarclub-codes"
+     ],
+     "note": "the solid yellow (listed as Bright Yellow on the data plate list)"
+    },
+    "4": {
+     "name": "Competition Blue",
+     "code": "J",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-cougarreg-elim",
+      "mmm-cougarclub-elim",
+      "mmm-cougarclub-codes"
+     ],
+     "note": "the bright blue solid (the Ford Grabber Blue)"
+    },
+    "5": {
+     "name": "Competition Green",
+     "code": "Z",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-cougarreg-elim",
+      "mmm-cougarclub-elim",
+      "mmm-cougarclub-codes"
+     ],
+     "note": "the solid green"
+    },
+    "6": {
+     "name": "Pastel Blue",
+     "code": "N",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-cougarreg-elim",
+      "mmm-cougarclub-elim",
+      "mmm-cougarclub-codes"
+     ],
+     "note": "the very pale blue; the code is N on the Cougar Club's data plate list (the Cougar Registry gives M)"
+    }
+   }
+  }
+ }
+}

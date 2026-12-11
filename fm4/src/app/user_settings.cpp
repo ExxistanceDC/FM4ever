@@ -7,11 +7,13 @@
 #endif
 
 #include "app/user_settings.h"
+#include "app/base_resolution_steps.h"
 #include "app/dev_tools.h"
 #include "app/graphics_presets.h"
 #include "app/host_input.h"
 #include "app/install_paths.h"
 #include "app/log_cleanup.h"
+#include "app/next_start_label.h"
 #include "app/pad_glyphs.h"
 #include "app/pad_style.h"
 #include "app/window_place.h"
@@ -63,6 +65,18 @@ REXCVAR_DEFINE_STRING(fm4_user_config, "fm4.user.toml", "FM4",
                       "The player's recomp settings (My Profile > Options > PC DISPLAY, PC GRAPHICS, "
                       "ENHANCEMENTS and DIAGNOSTICS), next to FM4ever.exe and loaded after fm4.toml; "
                       "empty = neither loaded nor saved (test runs)");
+FM4_DEV_CVAR_BOOL(fm4_debug_exact_scale, true, "FM4",
+                  "The scales follow the screen's shape exactly (fractional: 3/2 at "
+                  "1920x1080) - MATCH DISPLAY and any upscaler's output, INTERNAL "
+                  "RESOLUTION's sizes, BASE RESOLUTION's steps (ULTRA QUALITY to ULTRA PERFORMANCE, "
+                  "fm4_renderer_base_resolution, below 1280x720 too); on by default; false: "
+                  "whole-number scales as before (the off switch)")
+    .debug_only();
+REXCVAR_DEFINE_INT32(fm4_renderer_base_resolution, -1, "FM4",
+                     "BASE RESOLUTION with the exact scales: 0 FULL, 1 ULTRA QUALITY, 2 QUALITY, 3 BALANCED, 4 "
+                     "PERFORMANCE, 5 ULTRA PERFORMANCE (0.77, 2/3, 0.58, 1/2, 1/3 of the output per side); "
+                     "-1 (never chosen) the step nearest what fm4_renderer_fsr_scene_scale drew");
+REXCVAR_DECLARE(int32_t, fm4_renderer_fsr_scene_scale);  // gpu\shadow_capture.cpp
 FM4_DEV_CVAR_STRING(fm4_debug_keys, "", "FM4",
                     "Test runs: key binds pressed at set times, as from the keyboard: "
                     "'seconds:F3 ...' (F1-F12, or ALT+ENTER), e.g. '70:F3 80:F3' shows the SDK's "
@@ -109,10 +123,7 @@ enum Row : size_t {
   kFrameGeneration,
   kFrameGenerationUnavailable,
   kLowLatency,
-#if !defined(_WIN32)
-  kFastScene,  // the Linux build only
-#endif
-  kGraphicsApi,
+  kGraphicsApi,  // (the scene is always drawn in one pass now)
   kRunBenchmark,
   kRowCount
 };
@@ -131,9 +142,6 @@ constexpr Row kGraphicsRows[] = {kPreset,            kUpscaling,          kInter
                                  kFrameGenerationUnavailable,             kLowLatency,
                                  kAntiAliasing,      kTextureFiltering,   kCarDetail,
                                  kMotionBlur,        kSmoothReflections,  kSmoothMirror,
-#if !defined(_WIN32)
-                                 kFastScene,
-#endif
                                  kGraphicsApi,        kRunBenchmark};
 // COCKPIT FOV, added to the game's HUD page (My Profile's too, which took it off
 // PC GRAPHICS), and POWER UNITS after it.
@@ -148,8 +156,10 @@ std::span<const Row> PageRows(Page page) {
 
 // ENHANCEMENTS rows, in the page's order (the player's grouping): the career, then cameras and
 // look, then start-up and notifications. A row's index is its position on the page (fm4_debug_pc_settings
-// E1-E12); nothing is saved by index. GRID SIZE joined the career's
-// rows.
+// E1-E13); nothing is saved by index. GRID SIZE joined the career's
+// rows. CUSTOM MUSIC was E13 for a day: on FM4's AUDIO page
+// (game\audio_music_row.cpp), its key fm4_custom_music still saved here. SOURCE GAME LABELS joined the
+// look's rows.
 enum EnhancementRow : size_t {
   kInfiniteMoney,
   kGarageLimit,
@@ -160,6 +170,7 @@ enum EnhancementRow : size_t {
   kExtremeCamera,
   kVignette,
   kRealWheels,
+  kSourceGameLabels,
   kSkipLogosAndTitle,
   kOpeningLogoSound,
   kMuteAchievements,
@@ -258,6 +269,7 @@ constexpr const char* kKeys[] = {"fullscreen",
                                  "fm4_renderer_upscaler",
                                  "fm4_renderer_fsr_version",
                                  "fm4_renderer_fsr_scene_scale",
+                                 "fm4_renderer_base_resolution",
                                  "fm4_renderer_fsr_sharpness",
 #if FM4_HAS_STREAMLINE
                                  "fm4_frame_generation",
@@ -267,9 +279,6 @@ constexpr const char* kKeys[] = {"fullscreen",
                                  "fm4_renderer_anisotropic_filtering",
                                  "fm4_car_detail",
                                  "fm4_motion_blur",
-#if !defined(_WIN32)
-                                 "fm4_scene_one_pass",  // FAST SCENE (the Linux build)
-#endif
                                  "fm4_fov_cockpit",
                                  "fm4_power_units",
                                  "fm4_perf_overlay",
@@ -290,6 +299,10 @@ constexpr const char* kKeys[] = {"fullscreen",
                                  "fm4_mute_intro_movies",
                                  "fm4_skip_opening_screens",
                                  "fm4_mute_achievements",
+                                 "fm4_custom_music",  // (the music folder is Setup's line, not a page's)
+                                 "fm4_custom_music_shuffle",  // the guide's SHUFFLE: no row, saved here
+                                 "fm4_custom_music_repeat",   // the guide's REPEAT: likewise
+                                 "fm4_custom_music_volume",
                                  "fm4_ported_track_races",
                                  "fm4_grid_size",
                                  "fm4_rule_fuel_tanks",  // GAMEPLAY
@@ -304,6 +317,7 @@ constexpr const char* kKeys[] = {"fullscreen",
 
 
                                  "fm4_prerace_vignette",
+                                 "fm4_source_game_labels",
                                  "fm4_smooth_reflections",
                                  "fm4_smooth_mirror",
                                  "log_level",
@@ -329,14 +343,18 @@ constexpr const char* kKeys[] = {"fullscreen",
 // OUTSIDE RACES became PC DISPLAY > FRAME RATE (moved over at load, LoadUserConfig).
 // PC GRAPHICS > MOTION INTERPOLATION, SMOOTH MIRROR and SMOOTH REFLECTIONS went with motion
 // interpolation: no cvar takes them any more, so a file's lines are only set aside by
-// the SDK's config loader, quietly (a debug log line), until the next save drops them.
+// the SDK's config loader, quietly (a debug log line), until the next save drops them. PC GRAPHICS > FAST SCENE
+// (fm4_scene_one_pass) went: the scene is always drawn in one pass, and a saved OFF, mostly the old
+// default rather than a choice, is not read; the Xbox 360's bands come back only by a hand-written
+// fm4_xbox360_scene_bands = true (game\scene_tiling.cpp), which the file keeps as a line the pages do not own.
 constexpr const char* kRetiredKeys[] = {"fm4_dualsense_triggers",  // The first rows
                                         "fm4_60fps_outside_races",
                                         "fm4_renderer_frame_interpolation",
                                         "fm4_renderer_motion_interpolation",
                                         "fm4_renderer_interpolate_mirror",
                                         "fm4_renderer_interpolate_reflections",
-                                        "fm4_vignette"};  // The first row, a few hours
+                                        "fm4_vignette",  // The first row, a few hours
+                                        "fm4_scene_one_pass"};  // FAST SCENE
 
 // A row's words naming the A and B buttons, in the controller style in use: "Press A" ->
 // "Press Cross" on a PlayStation pad, "PRESS A" -> "PRESS CROSS", "B stops" -> "Circle stops".
@@ -369,17 +387,8 @@ int g_custom_frame_rate = 0;  // that choice's value (under g_mutex)
 constexpr int kInfiniteCredits = 999999999;
 int g_custom_credits = 0;  // that choice's value (under g_mutex)
 
-// The line under the description of every row that applies only from the next start
-// (then for the rest of the pages' such rows). On a line of its own, in the
-// description's own face, in the text engine's colour markup as FM4's string tables
-// use it: the game's accent (GameStrings.str's '130 143 42 255', the yellow-green of
-// its highlights; FM4's English tables hold no red). "\n" breaks the line as FM4's
-// own strings do. No {font='B'} switch (it was the help bar's bold face earlier):
-// with it the line's glyphs were drawn with depth test off, and when they were the
-// last draws before the focused row's value box, the box (which keeps the depth-test
-// state of the draw before it) covered the row's top red line (Shift+F10 seq-57139,
-// PORTED TRACK RACES frames 57273-57352, OPENING LOGO SOUND 57640-57652). the pick A.
-constexpr char kRestartRequired[] = "\n{colour='130 143 42 255'}RESTART REQUIRED";
+// kRestartRequired (app\next_start_label.h): the line under the description of every row that applies only from the
+// next start; the benchmark's results read it to tell what ran from what is saved.
 // GARAGE LIMIT: the choices (game\garage.cpp; 550 = the Xbox 360, 2000 the tested maximum). Another
 // limit in the config is shown as a choice of its own.
 constexpr int kGarageLimits[] = {550, 750, 1000, 1500, 2000};
@@ -400,6 +409,13 @@ constexpr const char* kMsaaModes[] = {"off", "default", "2x", "4x"};
 std::vector<int> SceneScales() {
   const RenderScale full = RenderScaleFor(0);
   std::vector<int> scales = {0};
+  if (ExactScales()) {
+    // QUALITY to ULTRA PERFORMANCE at the screen's shape, best first.
+    for (int s = 1; s <= kExactSteps; ++s) {
+      if (SceneRasterFor(s, full).x) scales.push_back(s);
+    }
+    return scales;
+  }
   for (int s = 3; s >= 1; --s) {
     if (SceneRasterFor(s, full).x) scales.push_back(s);
   }
@@ -466,6 +482,9 @@ std::mutex g_mutex;
 rex::ui::WindowedAppContext* g_context = nullptr;
 rex::ui::Window* g_window = nullptr;
 std::map<std::string, std::string, std::less<>> g_defaults;  // kKeys as fm4.toml sets them
+// kKeys as the game started with them (Initialize's end: fm4.toml, fm4.user.toml and a first run's preset), what the
+// rows that apply from the next start run with until the next start (StartSnapshot).
+std::map<std::string, std::string, std::less<>> g_started;
 
 using Values = std::function<std::string(std::string_view key)>;
 
@@ -857,10 +876,6 @@ Row RowOf(presets::Row row) {
       return kSmoothReflections;
     case presets::Row::kSmoothMirror:
       return kSmoothMirror;
-#if !defined(_WIN32)
-    case presets::Row::kFastScene:
-      return kFastScene;
-#endif
     default:
       return kRowCount;
   }
@@ -868,19 +883,19 @@ Row RowOf(presets::Row row) {
 
 std::vector<std::pair<Row, int>> PresetTargets(int preset) {
   std::vector<std::pair<Row, int>> targets;
-  for (const presets::Target& t : presets::Targets(preset, kLinuxBuild)) targets.push_back({RowOf(t.row), t.choice});
+  for (const presets::Target& t : presets::Targets(preset, kLinuxBuild, ExactScales())) targets.push_back({RowOf(t.row), t.choice});
   return targets;
 }
 
-// The preset `choice_of` (a row's choice) adds up to, else CUSTOM.
+// The preset `choice_of` (a row's choice) adds up to, else CUSTOM; `prefer` when its rows hold (presets::Match).
 template <typename ChoiceOf>
-int MatchPreset(ChoiceOf choice_of) {
+int MatchPreset(ChoiceOf choice_of, int prefer = -1) {
   return presets::Match(
       [&](presets::Row row) {
         const Row r = RowOf(row);
         return r == kRowCount ? -1 : choice_of(r);
       },
-      kLinuxBuild);
+      kLinuxBuild, ExactScales(), prefer);
 }
 
 // The rows, with `current` from `value` (the cvars now, or the defaults).
@@ -1007,7 +1022,8 @@ std::vector<Setting> Build(const Values& value, const std::vector<Mode>& modes, 
       "Xbox 360. Higher is sharper but needs a faster graphics card.";
   // On a screen wider than 16:9 the sizes are the ones really drawn: whole numbers of columns per
   // guest column, the frame then brought to the screen's shape (RenderScaleFor).
-  if (const RenderScale match = RenderScaleFor(0); match.x != match.y) {
+  // (With ExactScales MATCH DISPLAY draws the screen's own size: nothing to add.)
+  if (const RenderScale match = RenderScaleFor(0); match.x != match.y && !ExactScales()) {
     int window_width = 0, window_height = 0;
     if (g_window) {
       window_width = int(g_window->GetActualPhysicalWidth());
@@ -1016,21 +1032,27 @@ std::vector<Setting> Build(const Values& value, const std::vector<Mode>& modes, 
     if (window_width && window_height) {
       render.description += fmt::format(
           " On this screen MATCH DISPLAY draws {} and shows it at {}.",
-          ModeLabel({1280 * int(match.x), 720 * int(match.y)}), ModeLabel({window_width, window_height}));
+          ModeLabel({int(match.x.Host(1280)), int(match.y.Host(720))}),
+          ModeLabel({window_width, window_height}));
     }
   }
   // The size changes at SAVE; the scene's MSAA that goes with it (AA (MSAA) DEFAULT has none from 4K internal up,
   // game\scene_tiling.cpp) is chosen when a race or replay loads, as for AA (MSAA) and UPSCALING (the
   // cars' drawing is recorded with the MSAA of their load, so the scene on screen cannot switch).
   render.description += " Your choice applies when you save; anti-aliasing adjusts to it from the next race.";
-  // Choice i = scale i (0 = match the display).
-  render.choices.push_back("MATCH DISPLAY");
-  render.choices.push_back("DEFAULT");  // 1280 X 720, as on the console
-  for (int setting = 2; setting <= 4; ++setting) {
-    const RenderScale scale = RenderScaleFor(setting);
-    render.choices.push_back(ModeLabel({1280 * int(scale.x), 720 * int(scale.y)}));
+  // The choices in InternalResolutionOrder's order: MATCH DISPLAY, DEFAULT, then the sizes smallest first
+  // (with the exact scales 1080 and 1800 rows among them, saved as 5 and 6).
+  for (const int setting : InternalResolutionOrder(ExactScales())) {
+    if (setting == 0) {
+      render.choices.push_back("MATCH DISPLAY");
+    } else if (setting == 1) {
+      render.choices.push_back("DEFAULT");  // 1280 X 720, as on the console
+    } else {
+      const RenderScale scale = RenderScaleFor(setting);
+      render.choices.push_back(ModeLabel({int(scale.x.Host(1280)), int(scale.y.Host(720))}));
+    }
   }
-  render.current = std::clamp(ToInt(value("fm4_renderer_resolution_scale")), 0, 4);
+  render.current = InternalResolutionChoice(ToInt(value("fm4_renderer_resolution_scale")), ExactScales());
 
   // fm4_renderer_fsr_scene_scale: with FSR (the internal resolution then follows the
   // display, scale N) the 3D scene is drawn at 1280x720 times a scale below N and FSR scales it up;
@@ -1040,31 +1062,52 @@ std::vector<Setting> Build(const Values& value, const std::vector<Mode>& modes, 
   Setting& scene = rows[kBaseResolution];
   scene.label = "BASE RESOLUTION";
   scene.description =
-      "The resolution FSR or DLSS draws the 3D scene at before scaling it up to your display. FULL "
-      "only smooths edges (AMD's native AA, NVIDIA's DLAA); lower is faster but softer. The "
+      "The resolution FSR or DLSS draws the 3D scene at before scaling it up to your display. DLAA and "
+      "NATIVE AA draw it at full size and only smooth edges; lower is faster but softer. The "
       "percentage is the share of the full picture's width and height drawn, as upscalers count it. "
       "The HUD stays sharp. Your choice applies when you save.";
   const RenderScale full_scale = RenderScaleFor(0);
-  const int scene_value = std::clamp(ToInt(value("fm4_renderer_fsr_scene_scale")), 0, 3);
+  // With ExactScales the step (fm4_renderer_base_resolution; never chosen: the one the earlier setting
+  // maps to, SceneSetting).
+  const int exact_step = ExactScales() ? ToInt(value("fm4_renderer_base_resolution")) : -1;
+  const int scene_value = !ExactScales() ? std::clamp(ToInt(value("fm4_renderer_fsr_scene_scale")), 0, 3)
+                          : exact_step >= 0 ? std::min(exact_step, kExactSteps)
+                                            : SceneSetting();
   const std::vector<int> scene_scales = SceneScales();
+  if (ExactScales()) {
+    // The steps at the screen's shape: their size in pixels.
+    scene.description =
+        "The resolution FSR or DLSS draws the 3D scene at before scaling it up to your display. DLAA and "
+        "NATIVE AA draw it at full size and only smooth edges; lower is faster but softer. The HUD stays "
+        "sharp. Your choice applies when you save.";
+  }
   int previous_name = -1;
   for (size_t i = 0; i < scene_scales.size(); ++i) {
     const int s = scene_scales[i];
     if (!s) {
-      scene.choices.push_back("FULL (100%)");
+      // The full size by the upscaler's own name for it.
+      scene.choices.push_back(ToInt(value("fm4_renderer_upscaler")) == 2 ? "DLAA (100%)" : "NATIVE AA (100%)");
+    } else if (ExactScales()) {
+      constexpr const char* kExactNames[] = {"", "ULTRA QUALITY", "QUALITY", "BALANCED", "PERFORMANCE",
+                                                "ULTRA PERFORMANCE"};
+      const RenderScale raster = SceneRasterFor(s, full_scale);
+      scene.choices.push_back(fmt::format("{} ({})", kExactNames[s],
+                                          ModeLabel({int(raster.x.Host(1280)), int(raster.y.Host(720))})));
     } else {
       // A quality name and the share of the full raster per side, as DLSS and FSR count it (the square
       // root of the pixel share): no pixel size, as the rasters are whole multiples of
       // 1280 X 720 per axis and read as 16:9 sizes on a wider display.
       const RenderScale raster = SceneRasterFor(s, full_scale);
-      const uint32_t part = raster.x * raster.y, whole = full_scale.x * full_scale.y;
-      int name = QualityName(float(part) / float(whole));
+      // (The pixel share as an exact fraction: its float is float(part) / float(whole) for whole
+      // rasters, the quotient of two exact integers rounded once either way.)
+      const renderer::exec::Ratio share = (raster.x * raster.y) / (full_scale.x * full_scale.y);
+      int name = QualityName(share.value());
       // Two choices never share a name: a smaller raster that comes out as the same one takes the
       // next name down (the percentages differ in any case).
       name = std::min(std::max(name, previous_name + 1), int(std::size(kQualityNames)) - 1);
       previous_name = name;
       scene.choices.push_back(fmt::format("{} ({}%)", kQualityNames[name].first,
-                                          std::lround(100.0 * std::sqrt(double(part) / double(whole)))));
+                                          std::lround(100.0 * std::sqrt(share.value_d()))));
     }
     if (s == scene_value) scene.current = int(i);
   }
@@ -1373,21 +1416,6 @@ std::vector<Setting> Build(const Values& value, const std::vector<Mode>& modes, 
   latency.choices = {"OFF", "ON", "ON + BOOST"};
   latency.current = std::clamp(ToInt(value("fm4_low_latency")), 0, 2);
 
-#if !defined(_WIN32)
-  // FAST SCENE (game\scene_tiling.cpp fm4_scene_one_pass; the Linux build only, for
-  // the Steam Deck - the player): the 3D scene drawn in one pass instead of the Xbox 360's
-  // bands, read at the first scene, so from the next start. OFF is the Xbox 360's picture; ON can
-  // differ from it in the last bits of some pixels. PRESET's
-  // STEAM DECK and LOW turn it on, its DEFAULT off.
-  Setting& fast = rows[kFastScene];
-  fast.label = "FAST SCENE";
-  fast.description =
-      std::string("Draws the 3D scene in one go for a higher frame rate. The picture can differ very slightly "
-                  "from the Xbox 360's.") +
-      kRestartRequired;
-  fast.choices = {"OFF", "ON"};
-  fast.current = value("fm4_scene_one_pass") == "true" ? 1 : 0;
-#endif
   // GRAPHICS API: the SDK plugin's gpu_backend, read when the game starts -
   // Direct3D 12 ("any" or "d3d12", the default) or Vulkan (the native renderer on its Vulkan
   // backend, presenting through the SDK's). Shown only in a build with both (HiddenRows). On
@@ -1417,14 +1445,13 @@ std::vector<Setting> Build(const Values& value, const std::vector<Mode>& modes, 
 #if defined(_WIN32)
   preset.description =
       "Sets the detail rows in one go; resolution and upscaling stay as you set them. DEFAULT is the "
-      "Xbox 360's, LOW is for weaker PCs, ULTRA and EXTREME for stronger graphics cards. Changing a "
-      "detail row yourself shows CUSTOM.";
+      "Xbox 360's, LOW is for weaker PCs, ULTRA and EXTREME for stronger graphics cards. Changing a detail "
+      "row yourself shows CUSTOM.";
 #else
   preset.description =
       "Sets the detail rows in one go. DEFAULT is the Xbox 360's, LOW is for weaker PCs, ULTRA and EXTREME for "
-      "stronger graphics cards; these keep your resolution and upscaling. LOW also turns FAST SCENE on. STEAM DECK "
-      "is the Xbox 360's at the Deck's full screen resolution, with FAST SCENE on. Changing a detail row yourself "
-      "shows CUSTOM.";
+      "stronger graphics cards; these keep your resolution and upscaling. STEAM DECK is the Xbox 360's at the Deck's "
+      "full screen resolution. Changing a detail row yourself shows CUSTOM.";
 #endif
   for (std::string_view name : presets::Names(kLinuxBuild)) preset.choices.emplace_back(name);
   preset.current = MatchPreset([&rows](Row row) { return rows[row].current; });
@@ -1483,7 +1510,10 @@ void Apply(size_t row, int choice) {
       }
       break;
     case kInternalResolution:
-      Set("fm4_renderer_resolution_scale", std::to_string(std::clamp(choice, 0, 4)));
+      if (const std::vector<int> order = InternalResolutionOrder(ExactScales());
+          choice >= 0 && size_t(choice) < order.size()) {
+        Set("fm4_renderer_resolution_scale", std::to_string(order[size_t(choice)]));
+      }
       break;
     case kUpscaling:
       if (choice >= 1) {
@@ -1503,7 +1533,8 @@ void Apply(size_t row, int choice) {
     case kBaseResolution:
       if (const std::vector<int> scales = SceneScales();
           choice >= 0 && size_t(choice) < scales.size()) {
-        Set("fm4_renderer_fsr_scene_scale", std::to_string(scales[size_t(choice)]));
+        Set(ExactScales() ? "fm4_renderer_base_resolution" : "fm4_renderer_fsr_scene_scale",
+            std::to_string(scales[size_t(choice)]));
       }
       break;
     case kSharpness:
@@ -1577,11 +1608,6 @@ void Apply(size_t row, int choice) {
     case kLowLatency:
       Set("fm4_low_latency", std::to_string(std::clamp(choice, 0, 2)));
       break;
-#if !defined(_WIN32)
-    case kFastScene:
-      Set("fm4_scene_one_pass", choice == 1 ? "true" : "false");
-      break;
-#endif
     case kGraphicsApi:
       Set("gpu_backend", choice == 1 ? "vulkan" : "d3d12");
       break;
@@ -1779,6 +1805,17 @@ std::vector<Setting> BuildEnhancements(const Values& value) {
       "Darkens the corners of the camera shots behind the PRE-RACE menu. ON matches the Xbox 360.";
   vignette.choices = {"OFF", "ON"};
   vignette.current = value("fm4_prerace_vignette") == "false" ? 0 : 1;
+
+  // fm4_source_game_labels (game\port_labels.cpp): read as each car tile is filled, so a car list opened
+  // after SAVE shows it. ON by the choice; OFF is the Xbox 360's tiles.
+  Setting& labels = rows[kSourceGameLabels];
+  labels.label = "SOURCE GAME LABELS";
+  labels.description =
+      "Ported cars show the game they come from (FM3, FH, FH2, F&F, FM2023) at the top of their picture in the "
+      "car lists.";
+  labels.choices = {"OFF", "ON"};
+  labels.current = value("fm4_source_game_labels") == "false" ? 0 : 1;
+
   return rows;
 }
 
@@ -1840,6 +1877,9 @@ void ApplyEnhancement(size_t row, int choice) {
       break;
     case kVignette:
       Set("fm4_prerace_vignette", choice == 1 ? "true" : "false");
+      break;
+    case kSourceGameLabels:
+      Set("fm4_source_game_labels", choice == 1 ? "true" : "false");
       break;
     default:
       break;
@@ -2469,7 +2509,7 @@ void StartOnSteamDeckPreset(const Mode& desktop) {
     return source == rex::cvar::Source::kCommandLine || source == rex::cvar::Source::kEnvironment;
   };
   std::vector<std::string> keys, kept;
-  for (const presets::Target& t : presets::Targets(presets::kSteamDeck, kLinuxBuild)) {
+  for (const presets::Target& t : presets::Targets(presets::kSteamDeck, kLinuxBuild, ExactScales())) {
     const char* key = presets::Key(t.row);
     if (from_run(key)) {
       kept.push_back(key);
@@ -2498,6 +2538,34 @@ void StartOnSteamDeckPreset(const Mode& desktop) {
               g_deck_model, keys.size(), desktop.width, desktop.height,
               kept.empty() ? std::string() : fmt::format(" (kept as the run sets them: {})", kept_list),
               preset.choices[size_t(preset.current)]);
+}
+
+// UI thread (Initialize), the display read: with the exact scales MATCH DISPLAY draws a Deck's 800 rows;
+// a Deck saved on PRESET STEAM DECK before them (MATCH DISPLAY, 720 rows there then) moves to INTERNAL
+// RESOLUTION DEFAULT, the preset's 720 rows now, written to fm4.user.toml once - PRESET still reads STEAM
+// DECK. The page alone cannot tell that from DEFAULT at MATCH DISPLAY: only a file that still holds STEAM
+// DECK's FAST SCENE ON (fm4_scene_one_pass = true, retired, dropped at the next full save) moves.
+void MoveSteamDeckPresetTo720() {
+  if (!ExactScales() || !UserConfigInUse()) return;
+  if (!presets::IsSteamDeck(std::filesystem::path(presets::kDmiDir))) return;
+  bool saved_fast_scene_on = false;
+  for (const std::string& line : ReadLines(UserConfigPath())) {
+    if (KeyOf(line) != "fm4_scene_one_pass") continue;
+    const size_t at = line.find_first_not_of(" \t", line.find('=') + 1);
+    saved_fast_scene_on = at != std::string::npos && line.compare(at, 4, "true") == 0;
+  }
+  const std::vector<Setting> rows = Snapshot(Page::kGraphics);
+  auto choice_of = [&rows](presets::Row row) {
+    const auto at = std::find(std::begin(kGraphicsRows), std::end(kGraphicsRows), RowOf(row));
+    const size_t index = size_t(at - std::begin(kGraphicsRows));
+    return index < rows.size() ? rows[index].current : -1;
+  };
+  if (!presets::DeckPresetMovesTo720(choice_of, saved_fast_scene_on)) return;
+  Set("fm4_renderer_resolution_scale", "1");
+  static constexpr const char* kMoved[] = {"fm4_renderer_resolution_scale"};
+  WriteUserConfigKeys(kMoved);
+  REXLOG_INFO("[settings] a Steam Deck on PRESET STEAM DECK: INTERNAL RESOLUTION MATCH DISPLAY is DEFAULT now (720 rows, "
+              "as the preset draws them with the exact scales)");
 }
 #endif
 
@@ -2565,9 +2633,14 @@ void Initialize(rex::ui::WindowedAppContext* context, rex::ui::Window* window) {
               desktop.height, modes.size());
 #if !defined(_WIN32)
   if (g_deck_first_run) StartOnSteamDeckPreset(desktop);
+  MoveSteamDeckPresetTo720();
 #endif
   if (window) window->AddInputListener(&g_alt_enter, kAltEnterZOrder);
   fm4::pause_standings::Install(window);  // the pause standings' mouse wheel
+  {
+    std::lock_guard lock(g_mutex);
+    for (const char* key : kKeys) g_started[key] = Flag(key);
+  }
   StartDebugScript();
   StartDebugKeys();
 }
@@ -2592,6 +2665,24 @@ std::vector<Setting> Snapshot(Page page) {
       modes, desktop);
   for (size_t i = 0; i < rows.size(); ++i) rows[i].default_choice = reset[i].current;
   return rows;
+}
+
+std::vector<Setting> StartSnapshot(Page page) {
+  Mode desktop;
+  std::vector<Mode> modes;
+  if (page == Page::kDisplay) modes = ListModes(&desktop);
+  std::map<std::string, std::string, std::less<>> started;
+  {
+    std::lock_guard lock(g_mutex);
+    started = g_started;
+  }
+  return BuildPage(
+      page,
+      [&started](std::string_view key) {
+        auto it = started.find(key);
+        return it != started.end() ? it->second : Flag(key);
+      },
+      modes, desktop);
 }
 
 void Preview(Page page, size_t index, int choice) {
@@ -2785,12 +2876,14 @@ std::vector<size_t> PresetSetRows() {
   return out;
 }
 
-int MatchingPreset(const std::vector<int>& choices) {
-  return MatchPreset([&choices](Row row) {
-    const auto at = std::find(std::begin(kGraphicsRows), std::end(kGraphicsRows), row);
-    const size_t index = size_t(at - std::begin(kGraphicsRows));
-    return index < choices.size() ? choices[index] : -1;
-  });
+int MatchingPreset(const std::vector<int>& choices, int prefer) {
+  return MatchPreset(
+      [&choices](Row row) {
+        const auto at = std::find(std::begin(kGraphicsRows), std::end(kGraphicsRows), row);
+        const size_t index = size_t(at - std::begin(kGraphicsRows));
+        return index < choices.size() ? choices[index] : -1;
+      },
+      prefer);
 }
 
 size_t DeleteLogsRow() { return kDeleteLogs; }
@@ -2917,28 +3010,124 @@ uint32_t RenderWidthScale(uint32_t y, float factor) {
   return std::clamp(std::max(x, y), 1u, 7u);
 }
 
-RenderScale SceneRasterFor(int setting, RenderScale scale) {
+bool ExactScales() { return REXCVAR_GET(fm4_debug_exact_scale); }
+
+namespace {
+// A share of a scale, to the nearest 1/16 (at least 1/16): the exact ladders' steps.
+renderer::exec::Ratio Sixteenths(double value) {
+  return renderer::exec::Ratio(uint32_t(std::max(1L, std::lround(value * 16.0))), 16);
+}
+
+// BASE RESOLUTION's whole rasters below a whole scale (fm4_renderer_fsr_scene_scale 1-3: that many
+// times 720 rows, the columns nearest square), as drawn without ExactScales.
+RenderScale WholeSceneRaster(int setting, RenderScale full);
+}  // namespace
+
+int SceneSetting() {
+  if (!ExactScales()) return std::clamp(REXCVAR_GET(fm4_renderer_fsr_scene_scale), 0, 3);
+  if (const int step = REXCVAR_GET(fm4_renderer_base_resolution); step >= 0) return std::min(step, kExactSteps);
+  // Never chosen since the steps came: the step nearest the share per side the
+  // earlier setting drew here - the percentage its menu showed (50 % is PERFORMANCE).
+  const int old_setting = std::clamp(REXCVAR_GET(fm4_renderer_fsr_scene_scale), 0, 3);
+  if (!old_setting) return 0;
+  const uint32_t y = DisplayRenderScale();
+  const RenderScale old_full = {RenderWidthScale(y, fm4::aspect::Factor()), y};
+  const RenderScale raster = WholeSceneRaster(old_setting, old_full);
+  if (!raster.x) return 0;  // it drew FULL here
+  return StepForShare(std::sqrt((raster.x * raster.y).value_d() / (old_full.x * old_full.y).value_d()));
+}
+
+RenderScale SceneRasterFor(int setting, RenderScale full) {
+  if (ExactScales()) {
+    // The screen's shape kept: the same share per side, as a sixteenth of a guest pixel each
+    // (E); below the full scale only.
+    if (setting < 1 || setting > kExactSteps) return {0u, 0u};
+    // A 1x1 frame keeps whole rasters (renderer\exec\edram.cpp: no rational one at 1x1): FULL only.
+    if (full.x == renderer::exec::Ratio(1) && full.y == renderer::exec::Ratio(1)) return {0u, 0u};
+    const double share = kExactSceneShares[setting];
+    const RenderScale raster = {Sixteenths(full.x.value_d() * share), Sixteenths(full.y.value_d() * share)};
+    if (raster.x > full.x || raster.y > full.y || (raster.x == full.x && raster.y == full.y)) return {0u, 0u};
+    return raster;
+  }
+  return WholeSceneRaster(setting, full);
+}
+
+namespace {
+RenderScale WholeSceneRaster(int setting, RenderScale full) {
+  // Whole rasters below a whole scale (a rational scale gets none without ExactScales).
+  if (!full.x.whole() || !full.y.whole()) return {0u, 0u};
+  const uint32_t scale_x = full.x.WholeOnly(), scale_y = full.y.WholeOnly();
   const uint32_t y = uint32_t(std::clamp(setting, 0, 3));
-  if (!y || y > scale.y || (y == scale.y && scale.x == scale.y)) return {0, 0};
+  if (!y || y > scale_y || (y == scale_y && scale_x == scale_y)) return {0u, 0u};
   const float factor = fm4::aspect::Factor();
   // How far from square a raster's pixels are: at its scale each is factor * y / x as wide as tall.
   auto off_square = [&](uint32_t x) { return std::abs(std::log(factor * float(y) / float(x))); };
-  const uint32_t last = y == scale.y ? scale.x - 1 : scale.x;
+  const uint32_t last = y == scale_y ? scale_x - 1 : scale_x;
   uint32_t best = 0;
   for (uint32_t x = 1; x <= last; ++x) {
     if (!best || off_square(x) < off_square(best)) best = x;
   }
-  if (!best) return {0, 0};
+  if (!best) return {0u, 0u};
   // Far from square (a 2560 X 720 window's 1280 X 720 at 32:9): not worth offering.
   const float shape = factor * float(y) / float(best);
-  if (shape < 0.6f || shape > 1.7f) return {0, 0};
+  if (shape < 0.6f || shape > 1.7f) return {0u, 0u};
   return {best, y};
 }
+}  // namespace
 
 RenderScale RenderScaleFor(int setting) {
   if (setting == 1) return {1, 1};  // DEFAULT: as on the Xbox 360
-  const uint32_t y = setting == 0 ? DisplayRenderScale() : uint32_t(std::clamp(setting, 2, 4));
+  if (ExactScales()) {
+    // MATCH DISPLAY the screen's own size; 2-6 their rows (2-4 that many times 720, 5 and 6 1.5 and
+    // 2.5 times: InternalResolutionRows) at ASPECT RATIO's shape, across to the nearest sixteenth
+    // (E).
+    if (setting == 0) {
+      const RenderScale exact = ExactRenderScale();
+      if (exact.x && exact.y) return exact;
+    } else {
+      const Rows rows = InternalResolutionRows(std::clamp(setting, 2, kInternalResolutionMax), true);
+      const renderer::exec::Ratio y(rows.p, rows.q);
+      return {renderer::exec::Min(Sixteenths(y.value_d() * double(fm4::aspect::Factor())), renderer::exec::Ratio(7)),
+              y};
+    }
+  }
+  // (Without the exact scales a 5 or 6 saved with them draws the next whole step up: 2, 3.)
+  const uint32_t y = setting == 0 ? DisplayRenderScale()
+                                  : InternalResolutionRows(std::clamp(setting, 2, kInternalResolutionMax), false).p;
   return {RenderWidthScale(y, fm4::aspect::Factor()), y};
+}
+
+RenderScale ExactRenderScale(uint32_t* frame_width, uint32_t* frame_height) {
+  uint32_t width = 0, height = 0;
+  if (g_window) {
+    width = g_window->GetActualPhysicalWidth();
+    height = g_window->GetActualPhysicalHeight();
+  }
+  if (!width || !height) {
+    const Mode desktop = DesktopMode(DisplayDevice());
+    width = uint32_t(std::max(0, desktop.width));
+    height = uint32_t(std::max(0, desktop.height));
+  }
+  if (!width || !height) return {};
+  // The frame at ASPECT RATIO's shape (16:9 times the factor), as large as fits: the whole window
+  // when the shape is the window's (MATCH DISPLAY), else bars on two sides.
+  const double shape = 16.0 / 9.0 * double(fm4::aspect::Factor());
+  uint32_t w = width, h = height;
+  if (shape > 0.0) {
+    const long fit_width = std::lround(double(height) * shape);
+    if (fit_width <= long(width)) {
+      w = uint32_t(std::max(1L, fit_width));
+    } else {
+      h = uint32_t(std::max(1L, std::lround(double(width) / shape)));
+    }
+  }
+  if (frame_width) *frame_width = w;
+  if (frame_height) *frame_height = h;
+  // A window being sized: a 1/8 grid; borderless and fullscreen
+  // exact.
+  const bool windowed = Flag("fullscreen") != "true";
+  const renderer::exec::ScalePair s = renderer::exec::ExactScaleFor(w, h, windowed ? 8 : 0);
+  return {s.x, s.y};
 }
 
 float OutputAspect() {

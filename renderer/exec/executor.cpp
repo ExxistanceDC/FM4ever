@@ -181,6 +181,8 @@ Executor::~Executor() {
 }
 
 bool Executor::Initialize() {
+  // A rational scale runs on either backend (C).
+  if (!scale_.valid()) return false;
   edram_.set_releases(&releases_);  // render targets made again taller
   if (scale_.scaled()) {
     edram_.set_scaled_resolves(&scaled_resolves_);
@@ -312,14 +314,16 @@ void Executor::set_upscale_sharpness(float sharpness) {
 
 
 
-void Executor::set_scene_raster(uint32_t raster_x, uint32_t raster_y, Pipelines* pipelines) {
+void Executor::set_scene_raster(Ratio raster_x, Ratio raster_y, Pipelines* pipelines) {
   ForgetRepeat();
-  // Below the scale only (whole host pixels per guest pixel), and not in the replicate test mode.
-  const bool below = raster_x && raster_y && pipelines && !scale_.replicate &&
+  // Below the scale only, and not in the replicate test mode; a rational raster (BASE
+  // RESOLUTION at the screen's shape, below 1x too) where the EDRAM model maps one.
+  const bool rational_ok = edram_.rational_rasters() || (raster_x.whole() && raster_y.whole());
+  const bool below = raster_x && raster_y && rational_ok && pipelines && !scale_.replicate &&
                      raster_x <= scale_.x && raster_y <= scale_.y &&
                      (raster_x < scale_.x || raster_y < scale_.y);
-  scene_raster_x_ = below ? raster_x : 0;
-  scene_raster_y_ = below ? raster_y : 0;
+  scene_raster_x_ = below ? raster_x : Ratio(0);
+  scene_raster_y_ = below ? raster_y : Ratio(0);
   scene_pipelines_ = below ? pipelines : nullptr;
   // Textures as sharp as at the scale: a temporal upscaler's scene, drawn at fewer
   // pixels, picks its mip levels from that raster's screen derivatives - a level coarser per halving
@@ -339,7 +343,7 @@ void Executor::set_scene_raster(uint32_t raster_x, uint32_t raster_y, Pipelines*
   }();
   scene_lod_bias_ = 0;
   if (below) {
-    const double lod = forced ? *forced : std::log2(double(raster_x) / double(scale_.x));
+    const double lod = forced ? *forced : std::log2(raster_x.value_d() / scale_.x.value_d());
     scene_lod_bias_ = int32_t(std::lround(lod * 32.0));
   }
 }
@@ -513,7 +517,8 @@ bool Executor::BeginList() {
 void Executor::OpenSampleSegment() {
   const uint32_t slot = uint32_t(sample_segments_ended_ % kSampleSlots);
   list_->BeginQuery(sample_query_heap_.get(), gfx::QueryType::kOcclusion, slot);
-  sample_segment_area_[slot] = uint8_t(scale_.raster_x() * scale_.raster_y());
+  // Host samples per guest sample, in 64ths (a rational raster's area too).
+  sample_segment_area_[slot] = SampleArea64(scale_.raster_x(), scale_.raster_y());
   sample_segment_msaa_[slot] = 1;
   sample_segment_open_ = true;
 }
@@ -566,10 +571,18 @@ void Executor::ReadSampleSegments(uint64_t segments) {
   auto read_until = [this](uint64_t until) {
     for (; sample_segments_read_ < until; ++sample_segments_read_) {
       const uint32_t slot = uint32_t(sample_segments_read_ % kSampleSlots);
-      const uint64_t area = std::max<uint64_t>(sample_segment_area_[slot], 1) *
-                            std::max<uint64_t>(sample_segment_msaa_[slot], 1);
+      // (0: a slot no draw set, area 1.) Below 1x (a scene raster under the guest's) the area is
+      // under 64 and the count grows back to guest samples.
+      const uint64_t area64 = (sample_segment_area_[slot] ? sample_segment_area_[slot] : 64u) *
+                              std::max<uint64_t>(sample_segment_msaa_[slot], 1);
       const uint64_t host = sample_readback_mapping_[slot];
-      sample_total_ += area == 1 || !host ? host : std::max<uint64_t>(1, (host + area / 2) / area);
+      if (area64 % 64 == 0) {
+        const uint64_t area = area64 / 64;
+        sample_total_ += area == 1 || !host ? host : std::max<uint64_t>(1, (host + area / 2) / area);
+      } else {
+        // A rational raster: a statistic, not exact; still at least 1.
+        sample_total_ += !host ? 0 : std::max<uint64_t>(1, (host * 64 + area64 / 2) / area64);
+      }
     }
   };
   size_t done = 0;
@@ -646,7 +659,7 @@ bool Executor::SubmitBeforeWait(bool ring_empty) {
   const size_t why = ring_empty ? 1 : 0;
   ++stats_.waits[why];
   if (!list_open_ || viz_host_open_) return true;
-  if (sample_segment_open_ && sample_segment_area_[sample_segments_ended_ % kSampleSlots] > 1) return true;
+  if (sample_segment_open_ && sample_segment_area_[sample_segments_ended_ % kSampleSlots] > 64) return true;
   ++stats_.wait_submissions[why];
   stats_.wait_draws[why] += draws_since_submit_;
   return Submit();
@@ -1432,10 +1445,11 @@ bool WritesEverything(const RegisterFile& regs, const DxbcShader* ps, const Pipe
 
 bool Executor::RectDraw(const DrawInput& input, const DxbcShader& vs, const DxbcShader* ps,
                         const Pipelines::DrawPipeline& dp, const draw_util::ViewportInfo& viewport,
-                        const draw_util::Scissor& scissor, uint32_t pitch, uint32_t raster_x,
-                        uint32_t raster_y, Edram::Overwrite* out, bool* flat, float* z,
-                        float* flat_color) {
+                        const draw_util::Scissor& scissor, uint32_t pitch, Ratio raster_x,
+                        Ratio raster_y, Edram::Overwrite* out, bool* flat, float* z,
+                        float* flat_color, gfx::Rect* host_clip) {
   *flat = false;
+  *host_clip = {0, 0, INT32_MAX, INT32_MAX};
   // FM4_DEBUG_EDRAM_LOAD_ALL=1 (test aid): every tile loaded, as before.
   static const bool load_all = FM4_TEST_ENV("FM4_DEBUG_EDRAM_LOAD_ALL") != nullptr;
   if (load_all || input.wheel || input.mask_target || !dp.bound_render_targets) return false;
@@ -1523,19 +1537,36 @@ bool Executor::RectDraw(const DrawInput& input, const DxbcShader& vs, const Dxbc
   const float y0 = std::min({y[0], y[1], y[2]}), y1 = std::max({y[0], y[1], y[2]});
   // Within the scissor: the columns the rectangle reaches at all, and the guest pixels whose host
   // pixels it covers whole (when it writes everything there).
-  const float left = std::max(x0, float(scissor.offset[0] * raster_x));
-  const float right = std::min(x1, float((scissor.offset[0] + scissor.extent[0]) * raster_x));
-  const float top = std::max(y0, float(scissor.offset[1] * raster_y));
-  const float bottom = std::min(y1, float((scissor.offset[1] + scissor.extent[1]) * raster_y));
+  // (Host edges of guest edges by Host; back by Guest - the guest pixel a host pixel is in, so the
+  // last guest edge at or before it - and GuestCeil, the first guest edge at or after it.)
+  const float left = std::max(x0, float(raster_x.Host(scissor.offset[0])));
+  float right = std::min(x1, float(raster_x.Host(scissor.offset[0] + scissor.extent[0])));
+  const float top = std::max(y0, float(raster_y.Host(scissor.offset[1])));
+  float bottom = std::min(y1, float(raster_y.Host(scissor.offset[1] + scissor.extent[1])));
+  // The XDK's clear at a rational raster: a whole guest edge g lies at g p / q, part-way into a host
+  // pixel (120 at 43/16: 322.5) - of the next guest pixel, whose block starts at Host(g). The clear ends
+  // at that block's edge. A whole raster's edges are whole: nothing changes there.
+  if (*flat) {
+    auto block_edge = [](float edge, Ratio raster, int32_t* clip) {
+      if (raster.whole() || !(edge > 0.0f)) return edge;
+      const double guest = double(edge) * raster.q / raster.p;
+      const double whole = std::round(guest);
+      if (std::abs(guest - whole) > 1e-3 || whole > 65535.0) return edge;
+      *clip = int32_t(raster.Host(uint32_t(whole)));
+      return std::min(edge, float(*clip));
+    };
+    right = std::min(right, block_edge(x1, raster_x, &host_clip->right));
+    bottom = std::min(bottom, block_edge(y1, raster_y, &host_clip->bottom));
+  }
   if (!(right > left && bottom > top)) return false;
   *out = {};
-  out->reach_x0 = uint32_t(std::floor(left)) / raster_x;
-  out->reach_x1 = (uint32_t(std::ceil(right)) + raster_x - 1) / raster_x;
+  out->reach_x0 = raster_x.Guest(uint32_t(std::floor(left)));
+  out->reach_x1 = raster_x.GuestCeil(uint32_t(std::ceil(right)));
   if (writes_everything) {
-    out->x0 = (uint32_t(std::ceil(left)) + raster_x - 1) / raster_x;
-    out->x1 = std::min(uint32_t(std::floor(right)) / raster_x, pitch);
-    out->y0 = (uint32_t(std::ceil(top)) + raster_y - 1) / raster_y;
-    out->y1 = uint32_t(std::floor(bottom)) / raster_y;
+    out->x0 = raster_x.GuestCeil(uint32_t(std::ceil(left)));
+    out->x1 = std::min(raster_x.Guest(uint32_t(std::floor(right))), pitch);
+    out->y0 = raster_y.GuestCeil(uint32_t(std::ceil(top)));
+    out->y1 = raster_y.Guest(uint32_t(std::floor(bottom)));
     if (out->x1 <= out->x0 || out->y1 <= out->y0) out->x0 = out->x1 = out->y0 = out->y1 = 0;
   }
   if (!out->y1) *flat = false;
@@ -2253,7 +2284,7 @@ void Executor::NoteLastGlyph(const HudExtent& e) {
 
 Executor::HudMap Executor::HudAnchor(const DrawInput& input, const DxbcShader& vs,
                                      const HudShader& hud, const draw_util::ViewportInfo& viewport,
-                                     const draw_util::Scissor& scissor, uint32_t raster_x) {
+                                     const draw_util::Scissor& scissor, Ratio raster_x) {
   // The HUD area's edges as anchor points. Squeezed about P_L, guest x = 0 lands on the area's left
   // edge when the area is W presented pixels wide: P_L = (1280 k - W) / (2 (k - 1)); the right
   // edge mirrors it. W = 1280 (a 16:9 area) gives 640 for every part, the centred HUD.
@@ -2293,10 +2324,11 @@ Executor::HudMap Executor::HudAnchor(const DrawInput& input, const DxbcShader& v
   // In the title layout only a popup's darkening makes a menu (below: hud_title_modal_).
   const bool menu = hud_title_ ? hud_title_modal_ : (hud_menu_ || hud_menu_last_frame_);
   // A viewport of its own (the minimap): by the viewport's centre.
-  if (viewport.xy_extent[0] < 1280 * raster_x) {
+  // (Narrower than the frame, Host(1280) at any scale.)
+  if (viewport.xy_extent[0] < raster_x.Host(1280)) {
     return squeeze(menu ? 640.0f
                         : thirds((float(viewport.xy_offset[0]) + float(viewport.xy_extent[0]) * 0.5f) /
-                                 float(raster_x)));
+                                 raster_x.value()));
   }
   HudExtent e;
   static const bool debug = FM4_TEST_ENV("FM4_DEBUG_HUD_ANCHOR") != nullptr;
@@ -2588,7 +2620,7 @@ bool HudSnappedHostRow(const RegisterFile& regs, const draw_util::ViewportInfo& 
 }  // namespace
 
 bool Executor::HudEdgeBands(const DrawInput& input, const DxbcShader& vs,
-                            const draw_util::ViewportInfo& viewport, uint32_t raster_y, uint32_t snap,
+                            const draw_util::ViewportInfo& viewport, Ratio raster_y, uint32_t snap,
                             float y0, float y1, float* top_band, float* bottom_band) {
   // The vertices as HudDrawExtentUncached reads a kRows12 draw's: float3 p, clip = p.x * c12 +
   // p.y * c13 + p.z * c14 + c15, then the guest viewport; their rows as the shader snaps them
@@ -2618,7 +2650,7 @@ bool Executor::HudEdgeBands(const DrawInput& input, const DxbcShader& vs,
       !(e1 > e0)) {
     return false;
   }
-  const float r = float(std::max(raster_y, 1u));
+  const float r = std::max(raster_y, Ratio(1)).value();
   float below_top = e1, above_bottom = e0;
   for (const uint32_t vertex : vertices) {
     const size_t dword = size_t(vertex) * binding.stride_words + attribute.offset;
@@ -2644,8 +2676,8 @@ bool Executor::HudEdgeBands(const DrawInput& input, const DxbcShader& vs,
 
 Executor::HudMap Executor::HudAnchorRows(const DrawInput& input, const DxbcShader& vs,
                                          const HudShader& hud, const draw_util::ViewportInfo& viewport,
-                                         const draw_util::Scissor& scissor, uint32_t raster_x,
-                                         uint32_t raster_y) {
+                                         const draw_util::Scissor& scissor, Ratio raster_x,
+                                         Ratio raster_y) {
   // A taller frame (k < 1): its 2D layer is drawn on 16:9's grid and shown k as wide, so each part
   // is drawn k as tall about the row it keeps to (hud.h HudRowsAnchor); the columns stay. The
   // groups are HudAnchor's - a box's contents, a string, a text box's mask go with the first part.
@@ -2669,9 +2701,9 @@ Executor::HudMap Executor::HudAnchorRows(const DrawInput& input, const DxbcShade
   };
   // A viewport of its own (the minimap): by the viewport's centre (screen rows: a tiling band's
   // window offset taken out).
-  if (viewport.xy_extent[0] < 1280 * raster_x) {
+  if (viewport.xy_extent[0] < raster_x.Host(1280)) {
     const float centre = (float(viewport.xy_offset[1]) + float(viewport.xy_extent[1]) * 0.5f) /
-                             float(raster_y) -
+                             raster_y.value() -
                          float(window_y);
     return about(together() ? 360.0f : HudRowsAnchor(centre));
   }
@@ -2851,9 +2883,9 @@ Executor::HudMap Executor::HudAnchorRows(const DrawInput& input, const DxbcShade
   const uint32_t snap = HudSnapConstants(hud.hash);
   const bool single_sample =
       input.regs->Get<reg::RB_SURFACE_INFO>().msaa_samples == xenos::MsaaSamples::k1X;
-  if (edge_rows && snap && hud.placement == HudPlacement::kRows12 && map.c * float(raster_y) < 1.0f &&
+  if (edge_rows && snap && hud.placement == HudPlacement::kRows12 && map.c * raster_y.value() < 1.0f &&
       drawn.y0 > 0.5f && drawn.y1 < 719.5f && (single_sample || debug)) {
-    const float r = float(raster_y), band = float(window_y) * r;
+    const float r = raster_y.value(), band = float(window_y) * r;
     float g0, g1;
     if (HudSnappedHostRow(*input.regs, viewport, snap, drawn.y0, &g0) &&
         HudSnappedHostRow(*input.regs, viewport, snap, drawn.y1, &g1) && g1 - g0 >= r) {
@@ -3843,7 +3875,7 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
   // texture at r/N of its texels, so a highlight a pixel or two across fell between their taps or
   // filled a whole bloom texel, blocky glows that came and went, and the
   // motion blur's image went back to the scene's raster.
-  uint32_t draw_raster_x = 0, draw_raster_y = 0;
+  Ratio draw_raster_x = Ratio(0), draw_raster_y = Ratio(0);
   if (scene_raster_x_ && upscale_active()) {
     const auto surface = regs.Get<reg::RB_SURFACE_INFO>();
     const auto color0 = regs.Get<reg::RB_COLOR_INFO>(reg::RB_COLOR_INFO::rt_register_indices[0]);
@@ -4012,24 +4044,28 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
   reg::RB_DEPTHCONTROL depth_control;
   depth_control.value = dp.normalized_depth_control;
   // At a resolution scale the render targets rasterize raster_x/y host pixels per guest pixel:
-  // the viewport's pixel offset and extent come back multiplied (a guest pixel as a whole; its
-  // NDC scale and offset stay the guest's), the scissor is multiplied here. The scene's surfaces
-  // may rasterize lower (FSR upscaling).
-  const uint32_t raster_x = draw_raster_x ? draw_raster_x : scale_.raster_x();
-  const uint32_t raster_y = draw_raster_y ? draw_raster_y : scale_.raster_y();
-  // Host samples per counted guest unit (ReadSampleSegments): the raster
-  // area, times 2 on a 2x or 4x target - the Xbox 360 counts about one
-  // per pixel at 2x and two at 4x (-9), D3D and Vulkan every sample.
-  const uint8_t sample_area = uint8_t(raster_x * raster_y);
+  // the viewport's pixel offset and extent come back as host edges of guest edges (Ratio::Host; a
+  // guest pixel as a whole; its NDC scale and offset stay the guest's), the scissor is scaled here
+  // the same way. The scene's surfaces may rasterize lower (FSR upscaling).
+  // Host extents are compared with guest sizes through the same rounding: Host(g) for an edge at
+  // the frame's origin or a size threshold, edge differences for a box anywhere (exact at any
+  // scale; the plain products of a whole scale).
+  const Ratio raster_x = draw_raster_x ? draw_raster_x : scale_.raster_x();
+  const Ratio raster_y = draw_raster_y ? draw_raster_y : scale_.raster_y();
+  // Host samples per counted guest unit (ReadSampleSegments): the raster area,
+  // times 2 on a 2x or 4x target - the Xbox 360 counts about one per pixel at 2x
+  // and two at 4x (-9), D3D and Vulkan every sample. In 64ths (SampleArea64).
+  const uint16_t sample_area = SampleArea64(raster_x, raster_y);
   const uint8_t sample_msaa = surface_info.msaa_samples >= xenos::MsaaSamples::k2X ? 2 : 1;
   if (sample_segment_open_) {
     sample_segment_area_[sample_segments_ended_ % kSampleSlots] = sample_area;
     sample_segment_msaa_[sample_segments_ended_ % kSampleSlots] = sample_msaa;
   }
   draw_util::ViewportInfo viewport_info;
-  draw_util::GetHostViewportInfo(regs, raster_x, raster_y, true, gfx::kViewportBoundsMax,
-                                 gfx::kViewportBoundsMax, false, depth_control, false, true,
-                                 ps && ps->writes_depth(), viewport_info);
+  draw_util::GetHostViewportInfoRational(regs, raster_x.p, raster_x.q, raster_y.p, raster_y.q, true,
+                                         gfx::kViewportBoundsMax, gfx::kViewportBoundsMax, false,
+                                         depth_control, false, true, ps && ps->writes_depth(),
+                                         viewport_info);
   draw_util::Scissor scissor;  // guest pixels
   draw_util::GetScissor(regs, scissor);
   // A scene on the single-sample tiling scenario (the upscaler's, scene_tiling.cpp) that the game
@@ -4042,10 +4078,10 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
   // to the viewport.
   if (scissor.offset[0] == 0 && scissor.offset[1] == 0 && !regs[XE_GPU_REG_PA_SC_WINDOW_OFFSET] &&
       (viewport_info.xy_offset[0] || viewport_info.xy_offset[1]) &&
-      scissor.extent[0] * raster_x == viewport_info.xy_extent[0] &&
-      scissor.extent[1] * raster_y == viewport_info.xy_extent[1]) {
-    scissor.offset[0] = viewport_info.xy_offset[0] / raster_x;
-    scissor.offset[1] = viewport_info.xy_offset[1] / raster_y;
+      raster_x.Span(viewport_info.xy_offset[0], scissor.extent[0]) == viewport_info.xy_extent[0] &&
+      raster_y.Span(viewport_info.xy_offset[1], scissor.extent[1]) == viewport_info.xy_extent[1]) {
+    scissor.offset[0] = raster_x.Guest(viewport_info.xy_offset[0]);
+    scissor.offset[1] = raster_y.Guest(viewport_info.xy_offset[1]);
   }
   // Ultrawide HUD (set_hud_squeeze): a HUD draw on the screen is squeezed by 1/k about its anchor
   // point P (HudAnchor) - its viewport or NDC (below) and its scissor: x' = P + (x - P) / k. On the
@@ -4093,25 +4129,26 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
     const auto window = regs.Get<reg::PA_SC_WINDOW_OFFSET>();
     band_offset = window.window_x_offset != 0 || window.window_y_offset != 0;
   }
-  if (!hud && !dealer_copy_draw_ && !band_offset && viewport_info.xy_extent[0] < 1200 * raster_x &&
-      viewport_info.xy_extent[0] >= 200 * raster_x && viewport_info.xy_extent[1] >= 100 * raster_y &&
+  if (!hud && !dealer_copy_draw_ && !band_offset && viewport_info.xy_extent[0] < raster_x.Host(1200) &&
+      viewport_info.xy_extent[0] >= raster_x.Host(200) && viewport_info.xy_extent[1] >= raster_y.Host(100) &&
       regs.Get<reg::PA_CL_VTE_CNTL>().vtx_xy_fmt == 0 && dp.render_target_formats[1] !=
           uint32_t(xenos::ColorRenderTargetFormat::k_2_10_10_10_AS_10_10_10_10) &&
       (dp.bound_render_targets & 1)) {
-    dealer_box_ = {float(viewport_info.xy_offset[0]) / float(raster_x),
-                   float(viewport_info.xy_offset[0] + viewport_info.xy_extent[0]) / float(raster_x),
-                   float(viewport_info.xy_offset[1]) / float(raster_y),
-                   float(viewport_info.xy_offset[1] + viewport_info.xy_extent[1]) / float(raster_y)};
+    dealer_box_ = {float(viewport_info.xy_offset[0]) / raster_x.value(),
+                   float(viewport_info.xy_offset[0] + viewport_info.xy_extent[0]) / raster_x.value(),
+                   float(viewport_info.xy_offset[1]) / raster_y.value(),
+                   float(viewport_info.xy_offset[1] + viewport_info.xy_extent[1]) / raster_y.value()};
     dealer_box_seen_ = true;
     // Exactly the dealership screens' view (x 115-995, y 169-481): the shop's car, a key with
     // the tile strip (its car view draws neither the garage photo nor the gradient).
-    if (viewport_info.xy_offset[0] == 115 * raster_x && viewport_info.xy_offset[1] == 169 * raster_y &&
-        viewport_info.xy_extent[0] == 880 * raster_x && viewport_info.xy_extent[1] == 312 * raster_y) {
+    if (viewport_info.xy_offset[0] == raster_x.Host(115) && viewport_info.xy_offset[1] == raster_y.Host(169) &&
+        viewport_info.xy_extent[0] == raster_x.Host(115 + 880) - raster_x.Host(115) &&
+        viewport_info.xy_extent[1] == raster_y.Host(169 + 312) - raster_y.Host(169)) {
       dealer_keys_ |= kDealerBox;
     }
   }
   if (!hud && input.vertex_shader.hash == kSceneCompositeShader && dealer_box_seen_ &&
-      viewport_info.xy_extent[0] >= 1280 * raster_x) {
+      viewport_info.xy_extent[0] >= raster_x.Host(1280)) {
     HudSqueezeOfFrame();  // the frame's kind: its first HUD draw comes after this one
     // Not in PAINT CAR's scenes: their car is full-screen (the colour picker), and
     // PAINT BODY's ground hides it anyway; the frame may still turn out to be the picker
@@ -4128,7 +4165,7 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
   loading_scene_squeeze_.active = false;
   if (!hud && input.vertex_shader.hash == kSceneCompositeShader &&
       (loading_last_frame_ || loading_scene_side_) && !dealer_mapped &&
-      viewport_info.xy_extent[0] >= 1280 * raster_x) {
+      viewport_info.xy_extent[0] >= raster_x.Host(1280)) {
     HudSqueezeOfFrame();  // the frame's kind: its first HUD draw comes after this one
     static const bool scene_off = [] {
       const char* v = FM4_TEST_ENV("FM4_DEBUG_LOADING_SCENE");
@@ -4145,7 +4182,7 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
   // placed in the middle band by rows (y' = k y + 360 (1 - k)), at its 16:9 shape. Only once the
   // last frame was such a screen (HudSqueezeOfFrame asked early, as for the composites above).
   if (!hud && input.vertex_shader.hash == kSceneCompositeShader && !dealer_mapped &&
-      viewport_info.xy_extent[0] >= 1280 * raster_x && title_squeeze_source_ &&
+      viewport_info.xy_extent[0] >= raster_x.Host(1280) && title_squeeze_source_ &&
       (title_last_frame_ || dealer_last_frame_ || list_last_frame_ || loading_last_frame_ ||
        vinyl_last_frame_) &&
       (hud_squeeze_ >= 0.0f ? menus_tall_k_ > 0.0f : title_squeeze_source_() < 0.999f)) {
@@ -4482,18 +4519,18 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
   }
   // Guest rows (the viewport's bound back in guest pixels).
   uint32_t rows = std::min(scissor.offset[1] + scissor.extent[1],
-                           (viewport_info.xy_offset[1] + viewport_info.xy_extent[1] + raster_y - 1) /
-                               raster_y);
+                           raster_y.GuestCeil(viewport_info.xy_offset[1] + viewport_info.xy_extent[1]));
   const bool rows_estimated = rows >= 8192;  // from the vertices: not repeated (RepeatDraw)
   if (rows_estimated) rows = std::min(rows, EstimateScreenSpaceRows(input, vs, vertex_count));
   Edram::RenderTarget* targets[5] = {};
   if (edram_.trace()) {
-    std::printf("draw %zu vs %016llX ps %016llX rts %X c0 %u/%u depth %u/%u s%u pitch %u raster %ux%u rows %u%s\n",
+    std::printf("draw %zu vs %016llX ps %016llX rts %X c0 %u/%u depth %u/%u s%u pitch %u raster %sx%s rows %u%s\n",
                 input.index, (unsigned long long)input.vertex_shader.hash,
                 (unsigned long long)input.pixel_shader.hash, dp.bound_render_targets,
                 dp.render_target_edram_bases[1], dp.render_target_formats[1],
                 dp.render_target_edram_bases[0], dp.render_target_formats[0], 1u << samples_log2,
-                pitch, draw_raster_x, draw_raster_y, rows, input.wheel ? " wheel" : "");
+                pitch, draw_raster_x.ToString().c_str(), draw_raster_y.ToString().c_str(), rows,
+                input.wheel ? " wheel" : "");
     if (FM4_TEST_ENV("FM4_DEBUG_EDRAM_TRACE_VIEW")) {
       std::printf("  view: scissor %u,%u %ux%u viewport %d,%d %dx%d window offset %d,%d (%s)\n",
                   scissor.offset[0], scissor.offset[1], scissor.extent[0], scissor.extent[1],
@@ -4508,11 +4545,12 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
   // XDK's clear rectangles).
   Edram::Overwrite overwrite;
   bool rect = false;
+  gfx::Rect rect_clip = {0, 0, INT32_MAX, INT32_MAX};  // a clear rectangle's block edges (RectDraw)
   if (!hud_squeezed) {
     bool flat = false;
     float flat_z = 0.0f, flat_color[4] = {};
     rect = RectDraw(input, vs, ps, dp, viewport_info, scissor, pitch, raster_x, raster_y, &overwrite,
-                    &flat, &flat_z, flat_color);
+                    &flat, &flat_z, flat_color, &rect_clip);
     if (rect && flat) {
       ClearConstants(regs, dp, viewport_info, slots, binding_count, flat_z, flat_color, &overwrite);
     } else if (rect && edram_.trace()) {
@@ -4533,15 +4571,16 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
                                  ? int32_t(regs.Get<reg::PA_SC_WINDOW_OFFSET>().window_y_offset)
                                  : 0;
     const bool full_view =
-        viewport_info.xy_extent[0] >= 1280 * raster_x &&
+        viewport_info.xy_extent[0] >= raster_x.Host(1280) &&
         int64_t(viewport_info.xy_offset[1]) + int64_t(viewport_info.xy_extent[1]) -
-                int64_t(window_y) * int64_t(raster_y) >=
-            int64_t(720 * raster_y);
+                int64_t(raster_y.HostSigned(window_y)) >=
+            int64_t(raster_y.Host(720));
+    // A quarter of the frame at the origin: 320 wide, 180-192 tall.
     const bool quarter_view = !full_view && window_y == 0 && viewport_info.xy_offset[0] == 0 &&
                               viewport_info.xy_offset[1] == 0 &&
-                              viewport_info.xy_extent[0] * 4 == 1280 * raster_x &&
-                              viewport_info.xy_extent[1] * 4 >= 720 * raster_y &&
-                              viewport_info.xy_extent[1] * 4 <= 768 * raster_y;
+                              viewport_info.xy_extent[0] == raster_x.Host(320) &&
+                              viewport_info.xy_extent[1] >= raster_y.Host(180) &&
+                              viewport_info.xy_extent[1] <= raster_y.Host(192);
     if (full_view || quarter_view) {
       const float k = HudSqueezeOfFrame();
       if (hud_tall_menu_ && hud_menu_scene_ && k > 0.0f && k < 0.999f) {
@@ -4725,16 +4764,16 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
   // the whole screen's keeps the viewport and is squeezed in NDC (system constants, below): a
   // squeezed viewport would clip it to a 16:9-wide window, cutting off what a left- or right-anchored
   // element brings along from outside it.
-  const float hud_offset = hud_map.b * float(raster_x);  // b in host pixels
+  const float hud_offset = hud_map.b * raster_x.value();  // b in host pixels
   // The dealership's car strip: its viewport (x 115-1279) widened to the whole frame,
   // the draw placed in NDC as a full-screen one, so its tiles reach past x 1279.
   const bool hud_widened_viewport = hud_squeezed && dealer_mapped && dealer_map.widen_viewport &&
-                                    viewport_info.xy_extent[0] < 1280 * raster_x;
+                                    viewport_info.xy_extent[0] < raster_x.Host(1280);
   const bool hud_squeezed_by_viewport =
-      hud_squeezed && !hud_widened_viewport && viewport_info.xy_extent[0] < 1280 * raster_x;
+      hud_squeezed && !hud_widened_viewport && viewport_info.xy_extent[0] < raster_x.Host(1280);
   if (hud_widened_viewport) {
     viewport.x = 0.0f;
-    viewport.width = float(1280 * raster_x);
+    viewport.width = float(raster_x.Host(1280));
   } else if (hud_squeezed_by_viewport) {
     viewport.x = hud_map.a * viewport.x + hud_offset;
     viewport.width *= hud_map.a;
@@ -4747,7 +4786,7 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
     if (regs.Get<reg::PA_SU_SC_MODE_CNTL>().vtx_window_offset_enable) {
       window_y = float(regs.Get<reg::PA_SC_WINDOW_OFFSET>().window_y_offset);
     }
-    hud_rows_offset = (hud_map.d + window_y * (1.0f - hud_map.c)) * float(raster_y);
+    hud_rows_offset = (hud_map.d + window_y * (1.0f - hud_map.c)) * raster_y.value();
     if (hud_squeezed_by_viewport) {
       viewport.y = hud_map.c * viewport.y + hud_rows_offset;
       viewport.height *= hud_map.c;
@@ -4761,9 +4800,13 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
     bound_.viewport = viewport;
     bound_.viewport_set = true;
   }
-  gfx::Rect scissor_rect = {int32_t(scissor.offset[0] * raster_x), int32_t(scissor.offset[1] * raster_y),
-                            int32_t((scissor.offset[0] + scissor.extent[0]) * raster_x),
-                            int32_t((scissor.offset[1] + scissor.extent[1]) * raster_y)};
+  gfx::Rect scissor_rect = {int32_t(raster_x.Host(scissor.offset[0])), int32_t(raster_y.Host(scissor.offset[1])),
+                            int32_t(raster_x.Host(scissor.offset[0] + scissor.extent[0])),
+                            int32_t(raster_y.Host(scissor.offset[1] + scissor.extent[1]))};
+  if (rect) {
+    scissor_rect.right = std::min(scissor_rect.right, rect_clip.right);
+    scissor_rect.bottom = std::min(scissor_rect.bottom, rect_clip.bottom);
+  }
   if (input.wheel) scissor_rect = input.wheel->rect;  // the wheel's, within the draw's own
   if (bound_.scissor_set && std::memcmp(&bound_.scissor, &scissor_rect, sizeof(scissor_rect)) == 0) {
     ++reuse_.scissor;
@@ -4840,7 +4883,7 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
       const float a = hud_map.a;
       const float vp_x = float(viewport_info.xy_offset[0]);
       const float vp_w = float(std::max(viewport_info.xy_extent[0], 1u));
-      const float frame_w = float(1280 * raster_x);
+      const float frame_w = float(raster_x.Host(1280));
       const float s = a * vp_w / frame_w;
       sc.ndc_scale[0] *= s;
       sc.ndc_offset[0] = sc.ndc_offset[0] * s + (2.0f * a * vp_x + a * vp_w + 2.0f * hud_offset) / frame_w - 1.0f;
@@ -4875,7 +4918,7 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
     } else {
       const float vp_x = float(viewport_info.xy_offset[0]);
       const float vp_w = float(std::max(viewport_info.xy_extent[0], 1u));
-      const float b = 640.0f * (1.0f - a) * float(raster_x);
+      const float b = 640.0f * (1.0f - a) * raster_x.value();
       sc.ndc_scale[0] *= a;
       sc.ndc_offset[0] = sc.ndc_offset[0] * a + (a - 1.0f) + 2.0f * ((a - 1.0f) * vp_x + b) / vp_w;
     }
@@ -4892,7 +4935,7 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
     if (regs.Get<reg::PA_SU_SC_MODE_CNTL>().vtx_window_offset_enable) {
       window_y = float(regs.Get<reg::PA_SC_WINDOW_OFFSET>().window_y_offset);
     }
-    const float d = (360.0f * (1.0f - c) + window_y * (1.0f - c)) * float(raster_y);
+    const float d = (360.0f * (1.0f - c) + window_y * (1.0f - c)) * raster_y.value();
     const float vp_y = float(viewport_info.xy_offset[1]);
     const float vp_h = float(std::max(viewport_info.xy_extent[1], 1u));
     sc.ndc_scale[1] *= c;
@@ -4907,9 +4950,9 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
     sc.point_constant_diameter[1] = float(size.height) * (2.0f / 16.0f);
     // Diameters in guest pixels, the extent in host pixels.
     sc.point_screen_diameter_to_ndc_radius[0] =
-        float(raster_x) / std::max(viewport_info.xy_extent[0], 1u);
+        raster_x.value() / std::max(viewport_info.xy_extent[0], 1u);
     sc.point_screen_diameter_to_ndc_radius[1] =
-        float(raster_y) / std::max(viewport_info.xy_extent[1], 1u);
+        raster_y.value() / std::max(viewport_info.xy_extent[1], 1u);
   } else if (draw_util::IsPrimitiveLine(regs)) {
     // Lines are widened in a geometry shader (DxbcGeometryShaderType::kLineList) to the guest's
     // width - PA_SU_LINE_CNTL bits 0-15, half the width in 12.4 fixed point like a point's size
@@ -4921,9 +4964,9 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
     sc.point_constant_diameter[0] = width;
     sc.point_constant_diameter[1] = width;
     sc.point_screen_diameter_to_ndc_radius[0] =
-        float(raster_x) / std::max(viewport_info.xy_extent[0], 1u);
+        raster_x.value() / std::max(viewport_info.xy_extent[0], 1u);
     sc.point_screen_diameter_to_ndc_radius[1] =
-        float(raster_y) / std::max(viewport_info.xy_extent[1], 1u);
+        raster_y.value() / std::max(viewport_info.xy_extent[1], 1u);
     if (LineLog()) LogLineDraw(input, initiator.num_indices, half_width);
   }
   auto texture_constants = [&](uint32_t i) {
@@ -4939,6 +4982,18 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
     // The used fetch constants only, in the same ascending order.
     for (uint32_t used = used_texture_mask; used; used &= used - 1) {
       texture_constants(uint32_t(std::countr_zero(used)));
+    }
+  }
+  // The draw's raster for its shaders (SDK patch 0184; Pipelines): the scale and its
+  // reciprocal per axis as the translator wrote them as literals before - float(p) / float(q), and
+  // 1 / that - and 1 on an axis that is not scaled up.
+  {
+    const Ratio rasters[2] = {draw_pipelines.raster_x(), draw_pipelines.raster_y()};
+    for (uint32_t axis = 0; axis < 2; ++axis) {
+      const float scale = rasters[axis].p > rasters[axis].q ? rasters[axis].value() : 1.0f;
+      sc.draw_resolution_scale[axis] = scale;
+      sc.draw_resolution_scale_inverse[axis] = 1.0f / scale;
+      sc.draw_resolution_scale[2 + axis] = sc.draw_resolution_scale_inverse[2 + axis] = 1.0f;
     }
   }
   sc.sample_count_log2[0] = surface_info.msaa_samples >= xenos::MsaaSamples::k4X ? 1 : 0;
@@ -5091,8 +5146,8 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
     described.screen_space = regs.Get<reg::PA_CL_VTE_CNTL>().vtx_xy_fmt != 0;
     described.depth_test = regs.Get<reg::RB_DEPTHCONTROL>().z_enable != 0;
     described.depth_base = regs.Get<reg::RB_DEPTH_INFO>().depth_base;
-    described.viewport_area = (viewport_info.xy_extent[0] / std::max(raster_x, 1u)) *
-                              (viewport_info.xy_extent[1] / std::max(raster_y, 1u));
+    described.viewport_area = raster_x.Guest(viewport_info.xy_extent[0]) *
+                              raster_y.Guest(viewport_info.xy_extent[1]);  // guest pixels
     described.buffer = input.buffer;
     described.index = uint32_t(input.index);
     described.vertex_shader = input.vertex_shader.hash;
@@ -5408,13 +5463,13 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
         offset_x = window.window_x_offset;
         offset_y = window.window_y_offset;
       }
-      const int32_t rx = int32_t(color0->raster_x), ry = int32_t(color0->raster_y);
-      flare_rect[0] = std::max(int32_t(scissor.offset[0]) * rx, 0);
-      flare_rect[1] = std::max(int32_t(scissor.offset[1]) * ry, 0);
-      flare_rect[2] = std::min(int32_t(scissor.offset[0] + scissor.extent[0]) * rx, int32_t(color0->host_width));
-      flare_rect[3] = std::min(int32_t(scissor.offset[1] + scissor.extent[1]) * ry, int32_t(color0->host_height));
-      flare_offset[0] = offset_x * rx;
-      flare_offset[1] = offset_y * ry;
+      const Ratio rx = color0->raster_x, ry = color0->raster_y;
+      flare_rect[0] = std::max(rx.HostSigned(int32_t(scissor.offset[0])), 0);
+      flare_rect[1] = std::max(ry.HostSigned(int32_t(scissor.offset[1])), 0);
+      flare_rect[2] = std::min(rx.HostSigned(int32_t(scissor.offset[0] + scissor.extent[0])), int32_t(color0->host_width));
+      flare_rect[3] = std::min(ry.HostSigned(int32_t(scissor.offset[1] + scissor.extent[1])), int32_t(color0->host_height));
+      flare_offset[0] = rx.HostSigned(offset_x);
+      flare_offset[1] = ry.HostSigned(offset_y);
     }
   }
   auto draw_call = [&](auto&& issue) {
@@ -5854,8 +5909,9 @@ const char* Executor::Resolve(const DrawInput& input) {
   std::memset(&info, 0, sizeof(info));  // compared whole (Edram::Resolve's repeat test)
   // 16-bit fixed formats are in their full range in the EDRAM model: no exponent adjustment. The
   // resolution scale only goes into coordinate_info (the scaled shaders read it) and the
-  // half-pixel fill flag; rectangle and destination stay in guest units.
-  if (!draw_util::GetResolveInfo(regs, vertices, scale_.x, scale_.y, false, false, info)) {
+  // half-pixel fill flag; rectangle and destination stay in guest units. Both are the N layout's
+  // (scale.h; the half-pixel fill on N is checked at a fractional scale B5).
+  if (!draw_util::GetResolveInfo(regs, vertices, scale_.layout_x(), scale_.layout_y(), false, false, info)) {
     return "resolve info";
   }
   // At a scale the SDK's shaders fill the first sx / 2 columns and sy / 2 rows
@@ -5951,10 +6007,10 @@ const char* Executor::Resolve(const DrawInput& input) {
       scene.depth = scene_depth_->resource.get();
       scene.depth_format = DepthSrvFormat(scene_depth_->draw_format);
       scene.depth_state = scene_depth_->state;
-      scene.width = width * scene_color_->raster_x;
-      scene.height = height * scene_color_->raster_y;
-      scene.output_width = width * scale_.raster_x();
-      scene.output_height = height * scale_.raster_y();
+      scene.width = scene_color_->raster_x.Host(width);
+      scene.height = scene_color_->raster_y.Host(height);
+      scene.output_width = scale_.raster_x().Host(width);
+      scene.output_height = scale_.raster_y().Host(height);
       // FSR upscaling (the scene drawn below the scale): its image goes into the colour surface's
       // render target at the scale, which then takes the surface's tiles over for the resolve (and
       // what follows) to read.
@@ -6021,6 +6077,25 @@ const char* Executor::Resolve(const DrawInput& input) {
   const bool repeat_ok = input_serial_ == last_resolve_serial_ + 1 && !(upscale_ && upscale_->active());
 
   last_resolve_serial_ = 0;
+  // A rational scale counts the destination's blocks from its texture's origin:
+  // the copy's adjusted base is RB_COPY_DEST_BASE moved by whole 32x32-block macro tiles, row-major
+  // at the pitch (2D destinations; 0 otherwise).
+  if (!scale_.whole()) {
+    uint32_t origin = 0;
+    const auto& dest = info.copy_dest_info;
+    const FormatInfo* format = FormatInfo::Get(xenos::TextureFormat(dest.copy_dest_format));
+    const uint32_t base = regs[XE_GPU_REG_RB_COPY_DEST_BASE] & 0x1FFFFFFF;
+    const uint32_t adjusted = info.copy_dest_base & 0x1FFFFFFF;
+    const uint32_t pitch = info.copy_dest_coordinate_info.pitch_aligned_div_32;
+    if (!dest.copy_dest_array && format && format->bytes_per_block() && pitch && adjusted >= base) {
+      const uint32_t macro_bytes = 1024u * format->bytes_per_block();
+      if ((adjusted - base) % macro_bytes == 0) {
+        const uint32_t macro = (adjusted - base) / macro_bytes;
+        origin = ((macro % pitch) * 32) | (((macro / pitch) * 32) << 16);
+      }
+    }
+    edram_.set_resolve_dest_origin(origin);
+  }
   if (!edram_.Resolve(list_.get(), &AllocateViewsThunk, this, info, shared_memory_.get(),
                       shared_memory_state_, host_target ? &host_texture : nullptr, &host_written,
                       repeat_ok)) {

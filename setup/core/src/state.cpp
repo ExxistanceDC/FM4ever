@@ -104,7 +104,9 @@ std::map<std::string, InstalledPort> InstalledPorts(const Layout& layout) {
     for (fs::directory_iterator z(it->path() / "Media" / "DLCZips", e2), zend; !e2 && z != zend; z.increment(e2)) {
       if (Lower(PathToUtf8(z->path().extension())) == ".zip") ZipCarMedia(z->path(), media);
     }
-    for (const std::string& m : media) ports[m] = {name, record.Rev(name), record.OwnSound(name), it->path()};
+    for (const std::string& m : media) {
+      ports[m] = {name, record.Rev(name), record.OwnSound(name), record.TitleUpdate(name), it->path()};
+    }
   }
   return ports;
 }
@@ -146,6 +148,64 @@ bool IsPortSourceRow(const InventorySource& s) {
   return s.ports > 0 || s.ports_pending > 0 || !s.track_names.empty() || !s.scenery_names.empty() || s.kind == "title_update" ||
          s.game == "fh2";
 }
+
+std::vector<const InventoryTrack*> TracksUsingUpdate(const Inventory& inv, const std::string& id) {
+  std::vector<const InventoryTrack*> out;
+  for (const InventoryTrack& t : inv.tracks) {
+    bool uses = std::find(t.optional.begin(), t.optional.end(), id) != t.optional.end();
+    for (const NeedOneOf& g : t.needs_one_of) uses = uses || std::find(g.ids.begin(), g.ids.end(), id) != g.ids.end();
+    if (uses) out.push_back(&t);
+  }
+  return out;
+}
+
+const InventorySource* CarsTitleUpdate(const Inventory& inv, const std::string& game) {
+  if (game == "fm4") return nullptr;
+  for (const InventorySource& s : inv.sources) {
+    if (s.game == game && s.kind == "title_update" && TracksUsingUpdate(inv, s.id).empty()) return &s;
+  }
+  return nullptr;
+}
+
+namespace {
+
+// Another game's title update (GitHub issue 26): it has no cars or tracks of its own, so the rule above left it
+// Found for good. Installed when what reads it has it: the tracks that read it installed (FM3's: Rally di Positano), or
+// (one that feeds its game's car conversion: Forza Horizon's database) every installed car of its game converted with
+// it and none to convert now. Found otherwise: used by the install to come, or, found after the cars were converted
+// without it, applies when they are next converted (applies_later): setup never claims an update the cars don't have.
+void TitleUpdateLight(const Inventory& inv, const std::map<std::string, InstalledPort>& installed_ports,
+                      const ContentState& st, SourceState& ss) {
+  if (ss.found.empty()) {
+    ss.light = Light::kNotProvided;
+    return;
+  }
+  const std::vector<const InventoryTrack*> tracks = TracksUsingUpdate(inv, ss.src->id);
+  if (!tracks.empty()) {
+    const bool all_in = std::all_of(tracks.begin(), tracks.end(),
+                                    [&](const InventoryTrack* t) { return st.installed_tracks.count(t->key) > 0; });
+    ss.light = all_in ? Light::kInstalled : Light::kFound;
+    return;
+  }
+  int in = 0, with = 0;
+  for (const InventoryPort& p : inv.ports) {
+    if (p.game != ss.src->game) continue;
+    const auto it = installed_ports.find(Lower(p.media));
+    if (it == installed_ports.end()) continue;
+    ++in;
+    with += it->second.title_update == 1;
+  }
+  // cars of its game the next install converts (new ones, or installed ones with a newer version): with it
+  bool to_convert = false;
+  for (const SourceState& o : st.sources) {
+    if (o.src->game != ss.src->game || o.found.empty() || &o == &ss) continue;
+    to_convert = to_convert || o.ports_default > o.ports_installed + o.ports_waiting || o.ports_update > 0;
+  }
+  ss.light = in > 0 && with == in && !to_convert ? Light::kInstalled : Light::kFound;
+  ss.applies_later = !to_convert && in > with;
+}
+
+}  // namespace
 
 ContentState ComputeState(const Inventory& inv, const Layout& layout, const ScanResult& scan) {
   ContentState st;
@@ -225,6 +285,17 @@ ContentState ComputeState(const Inventory& inv, const Layout& layout, const Scan
     st.sources.push_back(std::move(ss));
   }
 
+  // A title update row not found, and an update of its game found that setup can't use: said on the row. The
+  // right file found as well wins (the row reads as normal).
+  for (SourceState& ss : st.sources) {
+    if (ss.src->kind != "title_update" || !ss.found.empty()) continue;
+    for (const FoundFile& f : scan.files) {
+      if (f.update_row != ss.src->id) continue;
+      if (f.update_older) ss.older_update = true;
+      else if (!ss.other_edition_update) ss.other_edition_update = f.info.media_id;
+    }
+  }
+
   // Another edition's copy of a pack (same_as: FM3's Ultimate Collection Disc 2) carries the original's file name,
   // so the scan names a package in that disc image after the original; it is the copy when its size is the
   // copy's. Found as the copy too (Rally di Positano needs FM3's title update or the Ultimate
@@ -263,6 +334,27 @@ ContentState ComputeState(const Inventory& inv, const Layout& layout, const Scan
       continue;
     }
     ss.found = from->found;
+  }
+
+  // A row whose cars another row's package holds as well (Forza Horizon's October Car Pack and LCE: Day1 DLC Pack
+  // carry the same cars): found where either is, its own package first. The other row keeps its file too, and only it
+  // names that file to the converter (ConvertSourcesJson), so each package is staged and checked as itself.
+  for (SourceState& ss : st.sources) {
+    if (!ss.found.empty()) continue;
+    for (const std::string& id : ss.src->other_rows) {
+      const SourceState* o = st.Find(id);
+      if (!o || o->found.empty() || !o->found_as.empty()) continue;
+      ss.found = o->found;
+      ss.found_offset = o->found_offset;
+      ss.found_member = o->found_member;
+      ss.found_in_image = o->found_in_image;
+      ss.found_as = id;
+      ss.problem.clear();
+      ss.problem_details.clear();
+      ss.problem_path.clear();
+      ss.problem_unpacked = false;
+      break;
+    }
   }
 
   // The ported cars, by source.
@@ -350,6 +442,10 @@ ContentState ComputeState(const Inventory& inv, const Layout& layout, const Scan
 
   for (SourceState& ss : st.sources) {
     if (ss.src->game == "fm4") continue;
+    if (ss.src->kind == "title_update") {
+      TitleUpdateLight(inv, installed_ports, st, ss);
+      continue;
+    }
     const int total = ss.ports_default + ss.tracks_total;
     const int installed = ss.ports_installed + ss.tracks_installed;
     const int waiting = ss.ports_waiting + ss.tracks_waiting;

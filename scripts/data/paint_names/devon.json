@@ -1,0 +1,42 @@
+{
+ "format": 1,
+ "make": "Devon",
+ "about": "Devon paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "dv-gtx-spec-2010": {
+   "url": "https://www.allcarcentral.com/Devon_pdf/Devon_GTX_2010_Spec.pdf",
+   "what": "Devon Motorworks 2010 GTX spec sheet (read in full): carbon fibre body panels and fascias on a steel spaceframe; no paint colour names or finish options are given"
+  }
+ },
+ "cars": {
+  "DEV_GTX_10": {
+   "car_id": 1243,
+   "year": 2010,
+   "make": "Devon",
+   "model": "GTX",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "dv-gtx-spec-2010"
+     ],
+     "note": "a bright red metallic; Devon published no colour names for the GTX that could be found (the spec sheet lists none)"
+    },
+    "2": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "dv-gtx-spec-2010"
+     ],
+     "note": "a solid black; no Devon name could be found"
+    }
+   }
+  }
+ }
+}

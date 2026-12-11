@@ -1431,6 +1431,86 @@ def horizon_cockpit_anchor(rows, report):
         + ", ".join(f"{FM4_COCKPIT_OFFSET_MEDIAN[a]:g}" for a in "XYZ") + "); race eye unchanged")
 
 
+# The countdown's in-car camera (GitHub issue 37). The 3-2-1 cut of 321Cams.xml sits at PartId 9 +
+# COUNTDOWN_OFFSET whatever the car's CamCockpitOffset, and FM4 keeps PartId 9 at the midpoint of the
+# cockpit model's outer grips (driver controls 6 / 7, z negated) on all 313 of its disc cars; from
+# there its cars see the steering wheel's top a median 4.1 degrees below level. fm3_fill's PartId 9
+# (FM3's PartId 4), horizon_cockpit_anchor's (the P1 and the Fast & Furious cars, superseded for them
+# by the decision) and FH1's Jeep Grand Cherokee SRT8 '12's own put it 3-38 cm off, nearly always
+# below the grips: the countdown looked through the top of the wheel (the FM3 NSX, +4.5 degrees). The
+# registry's countdown_anchor, per port (unset: nothing changes), chosen offline so the wheel's top
+# is framed nearest FM4's median with no cockpit geometry within 15 cm of the camera:
+#   "grips"     PartId 9 = the grips' midpoint (FM4's own rule)
+#   "grips_xy"  the grips' x and height, PartId 9's fore-aft place as it was
+#   "eye"       the grips' x and height, fore-aft so the camera sits FM4's median 0.1945 m behind the race eye
+# (the camera is 0.66 m behind PartId 9: on cramped race cabins the grips' own z puts it behind the seat, and a z far
+# forward leaves it looking steeply down).  CamCockpitOffset becomes the race eye less the new PartId 9, so the race
+# cockpit view stays where it was; the hands follow carattribs DriverHandsOffset, not PartId 9.
+COUNTDOWN_ANCHORS = ("grips", "grips_xy", "eye")
+COUNTDOWN_OFFSET = (0.007902, 0.162776, -0.664501)        # 321Cams.xml's in-car cut, from PartId 9 (physics z)
+COUNTDOWN_BEHIND_EYE = 0.1945                             # FM4's 679 cars: the 3-2-1 camera behind the race eye, median
+
+
+def donor_cockpit_grips(media, game, hz_root=None):
+    """The donor cockpit model's outer grips' midpoint (model block vec4s 6 / 7: the hands' outer grips on the rim),
+    in physics space (z negated), from the donor's own files: FM3's car (fm3conv.fm3_source) or the Horizon game's
+    media\\cars\\<media>.zip under hz_root.  The converters keep these vec4s as they are (fm3conv.convert_model,
+    carbin.convert_bytes), so they are the built cockpit's too (hzcar.py verify checks it)."""
+    import struct
+    if game == "fm3":
+        import fm3carbin
+        import fm3conv
+        src = fm3conv.fm3_source(media)
+        if src is None:
+            raise SystemExit(f"countdown_anchor: no FM3 files of {media}")
+        files = [d for n, d in fm3conv.read_files(src, "*_cockpit.carbin").items()
+                 if not n.split("/")[-1].lower().startswith("stripped_")]
+        if not files:
+            raise SystemExit(f"countdown_anchor: {media} has no cockpit model")
+        block = fm3carbin.Fm3Carbin.parse(files[0]).model.block
+    else:
+        import carbin
+        from fzip import FZip
+        z = FZip(Path(hz_root) / "media" / "cars" / f"{media}.zip")
+        try:
+            info = next((i for i in z.infos(["*_cockpit.carbin"])
+                         if not i.filename.split("/")[-1].lower().startswith("stripped_")), None)
+            if info is None:
+                raise SystemExit(f"countdown_anchor: {media} has no cockpit model")
+            block = carbin.Carbin.parse(z.read(info)).model.block
+        finally:
+            z.close()
+    g6, g7 = (struct.unpack_from(">3f", block, 16 * i) for i in (6, 7))
+    if not any(g6) or not any(g7):
+        raise SystemExit(f"countdown_anchor: {media}'s cockpit model has no grips (driver controls 6 / 7)")
+    return ((g6[0] + g7[0]) / 2, (g6[1] + g7[1]) / 2, -(g6[2] + g7[2]) / 2)
+
+
+def apply_countdown_anchor(out, rule, grips, report):
+    """PartId 9 moved by the registry's countdown_anchor `rule` (see above) from the donor cockpit's grips' midpoint
+    `grips` (physics space), CamCockpitOffset re-taken so the race eye stays."""
+    if rule not in COUNTDOWN_ANCHORS:
+        raise SystemExit(f"countdown_anchor {rule!r}: one of {', '.join(COUNTDOWN_ANCHORS)} or unset")
+    o = next(iter(out.get("CameraOverrides", [])), None)
+    p9 = next((r for r in out.get("CarPartPositions", []) if r["PartId"] == 9), None)
+    if o is None or p9 is None:
+        raise SystemExit("countdown_anchor: the car has no CameraOverrides row or no CarPartPositions PartId 9")
+    old = tuple(p9[f"PartPos{a}"] for a in "XYZ")
+    off = tuple(o[f"CamCockpitOffset{a}"] or 0.0 for a in "XYZ")
+    if not any(off):
+        raise SystemExit("countdown_anchor: CamCockpitOffset is all 0 (FM4's ini default eye): not handled")
+    eye = tuple(old[i] + off[i] for i in range(3))
+    z = {"grips": grips[2], "grips_xy": old[2], "eye": eye[2] - COUNTDOWN_BEHIND_EYE - COUNTDOWN_OFFSET[2]}[rule]
+    new = (round(grips[0], 6), round(grips[1], 6), round(z, 6))
+    for i, a in enumerate("XYZ"):
+        p9[f"PartPos{a}"] = new[i]
+        o[f"CamCockpitOffset{a}"] = round(eye[i] - new[i], 6)
+    report["countdown camera"] = (
+        f"{rule}: PartId 9 (" + ", ".join(f"{v:g}" for v in old) + ") -> (" + ", ".join(f"{v:g}" for v in new)
+        + "), CamCockpitOffset (" + ", ".join(f"{v:g}" for v in off) + ") -> ("
+        + ", ".join(f"{o[f'CamCockpitOffset{a}']:g}" for a in "XYZ") + "); race eye unchanged")
+
+
 # Data_Car's spec columns that Forza Horizon 2 Presents Fast & Furious leaves at -1 on all 49 of its cars
 # (FH1, FH2-360 and FM4 fill them on every car), and how the others derive them:
 # EngineConfigID / CylinderID / AspirationTypeId = the stock engine's Data_Engine ConfigID / CylinderID /
@@ -1476,7 +1556,8 @@ def fill_blank_specs(f, h, hz_id, dc0, report):
 def convert(f, h, car_id, offer, offer_id64, mapping_ids, report, new_id=None, others=None, names=None,
             pi_display=None, sibling=None, pi_offset=None, sibling_variant=False, make=None, game="fh1",
             classify=None, stripe_tints=None, physics=PHYSICS_CONVERSIONS, pi_index=None, drag_from_sibling=None,
-            torque_from_sibling=None, card_ratings=None, chase_camera=None, tire_compounds_from=None):
+            torque_from_sibling=None, card_ratings=None, chase_camera=None, tire_compounds_from=None,
+            countdown_anchor=None):
     """The car's FM4 rows {table: [row]}.  car_id: Horizon's id; new_id: the FM4 id when it differs;
     others: ports_db() of the ports built before this one (their ids count as taken); names: the
     string names (DisplayName, ModelShort) the shared strings pack gives the car, default
@@ -1501,7 +1582,8 @@ def convert(f, h, car_id, offer, offer_id64, mapping_ids, report, new_id=None, o
     too, same_car_torque); chase_camera: the registry's chase_camera (fm4_chase_camera):
     "fm4" (None: the default) = the chase columns of CameraOverrides at 0, "sibling" = the FM4 sibling's,
     "donor" = the donor's row as it is; tire_compounds_from: an FM4 car whose tyre-compound rows the port takes
-    (tire_compounds_from_car)."""
+    (tire_compounds_from_car); countdown_anchor: (the registry's countdown_anchor, the donor cockpit's grips'
+    midpoint from donor_cockpit_grips) or None."""
     chase_camera = chase_camera or CHASE_CAMERA_DEFAULT
     if chase_camera not in CHASE_CAMERA_CHOICES:
         raise SystemExit(f"chase_camera {chase_camera!r}: one of {', '.join(CHASE_CAMERA_CHOICES)} or unset")
@@ -1987,6 +2069,8 @@ def convert(f, h, car_id, offer, offer_id64, mapping_ids, report, new_id=None, o
                 f"{k} #{v}" for k, v in sorted(tints.items())) + ")"
     if chase_camera != "donor":
         fm4_chase_camera(out, report, f, sibling if chase_camera == "sibling" else None)
+    if countdown_anchor is not None:
+        apply_countdown_anchor(out, countdown_anchor[0], countdown_anchor[1], report)
     report["fm4 rows"] = sum(len(v) for v in out.values())
     report["fm4 tables"] = len(out)
     return out

@@ -1,0 +1,25 @@
+{
+ "format": 1,
+ "make": "Radical",
+ "about": "Radical paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {},
+ "cars": {
+  "RAD_SR8LM_10": {
+   "car_id": 1247,
+   "year": 2010,
+   "make": "Radical",
+   "model": "#1 SR8 LM race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  }
+ }
+}

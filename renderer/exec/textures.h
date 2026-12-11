@@ -196,6 +196,11 @@ class Textures {
     uint32_t textures = 0, loads = 0, reloads = 0, unsupported = 0, special_views_skipped = 0,
              retired = 0, evicted = 0;
     uint32_t scaled_loads = 0;  // loads from scaled resolve output
+    // A rational scale: scaled loads through the dense gather, by guest
+    // xenos::TextureFormat; textures over scaled resolve output loaded from the 1x copy instead
+    // because they have mips (made ineligible at a rational scale) or are 3D.
+    uint32_t dense_loads_by_format[64] = {};
+    uint32_t dense_refused_mips = 0, dense_refused_3d = 0;
     // Loads whose scratch space did not fit the arena: a buffer each, created and released with the
     // submission (count, bytes, CPU time creating them).
     uint32_t scratch_buffers = 0;
@@ -377,6 +382,20 @@ class Textures {
   gfx::Ref<gfx::PipelineLayout> load_root_signature_;
   std::vector<gfx::Ref<gfx::Pipeline>> load_pipelines_;
   std::vector<gfx::Ref<gfx::Pipeline>> load_pipelines_scaled_;  // at a scale; null: none
+  // A rational scale (shaders\scaled_fraction.hlsl dense): a texture at scale is
+  // gathered dense (HostEdge(width) x HostEdge(height)) into dense_ as untiled guest bytes, then
+  // loaded from there by its 1x load shader, so every format converts as at 1x.
+  bool fractional_ = false;
+  gfx::Ref<gfx::PipelineLayout> dense_root_signature_;  // b0 16 constants, table t0 + u0
+  gfx::Ref<gfx::Pipeline> dense_pipeline_;
+  gfx::Ref<gfx::Pipeline> verify_fraction_pipeline_;
+  gfx::Ref<gfx::Resource> dense_;  // grown as needed
+  uint64_t dense_bytes_ = 0;
+  gfx::ResourceState dense_state_ = gfx::ResourceState::kUnorderedAccess;
+  // Gathers `key`'s base level at scale into dense_ (UNORDERED_ACCESS -> NON_PIXEL_SHADER_RESOURCE
+  // afterwards): its rows `pitch` bytes apart, slices `slice_bytes`. False if it cannot.
+  bool GatherDense(const Key& key, gfx::CommandList* list, ViewAllocator allocate, void* allocate_context,
+                   uint32_t dense_width, uint32_t dense_height, uint32_t pitch, uint32_t slice_bytes);
   gfx::Ref<gfx::DescriptorHeap> null_srvs_;  // 2D array, 3D, cube
   gfx::Ref<gfx::DescriptorHeap> srv_cache_;
   gfx::CpuDescriptor null_start_, cache_start_;

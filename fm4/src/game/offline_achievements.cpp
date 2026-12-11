@@ -33,6 +33,13 @@
 // each count in FM4ever-achievements.txt too (the laps and the progress the game held after the
 // last one) and, at the next profile load, pushes back what a profile that was not saved lost.
 //
+// None of a Hot Lap lap's achievement work runs at the line itself (GitHub issue 25: on a clean lap
+// the game stood still there for half a second while it ran): the lap hook only notes the steps (LapStep,
+// offline_achievements_logic.h), and the game's thread runs them one a frame after its main loop's step
+// (sub_822B31F0, hooked in ui_sound.cpp), each once the game's database is free (its critical section at
+// database + 12, which the queries enter; another thread holding it made the line wait) or after 0.8 s. The
+// file is kept in memory once read and written by a thread of its own, flushed at the window's close.
+//
 // The race settings (sub_822DE6F0([0x82DC383C]) = [0x82DC383C] + 0x1BC, the GameOptions the lobby
 // presets and career modes fill; offsets from the options' serializer sub_8248F638): +0 GameTypePreset,
 // +4 TrackId, +0x20 NumPlayerBuckets, +0x21C StartingGridOptions (+3 GroupByBucket), +0x24C
@@ -80,15 +87,18 @@
 #include "game/offline_achievements.h"
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <ctime>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
 #include <sstream>
 #include <string>
 
+#include <fmt/format.h>
 #include <rex/cvar.h>
 #include <rex/hook.h>
 #include <rex/input/device.h>
@@ -102,12 +112,21 @@
 #include "game/grid_size.h"
 #include "game/guest_call.h"
 #include "game/offline_achievements_logic.h"
+#include "game/stutter_log.h"
 
 REXCVAR_DECLARE(bool, fm4_unlock_unicorns);  // fm4_app.cpp
 
 FM4_DEV_CVAR_STRING(fm4_debug_today, "", "FM4",
                     "Development: the date the offline achievements take as today "
                     "(YYYY-MM-DD), for checks of Daily Rewards; empty = the PC's date");
+FM4_DEV_CVAR_BOOL(fm4_debug_hot_lap_timing, false, "FM4",
+                  "Development: log how long a Hot Lap lap's achievement work takes on the game's "
+                  "thread, at the line and in each later step, and how long each step waited for the database");
+FM4_DEV_CVAR_INT32(fm4_debug_hot_lap_test, 0, "FM4",
+                   "Development: this many seconds after the profile load, offer eight made-up clean Hot Lap "
+                   "laps 2 s apart through the lap line's own path (all count for Time Attacker, the last four "
+                   "also beat the saved ghost), timed as fm4_debug_hot_lap_timing; they count on the profile in "
+                   "use, so test profiles only. 0 = off");
 
 REX_EXTERN(__imp__sub_823DC790);  // the race's end: RACES_WON, the online values (engine, won)
 REX_EXTERN(__imp__sub_823DE708);  // the engine's load with the profile (engine)
@@ -160,12 +179,67 @@ constexpr uint8_t kWheelSubtype = 0x02;  // XINPUT_DEVSUBTYPE_WHEEL
 std::mutex g_mutex;
 fs::path g_profile;                 // under g_mutex
 std::atomic<uint32_t> g_engine{0};  // the signed-in profile's engine, from its load
+std::atomic<int64_t> g_loaded_at{0};  // when it was loaded (steady clock ticks), for fm4_debug_hot_lap_test
 std::atomic<uint32_t> g_unicorn_query{0};
 // The ghosts on the track: the manager, and per slot the recording sub_8247C478 last played (0 = off).
 std::atomic<uint32_t> g_ghost_manager{0};
 std::atomic<uint32_t> g_ghost_on_track[kGhostSlots] = {};
 
 bool Plausible(uint32_t p) { return p >= 0x00100000u && p < 0xE0000000u && !(p & 3); }
+
+// The steps of a Hot Lap lap's achievement work, timed (fm4_debug_hot_lap_timing): a LapTimer
+// on the stack of the lap's hook collects them, Step marks the end of one.
+using Clock = std::chrono::steady_clock;
+double Ms(Clock::duration d) { return std::chrono::duration<double, std::milli>(d).count(); }
+
+// The game's database is held by a thread now: its critical section (the query sub_8285E4F0 enters
+// database + 12; the SDK keeps the lock count host-endian, -1 = free).
+constexpr uint32_t kDatabaseHolderSlot = 16, kDatabaseLock = 12, kCriticalSectionLockCount = 16;
+bool DatabaseBusy(uint8_t* base) {
+  const uint32_t holder = Load32(base, kDatabaseHolder);
+  const uint32_t db = Plausible(holder) ? Load32(base, holder + kDatabaseHolderSlot) : 0;
+  if (!Plausible(db)) return false;
+  auto* count = reinterpret_cast<int32_t*>(base + db + kDatabaseLock + kCriticalSectionLockCount);
+  return std::atomic_ref<int32_t>(*count).load(std::memory_order_acquire) != -1;
+}
+
+class LapTimer;
+thread_local LapTimer* t_timer = nullptr;
+
+class LapTimer {
+ public:
+  LapTimer(const char* what, uint8_t* base) : what_(what), base_(base) {
+    fm4::stutter::NoteAchievementStep();  // counted for the [stutter] line, every build
+    if (!REXCVAR_GET(fm4_debug_hot_lap_timing) && REXCVAR_GET(fm4_debug_hot_lap_test) <= 0) return;
+    on_ = true;
+    start_ = last_ = Clock::now();
+    busy_ = DatabaseBusy(base_);
+    t_timer = this;
+  }
+  ~LapTimer() {
+    if (!on_) return;
+    t_timer = nullptr;
+    REXLOG_INFO("[achievements] {}: {:.2f} ms on the game's thread ({})", what_, Ms(Clock::now() - start_),
+                steps_.empty() ? std::string("no steps") : steps_.substr(2));
+  }
+  void Step(const char* name) {
+    const Clock::time_point now = Clock::now();
+    steps_ += fmt::format(", {} {:.2f}{}", name, Ms(now - last_), busy_ ? " (the database held at its start)" : "");
+    last_ = now;
+    busy_ = DatabaseBusy(base_);
+  }
+
+ private:
+  const char* what_;
+  uint8_t* base_;
+  bool on_ = false, busy_ = false;
+  Clock::time_point start_, last_;
+  std::string steps_;
+};
+
+void Step(const char* name) {
+  if (t_timer) t_timer->Step(name);
+}
 
 double LoadDouble(const uint8_t* base, uint32_t address) {
   uint64_t v;
@@ -216,26 +290,68 @@ fs::path ProfileFolder() {
   return g_profile;
 }
 
-Progress LoadProgress(const fs::path& folder) {
+// FM4ever-achievements.txt, written on the writer's thread: a temporary file renamed over it.
+bool WriteProgressFile(const fs::path& file, const std::string& text) {
+  std::error_code ec;
+  fs::create_directories(file.parent_path(), ec);
+  fs::path temp = file;
+  temp += ".tmp";
+  bool ok;
+  {
+    std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+    out << text;
+    ok = bool(out);
+  }
+  if (ok) {
+    fs::rename(temp, file, ec);
+    ok = !ec;
+  }
+  if (!ok) REXLOG_WARN("[achievements] {} NOT SAVED", fm4::PathText(file));
+  return ok;
+}
+
+// The writer, made at the first write and never destroyed (its thread waits until the process ends; the
+// window's close flushes it, FlushFiles).
+std::atomic<TextFileWriter*> g_writer{nullptr};
+
+TextFileWriter& Writer() {
+  static TextFileWriter* const writer = [] {
+    auto* w = new TextFileWriter(WriteProgressFile);
+    g_writer = w;
+    return w;
+  }();
+  return *writer;
+}
+
+// The profile's progress as FM4ever keeps it: read from the file once, then kept here and changed here (the
+// game's thread), each change handed to the writer whole. Under g_mutex.
+struct CachedProgress {
+  fs::path folder;
+  Progress progress;
+};
+CachedProgress g_cache;
+
+Progress ReadProgressFile(const fs::path& folder) {
   std::ifstream in(folder / kProgressFile, std::ios::binary);
   std::stringstream text;
   text << in.rdbuf();
   return ParseProgress(text.str());
 }
 
-bool SaveProgress(const fs::path& folder, const Progress& p) {
-  std::error_code ec;
-  fs::create_directories(folder, ec);
-  const fs::path file = folder / kProgressFile;
-  fs::path temp = file;
-  temp += ".tmp";
-  {
-    std::ofstream out(temp, std::ios::binary | std::ios::trunc);
-    out << FormatProgress(p);
-    if (!out) return false;
+// The folder's progress (g_mutex held). A folder not cached yet is read from its file once whatever the writer
+// still holds for it is written.
+Progress& ProgressOf(const fs::path& folder) {
+  if (g_cache.folder != folder) {
+    if (TextFileWriter* w = g_writer.load()) w->Flush(std::chrono::seconds(2));
+    g_cache.folder = folder;
+    g_cache.progress = ReadProgressFile(folder);
   }
-  fs::rename(temp, file, ec);
-  return !ec;
+  return g_cache.progress;
+}
+
+// The progress changed (g_mutex held): its new text to the writer, in the order of the changes.
+void SaveProgress(const fs::path& folder, const Progress& p) {
+  Writer().Post(folder / kProgressFile, FormatProgress(p));
 }
 
 // The keyboard or a racing wheel is the controller in use.
@@ -354,26 +470,58 @@ int RuleProgress(Guest& g, uint32_t engine, uint32_t value) {
 }
 
 // A Hot Lap lap that counts for Time Attacker or Drifting Star: the game's rule gets it, and FM4ever's copy
-// of the count (the laps, and the rule's progress after this one) is written at once.
+// of the count (the laps, and the rule's progress after this one) goes to the writer at once.
 void CountHotLap(Guest& g, uint32_t engine, uint32_t value, LapCount Progress::*count, const char* title) {
   if (!Plausible(engine) || !g.base()[engine + kEngineReady]) {
     REXLOG_INFO("[achievements] {}: lap not counted, no profile loaded", title);
     return;
   }
   Count(g, engine, value, PlainContext(g));
+  Step("rule push");
   const int game = RuleProgress(g, engine, value);
+  Step("progress read");
   const fs::path folder = ProfileFolder();
   if (folder.empty()) {
     REXLOG_INFO("[achievements] {}: lap counted (the game's progress {})", title, game);
     return;
   }
-  Progress progress = LoadProgress(folder);
-  LapCount& c = progress.*count;
-  ++c.laps;
-  c.progress = game >= 0 ? uint32_t(game) : c.progress + 1;
-  const bool saved = SaveProgress(folder, progress);
-  REXLOG_INFO("[achievements] {}: lap counted, {} since FM4ever counts them; the game's progress {} of 10{}", title,
-              c.laps, game, saved ? "" : " (NOT SAVED)");
+  LapCount c;
+  {
+    std::lock_guard lock(g_mutex);
+    Progress& progress = ProgressOf(folder);
+    CountLap(progress.*count, game);
+    c = progress.*count;
+    SaveProgress(folder, progress);
+  }
+  Step("FM4ever's count");
+  REXLOG_INFO("[achievements] {}: lap counted, {} since FM4ever counts them; the game's progress {} of 10", title,
+              c.laps, game);
+}
+
+// Born Competitor: the environment of the track a lap beat a ghost on, kept; the award once every disc
+// environment is in.
+void EnvironmentDone(Guest& g, uint32_t engine, uint32_t track) {
+  const int environment = TrackColumn(g, track, "EnvironmentId");
+  Step("environment read");
+  if (environment < 0 || !IsDiscEnvironment(uint32_t(environment))) return;
+  const fs::path folder = ProfileFolder();
+  if (folder.empty()) return;
+  bool added, all;
+  size_t done = 0;
+  {
+    std::lock_guard lock(g_mutex);
+    Progress& progress = ProgressOf(folder);
+    added = progress.environments.insert(uint32_t(environment)).second;
+    if (added) SaveProgress(folder, progress);
+    for (uint32_t id : kDiscEnvironments) done += progress.environments.count(id);
+    all = AllDiscEnvironments(progress.environments);
+  }
+  Step("FM4ever's environments");
+  if (added) {
+    REXLOG_INFO("[achievements] best-lap ghost beaten in environment {}: {} of {}", environment, done,
+                std::size(kDiscEnvironments));
+  }
+  if (all) Award(g, engine, kBornCompetitor, "the ghost beaten in every environment");
 }
 
 // At profile load: the Hot Lap progress the profile lost (laps driven after its last save) back into the
@@ -393,16 +541,19 @@ void RestoreHotLapCount(Guest& g, uint32_t engine, uint32_t value, const LapCoun
 
 void RaceEnded(PPCContext& ctx, uint8_t* base, uint32_t engine, bool won) {
   if (GameMode(base) == kModeMultiplayer || !Plausible(engine) || !base[engine + kEngineReady]) return;
-  // A Hot Lap ends by its lap count (a point-to-point one after its run; a circuit's) as
-  // a race does, alone on the track: not a race against the AI. Its laps count through the ghost (below).
+  // A Hot Lap ends by its lap count (a point-to-point one after its run; a circuit's
+  // when a number is chosen; UNLIMITED, its default, never ends) as a race does, alone
+  // on the track: not a race against the AI. Its laps count through the ghost (below).
   if (GameMode(base) == kModeHotLap) return;
   g_engine = engine;
+  LapTimer timer("race-end work", base);
   Guest g(ctx, base);
   // The rule context as the original builds it (sub_823DC790: five -1 words, the hired-driver byte 0).
   const uint32_t context = g.Alloc(0x20);
   for (uint32_t i = 0; i < 5; ++i) Store32(base, context + 4 * i, 0xFFFFFFFFu);
   base[context + kContextHiredDriver] = 0;
   g.Call(sub_823C3428, {engine, context});
+  Step("context");
   if (base[context + kContextHiredDriver]) {
     REXLOG_INFO("[achievements] race ended with a hired driver: the offline rules are not fed");
     return;
@@ -417,6 +568,7 @@ void RaceEnded(PPCContext& ctx, uint8_t* base, uint32_t engine, bool won) {
   race.group_by_bucket = base[settings + kSettingsGroupByBucket] != 0;
   const uint32_t track = Load32(base, settings + kSettingsTrack);
   race.ribbon = TrackColumn(g, track, "RibbonConfiguration");
+  Step("track read");
   const std::vector<uint32_t> kinds = CompletedValues(race);
   REXLOG_INFO("[achievements] race ended: car {}, track {} (ribbon {}), scoring {}, place {}, buckets {}{}, {}; "
               "{}",
@@ -427,22 +579,26 @@ void RaceEnded(PPCContext& ctx, uint8_t* base, uint32_t engine, bool won) {
   if (!PositionRace(race)) return;
   if (won) Count(g, engine, kRacesWonOnline, context);
   for (uint32_t value : kinds) Count(g, engine, value, context);
+  Step("rule pushes");
 }
 
 void ProfileLoaded(PPCContext& ctx, uint8_t* base, uint32_t engine) {
   if (!Plausible(engine) || !base[engine + kEngineReady]) return;
   g_engine = engine;
+  g_loaded_at = Clock::now().time_since_epoch().count();
   const fs::path folder = ProfileFolder();
   if (folder.empty()) return;
   Guest g(ctx, base);
-  Progress progress = LoadProgress(folder);
-  const std::string today = Today();
-  if (!progress.days.count(today)) {
-    progress.days.insert(today);
-    const bool saved = SaveProgress(folder, progress);
-    REXLOG_INFO("[achievements] the game started on {} different day(s){}", progress.days.size(),
-                saved ? "" : " (NOT SAVED)");
+  Progress progress;
+  bool new_day = false;
+  {
+    std::lock_guard lock(g_mutex);
+    Progress& cached = ProgressOf(folder);
+    new_day = cached.days.insert(Today()).second;
+    if (new_day) SaveProgress(folder, cached);
+    progress = cached;
   }
+  if (new_day) REXLOG_INFO("[achievements] the game started on {} different day(s)", progress.days.size());
   if (progress.days.size() >= kDaysNeeded) Award(g, engine, kDailyRewards, "started on five different days");
   RestoreHotLapCount(g, engine, kCompleteTimed, progress.timed, "Time Attacker");
   RestoreHotLapCount(g, engine, kCompleteDrift, progress.drift, "Drifting Star");
@@ -464,7 +620,90 @@ struct HotLapOffer {
   BestLap saved, session;
 };
 
-void HotLapLap(PPCContext& ctx, uint8_t* base, const HotLapOffer& lap) {
+// The steps a Hot Lap line crossing left (LapStep), for the game's thread to run one a frame.
+struct PendingStep {
+  LapStep step;
+  uint32_t engine;
+  bool has_track;  // the race settings were there at the line
+  uint32_t track;
+};
+std::mutex g_steps_mutex;
+std::deque<PendingStep> g_steps;            // under g_steps_mutex
+std::atomic<bool> g_steps_waiting{false};
+Clock::time_point g_front_since;            // the game's thread: when the first step started waiting
+int g_front_busy_frames = 0;                // the game's thread: frames it found the database held
+// How long a step waits for the game's database to be free before it runs anyway (and waits on it as the
+// line did): the unlock then comes at most this much after the line.
+constexpr auto kMostDatabaseWait = std::chrono::milliseconds(800);
+
+void QueueSteps(const std::vector<LapStep>& steps, uint32_t engine, bool has_track, uint32_t track) {
+  if (steps.empty()) return;
+  std::lock_guard lock(g_steps_mutex);
+  if (g_steps.empty()) {
+    g_front_since = Clock::now();
+    g_front_busy_frames = 0;
+  }
+  for (LapStep s : steps) g_steps.push_back({s, engine, has_track, track});
+  g_steps_waiting.store(true, std::memory_order_release);
+}
+
+void RunStep(Guest& g, const PendingStep& s) {
+  switch (s.step) {
+    case LapStep::kAwardNoController:
+      Award(g, s.engine, kLookMaNoController, "a Hot Lap lap with the keyboard or a wheel");
+      break;
+    case LapStep::kCountTimed:
+      CountHotLap(g, s.engine, kCompleteTimed, &Progress::timed, "Time Attacker (a clean lap time)");
+      break;
+    case LapStep::kAwardRivals:
+      Award(g, s.engine, kRivalsShootout, "the best-lap ghost beaten in Hot Lap");
+      break;
+    case LapStep::kEnvironment:
+      if (s.has_track) EnvironmentDone(g, s.engine, s.track);
+      break;
+    case LapStep::kCountDrift:
+      CountHotLap(g, s.engine, kCompleteDrift, &Progress::drift, "Drifting Star (5,000+ drift points)");
+      break;
+  }
+}
+
+// The game's thread, once a frame after the main loop's step: the first waiting step, once the game's
+// database is free (another thread holding it would make the game wait for it, as at the line).
+void RunPendingStep(PPCContext& ctx, uint8_t* base) {
+  if (!g_steps_waiting.load(std::memory_order_acquire)) return;
+  PendingStep s;
+  double waited_ms;
+  int busy_frames;
+  {
+    std::lock_guard lock(g_steps_mutex);
+    if (g_steps.empty()) {
+      g_steps_waiting = false;
+      return;
+    }
+    const Clock::time_point now = Clock::now();
+    if (DatabaseBusy(base) && now - g_front_since < kMostDatabaseWait) {
+      ++g_front_busy_frames;
+      return;
+    }
+    s = g_steps.front();
+    g_steps.pop_front();
+    waited_ms = Ms(now - g_front_since);
+    busy_frames = g_front_busy_frames;
+    g_front_since = now;
+    g_front_busy_frames = 0;
+    g_steps_waiting.store(!g_steps.empty(), std::memory_order_release);
+  }
+  LapTimer timer(LapStepName(s.step), base);
+  if (REXCVAR_GET(fm4_debug_hot_lap_timing) || REXCVAR_GET(fm4_debug_hot_lap_test) > 0) {
+    REXLOG_INFO("[achievements] {}: run {:.1f} ms after its turn came ({} frame(s) with the database held)",
+                LapStepName(s.step), waited_ms, busy_frames);
+  }
+  Guest g(ctx, base);
+  RunStep(g, s);
+}
+
+void HotLapLap(uint8_t* base, const HotLapOffer& lap) {
+  LapTimer timer("Hot Lap lap-line work", base);
   const Ghost beaten = GhostBeaten(lap.clean, lap.time, lap.saved, lap.session);
   const bool beat = beaten != Ghost::kNone;
   const char* verdict = beaten == Ghost::kSaved     ? "the saved best-ever ghost beaten"
@@ -474,43 +713,47 @@ void HotLapLap(PPCContext& ctx, uint8_t* base, const HotLapOffer& lap) {
   REXLOG_INFO("[achievements] Hot Lap lap {} {} ({:.3f} s); ghosts: saved best-ever {}, session best {}; {}",
               LapTimeText(lap.time), lap.clean ? "clean" : "dirty", lap.time, GhostText(lap.saved),
               GhostText(lap.session), verdict);
-  const uint32_t engine = g_engine;
-  Guest g(ctx, base);
-  if (KeyboardOrWheel()) Award(g, engine, kLookMaNoController, "a Hot Lap lap with the keyboard or a wheel");
-  if (TimeAttackLap(lap.clean, lap.time)) {
-    CountHotLap(g, engine, kCompleteTimed, &Progress::timed, "Time Attacker (a clean lap time)");
-  }
-  if (!beat) return;
-  Award(g, engine, kRivalsShootout, "the best-lap ghost beaten in Hot Lap");
+  Step("log");
+  const bool keyboard_or_wheel = KeyboardOrWheel();
+  Step("controller");
   const uint32_t settings = RaceSettings(base);
-  if (!settings) return;
-  const int environment =
-      TrackColumn(g, Load32(base, settings + kSettingsTrack), "EnvironmentId");
-  if (environment < 0 || !IsDiscEnvironment(uint32_t(environment))) return;
-  const fs::path folder = ProfileFolder();
-  if (folder.empty()) return;
-  Progress progress = LoadProgress(folder);
-  if (progress.environments.insert(uint32_t(environment)).second) {
-    const bool saved = SaveProgress(folder, progress);
-    size_t done = 0;
-    for (uint32_t id : kDiscEnvironments) done += progress.environments.count(id);
-    REXLOG_INFO("[achievements] best-lap ghost beaten in environment {}: {} of {}{}", environment, done,
-                std::size(kDiscEnvironments), saved ? "" : " (NOT SAVED)");
-  }
-  if (AllDiscEnvironments(progress.environments)) {
-    Award(g, engine, kBornCompetitor, "the ghost beaten in every environment");
-  }
+  QueueSteps(LapSteps(keyboard_or_wheel, lap.clean, lap.time, beat), g_engine, settings != 0,
+             settings ? Load32(base, settings + kSettingsTrack) : 0);
+  Step("queued");
 }
 
 // A Hot Lap lap's drift score (the slot 3 offer): Drifting
 // Star at 5,000 points or more. Every lap's score is logged.
-void HotLapDrift(PPCContext& ctx, uint8_t* base, double points, bool clean) {
+void HotLapDrift(uint8_t* base, double points, bool clean) {
+  LapTimer timer("Hot Lap drift-score work", base);
   const bool counts = DriftLap(points);
   REXLOG_INFO("[achievements] Hot Lap lap drift score {:.0f} ({}); {}", points, clean ? "clean" : "dirty",
               counts ? "5,000 or more: counts for Drifting Star" : "under 5,000");
-  if (!counts) return;
-  Guest g(ctx, base);
-  CountHotLap(g, g_engine, kCompleteDrift, &Progress::drift, "Drifting Star (5,000+ drift points)");
+  QueueSteps(DriftSteps(points), g_engine, false, 0);
+}
+
+// fm4_debug_hot_lap_test: made-up clean Hot Lap laps through the lap line's path, on the game's thread, without
+// driving one. The first half count for Time Attacker only (the reporter's case of GitHub issue 25); the rest
+// also beat a saved ghost that was on the track (its video's case: Rivals Shootout and the environment too).
+// Each lap is offered with a drift score of 0, as a lap without drifting is.
+void HotLapTest(uint8_t* base) {
+  constexpr int kLaps = 8;
+  constexpr double kGap = 2.0;
+  static int next = 0;
+  const int after = REXCVAR_GET(fm4_debug_hot_lap_test);
+  const int64_t loaded = g_loaded_at.load();
+  if (after <= 0 || !loaded || next >= kLaps) return;
+  const double since =
+      std::chrono::duration<double>(Clock::now().time_since_epoch() - Clock::duration(loaded)).count();
+  if (since < after + kGap * next) return;
+  HotLapOffer lap;
+  lap.clean = true;
+  lap.time = 60.0 - next;
+  if (next >= kLaps / 2) lap.saved = BestLap{true, true, 61.0, true};
+  ++next;
+  REXLOG_INFO("[achievements] test lap {} of {} (fm4_debug_hot_lap_test)", next, kLaps);
+  HotLapLap(base, lap);
+  HotLapDrift(base, 0.0, true);
 }
 
 // A save of a load / save popup went through: Show Off when it was a replay.
@@ -532,12 +775,26 @@ void SetProfileFolder(const fs::path& folder) {
   g_profile = folder;
 }
 
+void OnFrame(PPCContext& ctx, uint8_t* base) {
+  RunPendingStep(ctx, base);
+  if (REXCVAR_GET(fm4_debug_hot_lap_test) > 0) HotLapTest(base);
+}
+
+void FlushFiles() {
+  TextFileWriter* const writer = g_writer.load();
+  if (writer && !writer->Flush(std::chrono::seconds(2))) {
+    REXLOG_WARN("[achievements] FM4ever-achievements.txt still being written at the close");
+  }
+}
+
 std::string FormerUnicornsSql(const std::string& not_arcade) {
   return "CREATE TABLE IF NOT EXISTS FM4ever_Unicorns (Id INTEGER PRIMARY KEY);\r\n"
          "INSERT OR IGNORE INTO FM4ever_Unicorns SELECT Id FROM Data_Car WHERE IsUnicorn<>0 AND "
          "MediaName<>'NUL_Car_00'" +
          not_arcade + ";\r\n";
 }
+
+int TrackColumnOf(guest::Guest& g, uint32_t track, const char* column) { return TrackColumn(g, track, column); }
 
 }  // namespace fm4::offline_achievements
 
@@ -572,8 +829,8 @@ REX_HOOK_RAW(sub_824902E0) {
     lap.session = ReadGhost(base, manager, kGhostSessionBest);
   }
   __imp__sub_824902E0(ctx, base);
-  if (hot_lap_lap) HotLapLap(ctx, base, lap);
-  if (hot_lap_drift) HotLapDrift(ctx, base, value, clean);
+  if (hot_lap_lap) HotLapLap(base, lap);
+  if (hot_lap_drift) HotLapDrift(base, value, clean);
 }
 
 // The ghosts put on the track: sub_8247C510 first takes slots 2, 3, 5 and 6 off (sub_8293FCF0 on each

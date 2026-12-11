@@ -5,7 +5,8 @@
 //
 // The file: UTF-8, '#' lines are comments, every other line is media<TAB>sequence<TAB>name - the car's
 // Data_Car.MediaName, the swatch's Combo_Colors.Sequence (1-based) and the name as the maker writes it. An empty name
-// is a race livery (the line shows nothing); a swatch with no line is one the lists do not cover yet.
+// is a race livery (the line shows nothing); a swatch with no line is one the lists do not cover yet. A car with a
+// single swatch shows nothing either, in the table or not (Decide).
 #pragma once
 
 #include <cstdint>
@@ -91,7 +92,7 @@ inline std::string GuestString(const uint8_t* base, uint32_t string, uint32_t li
   return std::string(reinterpret_cast<const char*>(base + data), size);
 }
 
-enum class Found { kNone, kName, kLivery };
+enum class Found { kNone, kName, kLivery, kSingle };
 
 // The swatch's entry: kName with its name, kLivery (no line), or kNone (not in the table).
 inline Found Lookup(const Table& table, std::string_view media, uint32_t sequence, std::string* name) {
@@ -100,6 +101,18 @@ inline Found Lookup(const Table& table, std::string_view media, uint32_t sequenc
   if (it->second.empty()) return Found::kLivery;
   *name = it->second;
   return Found::kName;
+}
+
+// What the line shows for the highlighted swatch of a car whose colour list has
+// `swatches` entries (its Combo_Colors rows, as the colour screen built them). A car
+// with a single swatch gets kSingle, no line, whatever the table says or lacks: with
+// fewer than 2 colours the screen hides its picker (HIDE_COLOR_PICKER), so there is no
+// colour to name. This covers every car, ported or not; the table's own single-swatch
+// entries are all no-name ones, so for them nothing changes. Any other car: Lookup.
+inline Found Decide(const Table& table, std::string_view media, uint32_t sequence, uint32_t swatches,
+                    std::string* name) {
+  if (swatches == 1) return Found::kSingle;
+  return Lookup(table, media, sequence, name);
 }
 
 // The name as the line shows it: one byte per character in Latin-1 (fm4::guest::Guest::String takes each byte as one

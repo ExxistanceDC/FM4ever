@@ -408,7 +408,7 @@ bool Executor::TryWheelBlur(const DrawInput& input, const exec::DescribedDraw& d
       guest_queries_open_ || (input.viz_query_condition & 0x100) ||
       color->draw_format != gfx::Format::kR16G16B16A16Float ||
       regs.Get<reg::RB_MODECONTROL>().edram_mode != xenos::EdramMode::kColorDepth ||
-      !(regs.Get<reg::RB_COLOR_MASK>().value & 0xF) || context.viewport.width < 480.0f * float(color->raster_x)) {
+      !(regs.Get<reg::RB_COLOR_MASK>().value & 0xF) || context.viewport.width < 480.0f * color->raster_x.value()) {
     return reject("the draw is not the scene's (state, target or viewport)");
   }
   // Opaque spokes: the 3D rim is kept (c40.x, the share of the flat picture, is 0) and visible
@@ -543,7 +543,7 @@ bool Executor::TryWheelBlur(const DrawInput& input, const exec::DescribedDraw& d
   if (!visible) return reject("part of it is behind the camera");
   rim_pixels *= kRimShare;
   // Of the image shown: the scene's raster may be below the resolution scale (upscaling).
-  const double shown_scale = double(scale_.raster_x()) / double(std::max(color->raster_x, 1u));
+  const double shown_scale = scale_.raster_x().value_d() / std::max(color->raster_x, Ratio(1)).value_d();
   if (rim_pixels * shown_scale < kMinWheelPixels || (lod0_only && rim_pixels < 12.0)) {
     return reject("it is small on the screen");
   }

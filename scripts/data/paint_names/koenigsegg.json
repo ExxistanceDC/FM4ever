@@ -1,0 +1,234 @@
+{
+ "format": 1,
+ "make": "Koenigsegg",
+ "about": "Koenigsegg paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "hj-koenigsegg-none": {
+   "url": "https://www.motorauthority.com/news/1081856_inside-koenigsegg-shows-the-agera-r-paint-process-video",
+   "what": "Motor Authority and Jalopnik pieces on Koenigsegg paint (seen as search snippets): customers specify their own colours, very few Agera Rs leave the factory in the same livery; no standard colour names found for the CC8S, CCX or Agera"
+  }
+ },
+ "cars": {
+  "KOE_Agera_11": {
+   "car_id": 1397,
+   "year": 2011,
+   "make": "Koenigsegg",
+   "model": "Agera",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a dark grey metallic"
+    },
+    "2": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a bright solid red"
+    },
+    "3": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a bright solid orange"
+    },
+    "4": {
+     "name": "Light Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a pale solid orange"
+    },
+    "5": {
+     "name": "Teal",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a light solid teal"
+    },
+    "6": {
+     "name": "Light Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a pale blue metallic"
+    },
+    "7": {
+     "name": "Light Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a light solid grey"
+    }
+   }
+  },
+  "KOE_CC8_02": {
+   "car_id": 294,
+   "year": 2002,
+   "make": "Koenigsegg",
+   "model": "CC8S",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a light silver metallic"
+    },
+    "2": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a bright solid red"
+    }
+   }
+  },
+  "KOE_CCGT_08": {
+   "car_id": 1007,
+   "year": 2008,
+   "make": "Koenigsegg",
+   "model": "CCGT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "KOE_CCXR_09": {
+   "car_id": 1521,
+   "year": 2009,
+   "make": "Koenigsegg",
+   "model": "CCXR",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "KOE_CCX_06": {
+   "car_id": 1275,
+   "year": 2006,
+   "make": "Koenigsegg",
+   "model": "CCX",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a mid silver metallic"
+    },
+    "2": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; the solid black"
+    },
+    "3": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a bright solid red"
+    },
+    "4": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a bright solid orange"
+    },
+    "5": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a warm solid yellow"
+    },
+    "6": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a deep blue metallic"
+    },
+    "7": {
+     "name": "Purple",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a violet metallic"
+    }
+   }
+  }
+ }
+}

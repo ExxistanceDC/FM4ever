@@ -75,6 +75,7 @@ SCRIPTS = ("hzbatch.py", "hzcar.py", "hzcar_db.py", "fm3conv.py", "fm3carbin.py"
            "disc_editions.py", "disc_editions.json",
            "fm4track.py",   # the ported tracks' builder (below) uses it
            "fm1anim.py", "fm1pvs.py", "fm1track.py",   # FM1's Tokyo Circuit's builder (tracks/fm1env.py) uses them
+           "jobcount.py",   # the job-count rule: fm1env.py's road bake (Tokyo), fm23sound.py, carscene.py check
            "track_native.py",   # the track builders' C in fm4native (setup\native\fm4track.c)
            # the newer Forza games' cars (Forza Motorsport (2023)'s car packs, from the player's own install), and the
            # modules fm23car.py imports (a static scan); their C in fm4native (setup\native\fm4newer.c)
@@ -87,14 +88,20 @@ SCRIPTS = ("hzbatch.py", "hzcar.py", "hzcar_db.py", "fm3conv.py", "fm3carbin.py"
            "fm23sound.py", "sound_native.py",
            # a port's kits decided from its source's own kit table (fm23car.py imports them for a car with
            # registry kits_from_table)
-           "carscene.py", "kitplan.py")
+           "carscene.py", "kitplan.py",
+           # registry flag livery-masks: livery masks made from a port's own body (hzcar.py imports it); its C in
+           # fm4native (setup\native\fm4livery.c)
+           "liverymask.py")
 # Never staged: the cars of a pack not out yet (newer_registry.py), and a development-only converter step
 # (hzcar.lamp_step, off unless FM4EVER_UNRELEASED=1); a copy an earlier staging left is removed, with its compiled file
 UNSTAGED = ("newer_cars_unreleased.json", "carlamps.py",
             # the development-only cars (newer_registry.py: never shipped)
             "newer_cars_dev.json",
             # the makes of cars not released yet (hzmakes.py PRIVATE): their names, texts and logos never staged
-            "makes_unreleased.json")
+            "makes_unreleased.json",
+            # the ports' paint names made at install (fm23car.py / hzbatch.py run it when it is there):
+            # held back with the rest of the paint names until they ship (1.0.0), then moved to SCRIPTS
+            "paint_words.py")
 assert not set(UNSTAGED) & set(SCRIPTS)
 # The ported FM3 tracks' builder: scripts\tracks\fm3env.py and the modules it imports (a
 # static scan of its imports), in the same folders under convert\scripts.

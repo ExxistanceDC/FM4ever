@@ -17,4 +17,9 @@ void AddRow(fm4::guest::Guest& g, uint32_t menu);
 // game\benchmark.cpp): while its menu is in the column, the page shows.
 void OnProfileInput(uint32_t screen);
 
+// A CMenuCtrl's input is about to run (sub_8263EA88, hooked in game\page_jump.cpp; r3 `menu`, r4 `input`): in the
+// column, while the page shows, the menu's up / down are taken so the game's empty column list makes no end sound
+// under the page's own.
+void OnMenuInput(PPCContext& ctx, uint8_t* base, uint32_t menu, uint32_t input);
+
 }  // namespace fm4::achievements_menu

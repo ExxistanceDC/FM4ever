@@ -6,8 +6,10 @@
 // The exe starts on any GPU, and DLSS is unavailable without a GeForce RTX GPU
 // or the DLL. Render size = output size is DLAA (native anti-aliasing); a larger
 // output is DLSS upscaling, with the quality mode nearest to the ratio. DLSS 3.1
-// and later has no sharpening of its own: Frame::sharpness is not used.
+// and later has no sharpening of its own: Frame::sharpness is not used. The
+// render preset: exec\dlss_preset.h (K on RTX 20 / 30, else the DLL's default).
 #include "d3d12/upscale_native.h"
+#include "exec/dlss_preset.h"
 #include "gfx/test_aids.h"  // FM4_TEST_ENV
 
 #if FM4_HAS_DLSS
@@ -87,6 +89,30 @@ NVSDK_NGX_PerfQuality_Value QualityFor(double ratio) {
 }
 
 std::string Utf8(const std::filesystem::path& p) { return fm4setup::PathToUtf8(p); }
+
+static_assert(NVSDK_NGX_DLSS_Hint_Render_Preset_K == 11, "exec\\dlss_preset.h numbers the presets A = 1");
+
+// The render preset for features on this device with this DLL (exec\dlss_preset.h): the card's
+// class from its adapter's PCI ids.
+exec::dlss_preset::Choice PresetChoice(ID3D12Device* device, const std::string& dll_version) {
+  exec::dlss_preset::Inputs in;
+  ComPtr<IDXGIFactory4> factory;
+  ComPtr<IDXGIAdapter1> adapter;
+  DXGI_ADAPTER_DESC1 desc = {};
+  if (device && SUCCEEDED(CreateDXGIFactory1(IID_PPV_ARGS(&factory))) &&
+      SUCCEEDED(factory->EnumAdapterByLuid(device->GetAdapterLuid(), IID_PPV_ARGS(&adapter))) &&
+      SUCCEEDED(adapter->GetDesc1(&desc))) {
+    in.have_ids = true;
+    in.vendor_id = desc.VendorId;
+    in.device_id = desc.DeviceId;
+  }
+  in.dll_version = dll_version;
+  in.debug_class = FM4_TEST_ENV("FM4_DEBUG_DLSS_GPU_CLASS");
+  in.debug_preset = FM4_TEST_ENV("FM4_DEBUG_DLSS_PRESET");
+  in.debug_class_name = FM4_TEST_NOTE("FM4_DEBUG_DLSS_GPU_CLASS");
+  in.debug_preset_name = FM4_TEST_NOTE("FM4_DEBUG_DLSS_PRESET");
+  return exec::dlss_preset::Choose(in);
+}
 
 // Where the DLL is looked for (SetDlssLocation; under g_ngx_mutex) and the file found there.
 struct NgxLocation {
@@ -438,6 +464,9 @@ class DlssBackend : public UpscaleBackend {
     if (!version.empty()) name_ = "DLSS " + version;
   }
 
+  // The render preset every feature asks for in every quality mode (PresetChoice); 0: none.
+  void set_preset(unsigned value) { preset_ = value; }
+
  private:
   struct Feature {
     NVSDK_NGX_Handle* handle = nullptr;
@@ -479,8 +508,8 @@ class DlssBackend : public UpscaleBackend {
     return &feature;
   }
 
-  // A DLSS feature for these sizes recorded into `list` (the game's requests: no preset, unless the
-  // debug variable asks).
+  // A DLSS feature for these sizes recorded into `list` (the game's requests: the preset of
+  // set_preset, none unless exec\dlss_preset.h asks for one).
   bool CreateFeature(ID3D12GraphicsCommandList* list, const Frame& f, Feature* feature, std::string* why) {
     *feature = {};
     if (NVSDK_NGX_FAILED(NVSDK_NGX_D3D12_AllocateParameters(&feature->params))) {
@@ -488,16 +517,14 @@ class DlssBackend : public UpscaleBackend {
       return false;
     }
     NVSDK_NGX_Parameter_SetUI(feature->params, NVSDK_NGX_Parameter_FreeMemOnReleaseFeature, 1);
-    if (const char* preset = FM4_TEST_ENV("FM4_DEBUG_DLSS_PRESET"); preset && *preset >= 'A') {
-      const unsigned value = unsigned(*preset - 'A' + 1);
+    if (preset_) {
       for (const char* mode : {NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_DLAA,
                                NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Quality,
                                NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Balanced,
                                NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Performance,
                                NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_UltraPerformance}) {
-        NVSDK_NGX_Parameter_SetUI(feature->params, mode, value);
+        NVSDK_NGX_Parameter_SetUI(feature->params, mode, preset_);
       }
-      REXLOG_INFO("[upscale] DLSS preset {} asked for" FM4_TEST_NOTE(" (FM4_DEBUG_DLSS_PRESET)"), *preset);
     }
     NVSDK_NGX_DLSS_Create_Params create = {};
     create.Feature.InWidth = f.width;
@@ -571,6 +598,7 @@ class DlssBackend : public UpscaleBackend {
   std::vector<ComPtr<ID3D12Resource>> retired_;
   uint32_t copy_width_ = 0, copy_height_ = 0;
   std::string name_ = "DLSS";
+  unsigned preset_ = 0;  // NVSDK_NGX_DLSS_Hint_Render_Preset; 0: the DLL's default
   bool create_failed_ = false, evaluate_failed_logged_ = false;
   std::atomic<bool> failed_{false};  // set on the recording worker, read on the GPU thread
 };
@@ -636,8 +664,10 @@ DlssInfo DlssProbe(gfx::Device& gfx_device) {
     return info;
   }
   info.version = file.version;
-  // A throwaway NGX session: the capability query needs the device; the backend makes its own.
+  // A throwaway NGX session: the capability query needs the device; the backend makes its own. Its
+  // features ask for the preset the game's will (the file found's version: NGX has not loaded it yet).
   DlssBackend probe(device);
+  probe.set_preset(PresetChoice(device, file.version).value());
   if (!probe.Initialize(&info.why)) return info;
   std::filesystem::path loaded;
   std::string loaded_version;
@@ -702,6 +732,9 @@ std::unique_ptr<UpscaleBackend> CreateDlssBackend(gfx::Device& gfx_device, std::
     if (!g_loaded_version.empty()) version = g_loaded_version;
   }
   backend->set_version(version);
+  const exec::dlss_preset::Choice preset = PresetChoice(device, version);
+  REXLOG_INFO("[upscale] {}", preset.log);
+  backend->set_preset(preset.value());
   return backend;
 }
 

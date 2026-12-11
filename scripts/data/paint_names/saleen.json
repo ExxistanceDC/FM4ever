@@ -1,0 +1,581 @@
+{
+ "format": 1,
+ "make": "Saleen",
+ "about": "Saleen paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8a-sal-2000-search": {
+   "url": "https://www.streetsideclassics.com/vehicles/5187-atl/2000-ford-mustang-saleen-s281-sc",
+   "what": "Dealer and auction listings for 2000 Saleen S281 cars (seen as search snippets): one in Performance Red Clearcoat, one in Laser Red Metallic, one in Silver (YN) with black stripes; Saleen added Lizstick Red and Speedlab Yellow in 2000; Saleen did not publish a per-car colour list"
+  },
+  "m8a-sal-2006-soec": {
+   "url": "https://soec.org/datasheets/mustang/2006_s281_3v_specs_soec.pdf",
+   "what": "Saleen 2006 S281 3V standard features sheet (Saleen Owners and Enthusiasts Club, reprinted with Saleen's permission), read with pypdf: colour combinations HP Performance White, D3 Torch Red, UA Black, G9 Vista Blue (new for 2006), TL Satin Silver Metallic, D6 Screaming Yellow, T8 Tungsten Grey Metallic (new for 2006), G2 Redfire, P1 Legend Lime, P3 Windveil Blue; exactly 10 colours"
+  },
+  "m8a-sal-2008-soec": {
+   "url": "https://www.soec.org/datasheets/f150/2008_S331_SC_SuperCrew_OrderGuide1-3.pdf",
+   "what": "Saleen 2008 S331 SC SuperCrew order guide (soec.org), read with pypdf: standard Oxford White YZ, Bright Red Clearcoat Metallic E4, Black UA, Dark Shadow Grey Metallic CX, Redfire Metallic G2; custom factory paint Speedlab Yellow SY, Saleen S7 Silver S7, Lizstick Red LZ, Pearl White PW, Black Metallic SB, Beryllium BM, Victory Blue VB, Bright Signature Red BS; Legacy series (Ford GT owners) Mark IV Red, Tungsten Metallic, Midnight Blue Metallic, Speed Yellow, Mark II Black, Centennial White, Silver Metallic, Heritage Blue; the Supercab is the same truck, the sheet is the SuperCrew's"
+  },
+  "m8a-sal-s7-ecr": {
+   "url": "https://exclusivecarregistry.com/model/saleen/s7",
+   "what": "Exclusive Car Registry, Saleen S7: owner-reported colours Lizstick Red (7 cars), Silver (2), Beryllium Orange, Black, Orange, Signature Red; with the 2008 order guide's custom list (Speedlab Yellow, S7 Silver, Lizstick Red, Pearl White, Beryllium, Victory Blue) it is the nearest to an S7 palette; Autoblog says the S7's specialty paints were offered on the S331"
+  },
+  "m8a-sal-s7-search": {
+   "url": "https://www.corral.net/threads/saleen-mustang-paint-codes.647228/",
+   "what": "Corral.net forum (seen as a search snippet; unverified): Saleen custom colours Speedlab Yellow, Victory Blue, Lizstick Red, Saleen S7 Silver, Pearl White, Black Metallic, Beryllium, Bright Signature Red; RM Sotheby's describes one 2004 S7 in Speedlab Silver; Saleen's own brochure for the S7 palette was not found"
+  },
+  "m8a-sal-sn95": {
+   "url": "https://www.sn95forums.com/threads/official-ford-paint-codes-94-04.51999/",
+   "what": "SN95 forums, 'Official Ford paint codes 94-04': the 2000 list also has Sunburst Gold B6, Rio Red E8, Amazon Green SU and others; the page notes errors in the source book, so the Steeda list is used for the 2000 orange"
+  },
+  "m8a-sal-steeda": {
+   "url": "https://www.steeda.com/1994-2004-mustang-color-guide",
+   "what": "Steeda 1994-2004 Mustang colour guide: 2000 colours Laser Red E9, Crystal White ZR, Performance Red ES, Bright Atlantic Blue K7, Atlantic Blue K6, Electric Green SW, Zinc Yellow B7, Sunburst Orange BP, Black UA, Silver YN"
+  }
+ },
+ "cars": {
+  "SAL_11_S7R_02": {
+   "car_id": 590,
+   "year": 2002,
+   "make": "Saleen",
+   "model": "#11 S7-R race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "SAL_26_S7R_01": {
+   "car_id": 552,
+   "year": 2001,
+   "make": "Saleen",
+   "model": "#26 S7-R race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "SAL_2_S7_03": {
+   "car_id": 551,
+   "year": 2003,
+   "make": "Saleen",
+   "model": "#2 S7-R race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "SAL_S281_00": {
+   "car_id": 434,
+   "year": 2000,
+   "make": "Saleen",
+   "model": "S281",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Crystal White",
+     "code": "ZR",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-steeda",
+      "m8a-sal-sn95",
+      "m8a-sal-2000-search"
+     ],
+     "note": "a white (the swatch is flagged metallic). Saleen used the Ford Mustang palette of the year (Steeda's 2000 list); the swatch has black or grey stripes.",
+     "variant": "black stripes"
+    },
+    "2": {
+     "name": "Black",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-steeda",
+      "m8a-sal-sn95",
+      "m8a-sal-2000-search"
+     ],
+     "note": "the solid black. Saleen used the Ford Mustang palette of the year (Steeda's 2000 list); the swatch has black or grey stripes.",
+     "variant": "grey stripes"
+    },
+    "3": {
+     "name": "Laser Red",
+     "code": "E9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-steeda",
+      "m8a-sal-sn95",
+      "m8a-sal-2000-search"
+     ],
+     "note": "a darker red metallic; Laser Red Metallic is seen on a 2000 S281. Saleen used the Ford Mustang palette of the year (Steeda's 2000 list); the swatch has black or grey stripes.",
+     "runner_up": "Performance Red",
+     "variant": "grey stripes"
+    },
+    "4": {
+     "name": "Performance Red",
+     "code": "ES",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-steeda",
+      "m8a-sal-sn95",
+      "m8a-sal-2000-search"
+     ],
+     "note": "the brighter red; Performance Red Clearcoat is seen on a 2000 S281. Saleen used the Ford Mustang palette of the year (Steeda's 2000 list); the swatch has black or grey stripes.",
+     "runner_up": "Laser Red",
+     "variant": "grey stripes"
+    },
+    "5": {
+     "name": "Sunburst Orange",
+     "code": "BP",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-steeda",
+      "m8a-sal-sn95",
+      "m8a-sal-2000-search"
+     ],
+     "note": "an orange metallic; Sunburst Orange is the only orange on the Steeda 2000 list (the SN95 forum list has Sunburst Gold B6 instead, a gold). Saleen used the Ford Mustang palette of the year (Steeda's 2000 list); the swatch has black or grey stripes.",
+     "runner_up": "Sunburst Gold",
+     "variant": "black stripes"
+    },
+    "6": {
+     "name": "Zinc Yellow",
+     "code": "B7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-steeda",
+      "m8a-sal-sn95",
+      "m8a-sal-2000-search"
+     ],
+     "note": "the solid yellow; Zinc Yellow was the spring 2000 yellow (Saleen also had a Speedlab Yellow). Saleen used the Ford Mustang palette of the year (Steeda's 2000 list); the swatch has black or grey stripes.",
+     "runner_up": "Speedlab Yellow",
+     "variant": "black stripes"
+    },
+    "7": {
+     "name": "Silver",
+     "code": "YN",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-steeda",
+      "m8a-sal-sn95",
+      "m8a-sal-2000-search"
+     ],
+     "note": "a light silver metallic; Silver (YN) is seen on a 2000 S281. Saleen used the Ford Mustang palette of the year (Steeda's 2000 list); the swatch has black or grey stripes.",
+     "variant": "black stripes"
+    },
+    "8": {
+     "name": "Bright Atlantic Blue",
+     "code": "K7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-steeda",
+      "m8a-sal-sn95",
+      "m8a-sal-2000-search"
+     ],
+     "note": "a strong blue metallic; Bright Atlantic Blue K7 (Atlantic Blue K6 is the darker one). Saleen used the Ford Mustang palette of the year (Steeda's 2000 list); the swatch has black or grey stripes.",
+     "runner_up": "Atlantic Blue",
+     "variant": "grey stripes"
+    }
+   }
+  },
+  "SAL_S281_06": {
+   "car_id": 435,
+   "year": 2006,
+   "make": "Saleen",
+   "model": "S281",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Screaming Yellow",
+     "code": "D6",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8a-sal-2006-soec"
+     ],
+     "note": "the bright yellow. Saleen's own 2006 S281 3V colour list, which has exactly these ten colours."
+    },
+    "2": {
+     "name": "Torch Red",
+     "code": "D3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8a-sal-2006-soec"
+     ],
+     "note": "the solid red. Saleen's own 2006 S281 3V colour list, which has exactly these ten colours.",
+     "runner_up": "Redfire"
+    },
+    "3": {
+     "name": "Redfire",
+     "code": "G2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8a-sal-2006-soec"
+     ],
+     "note": "the darker red metallic. Saleen's own 2006 S281 3V colour list, which has exactly these ten colours.",
+     "runner_up": "Torch Red"
+    },
+    "4": {
+     "name": "Black",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8a-sal-2006-soec"
+     ],
+     "note": "the solid black. Saleen's own 2006 S281 3V colour list, which has exactly these ten colours."
+    },
+    "5": {
+     "name": "Performance White",
+     "code": "HP",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8a-sal-2006-soec"
+     ],
+     "note": "the solid white. Saleen's own 2006 S281 3V colour list, which has exactly these ten colours."
+    },
+    "6": {
+     "name": "Satin Silver Metallic",
+     "code": "TL",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8a-sal-2006-soec"
+     ],
+     "note": "the light silver metallic. Saleen's own 2006 S281 3V colour list, which has exactly these ten colours.",
+     "runner_up": "Tungsten Grey"
+    },
+    "7": {
+     "name": "Tungsten Grey Metallic",
+     "code": "T8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8a-sal-2006-soec"
+     ],
+     "note": "the mid grey metallic (new for 2006). Saleen's own 2006 S281 3V colour list, which has exactly these ten colours.",
+     "runner_up": "Satin Silver"
+    },
+    "8": {
+     "name": "Windveil Blue",
+     "code": "P3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-2006-soec"
+     ],
+     "note": "the light blue metallic. Saleen's own 2006 S281 3V colour list, which has exactly these ten colours.",
+     "runner_up": "Vista Blue"
+    },
+    "9": {
+     "name": "Vista Blue",
+     "code": "G9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-2006-soec"
+     ],
+     "note": "the deep blue metallic (new for 2006). Saleen's own 2006 S281 3V colour list, which has exactly these ten colours.",
+     "runner_up": "Windveil Blue"
+    },
+    "10": {
+     "name": "Legend Lime",
+     "code": "P1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-2006-soec"
+     ],
+     "note": "the pale yellow-green metallic. Saleen's own 2006 S281 3V colour list, which has exactly these ten colours."
+    }
+   }
+  },
+  "SAL_S331Supercab_08": {
+   "car_id": 1049,
+   "year": 2008,
+   "make": "Saleen",
+   "model": "S331 Supercab",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Saleen S7 Silver",
+     "code": "S7",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-sal-2008-soec"
+     ],
+     "note": "a light grey metallic; the order guide has two silvers, S7 Silver and (Legacy) Silver Metallic. Saleen's 2008 S331 order guide (standard Ford-matched colours and Saleen custom paints); the swatches are a generic set, so some matches are guesses.",
+     "runner_up": "Silver Metallic"
+    },
+    "2": {
+     "name": "Dark Shadow Grey Metallic",
+     "code": "CX",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-2008-soec"
+     ],
+     "note": "a dark grey-green metallic; Dark Shadow Grey is the standard grey. Saleen's 2008 S331 order guide (standard Ford-matched colours and Saleen custom paints); the swatches are a generic set, so some matches are guesses."
+    },
+    "3": {
+     "name": "Black",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-2008-soec"
+     ],
+     "note": "the solid black. Saleen's 2008 S331 order guide (standard Ford-matched colours and Saleen custom paints); the swatches are a generic set, so some matches are guesses."
+    },
+    "4": {
+     "name": "Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-sal-2008-soec"
+     ],
+     "note": "a lighter silver metallic; the other silver of the guide (a Legacy Series paint, no code given). Saleen's 2008 S331 order guide (standard Ford-matched colours and Saleen custom paints); the swatches are a generic set, so some matches are guesses.",
+     "runner_up": "Saleen S7 Silver"
+    },
+    "5": {
+     "name": "Oxford White",
+     "code": "YZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-2008-soec"
+     ],
+     "note": "the solid white. Saleen's 2008 S331 order guide (standard Ford-matched colours and Saleen custom paints); the swatches are a generic set, so some matches are guesses."
+    },
+    "6": {
+     "name": "Pearl White",
+     "code": "PW",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-2008-soec"
+     ],
+     "note": "a white metallic; Saleen's Pearl White. Saleen's 2008 S331 order guide (standard Ford-matched colours and Saleen custom paints); the swatches are a generic set, so some matches are guesses."
+    },
+    "7": {
+     "name": "Victory Blue",
+     "code": "VB",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-2008-soec"
+     ],
+     "note": "a bright blue. Saleen's 2008 S331 order guide (standard Ford-matched colours and Saleen custom paints); the swatches are a generic set, so some matches are guesses."
+    },
+    "8": {
+     "name": "Speedlab Yellow",
+     "code": "SY",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-2008-soec"
+     ],
+     "note": "the solid yellow. Saleen's 2008 S331 order guide (standard Ford-matched colours and Saleen custom paints); the swatches are a generic set, so some matches are guesses."
+    },
+    "9": {
+     "name": "Beryllium",
+     "code": "BM",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-sal-2008-soec",
+      "m8a-sal-s7-ecr"
+     ],
+     "note": "an orange metallic; Saleen's Beryllium is an orange (the registry lists a Beryllium Orange). Saleen's 2008 S331 order guide (standard Ford-matched colours and Saleen custom paints); the swatches are a generic set, so some matches are guesses."
+    },
+    "10": {
+     "name": "Lizstick Red",
+     "code": "LZ",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-sal-2008-soec"
+     ],
+     "note": "a solid red; Saleen's custom reds are Lizstick Red and Bright Signature Red. Saleen's 2008 S331 order guide (standard Ford-matched colours and Saleen custom paints); the swatches are a generic set, so some matches are guesses.",
+     "runner_up": "Bright Signature Red"
+    },
+    "11": {
+     "name": "Bright Signature Red",
+     "code": "BS",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-sal-2008-soec"
+     ],
+     "note": "a darker solid red. Saleen's 2008 S331 order guide (standard Ford-matched colours and Saleen custom paints); the swatches are a generic set, so some matches are guesses.",
+     "runner_up": "Lizstick Red"
+    },
+    "12": {
+     "name": "Redfire Metallic",
+     "code": "G2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-2008-soec"
+     ],
+     "note": "the dark red metallic. Saleen's 2008 S331 order guide (standard Ford-matched colours and Saleen custom paints); the swatches are a generic set, so some matches are guesses."
+    },
+    "13": {
+     "name": "Bright Red Clearcoat Metallic",
+     "code": "E4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-sal-2008-soec"
+     ],
+     "note": "the vivid red (the swatch is solid, the lists say metallic). Saleen's 2008 S331 order guide (standard Ford-matched colours and Saleen custom paints); the swatches are a generic set, so some matches are guesses.",
+     "runner_up": "Lizstick Red"
+    }
+   }
+  },
+  "SAL_S5SRaptor_10": {
+   "car_id": 1197,
+   "year": 2010,
+   "make": "Saleen",
+   "model": "S5S Raptor",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "SAL_S7_04": {
+   "car_id": 432,
+   "year": 2004,
+   "make": "Saleen",
+   "model": "S7",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Speedlab Yellow",
+     "code": "SY",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-s7-ecr",
+      "m8a-sal-s7-search",
+      "m8a-sal-2008-soec"
+     ],
+     "note": "the solid yellow. The S7 was painted to order; the nearest list is Saleen's custom paints (2008 order guide, Mustang forum, registry), no S7 brochure palette was found."
+    },
+    "2": {
+     "name": "Beryllium Orange",
+     "code": "BM",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-s7-ecr",
+      "m8a-sal-s7-search",
+      "m8a-sal-2008-soec"
+     ],
+     "note": "an orange metallic; the registry has a Beryllium Orange S7. The S7 was painted to order; the nearest list is Saleen's custom paints (2008 order guide, Mustang forum, registry), no S7 brochure palette was found.",
+     "runner_up": "Orange"
+    },
+    "3": {
+     "name": "Lizstick Red",
+     "code": "LZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-s7-ecr",
+      "m8a-sal-s7-search",
+      "m8a-sal-2008-soec"
+     ],
+     "note": "a red metallic; the S7's most common red. The S7 was painted to order; the nearest list is Saleen's custom paints (2008 order guide, Mustang forum, registry), no S7 brochure palette was found.",
+     "runner_up": "Signature Red"
+    },
+    "4": {
+     "name": "Pearl White",
+     "code": "PW",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-s7-ecr",
+      "m8a-sal-s7-search",
+      "m8a-sal-2008-soec"
+     ],
+     "note": "a white metallic. The S7 was painted to order; the nearest list is Saleen's custom paints (2008 order guide, Mustang forum, registry), no S7 brochure palette was found."
+    },
+    "5": {
+     "name": "Saleen S7 Silver",
+     "code": "S7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-s7-ecr",
+      "m8a-sal-s7-search",
+      "m8a-sal-2008-soec"
+     ],
+     "note": "a mid grey metallic. The S7 was painted to order; the nearest list is Saleen's custom paints (2008 order guide, Mustang forum, registry), no S7 brochure palette was found.",
+     "runner_up": "Silver"
+    },
+    "6": {
+     "name": "Black",
+     "code": "UA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-sal-s7-ecr",
+      "m8a-sal-s7-search",
+      "m8a-sal-2008-soec"
+     ],
+     "note": "the solid black. The S7 was painted to order; the nearest list is Saleen's custom paints (2008 order guide, Mustang forum, registry), no S7 brochure palette was found.",
+     "runner_up": "Black Metallic"
+    },
+    "7": {
+     "name": "Victory Blue",
+     "code": "VB",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-sal-s7-ecr",
+      "m8a-sal-s7-search",
+      "m8a-sal-2008-soec"
+     ],
+     "note": "a dark blue metallic; Victory Blue is brighter than this swatch, Saleen's other blue metallic is Midnight Blue (Legacy paint). The S7 was painted to order; the nearest list is Saleen's custom paints (2008 order guide, Mustang forum, registry), no S7 brochure palette was found.",
+     "runner_up": "Midnight Blue Metallic"
+    }
+   }
+  }
+ }
+}

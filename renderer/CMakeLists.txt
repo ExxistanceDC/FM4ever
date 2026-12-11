@@ -165,6 +165,8 @@ function(fm4_spirv_shader name source profile entry)
         COMMAND ${FM4_DXC} -nologo -T ${profile} -E ${entry} -O3 ${FM4_SPIRV_FLAGS} ${ARGN}
                 -Fh ${out} -Vn ${name}_spv ${source}
         DEPENDS ${source} ${CMAKE_CURRENT_SOURCE_DIR}/shaders/edram.hlsli
+                ${CMAKE_CURRENT_SOURCE_DIR}/shaders/texture_address.hlsli
+                ${CMAKE_CURRENT_SOURCE_DIR}/shaders/scaled_texels.hlsli
         COMMENT "DXC ${name} (SPIR-V)"
         VERBATIM)
     set(FM4_SHADER_HEADERS ${FM4_SHADER_HEADERS} ${out} PARENT_SCOPE)
@@ -177,6 +179,8 @@ function(fm4_shader name source profile entry)
                 ${CMAKE_CURRENT_SOURCE_DIR}/${source}
         DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${source}
                 ${CMAKE_CURRENT_SOURCE_DIR}/shaders/edram.hlsli
+                ${CMAKE_CURRENT_SOURCE_DIR}/shaders/texture_address.hlsli
+                ${CMAKE_CURRENT_SOURCE_DIR}/shaders/scaled_texels.hlsli
         COMMENT "DXC ${name}"
         VERBATIM)
     fm4_spirv_shader(${name} ${CMAKE_CURRENT_SOURCE_DIR}/${source} ${profile} ${entry} ${ARGN})
@@ -203,30 +207,63 @@ fm4_shader(edram_load_depth_only_ps ${load} ps_6_0 ps_depth_only -D SOURCE_MSAA=
 fm4_shader(edram_load_depth_only_ms_ps ${load} ps_6_0 ps_depth_only -D SOURCE_MSAA=1)
 fm4_shader(edram_load_stencil_bit_ps ${load} ps_6_0 ps_stencil_bit -D SOURCE_MSAA=0)
 fm4_shader(edram_load_stencil_bit_ms_ps ${load} ps_6_0 ps_stencil_bit -D SOURCE_MSAA=1)
+# The same at a rational scale (FRACTIONAL; edram.hlsli): _f.
+fm4_shader(edram_dump_color_f_cs ${dump} cs_6_0 main -D SOURCE_DEPTH=0 -D SOURCE_MSAA=0 -D FRACTIONAL=1)
+fm4_shader(edram_dump_color_ms_f_cs ${dump} cs_6_0 main -D SOURCE_DEPTH=0 -D SOURCE_MSAA=1 -D FRACTIONAL=1)
+fm4_shader(edram_dump_depth_f_cs ${dump} cs_6_0 main -D SOURCE_DEPTH=1 -D SOURCE_MSAA=0 -D FRACTIONAL=1)
+fm4_shader(edram_dump_depth_ms_f_cs ${dump} cs_6_0 main -D SOURCE_DEPTH=1 -D SOURCE_MSAA=1 -D FRACTIONAL=1)
+fm4_shader(edram_load_f_vs ${load} vs_6_0 vs_main -D SOURCE_MSAA=0 -D FRACTIONAL=1)
+fm4_shader(edram_load_color_f_ps ${load} ps_6_0 ps_color -D SOURCE_MSAA=0 -D FRACTIONAL=1)
+fm4_shader(edram_load_color_ms_f_ps ${load} ps_6_0 ps_color -D SOURCE_MSAA=1 -D FRACTIONAL=1)
+fm4_shader(edram_load_depth_f_ps ${load} ps_6_0 ps_depth -D SOURCE_MSAA=0
+           -D STENCIL_REFERENCE_OUTPUT=1 -D FRACTIONAL=1)
+fm4_shader(edram_load_depth_ms_f_ps ${load} ps_6_0 ps_depth -D SOURCE_MSAA=1
+           -D STENCIL_REFERENCE_OUTPUT=1 -D FRACTIONAL=1)
+fm4_shader(edram_load_depth_only_f_ps ${load} ps_6_0 ps_depth_only -D SOURCE_MSAA=0 -D FRACTIONAL=1)
+fm4_shader(edram_load_depth_only_ms_f_ps ${load} ps_6_0 ps_depth_only -D SOURCE_MSAA=1 -D FRACTIONAL=1)
+fm4_shader(edram_load_stencil_bit_f_ps ${load} ps_6_0 ps_stencil_bit -D SOURCE_MSAA=0 -D FRACTIONAL=1)
+fm4_shader(edram_load_stencil_bit_ms_f_ps ${load} ps_6_0 ps_stencil_bit -D SOURCE_MSAA=1 -D FRACTIONAL=1)
+fm4_shader(edram_clear_f_cs shaders/edram_fill.hlsl cs_6_0 clear -D FRACTIONAL=1)
+fm4_shader(edram_fill_rows_f_cs shaders/edram_fill.hlsl cs_6_0 fill_rows -D FRACTIONAL=1)
+fm4_shader(scaled_fraction_downscale_cs shaders/scaled_fraction.hlsl cs_6_0 downscale -D DOWNSCALE=1)
+fm4_shader(scaled_fraction_dense_cs shaders/scaled_fraction.hlsl cs_6_0 dense -D DENSE=1)
+fm4_shader(scaled_verify_f_cs shaders/scaled_verify.hlsl cs_6_0 main -D FRACTIONAL=1)
 # Direct resolves (edram_resolve.hlsl): per draw_util::ResolveCopyShaderIndex
 # (0-8), resolution scale or not, and source - colour or depth (fast 32bpp copies only), single
 # or multisampled. edram_resolve_shaders.h includes them all and lists them in kEdramResolveShaders.
 set(FM4_RESOLVE_TABLE_INCLUDES "")
 set(FM4_RESOLVE_TABLE_ROWS "")
+# scaled: 0 no resolution scale, 1 a whole one, 2 a rational one (FRACTIONAL), 3 a
+# rational one from the EDRAM buffer (BUFFER_SOURCE, in place of the SDK's scaled copies; no source
+# render target, so depth 0 and msaa 0 only).
 foreach(kind RANGE 8)
-    foreach(scaled 0 1)
+    foreach(scaled 0 1 2 3)
+        set(scaled_defines -D RESOLVE_SCALED=1 -D FRACTIONAL=1)
+        if(scaled LESS 2)
+            set(scaled_defines -D RESOLVE_SCALED=${scaled})
+        elseif(scaled EQUAL 3)
+            list(APPEND scaled_defines -D BUFFER_SOURCE=1)
+        endif()
         foreach(depth 0 1)
-            if(depth AND kind GREATER 1)
+            if(depth AND (kind GREATER 1 OR scaled EQUAL 3))
                 continue()
             endif()
             foreach(msaa 0 1)
+                if(msaa AND scaled EQUAL 3)
+                    continue()
+                endif()
                 set(name edram_resolve_${kind}_s${scaled}d${depth}m${msaa}_cs)
                 fm4_shader(${name} shaders/edram_resolve.hlsl cs_6_0 main -D RESOLVE_KIND=${kind}
-                           -D RESOLVE_SCALED=${scaled} -D SOURCE_DEPTH=${depth} -D SOURCE_MSAA=${msaa})
+                           ${scaled_defines} -D SOURCE_DEPTH=${depth} -D SOURCE_MSAA=${msaa})
                 string(APPEND FM4_RESOLVE_TABLE_INCLUDES "#include \"${name}.h\"\n#include \"${name}_spv.h\"\n")
                 string(APPEND FM4_RESOLVE_TABLE_ROWS
                        "    {${kind}, ${scaled}, ${depth}, ${msaa}, 0, ${name}, sizeof(${name}), ${name}_spv, sizeof(${name}_spv)},\n")
                 # The 32bpp copies also into the host texture
                 # that samples the destination (HOST_DEST).
-                if(kind EQUAL 0 OR kind EQUAL 1 OR kind EQUAL 6)
+                if((kind EQUAL 0 OR kind EQUAL 1 OR kind EQUAL 6) AND NOT scaled EQUAL 3)
                     set(name edram_resolve_${kind}_s${scaled}d${depth}m${msaa}h_cs)
                     fm4_shader(${name} shaders/edram_resolve.hlsl cs_6_0 main -D RESOLVE_KIND=${kind}
-                               -D RESOLVE_SCALED=${scaled} -D SOURCE_DEPTH=${depth} -D SOURCE_MSAA=${msaa}
+                               ${scaled_defines} -D SOURCE_DEPTH=${depth} -D SOURCE_MSAA=${msaa}
                                -D HOST_DEST=1)
                     string(APPEND FM4_RESOLVE_TABLE_INCLUDES "#include \"${name}.h\"\n#include \"${name}_spv.h\"\n")
                     string(APPEND FM4_RESOLVE_TABLE_ROWS
@@ -385,6 +422,10 @@ fm4_shader(scaled_resolve_downscale_box_cs shaders/scaled_resolve.hlsl cs_6_0 do
 fm4_shader(side_fade_cs shaders/side_fade.hlsl cs_6_0 main)
 fm4_shader(text_overlay_cs shaders/text_overlay.hlsl cs_6_0 main)
 fm4_shader(present_resample_cs shaders/present_resample.hlsl cs_6_0 main)
+# The in-game guide's blurred backdrop: its three steps, one source.
+fm4_shader(backdrop_down_cs shaders/backdrop_blur.hlsl cs_6_0 down)
+fm4_shader(backdrop_blur_cs shaders/backdrop_blur.hlsl cs_6_0 blur_axis)
+fm4_shader(backdrop_compose_cs shaders/backdrop_blur.hlsl cs_6_0 compose)
 fm4_shader(hdr_tonemap_cs shaders/hdr_tonemap.hlsl cs_6_0 main -D COMPOSITE_MSAA=0)
 fm4_shader(hdr_tonemap_ms_cs shaders/hdr_tonemap.hlsl cs_6_0 main -D COMPOSITE_MSAA=1)
 fm4_shader(hdr_compose_cs shaders/hdr_compose.hlsl cs_6_0 main)
@@ -727,6 +768,7 @@ if(FM4_RENDERER_TESTS)
         tests/pipeline_store_test.cpp
         tests/queue_copies_test.cpp
         tests/range_allocator_test.cpp
+        tests/scale_test.cpp
         tests/split_recording_test.cpp
         tests/uploaded_table_test.cpp
         live/split_recording.cpp
@@ -743,3 +785,9 @@ if(FM4_RENDERER_TESTS)
     endif()
     add_test(NAME renderer_tests COMMAND renderer_tests)
 endif()
+# The unit test of DLSS's render preset rule (exec/dlss_preset.h); built only when asked for:
+# cmake --build out\fm4 --target fm4_dlss_preset_test, then out\fm4\fm4_dlss_preset_test.exe.
+add_executable(fm4_dlss_preset_test EXCLUDE_FROM_ALL tests/dlss_preset_test.cpp)
+target_include_directories(fm4_dlss_preset_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
+                           ${CMAKE_CURRENT_SOURCE_DIR}/../setup/core/include)
+set_target_properties(fm4_dlss_preset_test PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})

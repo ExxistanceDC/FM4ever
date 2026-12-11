@@ -1,0 +1,240 @@
+{
+ "format": 1,
+ "make": "Infiniti",
+ "about": "Infiniti paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "hj-atu-g35-2003": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/infiniti/2003/g35",
+   "what": "AutomotiveTouchup, 2003 Infiniti G35 (aftermarket, coupe and sedan): Black Obsidian KH3, Garnet Fire Metallic AY2, Molten Lava Metallic AY3, Red AX6, Emerald Mist Metallic D10, Desert Platinum Metallic KX6, Chrome Silver Metallic KY0, Twilight Blue BW5 and more"
+  },
+  "hj-atu-g37-2008": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/infiniti/2008/g37",
+   "what": "AutomotiveTouchup, 2008 Infiniti G37: Vibrant Red A54, Athens Blue Metallic B21, Lakeshore Slate / Blue Metallic B30, Liquid Platinum K23, Gray Metallic K51, Dark Gray Metallic K52, Amethyst Graphite K57, Black Obsidian KH3, Moonlight White Pearl QAA, Glacier Pearl QX1, Diamond Graphite WV2, Desert Shadow KAC"
+  },
+  "hj-infiniti-g35-2003": {
+   "url": "https://global.infinitinews.com/en/releases/release-181c4997b62446a5403b3e66651e8e19-2003-infiniti-g-sedan-press-kit-3",
+   "what": "Infiniti 2003 G35 press material (seen as a search snippet; the sedan kit, a coupe kit page would not open): seven exterior colours Desert Platinum, Emerald Mist, Ivory Pearl, Brilliant Silver, Black Obsidian, Garnet Fire, Caribbean Blue; AutoPadre says Crystal Blue (dark blue) for the 2003 coupe"
+  },
+  "hj-infiniti-g37-2008": {
+   "url": "https://global.infinitinews.com/en/releases/release-181c4997b62446a5403b3e66656e0fc2-2008-infiniti-g37-coupe-press-kit",
+   "what": "Infiniti 2008 G37 coupe press kit (seen as a search snippet): eight exterior colours, four new for 2008: Blue Slate, Platinum Graphite, Vibrant Red, Amethyst Graphite; AutoPadre's 2008 list: Amethyst Graphite, Athens Blue, Black Obsidian, Blue Slate, Liquid Platinum, Moonlight White (plus Vibrant Red)"
+  },
+  "hj-infiniti-ipl-2012": {
+   "url": "https://global.infinitinews.com/en/releases/release-181c4997b62446a5403b3e6665809fac-2012-ipl-g-coupe-press-kit",
+   "what": "Infiniti 2012 IPL G Coupe press kit (seen as a search snippet): the IPL's exterior palette was limited to Graphite Shadow and Malbec Black; the ordinary 2012 G Coupe had eight colours (Vibrant Red, Malbec Black, Liquid Platinum, Blue Slate, Graphite Shadow, Black Obsidian, Moonlight White, Lapis Blue)"
+  }
+ },
+ "cars": {
+  "INF_G35Coupe_03": {
+   "car_id": 350,
+   "year": 2003,
+   "make": "Infiniti",
+   "model": "G35 Coupe",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Emerald Mist",
+     "code": "D10",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-infiniti-g35-2003",
+      "hj-atu-g35-2003"
+     ],
+     "note": "a mid grey metallic with a green cast; Emerald Mist is the grey-green metallic of the 2003 palette",
+     "runner_up": "Desert Platinum"
+    },
+    "2": {
+     "name": "Desert Platinum",
+     "code": "KX6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-infiniti-g35-2003",
+      "hj-atu-g35-2003"
+     ],
+     "note": "a warm khaki-grey metallic",
+     "runner_up": "Emerald Mist"
+    },
+    "3": {
+     "name": "Brilliant Silver",
+     "code": "KY0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-infiniti-g35-2003",
+      "hj-atu-g35-2003"
+     ],
+     "note": "the light silver metallic (code KY0 is the touch-up list's Chrome Silver)",
+     "runner_up": "Ivory Pearl"
+    },
+    "4": {
+     "name": "Garnet Fire",
+     "code": "AY2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-infiniti-g35-2003",
+      "hj-atu-g35-2003"
+     ],
+     "note": "the red; Garnet Fire is the 2003 red",
+     "runner_up": "Red AX6"
+    },
+    "5": {
+     "name": "Caribbean Blue",
+     "code": "BW5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-infiniti-g35-2003",
+      "hj-atu-g35-2003"
+     ],
+     "note": "a dark blue metallic; Infiniti's name is Caribbean Blue, AutoPadre says Crystal Blue (code BW5 is the touch-up list's Twilight / Dark Blue Pearl)",
+     "runner_up": "Crystal Blue"
+    },
+    "6": {
+     "name": "Black Obsidian",
+     "code": "KH3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hj-infiniti-g35-2003",
+      "hj-atu-g35-2003"
+     ],
+     "note": "the black"
+    }
+   }
+  },
+  "INF_G37Sport_08": {
+   "car_id": 1038,
+   "year": 2008,
+   "make": "Infiniti",
+   "model": "G37 Sport",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Liquid Platinum",
+     "code": "K23",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-infiniti-g37-2008",
+      "hj-atu-g37-2008"
+     ],
+     "note": "the mid grey metallic",
+     "runner_up": "Platinum Graphite"
+    },
+    "2": {
+     "name": "Amethyst Graphite",
+     "code": "K57",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-infiniti-g37-2008",
+      "hj-atu-g37-2008"
+     ],
+     "note": "the dark grey metallic; told from Platinum Graphite by lightness only",
+     "runner_up": "Platinum Graphite"
+    },
+    "3": {
+     "name": "Black Obsidian",
+     "code": "KH3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hj-infiniti-g37-2008",
+      "hj-atu-g37-2008"
+     ],
+     "note": "the black"
+    },
+    "4": {
+     "name": "Vibrant Red",
+     "code": "A54",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hj-infiniti-g37-2008",
+      "hj-atu-g37-2008"
+     ],
+     "note": "the solid red, new for 2008"
+    },
+    "5": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-infiniti-g37-2008",
+      "hj-atu-g37-2008"
+     ],
+     "note": "a pure solid white; no solid white in the 2008 list (Moonlight White is a pearl, so it goes to the metallic-flagged white)",
+     "runner_up": "Moonlight White"
+    },
+    "6": {
+     "name": "Moonlight White",
+     "code": "QAA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-infiniti-g37-2008",
+      "hj-atu-g37-2008"
+     ],
+     "note": "the white pearl (Moonlight White Pearl); the swatch is metallic-flagged",
+     "runner_up": "Glacier Pearl"
+    },
+    "7": {
+     "name": "Athens Blue",
+     "code": "B21",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-infiniti-g37-2008",
+      "hj-atu-g37-2008"
+     ],
+     "note": "the dark blue metallic"
+    },
+    "8": {
+     "name": "Blue Slate",
+     "code": "B30",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-infiniti-g37-2008",
+      "hj-atu-g37-2008"
+     ],
+     "note": "the very dark blue-grey metallic (Blue Slate, called Lakeshore Slate on touch-up lists, new for 2008)",
+     "runner_up": "Athens Blue"
+    }
+   }
+  },
+  "INF_IPLGCoupe_12": {
+   "car_id": 1559,
+   "year": 2012,
+   "make": "Infiniti",
+   "model": "IPL G Coupe",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Graphite Shadow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hj-infiniti-ipl-2012"
+     ],
+     "note": "the dark grey metallic; one of the IPL's only two colours"
+    },
+    "2": {
+     "name": "Malbec Black",
+     "code": "GAC",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hj-infiniti-ipl-2012"
+     ],
+     "note": "the black metallic; the other of the IPL's only two colours (code from the 2012 G37 touch-up list)"
+    }
+   }
+  }
+ }
+}

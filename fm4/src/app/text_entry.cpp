@@ -33,6 +33,7 @@
 #include "app/host_input.h"
 #include "app/pad_glyphs.h"
 #include "app/text_entry_chars.h"
+#include "game/ui_sound.h"
 
 REXCVAR_DEFINE_STRING(fm4_text_entry_style, "game", "FM4",
                       "The text entry and message boxes the game asks the system for (naming "
@@ -268,33 +269,41 @@ void GameKeyboard::Insert(char16_t c) {
   edit_time_ = now_;
 }
 
+// A key pressed (the pad, or a click): FM4's accept sound, or its error sound when the key can do nothing (the
+// field full, nothing before the cursor to delete, the cursor already at that end).
 void GameKeyboard::Activate(int index) {
   if (index < 0 || !Usable(index)) return;
   flash_cell_ = index;
   flash_until_ = now_ + 0.12;
   const Cell& cell = cells_[index];
+  const size_t length = text_.size(), cursor = cursor_;
+  bool did = true;
   switch (cell.action) {
-    case Action::kChar: Insert(KeyChar(cell)); break;
-    case Action::kSpace: Insert(u' '); break;
+    case Action::kChar: Insert(KeyChar(cell)); did = text_.size() != length; break;
+    case Action::kSpace: Insert(u' '); did = text_.size() != length; break;
     case Action::kBackspace:
       if (cursor_ > 0) {
         text_.erase(--cursor_, 1);
         edit_time_ = now_;
       }
+      did = cursor_ != cursor;
       break;
     case Action::kCursorLeft:
       if (cursor_ > 0) --cursor_;
       edit_time_ = now_;
+      did = cursor_ != cursor;
       break;
     case Action::kCursorRight:
       if (cursor_ < text_.size()) ++cursor_;
       edit_time_ = now_;
+      did = cursor_ != cursor;
       break;
     case Action::kSymbols: page_ = page_ == kSymbols ? kLetters : kSymbols; break;
     case Action::kAccents: page_ = page_ == kAccents ? kLetters : kAccents; break;
     case Action::kCaps: caps_ = !caps_; break;
     case Action::kDone: done_ = true; break;
   }
+  ui_sound::Play(did ? ui_sound::Sound::kAccept : ui_sound::Sound::kError);
   if (!Usable(highlight_)) Highlight(Nearest(highlight_));
 }
 
@@ -329,12 +338,15 @@ void GameKeyboard::HandleKeyboard(ImGuiIO& io) {
       }
     }
   }
+  // Typing on a keyboard is silent; Enter and Escape sound as A and B.
   if (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)) {
     done_ = true;
+    ui_sound::Accept();
   }
   if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
     done_ = true;
     cancelled_ = true;
+    ui_sound::Back();
   }
 }
 
@@ -358,8 +370,10 @@ void GameKeyboard::HandlePad() {
     return;
   }
   if (direction_repeat_.Update(dx || dy, now_)) {
+    const int was = highlight_;
     if (dx) highlight_ = Move(highlight_, dx, 0);
     if (dy) highlight_ = Move(highlight_, 0, dy);
+    if (highlight_ != was) ui_sound::Focus(true);  // the keys wrap round: no end sound
   }
   if (pad_.Pressed(X_INPUT_GAMEPAD_A)) Activate(highlight_);
   if (backspace_repeat_.Update(backspace, now_)) Activate(Find(Action::kBackspace));
@@ -373,6 +387,7 @@ void GameKeyboard::HandlePad() {
   if (pad_.Pressed(X_INPUT_GAMEPAD_B)) {
     done_ = true;
     cancelled_ = true;
+    ui_sound::Back();
   }
 }
 
@@ -586,6 +601,7 @@ class GameMessageBox final : public rex::kernel::xam::MessageBoxUI {
     const int step = dy ? dy : dx;
     if (step != held_step_) repeat_.held = false;
     held_step_ = step;
+    const int was = highlight_;
     if (!pad_.armed()) {
       repeat_.held = step != 0;
     } else if (repeat_.Update(step != 0, now_)) {
@@ -601,6 +617,8 @@ class GameMessageBox final : public rex::kernel::xam::MessageBoxUI {
     if (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)) {
       chosen = true;
     }
+    // FM4's menu sounds: a move (the buttons wrap round: no end sound); the choice below.
+    if (highlight_ != was) ui_sound::Focus(true);
 
     const ImVec2 display = io.DisplaySize;
     const float p = Pitch(display);
@@ -649,6 +667,7 @@ class GameMessageBox final : public rex::kernel::xam::MessageBoxUI {
     ImGui::End();
     first_frame_ = false;
     if (!chosen) return false;
+    ui_sound::Accept();
     button = uint32_t(highlight_);
     REXLOG_INFO("[fm4] message box: button {} chosen", highlight_);
     return true;

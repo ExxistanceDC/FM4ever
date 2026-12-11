@@ -2,9 +2,14 @@
 // built only when asked for, then run:
 //   cmake --build out\fm4 --target fm4_offline_achievements_test
 //   out\fm4\fm4_offline_achievements_test.exe        (exit code 0 = every case passed)
+#include <atomic>
+#include <chrono>
 #include <cstdio>
+#include <map>
+#include <mutex>
 #include <set>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "game/offline_achievements_logic.h"
@@ -224,6 +229,93 @@ int main() {
     Expect("unread progress taken as none", Restore(c, -1), 6);
     Expect("profile ahead (online races)", Restore(c, 9), 0);
     Expect("nothing counted", Restore(LapCount{}, 0), 0);
+  }
+
+  // The lap line's work, left for later: the same steps in the same order as the line did them.
+  {
+    using S = LapStep;
+    auto steps = [](bool keyboard, bool clean, double t, bool beat) {
+      std::string out;
+      for (S s : LapSteps(keyboard, clean, t, beat)) out += std::to_string(int(s));
+      return out;
+    };
+    ExpectText("clean lap: Time Attacker only", steps(false, true, 46.638, false), "1");
+    ExpectText("dirty lap: nothing", steps(false, false, 46.638, false), "");
+    ExpectText("dirty lap on the keyboard: the award only", steps(true, false, 46.638, false), "0");
+    ExpectText("clean lap on a wheel", steps(true, true, 46.638, false), "01");
+    ExpectText("clean lap beating the ghost", steps(false, true, 46.638, true), "123");
+    ExpectText("everything, in the line's order", steps(true, true, 46.638, true), "0123");
+    ExpectText("dirty lap beating a dirty ghost", steps(false, false, 46.638, true), "23");
+    ExpectText("no lap time", steps(false, true, 0.0, false), "");
+    Expect("drift lap", (long long)DriftSteps(5000.0).size(), 1);
+    Expect("drift lap step", (long long)DriftSteps(5000.0).at(0), (long long)S::kCountDrift);
+    Expect("no drift", (long long)DriftSteps(4999.0).size(), 0);
+    // Counting a lap: the same numbers as before.
+    LapCount c{4, 4};
+    CountLap(c, 5);
+    Expect("lap counted", c.laps, 5);
+    Expect("the game's progress taken", c.progress, 5);
+    CountLap(c, -1);
+    Expect("unread progress: laps", c.laps, 6);
+    Expect("unread progress: one more", c.progress, 6);
+    CountLap(c, 12);
+    Expect("progress past the trigger kept", c.progress, 12);
+  }
+
+  // The writer: the newest text of each file on disk after a flush, in order, nothing lost at
+  // the end.
+  {
+    std::mutex m;
+    std::map<std::string, std::string> disk;
+    std::vector<std::string> order;
+    std::atomic<bool> slow{false};
+    auto write = [&](const std::filesystem::path& file, const std::string& text) {
+      if (slow) std::this_thread::sleep_for(std::chrono::milliseconds(30));
+      std::lock_guard lock(m);
+      disk[file.string()] = text;
+      order.push_back(file.string() + "=" + text);
+      return true;
+    };
+    {
+      TextFileWriter w(write);
+      Expect("flush with nothing posted", w.Flush(std::chrono::milliseconds(0)), 1);
+      slow = true;
+      w.Post("a.txt", "1");
+      for (int i = 2; i <= 50; ++i) w.Post("a.txt", std::to_string(i));
+      w.Post("b.txt", "x");
+      Expect("flushed in time", w.Flush(std::chrono::seconds(5)), 1);
+      {
+        std::lock_guard lock(m);
+        ExpectText("a: the newest text", disk["a.txt"], "50");
+        ExpectText("b written", disk["b.txt"], "x");
+        // The texts of a reach the disk in the order posted (some skipped, never an older after a newer).
+        int last = 0;
+        bool ordered = true;
+        for (const std::string& o : order) {
+          if (o.rfind("a.txt=", 0) != 0) continue;
+          const int n = std::stoi(o.substr(6));
+          ordered = ordered && n > last;
+          last = n;
+        }
+        Expect("a in order", ordered, 1);
+      }
+      Expect("coalesced: fewer writes than posts", w.Writes() < 51, 1);
+      slow = false;
+      w.Post("a.txt", "51");
+      Expect("flush after more", w.Flush(std::chrono::seconds(5)), 1);
+      {
+        std::lock_guard lock(m);
+        ExpectText("a after the second flush", disk["a.txt"], "51");
+      }
+      slow = true;
+      w.Post("a.txt", "52");  // left to the destructor
+    }
+    std::lock_guard lock(m);
+    ExpectText("written at the end", disk["a.txt"], "52");
+    // The progress file's text through the writer is the text the line wrote before.
+    Progress p = ParseProgress("day \ntimed 4 4\n");
+    CountLap(p.timed, 5);
+    ExpectText("progress text", FormatProgress(p), "day \ntimed 5 5\n");
   }
 
   if (g_failed) {

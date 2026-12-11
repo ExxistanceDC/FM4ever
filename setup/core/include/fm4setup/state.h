@@ -27,7 +27,10 @@ struct SourceState {
   uint64_t found_offset = 0;    // a package inside a disc image: where it starts
   std::string found_member;     // inside a .zip: the entry
   bool found_in_image = false;  // a package inside a disc image
-  std::string problem;          // not found, but an unusable copy was: why (e.g. an incomplete unpacked folder)
+  // The file found above is one of the row's other_rows' (the October Car Pack found for the LCE: Day1 DLC Pack's
+  // row): that row's id. Its own row hands it to the converter; this one shows and plans the cars.
+  std::string found_as;
+  std::string problem;         // not found, but an unusable copy was: why (e.g. an incomplete unpacked folder)
   std::string problem_details;  // its files, one per line (Details)
   std::filesystem::path problem_path;  // that copy
   bool problem_unpacked = false;       // that copy is an unpacked folder (else a package file)
@@ -59,6 +62,13 @@ struct SourceState {
   // the update built in; the Essentials Edition has no Disc 2): shown as done (Light::kInstalled), never
   // installed.
   bool not_needed = false;
+  // Another game's title update, found after its game's installed cars were converted without it and with none
+  // to convert now: it applies when they are next converted (its light Found, never Installed).
+  bool applies_later = false;
+  // A title update row not found, with an update of its game the scan found that setup can't use (FoundFile::
+  // update_row): an older one for the row's disc, or one for another edition (that update's media id; the first).
+  bool older_update = false;
+  uint32_t other_edition_update = 0;
 };
 
 struct ContentState {
@@ -107,6 +117,7 @@ struct InstalledPort {
   std::string package;
   int rev = 1;
   int own_sound = -1;                  // PortsRecord::OwnSound: 1 its own engine sound, 0 its donor's, -1 none
+  int title_update = -1;               // PortsRecord::TitleUpdate: 1 converted with its game's update, 0 without, -1 none
   std::filesystem::path folder;        // its package's folder in the content store
 };
 
@@ -128,5 +139,11 @@ void ComputeTrackState(const Inventory& inv, const Layout& layout, ContentState&
 // Rows shown in the ported-cars groups (sources with ports or ported tracks; not the copies or the
 // discs that only hold other packages).
 bool IsPortSourceRow(const InventorySource& s);
+
+// Another game's title update: the ported tracks that read it (optional, or one of a needs_one_of set: FM3's,
+// Rally di Positano's cameras); none for one that feeds its game's car conversion instead (Forza Horizon's database).
+std::vector<const InventoryTrack*> TracksUsingUpdate(const Inventory& inv, const std::string& id);
+// That game's title update row whose files go into its cars' conversion (no track reads it), or nullptr.
+const InventorySource* CarsTitleUpdate(const Inventory& inv, const std::string& game);
 
 }  // namespace fm4setup

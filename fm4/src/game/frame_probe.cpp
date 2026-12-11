@@ -35,6 +35,7 @@
 #include "game/aspect.h"
 #include "game/benchmark.h"
 #include "game/render_wait.h"
+#include "game/stutter_log.h"
 #if FM4EVER_DEV_TOOLS
 #include "gpu/thread_profiler.h"
 #endif
@@ -220,16 +221,22 @@ void WriteRow(const PendingRow& p) {
 }
 
 // FM4_DEBUG_SLOW_SAMPLES=<file>[@<seconds>,<duration>]: from the benchmark's measured window, or
-// <seconds> after the first frame for <duration> seconds.
+// <seconds> after the first frame for <duration> seconds; <file>@scene:<hex id>,<duration>: from the
+// moment the UI goes to that scene (scene:CF, the race results, then CONTINUE).
 void MaybeStartSamples(int64_t now) {
   if (!g_samples_spec || g_samples_started) return;
   std::string spec = g_samples_spec;
   double at = -1.0, duration = 0.0;
+  unsigned scene = 0;
+  bool by_scene = false;
   if (const size_t sep = spec.rfind('@'); sep != std::string::npos) {
-    if (std::sscanf(spec.c_str() + sep + 1, "%lf,%lf", &at, &duration) != 2) at = -1.0;
+    by_scene = std::sscanf(spec.c_str() + sep + 1, "scene:%x,%lf", &scene, &duration) == 2;
+    if (!by_scene && std::sscanf(spec.c_str() + sep + 1, "%lf,%lf", &at, &duration) != 2) at = -1.0;
     spec.resize(sep);
   }
-  if (at >= 0.0) {
+  if (by_scene) {
+    if (fm4::stutter::CurrentScene() != scene) return;
+  } else if (at >= 0.0) {
     if (Ms(now - g_first_frame_qpc) < at * 1000.0) return;
   } else {
     if (!fm4::benchmark::Recording()) return;

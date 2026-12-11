@@ -1,0 +1,747 @@
+{
+ "format": 1,
+ "make": "Subaru",
+ "about": "Subaru paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8c-brz-autobytel": {
+   "url": "https://autobytel.com/subaru/brz/2013",
+   "what": "Autobytel 2013 Subaru BRZ colour list (seen as a search snippet): Crystal Black Silica, Galaxy Blue Silica, WR Blue Pearl, Dark Gray Metallic, Lightning Red, Sterling Silver Metallic, Satin White Pearl"
+  },
+  "m8c-brz-cars": {
+   "url": "https://www.cars.com/research/subaru-brz-2013/specs",
+   "what": "Cars.com, 2013 Subaru BRZ Premium, exterior colours: Galaxy Blue Silica, Blue Pearl, Dark Gray Metallic, Sterling Silver Metallic, Crystal Black Silica, Lightning Red, Aspen White (seven colours; the white is given as Aspen White here)"
+  },
+  "m8c-brz-subaruca": {
+   "url": "https://subaru.ca/content/7907/media/general/webimage/brz/brochure/2013my_brz_brochure_en.pdf",
+   "what": "Subaru Canada 2013 BRZ brochure (seen as a search snippet): Sterling Silver Metallic, World Rally Blue Pearl, Crystal Black Silica, Satin White Pearl listed as exterior colours"
+  },
+  "m8c-brz-touchup": {
+   "url": "https://automotivetouchup.com/touch-up-paint/subaru/2013/brz",
+   "what": "AutomotiveTouchup 2013 Subaru BRZ paint codes: World Rally Blue Pearl K7X, Dark Gray Metallic 61K, Lightning Red C7P (single codes on the page; the white, black and silver rows list several codes each)"
+  },
+  "m8c-leg05-ant": {
+   "url": "https://ant-llc.co.jp/car/color_code/subaru/legacy-b4/",
+   "what": "ant-llc.co.jp colour-code table for the Legacy B4 (BL5, 2003 to 2009), 16 colours with codes over the whole run (no year split): confirms 32J, 33A, 35J, 36J, 38J, 39D, 45A"
+  },
+  "m8c-leg05-legacypic": {
+   "url": "https://legacypic.uk/car/specs.php?id=3019",
+   "what": "legacypic.uk (JDM Legacy registry), fourth-generation Legacy B4 platform page, Revision C (March 2005 to April 2006), seven exterior colours with codes: 32J Obsidian Black Pearl, 33A Atlantic Blue Pearl, 35J Regal Blue Pearl, 36J Arctic White Pearl (spelt 'Artic' on the page), 38J Violet Grey Metallic, 39D Brilliant Silver Metallic, 45A Urban Grey Metallic"
+  },
+  "m8c-leg10-cars": {
+   "url": "https://www.cars.com/research/subaru-legacy-2010/specs/316770/",
+   "what": "Cars.com, 2010 Subaru Legacy GT Limited, exterior colours: Graphite Gray Metallic, Ruby Red Pearl, Steel Silver Metallic, Azurite Blue Pearl, Crystal Black Silica, Aspen White (six colours)"
+  },
+  "m8c-leg10-touchup": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/subaru/2010/legacy",
+   "what": "AutomotiveTouchup 2010 Subaru Legacy paint list (all codes of the year): Azurite Blue Pearl E6F, Ruby Red Metallic D1T, Graphite Gray Metallic EH4/F3T, Steel Silver Metallic C6Z/EH2, Crystal Black Silica Pearl CB4/EH3/D4S, Satin White Pearl 37J and others; used to cross-check names only"
+  },
+  "m8c-legrs-legacypic": {
+   "url": "https://legacypic.uk/car/specs.php?id=392",
+   "what": "legacypic.uk, 1989 to 1990 JDM Legacy VZ (BC5A46F), Revision A (July 1988 to May 1990): 057 Ceramic White, 943 Slate Grey Metallic, 944 Pewter Silver Metallic, 947 Mica Ruby, 952 Mica Black, 975 White Pearl, 982 Arctic White; the RS type R pages (ids 132 and 12137) list only 057 Ceramic White and 956 Poseidon Blue"
+  },
+  "m8c-legrs-legacypic-b": {
+   "url": "https://www.legacypic.uk/car/specs.php?id=424",
+   "what": "legacypic.uk, 1990 to 1991 JDM Legacy TZ (BC5B44F), Revision B (January 1990 to April 1991): 013 Indigo Blue Pearl, 057 Ceramic White, 943 Slate Grey Metallic, 952 Mica Black"
+  },
+  "m8c-s204-gooo": {
+   "url": "https://www.goo-net.com/magazine/?p=34195",
+   "what": "Goo-net magazine on the S204 (seen as a search snippet, page itself would not load): three body colours, WR Blue, a grey metallic and black; a UK dealer listing says the same (WRC blue, grey or black). No colour names or codes were found for the S204"
+  },
+  "m8c-s204-nhtsa": {
+   "url": "https://static.nhtsa.gov/odi/tsbs/2014/MC-10234837-9999.pdf",
+   "what": "Subaru colour-code sheet (seen as a search snippet): WR Blue Pearl is code 02C, Dark Gray Metallic 61K (Subaru codes, later model year; used for the code only)"
+  },
+  "m8c-sti04-edmunds": {
+   "url": "https://www.edmunds.com/subaru/impreza/2004/sedan/st-100281017/features-specs",
+   "what": "Edmunds, 2004 Subaru Impreza WRX STi (seen as a search snippet, the page refused the fetch): WR Blue Pearl, Platinum Silver Metallic, Aspen White, Java Black Pearl; Carspecs and Auto123 give the same four (Auto123: Aspen White, Java Black, Platinum Silver Metallic, World Rally Blue Pearl)"
+  },
+  "m8c-sti05-cars": {
+   "url": "https://www.cars.com/research/subaru-impreza-2005/specs",
+   "what": "Cars.com, 2005 Subaru Impreza exterior colours: Crystal Gray Metallic, San Remo Red, Regal Blue Pearl, Obsidian Black Pearl, Blue Pearl, Platinum Silver Metallic, Aspen White (not split by trim)"
+  },
+  "m8c-sti05-manual": {
+   "url": "https://www.manualsdir.com/manuals/141377/subaru-2005.html?page=24",
+   "what": "Subaru 2005 owner's manual, 'Paint colors' page (Impreza range): Aspen White, Crystal Gray Metallic, Obsidian Black Pearl, Platinum Silver Metallic, Regal Blue Pearl, San Remo Red, WR Blue Pearl; the page does not say which suit the WRX STi"
+  },
+  "m8c-sti08-cars": {
+   "url": "https://www.cars.com/research/subaru-impreza-2008/specs",
+   "what": "Cars.com, 2008 Subaru Impreza (base trim, not the STI): Newport Blue Pearl, Obsidian Black Pearl, Dark Gray Metallic, Spark Silver Metallic, Lightning Red, Aspen White; used to confirm the shared names and Aspen White"
+  },
+  "m8c-sti08-jdp": {
+   "url": "https://www.jdpower.com/cars/new-car-previews/2008-subaru-impreza-wrx-sti-preview",
+   "what": "J.D. Power, 2008 Subaru Impreza WRX STI preview (seen as a search snippet): Obsidian Black Pearl, Pure White, Spark Silver Metallic, Dark Gray Metallic, Lightning Red, Midnight Blue Pearl, WR Blue Mica"
+  },
+  "m8c-sti11-cars": {
+   "url": "https://www.cars.com/research/subaru-impreza_wrx_sti-2011/specs",
+   "what": "Cars.com, 2011 Subaru Impreza WRX STi, exterior colours: Plasma Blue Pearl, Obsidian Black Pearl, Blue Pearl, Dark Gray Metallic, Spark Silver Metallic, Lightning Red, Aspen White (seven colours)"
+  }
+ },
+ "cars": {
+  "SUB_77_Impreza_03": {
+   "car_id": 554,
+   "year": 2003,
+   "make": "Subaru",
+   "model": "#77 Impreza WRX STI race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "SUB_BRZ_13": {
+   "car_id": 1655,
+   "year": 2013,
+   "make": "Subaru",
+   "model": "BRZ",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "World Rally Blue Pearl",
+     "code": "K7X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-brz-autobytel",
+      "m8c-brz-subaruca",
+      "m8c-brz-cars",
+      "m8c-brz-touchup"
+     ],
+     "note": "a bright mid blue (the US car's 'WR Blue Pearl'); the 2013 US range has seven colours and these seven swatches match them by lightness",
+     "runner_up": "WR Blue Pearl"
+    },
+    "2": {
+     "name": "Galaxy Blue Silica",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-brz-autobytel",
+      "m8c-brz-cars"
+     ],
+     "note": "the deep navy blue; the only other 2013 BRZ blue",
+     "runner_up": "Dark Blue"
+    },
+    "3": {
+     "name": "Lightning Red",
+     "code": "C7P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8c-brz-autobytel",
+      "m8c-brz-subaruca",
+      "m8c-brz-cars",
+      "m8c-brz-touchup"
+     ],
+     "note": "the only red in the 2013 BRZ range"
+    },
+    "4": {
+     "name": "Crystal Black Silica",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8c-brz-autobytel",
+      "m8c-brz-subaruca",
+      "m8c-brz-cars"
+     ],
+     "note": "the only black in the 2013 BRZ range"
+    },
+    "5": {
+     "name": "Dark Gray Metallic",
+     "code": "61K",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-brz-autobytel",
+      "m8c-brz-subaruca",
+      "m8c-brz-cars",
+      "m8c-brz-touchup"
+     ],
+     "note": "a dark blue-grey metallic; the only dark grey in the range"
+    },
+    "6": {
+     "name": "Sterling Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-brz-autobytel",
+      "m8c-brz-subaruca",
+      "m8c-brz-cars"
+     ],
+     "note": "the paler of the two near-white swatches, read as the silver (a very light silver); the other swatch is the white",
+     "runner_up": "Satin White Pearl"
+    },
+    "7": {
+     "name": "Satin White Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-brz-autobytel",
+      "m8c-brz-subaruca"
+     ],
+     "note": "the whiter of the two near-white swatches",
+     "runner_up": "Sterling Silver Metallic"
+    }
+   }
+  },
+  "SUB_Impreza22b_98": {
+   "car_id": 363,
+   "year": 1998,
+   "make": "Subaru",
+   "model": "Impreza 22B-STI",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "SUB_LegacyB4GT_05": {
+   "car_id": 379,
+   "year": 2005,
+   "make": "Subaru",
+   "model": "Legacy B4 2.0 GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Atlantic Blue Pearl",
+     "code": "33A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-leg05-legacypic",
+      "m8c-leg05-ant"
+     ],
+     "note": "a soft mid blue pearl; the Japanese B4 (the car's name says B4 2.0 GT, so the JDM palette is used) had two blues and this is the lighter",
+     "runner_up": "Regal Blue Pearl"
+    },
+    "2": {
+     "name": "Violet Grey Metallic",
+     "code": "38J",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-leg05-legacypic",
+      "m8c-leg05-ant"
+     ],
+     "note": "a violet-tinted grey metallic, the only violet colour in the range"
+    },
+    "3": {
+     "name": "Regal Blue Pearl",
+     "code": "35J",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-leg05-legacypic",
+      "m8c-leg05-ant"
+     ],
+     "note": "the deep blue pearl, the darker of the two blues",
+     "runner_up": "Atlantic Blue Pearl"
+    },
+    "4": {
+     "name": "Arctic White Pearl",
+     "code": "36J",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-leg05-legacypic",
+      "m8c-leg05-ant"
+     ],
+     "note": "the only white in the March 2005 range (the registry spells it 'Artic')"
+    },
+    "5": {
+     "name": "Brilliant Silver Metallic",
+     "code": "39D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-leg05-legacypic",
+      "m8c-leg05-ant"
+     ],
+     "note": "the lighter of the two grey-silver metallics",
+     "runner_up": "Urban Grey Metallic"
+    },
+    "6": {
+     "name": "Urban Grey Metallic",
+     "code": "45A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-leg05-legacypic",
+      "m8c-leg05-ant"
+     ],
+     "note": "a dark grey metallic with a blue cast, the darker of the two greys",
+     "runner_up": "Brilliant Silver Metallic"
+    },
+    "7": {
+     "name": "Obsidian Black Pearl",
+     "code": "32J",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8c-leg05-legacypic",
+      "m8c-leg05-ant"
+     ],
+     "note": "the only black in the range"
+    }
+   }
+  },
+  "SUB_LegacyB4GT_10": {
+   "car_id": 1228,
+   "year": 2010,
+   "make": "Subaru",
+   "model": "Legacy 2.5 GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Crystal Black Silica",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8c-leg10-cars"
+     ],
+     "note": "the only black in the 2010 US Legacy GT list"
+    },
+    "2": {
+     "name": "Graphite Gray Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-leg10-cars",
+      "m8c-leg10-touchup"
+     ],
+     "note": "a dark blue-grey metallic, the darker grey",
+     "runner_up": "Dark Gray Metallic"
+    },
+    "3": {
+     "name": "Steel Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-leg10-cars",
+      "m8c-leg10-touchup"
+     ],
+     "note": "a mid grey metallic, the lighter grey",
+     "runner_up": "Graphite Gray Metallic"
+    },
+    "4": {
+     "name": "Aspen White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-leg10-cars"
+     ],
+     "note": "the white of the Cars.com 2010 Legacy GT list; Satin White Pearl also appears in the paint-code list, so it is the runner-up",
+     "runner_up": "Satin White Pearl"
+    },
+    "5": {
+     "name": "Ruby Red Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-leg10-cars"
+     ],
+     "note": "the dark red; named 'Ruby Red Metallic' (D1T) in the touch-up list",
+     "runner_up": "Camellia Red Pearl"
+    },
+    "6": {
+     "name": "Azurite Blue Pearl",
+     "code": "E6F",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-leg10-cars",
+      "m8c-leg10-touchup"
+     ],
+     "note": "the strong mid blue, the only blue in the list"
+    }
+   }
+  },
+  "SUB_LegacyRS_90": {
+   "car_id": 1382,
+   "year": 1990,
+   "make": "Subaru",
+   "model": "Legacy RS",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Ceramic White",
+     "code": "057",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8c-legrs-legacypic",
+      "m8c-legrs-legacypic-b"
+     ],
+     "note": "a light grey-white solid: the only plain white Subaru JDM offered on every 1989 to 1991 Legacy sedan. The Legacy RS pages found list only Ceramic White and Poseidon Blue, so the match comes from the other JDM 1989 to 1991 Legacy sedans (weak).",
+     "runner_up": "Arctic White"
+    },
+    "2": {
+     "name": "Indigo Blue Pearl",
+     "code": "013",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8c-legrs-legacypic-b"
+     ],
+     "note": "a very dark navy metallic; the one dark blue of the Revision B range. The Legacy RS pages found list only Ceramic White and Poseidon Blue, so the match comes from the other JDM 1989 to 1991 Legacy sedans (weak).",
+     "runner_up": "Mica Black"
+    },
+    "3": {
+     "name": "Mica Black",
+     "code": "952",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8c-legrs-legacypic",
+      "m8c-legrs-legacypic-b"
+     ],
+     "note": "a plain black; the one black of the range (code 952). The Legacy RS pages found list only Ceramic White and Poseidon Blue, so the match comes from the other JDM 1989 to 1991 Legacy sedans (weak).",
+     "runner_up": "Black"
+    },
+    "4": {
+     "name": "Slate Grey Metallic",
+     "code": "943",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-legrs-legacypic",
+      "m8c-legrs-legacypic-b"
+     ],
+     "note": "a mid grey metallic; one RS from May 1989 is recorded in Slate Grey Metallic. The Legacy RS pages found list only Ceramic White and Poseidon Blue, so the match comes from the other JDM 1989 to 1991 Legacy sedans (weak).",
+     "runner_up": "Pewter Silver Metallic"
+    }
+   }
+  },
+  "SUB_S204_06": {
+   "car_id": 586,
+   "year": 2006,
+   "make": "Subaru",
+   "model": "Impreza WRX STi S204",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Crystal Gray Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8c-sti05-manual"
+     ],
+     "note": "JDM car (600 built for Japan). Only 'a grey metallic' is known for the S204; Crystal Gray Metallic is the mid grey of the 2005 Impreza range that this swatch matches in the game's WRX STi palette. Not confirmed for the S204",
+     "runner_up": "Grey"
+    },
+    "2": {
+     "name": "Obsidian Black Pearl",
+     "code": "32J",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8c-s204-gooo",
+      "m8c-sti05-manual"
+     ],
+     "note": "the S204's black; name taken from the Obsidian Black Pearl of the 2005 STi range. Not confirmed for the S204",
+     "runner_up": "Black"
+    },
+    "3": {
+     "name": "WR Blue Mica",
+     "code": "02C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-s204-gooo",
+      "m8c-s204-nhtsa"
+     ],
+     "note": "the S204's WR Blue; JDM name 'WR Blue Mica' (US 'WR Blue Pearl'), code 02C is from later Subaru sheets",
+     "runner_up": "WR Blue Pearl"
+    }
+   }
+  },
+  "SUB_WRXSTi_04": {
+   "car_id": 364,
+   "year": 2004,
+   "make": "Subaru",
+   "model": "Impreza WRX STi",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "WR Blue Pearl",
+     "code": "02C",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8c-sti04-edmunds",
+      "m8c-s204-nhtsa"
+     ],
+     "note": "Subaru's blue of the 2004 US STi (US name 'WR Blue Pearl'; Auto123 and Hagerty write 'World Rally Blue Pearl'); 02C is the later Subaru code",
+     "runner_up": "World Rally Blue Pearl"
+    },
+    "2": {
+     "name": "Aspen White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8c-sti04-edmunds"
+     ],
+     "note": "the solid white of the 2004 STi"
+    },
+    "3": {
+     "name": "Platinum Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8c-sti04-edmunds"
+     ],
+     "note": "the light silver of the 2004 STi"
+    },
+    "4": {
+     "name": "Java Black Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8c-sti04-edmunds"
+     ],
+     "note": "the 2004 STi's black (Obsidian Black Pearl was introduced for 2005)"
+    }
+   }
+  },
+  "SUB_WRXSTi_05": {
+   "car_id": 365,
+   "year": 2005,
+   "make": "Subaru",
+   "model": "Impreza WRX STi",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "WR Blue Pearl",
+     "code": "02C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti05-manual",
+      "m8c-sti05-cars",
+      "m8c-s204-nhtsa"
+     ],
+     "note": "the 2005 STi blue; the owner's manual lists 'WR Blue Pearl'",
+     "runner_up": "World Rally Blue Pearl"
+    },
+    "2": {
+     "name": "Aspen White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti05-manual",
+      "m8c-sti05-cars"
+     ],
+     "note": "the solid white of the Impreza range"
+    },
+    "3": {
+     "name": "Platinum Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti05-manual",
+      "m8c-sti05-cars"
+     ],
+     "note": "the light silver"
+    },
+    "4": {
+     "name": "Crystal Gray Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti05-manual",
+      "m8c-sti05-cars"
+     ],
+     "note": "the mid grey metallic of the 2005 range (the other grey, Steel Gray, is a two-tone colour)",
+     "runner_up": "Steel Gray Metallic"
+    },
+    "5": {
+     "name": "Obsidian Black Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti05-manual",
+      "m8c-sti05-cars"
+     ],
+     "note": "the 2005 black (replaces 2004's Java Black Pearl)"
+    }
+   }
+  },
+  "SUB_WRXSTi_08": {
+   "car_id": 1060,
+   "year": 2008,
+   "make": "Subaru",
+   "model": "Impreza WRX STI",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Obsidian Black Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti08-jdp",
+      "m8c-sti08-cars"
+     ],
+     "note": "the 2008 STI's black"
+    },
+    "2": {
+     "name": "Spark Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti08-jdp",
+      "m8c-sti08-cars"
+     ],
+     "note": "a mid grey-silver metallic; the other grey of the 2008 list, Dark Gray Metallic, is darker than this swatch",
+     "runner_up": "Dark Gray Metallic"
+    },
+    "3": {
+     "name": "Aspen White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti08-jdp",
+      "m8c-sti08-cars"
+     ],
+     "note": "the solid white (J.D. Power calls the 2008 white 'Pure White'; Cars.com and Edmunds write Aspen White)",
+     "runner_up": "Pure White"
+    },
+    "4": {
+     "name": "WR Blue Mica",
+     "code": "02C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti08-jdp",
+      "m8c-s204-nhtsa"
+     ],
+     "note": "the vivid World Rally blue; J.D. Power names the 2008 STI's blue 'WR Blue Mica'",
+     "runner_up": "WR Blue Pearl"
+    },
+    "5": {
+     "name": "Lightning Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti08-jdp",
+      "m8c-sti08-cars"
+     ],
+     "note": "the solid red of the Impreza range"
+    }
+   }
+  },
+  "SUB_WRXSTi_11": {
+   "car_id": 1323,
+   "year": 2011,
+   "make": "Subaru",
+   "model": "WRX STI",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "WR Blue Pearl",
+     "code": "02C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti11-cars",
+      "m8c-s204-nhtsa"
+     ],
+     "note": "the vivid blue; the Cars.com list shows it as 'Blue Pearl'",
+     "runner_up": "World Rally Blue Pearl"
+    },
+    "2": {
+     "name": "Plasma Blue Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti11-cars"
+     ],
+     "note": "the dark navy blue pearl, the 2011 STI's second blue"
+    },
+    "3": {
+     "name": "Lightning Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti11-cars"
+     ],
+     "note": "the red"
+    },
+    "4": {
+     "name": "Obsidian Black Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti11-cars"
+     ],
+     "note": "the black"
+    },
+    "5": {
+     "name": "Dark Gray Metallic",
+     "code": "61K",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti11-cars",
+      "m8c-s204-nhtsa"
+     ],
+     "note": "the dark grey"
+    },
+    "6": {
+     "name": "Aspen White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti11-cars"
+     ],
+     "note": "the white; Satin White Pearl came later",
+     "runner_up": "Satin White Pearl"
+    },
+    "7": {
+     "name": "Spark Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-sti11-cars"
+     ],
+     "note": "the light silver"
+    }
+   }
+  }
+ }
+}

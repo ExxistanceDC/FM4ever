@@ -1,0 +1,1053 @@
+{
+ "format": 1,
+ "make": "Plymouth",
+ "about": "Plymouth paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "ply-atu-1968": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/plymouth/1968",
+   "what": "AutomotiveTouchup, 1968 Plymouth all models (aftermarket): Hawaiian Blue (solid), Buffed Silver Metallic, Mist Blue, Mist Green, Ember Gold, Light Turquoise, Surf Turquoise, Electric Blue, Avocado Green, Frost Blue, Sable White, Beige, Sierra Tan (all metallic except where noted); confirms the metallic or solid type of the names"
+  },
+  "ply-atu-1970": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/plymouth/1970",
+   "what": "AutomotiveTouchup, 1970 Plymouth all models (aftermarket): Blue Fire Metallic B5, Jamaica Blue Metallic B7, Plum Crazy C7, Rallye Red E5, Lime Green Metallic F4, Ivy Green Metallic F8, Lime Light J5, Sassy Grass J6, Vitamin C Orange Metallic K2, Deep Burnt Orange Metallic K5, Panther Pink M3, Frosted Teal Metallic P6, Scorch Red R6 (solid), Tor-Red Metallic V2, Lemon Twist Y1"
+  },
+  "ply-atu-1971": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/plymouth/1971",
+   "what": "AutomotiveTouchup, 1971 Plymouth all models (aftermarket): Slate Gray A8, Glacial Blue B2, True Blue B5, Evening Blue B7, Plum Crazy C7, Rallye Red E5, Sherwood Green F7, Sassy Grass Green J6, Bahama Yellow L5, Panther Pink M3, Coral Turquoise Q5, Tahitian Walnut T8, Tor-Red V2, Sno-White W3, Lemon Twist Y1"
+  },
+  "ply-classic-hi": {
+   "url": "https://news.classicindustries.com/mopar-paint-high-impact-colors",
+   "what": "Classic Industries, Mopar high-impact colours: the same Plymouth names, codes and years (Tor Red 1969-72, In-Violet 1970-71, Lemon Twist 1970-73, Curious Yellow 1971 only)"
+  },
+  "ply-cuda70-colours": {
+   "url": "https://itstillruns.com/color-options-70-cuda-6922045.html",
+   "what": "itstillruns, colour options of a 1970 'Cuda with codes: Citron Mist Metallic FY4, Yellow Gold, Burnt Tan Metallic FT6, Lemon Twist FY1, Sandpebble Beige, Deep Burnt Orange FK5, Vitamin C EK2, Tor-Red EV2, Rallye Red FE5, Lime Light FJ5, Ivy Green Metallic EF8, Lime Green Metallic FF4, In Violet Metallic FC7, Jamaica Blue Metallic EB7, Blue Fire Metallic EB5, Ice Blue Metallic EB3, Black Velvet TX9, Alpine White EW1; AAR 'Cuda added Sassy Grass FJ6 and Moulin Rouge FM3"
+  },
+  "ply-motorious-1971": {
+   "url": "https://www.motorious.com/articles/research/1971-plymouth-barracuda-2/",
+   "what": "Motorious, 1971 Plymouth Barracuda / 'Cuda: 18 exterior colours, Winchester Gray Metallic, Glacial Blue Metallic, True Blue Metallic, Evening Blue Metallic, In-Violet Metallic, Rallye Red, Amber Sherwood Metallic, Sherwood Green Metallic, Sassy Grass Green, Autumn Bronze Metallic, Bahama Yellow, Tunisian Tan Metallic, Tor-Red, Sno White, Formal Black, Curious Yellow, Gold Leaf Metallic, Tawny Gold Metallic (no codes)"
+  },
+  "ply-msi-highimpact": {
+   "url": "https://musclecarsillustrated.com/mopar-high-impact-colors/",
+   "what": "Muscle Cars Illustrated, Mopar High Impact colours chart: Plymouth names and codes for 1970 / 1971: EK2 Vitamin C (1970), EL5 Bahama Yellow, EV2 Tor Red, FC7 In-Violet, FJ5 Limelight (1970), FJ6 Sassy Grass, FM3 Moulin Rouge, FY1 Lemon Twist, GY3 Curious Yellow (1971)"
+  },
+  "ply-od-1968-barracuda": {
+   "url": "https://over-drive-magazine.com/2024/09/10/1968-plymouth-barracuda-fact-sheet/",
+   "what": "Over Drive magazine, 1968 Plymouth Barracuda fact sheet: 18 exterior colours with letter codes: A Silver, B Black, E Midnight Blue, F Mist Green, G Forest Green, J Ember Gold, L Surf Turquoise, M Turbine Bronze, P Matador Red, Q Electric Blue, R Burgundy, S Sunfire Yellow, T Avocado Green, U Frost Blue, W White, X Satin Beige, Y Sierra Tan, Z Hawaiian Blue"
+  },
+  "ply-od-1970-midsize": {
+   "url": "https://over-drive-magazine.com/2024/03/04/1970-plymouth-mid-size-cars-fact-sheet/",
+   "what": "Over Drive magazine, 1970 Plymouth mid-size (Road Runner, GTX) fact sheet: 27 exterior colours with codes: A4 Platinum, B3 Ice Blue, B5 Blue Fire, B7 Jamaica Blue, C7 In Violet, E5 Rally Red, F4 Lime Green, F8 Ivy Green, J5 Lime Light, K2 Vitamin C, K3 Burnt Orange, K5 Deep Burnt Orange, L1 Sand Pebble Beige, M3 Moulin Rouge, P6 Frosted Teal, R6 Scorch Red, T3 Sahara Tan, T6 Burnt Tan, T8 Walnut, V2 Tor Red, W1 Alpine White, X9 Black Velvet, Y1 Lemon Twist, Y2 Sunfire Yellow, Y3 Yellow Gold, Y4 Citron Mist, Y6 Citron Gold"
+  },
+  "ply-od-1971-barracuda": {
+   "url": "https://over-drive-magazine.com/2025/06/10/1971-plymouth-barracuda-fact-sheet/",
+   "what": "Over Drive magazine, 1971 Plymouth Barracuda fact sheet: 19 exterior colours with codes (A4 gunmetal grey, B2 light blue, B5 True Blue, B7 Evening Blue, C7 Plum Crazy, E5 Rallye Red, F3 Amber Sherwood, F7 Sherwood/Ivy Green, J6 Sassy Green, K6 Autumn Bronze, L5 Bahama Yellow, T2 Tunisian Tan, V2 the Tor-Red orange (the page mixes in Dodge names such as Hemi Orange and Top Banana), W3 Sno White, X9 black, Y1 Lemon Twist, Y3, Y8 Gold Leaf, Y9 Tawny Gold)"
+  },
+  "ply-pscratch-1970": {
+   "url": "https://paintscratch.com/touch_up_paint/Plymouth/1970-Plymouth-All-Models.html",
+   "what": "PaintScratch, 1970 Plymouth all models (seen as a search snippet): Scorch Red R6 solid, Jamaica Blue Metallic B7, Frosted Teal Metallic P6, Ice Blue Metallic B3; 1970 Road Runner VIN listings include these colours"
+  }
+ },
+ "cars": {
+  "CHR_Cuda426_71": {
+   "car_id": 1277,
+   "year": 1971,
+   "make": "Plymouth",
+   "model": "Hemi 'Cuda",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rallye Red",
+     "code": "FE5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-motorious-1971",
+      "ply-atu-1971"
+     ],
+     "note": "the bright solid red; 1971's only plain red",
+     "runner_up": "Tor-Red",
+     "variant": "black stripes"
+    },
+    "2": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a deeper solid red; the 1971 Plymouth list has no second red apart from Rallye Red and Moulin Rouge (pink)",
+     "runner_up": "Rallye Red",
+     "variant": "black stripes"
+    },
+    "3": {
+     "name": "Tor-Red",
+     "code": "EV2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-motorious-1971",
+      "ply-msi-highimpact",
+      "ply-atu-1971"
+     ],
+     "note": "the bright orange, the Hemi 'Cuda's signature colour (Dodge called it Hemi Orange)",
+     "variant": "black stripes"
+    },
+    "4": {
+     "name": "Lemon Twist",
+     "code": "FY1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-msi-highimpact",
+      "ply-classic-hi",
+      "ply-atu-1971"
+     ],
+     "note": "the clean bright yellow; Bahama Yellow and Curious Yellow are the other 1971 yellows",
+     "runner_up": "Bahama Yellow",
+     "variant": "black stripes"
+    },
+    "5": {
+     "name": "Sherwood Green Metallic",
+     "code": "GF7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-motorious-1971",
+      "ply-atu-1971",
+      "ply-od-1971-barracuda"
+     ],
+     "note": "a dark green metallic with a yellow cast",
+     "runner_up": "Amber Sherwood Metallic",
+     "variant": "black stripes"
+    },
+    "6": {
+     "name": "Tahitian Walnut Metallic",
+     "code": "GT8",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-atu-1971"
+     ],
+     "note": "a very dark brown metallic; Autumn Bronze is the other brown of 1971",
+     "runner_up": "Autumn Bronze Metallic",
+     "variant": "black stripes"
+    },
+    "7": {
+     "name": "Glacial Blue Metallic",
+     "code": "GB2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-motorious-1971",
+      "ply-atu-1971"
+     ],
+     "note": "the lightest of the three blues",
+     "variant": "black stripes"
+    },
+    "8": {
+     "name": "True Blue Metallic",
+     "code": "GB5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-motorious-1971",
+      "ply-atu-1971"
+     ],
+     "note": "the mid blue; told from the other two by lightness",
+     "runner_up": "Evening Blue Metallic",
+     "variant": "black stripes"
+    },
+    "9": {
+     "name": "Evening Blue Metallic",
+     "code": "GB7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-motorious-1971",
+      "ply-atu-1971"
+     ],
+     "note": "the deepest of the three blues",
+     "runner_up": "True Blue Metallic",
+     "variant": "black stripes"
+    },
+    "10": {
+     "name": "In-Violet Metallic",
+     "code": "FC7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-msi-highimpact",
+      "ply-motorious-1971",
+      "ply-atu-1971"
+     ],
+     "note": "a dark violet metallic; Plum Crazy is the same paint",
+     "runner_up": "Plum Crazy Metallic",
+     "variant": "black stripes"
+    },
+    "11": {
+     "name": "Sno-White",
+     "code": "GW3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ply-atu-1971",
+      "ply-motorious-1971"
+     ],
+     "note": "the white",
+     "variant": "black stripes"
+    },
+    "12": {
+     "name": "Formal Black",
+     "code": "X9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-motorious-1971",
+      "ply-od-1971-barracuda"
+     ],
+     "note": "the solid black (Black Velvet in 1970); no stripe: a black car"
+    }
+   }
+  },
+  "CHR_GTX_71": {
+   "car_id": 1331,
+   "year": 1971,
+   "make": "Plymouth",
+   "model": "GTX",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Lemon Twist",
+     "code": "FY1",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-msi-highimpact",
+      "ply-atu-1971"
+     ],
+     "note": "a clean bright yellow; Bahama Yellow is the other pure yellow of 1971",
+     "runner_up": "Bahama Yellow"
+    },
+    "2": {
+     "name": "Rallye Red",
+     "code": "FE5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-motorious-1971",
+      "ply-atu-1971"
+     ],
+     "note": "the solid red"
+    },
+    "3": {
+     "name": "Tor-Red",
+     "code": "EV2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-motorious-1971",
+      "ply-msi-highimpact"
+     ],
+     "note": "the bright orange"
+    },
+    "4": {
+     "name": "Gold Leaf Metallic",
+     "code": "Y8",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-motorious-1971",
+      "ply-od-1971-barracuda"
+     ],
+     "note": "a deep golden yellow; Tawny Gold is the other 1971 gold",
+     "runner_up": "Tawny Gold Metallic"
+    },
+    "5": {
+     "name": "Autumn Bronze Metallic",
+     "code": "K6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-motorious-1971",
+      "ply-od-1971-barracuda"
+     ],
+     "note": "a copper-brown metallic",
+     "runner_up": "Tahitian Walnut Metallic"
+    },
+    "6": {
+     "name": "Tunisian Tan Metallic",
+     "code": "T2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-motorious-1971",
+      "ply-od-1971-barracuda"
+     ],
+     "note": "a grey-tan metallic"
+    },
+    "7": {
+     "name": "Tawny Gold Metallic",
+     "code": "Y9",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-motorious-1971",
+      "ply-od-1971-barracuda"
+     ],
+     "note": "a tan-gold metallic",
+     "runner_up": "Gold Leaf Metallic"
+    },
+    "8": {
+     "name": "Sassy Grass Green",
+     "code": "FJ6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-msi-highimpact",
+      "ply-atu-1971"
+     ],
+     "note": "the bright solid green, the high-impact colour"
+    },
+    "9": {
+     "name": "Sherwood Green Metallic",
+     "code": "GF7",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-motorious-1971",
+      "ply-atu-1971"
+     ],
+     "note": "a mid green metallic",
+     "runner_up": "Amber Sherwood Metallic"
+    },
+    "10": {
+     "name": "Amber Sherwood Metallic",
+     "code": "F3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-motorious-1971",
+      "ply-od-1971-barracuda"
+     ],
+     "note": "a dark grey-green metallic; told from Sherwood Green by darkness only",
+     "runner_up": "Sherwood Green Metallic"
+    },
+    "11": {
+     "name": "Tahitian Walnut Metallic",
+     "code": "GT8",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-atu-1971"
+     ],
+     "note": "a very dark brown metallic",
+     "runner_up": "Autumn Bronze Metallic"
+    },
+    "12": {
+     "name": "Winchester Gray Metallic",
+     "code": "A4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-motorious-1971",
+      "ply-od-1971-barracuda"
+     ],
+     "note": "a blue-grey metallic; 1971's one grey (touch-up lists call it Slate Gray)",
+     "runner_up": "Slate Gray Metallic"
+    },
+    "13": {
+     "name": "Glacial Blue Metallic",
+     "code": "GB2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-motorious-1971",
+      "ply-atu-1971"
+     ],
+     "note": "the lightest blue"
+    },
+    "14": {
+     "name": "True Blue Metallic",
+     "code": "GB5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-motorious-1971",
+      "ply-atu-1971"
+     ],
+     "note": "the mid blue",
+     "runner_up": "Evening Blue Metallic"
+    },
+    "15": {
+     "name": "Evening Blue Metallic",
+     "code": "GB7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-motorious-1971",
+      "ply-atu-1971"
+     ],
+     "note": "the dark blue",
+     "runner_up": "True Blue Metallic"
+    },
+    "16": {
+     "name": "In-Violet Metallic",
+     "code": "FC7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-msi-highimpact",
+      "ply-motorious-1971"
+     ],
+     "note": "a blue-violet metallic, the lighter violet; Plum Crazy is the same paint",
+     "runner_up": "Plum Crazy Metallic"
+    },
+    "17": {
+     "name": "Formal Black",
+     "code": "X9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-motorious-1971"
+     ],
+     "note": "the solid black (Black Velvet in 1970)",
+     "runner_up": "Black Velvet"
+    },
+    "18": {
+     "name": "Sno-White",
+     "code": "GW3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ply-atu-1971",
+      "ply-motorious-1971"
+     ],
+     "note": "the white"
+    }
+   }
+  },
+  "PLY_Barracuda_68": {
+   "car_id": 281,
+   "year": 1968,
+   "make": "Plymouth",
+   "model": "Barracuda",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Frost Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1968-barracuda",
+      "ply-atu-1968"
+     ],
+     "note": "a light grey-blue metallic; the 1968 list has five blues (Frost, Electric, Hawaiian, Midnight, Surf Turquoise) for four swatches",
+     "runner_up": "Hawaiian Blue"
+    },
+    "2": {
+     "name": "Electric Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1968-barracuda",
+      "ply-atu-1968"
+     ],
+     "note": "a mid blue metallic",
+     "runner_up": "Hawaiian Blue"
+    },
+    "3": {
+     "name": "Surf Turquoise",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1968-barracuda",
+      "ply-atu-1968"
+     ],
+     "note": "a dark teal-blue metallic",
+     "runner_up": "Light Turquoise"
+    },
+    "4": {
+     "name": "Midnight Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1968-barracuda"
+     ],
+     "note": "the near-black navy metallic"
+    },
+    "5": {
+     "name": "Forest Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1968-barracuda"
+     ],
+     "note": "a near-black green metallic"
+    },
+    "6": {
+     "name": "Avocado Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1968-barracuda",
+      "ply-atu-1968"
+     ],
+     "note": "an olive green metallic",
+     "runner_up": "Mist Green"
+    },
+    "7": {
+     "name": "Mist Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1968-barracuda",
+      "ply-atu-1968"
+     ],
+     "note": "a dull grey-olive metallic; the 1968 greens are Mist, Forest and Avocado",
+     "runner_up": "Ember Gold"
+    },
+    "8": {
+     "name": "Sunfire Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1968-barracuda"
+     ],
+     "note": "the pale solid yellow"
+    },
+    "9": {
+     "name": "Satin Beige",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1968-barracuda",
+      "ply-atu-1968"
+     ],
+     "note": "the cream-beige solid"
+    },
+    "10": {
+     "name": "Sierra Tan",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1968-barracuda",
+      "ply-atu-1968"
+     ],
+     "note": "a tan metallic"
+    },
+    "11": {
+     "name": "Ember Gold",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1968-barracuda",
+      "ply-atu-1968"
+     ],
+     "note": "a dark gold-brown metallic",
+     "runner_up": "Turbine Bronze"
+    },
+    "12": {
+     "name": "Turbine Bronze",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1968-barracuda"
+     ],
+     "note": "a red-brown copper metallic",
+     "runner_up": "Ember Gold"
+    },
+    "13": {
+     "name": "Matador Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1968-barracuda"
+     ],
+     "note": "the solid red, the 1968 Barracuda's only plain red"
+    },
+    "14": {
+     "name": "Burgundy",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1968-barracuda"
+     ],
+     "note": "the dark maroon metallic"
+    },
+    "15": {
+     "name": "White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1968-barracuda",
+      "ply-atu-1968"
+     ],
+     "note": "the solid white (touch-up lists call it Sable White)"
+    },
+    "16": {
+     "name": "Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1968-barracuda",
+      "ply-atu-1968"
+     ],
+     "note": "the mid grey metallic (touch-up lists call it Buffed Silver)"
+    },
+    "17": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1968-barracuda"
+     ],
+     "note": "the solid black"
+    }
+   }
+  },
+  "PLY_CudaFast7_70": {
+   "car_id": 2281,
+   "year": 1970,
+   "make": "Plymouth",
+   "model": "Hemi 'Cuda",
+   "origin": "port from Forza Horizon 2 Presents Fast & Furious (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Black Velvet",
+     "code": "TX9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-cuda70-colours"
+     ],
+     "note": "the solid black"
+    },
+    "2": {
+     "name": "Blue Fire Metallic",
+     "code": "EB5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-cuda70-colours",
+      "ply-atu-1970"
+     ],
+     "note": "a mid blue metallic",
+     "runner_up": "Jamaica Blue Metallic"
+    },
+    "3": {
+     "name": "Frosted Teal Metallic",
+     "code": "FP6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-atu-1970",
+      "ply-pscratch-1970"
+     ],
+     "note": "the dark teal-blue metallic"
+    },
+    "4": {
+     "name": "Jamaica Blue Metallic",
+     "code": "EB7",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-atu-1970",
+      "ply-pscratch-1970"
+     ],
+     "note": "a near-black navy metallic; the only deep blue of 1970",
+     "runner_up": "Blue Fire Metallic"
+    },
+    "5": {
+     "name": "Ivy Green Metallic",
+     "code": "EF8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-atu-1970",
+      "ply-cuda70-colours"
+     ],
+     "note": "a near-black green metallic"
+    },
+    "6": {
+     "name": "Lime Green Metallic",
+     "code": "FF4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-atu-1970"
+     ],
+     "note": "an olive green metallic; the real paint is brighter, the game's palette is dull",
+     "runner_up": "Citron Mist Metallic"
+    },
+    "7": {
+     "name": "Citron Mist Metallic",
+     "code": "FY4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-cuda70-colours"
+     ],
+     "note": "a khaki yellow-grey metallic",
+     "runner_up": "Citron Gold"
+    },
+    "8": {
+     "name": "Lemon Twist",
+     "code": "FY1",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-atu-1970"
+     ],
+     "note": "the pale solid yellow; Sunfire Yellow is the other pale yellow",
+     "runner_up": "Sunfire Yellow"
+    },
+    "9": {
+     "name": "Sand Pebble Beige",
+     "code": "BL1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-cuda70-colours"
+     ],
+     "note": "the beige solid"
+    },
+    "10": {
+     "name": "Burnt Tan Metallic",
+     "code": "FT6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-cuda70-colours"
+     ],
+     "note": "a tan metallic",
+     "runner_up": "Sahara Tan"
+    },
+    "11": {
+     "name": "Walnut",
+     "code": "T8",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize"
+     ],
+     "note": "a brown metallic (Tahitian Walnut in 1971)",
+     "runner_up": "Burnt Tan Metallic"
+    },
+    "12": {
+     "name": "Deep Burnt Orange Metallic",
+     "code": "FK5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-atu-1970",
+      "ply-cuda70-colours"
+     ],
+     "note": "a red-brown copper metallic",
+     "runner_up": "Burnt Orange"
+    },
+    "13": {
+     "name": "Rallye Red",
+     "code": "FE5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-atu-1970"
+     ],
+     "note": "a dark solid red; Scorch Red (R6) is the other solid red",
+     "runner_up": "Scorch Red"
+    },
+    "14": {
+     "name": "Maroon",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a dark maroon metallic; 1970's reds (Rallye Red, Scorch Red, Moulin Rouge) are all solids",
+     "runner_up": "Scorch Red"
+    },
+    "15": {
+     "name": "Alpine White",
+     "code": "EW1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-cuda70-colours"
+     ],
+     "note": "the white"
+    },
+    "16": {
+     "name": "Platinum",
+     "code": "A4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1970-midsize"
+     ],
+     "note": "the mid grey metallic (Platinum Metallic)"
+    },
+    "17": {
+     "name": "Ice Blue Metallic",
+     "code": "EB3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-cuda70-colours",
+      "ply-pscratch-1970"
+     ],
+     "note": "a light grey-blue metallic",
+     "runner_up": "Blue Fire Metallic"
+    }
+   }
+  },
+  "PLY_RoadRunnerFast7_70": {
+   "car_id": 2278,
+   "year": 1970,
+   "make": "Plymouth",
+   "model": "Road Runner",
+   "origin": "port from Forza Horizon 2 Presents Fast & Furious (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Burnt Orange Metallic",
+     "code": "K3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize"
+     ],
+     "note": "a brown-orange metallic; the Road Runner's list has a Burnt Orange Metallic",
+     "runner_up": "Deep Burnt Orange Metallic"
+    },
+    "2": {
+     "name": "Ice Blue Metallic",
+     "code": "EB3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-cuda70-colours",
+      "ply-pscratch-1970"
+     ],
+     "note": "a light grey-blue metallic",
+     "runner_up": "Blue Fire Metallic"
+    },
+    "3": {
+     "name": "Blue Fire Metallic",
+     "code": "EB5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-cuda70-colours",
+      "ply-atu-1970"
+     ],
+     "note": "a mid blue metallic",
+     "runner_up": "Jamaica Blue Metallic"
+    },
+    "4": {
+     "name": "Frosted Teal Metallic",
+     "code": "FP6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-atu-1970",
+      "ply-pscratch-1970"
+     ],
+     "note": "the dark teal-blue metallic"
+    },
+    "5": {
+     "name": "Jamaica Blue Metallic",
+     "code": "EB7",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-atu-1970",
+      "ply-pscratch-1970"
+     ],
+     "note": "a near-black navy metallic; the only deep blue of 1970",
+     "runner_up": "Blue Fire Metallic"
+    },
+    "6": {
+     "name": "Ivy Green Metallic",
+     "code": "EF8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-atu-1970",
+      "ply-cuda70-colours"
+     ],
+     "note": "a near-black green metallic"
+    },
+    "7": {
+     "name": "Lime Green Metallic",
+     "code": "FF4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-atu-1970"
+     ],
+     "note": "an olive green metallic; the real paint is brighter, the game's palette is dull",
+     "runner_up": "Citron Mist Metallic"
+    },
+    "8": {
+     "name": "Citron Mist Metallic",
+     "code": "FY4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-cuda70-colours"
+     ],
+     "note": "a khaki yellow-grey metallic",
+     "runner_up": "Citron Gold"
+    },
+    "9": {
+     "name": "Lemon Twist",
+     "code": "FY1",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-atu-1970"
+     ],
+     "note": "the pale solid yellow; Sunfire Yellow is the other pale yellow",
+     "runner_up": "Sunfire Yellow"
+    },
+    "10": {
+     "name": "Sand Pebble Beige",
+     "code": "BL1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-cuda70-colours"
+     ],
+     "note": "the beige solid"
+    },
+    "11": {
+     "name": "Burnt Tan Metallic",
+     "code": "FT6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-cuda70-colours"
+     ],
+     "note": "a tan metallic",
+     "runner_up": "Sahara Tan"
+    },
+    "12": {
+     "name": "Walnut",
+     "code": "T8",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize"
+     ],
+     "note": "a brown metallic (Tahitian Walnut in 1971)",
+     "runner_up": "Burnt Tan Metallic"
+    },
+    "13": {
+     "name": "Deep Burnt Orange Metallic",
+     "code": "FK5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-atu-1970",
+      "ply-cuda70-colours"
+     ],
+     "note": "a red-brown copper metallic",
+     "runner_up": "Burnt Orange"
+    },
+    "14": {
+     "name": "Rallye Red",
+     "code": "FE5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-atu-1970"
+     ],
+     "note": "a dark solid red; Scorch Red (R6) is the other solid red",
+     "runner_up": "Scorch Red"
+    },
+    "15": {
+     "name": "Maroon",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a dark maroon metallic; 1970's reds (Rallye Red, Scorch Red, Moulin Rouge) are all solids",
+     "runner_up": "Scorch Red"
+    },
+    "16": {
+     "name": "Alpine White",
+     "code": "EW1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-cuda70-colours"
+     ],
+     "note": "the white"
+    },
+    "17": {
+     "name": "Platinum",
+     "code": "A4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1970-midsize"
+     ],
+     "note": "the mid grey metallic (Platinum Metallic)"
+    },
+    "18": {
+     "name": "Black Velvet",
+     "code": "TX9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ply-od-1970-midsize",
+      "ply-cuda70-colours"
+     ],
+     "note": "the solid black"
+    }
+   }
+  }
+ }
+}

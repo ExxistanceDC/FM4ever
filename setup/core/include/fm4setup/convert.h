@@ -94,4 +94,11 @@ std::map<std::string, int> CarRevisions(const ConvertPlan& plan, const std::vect
 std::map<std::string, bool> CarSounds(const ConvertPlan& plan, const std::vector<std::string>& media,
                                       const InstallTracker& tracker);
 
+// Package -> converted with its game's title update (true when that update was found in
+// `state`, the state the sources.json was written from: ConvertSourcesJson passes every
+// found source of the games converted) for these cars of the plan whose game has an
+// update that feeds the conversion (CarsTitleUpdate: Forza Horizon's), for the record.
+std::map<std::string, bool> CarTitleUpdates(const Inventory& inv, const ContentState& state, const ConvertPlan& plan,
+                                            const std::vector<std::string>& media);
+
 }  // namespace fm4setup

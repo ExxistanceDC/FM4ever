@@ -1,0 +1,560 @@
+{
+ "format": 1,
+ "make": "Acura",
+ "about": "Acura paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "acuranews-integra": {
+   "url": "https://acuranews.com/en-US/releases/acura-integra-heritage-and-milestones",
+   "what": "Acura news, Integra heritage: Nighthawk Black Pearl replaces Flamenco Black Pearl in 2001"
+  },
+  "acurazine-tsx-greys": {
+   "url": "https://acurazine.com/forums/2g-tsx-2009-2014-143/putting-deposit-down-tomorrow-color-help-797507",
+   "what": "Acurazine owners' thread: Palladium lightest, Polished Metal a traditional silver, Grigio much darker"
+  },
+  "atu-nsx17": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/acura/2017/nsx",
+   "what": "AutomotiveTouchup, 2017 Acura NSX: names and codes (aftermarket)"
+  },
+  "hondanews-nsx17": {
+   "url": "https://hondanews.com/en-US/releases/2017-acura-nsx-press-kit-options-and-colors",
+   "what": "Acura press kit, 2017 NSX options and colors"
+  },
+  "ia-integra": {
+   "url": "https://importarchive.com/acura/integra/1994-2001",
+   "what": "ImportArchive, Acura Integra 1994-2001: US colours by model year and trim (Type-R: Phoenix Yellow 00-01, Nighthawk Black 01)"
+  },
+  "ia-nsx": {
+   "url": "https://importarchive.com/acura/nsx/1991-2005",
+   "what": "ImportArchive, Acura NSX 1991-2005: US colour table with codes and year ranges, brochure list"
+  },
+  "ia-rsx": {
+   "url": "https://importarchive.com/acura/rsx",
+   "what": "ImportArchive, Acura RSX 2002-2006: US colours by trim (Type-S 2002 list)"
+  },
+  "ia-tsx": {
+   "url": "https://importarchive.com/acura/tsx/2009-2014",
+   "what": "ImportArchive, Acura TSX 2009-2014: US sedan colours by year"
+  },
+  "nsxfaq-colors": {
+   "url": "https://nsxfaq.com/colors/",
+   "what": "NSX FAQ, Colors: names, codes, availability; US 1997 and US 2005 lists"
+  },
+  "nsxfaq-years": {
+   "url": "https://nsxfaq.com/changes-by-year/",
+   "what": "NSX FAQ, Changes by Year (2002 Long Beach Blue and Imola Orange added; 2004 'New' Imola Orange, New Formula Red, Rio Yellow)"
+  },
+  "wp-integra-r": {
+   "url": "https://en.wikipedia.org/wiki/Honda_Integra_Type_R",
+   "what": "Wikipedia, Honda Integra Type R, US colour footnote (2001: Phoenix Yellow, Nighthawk Black Pearl)"
+  }
+ },
+ "cars": {
+  "ACU_15_ARX01b_08": {
+   "car_id": 1084,
+   "year": 2008,
+   "make": "Acura",
+   "model": "#15 ARX-01b",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "ACU_26_ARX01b_08": {
+   "car_id": 1027,
+   "year": 2008,
+   "make": "Acura",
+   "model": "#26 ARX-01b",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "ACU_42_NSX_02": {
+   "car_id": 410,
+   "year": 2002,
+   "make": "Acura",
+   "model": "#42 Realtime Racing NSX",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "ACU_66_ARX01b_08": {
+   "car_id": 1140,
+   "year": 2008,
+   "make": "Acura",
+   "model": "#66 ARX-01b",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "ACU_66_ARX02a_09": {
+   "car_id": 1156,
+   "year": 2009,
+   "make": "Acura",
+   "model": "#66 ARX-02a",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "ACU_66_JHARX02a_09": {
+   "car_id": 1289,
+   "year": 2009,
+   "make": "Acura",
+   "model": "#66 ARX-02a (JH livery)",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "ACU_ForzaNSX_05": {
+   "car_id": 1163,
+   "year": 2005,
+   "make": "Acura",
+   "model": "Forza Motorsport NSX",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json; an edition car)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": ")"
+    }
+   }
+  },
+  "ACU_IntegraR_01": {
+   "car_id": 368,
+   "year": 2001,
+   "make": "Acura",
+   "model": "Integra Type R",
+   "origin": "FM4 base game (car pack)",
+   "swatches": {
+    "1": {
+     "name": "Phoenix Yellow",
+     "code": "Y-56",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ia-integra",
+      "wp-integra-r"
+     ]
+    },
+    "2": {
+     "name": "Nighthawk Black Pearl",
+     "code": "B-92P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ia-integra",
+      "acuranews-integra"
+     ],
+     "runner_up": "Flamenco Black Pearl NH-592P (2000 only)"
+    }
+   }
+  },
+  "ACU_NSX_05": {
+   "car_id": 407,
+   "year": 2005,
+   "make": "Acura",
+   "model": "NSX",
+   "origin": "FM4 base game (2001-2005 Model Year Car Pack, disc 2)",
+   "swatches": {
+    "1": {
+     "name": "Silverstone Metallic",
+     "code": "NH-630M",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "nsxfaq-colors",
+      "ia-nsx"
+     ]
+    },
+    "2": {
+     "name": "Berlina Black",
+     "code": "NH-547",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "nsxfaq-colors",
+      "ia-nsx"
+     ],
+     "note": "FM4 flags it metallic; the real paint is a solid"
+    },
+    "3": {
+     "name": "Grand Prix White",
+     "code": "NH-565",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "nsxfaq-colors",
+      "ia-nsx"
+     ]
+    },
+    "4": {
+     "name": "New Formula Red",
+     "code": "R-510",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "nsxfaq-colors",
+      "ia-nsx",
+      "nsxfaq-years"
+     ]
+    },
+    "5": {
+     "name": "New Imola Orange Pearl",
+     "code": "YR-536P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "nsxfaq-colors",
+      "ia-nsx",
+      "nsxfaq-years"
+     ],
+     "note": "the 2002-03 Imola Orange Pearl was YR-514P; 2004-05 is the 'New' paint. Sources differ on the code (YR-514P vs YR-536P)",
+     "runner_up": "Imola Orange Pearl YR-514P"
+    },
+    "6": {
+     "name": "Rio Yellow Pearl",
+     "code": "Y-65P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "nsxfaq-colors",
+      "ia-nsx"
+     ],
+     "runner_up": "Spa Yellow Pearl Y-52P (dropped after 2003)"
+    },
+    "7": {
+     "name": "Long Beach Blue Pearl",
+     "code": "B-510P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "nsxfaq-colors",
+      "ia-nsx"
+     ]
+    }
+   }
+  },
+  "ACU_NSX_16": {
+   "car_id": 1384,
+   "year": 2017,
+   "make": "Acura",
+   "model": "NSX",
+   "origin": "port from Forza Motorsport 2023 (newer_cars.json)",
+   "swatches": {
+    "1": {
+     "name": "Curva Red",
+     "code": "R-559",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hondanews-nsx17",
+      "atu-nsx17"
+     ],
+     "note": "FM2023's list holds other makers' paints (GM, Maserati, VW, BMW); names are the 2017 NSX's own palette matched by colour",
+     "runner_up": "Valencia Red Pearl R-556P"
+    },
+    "2": {
+     "name": "Nouvelle Blue Pearl",
+     "code": "B-605P",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hondanews-nsx17",
+      "atu-nsx17"
+     ],
+     "note": "a muted blue-violet; no real NSX paint matches closely",
+     "runner_up": "Nord Gray Metallic G-544M"
+    },
+    "3": {
+     "name": "Berlina Black",
+     "code": "NH-547",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hondanews-nsx17",
+      "atu-nsx17"
+     ]
+    },
+    "4": {
+     "name": "130R White",
+     "code": "NH-854",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hondanews-nsx17",
+      "atu-nsx17"
+     ],
+     "note": "the standard solid white; FM2023's swatch is a solid",
+     "runner_up": "Casino White Pearl NH-839P"
+    }
+   }
+  },
+  "ACU_NSX_97": {
+   "car_id": 408,
+   "year": 1997,
+   "make": "Acura",
+   "model": "NSX",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Spa Yellow Pearl",
+     "code": "Y-52P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "nsxfaq-colors",
+      "ia-nsx"
+     ]
+    },
+    "2": {
+     "name": "Monte Carlo Blue Pearl",
+     "code": "B-66P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "nsxfaq-colors",
+      "ia-nsx"
+     ]
+    },
+    "3": {
+     "name": "Formula Red",
+     "code": "R-77",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "nsxfaq-colors",
+      "ia-nsx"
+     ]
+    },
+    "4": {
+     "name": "Grand Prix White",
+     "code": "NH-565",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "nsxfaq-colors",
+      "ia-nsx"
+     ]
+    },
+    "5": {
+     "name": "Kaiser Silver Metallic",
+     "code": "NH-546M",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "nsxfaq-colors",
+      "ia-nsx"
+     ]
+    },
+    "6": {
+     "name": "Berlina Black",
+     "code": "NH-547",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "nsxfaq-colors",
+      "ia-nsx"
+     ]
+    }
+   }
+  },
+  "ACU_RSXTypeS_02": {
+   "car_id": 422,
+   "year": 2002,
+   "make": "Acura",
+   "model": "RSX Type-S",
+   "origin": "FM4 base game (car pack)",
+   "swatches": {
+    "1": {
+     "name": "Nighthawk Black Pearl",
+     "code": "B-92P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ia-rsx"
+     ]
+    },
+    "2": {
+     "name": "Satin Silver Metallic",
+     "code": "NH-623M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ia-rsx"
+     ],
+     "runner_up": "Desert Silver Metallic YR-534M"
+    },
+    "3": {
+     "name": "Premium White Pearl",
+     "code": "NH-624P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ia-rsx"
+     ],
+     "runner_up": "Taffeta White NH-578 (base RSX only)"
+    },
+    "4": {
+     "name": "Grey-Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "ia-rsx"
+     ],
+     "note": "the swatch is a grey-green; the RSX had no green in 2002 (Jade Green Metallic G-523M is on the 2005-06 cars only), and its Desert Silver Metallic YR-534M is a sand silver, not green",
+     "runner_up": "Desert Silver Metallic YR-534M"
+    },
+    "5": {
+     "name": "Eternal Blue Pearl",
+     "code": "B-96P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ia-rsx"
+     ],
+     "note": "the swatch is a very dark navy; the base RSX's Eternal Blue Pearl is the dark one, Arctic Blue Pearl B-507P is a bright blue",
+     "runner_up": "Arctic Blue Pearl B-507P"
+    },
+    "6": {
+     "name": "Firepepper Red Pearl",
+     "code": "R-507P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ia-rsx"
+     ]
+    }
+   }
+  },
+  "ACU_TSX_10": {
+   "car_id": 1198,
+   "year": 2010,
+   "make": "Acura",
+   "model": "TSX",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Palladium Metallic",
+     "code": "NH-743M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ia-tsx",
+      "acurazine-tsx-greys"
+     ],
+     "note": "the three greys are ordered by lightness from owners' descriptions",
+     "runner_up": "Polished Metal Metallic NH-737M"
+    },
+    "2": {
+     "name": "Polished Metal Metallic",
+     "code": "NH-737M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ia-tsx",
+      "acurazine-tsx-greys"
+     ],
+     "runner_up": "Palladium Metallic NH-743M"
+    },
+    "3": {
+     "name": "Grigio Metallic",
+     "code": "NH-736M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ia-tsx",
+      "acurazine-tsx-greys"
+     ]
+    },
+    "4": {
+     "name": "Crystal Black Pearl",
+     "code": "NH-731P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ia-tsx"
+     ]
+    },
+    "5": {
+     "name": "Premium White Pearl",
+     "code": "NH-624P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ia-tsx"
+     ]
+    },
+    "6": {
+     "name": "Basque Red Pearl",
+     "code": "R-530P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ia-tsx"
+     ],
+     "runner_up": "Milano Red R-81 (not on the 2010 sedan)"
+    },
+    "7": {
+     "name": "Vortex Blue Pearl",
+     "code": "B-553P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ia-tsx"
+     ],
+     "runner_up": "Glacier Blue Metallic B-538M (2009 only)"
+    }
+   }
+  }
+ }
+}

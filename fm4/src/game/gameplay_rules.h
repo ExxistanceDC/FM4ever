@@ -11,9 +11,11 @@
 // back takes effect at the next start with FM4's own values. kPatch is above every other package's number (the
 // built-in ones are 900000000-900000100), so the rules apply last.
 //
-// TIRE GRIP MORE also raises the AI's tire grip cap (GameTunableSettings.ini AIAutoUpgrades\MaxFront /
-// MaxRearTireFrictionScale), which is not in the database: AiTireCap below, written into the game's settings object
-// after the ini is read (game\loop_rate.cpp, gameplay_rules.cpp).
+// TIRE GRIP MORE is not in the package either: its extra grip goes to a race car's tyres as the car is set
+// up, so PI, class and the stat bars stay Turn 10's (MoreGrip below). It also raises the AI's tire grip cap
+// (GameTunableSettings.ini AIAutoUpgrades\MaxFront / MaxRearTireFrictionScale), which is not in the database:
+// AiTireCap below, written into the game's settings object after the ini is read (game\loop_rate.cpp,
+// gameplay_rules.cpp).
 
 
 
@@ -27,8 +29,12 @@
 // here and checks them on the database the game builds; game\gameplay_rules_test.cpp is the unit test.
 #pragma once
 
+#include <cmath>
 #include <cstdint>
+#include <filesystem>
 #include <string>
+
+struct PPCContext;
 
 namespace fm4::gameplay_rules {
 
@@ -71,7 +77,13 @@ constexpr char kTireWearSql[] =
 
 // TIRE GRIP: the friction scales of compounds 1-8 (lateral, braking, the two acceleration ones and TireFricScale0 /
 // 1) +10 %, as the mod (e.g. 1.35 -> 1.485 on compound 1); the drag tire's two acceleration scales 1.2 -> 2.0.
-constexpr char kTireGripSql[] =
+// (route A) this is no statement of the package: 0.7.3 ran it on the database, and the game rates a car
+// (PI, class, the five stat bars) from the same List_TireCompound rows its physics loads, so an owned car's garage PI
+// rose ~50-90 while the dealer's stored one did not. Now the database keeps Turn 10's rows and only a race car's tyres
+// get the extra grip, when the car is set up (MoreGrip below, gameplay_rules.cpp).
+// This statement stays as the reference MoreGrip reproduces exactly (compares
+// them on the merged database).
+constexpr char kTireGripReferenceSql[] =
     "UPDATE List_TireCompound SET TorqueFreeLatFrictionScale = ROUND(TorqueFreeLatFrictionScale * 1.1, 6), "
     "TorqueFreeLongFrictionScaleBrake = ROUND(TorqueFreeLongFrictionScaleBrake * 1.1, 6), "
     "TorqueFreeLongFrictionScaleAccel0 = ROUND(TorqueFreeLongFrictionScaleAccel0 * 1.1, 6), "
@@ -197,7 +209,7 @@ inline std::string Sql(const Rules& rules) {
   std::string sql;
   if (rules.fuel_tanks) sql += kFuelTanksSql;
   if (rules.tire_wear) sql += kTireWearSql;
-  if (rules.tire_grip) sql += kTireGripSql;
+  // TIRE GRIP: no statement; the race car's tyres get it (MoreGrip).
   if (rules.countersteer) sql += kCountersteerSql;
   if (rules.prize_money == 50) sql += kPrizeHalfSql;
   if (rules.prize_money == 200) sql += kPrizeDoubleSql;
@@ -213,6 +225,61 @@ inline std::string Sql(const Rules& rules) {
 
 
   return sql;
+}
+
+// TIRE GRIP MORE on a race car's tyres. How the game loads a car's physics (default.xex 0.0.4.8, FM4ever's
+// own analysis):
+//   - sub_828B1560 fills a car physics struct from the database for a part configuration. Its tyres: sub_828AE7E8 reads
+//     the tyre upgrade's TireCompoundID (`bctrl`, `mr r23, r3` at 0x828AE850), runs `SELECT * FROM List_TireCompound
+//     WHERE TireCompoundID=` (the image's only reader of that table) and sub_828AD838 stores the row into the front
+//     tyre at struct +0x13F0 and the rear at +0x1FF4: TorqueFreeLatFrictionScale +0x18, ...LongFrictionScaleBrake +0x1C,
+//     ...Accel0 +0x20, ...Accel1 +0x24, TireFricScale0 +0xB78, TireFricScale1 +0xB7C (stfs: floats).
+//   - The race car: CCar's set-up sub_823CB8E8 calls it for car+0x40 (`bl` at 0x823CBB04, so the return address
+//     0x823CBB08). Every other caller builds a struct only to rate it: the garage's figures sub_82412B38, the event
+//     optimiser sub_82470340 / sub_82472328, the upgrade screens' sub_824D7608 / sub_82509048 / sub_826363C8, all
+//     followed by sub_828B37A8 (PI, class, the five ratings), and the UI's sub_8246CA18.
+//   - The race car's struct is rated too, on copies: the AI's upgrade search sub_823C4BE8 (from sub_823CB7B0, the end of
+//     the set-up) and the race's PI check sub_823C4FB0 ("Mismatched PI": the car's computed PI against its expected
+//     one, the garage's or Data_Car's; a mismatch flags the car, car+0x3943) both call the lap simulation sub_828B2D68
+//     on a copy of car+0x40.
+// So the extra grip goes into the race car's struct right after it is loaded (physics reads it from there), and the
+// lap simulation gets Turn 10's values back for the length of a call whenever it rates a struct holding them; the
+// rating structs read Turn 10's rows from the database anyway. ORIGINAL: nothing is changed or swapped.
+struct TireGrip {
+  float lat = 0, brake = 0, accel0 = 0, accel1 = 0, fric0 = 0, fric1 = 0;
+  bool operator==(const TireGrip&) const = default;
+};
+constexpr int kDragTireCompound = 9;
+// x 1.1 rounded to 6 decimals, as the reference statement's ROUND(x * 1.1, 6) and its float store.
+inline float GripTimes11(float v) {
+  const double x = double(v) * 1.1;
+  return float(std::floor(x * 1e6 + 0.5) / 1e6);
+}
+// A tyre's six scales of compound `compound` as loaded -> as TIRE GRIP MORE drives on them.
+inline TireGrip MoreGrip(int compound, TireGrip t) {
+  if (compound >= 1 && compound <= 8) {
+    t.lat = GripTimes11(t.lat);
+    t.brake = GripTimes11(t.brake);
+    t.accel0 = GripTimes11(t.accel0);
+    t.accel1 = GripTimes11(t.accel1);
+    t.fric0 = GripTimes11(t.fric0);
+    t.fric1 = GripTimes11(t.fric1);
+  } else if (compound == kDragTireCompound) {
+    t.accel0 = t.accel1 = 2.0f;
+  }
+  return t;
+}
+
+// The loader reads the compound id as text (the tyre upgrade row's column, a std::string; gameplay_rules.cpp
+// FM4TireCompound): its value, 0 unless it is 1-9 decimal digits.
+constexpr int CompoundId(const char* text, unsigned length) {
+  if (length == 0 || length > 9) return 0;
+  int id = 0;
+  for (unsigned i = 0; i < length; ++i) {
+    if (text[i] < '0' || text[i] > '9') return 0;
+    id = id * 10 + (text[i] - '0');
+  }
+  return id;
 }
 
 // TIRE GRIP MORE's AI cap. The game's settings object (GameTunableSettings.ini, read once at start-up by
@@ -295,6 +362,9 @@ constexpr int32_t ScaledCap(int32_t original, double factor) {
 // The game side (gameplay_rules.cpp; not in the unit test).
 // The fm4_rule_* settings as they are now.
 Rules FromSettings();
+// The package's statements this start: Sql(rules), plus 0.7.3's TIRE GRIP statement with the development build's
+// fm4_debug_tire_grip_in_database (a before / after comparison; never in the end-user build).
+std::string PackageSql(const Rules& rules);
 // The rules this start runs with, set as the package is written (fm4_app.cpp InstallBuiltinContent): a row changed
 // on the page later applies from the next start, as the package does.
 void SetActive(const Rules& rules);
@@ -306,5 +376,13 @@ void OnGameLoop(uint8_t* base);
 // WORLD TOUR LENGTH's laps for a calendar stop's laps byte, with the setting as it is now (the hooks FM4WorldTourLaps /
 // FM4WorldTourPanelLaps in gameplay_rules.cpp).
 int WorldTourLaps(int laps);
+// TIRE GRIP MORE (MoreGrip above): around every car physics load (the hook on sub_828B1560 in optimize_log.cpp; r3 the
+// struct, r5 the configuration, its +0 the car id, `from` the return address; ctx the context after the load). After
+// a race car's load, with TIRE GRIP MORE this start, its tyres get the extra grip.
+// The signed-in profile's folder (fm4_app.cpp, before the game reads the profile): where FM4ever-ratings.txt marks the
+// one-off re-rate of every owned car done (the hook on sub_824236F0 in gameplay_rules.cpp).
+void SetProfileFolder(const std::filesystem::path& folder);
+void BeforeCarPhysicsLoad();
+void AfterCarPhysicsLoad(PPCContext& ctx, uint8_t* base, uint32_t physics, uint32_t config, uint32_t from);
 
 }  // namespace fm4::gameplay_rules

@@ -10,9 +10,10 @@ namespace renderer::ir {
 namespace {
 
 constexpr uint32_t kMagic = 0x50344D46;  // "FM4P" in memory on little-endian hosts
-// 2: blocks hold only what the shaders read. 3: memory references and snapshots. 4: frontbuffer
-// fetch constant. 5: viz queries (draw conditions and the begin/end events). Version 4 still loads.
-constexpr uint32_t kVersion = 5;
+// 2: blocks hold only what the shaders read. 3: memory references and snapshots. 4:
+// frontbuffer fetch constant. 5: viz queries (draw conditions and the begin/end events). 6:
+// the scene mode (FramePacket::scene_mode). Versions 4 and 5 still load (scene mode unknown).
+constexpr uint32_t kVersion = 6;
 
 class Writer {
  public:
@@ -238,6 +239,7 @@ void FramePacket::Clear() {
   frame = 0;
   frontbuffer = width = height = 0;
   frontbuffer_fetch = {};
+  scene_mode = SceneMode::kUnknown;
   draws.clear();
   blocks.clear();
   block_dwords.clear();
@@ -316,6 +318,7 @@ std::vector<uint8_t> Serialize(const FramePacket& p) {
   w.Put(p.width);
   w.Put(p.height);
   w.Put(p.frontbuffer_fetch);
+  w.Put(uint32_t(p.scene_mode));
 
   w.Put(uint32_t(p.draws.size()));
   for (const Draw& d : p.draws) {
@@ -388,6 +391,12 @@ bool Deserialize(std::span<const uint8_t> bytes, FramePacket* out, std::string* 
   if (!r.Get(&p.frame) || !r.Get(&p.frontbuffer) || !r.Get(&p.width) || !r.Get(&p.height) ||
       !r.Get(&p.frontbuffer_fetch)) {
     return Fail(error, "truncated header");
+  }
+  if (version >= 6) {
+    uint32_t mode;
+    if (!r.Get(&mode)) return Fail(error, "truncated header");
+    if (mode > uint32_t(SceneMode::kOnePass)) return Fail(error, "bad scene mode");
+    p.scene_mode = SceneMode(mode);
   }
 
   const bool viz = version >= 5;

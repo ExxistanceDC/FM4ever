@@ -12,6 +12,7 @@
 #include <rex/logging.h>
 
 #include "exec/path_text.h"
+#include "exec/scale.h"
 
 namespace renderer::vulkan {
 
@@ -82,7 +83,13 @@ DriverCache::~DriverCache() {
 
 std::filesystem::path DriverCache::PathOf(uint32_t group) const {
   if (!group) return directory_ / (std::string(kPrefix) + kExtension);
-  return directory_ / fmt::format("{}-{}x{}{}", kPrefix, group >> 8, group & 0xFF, kExtension);
+  // A whole raster's name as it always was ("-2x2"); a fractional one's with '_' for the fraction
+  // bar ("-3_2x3_2", exec::RasterGroup).
+  auto name = [](exec::Ratio r) {
+    return r.whole() ? std::to_string(r.p) : fmt::format("{}_{}", r.p, r.q);
+  };
+  return directory_ / fmt::format("{}-{}x{}{}", kPrefix, name(exec::RasterGroupX(group)),
+                                  name(exec::RasterGroupY(group)), kExtension);
 }
 
 std::string DriverCache::Open(VkDevice device, VkPhysicalDevice physical, const std::filesystem::path& directory) {

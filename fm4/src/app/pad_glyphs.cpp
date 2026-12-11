@@ -52,6 +52,12 @@ struct Entry {
 // The Xbox LB picture: the game has none (its UI writes LB on tabs), so it is made of its RB picture
 // with the R taken out and the L of its LT picture put in (both 32x32: RB's letters span rows 12-21,
 // its R columns 8-16; LT's L columns 11-17, rows 11-20; read off the game's textures).
+// Read off the textures again (the in-game guide's LB, drawn larger, showed a tick between the L and
+// the B): LT's T starts at column 16 (its dark edge), its bar on rows 10-12 reaching left to column 17, right
+// above the end of the L's foot (rows 17-20, to column 17). The L is taken from LT's columns 11-14 above its foot
+// and 11-18 on it, so the T's bar stays out; before, columns 17-18 of rows 11-12 came along and showed as a light
+// mark at the L's top right. And the R is filled with the pill's body (column 5) rather than the R's own light
+// edge (column 7, 125 against the body's 109), which had left a lighter box round the L.
 bool MakeXboxLb(game_ui_art::Image* out) {
   game_ui_art::Image rb, lt;
   if (!game_ui_art::LoadUiTexture("UI4/RBumper_F3.xds", &rb) || !game_ui_art::LoadUiTexture("UI4/LTrigger_F3.xds", &lt) ||
@@ -60,16 +66,26 @@ bool MakeXboxLb(game_ui_art::Image* out) {
   }
   auto at = [](game_ui_art::Image& im, int x, int y) { return &im.rgba[(size_t(y) * im.width + x) * 4]; };
   auto lum = [](const uint8_t* p) { return (int(p[0]) + p[1] + p[2]) / 3; };
+  constexpr int kLtFootTop = 17, kLtStemRight = 14;  // LT's L: its foot's first row, its stem's last column
+  // The R out: the pill's body as it is left of the letters' edges.
   for (int y = 11; y <= 22; ++y) {
-    // The R out: the pill's body as it is just left of the letters.
-    const uint8_t* body = at(rb, 7, y);
+    const uint8_t* body = at(rb, 5, y);
     for (int x = 8; x <= 16; ++x) std::copy(body, body + 4, at(rb, x, y));
+  }
+  // The B a column left: the L is two columns narrower than the
+  // R (its ink 8-14 against the R's 8-15), which left two clear columns before the B (17-25) where RB has one. Rows
+  // 10-22 (its dark rim to its foot), columns 16-25 from 17-26 (26 the pill's body): L 8-14, a clear 15, B 16-24.
+  for (int y = 10; y <= 22; ++y) {
+    for (int x = 16; x <= 25; ++x) std::copy(at(rb, x + 1, y), at(rb, x + 1, y) + 4, at(rb, x, y));
+  }
+  for (int y = 11; y <= 22; ++y) {
     // The L in, a row lower (RB's letters sit a row below LT's), by how much lighter than LT's body
     // (just left of its L) each pixel is.
     const int ly = y - 1;
     if (ly < 11 || ly > 21) continue;
     const int lt_body = lum(at(lt, 10, ly));
     for (int x = 8; x <= 15; ++x) {
+      if (ly < kLtFootTop && x + 3 > kLtStemRight) continue;  // above the foot: the T's bar, not the L
       const uint8_t* src = at(lt, x + 3, ly);
       const float w = std::clamp(float(lum(src) - lt_body) / float(std::max(1, 255 - lt_body)), 0.0f, 1.0f);
       uint8_t* dst = at(rb, x, y);

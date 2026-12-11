@@ -1,0 +1,440 @@
+{
+ "format": 1,
+ "make": "McLaren",
+ "about": "McLaren paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "mca-atu-12c-2012": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mclaren/2012/mp4-12c",
+   "what": "AutomotiveTouchup, 2012 McLaren (MP4-12C): 0311 Elite Ice Silver Metallic, 3211 Special McLaren Orange, 3322 Volcano Orange Metallic, 4322 Volcano Red Metallic, 8211 Elite Titanium Silver Metallic, 9211 Carbon Black, MCLAE001 Azores Orange Metallic (aftermarket, 2012)"
+  },
+  "mca-atu-mclaren-2013": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mclaren/2013/all-models/",
+   "what": "AutomotiveTouchup, 2013 McLaren (all models, aftermarket, seen as a search snippet): Special McLaren Orange, Volcano Red Metallic, Elite Titanium Silver Metallic, Carbon Black"
+  },
+  "mca-carbuzz-p1": {
+   "url": "https://carbuzz.com/news/the-mclaren-p1-looks-stunning-in-any-color/",
+   "what": "CarBuzz (seen as a search snippet): the P1 first shown in yellow at Geneva 2013 and seen in colours from Volcano Orange to a purple-tinted black"
+  },
+  "mca-ecr-f1": {
+   "url": "https://exclusivecarregistry.com/model/mclaren/f1",
+   "what": "Exclusive Car Registry, McLaren F1 colour page (38 colours recorded, only six visible: Aubergine, Base Silver, Blood Red Solid, Brazilian Brown Metallic, Bright Electric Blue, Brilliant Metallic Blue; the rest were behind a link)"
+  },
+  "mca-gentleman-12c": {
+   "url": "https://thegentlemanracer.com/2010/03/build-your-own-mclaren-mp4-12c/",
+   "what": "The Gentleman Racer, MP4-12C configurator launch (March 2010): 17 paint finishes, Blue, Silver and White standard, eight Special finishes (McLaren Orange named) and six Elite finishes"
+  },
+  "mca-gtcarlot-12c": {
+   "url": "http://gtcarlot.com/colors/McLaren/MP4-12C/",
+   "what": "GTCarLot, MP4-12C colours (seen as a search snippet, the page itself would not open): Elite Fire Black, Ice Silver, Pearl White, Supernova Silver, Volcano Orange, Volcano Red; Special Azure Blue, Carbon Black, Graphite Grey, McLaren Orange, Mercury Red, Sapphire Black, Titanium Silver, Racing Green (a 2012-14 listing, not strictly 2011)"
+  },
+  "mca-gtspirit-12c": {
+   "url": "https://gtspirit.com/2012/12/11/mclaren-12c-all-the-colours/",
+   "what": "GTspirit, McLaren 12C all the colours (2012): standard solid white, darker blue and silver (unnamed); Special: Titanium Silver, Graphite Grey, Carbon Black, Sapphire Black, Azure Blue, Mercury Red, McLaren Orange; Elite: Pearl White, Supernova Silver, Ice Silver, Fire Black (orange flake under black), Volcano Orange, Volcano Red, Volcano Yellow; no paint codes"
+  },
+  "mca-pocketlint-p1": {
+   "url": "https://www.pocket-lint.com/cars/news/mclaren/120254-mclaren-chrome-paint-racing-cars/",
+   "what": "Pocket-lint: Volcano Yellow debuted at the 2013 Geneva show with the P1's unveiling; a colour unique to McLaren with a subtle green sparkle"
+  },
+  "mca-scn-f1": {
+   "url": "https://supercarnostalgia.com/index-mclaren-f1-chassis-numbers",
+   "what": "Supercar Nostalgia, McLaren F1 chassis index (owner / registry data, 34 chassis with a colour): Jet Black, Carbon, Dorchester Grey, Cobalt Blue, Dark Silver, Titanium Yellow, Calypso Red Pearl, Mid Blue Pearl, Genesis Dark Blue, Dark Purple Pearl, Creighton Brown, Special White, Pale Blue Metallic, Brazilian Brown Metallic, Black Metallic, Base Silver, Genesis Blue Metallic, Brilliant Blue Metallic, Dark Metallic Green, White, Magnesium Silver, Dandelion Yellow, Dark Burgundy, Brilliant Silver, Yquem (no orange listed; shades are not described)"
+  },
+  "mca-wiki-f1": {
+   "url": "https://en.wikipedia.org/wiki/McLaren_F1",
+   "what": "Wikipedia, McLaren F1 chassis table (colours named per chassis): Creighton Brown, Gran Prix Red, Jet Black, Magnesium Silver (most road cars), Base Silver, Mercedes Brilliant Silver, Dark Burgundy (F1 #061 and the F1 GT #058), Titanium Yellow (#014), Historic Orange (F1 LM cars and road car #071), Silverstone Green (the XP GT prototype). F1 GT road cars: #054 black, #058 dark burgundy"
+  }
+ },
+ "cars": {
+  "MCL_41_McLarenF1GTR_97": {
+   "car_id": 500,
+   "year": 1997,
+   "make": "McLaren",
+   "model": "#41 F1 GTR race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MCL_41_McLarenF1GTR_98": {
+   "car_id": 1141,
+   "year": 1998,
+   "make": "McLaren",
+   "model": "#41 F1 GTR race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MCL_43_McLarenF1GTR_97": {
+   "car_id": 501,
+   "year": 1997,
+   "make": "McLaren",
+   "model": "#43 F1 GTR race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MCL_59_MP412C_11": {
+   "car_id": 1498,
+   "year": 2011,
+   "make": "McLaren",
+   "model": "#59 MP4-12C race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MCL_F1GT_97": {
+   "car_id": 338,
+   "year": 1997,
+   "make": "McLaren",
+   "model": "F1 GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-wiki-f1"
+     ],
+     "note": "the black; the Wikipedia chassis table gives the F1 GT road car #054 as black"
+    },
+    "2": {
+     "name": "Dark Burgundy",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-wiki-f1"
+     ],
+     "note": "a dark red; the other F1 GT road car (#058) was Dark Burgundy"
+    },
+    "3": {
+     "name": "Silverstone Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-wiki-f1"
+     ],
+     "note": "a dark teal-green; Silverstone Green is the colour of the XP GT prototype (#056), the only green in the F1 GT's records",
+     "runner_up": "Dark Green"
+    }
+   }
+  },
+  "MCL_F1_93": {
+   "car_id": 1314,
+   "year": 1993,
+   "make": "McLaren",
+   "model": "F1",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Historic Orange",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-wiki-f1"
+     ],
+     "note": "a mid orange; Historic Orange is the factory orange (the LM cars and road car #071); the F1 had no fixed colour chart (customers chose paint to order), so the match is by colour against the colours recorded on real cars",
+     "runner_up": "Kandy Orange"
+    },
+    "2": {
+     "name": "Dark Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "mca-wiki-f1"
+     ],
+     "note": "a deeper red-orange; no factory name for it was found (the one other orange, Kandy Orange, was a later repaint of chassis #038)",
+     "runner_up": "Kandy Orange"
+    },
+    "3": {
+     "name": "Dark Burgundy",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-wiki-f1",
+      "mca-scn-f1"
+     ],
+     "note": "a very dark wine red; Dark Burgundy (road car #061, F1 GT #058); the F1 had no fixed colour chart (customers chose paint to order), so the match is by colour against the colours recorded on real cars",
+     "runner_up": "Aubergine"
+    },
+    "4": {
+     "name": "Jet Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-wiki-f1",
+      "mca-scn-f1",
+      "mca-ecr-f1"
+     ],
+     "note": "the solid black; Jet Black is the F1's black (chassis #005, #007, #015)",
+     "runner_up": "Carbon"
+    },
+    "5": {
+     "name": "Magnesium Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-wiki-f1",
+      "mca-scn-f1",
+      "mca-ecr-f1"
+     ],
+     "note": "a mid grey metallic; Magnesium Silver is the F1's most common colour (about a dozen cars)",
+     "runner_up": "Base Silver"
+    },
+    "6": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "mca-scn-f1"
+     ],
+     "note": "the solid white; the registry lists plain White and Special White",
+     "runner_up": "Special White"
+    },
+    "7": {
+     "name": "Genesis Dark Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-scn-f1"
+     ],
+     "note": "a very dark blue; recorded on chassis #022 (Genesis Dark Blue); the F1 had no fixed colour chart (customers chose paint to order), so the match is by colour against the colours recorded on real cars",
+     "runner_up": "Cobalt Blue"
+    },
+    "8": {
+     "name": "Cobalt Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-scn-f1"
+     ],
+     "note": "a mid solid blue; Cobalt Blue on chassis #008 / #009; the F1 had no fixed colour chart (customers chose paint to order), so the match is by colour against the colours recorded on real cars",
+     "runner_up": "Brilliant Blue Metallic"
+    },
+    "9": {
+     "name": "Titanium Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-wiki-f1",
+      "mca-scn-f1",
+      "mca-ecr-f1"
+     ],
+     "note": "the solid yellow; Titanium Yellow (chassis #014)",
+     "runner_up": "Dandelion Yellow"
+    }
+   }
+  },
+  "MCL_MP412C_11": {
+   "car_id": 1130,
+   "year": 2011,
+   "make": "McLaren",
+   "model": "MP4-12C",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Volcano Orange",
+     "code": "3322",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-gtspirit-12c",
+      "mca-gtcarlot-12c",
+      "mca-atu-12c-2012"
+     ],
+     "note": "a vivid red-orange; Volcano Orange, the launch colour (an Elite paint); no 2011 colour chart with swatches was found, names are matched by colour from the 12C's Special and Elite ranges",
+     "runner_up": "McLaren Orange"
+    },
+    "2": {
+     "name": "McLaren Orange",
+     "code": "3211",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-gtspirit-12c",
+      "mca-gtcarlot-12c",
+      "mca-atu-12c-2012",
+      "mca-gentleman-12c"
+     ],
+     "note": "the solid papaya orange; McLaren Orange (a Special paint)",
+     "runner_up": "Volcano Orange"
+    },
+    "3": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "mca-gentleman-12c",
+      "mca-gtspirit-12c"
+     ],
+     "note": "the solid white; the 12C's standard colours were an unnamed white, silver and blue"
+    },
+    "4": {
+     "name": "Pearl White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-gtspirit-12c",
+      "mca-gtcarlot-12c"
+     ],
+     "note": "a pearl white metallic (an Elite paint)",
+     "runner_up": "Ice Silver"
+    },
+    "5": {
+     "name": "Titanium Silver",
+     "code": "8211",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-gtspirit-12c",
+      "mca-gtcarlot-12c",
+      "mca-atu-12c-2012"
+     ],
+     "note": "a mid grey metallic; Titanium Silver (code is the aftermarket one); no 2011 colour chart with swatches was found, names are matched by colour from the 12C's Special and Elite ranges",
+     "runner_up": "Supernova Silver"
+    },
+    "6": {
+     "name": "Graphite Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-gtspirit-12c",
+      "mca-gtcarlot-12c"
+     ],
+     "note": "a dark warm grey metallic; Graphite Grey (a Special paint); no 2011 colour chart with swatches was found, names are matched by colour from the 12C's Special and Elite ranges",
+     "runner_up": "Titanium Silver"
+    },
+    "7": {
+     "name": "Fire Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-gtspirit-12c",
+      "mca-gtcarlot-12c"
+     ],
+     "note": "a black metallic with a red-brown cast; Fire Black has orange flake under black; no 2011 colour chart with swatches was found, names are matched by colour from the 12C's Special and Elite ranges",
+     "runner_up": "Sapphire Black"
+    },
+    "8": {
+     "name": "Mercury Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-gtspirit-12c",
+      "mca-gtcarlot-12c"
+     ],
+     "note": "a very dark red metallic; Mercury Red (a Special paint); no 2011 colour chart with swatches was found, names are matched by colour from the 12C's Special and Elite ranges",
+     "runner_up": "Volcano Red"
+    },
+    "9": {
+     "name": "Volcano Red",
+     "code": "4322",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-gtspirit-12c",
+      "mca-gtcarlot-12c",
+      "mca-atu-12c-2012"
+     ],
+     "note": "a dark red metallic; Volcano Red (an Elite paint); no 2011 colour chart with swatches was found, names are matched by colour from the 12C's Special and Elite ranges",
+     "runner_up": "Mercury Red"
+    },
+    "10": {
+     "name": "Azure Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-gtspirit-12c",
+      "mca-gtcarlot-12c"
+     ],
+     "note": "a very dark blue metallic; Azure Blue (a Special paint); the standard blue was not named in the sources; no 2011 colour chart with swatches was found, names are matched by colour from the 12C's Special and Elite ranges",
+     "runner_up": "Blue"
+    }
+   }
+  },
+  "MCL_P1_13": {
+   "car_id": 1667,
+   "year": 2013,
+   "make": "McLaren",
+   "model": "P1",
+   "origin": "port from Forza Horizon 2 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Volcano Orange",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-pocketlint-p1",
+      "mca-carbuzz-p1",
+      "mca-gtspirit-12c",
+      "mca-atu-mclaren-2013"
+     ],
+     "note": "an orange metallic; the P1 was shown in Volcano Orange; the FH2 swatch is a generic orange (the P1's palette was largely bespoke)",
+     "runner_up": "McLaren Orange"
+    },
+    "2": {
+     "name": "Volcano Yellow",
+     "code": "2414",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-pocketlint-p1",
+      "mca-carbuzz-p1"
+     ],
+     "note": "the yellow; Volcano Yellow was the launch colour at Geneva 2013 (the code 2414 is from McLaren owner forum posts, seen as a search snippet)",
+     "runner_up": "McLaren Orange"
+    }
+   }
+  }
+ }
+}

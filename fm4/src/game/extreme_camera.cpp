@@ -30,8 +30,9 @@
 //     written there every frame, starting from the game's (no jump; its roll eases out until the
 //     player rolls); off, the block is left alone, so the game's camera is back as it is.
 //   - The controls: read from the pads by the host (host_input::ReadPads); while on, the game reads
-//     an idle pad (host_input::BlockGuest), so nothing reaches its camera or menus, and B leaves this
-//     camera, not the screen. Keyboard and mouse through the SDK's pad emulation (mnk_mode).
+//     an idle pad (host_input::HideFromGame), so nothing reaches its camera or menus, and B leaves this
+//     camera, not the screen. Not BlockGuest, which is for FM4ever's pages and idles ReadPads too: with it
+//     this camera read nothing of its own sticks, Y or B and stood still until the game was closed. Keyboard and mouse through the SDK's pad emulation (mnk_mode).
 //   - The buttons are photo mode's, from the game's input map (sub_823E6388,
 //     context 4, read by CCamFree::ReadInput, sub_82683048): left stick moves, right stick looks,
 //     RT up / LT down, D-pad up zooms in / down out, D-pad left / right rolls; LB and RB do nothing.
@@ -186,7 +187,7 @@ std::atomic<float> g_focal_distance{5.0f};  // this camera's, while on (render t
 std::atomic<float> g_near_clip{0.1f};       // the near plane drawn with, while on
 std::atomic<int64_t> g_on_at{0};             // when this camera went on
 std::atomic<uint32_t> g_on_screen{0};
-bool g_blocking = false;  // a host_input::BlockGuest held (under g_mutex)
+bool g_blocking = false;  // a host_input::HideFromGame held (under g_mutex)
 
 // Game thread: the label.
 uint32_t g_label = 0;
@@ -243,7 +244,7 @@ void TurnOff(const char* why) {
   if (!g_on.exchange(false)) return;
   renderer::exec::g_hide_hud_camera.store(false, std::memory_order_relaxed);  // the game's UI back
   if (g_blocking) {
-    fm4::host_input::UnblockGuest();  // what is still held stays hidden from the game until let go
+    fm4::host_input::ShowToGame();  // what is still held stays hidden from the game until let go
     g_blocking = false;
   }
   REXLOG_INFO("[extreme camera] off ({})", why);
@@ -289,7 +290,7 @@ void TurnOn(const uint8_t* base, uint32_t params, uint32_t screen, Kind kind) {
     g_last_update = Ticks();
     g_on_screen = screen;
     if (!g_blocking) {
-      fm4::host_input::BlockGuest();
+      fm4::host_input::HideFromGame();  // not BlockGuest: that would idle this camera's own ReadPads
       g_blocking = true;
     }
     g_on_at = Ticks();

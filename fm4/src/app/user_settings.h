@@ -13,6 +13,8 @@
 #include <utility>
 #include <vector>
 
+#include "exec/scale.h"  // renderer::exec::Ratio
+
 namespace rex::ui {
 class Window;
 class WindowedAppContext;
@@ -53,6 +55,11 @@ enum class Page { kDisplay, kGraphics, kEnhancements, kDiagnostics, kController,
 
 // The page's settings as they are now, for the menu (any thread).
 std::vector<Setting> Snapshot(Page page);
+// The page's settings as the game started with them (Initialize's end), row for row as Snapshot's: what a row that
+// applies from the next start (app\next_start_label.h) runs with until then (the benchmark's results).
+// Any thread. Call it before Snapshot: building rows notes a value of the config's own (FRAME RATE's, say) for its
+// extra choice, and the one Snapshot notes after it is the value in use now.
+std::vector<Setting> StartSnapshot(Page page);
 // Setting `index` of the page becomes choice `choice` at once, not saved yet (any thread; applied
 // on the UI thread in call order).
 void Preview(Page page, size_t index, int choice);
@@ -94,8 +101,9 @@ std::vector<std::pair<size_t, int>> PresetChoices(int preset);
 // puts back. Any thread.
 std::vector<size_t> PresetSetRows();
 // The PRESET choice the page's rows add up to (`choices`: one per row, in Snapshot's order). A row
-// that does not apply under a preset (hidden there) is not compared. Any thread.
-int MatchingPreset(const std::vector<int>& choices);
+// that does not apply under a preset (hidden there) is not compared. `prefer`: the choice the row shows now, kept
+// while its rows hold (DEFAULT and STEAM DECK can both hold on the Linux build). Any thread.
+int MatchingPreset(const std::vector<int>& choices, int prefer = -1);
 // DIAGNOSTICS's DELETE LOGS AND REPORTS row: its index in Snapshot(Page::kDiagnostics).
 // It sets nothing; SAVE on it saves the page and calls DeleteLogsAndReports (pc_settings_menu.cpp).
 size_t DeleteLogsRow();
@@ -132,9 +140,11 @@ float OutputAspect();
 // whose 720 * scale is nearest the window's or display's height, 1-4 (any thread).
 uint32_t DisplayRenderScale();
 // Host pixels per Xbox 360 pixel, across and down. The frame stays the guest's 1280x720 grid; a
-// wider picture gets more columns per guest column.
+// wider picture gets more columns per guest column. A rational
+// number per axis; the scales below are all whole until the shape rule
+// (ExactRenderScale) is switched on in a later stage.
 struct RenderScale {
-  uint32_t x = 1, y = 1;
+  renderer::exec::Ratio x = renderer::exec::Ratio(1), y = renderer::exec::Ratio(1);
   bool operator==(const RenderScale&) const = default;
 };
 // What INTERNAL RESOLUTION's setting draws at (fm4_renderer_resolution_scale): 0 MATCH DISPLAY
@@ -152,6 +162,23 @@ RenderScale SceneRasterFor(int setting, RenderScale scale);
 // up to 4 % under the exact width before going to the next whole number, so 32:9 is exactly
 // 2y and 3440x1440 is 3 for 2 (3840 columns), the frame then resampled to its shape.
 uint32_t RenderWidthScale(uint32_t y, float factor);
+// What the shape rule picks for the output as it is now (renderer\exec\scale.h
+// ExactScaleFor): the frame's size at ASPECT RATIO's shape on the window or display, x = width /
+// 1280, y = height / 720 as fractions (the nearest 1/8 in a window, exact in borderless or fullscreen).
+// Drawn at with ExactScales() on;
+// *frame_width and *frame_height get the size it was worked out for. Any thread.
+RenderScale ExactRenderScale(uint32_t* frame_width = nullptr, uint32_t* frame_height = nullptr);
+// Whether the scales follow the screen's shape exactly (the dev build's
+// fm4_debug_exact_scale until stage E): then MATCH DISPLAY, and any upscaler's output, is
+// ExactRenderScale; INTERNAL RESOLUTION's sizes keep the screen's shape (RenderScaleFor); BASE
+// RESOLUTION is QUALITY, BALANCED, PERFORMANCE and ULTRA PERFORMANCE of that, down to below the
+// Xbox 360's size (SceneRasterFor, settings 1-4). Any thread.
+bool ExactScales();
+// BASE RESOLUTION's setting for SceneRasterFor now: fm4_renderer_fsr_scene_scale (0-3) without
+// ExactScales; with them fm4_renderer_base_resolution's step (0 FULL, 1-4 QUALITY to ULTRA
+// PERFORMANCE), or while that was never chosen (-1) the step nearest the share per side the earlier
+// setting draws on this display (base_resolution_steps.h StepForShare: 50 % is PERFORMANCE). Any thread.
+int SceneSetting();
 
 // The Win32 name of the display the game shows on (e.g. \\.\DISPLAY2): its window's, else the
 // remembered one (window_place.h), else the `monitor` cvar's, else the primary one (any thread).

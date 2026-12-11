@@ -69,11 +69,17 @@ above FM4's; hzcar_db.tire_compounds_from_car). Every port's six CamFollowLow* /
 columns of CameraOverrides are 0, so FM4's chase cameras use their default framing, as on 671 of
 FM4's 679 cars (hzcar_db.fm4_chase_camera). An entry may carry `chase_camera` (with
 `chase_camera_why`): "sibling" takes the FM4 sibling's six values instead (FM4 raises the camera
-on a few tall vehicles), "donor" keeps the donor game's row. Horizon entries may carry (unset,
+on a few tall vehicles), "donor" keeps the donor game's row. `countdown_anchor` ("grips",
+"grips_xy" or "eye", with `countdown_anchor_why`) moves CarPartPositions PartId 9 to the donor
+cockpit's grips so the countdown's in-car camera looks over the wheel, the race cockpit eye kept
+(hzcar_db.apply_countdown_anchor); unset, nothing changes. Horizon entries may carry (unset,
 nothing changes): `needle_material` "gauge_needle" (the cockpit's needle parts from Horizon's
 gauge_emissive to FM4's needle material, the dial faces unchanged; hzcar.needle_material) and
 `window_glass` ("fm4": the car's <window><GlassColor> dropped, so FM4's default glass applies; a
-number: that alpha with the car's own tint; hzcar.window_glass).
+number: that alpha with the car's own tint; hzcar.window_glass). Any entry may carry
+`shadow_parts` [part names] (with `shadow_parts_why`): FM4's RemoveFromShadow cleared on those
+parts in the LOD1-5 body model, so they cast the race sun shadow as they do in photo mode
+(hzcar.shadow_parts); unset, nothing changes.
 
 `build` runs, in order: the strings pack (hzstrings.py), the database patch of every registry car in
 registry order (each with the earlier ones as --other-patches; the donor's physics rows on FM4's scale,
@@ -460,6 +466,15 @@ def dlc_packs(hz_dlc):
     return out
 
 
+def car_pack(packs, reg, c):
+    """(offer, main zip) of a download car's pack: its own (horizon_pack), else the first pack the registry's
+    horizon_pack_copies lists as holding the same cars (the October Car Pack for the LCE: Day1 DLC Pack)."""
+    for tag in [c["horizon_pack"]] + reg.get("horizon_pack_copies", {}).get(c["horizon_pack"], []):
+        if tag in packs:
+            return packs[tag]
+    raise SystemExit(f"{c['media']}: no download pack {c['horizon_pack']} (or a copy of it) in the staged packs")
+
+
 def make_dlc_root(args, cars):
     """A tree shaped like Horizon's disc for the cars of Horizon's downloadable packs, so `hzcar.py
     build --hz-root <it>` converts them unchanged: media\\cars\\<MediaName>.zip and
@@ -472,9 +487,10 @@ def make_dlc_root(args, cars):
     root = Path(args.hz_dlc_root) / "media"
     disc = Path(args.hz_root) / "media"
     packs = dlc_packs(args.hz_dlc)
+    reg = load(args.registry)
     thumbs = []
     for c in cars:
-        offer, zp = packs[c["horizon_pack"]]
+        offer, zp = car_pack(packs, reg, c)
         z = FZip(zp)
         infos = list(z.infos())
         for kind in ("cars", "wheels"):
@@ -594,6 +610,20 @@ def classify_of(c):
     return {col: c[k] for k, col, _ in CLASSIFY_FIELDS if c.get(k) is not None} or None
 
 
+def countdown_anchor_of(args, c, game):
+    """(registry countdown_anchor, the donor cockpit's grips' midpoint) of a car, or None; the donor's
+    file tree as common_paths gives it to hzcar.py."""
+    if not c.get("countdown_anchor"):
+        return None
+    if game == "fm3":
+        root = None
+    elif game in hzcar_db.TREE_ROOTS:
+        root = hzcar_db.tree_root(args, game)
+    else:
+        root = args.hz_dlc_root if c.get("source") == "dlc" else args.hz_root
+    return c["countdown_anchor"], hzcar_db.donor_cockpit_grips(c["media"], game, root)
+
+
 def patches_phase(reg, args, work):
     """Every registry car's database patch, in registry order, each with the earlier ones as `others`.
     Returns {media: (patch path or None, report or error)}."""
@@ -625,7 +655,8 @@ def patches_phase(reg, args, work):
                                     stripe_tints=c.get("stripe_tints"), drag_from_sibling=c.get("drag_from_sibling"),
                                     torque_from_sibling=c.get("torque_from_sibling"),
                                     card_ratings=c.get("card_ratings"), chase_camera=c.get("chase_camera"),
-                                    tire_compounds_from=c.get("tire_compounds_from"))
+                                    tire_compounds_from=c.get("tire_compounds_from"),
+                                    countdown_anchor=countdown_anchor_of(args, c, game))
         except (SystemExit, Exception) as e:
             # one car's rows failing (its donor files not all here) stops only that car
             err = str(e) if isinstance(e, SystemExit) else f"{type(e).__name__}: {e}"
@@ -796,7 +827,7 @@ def car_plan(args, c, patches, order):
                            "shared drivetrains kept as FM4 has them", "leaf rows renumbered", "IsUnicorn",
                            "upgrade rows at levels FM4 has no upgrade for (Horizon rally parts), left out",
                            "ratings to FM4's scale", "classification", "cockpit eye", "fm4 rows", "fm4 tables",
-                           "spec columns the donor leaves at -1", "chase camera")
+                           "spec columns the donor leaves at -1", "chase camera", "countdown camera")
                  + hzcar_db.PHYSICS_REPORT_KEYS if k in rep}
     if "measured in game" in rep["PI"]:
         rec["db"]["PI measured in game"] = rep["PI"]["measured in game"]
@@ -812,6 +843,8 @@ def car_plan(args, c, patches, order):
            "--string-names"] + c["string_names"] + common_paths(args, c)
     if c.get("material_map"):
         cmd += ["--material-map", ",".join(f"{k}={v or ''}" for k, v in c["material_map"].items())]
+    if getattr(args, "fm4_store", None):
+        cmd += ["--fm4-store", args.fm4_store]   # a donor's FM4 pack as installed (setup)
     if earlier:
         cmd += ["--other-patches"] + earlier
     if c.get("pi_display"):
@@ -840,10 +873,20 @@ def car_plan(args, c, patches, order):
         cmd += ["--card-ratings", ",".join(f"{k}={v!r}" for k, v in c["card_ratings"].items())]
     if c.get("chase_camera"):
         cmd += ["--chase-camera", c["chase_camera"]]
+    if c.get("countdown_anchor"):
+        cmd += ["--countdown-anchor", c["countdown_anchor"]]
+    if c.get("hands_offset"):
+        cmd += ["--hands-offset", ",".join(repr(float(v)) for v in c["hands_offset"])]
+    if c.get("hands_spread") is not None:
+        cmd += ["--hands-spread", repr(float(c["hands_spread"]))]
+    if c.get("hands_scale") is not None:
+        cmd += ["--hands-scale", repr(float(c["hands_scale"]))]
     if c.get("needle_material"):
         cmd += ["--needle-material", c["needle_material"]]
     if c.get("window_glass") is not None:
         cmd += ["--window-glass", str(c["window_glass"])]
+    if c.get("shadow_parts"):
+        cmd += ["--shadow-parts", ",".join(c["shadow_parts"])]
     # FM3: engine-sound substitutes for FSB3-only banks, another FM4 car's engine tuning, classification
     if c.get("sound_substitutes"):
         cmd += ["--sound-substitutes", ",".join(f"{k}={v}" for k, v in c["sound_substitutes"].items())]
@@ -1233,6 +1276,9 @@ def verify(args):
             if st != "OK":
                 problems.append(f"{m}: {st}")
     print(f"  thumbnails equal to their art PNG: {len(thumbs_checked)} of the selected packs")
+
+
+
     shared_audio(reg, out, sel, problems)
     # merge FM4 + every port in patch order; no port may replace another's row; every car resolves
     print("== cross-pack database check (FM4 + every port, in patch order)")
@@ -1285,6 +1331,59 @@ def verify(args):
         print("PROBLEM " + p)
     print("OK" if not problems else f"{len(problems)} problem(s)")
     return 1 if problems else 0
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 # ----------------------------------------------------------------------------------------------
@@ -1357,6 +1456,7 @@ def install(args):
         hzcar.install(argparse.Namespace(root=args.root, allow_player_profile=args.allow_player_profile,
                                          pack=str(pkg), license=None))
     n = 0
+    newer_in = []
     for c in cars:
         st = state.get(c["media"], {}).get("status")
         pkg = out / c["media"] / "pack" / c["package"]
@@ -1374,6 +1474,11 @@ def install(args):
         hzcar.install(argparse.Namespace(root=args.root, allow_player_profile=args.allow_player_profile,
                                          pack=str(pkg), license=None))
         n += 1
+        if c.get("newer"):
+            newer_in.append(c)
+
+
+
     print(f"installed {n} car pack(s)" + ("" if args.no_strings_pack else " and the shared strings pack"))
     return 0
 
@@ -1398,7 +1503,7 @@ def strings(args):
         # name tracks that aren't installed - an outside tester's Benchmark)
         tracks = hzstrings.track_packs_stamp(args.fm4_store)
         if cache.get("fm4_base") == now and ("track_packs" in cache or tracks is None) and \
-                cache.get("track_packs") == tracks:
+                cache.get("track_packs") == tracks and cache.get("track_names_rev") == hzstrings.TRACK_NAMES_REV:
             print("== shared strings pack: up to date (the same FM4 packs and track ports)")
             return 0
     progress(args, step="strings")
@@ -1420,6 +1525,9 @@ def uninstall(args):
     for c in cars_of(reg, args.only):
         hzcar.uninstall(argparse.Namespace(root=args.root, allow_player_profile=args.allow_player_profile,
                                            package=c["package"]))
+
+
+
     if not args.keep_strings_pack and not args.only:
         hzcar.uninstall(argparse.Namespace(root=args.root, allow_player_profile=args.allow_player_profile,
                                            package=reg["strings_pack"]["package"]))

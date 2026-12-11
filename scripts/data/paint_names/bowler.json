@@ -1,0 +1,25 @@
+{
+ "format": 1,
+ "make": "Bowler",
+ "about": "Bowler paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {},
+ "cars": {
+  "BOW_NemesisEXR_12": {
+   "car_id": 1494,
+   "year": 2012,
+   "make": "Bowler",
+   "model": "EXR-S",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "the swatch shows no colour in the picker"
+    }
+   }
+  }
+ }
+}

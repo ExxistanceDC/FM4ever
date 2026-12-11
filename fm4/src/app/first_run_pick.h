@@ -39,7 +39,7 @@ double CostFactor(int64_t pixels);
 // An INTERNAL RESOLUTION choice the pick may take and the size it draws.
 struct Choice {
   int setting = kDefault;  // fm4_renderer_resolution_scale
-  int scale = 1;           // rows: 720 * scale
+  int scale = 1;           // rows: 720 * scale (1080 and 1800 rows: 2 and 3, their card class)
   int width = 1280, height = 720;
   int64_t pixels() const { return int64_t(width) * height; }
 };
@@ -47,6 +47,11 @@ struct Choice {
 // DISPLAY scale `match_scale`, then MATCH DISPLAY itself (the screen's own resolution; none apart when it is 1).
 // `columns(scale)`: the columns per guest column INTERNAL RESOLUTION draws at that scale (the screen's shape).
 std::vector<Choice> Choices(int match_scale, const std::function<int(int scale)>& columns);
+// The same with the exact scales: MATCH DISPLAY is the screen's own size (`match_width` x `match_height`, the
+// frame at ASPECT RATIO's shape), offered when it is more than 1280x720; the sizes 1080, 1440, 1800, 2160, 2880 rows
+// (settings 5, 2, 6, 3, 4) are offered under its rows, `width_at(setting)` pixels wide (the screen's shape), smallest
+// first. For the card's guess 1080 rows count as 2, 1800 as 3, MATCH DISPLAY as MatchScale(match_height).
+std::vector<Choice> ExactChoices(int match_width, int match_height, const std::function<int(int setting)>& width_at);
 
 // What a start does (only a truly fresh install counts as new). `settings_saved`: the
 // fm4.user.toml in use sets a key the settings pages own - a saved page, or the window's place, which every normal

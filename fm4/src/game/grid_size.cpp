@@ -25,6 +25,7 @@
 //     a car (95 of 118 MB with 16 at Le Mans; research 8.2).
 #include "game/grid_size.h"
 
+#include <atomic>
 #include <cstdint>
 #include <cstring>
 #include <map>
@@ -63,6 +64,16 @@ namespace {
 constexpr uint32_t kFrontEnd = 0x82DC3828, kGameMode = 0x10;
 
 int Cars() { return FieldCars(REXCVAR_GET(fm4_grid_size)); }
+
+// The last Quick Race was built with a field over 12 chosen in the RACE SETTINGS dialog.
+std::atomic<bool> g_chosen_over_12{false};
+
+// That field is being drawn: still in Quick Race (a career race keeps the setting's look).
+bool ChosenNormalLook(uint8_t* base) {
+  if (!g_chosen_over_12) return false;
+  const uint32_t front = guest::Load32(base, kFrontEnd);
+  return front && guest::Load32(base, front + kGameMode) == kModeQuickRace;
+}
 
 // Guest copies of the rewritten queries, kept for the session: one per (game text, extra AI, test switch).
 std::mutex g_mutex;
@@ -117,17 +128,25 @@ void OnFormat(PPCContext& ctx, uint8_t* base, uint32_t query, size_t size) {
 
 }  // namespace
 
-void OnQuickRaceBuild(PPCContext& ctx, uint8_t* base) {
+int SettingCars() {
   const int cars = Cars();
-  if (cars == 0) return;
+  return cars == 0 ? 12 : cars;
+}
+
+void OnQuickRaceBuild(PPCContext& ctx, uint8_t* base, int chosen) {
+  const int cars = Cars();
   const uint32_t front = guest::Load32(base, kFrontEnd);
+  const uint32_t mode = front ? guest::Load32(base, front + kGameMode) : 0;
+  // The normal look for a field over 12 chosen in the dialog (with the setting over 12 it is on anyway).
+  g_chosen_over_12 = mode == kModeQuickRace && chosen > 12;
+  if (cars == 0 && chosen < 12) return;
   if (!front) return;
-  const uint32_t mode = guest::Load32(base, front + kGameMode);
   const uint32_t ai = ctx.r5.u32 & 0xFF;
-  const uint32_t raised = QuickRaceAi(mode, ai, cars);
-  if (raised == ai) return;
-  ctx.r5.u64 = raised;
-  REXLOG_INFO("[grid size] Quick Race on track {}: {} AI cars (the game's {})", ctx.r3.u32, raised, ai);
+  const uint32_t field = QuickRaceAiChosen(mode, ai, cars, chosen);
+  if (field == ai) return;
+  ctx.r5.u64 = field;
+  REXLOG_INFO("[grid size] Quick Race on track {}: {} AI cars (the game's {}; {})", ctx.r3.u32, field, ai,
+              chosen >= 12 ? "the race settings' GRID" : "GRID SIZE");
 }
 
 // The race setup's query (sub_82492210 formats `kSetupQuery` through sub_8235E110, whose hook is
@@ -143,11 +162,12 @@ REX_HOOK_RAW(sub_823AA6C0) {
 }
 
 // sub_826DE348(name r3, count r4, splitscreen r5): the render scenario by car count (top of the file). With
-// GRID SIZE on (or the development probe's fm4_debug_ai_field_normal_look), fields over 12 cars keep the
-// 12-car look.
+// GRID SIZE on, a Quick Race whose GRID was set over 12 in the race settings, or the development
+// probe's fm4_debug_ai_field_normal_look, fields over 12 cars keep the 12-car look.
 REX_HOOK_RAW(sub_826DE348) {
   const uint32_t count = ctx.r4.u32;
-  const bool normal_look = fm4::grid_size::Cars() > 0 || fm4::ai_field_probe::NormalLook();
+  const bool normal_look = fm4::grid_size::Cars() > 0 || fm4::grid_size::ChosenNormalLook(base) ||
+                           fm4::ai_field_probe::NormalLook();
   const uint32_t drawn = fm4::grid_size::ScenarioCount(count, (ctx.r5.u32 & 0xFF) != 0, normal_look);
   if (drawn != count) {
     ctx.r4.u64 = drawn;

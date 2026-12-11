@@ -1,0 +1,321 @@
+{
+ "format": 1,
+ "make": "RUF",
+ "about": "RUF paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8a-ruf-993-search": {
+   "url": "https://colors.stuttcars.com/porsche-paint-codes",
+   "what": "Stuttcars paint-code lookup (seen as a search snippet): Guards Red L80K for 1979-1997, Grand Prix White 908 / 92R, Arctic Silver 92T; used for the code spellings"
+  },
+  "m8a-ruf-993-stutt": {
+   "url": "https://www.stuttcars.com/wp-content/uploads/2021/10/993-Carrera-Overview-Paint-Colors.pdf",
+   "what": "Porsche 993 Carrera paint colour overview (Porsche AG, 2002, German), read with pypdf: 1994-2001 colours with codes, among them Grand Prix White 908 / 92R, Black 741 / 747, Guards Red (Indischrot) 80K / 84A, Speed Yellow 12G / 12H, Polar Silver Metallic 92E / 92M; the year columns lost their alignment in the text, the five names are on the list in the mid-1990s range"
+  },
+  "m8a-ruf-997-touchup": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/porsche/2011/911/",
+   "what": "Automotive Touch-Up, 2011 Porsche 911 colours: Guards Red 27, Black 41 (041), Carrara White B4, Speed Yellow X4, Nordic Gold Metallic M2Z, Macadamia Metallic 9S, Meteor Gray, Atlas Gray, Platin Silver and others; the page is a third-party touch-up catalogue, not Porsche's own list"
+  },
+  "m8a-ruf-pts": {
+   "url": "https://rennlist.com/forums/997-gt2-gt3-forum/568587-ruf-rgt-8-a.html",
+   "what": "Rennlist thread on the RUF RGT-8 (seen as a search snippet): no RUF colour list; RUF cars are built on Porsche bodies and painted to order (Paint to Sample)"
+  },
+  "m8a-ruf-rgt8-article": {
+   "url": "https://www.carthrottle.com/post/porsche-911-ruf-rgt8-v8/",
+   "what": "Car Throttle article on the RUF RGT-8 launch (seen as a search snippet): the lime green of the show car was chosen by Mrs Estonia Ruf, who calls it 'Get Out of My Way Green'; a nickname, not a catalogue name"
+  }
+ },
+ "cars": {
+  "RUF_CTR2_95": {
+   "car_id": 1515,
+   "year": 1995,
+   "make": "RUF",
+   "model": "CTR2",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Polar Silver Metallic",
+     "code": "92E",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-993-stutt",
+      "m8a-ruf-993-search"
+     ],
+     "note": "a mid grey-silver metallic; Porsche's silver of the mid 1990s. RUF builds on the Porsche 993 body and used Porsche's paint (or paint to sample); the name is Porsche's 1990s colour of this look.",
+     "runner_up": "Arctic Silver Metallic"
+    },
+    "2": {
+     "name": "Speed Yellow",
+     "code": "12G",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-993-stutt",
+      "m8a-ruf-993-search"
+     ],
+     "note": "the solid yellow. RUF builds on the Porsche 993 body and used Porsche's paint (or paint to sample); the name is Porsche's 1990s colour of this look."
+    },
+    "3": {
+     "name": "Guards Red",
+     "code": "80K",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-993-stutt",
+      "m8a-ruf-993-search"
+     ],
+     "note": "the solid red (Indischrot). RUF builds on the Porsche 993 body and used Porsche's paint (or paint to sample); the name is Porsche's 1990s colour of this look."
+    },
+    "4": {
+     "name": "Black",
+     "code": "747",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-993-stutt",
+      "m8a-ruf-993-search"
+     ],
+     "note": "the solid black. RUF builds on the Porsche 993 body and used Porsche's paint (or paint to sample); the name is Porsche's 1990s colour of this look."
+    },
+    "5": {
+     "name": "Grand Prix White",
+     "code": "908",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-993-stutt",
+      "m8a-ruf-993-search"
+     ],
+     "note": "the solid white. RUF builds on the Porsche 993 body and used Porsche's paint (or paint to sample); the name is Porsche's 1990s colour of this look."
+    }
+   }
+  },
+  "RUF_RGT8_11": {
+   "car_id": 1432,
+   "year": 2011,
+   "make": "RUF",
+   "model": "RGT-8",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Lime Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts",
+      "m8a-ruf-rgt8-article"
+     ],
+     "note": "a bright lime green solid. No RUF colour list was found: the lime green is a plain name; the show car's green is called 'Get Out of My Way Green' by Mrs Estonia Ruf, a nickname.",
+     "runner_up": "Get Out of My Way Green"
+    },
+    "2": {
+     "name": "Guards Red",
+     "code": "27",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts"
+     ],
+     "note": "the solid red. RUF's 2011 cars sit on the Porsche 911 (997.2) body and RUF paints to order; the name is the Porsche 2011 colour of this look (third-party touch-up list)."
+    },
+    "3": {
+     "name": "Speed Yellow",
+     "code": "X4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts"
+     ],
+     "note": "the solid yellow. RUF's 2011 cars sit on the Porsche 911 (997.2) body and RUF paints to order; the name is the Porsche 2011 colour of this look (third-party touch-up list)."
+    },
+    "4": {
+     "name": "Black",
+     "code": "041",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts"
+     ],
+     "note": "the solid black. RUF's 2011 cars sit on the Porsche 911 (997.2) body and RUF paints to order; the name is the Porsche 2011 colour of this look (third-party touch-up list)."
+    },
+    "5": {
+     "name": "Carrara White",
+     "code": "B4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts"
+     ],
+     "note": "the solid white. RUF's 2011 cars sit on the Porsche 911 (997.2) body and RUF paints to order; the name is the Porsche 2011 colour of this look (third-party touch-up list)."
+    }
+   }
+  },
+  "RUF_Rt12R_11": {
+   "car_id": 1434,
+   "year": 2011,
+   "make": "RUF",
+   "model": "Rt 12 R",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Nordic Gold Metallic",
+     "code": "M2Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts"
+     ],
+     "note": "a dark gold metallic; among 2011 Porsche metallics the closest is Nordic Gold (Macadamia Metallic is the other candidate). RUF's 2011 cars sit on the Porsche 911 (997.2) body and RUF paints to order; the name is the Porsche 2011 colour of this look (third-party touch-up list).",
+     "runner_up": "Macadamia Metallic"
+    },
+    "2": {
+     "name": "Guards Red",
+     "code": "27",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts"
+     ],
+     "note": "the solid red. RUF's 2011 cars sit on the Porsche 911 (997.2) body and RUF paints to order; the name is the Porsche 2011 colour of this look (third-party touch-up list)."
+    },
+    "3": {
+     "name": "Speed Yellow",
+     "code": "X4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts"
+     ],
+     "note": "the solid yellow. RUF's 2011 cars sit on the Porsche 911 (997.2) body and RUF paints to order; the name is the Porsche 2011 colour of this look (third-party touch-up list)."
+    },
+    "4": {
+     "name": "Lime Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts",
+      "m8a-ruf-rgt8-article"
+     ],
+     "note": "a bright lime green solid. No RUF colour list was found: the lime green is a plain name; the show car's green is called 'Get Out of My Way Green' by Mrs Estonia Ruf, a nickname.",
+     "runner_up": "Get Out of My Way Green"
+    },
+    "5": {
+     "name": "Black",
+     "code": "041",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts"
+     ],
+     "note": "the solid black. RUF's 2011 cars sit on the Porsche 911 (997.2) body and RUF paints to order; the name is the Porsche 2011 colour of this look (third-party touch-up list)."
+    },
+    "6": {
+     "name": "Carrara White",
+     "code": "B4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts"
+     ],
+     "note": "the solid white. RUF's 2011 cars sit on the Porsche 911 (997.2) body and RUF paints to order; the name is the Porsche 2011 colour of this look (third-party touch-up list)."
+    }
+   }
+  },
+  "RUF_Rt12S_11": {
+   "car_id": 1433,
+   "year": 2011,
+   "make": "RUF",
+   "model": "Rt 12 S",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Guards Red",
+     "code": "27",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts"
+     ],
+     "note": "the solid red. RUF's 2011 cars sit on the Porsche 911 (997.2) body and RUF paints to order; the name is the Porsche 2011 colour of this look (third-party touch-up list)."
+    },
+    "2": {
+     "name": "Speed Yellow",
+     "code": "X4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts"
+     ],
+     "note": "the solid yellow. RUF's 2011 cars sit on the Porsche 911 (997.2) body and RUF paints to order; the name is the Porsche 2011 colour of this look (third-party touch-up list)."
+    },
+    "3": {
+     "name": "Lime Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts",
+      "m8a-ruf-rgt8-article"
+     ],
+     "note": "a bright lime green solid. No RUF colour list was found: the lime green is a plain name; the show car's green is called 'Get Out of My Way Green' by Mrs Estonia Ruf, a nickname.",
+     "runner_up": "Get Out of My Way Green"
+    },
+    "4": {
+     "name": "Black",
+     "code": "041",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts"
+     ],
+     "note": "the solid black. RUF's 2011 cars sit on the Porsche 911 (997.2) body and RUF paints to order; the name is the Porsche 2011 colour of this look (third-party touch-up list)."
+    },
+    "5": {
+     "name": "Carrara White",
+     "code": "B4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ruf-997-touchup",
+      "m8a-ruf-pts"
+     ],
+     "note": "the solid white. RUF's 2011 cars sit on the Porsche 911 (997.2) body and RUF paints to order; the name is the Porsche 2011 colour of this look (third-party touch-up list)."
+    }
+   }
+  },
+  "RUF_Yellowbird_87": {
+   "car_id": 1516,
+   "year": 1987,
+   "make": "RUF",
+   "model": "CTR Yellowbird",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour. The real car was Speed Yellow"
+    }
+   }
+  }
+ }
+}

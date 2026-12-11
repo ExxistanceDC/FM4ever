@@ -1,0 +1,39 @@
+{
+ "format": 1,
+ "make": "AMG Transport Dynamics",
+ "about": "AMG Transport Dynamics paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {},
+ "cars": {
+  "BUN_Warthog_10": {
+   "car_id": 1346,
+   "year": 2554,
+   "make": "AMG Transport Dynamics",
+   "model": "M12S Warthog CST",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Olive Drab",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "no maker paint list: a Halo vehicle's military colours"
+    },
+    "2": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "3": {
+     "name": "Tan",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    }
+   }
+  }
+ }
+}

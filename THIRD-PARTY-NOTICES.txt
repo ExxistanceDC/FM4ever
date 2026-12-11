@@ -44,43 +44,47 @@ Contents
  19. Monocypher - BSD-2-Clause or CC0-1.0, at the user's choice
  20. libvorbis - BSD-3-Clause
  21. libogg - BSD-3-Clause
- 22. Python (CPython), the Windows embeddable package - PSF-2.0
- 23. NumPy - BSD-3-Clause
- 24. Pillow - MIT-CMU
- 25. Python (CPython), python-build-standalone's build for Linux - PSF-2.0
- 26. NumPy, for Linux - BSD-3-Clause
- 27. Pillow, for Linux - MIT-CMU
- 28. Selawik - OFL-1.1
- 29. Barlow - OFL-1.1
- 30. DejaVu Sans - Bitstream Vera Fonts licence, Arev Fonts licence
- 31. Liberation Sans - OFL-1.1
- 32. AppImage type-2 runtime - MIT
- 33. dxbc-spirv - MIT
- 34. AMD FidelityFX SDK (FSR 3.1 on Vulkan) - MIT
- 35. aes_128 - MIT
- 36. cppDES - MIT
- 37. SHA-256 by Stephan Brumme - Zlib
- 38. TinySHA1 - ISC-style
- 39. Rijndael (AES) reference code, rijndael-alg-fst.c - Public domain
- 40. DXBC checksum (RSA Data Security MD5) - RSA MD5 licence
- 41. RenderDoc in-application API header - MIT
- 42. DirectX Shader Compiler API headers - NCSA
- 43. PE image format definitions - none stated
- 44. AMD FidelityFX SDK (FSR upscaling and frame generation) - MIT
- 45. NVIDIA DLSS SDK (NGX) - NVIDIA RTX SDKs LICENSE with the NVIDIA RTX Supplement
- 46. NVIDIA NVAPI interface definitions - MIT
- 47. NVIDIA Streamline (SL) - MIT
- 48. NVIDIA NVAPI static library - MIT
- 49. NVIDIA NGX static library, Streamline's copy - NVIDIA RTX SDKs LICENSE with the NVIDIA RTX Supplement
- 50. NVIDIA Nsight Graphics SDK headers - Apache-2.0
- 51. JSON for Modern C++ (nlohmann/json) - MIT
- 52. D3DX12 helper header (d3dx12.h) - MIT
- 53. Khronos Vulkan headers and the Vulkan loader's dispatch table - Apache-2.0 OR MIT
- 54. Inter (typeface) - SIL Open Font License, Version 1.1
- 55. Gamepad Asset Pack (controller drawings) - MIT
- 56. Kenney Input Prompts (button icons) - Creative Commons Zero
- 57. Poly Haven Smooth Concrete Floor (texture) - Creative Commons Zero
- 58. ambientCG Metal 009 (texture) - Creative Commons Zero
+ 22. dr_mp3 - public domain
+ 23. dr_flac - public domain
+ 24. dr_wav - public domain
+ 25. stb_vorbis - MIT or public domain
+ 26. Python (CPython), the Windows embeddable package - PSF-2.0
+ 27. NumPy - BSD-3-Clause
+ 28. Pillow - MIT-CMU
+ 29. Python (CPython), python-build-standalone's build for Linux - PSF-2.0
+ 30. NumPy, for Linux - BSD-3-Clause
+ 31. Pillow, for Linux - MIT-CMU
+ 32. Selawik - OFL-1.1
+ 33. Barlow - OFL-1.1
+ 34. DejaVu Sans - Bitstream Vera Fonts licence, Arev Fonts licence
+ 35. Liberation Sans - OFL-1.1
+ 36. AppImage type-2 runtime - MIT
+ 37. dxbc-spirv - MIT
+ 38. AMD FidelityFX SDK (FSR 3.1 on Vulkan) - MIT
+ 39. aes_128 - MIT
+ 40. cppDES - MIT
+ 41. SHA-256 by Stephan Brumme - Zlib
+ 42. TinySHA1 - ISC-style
+ 43. Rijndael (AES) reference code, rijndael-alg-fst.c - Public domain
+ 44. DXBC checksum (RSA Data Security MD5) - RSA MD5 licence
+ 45. RenderDoc in-application API header - MIT
+ 46. DirectX Shader Compiler API headers - NCSA
+ 47. PE image format definitions - none stated
+ 48. AMD FidelityFX SDK (FSR upscaling and frame generation) - MIT
+ 49. NVIDIA DLSS SDK (NGX) - NVIDIA RTX SDKs LICENSE with the NVIDIA RTX Supplement
+ 50. NVIDIA NVAPI interface definitions - MIT
+ 51. NVIDIA Streamline (SL) - MIT
+ 52. NVIDIA NVAPI static library - MIT
+ 53. NVIDIA NGX static library, Streamline's copy - NVIDIA RTX SDKs LICENSE with the NVIDIA RTX Supplement
+ 54. NVIDIA Nsight Graphics SDK headers - Apache-2.0
+ 55. JSON for Modern C++ (nlohmann/json) - MIT
+ 56. D3DX12 helper header (d3dx12.h) - MIT
+ 57. Khronos Vulkan headers and the Vulkan loader's dispatch table - Apache-2.0 OR MIT
+ 58. Inter (typeface) - SIL Open Font License, Version 1.1
+ 59. Gamepad Asset Pack (controller drawings) - MIT
+ 60. Kenney Input Prompts (button icons) - Creative Commons Zero
+ 61. Poly Haven Smooth Concrete Floor (texture) - Creative Commons Zero
+ 62. ambientCG Metal 009 (texture) - Creative Commons Zero
   A. GNU Lesser General Public License, version 2.1
 
 Source code and the LGPL
@@ -1476,7 +1480,7 @@ THE SOFTWARE.
 ====================================================================================================
 Version:  2.29, vendored in the SDK (thirdparty/stb)
 Source:   https://github.com/nothings/stb
-In:       rexruntime.dll; FM4ever-Setup.exe (its logo)
+In:       rexruntime.dll; FM4ever-Setup.exe (its logo); FM4ever.exe (custom music's cover art)
 Licence:  MIT or public domain (Unlicense), at the user's choice
 
 This software is available under 2 licenses -- choose whichever you prefer.
@@ -1522,7 +1526,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ====================================================================================================
 Version:  3.0.2, vendored in FM4ever (setup/thirdparty/miniz)
 Source:   https://github.com/richgel999/miniz
-In:       FM4ever-Setup.exe (reading disc images and packages inside .zip files)
+In:       FM4ever-Setup.exe (reading disc images and packages inside .zip files); FM4ever.exe
+          (packing the game database's blocks during races)
 Licence:  MIT
 
 Copyright 2013-2014 RAD Game Tools and Valve Software
@@ -1799,7 +1804,219 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ====================================================================================================
-22. Python (CPython), the Windows embeddable package
+22. dr_mp3
+====================================================================================================
+Version:  0.7.4, vendored in FM4ever (fm4/thirdparty/dr_libs)
+Source:   https://github.com/mackron/dr_libs
+In:       FM4ever.exe (custom music: MP3 files)
+Licence:  public domain (Unlicense) or MIT-0, at the user's choice
+Note:     dr_mp3 is based on minimp3 (https://github.com/lieff/minimp3), dedicated to the public
+          domain (CC0-1.0), as its notice below says.
+
+This software is available as a choice of the following licenses. Choose
+whichever you prefer.
+
+===============================================================================
+ALTERNATIVE 1 - Public Domain (www.unlicense.org)
+===============================================================================
+This is free and unencumbered software released into the public domain.
+
+Anyone is free to copy, modify, publish, use, compile, sell, or distribute this
+software, either in source code form or as a compiled binary, for any purpose,
+commercial or non-commercial, and by any means.
+
+In jurisdictions that recognize copyright laws, the author or authors of this
+software dedicate any and all copyright interest in the software to the public
+domain. We make this dedication for the benefit of the public at large and to
+the detriment of our heirs and successors. We intend this dedication to be an
+overt act of relinquishment in perpetuity of all present and future rights to
+this software under copyright law.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+ALTERNATIVE 2 - MIT No Attribution
+===============================================================================
+Copyright 2023 David Reid
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+https://github.com/lieff/minimp3
+    To the extent possible under law, the author(s) have dedicated all copyright and related and neighboring rights to this software to the public domain worldwide.
+    This software is distributed without any warranty.
+    See <http://creativecommons.org/publicdomain/zero/1.0/>.
+
+====================================================================================================
+23. dr_flac
+====================================================================================================
+Version:  0.13.4, vendored in FM4ever (fm4/thirdparty/dr_libs)
+Source:   https://github.com/mackron/dr_libs
+In:       FM4ever.exe (custom music: FLAC files)
+Licence:  public domain (Unlicense) or MIT-0, at the user's choice
+
+This software is available as a choice of the following licenses. Choose
+whichever you prefer.
+
+===============================================================================
+ALTERNATIVE 1 - Public Domain (www.unlicense.org)
+===============================================================================
+This is free and unencumbered software released into the public domain.
+
+Anyone is free to copy, modify, publish, use, compile, sell, or distribute this
+software, either in source code form or as a compiled binary, for any purpose,
+commercial or non-commercial, and by any means.
+
+In jurisdictions that recognize copyright laws, the author or authors of this
+software dedicate any and all copyright interest in the software to the public
+domain. We make this dedication for the benefit of the public at large and to
+the detriment of our heirs and successors. We intend this dedication to be an
+overt act of relinquishment in perpetuity of all present and future rights to
+this software under copyright law.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+ALTERNATIVE 2 - MIT No Attribution
+===============================================================================
+Copyright 2023 David Reid
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+====================================================================================================
+24. dr_wav
+====================================================================================================
+Version:  0.14.6, vendored in FM4ever (fm4/thirdparty/dr_libs)
+Source:   https://github.com/mackron/dr_libs
+In:       FM4ever.exe (custom music: WAV files)
+Licence:  public domain (Unlicense) or MIT-0, at the user's choice
+
+This software is available as a choice of the following licenses. Choose
+whichever you prefer.
+
+===============================================================================
+ALTERNATIVE 1 - Public Domain (www.unlicense.org)
+===============================================================================
+This is free and unencumbered software released into the public domain.
+
+Anyone is free to copy, modify, publish, use, compile, sell, or distribute this
+software, either in source code form or as a compiled binary, for any purpose,
+commercial or non-commercial, and by any means.
+
+In jurisdictions that recognize copyright laws, the author or authors of this
+software dedicate any and all copyright interest in the software to the public
+domain. We make this dedication for the benefit of the public at large and to
+the detriment of our heirs and successors. We intend this dedication to be an
+overt act of relinquishment in perpetuity of all present and future rights to
+this software under copyright law.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+ALTERNATIVE 2 - MIT No Attribution
+===============================================================================
+Copyright 2023 David Reid
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+====================================================================================================
+25. stb_vorbis
+====================================================================================================
+Version:  1.25, vendored in FM4ever (fm4/thirdparty/stb_vorbis)
+Source:   https://github.com/nothings/stb
+In:       FM4ever.exe (custom music: Ogg Vorbis files)
+Licence:  MIT or public domain (Unlicense), at the user's choice
+
+This software is available under 2 licenses -- choose whichever you prefer.
+------------------------------------------------------------------------------
+ALTERNATIVE A - MIT License
+Copyright (c) 2017 Sean Barrett
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+------------------------------------------------------------------------------
+ALTERNATIVE B - Public Domain (www.unlicense.org)
+This is free and unencumbered software released into the public domain.
+Anyone is free to copy, modify, publish, use, compile, sell, or distribute this
+software, either in source code form or as a compiled binary, for any purpose,
+commercial or non-commercial, and by any means.
+In jurisdictions that recognize copyright laws, the author or authors of this
+software dedicate any and all copyright interest in the software to the public
+domain. We make this dedication for the benefit of the public at large and to
+the detriment of our heirs and successors. We intend this dedication to be an
+overt act of relinquishment in perpetuity of all present and future rights to
+this software under copyright law.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+====================================================================================================
+26. Python (CPython), the Windows embeddable package
 ====================================================================================================
 Version:  3.13.2 (python-3.13.2-embed-amd64.zip, 'python-embed' in bootstrap/toolchain.json)
 Source:   https://www.python.org/downloads/windows/
@@ -2444,7 +2661,7 @@ permission to use and distribute the software in accordance with the
 terms specified in this license.
 
 ====================================================================================================
-23. NumPy
+27. NumPy
 ====================================================================================================
 Version:  2.5.4 (the win_amd64 wheel, with its bundled OpenBLAS and runtime libraries)
 Source:   https://numpy.org/
@@ -3364,7 +3581,7 @@ Public License instead of this License.  But first, please read
 <https://www.gnu.org/licenses/why-not-lgpl.html>.
 
 ====================================================================================================
-24. Pillow
+28. Pillow
 ====================================================================================================
 Version:  13.0.0 (the win_amd64 wheel, with the image libraries it bundles)
 Source:   https://python-pillow.org/
@@ -4986,7 +5203,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 
 ====================================================================================================
-25. Python (CPython), python-build-standalone's build for Linux
+29. Python (CPython), python-build-standalone's build for Linux
 ====================================================================================================
 Version:  3.13.18 (cpython-3.13.18+20261026-x86_64-unknown-linux-gnu-install_only_stripped,
           'python-linux' in bootstrap/toolchain.json)
@@ -5271,7 +5488,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 ====================================================================================================
-26. NumPy, for Linux
+30. NumPy, for Linux
 ====================================================================================================
 Version:  2.5.4 (the manylinux_2_27 x86-64 wheel, with its bundled OpenBLAS and GCC runtime
           libraries)
@@ -6213,7 +6430,7 @@ License: LGPL-2.1-or-later
     https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
 
 ====================================================================================================
-27. Pillow, for Linux
+31. Pillow, for Linux
 ====================================================================================================
 Version:  13.0.0 (the manylinux_2_27 x86-64 wheel, with the image libraries it bundles)
 Source:   https://python-pillow.org/
@@ -7763,7 +7980,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ====================================================================================================
-28. Selawik
+32. Selawik
 ====================================================================================================
 Version:  1.01 (Selawik_Release.zip, 'fonts-selawik' in bootstrap/toolchain.json), unmodified
 Source:   https://github.com/microsoft/Selawik
@@ -7863,7 +8080,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ====================================================================================================
-29. Barlow
+33. Barlow
 ====================================================================================================
 Version:  Barlow-Regular.ttf from the google/fonts repository ('fonts-barlow' in
           bootstrap/toolchain.json), unmodified
@@ -7965,7 +8182,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ====================================================================================================
-30. DejaVu Sans
+34. DejaVu Sans
 ====================================================================================================
 Version:  2.37 (dejavu-fonts-ttf-2.37.tar.bz2, 'fonts-dejavu' in bootstrap/toolchain.json),
           unmodified
@@ -8162,7 +8379,7 @@ given a different name.
 $Id$
 
 ====================================================================================================
-31. Liberation Sans
+35. Liberation Sans
 ====================================================================================================
 Version:  2.1.5 (liberation-fonts-ttf-2.1.5.tar.gz, 'fonts-liberation' in bootstrap/toolchain.json),
           unmodified
@@ -8267,7 +8484,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER
 DEALINGS IN THE FONT SOFTWARE.
 
 ====================================================================================================
-32. AppImage type-2 runtime
+36. AppImage type-2 runtime
 ====================================================================================================
 Version:  20251108 (runtime-x86_64, 'appimage-runtime' in bootstrap/toolchain.json), unmodified
 Source:   https://github.com/AppImage/type2-runtime
@@ -8818,7 +9035,7 @@ necessary.  Here is a sample; alter the names:
 That's all there is to it!
 
 ====================================================================================================
-33. dxbc-spirv
+37. dxbc-spirv
 ====================================================================================================
 Version:  git-f528e1e8 ('dxbc-spirv' in bootstrap/toolchain.json), with its SPIRV-Headers submodule
 Source:   https://github.com/doitsujin/dxbc-spirv
@@ -8870,7 +9087,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTI
 USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ====================================================================================================
-34. AMD FidelityFX SDK (FSR 3.1 on Vulkan)
+38. AMD FidelityFX SDK (FSR 3.1 on Vulkan)
 ====================================================================================================
 Version:  1.1.4: the FSR 3.1 upscaler, the SDK's Vulkan backend and their compute shaders, compiled
           in
@@ -8901,7 +9118,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ====================================================================================================
-35. aes_128
+39. aes_128
 ====================================================================================================
 Version:  vendored in the SDK (thirdparty/aes_128)
 Source:   https://github.com/openluopworld/aes_128
@@ -8931,7 +9148,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ====================================================================================================
-36. cppDES
+40. cppDES
 ====================================================================================================
 Version:  vendored in the SDK (thirdparty/crypto/des), modified for Xenia
 Source:   https://github.com/fffaraz/cppDES
@@ -8961,7 +9178,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ====================================================================================================
-37. SHA-256 by Stephan Brumme
+41. SHA-256 by Stephan Brumme
 ====================================================================================================
 Version:  vendored in the SDK (thirdparty/crypto/sha256.cpp), altered for Xenia
 Source:   https://create.stephan-brumme.com/hash-library/
@@ -8990,7 +9207,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 
 ====================================================================================================
-38. TinySHA1
+42. TinySHA1
 ====================================================================================================
 Version:  vendored in the SDK (thirdparty/crypto/TinySHA1.hpp), modified for Xenia
 Source:   https://github.com/mohaps/TinySHA1
@@ -9020,7 +9237,7 @@ Taken from https://github.com/mohaps/TinySHA1
 Modified for use by Xenia
 
 ====================================================================================================
-39. Rijndael (AES) reference code, rijndael-alg-fst.c
+43. Rijndael (AES) reference code, rijndael-alg-fst.c
 ====================================================================================================
 Version:  3.0, vendored in the SDK (thirdparty/crypto)
 Source:   -
@@ -9052,7 +9269,7 @@ OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ====================================================================================================
-40. DXBC checksum (RSA Data Security MD5)
+44. DXBC checksum (RSA Data Security MD5)
 ====================================================================================================
 Version:  vendored in the SDK (thirdparty/dxbc)
 Source:   -
@@ -9084,7 +9301,7 @@ These notices must be retained in any copies of any part of this
 documentation and/or software.
 
 ====================================================================================================
-41. RenderDoc in-application API header
+45. RenderDoc in-application API header
 ====================================================================================================
 Version:  renderdoc_app.h, vendored in the SDK (thirdparty/renderdoc)
 Source:   https://github.com/baldurk/renderdoc
@@ -9114,7 +9331,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ====================================================================================================
-42. DirectX Shader Compiler API headers
+46. DirectX Shader Compiler API headers
 ====================================================================================================
 Version:  dxcapi.h, DxbcConverter.h, vendored in the SDK (thirdparty/dxc)
 Source:   https://github.com/microsoft/DirectXShaderCompiler
@@ -9170,7 +9387,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE
 SOFTWARE.
 
 ====================================================================================================
-43. PE image format definitions
+47. PE image format definitions
 ====================================================================================================
 Version:  pe_image.h, vendored in the SDK (thirdparty/pe), tweaked for Xenia
 Source:   -
@@ -9182,7 +9399,7 @@ Note:     The file carries only the copyright line above and defines data struct
 Copyright (c) Microsoft Corporation. All rights reserved.
 
 ====================================================================================================
-44. AMD FidelityFX SDK (FSR upscaling and frame generation)
+48. AMD FidelityFX SDK (FSR upscaling and frame generation)
 ====================================================================================================
 Version:  2.3.0: the signed loader, upscaler and frame generation DLLs, and the ffx-api and frame
           generation headers compiled into FM4ever.exe
@@ -9200,7 +9417,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ====================================================================================================
-45. NVIDIA DLSS SDK (NGX)
+49. NVIDIA DLSS SDK (NGX)
 ====================================================================================================
 Version:  310.9.1: the NGX headers and static libraries compiled into FM4ever.exe (Windows) and
           FM4ever (Linux)
@@ -9326,7 +9543,7 @@ This supplement is an exhibit to the Agreement and is incorporated as an integra
 (v. March 14, 2024)
 
 ====================================================================================================
-46. NVIDIA NVAPI interface definitions
+50. NVIDIA NVAPI interface definitions
 ====================================================================================================
 Version:  nvapi.h of 2026-09-02 (three interface IDs and the NV_GET_VRR_INFO_V1 layout)
 Source:   https://github.com/NVIDIA/nvapi
@@ -9355,7 +9572,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ====================================================================================================
-47. NVIDIA Streamline (SL)
+51. NVIDIA Streamline (SL)
 ====================================================================================================
 Version:  2.14.1 (tag v2.14.1), built from source by FM4ever with its changes (patches/streamline in
           the FM4ever source: plugins trusted by NVIDIA's signature or by the hash of FM4ever's own
@@ -9393,7 +9610,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ====================================================================================================
-48. NVIDIA NVAPI static library
+52. NVIDIA NVAPI static library
 ====================================================================================================
 Version:  nvapi64.lib of 2026-09-02, Streamline's copy (external/nvapi)
 Source:   https://github.com/NVIDIA/nvapi
@@ -9423,7 +9640,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ====================================================================================================
-49. NVIDIA NGX static library, Streamline's copy
+53. NVIDIA NGX static library, Streamline's copy
 ====================================================================================================
 Version:  external/ngx-sdk of Streamline 2.14.1 (NGX 310.9.1), linked into sl.common.dll
 Source:   https://github.com/NVIDIA-RTX/Streamline
@@ -9432,7 +9649,7 @@ Licence:  NVIDIA RTX SDKs LICENSE with the NVIDIA RTX Supplement (v. March 14, 2
           as the NVIDIA DLSS SDK (NGX) above, not repeated
 
 ====================================================================================================
-50. NVIDIA Nsight Graphics SDK headers
+54. NVIDIA Nsight Graphics SDK headers
 ====================================================================================================
 Version:  Streamline's copy (external/nsight-sdk/SystemsGraphics)
 Source:   https://github.com/NVIDIA-RTX/Streamline
@@ -9642,7 +9859,7 @@ Licence:  Apache-2.0
     limitations under the License.
 
 ====================================================================================================
-51. JSON for Modern C++ (nlohmann/json)
+55. JSON for Modern C++ (nlohmann/json)
 ====================================================================================================
 Version:  Streamline's copy (external/json)
 Source:   https://github.com/nlohmann/json
@@ -9672,7 +9889,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ====================================================================================================
-52. D3DX12 helper header (d3dx12.h)
+56. D3DX12 helper header (d3dx12.h)
 ====================================================================================================
 Version:  Streamline's copy (source/platforms/sl.chi/d3dx12.h)
 Source:   https://github.com/microsoft/DirectX-Headers
@@ -9705,7 +9922,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ====================================================================================================
-53. Khronos Vulkan headers and the Vulkan loader's dispatch table
+57. Khronos Vulkan headers and the Vulkan loader's dispatch table
 ====================================================================================================
 Version:  the SDK's copies (thirdparty/vulkan-headers,
           thirdparty/vulkan-loader/loader/generated/vk_layer_dispatch_table.h), used to compile
@@ -9928,7 +10145,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
    limitations under the License.
 
 ====================================================================================================
-54. Inter (typeface)
+58. Inter (typeface)
 ====================================================================================================
 Version:  4.0, Inter SemiBold (Inter-SemiBold.ttf, unmodified), vendored in FM4ever
           (renderer/thirdparty/inter)
@@ -10031,7 +10248,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ====================================================================================================
-55. Gamepad Asset Pack (controller drawings)
+59. Gamepad Asset Pack (controller drawings)
 ====================================================================================================
 Version:  the Xbox One S and DualSense pictures of 2024, traced by FM4ever as new line drawings
           (logos left out)
@@ -10062,7 +10279,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ====================================================================================================
-56. Kenney Input Prompts (button icons)
+60. Kenney Input Prompts (button icons)
 ====================================================================================================
 Version:  1.5A, the PlayStation and Nintendo Switch icons, recoloured by FM4ever; the keyboard keys'
           symbols (arrows, Enter, Backspace, Tab, Shift, Space), on keys drawn by FM4ever
@@ -10082,7 +10299,7 @@ You can use this content for personal, educational, and commercial purposes.
 Support by crediting 'Kenney' or 'www.kenney.nl' (this is not a requirement)
 
 ====================================================================================================
-57. Poly Haven Smooth Concrete Floor (texture)
+61. Poly Haven Smooth Concrete Floor (texture)
 ====================================================================================================
 Version:  smooth_concrete_floor by Dimitrios Savva, its 2K colour map, tiled into The Photo Studio's
           floor by FM4ever
@@ -10097,7 +10314,7 @@ License: Creative Commons Zero (CC0 1.0 Universal)
 https://creativecommons.org/publicdomain/zero/1.0/
 
 ====================================================================================================
-58. ambientCG Metal 009 (texture)
+62. ambientCG Metal 009 (texture)
 ====================================================================================================
 Version:  Metal009, its 2K colour map, as the grain of The Photo Studio's plinth by FM4ever
 Source:   https://ambientcg.com/view?id=Metal009

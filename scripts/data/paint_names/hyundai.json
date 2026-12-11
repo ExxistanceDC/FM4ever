@@ -1,0 +1,643 @@
+{
+ "format": 1,
+ "make": "Hyundai",
+ "about": "Hyundai paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "hj-atu-coupe-2003": {
+   "url": "https://automotivetouchup.com/touch-up-paint/hyundai/2003/coupe",
+   "what": "AutomotiveTouchup, 2003 Hyundai Coupe (the model's name outside the US): Vivid Yellow IA, Cardinal Red PU, Noble White NW, Napoli Blue Mica EA, Cobalt Blue Mica LE, Dark Navy Pearl WN, Garnet Red Pearl TC, Tropic Green Mica TP, Bright Silver BX, Janus Silver SU, Sunburst YY, Rally Red VX and more"
+  },
+  "hj-atu-gc-2010": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/hyundai/2010/genesis-coupe",
+   "what": "AutomotiveTouchup, 2010 Hyundai Genesis Coupe: NAA Ceramic White, NCA Sleek Silver, NDA Gray Titanium, NEA Blue Diamond, NFA Dynamic Yellow, NGA Super Red / Tsukuba Red, NHA Blue Sapphire, NJA Lime Rock Green (generic touch-up names; PaintScratch pairs NAA Karussell White, NCA Silverstone, NDA Nordschleife Gray, NEA Acqua Minerale Blue, NFA Interlagos Yellow)"
+  },
+  "hj-atu-gc-2013": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/hyundai/2013/genesis-coupe",
+   "what": "AutomotiveTouchup, 2013 Hyundai Genesis Coupe: Casablanca White Pearl MW, Becketts Black Pearl RB5, Caspian Black Pearl YB6, Gran Premio Gray Pearl YG, Parabolica Blue YU5, Shoreline Drive Blue WU, Catalunya Copper TN5, Circuit Silver M8S, Interlagos Yellow NFA, Super Red / Tsukuba Red NGA, Karussell-type Ceramic White NAA and more (several years mixed)"
+  },
+  "hj-atu-ix20-2011": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/hyundai/2011/ix20",
+   "what": "AutomotiveTouchup, 2011 Hyundai ix20 (aftermarket, several markets): Glowing Red Mica HAT, Creamy White TCW, Sleek Silver RAH, Steel Gray ZAR / 9A, Phantom Black PAE / MZH, Ice Blue Mica XAF, Blueberry Mica WAE, Sienna Orange REH"
+  },
+  "hj-atu-tiburon-2003": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/hyundai/2003/tiburon",
+   "what": "AutomotiveTouchup, 2003 Hyundai Tiburon (aftermarket list, several years mixed): Rally Red VX, Cardinal Red PU, Garnet Red Pearl TC, Bordeaux Red Mica RB, Noble White NW, Carbon Blue Mica UC, Cobalt Blue Mica LE, Dark Navy Pearl WN, Spruce Green Mica VZ, Tropic Green Mica TP, Ebony Black, Pewter LS, Mystic Teal MS, Bright Silver BX, Janus Silver SU, Sunburst YY and more"
+  },
+  "hj-atu-veloster-2012": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/hyundai/2012/veloster",
+   "what": "AutomotiveTouchup, 2012 Hyundai Veloster: the same names (Vitamin C R9A, Boston Red Pearl P9R, Triathlon Gray N9S, Clearwater Blue T9U, Matte Gray S2G, Sun Flower SYY and more)"
+  },
+  "hj-atu-veloster-2013": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/hyundai/2013/veloster",
+   "what": "AutomotiveTouchup, 2013 Hyundai Veloster (generic names, several markets): Vitamin C Metallic R9A, Boston Red Pearl P9R, Triathlon Gray Metallic N9S, Sleek Silver NCA / RHM, Clearwater Blue T9U, Blue Ocean UU9, Matte Gray S2G, Sun Flower SYY, Crystal White PGU, Phantom Black PAE and more"
+  },
+  "hj-auto123-tuscani": {
+   "url": "https://www.auto123.com/en/new-cars/technical-specs/hyundai/tiburon/2003/base/tuscani",
+   "what": "Auto123, 2003 Tiburon Tuscani: exterior colour Tuscani Yellow (seen as a search snippet); PaintScratch gives its code as YY (2004 page)"
+  },
+  "hj-autobytel-gc-2010": {
+   "url": "https://autobytel.com/hyundai/genesis-coupe/2010",
+   "what": "Autobytel, 2010 Hyundai Genesis Coupe exterior colours: Bathurst Black, Nordschleife Gray, Tsukuba Red, Karussell White, Lime Rock Green, Acqua Minerale Blue, Mirabeau Blue, Silverstone (and Interlagos Yellow, nine in all per a Hyundai press release repeated on a Genesis owners forum; seen as search snippets)"
+  },
+  "hj-autobytel-gc-2013": {
+   "url": "https://autobytel.com/hyundai/genesis-coupe/2013",
+   "what": "Autobytel, 2013 Genesis Coupe: Becketts Black, Gran Premio Gray, Tsukuba Red, Casablanca White, Black Noir Pearl, Caspian Black, Shoreline Drive Blue, Circuit Silver (seen as a search snippet; the list may mix trims)"
+  },
+  "hj-cars-tiburon-2003": {
+   "url": "https://www.cars.com/research/hyundai-tiburon-2003/specs",
+   "what": "Cars.com 2003 Hyundai Tiburon colours: Rally Red, Noble White, Carbon Blue, Ebony Black, Pewter, Mystic Teal"
+  },
+  "hj-hyundai-ix20-2012uk": {
+   "url": "https://xr793.com/wp-content/uploads/2022/09/2012-Hyundai-ix20-UK.pdf",
+   "what": "Hyundai UK ix20 brochure 06/12 (scan archive), colours page read with pypdf: Creamy White (solid), Sleek Silver (metallic), Phantom Black (metallic), Ice Blue (metallic), Steel Grey (metallic); cover car Style in Ice Blue metallic"
+  },
+  "hj-veloster-snippets": {
+   "url": "https://www.autobytel.com/hyundai/veloster/2013",
+   "what": "Search snippets for the US Veloster: Autobytel 2013 lists Ultra Black, Marathon Blue, Matte Gray, Vitamin C, Boston Red, Ironman Silver, Elite White; AutoPadre 2013 'eight colours including 26.2 Yellow, Boston Red Metallic and Century White'; vincheck and Edmunds 2012 list Century White, Marathon Blue, Ultra Black, Elite White, Vitamin C, Boston Red, Silver Streak / Ironman Silver (none of these pages could be opened in full)"
+  }
+ },
+ "cars": {
+  "HYU_GenesisCoupeForza_10": {
+   "car_id": 1180,
+   "year": 2010,
+   "make": "Hyundai",
+   "model": "Genesis Coupe Forza Edition",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HYU_GenesisCoupeHKS_10": {
+   "car_id": 1178,
+   "year": 2010,
+   "make": "Hyundai",
+   "model": "HKS Genesis Coupe",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a tuner livery car (CarType 2, like the RMR and Forza Edition Genesis Coupes) whose two swatches share Sequence 1: no name shown"
+    }
+   }
+  },
+  "HYU_GenesisCoupeRMR_10": {
+   "car_id": 1179,
+   "year": 2010,
+   "make": "Hyundai",
+   "model": "Genesis Coupe RMR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HYU_GenesisCoupe_10": {
+   "car_id": 1091,
+   "year": 2010,
+   "make": "Hyundai",
+   "model": "Genesis Coupe",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Interlagos Yellow",
+     "code": "NFA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autobytel-gc-2010",
+      "hj-atu-gc-2010"
+     ],
+     "note": "the bright solid yellow"
+    },
+    "2": {
+     "name": "Karussell White",
+     "code": "NAA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autobytel-gc-2010",
+      "hj-atu-gc-2010"
+     ],
+     "note": "the solid white (spelt Karussel in some sources)"
+    },
+    "3": {
+     "name": "Silverstone",
+     "code": "NCA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autobytel-gc-2010",
+      "hj-atu-gc-2010"
+     ],
+     "note": "the light silver metallic",
+     "runner_up": "Nordschleife Gray"
+    },
+    "4": {
+     "name": "Nordschleife Gray",
+     "code": "NDA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autobytel-gc-2010",
+      "hj-atu-gc-2010"
+     ],
+     "note": "the dark grey metallic",
+     "runner_up": "Silverstone"
+    },
+    "5": {
+     "name": "Bathurst Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autobytel-gc-2010",
+      "hj-atu-gc-2010"
+     ],
+     "note": "the black (a pearl in the maker's list)"
+    },
+    "6": {
+     "name": "Mirabeau Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autobytel-gc-2010",
+      "hj-atu-gc-2010"
+     ],
+     "note": "the dark blue metallic; the light blue is Acqua Minerale",
+     "runner_up": "Acqua Minerale Blue"
+    },
+    "7": {
+     "name": "Acqua Minerale Blue",
+     "code": "NEA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autobytel-gc-2010",
+      "hj-atu-gc-2010"
+     ],
+     "note": "the light blue metallic",
+     "runner_up": "Mirabeau Blue"
+    },
+    "8": {
+     "name": "Lime Rock Green",
+     "code": "NJA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autobytel-gc-2010",
+      "hj-atu-gc-2010"
+     ],
+     "note": "the yellow-green metallic"
+    },
+    "9": {
+     "name": "Tsukuba Red",
+     "code": "NGA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autobytel-gc-2010",
+      "hj-atu-gc-2010"
+     ],
+     "note": "the solid red"
+    }
+   }
+  },
+  "HYU_GenesisCoupe_13": {
+   "car_id": 1569,
+   "year": 2013,
+   "make": "Hyundai",
+   "model": "Genesis Coupe",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Tsukuba Red",
+     "code": "NGA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-atu-gc-2013",
+      "hj-autobytel-gc-2013"
+     ],
+     "note": "the solid red; the Genesis Coupe's red since 2010"
+    },
+    "2": {
+     "name": "Becketts Black",
+     "code": "RB5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-atu-gc-2013",
+      "hj-autobytel-gc-2013"
+     ],
+     "note": "the solid black; Becketts Black (pearl) or Caspian Black were the 2013 blacks",
+     "runner_up": "Caspian Black"
+    },
+    "3": {
+     "name": "Gran Premio Gray",
+     "code": "YG",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-atu-gc-2013",
+      "hj-autobytel-gc-2013"
+     ],
+     "note": "the dark grey (a pearl in the maker's list; the swatch is not flagged metallic)",
+     "runner_up": "Nordschleife Gray"
+    },
+    "4": {
+     "name": "Casablanca White",
+     "code": "MW",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-atu-gc-2013",
+      "hj-autobytel-gc-2013"
+     ],
+     "note": "the solid white; Casablanca White (pearl) is the 2013 list's white, the 2010-12 solid white was Karussell White",
+     "runner_up": "Karussell White"
+    }
+   }
+  },
+  "HYU_TuscaniElisa_03": {
+   "car_id": 478,
+   "year": 2003,
+   "make": "Hyundai",
+   "model": "Tuscani Elisa",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rally Red",
+     "code": "VX",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-atu-tiburon-2003",
+      "hj-atu-coupe-2003",
+      "hj-cars-tiburon-2003"
+     ],
+     "note": "the solid red; Rally Red is the Tiburon's red (Cardinal Red the Coupe's); no 2003 Elisa-specific list was found, the name is from the 2003 Tiburon / Coupe touch-up palette",
+     "runner_up": "Cardinal Red"
+    },
+    "2": {
+     "name": "Garnet Red",
+     "code": "TC",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-atu-tiburon-2003",
+      "hj-atu-coupe-2003",
+      "hj-cars-tiburon-2003"
+     ],
+     "note": "a dark red metallic (Garnet Red Pearl); no 2003 Elisa-specific list was found, the name is from the 2003 Tiburon / Coupe touch-up palette",
+     "runner_up": "Bordeaux Red"
+    },
+    "3": {
+     "name": "Tuscani Yellow",
+     "code": "YY",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-auto123-tuscani",
+      "hj-atu-tiburon-2003"
+     ],
+     "note": "the solid yellow; Tuscani Yellow was the yellow of the Tiburon Tuscani (code YY, called Sunburst in the touch-up list)",
+     "runner_up": "Vivid Yellow"
+    },
+    "4": {
+     "name": "Spruce Green",
+     "code": "VZ",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-atu-tiburon-2003",
+      "hj-atu-coupe-2003",
+      "hj-cars-tiburon-2003"
+     ],
+     "note": "a dark green (Spruce Green Mica); no 2003 Elisa-specific list was found, the name is from the 2003 Tiburon / Coupe touch-up palette",
+     "runner_up": "Tropic Green"
+    },
+    "5": {
+     "name": "Dark Navy",
+     "code": "WN",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-atu-tiburon-2003",
+      "hj-atu-coupe-2003",
+      "hj-cars-tiburon-2003"
+     ],
+     "note": "a near-black navy (Dark Navy Pearl); no 2003 Elisa-specific list was found, the name is from the 2003 Tiburon / Coupe touch-up palette",
+     "runner_up": "Carbon Blue"
+    },
+    "6": {
+     "name": "Cobalt Blue",
+     "code": "LE",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-atu-tiburon-2003",
+      "hj-atu-coupe-2003",
+      "hj-cars-tiburon-2003"
+     ],
+     "note": "a strong blue metallic (Cobalt Blue Mica); no 2003 Elisa-specific list was found, the name is from the 2003 Tiburon / Coupe touch-up palette",
+     "runner_up": "Carbon Blue"
+    },
+    "7": {
+     "name": "Noble White",
+     "code": "NW",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-atu-tiburon-2003",
+      "hj-atu-coupe-2003",
+      "hj-cars-tiburon-2003"
+     ],
+     "note": "the solid white"
+    },
+    "8": {
+     "name": "Bright Silver",
+     "code": "BX",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-atu-tiburon-2003",
+      "hj-atu-coupe-2003",
+      "hj-cars-tiburon-2003"
+     ],
+     "note": "a light silver metallic; no 2003 Elisa-specific list was found, the name is from the 2003 Tiburon / Coupe touch-up palette",
+     "runner_up": "Janus Silver"
+    },
+    "9": {
+     "name": "Ebony Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-cars-tiburon-2003",
+      "hj-atu-tiburon-2003"
+     ],
+     "note": "the black; Ebony Black is the Tiburon's black"
+    }
+   }
+  },
+  "HYU_VelosterRMR_11": {
+   "car_id": 1528,
+   "year": 2011,
+   "make": "Hyundai",
+   "model": "Veloster RMR",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HYU_Veloster_12": {
+   "car_id": 1424,
+   "year": 2013,
+   "make": "Hyundai",
+   "model": "Veloster",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Vitamin C",
+     "code": "R9A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-atu-veloster-2013",
+      "hj-atu-veloster-2012",
+      "hj-veloster-snippets"
+     ],
+     "note": "the orange metallic; Vitamin C is the Veloster's orange"
+    },
+    "2": {
+     "name": "Boston Red",
+     "code": "P9R",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-atu-veloster-2013",
+      "hj-atu-veloster-2012",
+      "hj-veloster-snippets"
+     ],
+     "note": "the red metallic (Boston Red Pearl)"
+    },
+    "3": {
+     "name": "26.2 Yellow",
+     "code": "SYY",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-atu-veloster-2013",
+      "hj-atu-veloster-2012",
+      "hj-veloster-snippets"
+     ],
+     "note": "the solid yellow; the US Veloster's yellow, called Sun Flower on touch-up lists; the US palette could not be read in full (brochure not found), names are from touch-up lists and search snippets",
+     "runner_up": "Sunflower"
+    },
+    "4": {
+     "name": "Light Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-atu-veloster-2013",
+      "hj-atu-veloster-2012",
+      "hj-veloster-snippets"
+     ],
+     "note": "a pale blue metallic; the touch-up list has Clearwater Blue but it was not tied to the US car; the US palette could not be read in full (brochure not found), names are from touch-up lists and search snippets",
+     "runner_up": "Clearwater Blue"
+    },
+    "5": {
+     "name": "Marathon Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-atu-veloster-2013",
+      "hj-atu-veloster-2012",
+      "hj-veloster-snippets"
+     ],
+     "note": "the strong blue metallic; Marathon Blue is the US Veloster's blue"
+    },
+    "6": {
+     "name": "Ultra Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-atu-veloster-2013",
+      "hj-atu-veloster-2012",
+      "hj-veloster-snippets"
+     ],
+     "note": "the black metallic"
+    },
+    "7": {
+     "name": "Matte Gray",
+     "code": "S2G",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-atu-veloster-2013",
+      "hj-atu-veloster-2012",
+      "hj-veloster-snippets"
+     ],
+     "note": "a mid grey metallic; the Veloster's special Matte Gray (low gloss, S2G); the US palette could not be read in full (brochure not found), names are from touch-up lists and search snippets",
+     "runner_up": "Triathlon Gray"
+    },
+    "8": {
+     "name": "Triathlon Gray",
+     "code": "N9S",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-atu-veloster-2013",
+      "hj-atu-veloster-2012",
+      "hj-veloster-snippets"
+     ],
+     "note": "a mid grey metallic; the US palette could not be read in full (brochure not found), names are from touch-up lists and search snippets",
+     "runner_up": "Matte Gray"
+    },
+    "9": {
+     "name": "Ironman Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-atu-veloster-2013",
+      "hj-atu-veloster-2012",
+      "hj-veloster-snippets"
+     ],
+     "note": "the light silver metallic",
+     "runner_up": "Sleek Silver"
+    },
+    "10": {
+     "name": "Elite White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-atu-veloster-2013",
+      "hj-atu-veloster-2012",
+      "hj-veloster-snippets"
+     ],
+     "note": "a very light grey-white metallic; Elite White is a metallic white on the US list; the US palette could not be read in full (brochure not found), names are from touch-up lists and search snippets",
+     "runner_up": "Ironman Silver"
+    },
+    "11": {
+     "name": "Century White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-atu-veloster-2013",
+      "hj-atu-veloster-2012",
+      "hj-veloster-snippets"
+     ],
+     "note": "the solid white"
+    }
+   }
+  },
+  "HYU_ix20_11": {
+   "car_id": 1371,
+   "year": 2011,
+   "make": "Hyundai",
+   "model": "ix20",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Ice Blue",
+     "code": "XAF",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hyundai-ix20-2012uk",
+      "hj-atu-ix20-2011"
+     ],
+     "note": "the light blue metallic (Ice Blue Mica; the UK brochure's cover colour)"
+    },
+    "2": {
+     "name": "Glowing Red",
+     "code": "HAT",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-atu-ix20-2011"
+     ],
+     "note": "a dark red metallic; the red on the ix20 touch-up list (Glowing Red Mica); the 2012 UK brochure has no red",
+     "runner_up": "Blueberry"
+    },
+    "3": {
+     "name": "Creamy White",
+     "code": "TCW",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hyundai-ix20-2012uk",
+      "hj-atu-ix20-2011"
+     ],
+     "note": "the solid white"
+    },
+    "4": {
+     "name": "Sleek Silver",
+     "code": "RAH",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hyundai-ix20-2012uk",
+      "hj-atu-ix20-2011"
+     ],
+     "note": "the light silver metallic",
+     "runner_up": "Steel Grey"
+    },
+    "5": {
+     "name": "Steel Grey",
+     "code": "ZAR",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hyundai-ix20-2012uk",
+      "hj-atu-ix20-2011"
+     ],
+     "note": "the dark grey metallic",
+     "runner_up": "Sleek Silver"
+    },
+    "6": {
+     "name": "Phantom Black",
+     "code": "PAE",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hyundai-ix20-2012uk",
+      "hj-atu-ix20-2011"
+     ],
+     "note": "the black metallic"
+    }
+   }
+  }
+ }
+}

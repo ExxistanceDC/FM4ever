@@ -55,7 +55,8 @@ import carbin                                    # noqa: E402
 import hzcar_db                                  # noqa: E402
 import hzdash                                    # noqa: E402
 import hzmodelfix                                # noqa: E402
-import strtable                                  # noqa: E402
+import liverymask                                # noqa: E402
+import strtable                                 # noqa: E402
 import xds                                       # noqa: E402
 from fzip import FZip, write_zip, check_layout, CAR_PACKAGE_DEFLATE   # noqa: E402
 
@@ -198,6 +199,29 @@ def convert_carattribs(text, rep, ref_text=None):
     return text
 
 
+def hands_placement(text, args, rep):
+    """carattribs with the registry's hand placement (set): DriverHandsOffset
+    (hands_offset, model space metres), DriverHandsSteeringWheelOverride (hands_spread) and DriverHandsScale
+    (hands_scale); an element the file lacks (FM3's Version 4 files have none of the three) is added before the
+    root's end.  Unset, the text is returned unchanged."""
+    vals = []
+    if getattr(args, "hands_offset", None):
+        x, y, z = (float(v) for v in args.hands_offset.split(","))
+        vals.append(("DriverHandsOffset", f'value.x="{x:.6f}" value.y="{y:.6f}" value.z="{z:.6f}" value.w="0.000000"'))
+    if getattr(args, "hands_spread", None) is not None:
+        vals.append(("DriverHandsSteeringWheelOverride", f'value="{float(args.hands_spread):.6f}"'))
+    if getattr(args, "hands_scale", None) is not None:
+        vals.append(("DriverHandsScale", f'value="{float(args.hands_scale):.6f}"'))
+    for tag, attrs in vals:
+        text, n = re.subn(rf"<{tag}\b[^>]*?/>", f"<{tag} {attrs}/>", text, count=1)
+        if not n:
+            text, n = re.subn(r"(\s*)(</CarAttributes>)", rf"\1  <{tag} {attrs}/>\1\2", text, count=1)
+            if not n:
+                raise SystemExit(f"carattribs.xml: no <{tag}> and no </CarAttributes> to add it before")
+        log(rep, f"  carattribs: {tag} {attrs} (registry hands_*)")
+    return text
+
+
 def fm4_shader_tokens(src):
     lib = src.fm4 / "media" / "Shaders" / "Cars" / "shaders_v16.fxobj"
     return set(m.decode() for m in re.findall(rb"[A-Za-z][A-Za-z0-9_]{2,48}", lib.read_bytes()))
@@ -253,6 +277,453 @@ def drop_repeated_attributes(text, rep, name):
     return out
 
 
+# FM4's livery load (default.xex 0.0.4.8, own analysis): CLivery's state machine
+# (sub_828513A0, state at +0x1FC) loads the car's livery-mask pictures (CLiverySetup slot 12, sub_8240AD80: each of
+# LiveryMasks\{Front,Back,Top,Left,Right,Wing}.tga that exists, whatever its side's `valid`) and then waits in
+# state 4 until sub_828432D0 reports them loaded (2) or failed (3). That check skips the sides without a picture and
+# starts from 0, so a car with no mask picture at all reports 0 for ever: the paint shop (PAINT CAR, APPLY DECALS,
+# TINT WINDOWS) stays on its loading screen. FM4's only such car is its null car. Four Fast & Furious donors ship
+# Masks.xml with every side off and no picture (the 2015 Charger, Road Runner, 'Cuda and Ghibli S); every other
+# port has five or six pictures, so this changes no other pack.
+BLANK_MASK_NAME = "front.tga"
+
+
+def blank_mask_tga():
+    """A 1024 x 1024, 32-bit, run-length TGA of zeros: the form of FM4's own mask pictures (type 10, bottom-up),
+    nothing paintable. Runs of 128 pixels, 8 to a row, so no run crosses a row."""
+    head = bytes([0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0]) + (1024).to_bytes(2, "little") * 2 + bytes([32, 0])
+    return head + (bytes([0xFF]) + bytes(4)) * (1024 * 1024 // 128)
+
+
+def mask_pictures(names):
+    """The livery-mask pictures among `names` (file names in a car's liverymasks folder)."""
+    return [n for n in names if n.lower().endswith((".tga", ".xds"))]
+
+
+def add_blank_mask(car_dir, rep):
+    """A car whose Masks.xml has no side on and whose donor ships no mask picture gets one blank picture, so FM4's
+    livery load finishes (see BLANK_MASK_NAME). Every side stays off: no vinyl side is offered, the car looks the
+    same."""
+    folder = car_dir / "liverymasks"
+    xml = folder / "masks.xml"
+    if not xml.is_file() or mask_pictures(p.name for p in folder.iterdir()):
+        return
+    if re.search(r'valid\s*=\s*"true"', xml.read_text(encoding="latin-1"), re.I):
+        return
+    (folder / BLANK_MASK_NAME).write_bytes(blank_mask_tga())
+    log(rep, f"  liverymasks: every side off and no mask picture: a blank {BLANK_MASK_NAME} added (FM4's livery "
+             "load waits for a mask picture; without one the paint shop never loads)")
+
+
+# Car collision (own analysis, default.xex 0.0.4.8). FM4 collides a car's body through the
+# spheres of physics\maxdata.xml's <Collision><CollSpheres> (sub_828298A0 reads them: <Sphere0> .. <Sphere39> at most,
+# 0x30-byte records, the array ending where the <CollSpheres> attributes start; Flags 3 when the attribute is absent).
+# The file's frame: x and y of the model, z = minus the model's z minus <BottomCenterWheelbasePos z> (box ends against
+# the LOD0 mesh ends over FM4's 313 disc cars: spread 0.12 m without the offset, 0.08 with it). FM4's own cars carry
+# 26-42 spheres (5 cm corner points, Flags 1; body spheres, Flags 2). 26 Forza Horizon donors ship a placeholder
+# instead: four spheres of radius 0.35-0.375 around the car's middle, every one Flags 3, beside a box from y 0 (Horizon
+# collides through physicsdefinition.bin's hulls, which FM4 does not read); in FM4 such a car's nose, tail and roof go
+# through walls and other cars. Such a car gets its FM4 sibling's <Collision> mapped onto its own body (map_collision),
+# then body spheres added where its ends still reach past them (add_end_spheres); every other port keeps its file.
+MIN_COLL_SPHERES = 8
+MAX_COLL_SPHERES = 40
+COLL_SLAB = 0.01
+COLL_SKIP_PARTS = re.compile(r"^(wheel|mirror|antenna|aerial)", re.I)
+# Wall intrusion (wall_intrusion): how far a vertical wall reaches into the body before it meets a sphere, per
+# direction (every 5 degrees) and wall height above the body's floor (None: a wall taller than the car).
+COLL_WALL_HEIGHTS = (0.35, 0.6, None)
+COLL_WALL_DIRS = 72
+# hzcar.py verify: FM4's own 313 disc cars at worst (walls 0.6 m and taller; front 0.49 m, the MC12; rear 0.70,
+# the S7; side 0.31); the median car: front 0.09, rear 0.02 (E-Type '61: 0.12, 0.13)
+COLL_WALL_LIMIT = {"front": 0.49, "rear": 0.70, "side": 0.31}
+# add_end_spheres: body spheres are added (pairs, or one on the centre line) until the body spheres alone keep every
+# wall within this of the body, at most MAX_COLL_SPHERES in all
+COLL_FIT_TARGET = 0.05
+COLL_FIT_RADII = (0.30, 0.25, 0.20, 0.15, 0.10)
+# refit_collision: a body sphere may be dropped for room when no wall cell deepens by more than this, m
+COLL_PRUNE_HARM = 0.03
+
+
+def collision_spheres(text):
+    """[(radius, x, y, z, flags)] of a maxdata.xml's <CollSpheres>, every one listed (FM4 reads the first 40)."""
+    out = []
+    for m in re.finditer(r"<Sphere\d+\b([^>]*)>", text):
+        a = dict(re.findall(r'(\w+)="([^"]*)"', m.group(1)))
+        out.append((float(a["Radius"]), float(a["PosX"]), float(a["PosY"]), float(a["PosZ"]), int(a.get("Flags", 3))))
+    return out
+
+
+def collision_frame_z(text):
+    """The maxdata.xml's <BottomCenterWheelbasePos z> (0 when absent): its frame's z = minus model z minus this."""
+    m = re.search(r'<BottomCenterWheelbasePos\b[^>]*\bz="([^"]+)"', text)
+    return float(m.group(1)) if m else 0.0
+
+
+def body_points(c, frame_z=0.0):
+    """A body model's LOD0 vertices in a maxdata.xml's frame (x, y, minus z minus frame_z), the wheel, mirror and
+    aerial parts left out."""
+    P = []
+    for p in c.model.parts:
+        if COLL_SKIP_PARTS.match(p.name):
+            continue
+        off, hm = hzmodelfix.part_scale(p)
+        used = set()
+        for s in p.subs:
+            if s.lod == 0:
+                for t in hzmodelfix.tris(s):
+                    used.update(t)
+        for i in sorted(used):
+            if i < p.pool_lod0.count:
+                x, y, z = hzmodelfix.read_pos(p.pool_lod0, i, off, hm)
+                P.append((x, y, -z - frame_z))
+    return P
+
+
+def body_extents(P):
+    """Extents of body_points without thin spikes: along each axis the outermost 1 cm slab whose vertices still span
+    a quarter of the body across it (x for the top, front and rear; z for the sides). {'x': the larger half width,
+    'top', 'front', 'rear'}, or None without vertices."""
+    if not P:
+        return None
+    full = [max(q[k] for q in P) - min(q[k] for q in P) for k in range(3)]
+
+    def edge(axis, across, sign):
+        slabs = {}
+        for q in P:
+            v = q[axis] * sign
+            s = math.floor(v / COLL_SLAB)
+            lo, hi, top = slabs.get(s, (q[across], q[across], v))
+            slabs[s] = (min(lo, q[across]), max(hi, q[across]), max(top, v))
+        for s in sorted(slabs, reverse=True):
+            lo, hi, top = slabs[s]
+            if hi - lo >= 0.25 * full[across]:
+                return sign * top
+        return sign * max(q[axis] * sign for q in P)
+    return {"x": max(edge(0, 2, 1), -edge(0, 2, -1)), "top": edge(1, 0, 1), "front": edge(2, 0, 1),
+            "rear": edge(2, 0, -1)}
+
+
+def _hull_xz(P):
+    """Convex hull of points (x, y, z) in plan (x, z), the points themselves (monotone chain)."""
+    pts = sorted(set(P), key=lambda q: (q[0], q[2], q[1]))
+    if len(pts) < 3:
+        return pts
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[2] - o[2]) - (a[2] - o[2]) * (b[0] - o[0])
+    lower, upper = [], []
+    for q in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], q) <= 0:
+            lower.pop()
+        lower.append(q)
+    for q in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], q) <= 0:
+            upper.pop()
+        upper.append(q)
+    return lower[:-1] + upper[:-1]
+
+
+def wall_profile(P):
+    """(floor, {wall height: plan hull of the body points below it}) for wall_intrusion; the floor is the 0.5th
+    percentile of the points' heights."""
+    ys = sorted(q[1] for q in P)
+    floor = ys[int(0.005 * (len(ys) - 1))]
+    return floor, {h: _hull_xz([q for q in P if h is None or q[1] <= floor + h]) for h in COLL_WALL_HEIGHTS}
+
+
+def _dirs():
+    return [(math.sin(2 * math.pi * k / COLL_WALL_DIRS), math.cos(2 * math.pi * k / COLL_WALL_DIRS))
+            for k in range(COLL_WALL_DIRS)]
+
+
+def wall_intrusion(profile, spheres, mask=3):
+    """{wall height: [(depth, body point)] per direction} (direction k: 5k degrees from straight ahead, +x side at
+    90): how far a vertical wall of that height, coming from that side, reaches into the body once it meets the first
+    sphere (flags & mask) below its top; a sphere reaching above the top meets the wall with its horizontal radius
+    there. The first MAX_COLL_SPHERES spheres count, as in the game."""
+    floor, hulls = profile
+    out = {}
+    for h, hull in hulls.items():
+        top = None if h is None else floor + h
+        sp = []
+        for r, x, y, z, f in spheres[:MAX_COLL_SPHERES]:
+            if not f & mask or (top is not None and y - r >= top):
+                continue
+            sp.append((x, z, r if top is None or y <= top else math.sqrt(max(r * r - (y - top) ** 2, 0.0))))
+        row = []
+        for dx, dz in _dirs():
+            if not hull:
+                row.append((0.0, None))
+                continue
+            q = max(hull, key=lambda p: p[0] * dx + p[2] * dz)
+            wall = max((x * dx + z * dz + r for x, z, r in sp), default=-1e9)
+            row.append((q[0] * dx + q[2] * dz - wall, q))
+        out[h] = row
+    return out
+
+
+def wall_sectors(intr, heights=COLL_WALL_HEIGHTS):
+    """{'front', 'rear', 'side'}: the deepest wall_intrusion within 60 degrees of straight ahead / behind, and between."""
+    out = {"front": -1e9, "rear": -1e9, "side": -1e9}
+    for h in heights:
+        for k, (v, _) in enumerate(intr[h]):
+            a = 360.0 * k / COLL_WALL_DIRS
+            s = "front" if a <= 60 or a >= 300 else "rear" if 120 <= a <= 240 else "side"
+            out[s] = max(out[s], v)
+    return out
+
+
+def map_collision(text, donor_text, donor_ext, ext):
+    """`text` (a maxdata.xml) with its <Collision> replaced by the donor's, mapped per axis from the donor's body
+    onto this one (body_extents of each, each in its own file's frame): x and y scaled about 0 by the half widths and
+    the roof heights (y 0 is the floor of both bodies), z mapped from the donor's rear..front onto the car's, radii
+    scaled by the mean of the x and y scales; <Misc> (wheelbase, track, ride heights, the frame) stays the car's.
+    Returns (text, scales)."""
+    sx = ext["x"] / donor_ext["x"]
+    sy = ext["top"] / donor_ext["top"]
+    sz = (ext["front"] - ext["rear"]) / (donor_ext["front"] - donor_ext["rear"])
+    bz = ext["front"] - sz * donor_ext["front"]
+    sr = math.sqrt(sx * sy)
+    block = re.search(r"<Collision>.*?</Collision>", donor_text, re.S)
+    head = re.search(r"<CollSpheres([^>]*)>", donor_text)
+    if block is None or head is None:
+        raise SystemExit("the collision donor's maxdata.xml has no <Collision> / <CollSpheres>")
+    for k, v in re.findall(r'(\w+)="([^"]*)"', head.group(1)):
+        if abs(float(v) - (1.0 if k.endswith("Scale") else 0.0)) > 1e-9:
+            raise SystemExit(f"the collision donor's <CollSpheres> {k}={v}: only the identity offset / scale is mapped")
+    scale = {"MinX": sx, "MaxX": sx, "BevelFrontX": sx, "BevelRearX": sx, "PosX": sx, "MinY": sy, "MaxY": sy,
+             "PosY": sy, "BevelFrontZ": sz, "BevelRearZ": sz, "Radius": sr}
+    shift = {"MinZ", "MaxZ", "PosZ"}
+
+    def attr(m):
+        k, v = m.group(1), float(m.group(2))
+        if k in shift:
+            return f'{k}="{sz * v + bz:.6f}"'
+        if k in scale:
+            return f'{k}="{scale[k] * v:.6f}"'
+        return m.group(0)
+
+    new = re.sub(r'\b(\w+)="(-?[\d.]+(?:[eE][-+]?\d+)?)"', attr, block.group(0))
+    nl = "\r\n" if "\r\n" in text else "\n"
+    new = new.replace("\r\n", "\n").replace("\n", nl)
+    out, n = re.subn(r"<Collision>.*?</Collision>", lambda m: new, text, count=1, flags=re.S)
+    if n != 1:
+        raise SystemExit("maxdata.xml has no <Collision> to replace")
+    return out, (sx, sy, sz, sr)
+
+
+def add_end_spheres(spheres, P, ext, above_floor=False):
+    """Body spheres (Flags 2) added to `spheres` where a wall still reaches more than COLL_FIT_TARGET into the body
+    (a long low tail, a nose), first past every sphere, then past the body spheres alone (which flags the game's walls
+    meet is not known): for the deepest wall, a sphere whose surface meets the body point
+    it reaches, the largest of COLL_FIT_RADII that keeps inside the body's plan outline (2 cm slack), under its roof
+    and no lower than the lowest body sphere already there (so nothing new can meet the road), mirrored unless it sits
+    on the centre line. Stops at MAX_COLL_SPHERES. Returns the added spheres."""
+    profile = wall_profile(P)
+    floor, hulls = profile
+    full = hulls[None]
+    dirs = _dirs()
+    support = [max(q[0] * dx + q[2] * dz for q in full) for dx, dz in dirs]
+    body = [s for s in spheres if s[4] & 2]
+    bottom = min((s[2] - s[0] for s in body), default=floor)
+    if above_floor:
+        # refit_collision: nor below the body's own underside (a donor's spheres can hang far below it)
+        bottom = max(bottom, floor)
+    added, skipped = [], set()
+    # first against every sphere (whichever flags the game's walls use), then against the body spheres alone; coarse
+    # targets first, so that the 40 slots go to the deepest ends of both front and rear
+    for mask, target in ((3, 0.10), (3, 0.075), (3, COLL_FIT_TARGET), (2, COLL_FIT_TARGET)):
+        skipped.clear()
+        _add_for(mask, target, profile, spheres, added, skipped, dirs, support, bottom, ext)
+    return added
+
+
+def _add_for(mask, target, profile, spheres, added, skipped, dirs, support, bottom, ext):
+    floor, _ = profile
+    while True:
+        intr = wall_intrusion(profile, spheres + added, mask=mask)
+        worst = max(((v, h, k, q) for h, row in intr.items() for k, (v, q) in enumerate(row)
+                     if q is not None and (h, k) not in skipped), default=None, key=lambda t: t[0])
+        if worst is None or worst[0] <= target:
+            break
+        v, h, k, q = worst
+        dx, dz = dirs[k]
+        top = None if h is None else floor + h
+        new = None
+        # the sphere's surface on the body point, or up to 4 cm inside it (a sphere cannot fill a sharp corner of the
+        # outline without standing proud of it)
+        for R, inset in ((R, s) for s in (0.0, 0.02, 0.04) for R in COLL_FIT_RADII):
+            cy = max(q[1], bottom + R)
+            if top is not None and cy - R >= top:
+                continue
+            reach = R if top is None or cy <= top else math.sqrt(R * R - (cy - top) ** 2)
+            cx, cz = q[0] - (reach + inset) * dx, q[2] - (reach + inset) * dz
+            centre = abs(cx) < 0.05
+            if centre:
+                cx = 0.0
+            pair = [(R, cx, cy, cz, 2)] if centre else [(R, cx, cy, cz, 2), (R, -cx, cy, cz, 2)]
+            if len(spheres) + len(added) + len(pair) > MAX_COLL_SPHERES:
+                continue
+            if cy + R > ext["top"] + 0.02:
+                continue
+            if all(x * ex + z * ez + r <= sup + 0.02 for r, x, y, z, f in pair
+                   for (ex, ez), sup in zip(dirs, support)):
+                new = pair
+                break
+        if new is None:
+            skipped.add((h, k))
+            continue
+        added += new
+
+
+def write_spheres(text, added):
+    """`text` with spheres appended to its <CollSpheres>, numbered on from the last, in the file's own form."""
+    if not added:
+        return text
+    n = len(collision_spheres(text))
+    last = list(re.finditer(r"([ \t]*)<Sphere\d+\b[^>]*>(\r?\n)", text))[-1]
+    ind, nl = last.group(1), last.group(2)
+    lines = "".join(f'{ind}<Sphere{n + i} Radius="{r:.6f}" PosX="{x:.6f}" PosY="{y:.6f}" PosZ="{z:.6f}" '
+                    f'Flags="{f}"/>{nl}' for i, (r, x, y, z, f) in enumerate(added))
+    return text[:last.end()] + lines + text[last.end():]
+
+
+def rewrite_spheres(text, keep, added):
+    """`text` with its <CollSpheres> list replaced by the spheres at indices `keep` (their own lines, renumbered: the
+    game reads <Sphere0>, <Sphere1> ... until one is missing) and then `added`."""
+    lines = list(re.finditer(r"([ \t]*)<Sphere(\d+)\b[^>]*>(\r?\n)", text))
+    ind, nl = lines[-1].group(1), lines[-1].group(3)
+    out = []
+    for n, i in enumerate(keep):
+        m = lines[i]
+        out.append(re.sub(r"<Sphere\d+", f"<Sphere{n}", m.group(0), count=1))
+    out += [f'{ind}<Sphere{len(keep) + i} Radius="{r:.6f}" PosX="{x:.6f}" PosY="{y:.6f}" PosZ="{z:.6f}" Flags="{f}"/>{nl}'
+            for i, (r, x, y, z, f) in enumerate(added)]
+    return text[:lines[0].start()] + "".join(out) + text[lines[-1].end():]
+
+
+def _worst(profile, spheres):
+    return max(max(wall_sectors(wall_intrusion(profile, spheres, mask)).values()) for mask in (3, 2))
+
+
+def refit_collision(text, P):
+    """An existing collision file brought to the refit standard (the Fast & Furious cars with more than
+    40 spheres or uncovered low bodywork, the newer-Forza ports): the first MAX_COLL_SPHERES spheres
+    (all the game reads), less body spheres that lie inside another one, then add_end_spheres. Only when that still
+    leaves a wall deeper than COLL_FIT_TARGET with every slot used: body spheres whose removal deepens no wall by more
+    than COLL_PRUNE_HARM (never a corner point, one reaching within 15 cm of the roof or one within 2 cm of the lowest
+    sphere's bottom) are dropped first, least first; the added spheres then take the room.
+    Returns (text, report line)."""
+    S = collision_spheres(text)
+    ext = body_extents(P)
+    profile = wall_profile(P)
+
+    lowest = min(s[2] - s[0] for s in S[:MAX_COLL_SPHERES])
+    lowest_body = min((s[2] - s[0] for s in S[:MAX_COLL_SPHERES] if s[4] & 2), default=lowest)
+
+    def prunable(s):
+        # never a corner point, a roof sphere or one of the lowest (what can meet the road stays as it was)
+        return s[4] == 2 and s[2] + s[0] < ext["top"] - 0.15 and s[2] - s[0] > max(lowest, lowest_body) + 0.02
+    keep = list(range(min(len(S), MAX_COLL_SPHERES)))
+    inside = [i for i in keep if prunable(S[i]) and any(
+        j != i and S[j][4] & 2 and math.dist(S[i][1:4], S[j][1:4]) + S[i][0] <= S[j][0] + 0.01 and
+        not (j < i and math.dist(S[i][1:4], S[j][1:4]) + S[j][0] <= S[i][0] + 0.01) for j in keep)]
+    keep = [i for i in keep if i not in inside]
+    added = add_end_spheres([S[i] for i in keep], P, ext, above_floor=True)
+    redundant = []
+    if len(keep) + len(added) >= MAX_COLL_SPHERES - 1 and _worst(profile, [S[i] for i in keep] + added) > COLL_FIT_TARGET:
+        while True:
+            base = [S[i] for i in keep]
+            cells = {mask: wall_intrusion(profile, base, mask) for mask in (3, 2)}
+            best = None
+            for i in keep:
+                if not prunable(S[i]):
+                    continue
+                rest = [S[j] for j in keep if j != i]
+                harm = max(v - cells[mask][h][k][0] for mask in (3, 2)
+                           for h, row in wall_intrusion(profile, rest, mask).items() for k, (v, _) in enumerate(row))
+                if harm <= COLL_PRUNE_HARM and (best is None or harm < best[0]):
+                    best = (harm, i)
+            if best is None:
+                break
+            keep.remove(best[1])
+            redundant.append(best[1])
+        added = add_end_spheres([S[i] for i in keep], P, ext, above_floor=True)
+    out = rewrite_spheres(text, keep, added)
+    before = wall_sectors(wall_intrusion(profile, S))
+    after = wall_sectors(wall_intrusion(profile, collision_spheres(out)))
+    line = (f"collision refit: {len(S)} spheres ({min(len(S), MAX_COLL_SPHERES)} read by the game), {len(inside)} inside "
+            f"another and {len(redundant)} redundant dropped, {len(added)} end spheres added = {len(keep) + len(added)}; "
+            "deepest wall into the body, front / rear / side m: before " + " / ".join(f"{before[s]:+.2f}" for s in
+                                                                                     ("front", "rear", "side"))
+            + ", after " + " / ".join(f"{after[s]:+.2f}" for s in ("front", "rear", "side")))
+    return out, line
+
+
+def donor_collision(src, donor):
+    """(maxdata.xml text, LOD0 body model bytes, where) of an FM4 car: its zip on FM4's disc 1, else its folder in
+    the FM4 package that carries it (model3car.fm4_pack_zip); None when neither has it."""
+    z = src.fm4_zip("cars", f"{donor}.zip")
+    if z is not None:
+        pre, close, where = "", z.close, f"FM4 disc 1 {donor}.zip"
+    else:
+        import model3car
+        got = model3car.fm4_pack_zip(donor)
+        if got is None:
+            return None
+        z, close, rec = got
+        pre, where = f"media/cars/{donor.lower()}/", f"FM4's {rec['display']}"
+    md = l0 = None
+    for i in z.infos():
+        rel = i.filename.replace("\\", "/").lower()
+        if not rel.startswith(pre):
+            continue
+        rel = rel[len(pre):]
+        if rel == "physics/maxdata.xml":
+            md = z.read(i).decode("latin-1")
+        elif rel == f"{donor.lower()}_lod0.carbin":
+            l0 = z.read(i)
+    close()
+    return (md, l0, where) if md is not None and l0 is not None else None
+
+
+def fix_placeholder_collision(src, media, car_dir, sib, rep):
+    """A car whose maxdata.xml has fewer than MIN_COLL_SPHERES spheres (Horizon's placeholder, see above) gets its
+    FM4 sibling's collision mapped onto its own body, then end spheres added (add_end_spheres); any other car is left
+    as it is."""
+    path = car_dir / "physics" / "maxdata.xml"
+    if not path.is_file():
+        return
+    text = path.read_bytes().decode("latin-1")
+    n = len(collision_spheres(text))
+    if n >= MIN_COLL_SPHERES:
+        return
+    if not sib:
+        raise SystemExit(f"physics\\maxdata.xml has {n} collision spheres (a placeholder) and the car has no FM4 sibling "
+                         "to take collision from")
+    got = donor_collision(src, sib)
+    if got is None:
+        raise SystemExit(f"physics\\maxdata.xml has {n} collision spheres (a placeholder); the sibling {sib} is "
+                         "neither on FM4's disc nor in its packages")
+    donor_text, donor_l0, where = got
+    P = body_points(carbin.Carbin.parse((car_dir / f"{media.lower()}_lod0.carbin").read_bytes()), collision_frame_z(text))
+    DP = body_points(carbin.Carbin.parse(donor_l0), collision_frame_z(donor_text))
+    ext, donor_ext = body_extents(P), body_extents(DP)
+    out, (sx, sy, sz, sr) = map_collision(text, donor_text, donor_ext, ext)
+    mapped = collision_spheres(out)
+    added = add_end_spheres(mapped, P, ext)
+    out = write_spheres(out, added)
+    path.write_bytes(out.encode("latin-1"))
+    profile = wall_profile(P)
+    walls = {k: wall_sectors(wall_intrusion(profile, s)) for k, s in (("mapped", mapped), ("final", mapped + added))}
+    donor_walls = wall_sectors(wall_intrusion(wall_profile(DP), collision_spheres(donor_text)))
+    log(rep, f"  collision: {n} placeholder spheres -> {sib}'s {len(mapped)} ({where}), mapped onto this body (x {sx:.3f}, "
+             f"y {sy:.3f}, z {sz:.3f}, radii {sr:.3f}), {len(added)} end spheres added; deepest wall into the body, "
+             "front / rear / side m: " + "; ".join(
+                 f"{k} " + " / ".join(f"{w[s]:+.2f}" for s in ("front", "rear", "side"))
+                 for k, w in (("the sibling itself", donor_walls), ("mapped", walls["mapped"]), ("final", walls["final"]))))
+
+
 def convert_shadersettings(text, known_materials, tokens, rep):
     root = parse_shadersettings(text, rep)
     for block in list(root):
@@ -296,6 +767,31 @@ def needle_material(c, material, rep, name):
     log(rep, f"  {name}: needle parts gauge_emissive -> {material} (registry needle_material): "
              + (", ".join(sorted(moved)) if moved else "none found"))
     return sum(moved.values())
+
+
+# Parts let back into the player's car's sun shadow.  A
+# subsection header's byte after its version is FM4's RemoveFromShadow (CCarMaterialData's loader sub_82874860); the
+# followed car's sun shadow map leaves those subsections out (sub_82905080).  Races draw that map from the LOD1-5
+# file, photo mode from the LOD0 and cockpit files, so a source flagging a part only at LOD1-5 (FH1's Apollo
+# Enraged: the mirrors' plastic2 arms) casts it in photo mode and not in races: the mirror head's shadow floats.
+# Registry shadow_parts [part names]: the flag cleared on those parts' subsections in the LOD1-5 body file only.
+def shadow_parts(c, parts, rep, name):
+    """Clear RemoveFromShadow on the named parts' subsections of a LOD1-5 body model; the count cleared."""
+    want = set(parts)
+    cleared = Counter()
+    for p in c.model.parts:
+        if p.name not in want:
+            continue
+        for s in p.subs:
+            if s.head5[4]:
+                s.head5 = s.head5[:4] + b"\x00"
+                cleared[p.name] += 1
+    missing = want - {p.name for p in c.model.parts}
+    if missing:
+        raise SystemExit(f"{name}: shadow_parts names parts the model lacks: {', '.join(sorted(missing))}")
+    log(rep, f"  {name}: RemoveFromShadow cleared on {sum(cleared.values())} subsections (registry shadow_parts): "
+             + (", ".join(f"{k} {v}" for k, v in sorted(cleared.items())) if cleared else "none flagged"))
+    return sum(cleared.values())
 
 
 # The car's window tint.  FM4 reads <window><GlassColor>.a as the
@@ -506,7 +1002,7 @@ def build_files(src, media, car_id, stage, material_map, args, rep, known):
             ref = None
             if fm4_sib:
                 ref = fm4_sib.read(next(fm4_sib.infos(["carattribs.xml"]))).decode("latin-1")
-            data = convert_carattribs(data.decode("latin-1"), rep, ref).encode("latin-1")
+            data = hands_placement(convert_carattribs(data.decode("latin-1"), rep, ref), args, rep).encode("latin-1")
         elif base.lower() == "shadersettings.xml":
             text = convert_shadersettings(data.decode("latin-1"), known, tokens, rep)
             if getattr(args, "window_glass", None):
@@ -523,6 +1019,7 @@ def build_files(src, media, car_id, stage, material_map, args, rep, known):
                  f"{dash['fonts']} .bgf font names renamed; {dash['files']} files)")
     elif dash["files"]:
         raise SystemExit("digitalgauge\\ without a .fbf scene")
+    add_blank_mask(car_dir, rep)
     material_map = dict(material_map)
     if args.models_from_fm4:
         # control pack: the FM4 sibling's own models under the port's names, so that an in-game test
@@ -562,6 +1059,13 @@ def build_files(src, media, car_id, stage, material_map, args, rep, known):
                     data = c.to_bytes()
                     for p in carbin.check(carbin.Carbin.parse(data), strict_rev=carbin.FM4, known_materials=known):
                         raise SystemExit(f"{name}: needle material fails the FM4 checks: {p}")
+            if getattr(args, "shadow_parts", None) and not carbin.is_cockpit_name(name) and \
+                    not name.endswith("_lod0.carbin"):
+                c = carbin.Carbin.parse(data)
+                if c.kind == carbin.KIND_BODY and shadow_parts(c, args.shadow_parts.split(","), rep, name):
+                    data = c.to_bytes()
+                    for p in carbin.check(carbin.Carbin.parse(data), strict_rev=carbin.FM4, known_materials=known):
+                        raise SystemExit(f"{name}: shadow parts fail the FM4 checks: {p}")
             (car_dir / name).write_bytes(data)
             if name.endswith("_lod0.carbin") and not re.search(r"caliper|rotor", name):
                 lod0 = data
@@ -573,6 +1077,25 @@ def build_files(src, media, car_id, stage, material_map, args, rep, known):
 
 
 
+    fix_placeholder_collision(src, media, car_dir, sib, rep)
+    if getattr(args, "collision_refit", False):
+        # registry flag collision-refit: the donor's own collision brought to the refit standard
+        md_path = car_dir / "physics" / "maxdata.xml"
+        md_text = md_path.read_bytes().decode("latin-1")
+        P = body_points(carbin.Carbin.parse((car_dir / f"{media.lower()}_lod0.carbin").read_bytes()),
+                        collision_frame_z(md_text))
+        md_text, line = refit_collision(md_text, P)
+        md_path.write_bytes(md_text.encode("latin-1"))
+        log(rep, "  " + line + " (registry flag collision-refit)")
+    if getattr(args, "livery_masks", False):
+        # registry flag livery-masks: the donor ships no mask pictures; livery masks made from the car's
+        # own body (its painted triangles' flat-view layout), in place of the donor's Masks.xml and the blank picture
+        files, lines = liverymask.generate(car_dir, media, getattr(args, "livery_masks_displaced", False))
+        liverymask.write(car_dir, files)
+        log(rep, "  liverymasks: made from the car's body (registry flag livery-masks): "
+                 + ", ".join(sorted(n for n in files if n.endswith(".tga"))))
+        for line in lines:
+            log(rep, "    " + line)
 
     log(rep, f"wheel files from media\\wheels\\{media}.zip")
     z = src.hz_zip("wheels", f"{media}.zip")
@@ -978,6 +1501,7 @@ def build_files_fm3(src, media, car_id, stage, args, rep, known, h):
                 data = carcut.carattribs(args.model_cut, data.decode("latin-1"), crep).encode("latin-1")
                 for k in sorted(crep):
                     log(rep, f"  carattribs: {k} (model cut {args.model_cut})")
+            data = hands_placement(data.decode("latin-1"), args, rep).encode("latin-1")
         elif base.lower() == "shadersettings.xml":
             text = convert_shadersettings(data.decode("latin-1"), known, tokens, rep)
             if getattr(args, "fm4_needle_emission", False):
@@ -1582,7 +2106,18 @@ def content_header(package, display, license_mask):
     return bytes(b) + (struct.pack("<I", license_mask) if license_mask else b"")
 
 
+def countdown_anchor_of(args, media, game):
+    """(registry countdown_anchor, the donor cockpit's grips' midpoint) for hzcar_db.convert, or None."""
+    rule = getattr(args, "countdown_anchor", None)
+    return (rule, hzcar_db.donor_cockpit_grips(media, game, args.hz_root)) if rule else None
+
+
 def build(args):
+    if getattr(args, "fm4_store", None):
+        # FM4ever Setup: the FM4 packs as installed in the content store, where a donor not on disc 1 is read
+        # (model3car.fm4_pack_zip: fix_placeholder_collision's sibling)
+        import model3car
+        model3car.FM4_STORE = args.fm4_store
     src = Sources(args)
     media = args.media
     cfg = CARS.get(media, {})
@@ -1622,6 +2157,7 @@ def build(args):
                             torque_from_sibling=getattr(args, "torque_from_sibling", None),
                             card_ratings=getattr(args, "card_ratings", None),
                             chase_camera=getattr(args, "chase_camera", None),
+                            countdown_anchor=countdown_anchor_of(args, media, game),
                             tire_compounds_from=getattr(args, "tire_compounds_from", None))
     if args.string_names and not args.no_strings:
         raise SystemExit("--string-names are the shared strings pack's names: add --no-strings")
@@ -1632,7 +2168,7 @@ def build(args):
     for k in ("car id renumbered", "make", "family ids FM4 does not list", "strings", "renumbered",
               "shared engines kept as FM4 has them", "shared drivetrains kept as FM4 has them", "leaf rows renumbered",
               "IsUnicorn", "PI", "ratings to FM4's scale", "steering", "classification", "FM3 fills", "cockpit eye",
-              "spec columns the donor leaves at -1", "chase camera") \
+              "spec columns the donor leaves at -1", "chase camera", "countdown camera") \
             + hzcar_db.PHYSICS_REPORT_KEYS:
         if k in db_rep:
             log(rep, f"  {k}: {db_rep[k]}")
@@ -1717,6 +2253,37 @@ def finish_pack(args, src, media, car_id, cfg, stage, pkg, pack_root, out_root, 
 # ----------------------------------------------------------------------------------------------
 # Verify / install
 
+# The countdown's in-car camera: FM4's 321Cams.xml cut at PartId 9 +
+# hzcar_db.COUNTDOWN_OFFSET.  Measured as the elevation of the cockpit's steering_wheel top from it, FM4's 313 disc cars
+# lie at median -4.1 degrees, 95 % -2.3, max +0.8; above that the camera looks through the wheel's top.
+COUNTDOWN_RIM_LIMIT = 0.8
+
+
+def countdown_rim_elevation(cb, p9):
+    """Degrees above the countdown camera's level of the highest steering_wheel point more than 15 cm ahead of it
+    (cockpit model `cb`, PartId 9 `p9` in physics space), or None without one."""
+    o = hzcar_db.COUNTDOWN_OFFSET
+    cam = (p9[0] + o[0], p9[1] + o[1], -(p9[2] + o[2]))          # model space, front -z
+    best = None
+    for p in cb.model.parts:
+        if p.name.lower() != "steering_wheel":
+            continue
+        pool = p.pool_lod0 if p.pool_lod0.count else p.pool_lod
+        if not pool.count:
+            continue
+        f = p.floats()
+        mag = math.sqrt(sum(x * x for x in f[6:9]))
+        n = pool.stride // 2
+        vals = struct.unpack(f">{pool.count * n}h", pool.data[:pool.count * pool.stride])
+        for i in range(pool.count):
+            x, y, z, w = (v / 32767.0 for v in vals[i * n:i * n + 4])
+            fwd = cam[2] - (f[2] + z * w * mag)
+            if fwd > 0.15:
+                e = math.degrees(math.atan2(f[1] + y * w * mag - cam[1], fwd))
+                best = e if best is None else max(best, e)
+    return best
+
+
 def verify(args):
     pkg = Path(args.pack)
     problems = []
@@ -1760,8 +2327,12 @@ def verify(args):
         sz = FZip(sib_zip)
         for i in sz.infos(["*.carbin"]):
             sib_models[i.filename.split("/")[-1].lower().replace(sib.lower(), "@")] = carbin.Carbin.parse(sz.read(i))
+    bodies = {}
     for info in z.infos(["*.carbin"]):
         c = carbin.Carbin.parse(z.read(info))
+        parts = info.filename.lower().split("/")
+        if len(parts) == 4 and parts[:2] == ["media", "cars"] and parts[3] == f"{parts[2]}_lod0.carbin":
+            bodies[parts[2]] = c
         probs = carbin.check(c, strict_rev=carbin.FM4, known_materials=known)
         st = carbin.stats(c)
         key = info.filename.split("/")[-1].lower().replace(media.lower(), "@") if media else None
@@ -1781,6 +2352,40 @@ def verify(args):
         ent = [nm for nm in names if nm.lower().endswith(x) and "/cars/" in nm.lower()]
         for e in ent:
             ET.fromstring(z.read(e))
+    # FM4's livery load waits for Masks.xml and at least one mask picture (BLANK_MASK_NAME); every port's car
+    # folder has both
+    for car in sorted({nm.split("/")[2] for nm in names
+                       if nm.lower().startswith("media/cars/") and nm.count("/") == 3 and nm.lower().endswith(".carbin")}):
+        masks = [nm for nm in names if nm.lower().startswith(f"media/cars/{car.lower()}/liverymasks/")]
+        if not any(nm.lower().endswith("/masks.xml") for nm in masks):
+            problems.append(f"{car}: liverymasks\\masks.xml missing (the paint shop's livery load has no mask layout)")
+        if not mask_pictures(masks):
+            problems.append(f"{car}: liverymasks\\ has no mask picture: FM4's livery load never finishes (the paint "
+                            "shop stays on its loading screen)")
+        # FM4 collides the body through maxdata.xml's spheres (MIN_COLL_SPHERES)
+        md = next((nm for nm in names if nm.lower() == f"media/cars/{car.lower()}/physics/maxdata.xml"), None)
+        md_text = z.read(md).decode("latin-1") if md else ""
+        sph = collision_spheres(md_text)
+        if len(sph) > MAX_COLL_SPHERES:
+            print(f"  note: {car}: {len(sph)} collision spheres; FM4 reads the first {MAX_COLL_SPHERES}")
+        if md is None:
+            problems.append(f"{car}: physics\\maxdata.xml missing (no body collision)")
+        elif len(sph) < MIN_COLL_SPHERES or not any(s[4] & 2 for s in sph):
+            problems.append(f"{car}: physics\\maxdata.xml has {len(sph)} collision spheres"
+                            f"{'' if any(s[4] & 2 for s in sph) else ', none a body sphere (Flags 2)'}: the body "
+                            f"goes through walls and cars (FM4's own cars have 26-42; Horizon's placeholder has 4)")
+        else:
+            body = bodies.get(car.lower())
+            P = body_points(body, collision_frame_z(md_text)) if body is not None else []
+            if not P:
+                problems.append(f"{car}: no LOD0 body model to check the collision spheres against")
+            else:
+                walls = wall_sectors(wall_intrusion(wall_profile(P), sph), heights=(0.6, None))
+                over = {k: v for k, v in walls.items() if v > COLL_WALL_LIMIT[k]}
+                if over:
+                    problems.append(f"{car}: a wall reaches deeper into the body before it meets a collision sphere "
+                                    "than on any of FM4's own cars: " + ", ".join(
+                                        f"{k} {v:.2f} m (FM4's worst {COLL_WALL_LIMIT[k]})" for k, v in over.items()))
     # the digital dash (hzdash.py): FM4's .fbf revision and fonts, every texture the scene loads present
     dash = [nm for nm in names if media and nm.lower().startswith(f"media/cars/{media.lower()}/digitalgauge/")]
     if dash:
@@ -1819,7 +2424,23 @@ def verify(args):
         f, _ = hzcar_db.fm4_db(args)
         pdb = hzcar_db.connect_ro(tmp)
         car = pdb.execute("SELECT Id, DisplayName, ModelShort FROM Data_Car").fetchone()
+        p9 = pdb.execute("SELECT PartPosX, PartPosY, PartPosZ FROM CarPartPositions WHERE Ordinal=? AND PartId=9",
+                         (car[0],)).fetchone()
         pdb.close()
+        # the countdown's in-car camera against the steering wheel
+        ck = next((nm for nm in names if media and nm.lower() == f"media/cars/{media.lower()}/{media.lower()}_cockpit.carbin"),
+                  None)
+        if ck and p9:
+            el = countdown_rim_elevation(carbin.Carbin.parse(z.read(ck)), p9)
+            if el is None:
+                print("  countdown camera: no steering_wheel part ahead of it to check")
+            elif el > COUNTDOWN_RIM_LIMIT:
+                problems.append(f"the countdown's in-car camera sees the steering wheel's top {el:+.1f} degrees above its "
+                                f"level, higher than on any of FM4's own cars ({COUNTDOWN_RIM_LIMIT:+.1f}): it looks through "
+                                "the wheel (PartId 9 off the cockpit's grips; registry countdown_anchor)")
+            else:
+                print(f"  countdown camera: the steering wheel's top {el:+.1f} degrees "
+                      + ("(above FM4's 95 %, -2.3)" if el > -2.3 else "(FM4's median -4.1)"))
         sid = f.execute("SELECT Id FROM Data_Car WHERE MediaName=?", (sib,)).fetchone() if sib else None
         probs, notes = hzcar_db.check_car(f, tmp, car[0], sid[0] if sid else None)
         for nn in notes:
@@ -1970,12 +2591,16 @@ def main():
     b.add_argument("--package", default="4d53091048000614", help="installed folder name (<= 42 chars)")
     b.add_argument("--license", type=int, default=1, help="license mask in the .header (default 1)")
     b.add_argument("--sibling", help="FM4 car used to choose lamp materials (default from CARS)")
+    b.add_argument("--fm4-store", help="a content store's 00000002 folder: FM4 packs read there when the dev tree "
+                                       "has no copy (FM4ever Setup; model3car.fm4_pack_zip)")
     b.add_argument("--tires-from", metavar="MEDIANAME",
                    help="ship this car's car-specific tyre models (Tire<A|B|C><MEDIANAME>.zip, Horizon side "
                         "first, then FM4) as the port's; for tall tyres the generic one floats the car")
     b.add_argument("--without-dash", action="store_true",
                    help="leave the digital dash (DigitalGauge\\) out; by default it is converted (hzdash.py)")
     b.add_argument("--keep-headlights-in-cockpit", action="store_true")
+    b.add_argument("--collision-refit", action="store_true",
+                   help="the donor's collision brought to the refit standard (refit_collision)")
     b.add_argument("--models-from-fm4", metavar="FM4_MEDIANAME",
                    help="control pack: use this FM4 car's own .carbin models instead of converted ones")
     b.add_argument("--tag", default="", help="suffix of the output folder (e.g. _control)")
@@ -2052,14 +2677,31 @@ def main():
     b.add_argument("--tire-compounds-from", metavar="MEDIANAME",
                    help="the tyre-compound rows (stock and upgrades) of this FM4 car instead of the donor's "
                         "(registry tire_compounds_from)")
+    b.add_argument("--countdown-anchor", choices=hzcar_db.COUNTDOWN_ANCHORS,
+                   help="PartId 9 from the cockpit's grips so the countdown's in-car camera looks over the wheel, the "
+                        "race eye kept (registry countdown_anchor; hzcar_db.apply_countdown_anchor)")
+    b.add_argument("--hands-offset", metavar="X,Y,Z",
+                   help="carattribs DriverHandsOffset, model space metres (registry hands_offset; set)")
+    b.add_argument("--hands-spread", type=float,
+                   help="carattribs DriverHandsSteeringWheelOverride (registry hands_spread)")
+    b.add_argument("--hands-scale", type=float, help="carattribs DriverHandsScale (registry hands_scale)")
     b.add_argument("--card-ratings", metavar="COL=V,...", type=hzcar_db.parse_card_ratings,
                    help="the five ratings the game computes for the owned car (registry card_ratings)")
+    b.add_argument("--livery-masks", action="store_true",
+                   help="livery masks (vinyl sides) made from the car's own body instead of the donor's (registry "
+                        "flag livery-masks; liverymask.py)")
+    b.add_argument("--livery-masks-displaced", action="store_true",
+                   help="with --livery-masks: painted parts laid out apart from their side's view (the 'Cuda's bumper "
+                        "bars) join that side (registry flag livery-masks-displaced)")
     b.add_argument("--needle-material", choices=NEEDLE_MATERIALS,
                    help="the cockpit's needle parts (speed_/tach_/fuel_... _min/_mid/_max) from gauge_emissive to "
                         "this material, FM4's for needles (registry needle_material)")
     b.add_argument("--window-glass", metavar="fm4|ALPHA",
                    help="fm4: drop the car's <window><GlassColor> (FM4's default glass); a number: that alpha, the "
                         "car's tint kept (registry window_glass)")
+    b.add_argument("--shadow-parts", metavar="PART,...",
+                   help="clear FM4's RemoveFromShadow on these parts in the LOD1-5 body model, so they cast the "
+                        "car's race sun shadow as in photo mode (registry shadow_parts)")
     b.add_argument("--chase-camera", choices=hzcar_db.CHASE_CAMERA_CHOICES,
                    help="fm4 (default): CameraOverrides' six chase columns at 0, so the chase cameras use FM4's "
                         "default framing; sibling: the FM4 sibling's values; donor: the donor's row as it is "

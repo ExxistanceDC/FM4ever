@@ -1,0 +1,1859 @@
+{
+ "format": 1,
+ "make": "Pontiac",
+ "about": "Pontiac paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "pn-atu-1965": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/pontiac/1965/gto",
+   "what": "AutomotiveTouchup, 1965 Pontiac (all models, aftermarket): Blue Charcoal Metallic B, Shelltone White C, Silver Mist Gray Metallic D, Yorktown Blue Metallic F, Palmetto Green Metallic H, Iris Mist Metallic P, Montero Red R, Capri Gold Metallic T, Mission Beige V, Blue Mist Slate Metallic W"
+  },
+  "pn-atu-1968": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/pontiac/1968/gto",
+   "what": "AutomotiveTouchup, 1968 Pontiac (all models, aftermarket; a partial list): Shelltone White C, Aegena Blue Metallic E, April Gold Metallic G, Meridian Turquoise Metallic K, Springmist Green Metallic P, Vedoro (Verdoro) Green Metallic Q, Solar Red R, Primavera Beige T, Platinum Metallic W"
+  },
+  "pn-atu-1969": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/pontiac/1969/gto",
+   "what": "AutomotiveTouchup, 1969 Pontiac (all models, aftermarket; a partial list): Palladium Silver Metallic 69, Matador Red 52, Warwick Blue Metallic 53 (also called Glacier Blue), Midnight Green Metallic 57, Expresso Brown Metallic 61, Antique Gold Metallic 65, Carousel Red 72, Verdoro Green Metallic 73, Goldenrod 76, Castillian Bronze Metallic 89"
+  },
+  "pn-atu-1987": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/pontiac/1987/firebird",
+   "what": "AutomotiveTouchup, 1987 Pontiac (all models, aftermarket, 46 colours mixed): Midnight Russet Metallic 68, Medium Red Metallic 71, Gunmetal Metallic (no number), White 11, Black 19 and others; used only to confirm that the names Midnight Russet Metallic and Gunmetal Metallic are GM's"
+  },
+  "pn-atu-2002": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/pontiac/2002/firebird",
+   "what": "AutomotiveTouchup, 2002 Pontiac Firebird (aftermarket; several years mixed): Arctic White 10, Pewter Metallic 11, Silver Metallic 12, Sebring Silver Metallic 13, Black 41, Navy Blue Metallic 28, Medium Red Metallic 44, Sunfire Yellow 54, Sunset Orange Metallic 71, Bright Red 81"
+  },
+  "pn-atu-gto04": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/pontiac/2004/gto",
+   "what": "AutomotiveTouchup, 2004 Pontiac GTO (aftermarket): Quicksilver Metallic 13U, Impulse Metallic 24, Black 41, Barbados Metallic 47, Yellow Devil 59, Red Hot 62, Cosmos Mica 72, Phantom Metallic 80 (several of these are the Holden Monaro names of the US colours)"
+  },
+  "pn-atu-gto06": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/pontiac/2006/gto",
+   "what": "AutomotiveTouchup, 2006 Pontiac GTO (aftermarket; several years and Holden names mixed): Cyclone Gray Metallic 12, Quicksilver Metallic 13U, Impulse Metallic 24, Barbados Metallic 47U, Brazen Orange Metallic 66U, Spice Red Metallic 71U, Cosmos Mica 72U, Phantom Metallic 80, Black 41"
+  },
+  "pn-autopadre-fb": {
+   "url": "https://www.autopadre.com/colors/pontiac-firebird",
+   "what": "AutoPadre, 2002 Pontiac Firebird colours (8): Arctic White, Black, Bright Red, Bright Silver Metallic, Maple Red Metallic, Navy Blue Metallic, Pewter Metallic (gray), Sunset Orange Metallic"
+  },
+  "pn-autopadre-g8": {
+   "url": "https://www.autopadre.com/colors/pontiac-g8",
+   "what": "AutoPadre, 2009 Pontiac G8 colours (8): Liquid Red, Magnetic Gray Metallic, Maverick Silver Metallic, Pacific Slate Metallic, Panther Black Metallic, Sport Red Metallic, Stryker Blue Metallic, White Hot"
+  },
+  "pn-autopadre-gto": {
+   "url": "https://www.autopadre.com/colors/pontiac-gto",
+   "what": "AutoPadre, Pontiac GTO (2004-2006) colours: 2004 Barbados Blue Metallic, Cosmos Purple Metallic, Impulse Blue Metallic, Phantom Black Metallic, Pulse Red, Quick Silver Metallic, Torrid Red, Yellow Jacket; 2005 adds Cyclone Gray Metallic and Midnight Blue Metallic; 2006 (7) Brazen Orange Metallic, Cyclone Gray Metallic, Impulse Blue Metallic, Phantom Black Metallic, Quicksilver Metallic, Spice Red Metallic (orange), Torrid Red"
+  },
+  "pn-autopadre-sol": {
+   "url": "https://www.autopadre.com/colors/pontiac-solstice",
+   "what": "AutoPadre, Pontiac Solstice colours: 2006 (7) Aggressive (Victory Red), Cool (Liquid Silver Metallic), Deep (Dark Blue Metallic), Envious (Emerald Green Metallic), Mysterious (Black), Pure (Summit White), Sly (Shadow Gray Metallic); 2009 (11) Aggressive (Victory Red), Brazen (Inferno Orange Metallic), Cool (Liquid Silver Metallic), Deep (Blue), Envious (Emerald Green Metallic), Fresh (Hydro Blue Metallic), Mean (Yellow), Mysterious (Black), Pure (Summit White), Sly (Dark Steel Gray Metallic), Wicked (Ruby Red Metallic)"
+  },
+  "pn-autopaint-fiero88": {
+   "url": "https://autopaintusa.com/paint/1988/pontiac/fiero",
+   "what": "Auto Paint USA, 1988 Pontiac Fiero (retailer catalogue): Black 41, Flame Red 81, Medium Gray Metallic, Medium Red Metallic 77, Silver Metallic 16, Talbot Yellow 53, White 40; PaintScratch's Fiero page names the same seven colours"
+  },
+  "pn-cc-1973-snippet": {
+   "url": "https://classiccars.com/listings/view/1557140/1973-pontiac-firebird-for-sale-in-morgantown-pennsylvania-19543",
+   "what": "Classiccars.com listing (seen as a search snippet): in 1973 the Trans Am added two new colours, Buccaneer Red and Brewster Green; a dealer-sourced account lists Cameo White, Buccaneer Red, Brewster Green for 1973 (Admiralty Blue for 1974 only); a Miami listing gives Brewster Green as paint code 48"
+  },
+  "pn-cc-2002-snippet": {
+   "url": "https://www.supercars.net/blog/2002-pontiac-firebird-trans-collectors-edition/",
+   "what": "Supercars.net and dealer listings for the 2002 Trans Am (seen as a search snippet): the Collector Edition used a dedicated yellow, 'Pontiac Collector Yellow'; also Sunset Orange Metallic on a WS6 coupe, Navy Blue Metallic, Arctic White, Bright Red, Black, Pewter Metallic"
+  },
+  "pn-cca-gto": {
+   "url": "https://classiccarsarena.com/pontiac/gto/colors",
+   "what": "Classic Cars Arena, GTO factory colours 1965 / 1968 / 1969 with codes and short descriptions: 1965 Montero Red R (red), Burgundy N, Fontaine Blue Metallic D (mid-blue metallic), Nightwatch Blue E (dark blue), Reef Turquoise Metallic K, Mission Beige V, Starlight Black A, Cameo Ivory C; 1968 Starlight Black, Cameo Ivory, Verdoro Green Metallic Q (dark olive-green metallic), Solar Red R, Mayfair Maize Y (pale yellow); 1969 Carousel Red 72 (vivid red-orange, the Judge's launch colour), Goldenrod Yellow 76, Limelight Green 59 (bright chartreuse green), Verdoro Green Metallic 73, Starlight Black 10, Cameo White 50, Liberty Blue 51 (blue metallic), Warwick Blue 53 (dark blue metallic), Windward Blue 87, Nocturne Blue Metallic 88, Matador Red 52, Burgundy 67, Claret Red 86, Midnight Green 57 (dark green metallic), Mayfair Maize 40, Palladium Silver 69, Antique Gold 65, Champagne Metallic 63, Crystal Turquoise 55, Castillian Bronze 89, Expresso Brown 61 (dark brown metallic); the page's own colour samples are approximate; Orbit Orange appears only in its 1970 table"
+  },
+  "pn-cz-g8-snippet": {
+   "url": "https://www.conceptcarz.com/view/vehicle/z16434/pontiac-g8.aspx",
+   "what": "Conceptcarz, 2009 G8 GXP press text (seen as a search snippet): four new colours for 2009, Maverick Silver Metallic, Sport Red Metallic, Stryker Blue Metallic, Pacific Slate Metallic; Stealth Blue Metallic and Ignition Orange Metallic dropped; GXP listings show Maverick Silver Metallic, Magnetic Gray Metallic and Liquid Red"
+  },
+  "pn-fgf-r1": {
+   "url": "https://firstgenfirebird.org/1968-info/1968-technical-information/sales_manual/selling/r-1",
+   "what": "First Generation Firebird site, 1968 sales album page R-1 Exterior Colors: fifteen standard colours Starlight Black A, Cameo Ivory C, Aegena Blue E, Springmist Green P, Verdoro Green Q, Nightshade Green V, Mayfair Maize Y, Flambeau Burgundy N, Solar Red R, Alpine Blue D, Nordic Blue F, Aleutian Blue L, April Gold G, Primavera Beige T, Meridian Turquoise K, plus special-order colours"
+  },
+  "pn-fgf-r4a": {
+   "url": "https://firstgenfirebird.org/1968-info/1968-technical-information/sales_manual/selling/r-4a",
+   "what": "First Generation Firebird site, 1968 sales album page R-4a: Autumn Bronze (code I), new for 1968, standard on all Firebirds in place of Starlight Black (which became special order); also extra cost on other Pontiacs except the GTO; the page does not describe the shade"
+  },
+  "pn-fgf-r5": {
+   "url": "https://firstgenfirebird.org/1968-info/1968-technical-information/sales_manual/selling/r-5",
+   "what": "First Generation Firebird site, 1968 sales album page R-5 Special Order Exterior Colors: Pink Mist, Carnival Red, Windward Blue, Marigold Yellow (not offered on the GTO with the Endura bumper)"
+  },
+  "pn-gta-emblems": {
+   "url": "https://www.gtasourcepage.com/?p=348",
+   "what": "GTA Source Page, Trans Am GTA emblem part numbers: the 1987 GTA's six exterior colours, White 40U, Black 41U, Bright Red 81U, Flame Red Metallic 74U, Midnight Russet Metallic 68U (listed for 1987 only) and Gunmetal Metallic 87U (the page's fender table prints 74U for the gunmetal entry, the other tables give 87U)"
+  },
+  "pn-nhgto-codes": {
+   "url": "https://nh-gto.com/GTOExtColorCodes.htm",
+   "what": "NH-GTO, GTO exterior colour codes by year: 1965 Starlight Black A, Blue Charcoal B, Cameo Ivory C, Fontaine Blue Metallic D, Nightwatch Blue E, Palmetto Green Metallic H, Reef Turquoise Metallic K, Teal Turquoise Metallic L, Burgundy N, Irish Mist Metallic P, Montero Red R, Capri Gold Metallic T, Mission Beige V, Bluemist Slate Metallic W, Mayfair Maize Y; 1968 Starlight Black A, Cameo Ivory C, Alpine Blue Metallic D, Aegena Blue Metallic E, Nordic Blue Metallic F, April Gold Metallic G, Meridian Turquoise Metallic K, Aleutian Turquoise Metallic L, Flambeau Burgundy Metallic N, Springmist Green Metallic P, Verdoro Green Metallic Q, Solar Red R, Primavera Beige T, Nightshade Green Metallic V, Mayfair Maize Y; 1969 (number / letter) Starlight Black 10, Mayfair Maize 40, Cameo White 50, Liberty Blue 51, Matador Red 52, Warwick Blue 53, Crystal Turquoise 55, Midnight Green 57, Limelight Green 59, Expresso Brown 61, Champagne Metallic 63, Antique Gold 65, Burgundy 67, Palladium Silver 69, Carousel Red 72, Verdoro Green Metallic 73, Goldenrod Yellow 76, Claret Red 86, Windward Blue 87, Nocturne Blue Metallic 88, Castillian Bronze 89"
+  },
+  "pn-trz-1973": {
+   "url": "https://tran-zam.com/fhistory/1973Colors.aspx",
+   "what": "Tran-Zam, 1973 Firebird exterior colours with codes and Trans Am availability: Trans Am colours Cameo White 11, Admiralty Blue 29, Brewster Green 48, Buccaneer Red 75 (the other 1973 Firebird colours are marked not available on the Trans Am)"
+  },
+  "pn-ugto-68": {
+   "url": "http://ultimategto.com/68colors.htm",
+   "what": "Ultimate GTO picture site, 1968 GTO colours (names and codes only): Starlight Black A, Cameo Ivory C, Alpine Blue D, Aegena Blue E, Nordic Blue F, April Gold G, Autumn Bronze I, Meridian Turquoise K, Aleutian Blue L, Flambeau Burgundy N, Springmist Green P, Verdoro Green Q, Solar Red R, Primavera Beige T, Nightshade Green V, Mayfair Maize Y"
+  },
+  "pn-ugto-69": {
+   "url": "https://ultimategto.com/69colors.htm",
+   "what": "Ultimate GTO picture site, 1969 GTO colours (code / letter): Mayfair Maize 40 Y, Midnight Green 57 M, Palladium Silver 69 P, Cameo White 50 C, Limelight Green 59 H, Carousel Red 72 T (the Judge's launch colour; also a special-order colour on all 1969 Pontiacs), Liberty Blue 51 E, Expresso Brown 61 B, Verdoro Green 73 Q, Matador Red 52 R, Champagne 63 S, Goldenrod Yellow 76 W, Warwick Blue 53 D, Antique Gold 65 G, Windward Blue 87 F, Crystal Turquoise 55 K, Burgundy 67 N, Starlight Black 10 A; the page does not list stripe colours"
+  },
+  "pn-wiki-fiero": {
+   "url": "https://en.wikipedia.org/wiki/Pontiac_Fiero",
+   "what": "Wikipedia, Pontiac Fiero (also seen as a search snippet): early Fieros came in Red (M71) and White (M40), with Black (M41) and Light Gray Metallic (M14) added later; one listing site says 1988 was the only year a factory yellow was offered; the GM code 81 red is listed as Bright Red"
+  },
+  "pn-wiki-sol": {
+   "url": "https://en.wikipedia.org/wiki/Pontiac_Solstice",
+   "what": "Wikipedia, Pontiac Solstice, paint colours of the GXP coupes with codes: Fresh 22U (hydro blue), Mean 34U (yellow), Deep 48U (blue), Brazen 28U (orange metallic), Sly 75U (steel gray), Pure 50U (white), Aggressive 74U (red), Cool 67U (silver), Wicked 79U (ruby red metallic), Mysterious 41U (black)"
+  }
+ },
+ "cars": {
+  "PON_FieroGT_88": {
+   "car_id": 1479,
+   "year": 1988,
+   "make": "Pontiac",
+   "model": "Fiero GT",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Bright Red",
+     "code": "81",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopaint-fiero88",
+      "pn-wiki-fiero"
+     ],
+     "note": "the solid red; GM's code 81 red (touch-up sellers call it Flame Red)",
+     "runner_up": "Flame Red"
+    },
+    "2": {
+     "name": "Medium Red Metallic",
+     "code": "77",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopaint-fiero88",
+      "pn-wiki-fiero"
+     ],
+     "note": "the dark red metallic; the only metallic red of the 1988 Fiero list"
+    },
+    "3": {
+     "name": "Talbot Yellow",
+     "code": "53",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopaint-fiero88",
+      "pn-wiki-fiero"
+     ],
+     "note": "the yellow; 1988 was the Fiero's only year with a factory yellow (one source, a listing site)"
+    },
+    "4": {
+     "name": "Black",
+     "code": "41",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopaint-fiero88",
+      "pn-wiki-fiero"
+     ],
+     "note": "the solid black"
+    },
+    "5": {
+     "name": "Silver Metallic",
+     "code": "16",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopaint-fiero88",
+      "pn-wiki-fiero"
+     ],
+     "note": "the light silver metallic; Medium Gray Metallic is the darker grey of the list",
+     "runner_up": "Medium Gray Metallic"
+    },
+    "6": {
+     "name": "White",
+     "code": "40",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopaint-fiero88",
+      "pn-wiki-fiero"
+     ],
+     "note": "the solid white"
+    }
+   }
+  },
+  "PON_FirebirdTransAm_69": {
+   "car_id": 1337,
+   "year": 1969,
+   "make": "Pontiac",
+   "model": "Firebird Trans Am",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "PON_FirebirdTransAm_77": {
+   "car_id": 1276,
+   "year": 1977,
+   "make": "Pontiac",
+   "model": "Firebird Trans Am",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "PON_Firebird_68": {
+   "car_id": 1338,
+   "year": 1968,
+   "make": "Pontiac",
+   "model": "Firebird",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "April Gold Metallic",
+     "code": "G",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-fgf-r1",
+      "pn-fgf-r4a",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "a pale olive-gold metallic; April Gold is the nearest of the 1968 list, Springmist Green the other candidate",
+     "runner_up": "Springmist Green Metallic"
+    },
+    "2": {
+     "name": "Springmist Green Metallic",
+     "code": "P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-fgf-r1",
+      "pn-fgf-r4a",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "a pale grey-green metallic; Springmist Green"
+    },
+    "3": {
+     "name": "Verdoro Green Metallic",
+     "code": "Q",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-fgf-r1",
+      "pn-fgf-r4a",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "a dark olive green metallic; Verdoro Green (Nightshade Green is the other dark green)",
+     "runner_up": "Nightshade Green Metallic"
+    },
+    "4": {
+     "name": "Nightshade Green Metallic",
+     "code": "V",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-fgf-r1",
+      "pn-fgf-r4a",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "a dark blue-green metallic; Nightshade Green is the 1968 list's dark teal-green",
+     "runner_up": "Meridian Turquoise Metallic"
+    },
+    "5": {
+     "name": "Primavera Beige",
+     "code": "T",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-fgf-r1",
+      "pn-fgf-r4a",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "a pale grey-beige solid; Primavera Beige, Cameo Ivory being the other pale solid",
+     "runner_up": "Cameo Ivory"
+    },
+    "6": {
+     "name": "Mayfair Maize",
+     "code": "Y",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-fgf-r1",
+      "pn-fgf-r4a",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "the solid yellow; the only yellow of the 1968 list (Marigold Yellow was a special order)",
+     "runner_up": "Marigold Yellow"
+    },
+    "7": {
+     "name": "Autumn Bronze",
+     "code": "I",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-fgf-r1",
+      "pn-fgf-r4a",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "a red-brown bronze metallic; Autumn Bronze was new for the 1968 Firebird, but the sources do not describe its shade",
+     "runner_up": "Flambeau Burgundy Metallic"
+    },
+    "8": {
+     "name": "Solar Red",
+     "code": "R",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-fgf-r1",
+      "pn-fgf-r4a",
+      "pn-nhgto-codes",
+      "pn-atu-1968",
+      "pn-fgf-r5"
+     ],
+     "note": "the solid red; the only plain red of the 1968 list (Carnival Red was a special order)",
+     "runner_up": "Carnival Red"
+    },
+    "9": {
+     "name": "Flambeau Burgundy",
+     "code": "N",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-fgf-r1",
+      "pn-fgf-r4a",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "the dark maroon; Flambeau Burgundy (listed as metallic, the swatch is plain)"
+    },
+    "10": {
+     "name": "Cameo Ivory",
+     "code": "C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-fgf-r1",
+      "pn-fgf-r4a",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "the near-white solid; Cameo Ivory",
+     "runner_up": "Primavera Beige"
+    },
+    "11": {
+     "name": "Alpine Blue Metallic",
+     "code": "D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-fgf-r1",
+      "pn-fgf-r4a",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "a light sky-blue metallic; Alpine Blue, with Aegena Blue the other candidate; the 1968 list has five blues and turquoises and their shades are not described",
+     "runner_up": "Aegena Blue Metallic"
+    },
+    "12": {
+     "name": "Nordic Blue Metallic",
+     "code": "F",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-fgf-r1",
+      "pn-fgf-r4a",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "a mid steel-blue metallic; one of the 1968 blues (Nordic Blue, Aleutian Blue)",
+     "runner_up": "Aleutian Blue"
+    },
+    "13": {
+     "name": "Meridian Turquoise Metallic",
+     "code": "K",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-fgf-r1",
+      "pn-fgf-r4a",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "the teal metallic; Meridian Turquoise is the 1968 list's turquoise",
+     "runner_up": "Aleutian Blue"
+    },
+    "14": {
+     "name": "Aegena Blue Metallic",
+     "code": "E",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-fgf-r1",
+      "pn-fgf-r4a",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "a very dark blue metallic; Aegena Blue is the dark one of the 1968 blues",
+     "runner_up": "Nordic Blue Metallic"
+    }
+   }
+  },
+  "PON_G8GXP_09": {
+   "car_id": 1109,
+   "year": 2009,
+   "make": "Pontiac",
+   "model": "G8 GXP",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Liquid Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-g8",
+      "pn-cz-g8-snippet"
+     ],
+     "note": "the solid red; the only plain red of the 2009 G8 list (Sport Red is the metallic)",
+     "runner_up": "Sport Red Metallic"
+    },
+    "2": {
+     "name": "Sport Red Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-g8",
+      "pn-cz-g8-snippet"
+     ],
+     "note": "the dark maroon metallic; new for 2009",
+     "runner_up": "Liquid Red"
+    },
+    "3": {
+     "name": "Panther Black Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-g8",
+      "pn-cz-g8-snippet"
+     ],
+     "note": "the black metallic"
+    },
+    "4": {
+     "name": "Magnetic Gray Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-g8",
+      "pn-cz-g8-snippet"
+     ],
+     "note": "the mid grey metallic; the darker of the two greys",
+     "runner_up": "Pacific Slate Metallic"
+    },
+    "5": {
+     "name": "Maverick Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-g8",
+      "pn-cz-g8-snippet"
+     ],
+     "note": "the light silver metallic; new for 2009"
+    },
+    "6": {
+     "name": "White Hot",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopadre-g8",
+      "pn-cz-g8-snippet"
+     ],
+     "note": "the white; the only white"
+    },
+    "7": {
+     "name": "Stryker Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopadre-g8",
+      "pn-cz-g8-snippet"
+     ],
+     "note": "the blue metallic; the only blue of the 2009 list"
+    },
+    "8": {
+     "name": "Pacific Slate Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-g8",
+      "pn-cz-g8-snippet"
+     ],
+     "note": "the dark grey-teal metallic; Pacific Slate (a grey-blue), new for 2009",
+     "runner_up": "Magnetic Gray Metallic"
+    }
+   }
+  },
+  "PON_GTOJudge_69": {
+   "car_id": 1309,
+   "year": 1969,
+   "make": "Pontiac",
+   "model": "GTO Judge",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Carousel Red",
+     "code": "72",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "the vivid red-orange; Carousel Red was the Judge's launch colour (it looks orange). The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "runner_up": "Matador Red",
+     "variant": "dark blue stripe"
+    },
+    "2": {
+     "name": "Carousel Red",
+     "code": "72",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "the vivid red-orange; Carousel Red. The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "runner_up": "Matador Red",
+     "variant": "blue stripe"
+    },
+    "3": {
+     "name": "Warwick Blue",
+     "code": "53",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "a light sky-blue metallic; Warwick Blue (ATU also calls it Glacier Blue), Windward Blue being the other light blue; the 1969 blues are told apart by shade only. The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "runner_up": "Windward Blue",
+     "variant": "blue stripe"
+    },
+    "4": {
+     "name": "Liberty Blue",
+     "code": "51",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "a mid royal-blue metallic; Liberty Blue. The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "runner_up": "Warwick Blue",
+     "variant": "blue stripe"
+    },
+    "5": {
+     "name": "Nocturne Blue Metallic",
+     "code": "88",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "a muted steel-blue metallic; the nearest of the late 1969 blues (Nocturne Blue). The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "runner_up": "Windward Blue",
+     "variant": "blue stripe"
+    },
+    "6": {
+     "name": "Crystal Turquoise",
+     "code": "55",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "the turquoise-blue metallic; Crystal Turquoise is the 1969 turquoise. The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "variant": "blue stripe"
+    },
+    "7": {
+     "name": "Cameo White",
+     "code": "50",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "a cream-white solid; Cameo White (Champagne is the metallic cream). The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "runner_up": "Champagne Metallic",
+     "variant": "blue stripe"
+    },
+    "8": {
+     "name": "Palladium Silver",
+     "code": "69",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "the grey-silver metallic; Palladium Silver. The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "variant": "blue stripe"
+    },
+    "9": {
+     "name": "Starlight Black",
+     "code": "10",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "the solid black. The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "variant": "blue stripe"
+    },
+    "10": {
+     "name": "Goldenrod Yellow",
+     "code": "76",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "a deep yellow solid; Goldenrod Yellow (Mayfair Maize is the paler yellow). The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "runner_up": "Mayfair Maize",
+     "variant": "yellow stripe"
+    },
+    "11": {
+     "name": "Mayfair Maize",
+     "code": "40",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "a pale yellow solid; Mayfair Maize. The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "runner_up": "Goldenrod Yellow",
+     "variant": "yellow stripe"
+    },
+    "12": {
+     "name": "Limelight Green",
+     "code": "59",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "a grey-green solid; Limelight Green is the only non-metallic green of the 1969 list (Verdoro is metallic). The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "runner_up": "Verdoro Green Metallic",
+     "variant": "yellow stripe"
+    },
+    "13": {
+     "name": "Verdoro Green Metallic",
+     "code": "73",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "an olive-green metallic; Verdoro Green. The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "variant": "yellow stripe"
+    },
+    "14": {
+     "name": "Midnight Green",
+     "code": "57",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "the very dark green metallic; Midnight Green. The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "variant": "yellow stripe"
+    },
+    "15": {
+     "name": "Expresso Brown",
+     "code": "61",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "the very dark brown; Expresso Brown (a metallic, shown plain here). The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "runner_up": "Burgundy",
+     "variant": "yellow stripe"
+    },
+    "16": {
+     "name": "Matador Red",
+     "code": "52",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "the bright solid red; Matador Red (Carousel Red is the more orange one). The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "runner_up": "Carousel Red",
+     "variant": "dark blue stripe"
+    },
+    "17": {
+     "name": "Champagne Metallic",
+     "code": "63",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "a pale cream metallic; Champagne, the other cream being Cameo White. The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "runner_up": "Cameo White",
+     "variant": "dark blue stripe"
+    },
+    "18": {
+     "name": "Antique Gold",
+     "code": "65",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-ugto-69",
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1969"
+     ],
+     "note": "a gold metallic; Antique Gold (Champagne is the paler one). The second colour of the swatch is the Judge stripe set; its factory colours are not given in the sources found.",
+     "runner_up": "Champagne Metallic",
+     "variant": "dark blue stripe"
+    }
+   }
+  },
+  "PON_GTO_04": {
+   "car_id": 356,
+   "year": 2004,
+   "make": "Pontiac",
+   "model": "GTO",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Torrid Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-gto",
+      "pn-atu-gto04"
+     ],
+     "note": "the deep solid red; Torrid Red is the 2004 GTO's red (Pulse Red was a later special). The game is Forza Motorsport 3's, matched to the 2004 palette by colour.",
+     "runner_up": "Pulse Red"
+    },
+    "2": {
+     "name": "Yellow Jacket",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopadre-gto",
+      "pn-atu-gto04"
+     ],
+     "note": "the solid yellow; the only yellow. The game is Forza Motorsport 3's, matched to the 2004 palette by colour."
+    },
+    "3": {
+     "name": "Impulse Blue Metallic",
+     "code": "24",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-autopadre-gto",
+      "pn-atu-gto04"
+     ],
+     "note": "a dark blue metallic; Impulse Blue, Barbados Blue being the other 2004 blue. The game is Forza Motorsport 3's, matched to the 2004 palette by colour.",
+     "runner_up": "Barbados Blue Metallic"
+    },
+    "4": {
+     "name": "Cosmos Purple Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-gto",
+      "pn-atu-gto04"
+     ],
+     "note": "the dark magenta-purple metallic; the only purple. The game is Forza Motorsport 3's, matched to the 2004 palette by colour."
+    },
+    "5": {
+     "name": "Quicksilver Metallic",
+     "code": "13U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-gto",
+      "pn-atu-gto04"
+     ],
+     "note": "the light silver metallic. The game is Forza Motorsport 3's, matched to the 2004 palette by colour."
+    },
+    "6": {
+     "name": "Phantom Black Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-gto",
+      "pn-atu-gto04"
+     ],
+     "note": "the black metallic. The game is Forza Motorsport 3's, matched to the 2004 palette by colour."
+    }
+   }
+  },
+  "PON_GTO_06": {
+   "car_id": 1308,
+   "year": 2006,
+   "make": "Pontiac",
+   "model": "GTO",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Brazen Orange Metallic",
+     "code": "66U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-gto",
+      "pn-atu-gto06"
+     ],
+     "note": "the orange metallic; new for 2006 (Spice Red Metallic is the red-orange one)",
+     "runner_up": "Spice Red Metallic"
+    },
+    "2": {
+     "name": "Torrid Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-gto",
+      "pn-atu-gto06"
+     ],
+     "note": "the solid red; the only plain red",
+     "runner_up": "Spice Red Metallic"
+    },
+    "3": {
+     "name": "Spice Red Metallic",
+     "code": "71U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-gto",
+      "pn-atu-gto06"
+     ],
+     "note": "the dark red metallic; new for 2006",
+     "runner_up": "Brazen Orange Metallic"
+    },
+    "4": {
+     "name": "Impulse Blue Metallic",
+     "code": "24",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-gto",
+      "pn-atu-gto06"
+     ],
+     "note": "the dark blue metallic; the only blue of the 2006 list"
+    },
+    "5": {
+     "name": "Phantom Black Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-gto",
+      "pn-atu-gto06"
+     ],
+     "note": "the black metallic"
+    },
+    "6": {
+     "name": "Cyclone Gray Metallic",
+     "code": "12",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-gto",
+      "pn-atu-gto06"
+     ],
+     "note": "the blue-grey metallic; Cyclone Gray (the darker of the two greys)",
+     "runner_up": "Quicksilver Metallic"
+    },
+    "7": {
+     "name": "Quicksilver Metallic",
+     "code": "13U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-gto",
+      "pn-atu-gto06"
+     ],
+     "note": "the light silver metallic",
+     "runner_up": "Cyclone Gray Metallic"
+    }
+   }
+  },
+  "PON_GTO_65": {
+   "car_id": 1285,
+   "year": 1965,
+   "make": "Pontiac",
+   "model": "GTO",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Montero Red",
+     "code": "R",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1965"
+     ],
+     "note": "the solid red; the 1965 GTO's red"
+    },
+    "2": {
+     "name": "Burgundy",
+     "code": "N",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1965"
+     ],
+     "note": "the deep maroon solid; Burgundy"
+    },
+    "3": {
+     "name": "Mayfair Maize",
+     "code": "Y",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1965"
+     ],
+     "note": "the pale yellow solid; the only yellow"
+    },
+    "4": {
+     "name": "Capri Gold Metallic",
+     "code": "T",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1965"
+     ],
+     "note": "a gold-tan metallic; Capri Gold (Mission Beige is the plain beige)",
+     "runner_up": "Mission Beige"
+    },
+    "5": {
+     "name": "Palmetto Green Metallic",
+     "code": "H",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1965"
+     ],
+     "note": "a pale grey-green metallic; Palmetto Green is the 1965 list's only green, but its shade is not described and the swatch is paler than a dark green",
+     "runner_up": "Reef Turquoise Metallic"
+    },
+    "6": {
+     "name": "Teal Turquoise Metallic",
+     "code": "L",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1965"
+     ],
+     "note": "the deeper teal metallic; Teal Turquoise (Reef Turquoise is the paler one)",
+     "runner_up": "Reef Turquoise Metallic"
+    },
+    "7": {
+     "name": "Reef Turquoise Metallic",
+     "code": "K",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1965"
+     ],
+     "note": "the lighter turquoise metallic; Reef Turquoise",
+     "runner_up": "Teal Turquoise Metallic"
+    },
+    "8": {
+     "name": "Nightwatch Blue",
+     "code": "E",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1965"
+     ],
+     "note": "the very dark blue; Nightwatch Blue (Blue Charcoal is the greyer dark one)",
+     "runner_up": "Blue Charcoal Metallic"
+    },
+    "9": {
+     "name": "Fontaine Blue Metallic",
+     "code": "D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1965"
+     ],
+     "note": "the mid-blue metallic; Fontaine Blue",
+     "runner_up": "Bluemist Slate Metallic"
+    },
+    "10": {
+     "name": "Bluemist Slate Metallic",
+     "code": "W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1965"
+     ],
+     "note": "the pale blue-grey metallic; Bluemist Slate",
+     "runner_up": "Fontaine Blue Metallic"
+    },
+    "11": {
+     "name": "Blue Charcoal Metallic",
+     "code": "B",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1965"
+     ],
+     "note": "the dark blue-grey metallic; Blue Charcoal",
+     "runner_up": "Nightwatch Blue"
+    },
+    "12": {
+     "name": "Iris Mist Metallic",
+     "code": "P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1965"
+     ],
+     "note": "a pink-grey (lilac) metallic; Iris Mist (one list spells it Irish Mist)"
+    },
+    "13": {
+     "name": "Starlight Black",
+     "code": "A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1965"
+     ],
+     "note": "the solid black"
+    },
+    "14": {
+     "name": "Cameo Ivory",
+     "code": "C",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-nhgto-codes",
+      "pn-cca-gto",
+      "pn-atu-1965"
+     ],
+     "note": "the white solid; Cameo Ivory (the 1965 white)",
+     "runner_up": "Shelltone White"
+    }
+   }
+  },
+  "PON_GTO_68": {
+   "car_id": 359,
+   "year": 1968,
+   "make": "Pontiac",
+   "model": "GTO",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Nordic Blue Metallic",
+     "code": "F",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-fgf-r1",
+      "pn-ugto-68",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "a grey-blue metallic; one of the five 1968 blues and turquoises. The game is Forza Motorsport 3's, matched to the 1968 palette by colour; the sources do not describe the 1968 shades.",
+     "runner_up": "Aegena Blue Metallic"
+    },
+    "2": {
+     "name": "Alpine Blue Metallic",
+     "code": "D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-fgf-r1",
+      "pn-ugto-68",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "a pale blue-grey metallic. The game is Forza Motorsport 3's, matched to the 1968 palette by colour; the sources do not describe the 1968 shades.",
+     "runner_up": "Aegena Blue Metallic"
+    },
+    "3": {
+     "name": "Aegena Blue Metallic",
+     "code": "E",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-fgf-r1",
+      "pn-ugto-68",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "a light blue metallic. The game is Forza Motorsport 3's, matched to the 1968 palette by colour; the sources do not describe the 1968 shades.",
+     "runner_up": "Alpine Blue Metallic"
+    },
+    "4": {
+     "name": "Aleutian Blue",
+     "code": "L",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-fgf-r1",
+      "pn-ugto-68",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "a teal-blue metallic (one list calls it Aleutian Turquoise). The game is Forza Motorsport 3's, matched to the 1968 palette by colour; the sources do not describe the 1968 shades.",
+     "runner_up": "Meridian Turquoise Metallic"
+    },
+    "5": {
+     "name": "Springmist Green Metallic",
+     "code": "P",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-fgf-r1",
+      "pn-ugto-68",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "a pale grey metallic with a green tint. The game is Forza Motorsport 3's, matched to the 1968 palette by colour; the sources do not describe the 1968 shades.",
+     "runner_up": "Platinum Metallic"
+    },
+    "6": {
+     "name": "Verdoro Green Metallic",
+     "code": "Q",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-fgf-r1",
+      "pn-ugto-68",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "the olive-green metallic; Verdoro Green, a dark olive-green metallic. The game is Forza Motorsport 3's, matched to the 1968 palette by colour; the sources do not describe the 1968 shades.",
+     "runner_up": "Nightshade Green Metallic"
+    },
+    "7": {
+     "name": "April Gold Metallic",
+     "code": "G",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-fgf-r1",
+      "pn-ugto-68",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "the tan-gold metallic; April Gold. The game is Forza Motorsport 3's, matched to the 1968 palette by colour; the sources do not describe the 1968 shades.",
+     "runner_up": "Primavera Beige"
+    },
+    "8": {
+     "name": "Primavera Beige",
+     "code": "T",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-fgf-r1",
+      "pn-ugto-68",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "the same tan as the metallic one, as a solid; Primavera Beige. The game is Forza Motorsport 3's, matched to the 1968 palette by colour; the sources do not describe the 1968 shades.",
+     "runner_up": "April Gold Metallic"
+    },
+    "9": {
+     "name": "Mayfair Maize",
+     "code": "Y",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-fgf-r1",
+      "pn-ugto-68",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "the pale yellow solid; Mayfair Maize. The game is Forza Motorsport 3's, matched to the 1968 palette by colour; the sources do not describe the 1968 shades."
+    },
+    "10": {
+     "name": "Solar Red",
+     "code": "R",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-fgf-r1",
+      "pn-ugto-68",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "the solid red; Solar Red. The game is Forza Motorsport 3's, matched to the 1968 palette by colour; the sources do not describe the 1968 shades."
+    },
+    "11": {
+     "name": "Flambeau Burgundy",
+     "code": "N",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-fgf-r1",
+      "pn-ugto-68",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "the dark maroon; Flambeau Burgundy (a metallic on the list, plain here). The game is Forza Motorsport 3's, matched to the 1968 palette by colour; the sources do not describe the 1968 shades."
+    },
+    "12": {
+     "name": "Cameo Ivory",
+     "code": "C",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-fgf-r1",
+      "pn-ugto-68",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "the cream-white solid; Cameo Ivory. The game is Forza Motorsport 3's, matched to the 1968 palette by colour; the sources do not describe the 1968 shades."
+    },
+    "13": {
+     "name": "Nightshade Green Metallic",
+     "code": "V",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-fgf-r1",
+      "pn-ugto-68",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "a dark warm-grey metallic with no clear match; the nearest of the 1968 list is Nightshade Green, a dark green metallic. The game is Forza Motorsport 3's, matched to the 1968 palette by colour; the sources do not describe the 1968 shades.",
+     "runner_up": "Verdoro Green Metallic"
+    },
+    "14": {
+     "name": "Starlight Black",
+     "code": "A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-fgf-r1",
+      "pn-ugto-68",
+      "pn-nhgto-codes",
+      "pn-atu-1968"
+     ],
+     "note": "the solid black. The game is Forza Motorsport 3's, matched to the 1968 palette by colour; the sources do not describe the 1968 shades."
+    }
+   }
+  },
+  "PON_SolsticeGXP_09": {
+   "car_id": 1307,
+   "year": 2009,
+   "make": "Pontiac",
+   "model": "Solstice GXP",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Mean (Yellow)",
+     "code": "34U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the solid yellow; Pontiac gave the Solstice paints personality names, this one is Mean"
+    },
+    "2": {
+     "name": "Wicked (Ruby Red Metallic)",
+     "code": "79U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the dark red metallic; Wicked, Ruby Red Metallic",
+     "runner_up": "Aggressive (Victory Red)"
+    },
+    "3": {
+     "name": "Aggressive (Victory Red)",
+     "code": "74U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the solid red; Aggressive, Victory Red"
+    },
+    "4": {
+     "name": "Brazen (Inferno Orange Metallic)",
+     "code": "28U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the bright orange-red metallic; Brazen, Inferno Orange Metallic",
+     "runner_up": "Wicked (Ruby Red Metallic)"
+    },
+    "5": {
+     "name": "Envious (Emerald Green Metallic)",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the dark green metallic; Envious, Emerald Green Metallic"
+    },
+    "6": {
+     "name": "Deep (Blue)",
+     "code": "48U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the dark blue metallic; Deep",
+     "runner_up": "Fresh (Hydro Blue Metallic)"
+    },
+    "7": {
+     "name": "Fresh (Hydro Blue Metallic)",
+     "code": "22U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the bright blue metallic; Fresh, Hydro Blue Metallic",
+     "runner_up": "Deep (Blue)"
+    },
+    "8": {
+     "name": "Mysterious (Black)",
+     "code": "41U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the solid black; Mysterious"
+    },
+    "9": {
+     "name": "Sly (Dark Steel Gray Metallic)",
+     "code": "75U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the dark grey metallic; Sly, Dark Steel Gray Metallic",
+     "runner_up": "Cool (Liquid Silver Metallic)"
+    },
+    "10": {
+     "name": "Cool (Liquid Silver Metallic)",
+     "code": "67U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the light silver metallic; Cool, Liquid Silver Metallic",
+     "runner_up": "Sly (Dark Steel Gray Metallic)"
+    },
+    "11": {
+     "name": "Pure (Summit White)",
+     "code": "50U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the white solid (a light grey in the game); Pure, Summit White"
+    }
+   }
+  },
+  "PON_Solstice_06": {
+   "car_id": 449,
+   "year": 2006,
+   "make": "Pontiac",
+   "model": "Solstice",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Sly (Shadow Gray Metallic)",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the dark grey metallic; Sly. The game is Forza Motorsport 3's, matched to the 2006 palette by colour",
+     "runner_up": "Cool (Liquid Silver Metallic)"
+    },
+    "2": {
+     "name": "Mysterious (Black)",
+     "code": "41U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the solid black; Mysterious"
+    },
+    "3": {
+     "name": "Cool (Liquid Silver Metallic)",
+     "code": "67U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the mid silver-grey metallic; Cool, Liquid Silver Metallic",
+     "runner_up": "Sly (Shadow Gray Metallic)"
+    },
+    "4": {
+     "name": "Pure (Summit White)",
+     "code": "50U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the solid white; Pure"
+    },
+    "5": {
+     "name": "Aggressive (Victory Red)",
+     "code": "74U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the solid red; Aggressive"
+    },
+    "6": {
+     "name": "Deep (Dark Blue Metallic)",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "the very dark blue metallic; Deep"
+    },
+    "7": {
+     "name": "Envious (Emerald Green Metallic)",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pn-autopadre-sol",
+      "pn-wiki-sol"
+     ],
+     "note": "a near-black green metallic; Envious (Emerald Green Metallic) is the 2006 list's green, so this is the best fit; Mysterious Black is the other near-black",
+     "runner_up": "Mysterious (Black)"
+    }
+   }
+  },
+  "PON_TransAmGTA_87": {
+   "car_id": 1045,
+   "year": 1987,
+   "make": "Pontiac",
+   "model": "Trans Am GTA",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Flame Red Metallic",
+     "code": "74U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-gta-emblems",
+      "pn-atu-1987"
+     ],
+     "note": "the red metallic; the GTA's metallic red",
+     "runner_up": "Bright Red"
+    },
+    "2": {
+     "name": "Bright Red",
+     "code": "81U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-gta-emblems",
+      "pn-atu-1987"
+     ],
+     "note": "the solid red; the GTA's plain red"
+    },
+    "3": {
+     "name": "Midnight Russet Metallic",
+     "code": "68U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-gta-emblems",
+      "pn-atu-1987"
+     ],
+     "note": "the dark brown metallic; Midnight Russet (the 1987 GTA's only brown, listed for 1987 only)"
+    },
+    "4": {
+     "name": "White",
+     "code": "40U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-gta-emblems",
+      "pn-atu-1987"
+     ],
+     "note": "the solid white"
+    },
+    "5": {
+     "name": "Gunmetal Metallic",
+     "code": "87U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-gta-emblems",
+      "pn-atu-1987"
+     ],
+     "note": "the dark blue-grey metallic; Gunmetal, the only grey"
+    },
+    "6": {
+     "name": "Black",
+     "code": "41U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-gta-emblems",
+      "pn-atu-1987"
+     ],
+     "note": "the solid black"
+    }
+   }
+  },
+  "PON_TransAm_02": {
+   "car_id": 1065,
+   "year": 2002,
+   "make": "Pontiac",
+   "model": "Trans Am WS6",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Bright Red",
+     "code": "81",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopadre-fb",
+      "pn-atu-2002",
+      "pn-cc-2002-snippet"
+     ],
+     "note": "the solid red"
+    },
+    "2": {
+     "name": "Maple Red Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-fb",
+      "pn-atu-2002",
+      "pn-cc-2002-snippet"
+     ],
+     "note": "the dark red metallic; Maple Red Metallic, the 2002 list's metallic red",
+     "runner_up": "Medium Red Metallic"
+    },
+    "3": {
+     "name": "Sunset Orange Metallic",
+     "code": "71",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopadre-fb",
+      "pn-atu-2002",
+      "pn-cc-2002-snippet"
+     ],
+     "note": "the orange metallic"
+    },
+    "4": {
+     "name": "Collector Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-fb",
+      "pn-atu-2002",
+      "pn-cc-2002-snippet"
+     ],
+     "note": "the solid yellow; the Collector Edition's yellow (the only yellow of the 2002 range; a touch-up site lists a Sunfire Yellow 54)",
+     "runner_up": "Sunfire Yellow"
+    },
+    "5": {
+     "name": "Navy Blue Metallic",
+     "code": "28",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopadre-fb",
+      "pn-atu-2002",
+      "pn-cc-2002-snippet"
+     ],
+     "note": "the dark blue metallic; the only blue"
+    },
+    "6": {
+     "name": "Arctic White",
+     "code": "10",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopadre-fb",
+      "pn-atu-2002",
+      "pn-cc-2002-snippet"
+     ],
+     "note": "the solid white"
+    },
+    "7": {
+     "name": "Bright Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-fb",
+      "pn-atu-2002",
+      "pn-cc-2002-snippet"
+     ],
+     "note": "the light warm-grey metallic; Bright Silver, the lighter of the two grey metallics",
+     "runner_up": "Pewter Metallic"
+    },
+    "8": {
+     "name": "Pewter Metallic",
+     "code": "11",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-autopadre-fb",
+      "pn-atu-2002",
+      "pn-cc-2002-snippet"
+     ],
+     "note": "the darker warm-grey metallic; Pewter",
+     "runner_up": "Light Bronzemist Metallic"
+    },
+    "9": {
+     "name": "Black",
+     "code": "41",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-autopadre-fb",
+      "pn-atu-2002",
+      "pn-cc-2002-snippet"
+     ],
+     "note": "the solid black"
+    }
+   }
+  },
+  "PON_TransAm_73": {
+   "car_id": 1005,
+   "year": 1973,
+   "make": "Pontiac",
+   "model": "Trans Am",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Buccaneer Red",
+     "code": "75",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-trz-1973",
+      "pn-cc-1973-snippet"
+     ],
+     "note": "the solid red; the 1973 Trans Am's red (new for 1973). The second colour of the swatch is the stripe and decal set (the sources found do not give the stripe colours by name).",
+     "variant": "orange stripe"
+    },
+    "2": {
+     "name": "Buccaneer Red",
+     "code": "75",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-trz-1973",
+      "pn-cc-1973-snippet"
+     ],
+     "note": "the solid red; no stripe."
+    },
+    "3": {
+     "name": "Cameo White",
+     "code": "11",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-trz-1973",
+      "pn-cc-1973-snippet"
+     ],
+     "note": "the white solid; the 1973 Trans Am's white. The second colour of the swatch is the stripe and decal set (the sources found do not give the stripe colours by name).",
+     "variant": "blue stripe"
+    },
+    "4": {
+     "name": "Cameo White",
+     "code": "11",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pn-trz-1973",
+      "pn-cc-1973-snippet"
+     ],
+     "note": "the white solid; no stripe."
+    },
+    "5": {
+     "name": "Brewster Green",
+     "code": "48",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-trz-1973",
+      "pn-cc-1973-snippet"
+     ],
+     "note": "a near-black green; Brewster Green, a very dark green, was new for 1973 and the Trans Am had no black that year (Admiralty Blue is the other dark colour). The second colour of the swatch is the stripe and decal set (the sources found do not give the stripe colours by name).",
+     "runner_up": "Admiralty Blue",
+     "variant": "yellow-green stripe"
+    },
+    "6": {
+     "name": "Brewster Green",
+     "code": "48",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pn-trz-1973",
+      "pn-cc-1973-snippet"
+     ],
+     "note": "a near-black green; Brewster Green; no stripe.",
+     "runner_up": "Admiralty Blue"
+    }
+   }
+  }
+ }
+}

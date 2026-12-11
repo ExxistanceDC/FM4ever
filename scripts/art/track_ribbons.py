@@ -20,7 +20,8 @@ marker's arrow points the other way. The start marker sits on waypoint 0, the st
 
 Style, measured from FM4's Le Mans ribbons (originals\\maps\\fm4-reference) and the author's New York template:
 near-black line (9,9,9), a ~1 px white halo (alpha ~0.8), a red (225,0,12) start disc with a white ring and a white
-arrow triangle. Drawn 4x supersampled, downscaled with premultiplied alpha. Margins about 8-9 % of the height.
+arrow triangle. Drawn 4x supersampled, downscaled with premultiplied alpha. Margins about 8-9 % of the height; the
+large map also no wider than FM4's own (BOXES: 440 of its 880 px, centred - the loading screen's LOCATION page).
 """
 import argparse
 import math
@@ -47,6 +48,16 @@ SIZES = {
     "Track_Ribbons_Kinect": (492, 246, 5.4, 1.0, 26.0, 1.6, 21.0),
 }
 
+# folder: the width (output pixels, centred) the map - line, halo and start disc - must stay inside, where
+# narrower than the canvas (draw_ribbon box). The large map is the loading screen's LOCATION map: the page
+# shows the 880 x 313 picture whole, so a map drawn to its full width runs over the divider and the TRACK /
+# STAGE column (GitHub issue 30: Sidewinder Layout D, x ~100-1330 of 1920). FM4's own 128 Track_Ribbons_LG
+# maps all lie within x 220-658, centred (the widest 439 px: rib_catalunya1; then 431, 423, 410), heights
+# up to 283 [V: decoded from FM4's UI Textures.zip]. The mini and Kinect maps keep their canvas fit.
+BOXES = {
+    "Track_Ribbons_LG": 440.0,
+}
+
 
 # a stage's marker (draw_ribbon marker_on_line): how far past the start point along the
 # ribbon, in disc diameters [the author's own edit of a 220 x 123 stage map, the disc 3
@@ -70,9 +81,11 @@ def smooth(p, k=5, closed=True):
     return np.c_[np.convolve(q[:, 0], ker, "valid"), np.convolve(q[:, 1], ker, "valid")]
 
 
-def draw_ribbon(p, size, ss=SS, closed=True, marker_on_line=False):
+def draw_ribbon(p, size, ss=SS, closed=True, marker_on_line=False, box=None):
     """RGBA image (straight alpha) of the line `p` (AI x, y) at the folder's size; closed=False: a stage (an
-    open line from its start, which carries the marker). marker_on_line (a stage): the marker moved across onto the
+    open line from its start, which carries the marker). box (BOXES): a width, centred, that the line with its halo and
+    the start disc must also stay inside - a map that fits it, or a taller one, is drawn exactly as without it, a wider
+    one at the scale that fits it (None: the canvas less its margin alone). marker_on_line (a stage): the marker moved across onto the
     line the ribbon makes where it leaves the disc (a straight line fitted to the ribbon from one to two disc radii
     from the start) and MARKER_FORWARD of its diameter on along it (its arrow as before: the start's own direction),
     so the ribbon runs straight into the bottom of the disc - as FM4's own stage maps show it; where the road bends under the disc the
@@ -92,6 +105,15 @@ def draw_ribbon(p, size, ss=SS, closed=True, marker_on_line=False):
     pad = lw / 2 + halo
     scale = min((W - 2 * margin - 2 * pad) / max(ext[0], 1e-9), (H - 2 * margin - 2 * pad) / max(ext[1], 1e-9))
     c = (pts.max(0) + pts.min(0)) / 2
+    if box is not None:
+        # the box: the line and its halo within box / 2 of the centre, and the start disc (its white ring) too
+        half = box / 2
+        fit = (half - pad) / max(np.abs(pts[:, 0] - c[0]).max(), 1e-9)
+        mx = abs(pts[0, 0] - c[0])
+        if mx > 1e-9:
+            fit = min(fit, (half - dia / 2 - ring) / mx)
+        if fit < scale:
+            scale = fit
     xy = (pts - c) * scale + np.array([W / 2, H / 2])
     st = xy[0]
     if marker_on_line and not closed:
@@ -247,7 +269,7 @@ def main(argv=None):
             p = cut(p, *sr)
         for folder, size in SIZES.items():
             (gen / folder).mkdir(parents=True, exist_ok=True)
-            draw_ribbon(p, size, closed=not sr).save(gen / folder / f"{stem}.png")
+            draw_ribbon(p, size, closed=not sr, box=BOXES.get(folder)).save(gen / folder / f"{stem}.png")
         print(f"{stem}: track {tid}, {geo.name}, {len(p)} waypoints{', reverse' if rev else ''}")
     if not a.no_sheet:
         review_sheet(cfg, art, items, gen, gen / "review-sheet.png")

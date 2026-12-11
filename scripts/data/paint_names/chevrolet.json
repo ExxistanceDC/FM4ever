@@ -1,0 +1,5212 @@
+{
+ "format": 1,
+ "make": "Chevrolet",
+ "about": "Chevrolet paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "a1-atu-1969": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/chevrolet/1969/camaro",
+   "what": "AutomotiveTouchup, 1969 Camaro: Garnet Red = code 52 (aftermarket; the only colour the page lists)"
+  },
+  "a1-c5-builds-2012": {
+   "url": "https://camaroz28.com/forums/2010-2015-camaro-news-sightings-pictures-multimedia-61/2011-2012-camaro-build-counts-871311",
+   "what": "camaroz28.com forum, 2011 and 2012 Camaro build counts: Summit White GAZ, Silver Ice Metallic, Ashen Gray Metallic among the 2012 colours (seen as a search snippet)"
+  },
+  "a1-camaro-1979": {
+   "url": "http://www.chevy-camaro.com/chevy-camaro-trim-tag-decode-1979.php",
+   "what": "chevy-camaro.com, 1979 trim tag decoder: the 14 body colours (11 White, 15 Silver, 19 Black, 22 Light Blue, 24 Bright Blue, 29 Dark Blue, 40 Light Green, 44 Medium Green, 51 Bright Yellow, 61 Beige, 63 Camel, 69 Dark Brown, 75 Red, 77 Carmine)"
+  },
+  "a1-camaros-ext": {
+   "url": "https://camaros.org/exterior.shtml",
+   "what": "Camaro Research Group, 1967-69 exterior colours: the 18 colours of 1969 with their numeric codes (Tuxedo Black 10, Butternut Yellow 40, Dover White 50, Dusk Blue 51, Garnet Red 52, Glacier Blue 53, Azure Turquoise 55, Fathom Green 57, Frost Green 59, Burnished Brown 61, Champagne 63, Olympic Gold 65, Burgundy 67, Cortez Silver 69, LeMans Blue 71, Hugger Orange 72, Daytona Yellow 76, Rallye Green 79)"
+  },
+  "a1-camarotech-1990": {
+   "url": "https://camarotech.com/VIN-codes-Camaro-1990.html",
+   "what": "Camarotech, 1990 Camaro colours with GM code and WA number: Black 41 (8555), White 40 (8554), Bright Red 81 (8774), Bright Blue Met 98 (9591), Brilliant Red 75, Gunmetal Met 87, Medium Maui Blue Met 23"
+  },
+  "a1-chevyhardcore-35th": {
+   "url": "https://www.chevyhardcore.com/?p=1348446",
+   "what": "Chevy Hardcore, the 2002 35th Anniversary Camaro SS: the Z4C option is bright red paint (code 81) with dual silver stripes (seen as a search snippet)"
+  },
+  "a1-gm1969-chart": {
+   "url": "https://chevellestuff.net/1969/paint.htm",
+   "what": "Chevelle Stuff, 1969 Chevelle paint chart (same GM palette codes): Dusk Blue 51, Azure Turquoise 55, Frost Green 59 (also sold as Frost Lime), LeMans Blue 71 (seen as a search snippet)"
+  },
+  "a1-gma-zl1red": {
+   "url": "https://gmauthority.com/blog/2012/01/crystal-red-tintcoat-now-available-on-camaro-zl1",
+   "what": "GM Authority: Crystal Red Tintcoat now available on the Camaro ZL1 (seen as a search snippet)"
+  },
+  "a1-hagerty-1990": {
+   "url": "https://www.hagerty.com/apps/ValuationTools/1990-Chevrolet-Camaro-RS",
+   "what": "Hagerty, 1990 Camaro RS: seven colours that year, by production: Bright Red, White, Black, Bright Blue, Dark Red, Medium Gray, Light Blue (seen as a search snippet)"
+  },
+  "a1-jalopnik-2010": {
+   "url": "https://www.jalopnik.com/official-2010-camaro-paint-colors-released-5124760/",
+   "what": "Jalopnik, official 2010 Camaro colours: Silver Ice Metallic, Imperial Blue Metallic, Red Jewel Tintcoat, Summit White, Black, Aqua Blue Metallic, Cyber Gray Metallic, Victory Red, Rally Yellow, Inferno Orange Metallic (ten)"
+  },
+  "a1-lsx-crystalred": {
+   "url": "https://www.lsxmag.com/news/crystal-red-replaces-jewel-red-for-2012-on-5th-gen-camaro",
+   "what": "LSX Magazine: Crystal Red Tintcoat replaces Red Jewel Tintcoat for 2012 on the fifth-generation Camaro (seen as a search snippet)"
+  },
+  "a1-my1970z28": {
+   "url": "https://my1970z28.com/COPO/restoration.htm",
+   "what": "my1970z28.com, Paint Codes 1970 Camaros: 10 Classic White, 14 Cortez Silver, 17 Shadow Grey, 19 Tuxedo Black, 25 Astro Blue, 26 Med Blue, 43 Citrus Green, 45 Green Mist, 48 Forest Green, 51 Daytona Yellow, 53 Nugget Gold, 58 Autumn Gold, 63 Desert Sand, 65 Hugger Orange, 67 Classic Copper, 75 Cranberry Red"
+  },
+  "a1-ps-1970": {
+   "url": "https://www.paintscratch.com/touch_up_paint/Chevrolet/1970-Chevrolet-All-Other-Models.html",
+   "what": "PaintScratch, 1970 Chevrolet: Autumn Gold Metallic 58, Cranberry Red 75, a Gold Metallic 53 (aftermarket; seen as a search snippet)"
+  },
+  "a2-atu-1964": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/chevrolet/1964/all-models",
+   "what": "AutomotiveTouchup, 1964 Chevrolet (all models): Daytona Blue Metallic, Lagoon Aqua Metallic, Goldwood Yellow, Ermine White, Satin Silver Metallic, Palomar Red Metallic, Azure Aqua Metallic, Silver Blue Metallic (aftermarket; its codes do not line up with the factory ones)"
+  },
+  "a2-atu-impala96": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/chevrolet/1996/impala",
+   "what": "AutomotiveTouchup, 1996 Chevrolet Impala: Black, GM code 41 (WA8555 / 41-8555); the page has no listing for the SS's other two paints (aftermarket)"
+  },
+  "a2-cc-corvair69": {
+   "url": "https://corvaircorsa.com/pntcpc69.html",
+   "what": "Corvair Corsa, 1969 Corvair paint colours (US): 15 colours, codes 10 Tuxedo Black, 40 Butternut Yellow, 50 Dover White, 51 Dusk Blue, 52 Garnet Red, 53 Glacier Blue, 55 Azure Turquoise, 57 Fathom Green, 59 Frost Green, 61 Burnished Brown, 63 Champagne, 65 Olympic Gold, 67 Burgundy, 69 Cortez Silver, 71 LeMans Blue (no finish given)"
+  },
+  "a2-cc-impala96-cherry": {
+   "url": "https://classiccars.com/listings/view/2113139/1996-chevrolet-impala-for-sale-in-dallas-texas-75229",
+   "what": "classiccars.com listing, 1996 Impala SS in Dark Cherry Metallic (the SS's red)"
+  },
+  "a2-cc-impala96-green": {
+   "url": "https://classiccars.com/listings/view/1860936/1996-chevrolet-impala-for-sale-in-lavergne-tennessee-37086",
+   "what": "classiccars.com listing, 1996 Impala SS in Dark Green Gray Metallic (the SS's third colour; the factory option label shows WX3)"
+  },
+  "a2-ci-1957": {
+   "url": "https://news.classicindustries.com/1955-1956-1957-chevy-colors-paint-codes",
+   "what": "Classic Industries, 1957 Chevrolet colours and paint codes: 16 solids (793 Onyx Black, 794 Imperial Ivory, 795 Larkspur Blue, 796 Harbor Blue, 797 Surf Green, 798 Highland Green, 799 Tropical Turquoise, 800 Colonial Cream, 801 Canyon Coral, 802 Matador Red, 803 Coronado Yellow, 804 Inca Silver, 805 Sierra Gold, 806 Adobe Beige, 821 Dusk Pearl, 823 Laurel Green) and the two-tone combinations (India Ivory is the accent colour)"
+  },
+  "a2-cs-1967": {
+   "url": "https://www.chevellestuff.net/1967/paint.htm",
+   "what": "Ground Up Chevelle Parts, 1967 Chevelle exterior paint codes: 15 single colours by letter (A Tuxedo Black, C Ermine White, D Nantucket Blue, E Deepwater Blue, F Marina Blue, G Granada Gold, H Mountain Green, K Emerald Turquoise, L Tahoe Turquoise, M Royal Plum, N Madeira Maroon, R Bolero Red, S Sierra Fawn, T Capri Cream, Y Butternut Yellow)"
+  },
+  "a2-cs-1969": {
+   "url": "https://www.chevellestuff.net/1969/paint.htm",
+   "what": "Ground Up Chevelle Parts, 1969 Chevelle exterior paint codes: the same 1969 Chevrolet colours plus Monaco / Hugger Orange 72 and Daytona Yellow 76 (SS / COPO or special paint only)"
+  },
+  "a2-cs-1970": {
+   "url": "https://www.chevellestuff.net/1970/paint.htm",
+   "what": "Ground Up Chevelle Parts, 1970 Chevelle / El Camino exterior paint codes: 15 single colours with trim-tag codes (10 Classic White, 14 Cortez Silver, 17 Shadow Gray, 19 Tuxedo Black, 25 Astro Blue, 28 Fathom Blue, 34 Misty Turquoise, 45 Green Mist, 48 Forest Green, 50 Gobi Beige, 55 Champagne Gold, 58 Autumn Gold, 63 Desert Sand, 75 Cranberry Red, 78 Black Cherry), plus special-order Hugger Orange and Daytona Yellow"
+  },
+  "a2-cs-1970tag": {
+   "url": "https://chevellestuff.net/qd/tags/1970/generic/tag_paint.htm",
+   "what": "Ground Up Chevelle Parts, 1970 trim-tag paint code list: the same 15 codes and names"
+  },
+  "a2-hsb-1964": {
+   "url": "https://hsbconverter.com/cars/chevrolet/all-models/1964",
+   "what": "HSB Converter, 1964 Chevrolet all models: Tuxedo Black 900, Meadow Green 905, Bahama Green 908, Silver Blue 912, Daytona Blue 916, Azure Aqua 918, Lagoon Aqua 919, Almond Fawn 920, Ember Red 922, Riverside Red 923, Saddle Tan 932, Ermine White 936, Desert Beige 938, Satin Silver 940, Goldwood 943, Palomar Red 948 (a colour-code aggregator; its own sample values were not used)"
+  },
+  "a2-nr-66": {
+   "url": "https://novaresource.org/c66.htm",
+   "what": "Nova Resource, 1966 Chevy II cowl tag paint codes: A Tuxedo Black, C Ermine White, D Mist Blue, E Danube Blue, F Marina Blue, H Willow Green, K Artesian Turquoise, L Tropic Turquoise, M Aztec Bronze, N Madeira Maroon, R Regal Red, T Sandalwood Tan, V Cameo Beige, W Chateau Slate, Y Lemonwood Yellow"
+  },
+  "a2-nr-69": {
+   "url": "https://novaresource.org/c69.htm",
+   "what": "Nova Resource, 1969 Chevy II cowl tag paint codes: 10 Tuxedo Black, 40 Butternut Yellow, 50 Dover White, 51 Dusk Blue, 52 Garnet Red, 53 Glacier Blue, 55 Azure Turquoise, 57 Fathom Green, 59 Frost Lime, 61 Burnished Brown, 63 Champagne, 65 Olympic Gold, 67 Burgundy, 69 Cortez Silver, 71 LeMans Blue, 79 Rallye Green"
+  },
+  "a2-ps-gold-1970": {
+   "url": "https://www.paintscratch.com/colors/chevrolet/champagne-gold-metallic-55-1970/",
+   "what": "PaintScratch, Champagne Gold Metallic 55 (1970); the vendor also lists Autumn Gold, Desert Sand and Cortez Silver as metallic and Gobi Beige without the word (seen as search results; the pages themselves were not read)"
+  },
+  "b-cac-1960": {
+   "url": "https://corvetteactioncenter.com/specs/c1/1960/60prod.html",
+   "what": "Corvette Action Center, 1960 production: Ermine White 510A, Roman Red 506A, Sateen Silver 509A, Horizon Blue 502A, Tasco Turquoise 504A, Cascade Green 517A; two-tone (white / silver coves) counts per colour incl. Honduras Maroon / White"
+  },
+  "b-cac-1967": {
+   "url": "https://www.corvetteactioncenter.com/specs/c2/1967/67prod.html",
+   "what": "Corvette Action Center, 1967 production: Marlboro Maroon 988, Marina Blue 976, Lynndale Blue 977 (seen as a search snippet; the corvsport and proteam lists give 978 and the 'Milano' / 'Marlboro' name)"
+  },
+  "b-cac-2006": {
+   "url": "https://corvetteactioncenter.com/specs/c6/2006/2006prod.html",
+   "what": "Corvette Action Center, 2006 production by colour and body: Arctic White 10U, Le Mans Blue 19U, Black 41U, Velocity Yellow 45U, Machine Silver 67U, Daytona Sunset Orange 71U, Victory Red 74U, Monterey Red 80U; Z06 built in none of the white and Monterey Red"
+  },
+  "b-cac-2010rpo": {
+   "url": "https://corvetteactioncenter.com/specs/c6/2010-corvette/2010rpos.html",
+   "what": "Corvette Action Center, 2010 RPO list: 10U Arctic White, 17U (Blade) silver, 41U Black, 45U Velocity Yellow, 57U Cyber Gray, 70U Torch Red, 85U blue tintcoat, 89U red tintcoat (the page's own names for 17U / 85U / 89U differ from GM's brochure)"
+  },
+  "b-cac-zr1-2009": {
+   "url": "https://corvetteactioncenter.com/specs/c6/2009/zr1/2009_zr1_press3.html",
+   "what": "GM press release via Corvette Action Center, 2009 ZR1: Black, Velocity Yellow Tintcoat, Victory Red, Atomic Orange Metallic, Jetstream Blue Metallic Tintcoat, plus new Blade Silver Metallic and Cyber Gray Metallic (seen as a search snippet)"
+  },
+  "b-cars-gs10": {
+   "url": "https://www.cars.com/articles/2009/04/first-look-2010-chevrolet-corvette-grand-sport/",
+   "what": "Cars.com, 2010 Grand Sport first look: offered in all the Corvette colours, with a Heritage package of fender hash marks; 2010 colours Torch Red, Blade Silver, Crystal Red, Jetstream Blue, Black, Velocity Yellow, Arctic White, Cyber Gray (seen as a search summary)"
+  },
+  "b-cforum-gs96": {
+   "url": "https://www.corvetteforum.com/articles/1996-chevrolet-c4-corvette-grand-sport/",
+   "what": "CorvetteForum, 1996 Corvette Grand Sport: Admiral Blue Metallic with a white stripe and red fender hash marks, the only combination (1,000 built)"
+  },
+  "b-cforum-z06-2002": {
+   "url": "https://www.corvetteforum.com/forums/c5-general/4348527-2002-z06-paint-code-help.html",
+   "what": "CorvetteForum, 2002 Z06 paint codes: Electron Blue, Black WA-8555, Torch Red WA9075, Quicksilver = Galaxy Silver (seen as a search snippet)"
+  },
+  "b-cm-1960": {
+   "url": "https://www.corvettemuseum.org/?p=7114",
+   "what": "Corvette Museum, 1960: eight solid colours in magic-mirror lacquer: Tuxedo Black, Ermine White, Roman Red, Sateen Silver, Horizon Blue, Tasco Turquoise, Cascade Green, Honduras Maroon (seen as a search snippet)"
+  },
+  "b-corvsport-1967": {
+   "url": "https://www.corvsport.com/1967-corvette-options/",
+   "what": "Corvsport, 1967 Corvette: Tuxedo Black 900, Ermine White 972, Rally Red 974, Marina Blue 976, Lynndale Blue 978, Elkhart Blue 980, Goodwood Green 982, Sunfire Yellow 984, Silver Pearl 986, Maroon 988 (listed there as Milano Maroon)"
+  },
+  "b-corvsport-1970": {
+   "url": "https://www.corvsport.com/1970-corvette-options/",
+   "what": "Corvsport, 1970 Corvette: Classic White 972, Monza Red 974, Marlboro Maroon 975, Mulsanne Blue 976, Bridgehampton Blue 979, Donnybrooke Green 982, Daytona Yellow 984, Cortez Silver 986, Ontario Orange 991, Laguna Gray 992, Corvette Bronze 993"
+  },
+  "b-corvsport-2002": {
+   "url": "https://www.corvsport.com/2002-corvette-options/",
+   "what": "Corvsport, 2002 Corvette options: 12U Quicksilver Metallic, 21U Electron Blue Metallic, 41U Black, 70U Torch Red, 79U Millennium Yellow; Speedway White not on the Z06 (seen as a search snippet)"
+  },
+  "b-corvsport-2006": {
+   "url": "https://www.corvsport.com/2006-corvette-options/",
+   "what": "Corvsport, 2006 Corvette: six colours on the Z06 (LeMans Blue, Black, Velocity Yellow, Machine Silver, Sunset Orange, Victory Red); Arctic White and Monterey Red not offered on it"
+  },
+  "b-corvsport-2009": {
+   "url": "https://www.corvsport.com/2009-corvette-options/",
+   "what": "Corvsport, 2009 Corvette: 45U Velocity Yellow, 83U Atomic Orange, 85U Jetstream Blue, 89U Crystal Red; Cyber Gray and Blade Silver new, Machine Silver dropped"
+  },
+  "b-corvsport-2014": {
+   "url": "https://www.corvsport.com/2014-corvette-options/",
+   "what": "Corvsport, 2014 Corvette options: Arctic White G8G, Blade Silver GAN, Laguna Blue G7H, Black GBA, Velocity Yellow G8A, Cyber Gray GBV, Torch Red GKZ, Crystal Red GBE, Lime Rock Green G7J, Night Race Blue GXH"
+  },
+  "b-ncrs-67": {
+   "url": "https://www.forums.ncrs.org/forum/technical-discussion/84394-paint-color",
+   "what": "NCRS discussion board, 1967 paint: Elkhart Blue is more like the earlier C2 silver blue; trim tag codes 9xxAA (seen as a search snippet)"
+  },
+  "b-proteam-1967": {
+   "url": "https://proteamcorvette.com/Corvette-facts67.html",
+   "what": "Proteam Corvette, 1967 facts: Marlboro Maroon (3,464 built), Marina Blue (3,840), Lynndale Blue (1,381), Elkhart Blue (1,096) (seen as a search snippet)"
+  },
+  "b-ps-1970": {
+   "url": "https://paintscratch.com/touch_up_paint/Chevrolet/1970-Chevrolet-Corvette.html",
+   "what": "PaintScratch, 1970 Corvette: the same colour list and codes (aftermarket; seen as a search snippet)"
+  },
+  "b-rms-gs96": {
+   "url": "https://rmsothebys.com/auctions/az20/lots/r0138-1996-chevrolet-corvette-grand-sport",
+   "what": "RM Sotheby's, 1996 Corvette Grand Sport: Admiral Blue (seen as a search result)"
+  },
+  "b-wp-c1": {
+   "url": "https://www.wikipedia.org/wiki/Chevrolet_Corvette_C1",
+   "what": "Wikipedia, Corvette C1: all 1953 Corvettes were Polo White with a red interior and a black soft top"
+  },
+  "c-atu-cobalt-2005": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/chevrolet/2005/cobalt",
+   "what": "AutomotiveTouchup, 2005 Chevrolet Cobalt: 26 OEM colours of the model's run incl. Ultra Silver Metallic, Laser Blue Metallic, Arrival Blue Metallic, Victory Red GCN, Summit White GAZ, Black GBA, Sunburst Orange II Metallic (aftermarket; mixes years and trims)"
+  },
+  "c-atu-cobalt-2010": {
+   "url": "https://www.cars.com/articles/2010-chevrolet-cobalt-whats-new-1420685574548",
+   "what": "Cars.com / J.D. Power history, 2010 Cobalt: Black Granite Metallic and Crystal Red Metallic added for 2010 (seen as search snippets); AutoPadre lists Black, Imperial Blue Metallic, Silver Ice Metallic, Summit White for 2010"
+  },
+  "c-atu-spark-2010": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/chevrolet/2010/spark/",
+   "what": "AutomotiveTouchup, 2010 Chevrolet Spark: Olympic White GAZ, Super Red GJS, Moroccan Blue Metallic GCV, Misty Lake Metallic GCY, Ice Teal Metallic GJT, Green Cocktail Metallic GJU, Carbon Flash Metallic GAR, Switchblade Silver Metallic GAN, Luscious Kiss Pink Metallic, Imperial Blue Metallic GAP (aftermarket)"
+  },
+  "c-atu-volt-2011": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/chevrolet/2011/volt/",
+   "what": "AutomotiveTouchup, 2011 Chevrolet Volt: Switchblade Silver Metallic GAN, Black GBA, Crystal Claret Tintcoat GBE, White Diamond Pearl GBN, Cyber Gray Metallic GBV, Urban Fresh (Viridian Joule) Tricoat GLC (aftermarket)"
+  },
+  "c-auto123-cobalt-ss": {
+   "url": "https://www.auto123.com/en/news/2005-chevrolet-cobalt-ss-supercharged-preview/46197/?page=3",
+   "what": "Auto123, 2005 Cobalt SS Supercharged preview: five body colours, Rally Yellow, Black, Orange Metallic, Victory Red, Arrival Blue Metallic (seen as a search snippet)"
+  },
+  "c-autoblog-viridian": {
+   "url": "https://www.autoblog.com/2009/12/01/viridian-joule-picked-as-winner-of-chevy-volt-paint-color-contes/",
+   "what": "Autoblog, Viridian Joule picked as the Volt's paint name: the silver with an emerald hue, the launch colour"
+  },
+  "c-autopadre-cobalt": {
+   "url": "https://www.autopadre.com/colors/chevrolet-cobalt",
+   "what": "AutoPadre, Chevrolet Cobalt colours by year: 2010 Black, Imperial Blue Metallic, Silver Ice Metallic, Summit White; Victory Red in earlier years (seen as a search snippet)"
+  },
+  "c-cars-volt-colors": {
+   "url": "https://cars.com/articles/what-color-chevy-volt-would-you-buy-1420663197790",
+   "what": "Cars.com, pre-launch Volt colours: six, Black, Silver Ice Metallic, Crystal Red, Viridian Joule (seen as a search snippet)"
+  },
+  "c-carsales-barina-spark": {
+   "url": "https://www.carsales.com.au/editorial/details/barina-spark-full-details-22202/",
+   "what": "carsales, Holden Barina Spark launch: Olympic White, Chilli Red, Cocktail Green; premium Carbon Flash Black, Nitrate Silver, Luscious Kiss Pink, Moroccan Blue (seen as a search snippet)"
+  },
+  "c-edmunds-aveo5": {
+   "url": "https://www.edmunds.com/chevrolet/aveo/2009/hatchback/features-specs",
+   "what": "Edmunds, 2009 Chevrolet Aveo hatchback: ten exterior colours, Cosmic Silver, Black Granite Metallic, Blue Moon, Victory Red, Medium Gray, Sport Red, Summit White, Bright Blue, Summer Yellow, Tahiti Green (seen as a search snippet)"
+  },
+  "c-parkers-spark": {
+   "url": "https://www.parkers.co.uk/chevrolet/spark/hatchback-2010/10i-5d/specs",
+   "what": "Parkers (UK), Chevrolet Spark 2010: metallic Ice silver, Ice teal, Misty lake, Moroccan blue, Pearl Pink; solid Super red, Olympic White (seen as a search snippet)"
+  },
+  "c8-atu-2020": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/chevrolet/2020/corvette",
+   "what": "AutomotiveTouchup, 2020 Corvette: the GM codes G8G Arctic White, GBA Black, GKZ Torch Red, GD0 Accelerate Yellow, GMO Rapid Blue, GAN Blade Silver, GJI Shadow Gray, G9F Ceramic Matrix Gray (the page's own colour names are aftermarket and mangled; only the codes are used; aftermarket)"
+  },
+  "c8-cblogger": {
+   "url": "https://www.corvetteblogger.com/2020/01/30/video-every-color-of-the-2020-corvette-stingray-shown-on-the-road-and-under-lights/",
+   "what": "Corvette Blogger, the 12 colours of the 2020 Stingray by name (Ceramic Matrix Gray and Shadow Gray are two colours)"
+  },
+  "c8-gma-2020": {
+   "url": "https://gmauthority.com/blog/2019/07/all-new-2020-corvette-colors-first-look/amp",
+   "what": "GM Authority, the 2020 Corvette colours (seen as a search summary; the page returned 403): the 12 colours with their finishes, four at extra cost (Long Beach Red Metallic Tintcoat, Sebring Orange Tintcoat, Accelerate Yellow Metallic, Rapid Blue); Arctic White G8G"
+  },
+  "c8-motor1": {
+   "url": "https://www.motor1.com/news/363306/corvette-stingray-c8-available-colors/",
+   "what": "Motor1, the 2020 Corvette Stingray's 12 colours by name: Arctic White, Black, Torch Red, Ceramic Grey, Zeus Bronze, Long Beach Red, Shadow Grey, Sebring Orange, Elkhart Lake Blue, Blade Silver, Rapid Blue, Accelerate Yellow; Zeus Bronze, Rapid Blue and Accelerate Yellow new for the C8"
+  },
+  "c8-phastek": {
+   "url": "https://www.phastekperformance.com/blog/corvette-paint-codes",
+   "what": "Phastek Performance, Corvette paint codes (seen as a search summary; the page returned 403): Torch Red GKZ, Accelerate Yellow Metallic GD0, Ceramic Matrix Gray Metallic G9F, Blade Silver Metallic GAN"
+  }
+ },
+ "cars": {
+  "CHE_2_MonteCarloSS_11": {
+   "car_id": 1473,
+   "year": 2011,
+   "make": "Chevrolet",
+   "model": "#2 Monte Carlo SS",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "CHE_31_CorvetteZ06_05": {
+   "car_id": 510,
+   "year": 2005,
+   "make": "Chevrolet",
+   "model": "#31 Whelen Engineering Corvette Z06",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "CHE_3_CorvetteC5R_04": {
+   "car_id": 508,
+   "year": 2004,
+   "make": "Chevrolet",
+   "model": "#3 Corvette C5-R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "CHE_4_CorvetteC6R_06": {
+   "car_id": 509,
+   "year": 2006,
+   "make": "Chevrolet",
+   "model": "#4 Corvette C6.R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "CHE_4_CorvetteC6R_07": {
+   "car_id": 1149,
+   "year": 2007,
+   "make": "Chevrolet",
+   "model": "#4 Corvette Racing C6.R",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "CHE_4_CorvetteZR1_11": {
+   "car_id": 1438,
+   "year": 2011,
+   "make": "Chevrolet",
+   "model": "#4 Corvette ZR1 C6.R",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "CHE_50_CorvetteC5R_03": {
+   "car_id": 1067,
+   "year": 2003,
+   "make": "Chevrolet",
+   "model": "#50 Corvette Racing C5.R",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "CHE_55_FLM09_10": {
+   "car_id": 1317,
+   "year": 2010,
+   "make": "Chevrolet",
+   "model": "#55 Forza Motorsport FLM09",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "CHE_73_CorvetteZ06_03": {
+   "car_id": 512,
+   "year": 2003,
+   "make": "Chevrolet",
+   "model": "#73 3R-Racing Corvette Z06",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "CHE_89_FLM09_10": {
+   "car_id": 1404,
+   "year": 2010,
+   "make": "Chevrolet",
+   "model": "#89 Forza Motorsport FLM09",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "CHE_99_CorvetteZ06_05": {
+   "car_id": 511,
+   "year": 2005,
+   "make": "Chevrolet",
+   "model": "#99 Tiger Racing Corvette Z06",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "CHE_99_FLM09_10": {
+   "car_id": 1405,
+   "year": 2010,
+   "make": "Chevrolet",
+   "model": "#99 Forza Motorsport FLM09",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "CHE_Aveo5_09": {
+   "car_id": 1057,
+   "year": 2009,
+   "make": "Chevrolet",
+   "model": "Aveo5 LT",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Summer Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-edmunds-aveo5"
+     ],
+     "note": "the 2009 Aveo5's yellow"
+    },
+    "2": {
+     "name": "Victory Red",
+     "code": "GCN",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-edmunds-aveo5",
+      "c-atu-cobalt-2005"
+     ],
+     "note": "the bright red",
+     "runner_up": "Sport Red"
+    },
+    "3": {
+     "name": "Sport Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-edmunds-aveo5"
+     ],
+     "note": "the deeper red of the two (touch-up lists call it Sport Red Tintcoat)",
+     "runner_up": "Victory Red"
+    },
+    "4": {
+     "name": "Summit White",
+     "code": "GAZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-edmunds-aveo5"
+     ]
+    },
+    "5": {
+     "name": "Black Granite Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-edmunds-aveo5"
+     ],
+     "note": "the black swatch; the Aveo5's list has only this black"
+    },
+    "6": {
+     "name": "Medium Gray",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-edmunds-aveo5"
+     ],
+     "note": "the mid grey",
+     "runner_up": "Cosmic Silver"
+    },
+    "7": {
+     "name": "Cosmic Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-edmunds-aveo5"
+     ],
+     "note": "the light silver",
+     "runner_up": "Medium Gray"
+    },
+    "8": {
+     "name": "Bright Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-edmunds-aveo5"
+     ],
+     "note": "told from Blue Moon by lightness only: the two blue swatches are close",
+     "runner_up": "Blue Moon"
+    },
+    "9": {
+     "name": "Blue Moon",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-edmunds-aveo5"
+     ],
+     "note": "the darker of the two blues",
+     "runner_up": "Bright Blue"
+    },
+    "10": {
+     "name": "Tahiti Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-edmunds-aveo5"
+     ],
+     "note": "the teal-green swatch; Tahiti Green is a blue-green metallic"
+    }
+   }
+  },
+  "CHE_BelAir_57": {
+   "car_id": 1459,
+   "year": 1957,
+   "make": "Chevrolet",
+   "model": "Bel Air",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Matador Red",
+     "code": "802",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-ci-1957"
+     ],
+     "variant": "white stripe"
+    },
+    "2": {
+     "name": "Matador Red",
+     "code": "802",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-ci-1957"
+     ]
+    },
+    "3": {
+     "name": "Canyon Coral",
+     "code": "801",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a2-ci-1957"
+     ],
+     "note": "a dusty rose-brown; the chart's pinks / tans are Canyon Coral, Adobe Beige and Dusk Pearl",
+     "runner_up": "Adobe Beige 806"
+    },
+    "4": {
+     "name": "Sierra Gold",
+     "code": "805",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-ci-1957"
+     ],
+     "note": "a gold-brown metallic"
+    },
+    "5": {
+     "name": "Coronado Yellow",
+     "code": "803",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a2-ci-1957"
+     ],
+     "note": "a pale butter yellow; Colonial Cream is the other light yellow",
+     "runner_up": "Colonial Cream 800"
+    },
+    "6": {
+     "name": "Surf Green",
+     "code": "797",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-ci-1957"
+     ],
+     "note": "a pale mint green"
+    },
+    "7": {
+     "name": "Laurel Green",
+     "code": "823",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a2-ci-1957"
+     ],
+     "note": "a grey-green metallic",
+     "runner_up": "Highland Green 798"
+    },
+    "8": {
+     "name": "Highland Green",
+     "code": "798",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a2-ci-1957"
+     ],
+     "note": "a green-teal metallic",
+     "runner_up": "Laurel Green 823"
+    },
+    "9": {
+     "name": "Harbor Blue",
+     "code": "796",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-ci-1957"
+     ],
+     "note": "the light blue",
+     "runner_up": "Larkspur Blue 795"
+    },
+    "10": {
+     "name": "Tropical Turquoise",
+     "code": "799",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-ci-1957"
+     ],
+     "note": "a bright aqua"
+    },
+    "11": {
+     "name": "Tropical Turquoise",
+     "code": "799",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-ci-1957"
+     ],
+     "note": "a bright aqua",
+     "variant": "white stripe"
+    },
+    "12": {
+     "name": "Larkspur Blue",
+     "code": "795",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-ci-1957"
+     ],
+     "note": "the mid / dark blue",
+     "runner_up": "Harbor Blue 796"
+    },
+    "13": {
+     "name": "Dusk Pearl",
+     "code": "821",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-ci-1957"
+     ],
+     "note": "a pale pinkish-grey pearl"
+    },
+    "14": {
+     "name": "Onyx Black",
+     "code": "793",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-ci-1957"
+     ]
+    },
+    "15": {
+     "name": "Onyx Black",
+     "code": "793",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-ci-1957"
+     ],
+     "variant": "white stripe"
+    },
+    "16": {
+     "name": "Inca Silver",
+     "code": "804",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-ci-1957"
+     ],
+     "note": "a light silver metallic"
+    },
+    "17": {
+     "name": "Imperial Ivory",
+     "code": "794",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-ci-1957"
+     ],
+     "note": "an ivory solid; India Ivory is the other ivory but is only a two-tone accent colour",
+     "runner_up": "India Ivory"
+    }
+   }
+  },
+  "CHE_CORVETTEGSC_10": {
+   "car_id": 1527,
+   "year": 2010,
+   "make": "Chevrolet",
+   "model": "Corvette Grand Sport Convertible",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Torch Red",
+     "code": "70U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "white hash marks"
+    },
+    "2": {
+     "name": "Torch Red",
+     "code": "70U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "silver hash marks"
+    },
+    "3": {
+     "name": "Torch Red",
+     "code": "70U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "dark grey hash marks"
+    },
+    "4": {
+     "name": "Arctic White",
+     "code": "10U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "red hash marks"
+    },
+    "5": {
+     "name": "Arctic White",
+     "code": "10U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "dark grey hash marks"
+    },
+    "6": {
+     "name": "Black",
+     "code": "41U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "silver hash marks"
+    },
+    "7": {
+     "name": "Black",
+     "code": "41U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "white hash marks"
+    },
+    "8": {
+     "name": "Black",
+     "code": "41U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "red hash marks"
+    },
+    "9": {
+     "name": "Black",
+     "code": "41U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "dark grey hash marks"
+    },
+    "10": {
+     "name": "Velocity Yellow Tintcoat",
+     "code": "45U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "silver hash marks"
+    },
+    "11": {
+     "name": "Velocity Yellow Tintcoat",
+     "code": "45U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "white hash marks"
+    },
+    "12": {
+     "name": "Velocity Yellow Tintcoat",
+     "code": "45U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "red hash marks"
+    },
+    "13": {
+     "name": "Velocity Yellow Tintcoat",
+     "code": "45U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "dark grey hash marks"
+    },
+    "14": {
+     "name": "Jetstream Blue Metallic Tintcoat",
+     "code": "85U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "2010's only bright blue",
+     "variant": "silver hash marks"
+    },
+    "15": {
+     "name": "Jetstream Blue Metallic Tintcoat",
+     "code": "85U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "2010's only bright blue",
+     "variant": "white hash marks"
+    },
+    "16": {
+     "name": "Jetstream Blue Metallic Tintcoat",
+     "code": "85U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "2010's only bright blue",
+     "variant": "red hash marks"
+    },
+    "17": {
+     "name": "Jetstream Blue Metallic Tintcoat",
+     "code": "85U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "2010's only bright blue",
+     "variant": "dark grey hash marks"
+    },
+    "18": {
+     "name": "Crystal Red Metallic Tintcoat",
+     "code": "89U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "the metallic red next to the solid Torch Red",
+     "variant": "silver hash marks"
+    },
+    "19": {
+     "name": "Crystal Red Metallic Tintcoat",
+     "code": "89U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "the metallic red next to the solid Torch Red",
+     "variant": "white hash marks"
+    },
+    "20": {
+     "name": "Crystal Red Metallic Tintcoat",
+     "code": "89U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "the metallic red next to the solid Torch Red",
+     "variant": "dark grey hash marks"
+    },
+    "21": {
+     "name": "Blade Silver Metallic",
+     "code": "17U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "the code is the one Corvette Action Center lists for the silver in 2010; Forza Horizon adds this colour to the FM4 list",
+     "runner_up": "Machine Silver Metallic",
+     "variant": "white hash marks"
+    },
+    "22": {
+     "name": "Blade Silver Metallic",
+     "code": "17U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "the code is the one Corvette Action Center lists for the silver in 2010; Forza Horizon adds this colour to the FM4 list",
+     "runner_up": "Machine Silver Metallic",
+     "variant": "dark grey hash marks"
+    },
+    "23": {
+     "name": "Blade Silver Metallic",
+     "code": "17U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "the code is the one Corvette Action Center lists for the silver in 2010; Forza Horizon adds this colour to the FM4 list",
+     "runner_up": "Machine Silver Metallic",
+     "variant": "red hash marks"
+    },
+    "24": {
+     "name": "Cyber Gray Metallic",
+     "code": "57U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "Forza Horizon adds this colour to the FM4 list",
+     "variant": "white hash marks"
+    },
+    "25": {
+     "name": "Cyber Gray Metallic",
+     "code": "57U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "Forza Horizon adds this colour to the FM4 list",
+     "variant": "silver hash marks"
+    },
+    "26": {
+     "name": "Cyber Gray Metallic",
+     "code": "57U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "Forza Horizon adds this colour to the FM4 list",
+     "variant": "red hash marks"
+    }
+   }
+  },
+  "CHE_Camaro35thAnniversary_02": {
+   "car_id": 287,
+   "year": 2002,
+   "make": "Chevrolet",
+   "model": "Camaro 35th Anniversary",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": "81",
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [
+      "a1-chevyhardcore-35th"
+     ],
+     "note": "a car with a single swatch: the picker shows no colour. Real colour: the 35th Anniversary Edition was built in Bright Rally Red (code 81, WA8774) with silver stripes"
+    }
+   }
+  },
+  "CHE_CamaroIROCZ_90": {
+   "car_id": 1033,
+   "year": 1990,
+   "make": "Chevrolet",
+   "model": "Camaro IROC-Z",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Bright Blue Metallic",
+     "code": "98 / WA9591",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camarotech-1990",
+      "a1-hagerty-1990"
+     ],
+     "note": "the 1990 palette had one bright blue metallic",
+     "runner_up": "Medium Maui Blue Metallic 23",
+     "variant": "black stripe"
+    },
+    "2": {
+     "name": "Bright Blue Metallic",
+     "code": "98 / WA9591",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camarotech-1990",
+      "a1-hagerty-1990"
+     ],
+     "note": "the 1990 palette had one bright blue metallic",
+     "runner_up": "Medium Maui Blue Metallic 23"
+    },
+    "3": {
+     "name": "White",
+     "code": "40 / WA8554",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-camarotech-1990",
+      "a1-hagerty-1990"
+     ],
+     "note": "GM's own name is plain White",
+     "variant": "black stripe"
+    },
+    "4": {
+     "name": "White",
+     "code": "40 / WA8554",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-camarotech-1990",
+      "a1-hagerty-1990"
+     ],
+     "note": "GM's own name is plain White"
+    },
+    "5": {
+     "name": "Black",
+     "code": "41 / WA8555",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-camarotech-1990",
+      "a1-hagerty-1990"
+     ],
+     "variant": "black stripe"
+    },
+    "6": {
+     "name": "Black",
+     "code": "41 / WA8555",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-camarotech-1990",
+      "a1-hagerty-1990"
+     ]
+    },
+    "7": {
+     "name": "Bright Red",
+     "code": "81 / WA8774",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camarotech-1990",
+      "a1-hagerty-1990"
+     ],
+     "note": "the 1990 solid red",
+     "runner_up": "Brilliant Red 75 (WA9540)",
+     "variant": "black stripe"
+    },
+    "8": {
+     "name": "Bright Red",
+     "code": "81 / WA8774",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camarotech-1990",
+      "a1-hagerty-1990"
+     ],
+     "note": "the 1990 solid red",
+     "runner_up": "Brilliant Red 75 (WA9540)"
+    }
+   }
+  },
+  "CHE_CamaroSS_10": {
+   "car_id": 1116,
+   "year": 2010,
+   "make": "Chevrolet",
+   "model": "Camaro SS",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rally Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-jalopnik-2010"
+     ]
+    },
+    "2": {
+     "name": "Inferno Orange Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-jalopnik-2010"
+     ]
+    },
+    "3": {
+     "name": "Victory Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-jalopnik-2010"
+     ]
+    },
+    "4": {
+     "name": "Red Jewel Tintcoat",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-jalopnik-2010"
+     ],
+     "note": "the dark red metallic of 2010 (Crystal Red replaced it for 2012)"
+    },
+    "5": {
+     "name": "Silver Ice Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-jalopnik-2010"
+     ]
+    },
+    "6": {
+     "name": "Cyber Gray Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-jalopnik-2010"
+     ]
+    },
+    "7": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-jalopnik-2010"
+     ]
+    },
+    "8": {
+     "name": "Imperial Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-jalopnik-2010"
+     ],
+     "note": "the very dark blue",
+     "runner_up": "Aqua Blue Metallic"
+    },
+    "9": {
+     "name": "Aqua Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-jalopnik-2010"
+     ],
+     "note": "the brighter blue",
+     "runner_up": "Imperial Blue Metallic"
+    }
+   }
+  },
+  "CHE_CamaroSS_69": {
+   "car_id": 289,
+   "year": 1969,
+   "make": "Chevrolet",
+   "model": "Camaro SS",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "LeMans Blue",
+     "code": "71",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-camaros-ext",
+      "a1-gm1969-chart"
+     ],
+     "note": "the darker, more muted of the two mid blues; FM4 gives 18 chips for the 18 colours of 1969, so the chips map one to one and the blues are told apart by lightness",
+     "runner_up": "Dusk Blue 51"
+    },
+    "2": {
+     "name": "Azure Turquoise",
+     "code": "55",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext",
+      "a1-gm1969-chart"
+     ],
+     "note": "the blue-green metallic; the only turquoise of 1969"
+    },
+    "3": {
+     "name": "Glacier Blue",
+     "code": "53",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the pale blue",
+     "runner_up": "Dusk Blue 51"
+    },
+    "4": {
+     "name": "Dusk Blue",
+     "code": "51",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-camaros-ext",
+      "a1-gm1969-chart"
+     ],
+     "note": "the brighter mid blue; Dusk and LeMans Blue are told apart by lightness only",
+     "runner_up": "LeMans Blue 71"
+    },
+    "5": {
+     "name": "Frost Green",
+     "code": "59",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext",
+      "a1-gm1969-chart"
+     ],
+     "note": "the pale yellow-green (GM documents also call it Frost Lime)"
+    },
+    "6": {
+     "name": "Rallye Green",
+     "code": "79",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the bright green"
+    },
+    "7": {
+     "name": "Fathom Green",
+     "code": "57",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the mid-dark green",
+     "runner_up": "Burnished Brown 61"
+    },
+    "8": {
+     "name": "Burnished Brown",
+     "code": "61",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "an olive-brown metallic; the only brown of 1969",
+     "runner_up": "Fathom Green 57"
+    },
+    "9": {
+     "name": "Olympic Gold",
+     "code": "65",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the gold metallic",
+     "runner_up": "Champagne 63"
+    },
+    "10": {
+     "name": "Butternut Yellow",
+     "code": "40",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the pale yellow"
+    },
+    "11": {
+     "name": "Daytona Yellow",
+     "code": "76",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the bright solid yellow"
+    },
+    "12": {
+     "name": "Hugger Orange",
+     "code": "72",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "FM4's chip is a pure red, not orange; the 18 chips match the 18 colours one to one and Garnet Red is the other red",
+     "runner_up": "Garnet Red 52"
+    },
+    "13": {
+     "name": "Burgundy",
+     "code": "67",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the very dark red metallic",
+     "runner_up": "Garnet Red 52"
+    },
+    "14": {
+     "name": "Dover White",
+     "code": "50",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-camaros-ext"
+     ]
+    },
+    "15": {
+     "name": "Garnet Red",
+     "code": "52",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext",
+      "a1-atu-1969"
+     ],
+     "note": "the deep red",
+     "runner_up": "Burgundy 67"
+    },
+    "16": {
+     "name": "Champagne",
+     "code": "63",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the cream metallic",
+     "runner_up": "Olympic Gold 65"
+    },
+    "17": {
+     "name": "Cortez Silver",
+     "code": "69",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-camaros-ext"
+     ]
+    },
+    "18": {
+     "name": "Tuxedo Black",
+     "code": "10",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-camaros-ext"
+     ]
+    }
+   }
+  },
+  "CHE_CamaroZ28_69": {
+   "car_id": 290,
+   "year": 1969,
+   "make": "Chevrolet",
+   "model": "Camaro Z28",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Garnet Red",
+     "code": "52",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext",
+      "a1-atu-1969"
+     ],
+     "note": "the deep red",
+     "runner_up": "Burgundy 67"
+    },
+    "2": {
+     "name": "Burgundy",
+     "code": "67",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the very dark red metallic",
+     "runner_up": "Garnet Red 52"
+    },
+    "3": {
+     "name": "Hugger Orange",
+     "code": "72",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "FM4's chip is a pure red, not orange; the 18 chips match the 18 colours one to one and Garnet Red is the other red",
+     "runner_up": "Garnet Red 52"
+    },
+    "4": {
+     "name": "Burnished Brown",
+     "code": "61",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "an olive-brown metallic; the only brown of 1969",
+     "runner_up": "Fathom Green 57"
+    },
+    "5": {
+     "name": "Olympic Gold",
+     "code": "65",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the gold metallic",
+     "runner_up": "Champagne 63"
+    },
+    "6": {
+     "name": "Butternut Yellow",
+     "code": "40",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the pale yellow"
+    },
+    "7": {
+     "name": "Daytona Yellow",
+     "code": "76",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the bright solid yellow"
+    },
+    "8": {
+     "name": "Frost Green",
+     "code": "59",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext",
+      "a1-gm1969-chart"
+     ],
+     "note": "the pale yellow-green (GM documents also call it Frost Lime)"
+    },
+    "9": {
+     "name": "Rallye Green",
+     "code": "79",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the bright green"
+    },
+    "10": {
+     "name": "Fathom Green",
+     "code": "57",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the mid-dark green",
+     "runner_up": "Burnished Brown 61"
+    },
+    "11": {
+     "name": "Azure Turquoise",
+     "code": "55",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext",
+      "a1-gm1969-chart"
+     ],
+     "note": "the blue-green metallic; the only turquoise of 1969"
+    },
+    "12": {
+     "name": "Glacier Blue",
+     "code": "53",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the pale blue",
+     "runner_up": "Dusk Blue 51"
+    },
+    "13": {
+     "name": "Dusk Blue",
+     "code": "51",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-camaros-ext",
+      "a1-gm1969-chart"
+     ],
+     "note": "the brighter mid blue; Dusk and LeMans Blue are told apart by lightness only",
+     "runner_up": "LeMans Blue 71"
+    },
+    "14": {
+     "name": "LeMans Blue",
+     "code": "71",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-camaros-ext",
+      "a1-gm1969-chart"
+     ],
+     "note": "the darker, more muted of the two mid blues; FM4 gives 18 chips for the 18 colours of 1969, so the chips map one to one and the blues are told apart by lightness",
+     "runner_up": "Dusk Blue 51"
+    },
+    "15": {
+     "name": "Dover White",
+     "code": "50",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-camaros-ext"
+     ]
+    },
+    "16": {
+     "name": "Champagne",
+     "code": "63",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaros-ext"
+     ],
+     "note": "the cream metallic",
+     "runner_up": "Olympic Gold 65"
+    },
+    "17": {
+     "name": "Cortez Silver",
+     "code": "69",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-camaros-ext"
+     ]
+    },
+    "18": {
+     "name": "Tuxedo Black",
+     "code": "10",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-camaros-ext"
+     ]
+    }
+   }
+  },
+  "CHE_CamaroZ28_70": {
+   "car_id": 1330,
+   "year": 1970,
+   "make": "Chevrolet",
+   "model": "Camaro Z28",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Nugget Gold",
+     "code": "53",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-my1970z28",
+      "a1-ps-1970"
+     ],
+     "note": "the gold metallic; PaintScratch lists a Gold Metallic 53 for 1970",
+     "runner_up": "Autumn Gold 58"
+    },
+    "2": {
+     "name": "Daytona Yellow",
+     "code": "51",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-my1970z28"
+     ],
+     "note": "the solid yellow",
+     "runner_up": "Nugget Gold 53"
+    },
+    "3": {
+     "name": "Desert Sand",
+     "code": "63",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-my1970z28"
+     ],
+     "note": "a light peach-tan solid; the only sand colour on the list",
+     "runner_up": "Hugger Orange 65"
+    },
+    "4": {
+     "name": "Hugger Orange",
+     "code": "65",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-my1970z28"
+     ],
+     "note": "the solid orange-brown",
+     "runner_up": "Classic Copper 67"
+    },
+    "5": {
+     "name": "Cranberry Red",
+     "code": "75",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-my1970z28",
+      "a1-ps-1970"
+     ],
+     "note": "the 1970 red (Cranberry Red is the only red on the list)"
+    },
+    "6": {
+     "name": "Classic Copper",
+     "code": "67",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-my1970z28"
+     ],
+     "note": "a dark brown metallic",
+     "runner_up": "Autumn Gold 58"
+    },
+    "7": {
+     "name": "Autumn Gold",
+     "code": "58",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-my1970z28",
+      "a1-ps-1970"
+     ],
+     "note": "a bronze-gold metallic",
+     "runner_up": "Classic Copper 67"
+    },
+    "8": {
+     "name": "Citrus Green",
+     "code": "43",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-my1970z28"
+     ],
+     "note": "the olive-yellow green metallic",
+     "runner_up": "Green Mist 45"
+    },
+    "9": {
+     "name": "Green Mist",
+     "code": "45",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-my1970z28"
+     ],
+     "note": "the mid green solid; Green Mist and Forest Green are told apart by lightness",
+     "runner_up": "Forest Green 48"
+    },
+    "10": {
+     "name": "Mulsanne Blue",
+     "code": "26",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-my1970z28"
+     ],
+     "note": "the deeper blue; the code list calls code 26 'Med Blue', GM's sales name for the 1970 mid-year medium blue is Mulsanne Blue",
+     "runner_up": "Astro Blue 25"
+    },
+    "11": {
+     "name": "Astro Blue",
+     "code": "25",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a1-my1970z28"
+     ],
+     "note": "the lighter, greyer blue",
+     "runner_up": "Mulsanne Blue 26"
+    },
+    "12": {
+     "name": "Classic White",
+     "code": "10",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-my1970z28"
+     ]
+    },
+    "13": {
+     "name": "Cortez Silver",
+     "code": "14",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-my1970z28"
+     ]
+    },
+    "14": {
+     "name": "Shadow Gray",
+     "code": "17",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-my1970z28"
+     ],
+     "note": "the dark grey metallic; the list spells it Shadow Grey"
+    },
+    "15": {
+     "name": "Forest Green",
+     "code": "48",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-my1970z28"
+     ],
+     "note": "the very dark green metallic",
+     "runner_up": "Green Mist 45"
+    }
+   }
+  },
+  "CHE_CamaroZ28_79": {
+   "car_id": 1064,
+   "year": 1979,
+   "make": "Chevrolet",
+   "model": "Camaro Z28",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "White",
+     "code": "11",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-camaro-1979"
+     ],
+     "note": "the 1979 white; GM's own name is plain White",
+     "variant": "blue stripe"
+    },
+    "2": {
+     "name": "Silver",
+     "code": "15",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaro-1979"
+     ],
+     "note": "GM's silver metallic; the list calls it Silver",
+     "variant": "orange stripe"
+    },
+    "3": {
+     "name": "Black",
+     "code": "19",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-camaro-1979"
+     ],
+     "variant": "orange stripe"
+    },
+    "4": {
+     "name": "Black",
+     "code": "19",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-camaro-1979"
+     ],
+     "variant": "gold stripe"
+    },
+    "5": {
+     "name": "Dark Brown",
+     "code": "69",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaro-1979"
+     ],
+     "note": "the dark brown metallic",
+     "variant": "gold stripe"
+    },
+    "6": {
+     "name": "Carmine",
+     "code": "77",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaro-1979"
+     ],
+     "note": "the dark red metallic; the other red, Red 75, is brighter",
+     "runner_up": "Red 75",
+     "variant": "orange stripe"
+    },
+    "7": {
+     "name": "Bright Yellow",
+     "code": "51",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaro-1979"
+     ],
+     "variant": "gold stripe"
+    },
+    "8": {
+     "name": "Bright Blue",
+     "code": "24",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-camaro-1979"
+     ],
+     "note": "the mid blue metallic",
+     "runner_up": "Light Blue 22",
+     "variant": "blue stripe"
+    }
+   }
+  },
+  "CHE_CamaroZL1_12": {
+   "car_id": 1419,
+   "year": 2012,
+   "make": "Chevrolet",
+   "model": "Camaro ZL1",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Victory Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-lsx-crystalred"
+     ]
+    },
+    "2": {
+     "name": "Crystal Red Tintcoat",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-lsx-crystalred",
+      "a1-gma-zl1red"
+     ],
+     "note": "the dark red metallic of 2012 (it replaced Red Jewel Tintcoat that year and was offered on the ZL1)",
+     "runner_up": "Red Jewel Tintcoat"
+    },
+    "3": {
+     "name": "Inferno Orange Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-c5-builds-2012"
+     ]
+    },
+    "4": {
+     "name": "Rally Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-c5-builds-2012"
+     ]
+    },
+    "5": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-c5-builds-2012"
+     ]
+    },
+    "6": {
+     "name": "Ashen Gray Metallic",
+     "code": "WA810T",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a1-c5-builds-2012"
+     ],
+     "note": "the mid grey metallic; Ashen Gray replaced Cyber Gray in 2011-12 (the WA code is a retailer's)",
+     "runner_up": "Cyber Gray Metallic"
+    },
+    "7": {
+     "name": "Silver Ice Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-c5-builds-2012"
+     ]
+    },
+    "8": {
+     "name": "Summit White",
+     "code": "GAZ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a1-c5-builds-2012"
+     ]
+    }
+   }
+  },
+  "CHE_Chevelle396_67": {
+   "car_id": 1420,
+   "year": 1967,
+   "make": "Chevrolet",
+   "model": "Chevelle SS 396",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Bolero Red",
+     "code": "R",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1967"
+     ],
+     "note": "the 1967 red",
+     "variant": "black stripe"
+    },
+    "2": {
+     "name": "Madeira Maroon",
+     "code": "N",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1967"
+     ],
+     "note": "a very dark maroon; the other dark red of the chart is Royal Plum, a purple",
+     "runner_up": "Royal Plum M",
+     "variant": "white stripe"
+    },
+    "3": {
+     "name": "Butternut Yellow",
+     "code": "Y",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1967"
+     ],
+     "note": "a pale yellow; the chart has two light solids, Butternut Yellow and Capri Cream, and the list has two",
+     "runner_up": "Capri Cream T",
+     "variant": "black stripe"
+    },
+    "4": {
+     "name": "Mountain Green",
+     "code": "H",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1967"
+     ],
+     "note": "a grey-green metallic; the factory's 'Medium Green'",
+     "variant": "black stripe"
+    },
+    "5": {
+     "name": "Emerald Turquoise",
+     "code": "K",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1967"
+     ],
+     "note": "the lighter turquoise (the factory's 'Medium Turquoise')",
+     "runner_up": "Tahoe Turquoise L",
+     "variant": "white stripe"
+    },
+    "6": {
+     "name": "Tahoe Turquoise",
+     "code": "L",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1967"
+     ],
+     "note": "the darker turquoise (the factory's 'Dark Turquoise')",
+     "runner_up": "Emerald Turquoise K",
+     "variant": "white stripe"
+    },
+    "7": {
+     "name": "Deepwater Blue",
+     "code": "E",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1967"
+     ],
+     "note": "the dark blue",
+     "variant": "white stripe"
+    },
+    "8": {
+     "name": "Nantucket Blue",
+     "code": "D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1967"
+     ],
+     "note": "the light blue (the factory's 'Medium Blue')",
+     "runner_up": "Marina Blue F",
+     "variant": "black stripe"
+    },
+    "9": {
+     "name": "Marina Blue",
+     "code": "F",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1967"
+     ],
+     "note": "the bright blue",
+     "runner_up": "Nantucket Blue D",
+     "variant": "black stripe"
+    },
+    "10": {
+     "name": "Royal Plum",
+     "code": "M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1967"
+     ],
+     "note": "a dark purple",
+     "runner_up": "Madeira Maroon N",
+     "variant": "white stripe"
+    },
+    "11": {
+     "name": "Tuxedo Black",
+     "code": "A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1967"
+     ],
+     "variant": "white stripe"
+    },
+    "12": {
+     "name": "Granada Gold",
+     "code": "G",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a2-cs-1967"
+     ],
+     "note": "a dark gold-tan metallic; the chart's two tan/gold paints are Granada Gold and Sierra Fawn and the order is a guess",
+     "runner_up": "Sierra Fawn S",
+     "variant": "black stripe"
+    },
+    "13": {
+     "name": "Sierra Fawn",
+     "code": "S",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a2-cs-1967"
+     ],
+     "note": "a lighter pinkish-tan metallic; see the Granada Gold swatch",
+     "runner_up": "Granada Gold G",
+     "variant": "black stripe"
+    },
+    "14": {
+     "name": "Capri Cream",
+     "code": "T",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1967"
+     ],
+     "note": "a cream solid",
+     "runner_up": "Butternut Yellow Y",
+     "variant": "black stripe"
+    },
+    "15": {
+     "name": "Ermine White",
+     "code": "C",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1967"
+     ],
+     "variant": "black stripe"
+    }
+   }
+  },
+  "CHE_Chevelle_70": {
+   "car_id": 299,
+   "year": 1970,
+   "make": "Chevrolet",
+   "model": "Chevelle SS",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Fathom Blue",
+     "code": "28",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "note": "FM4's chip is a mid blue, lighter than the real dark Fathom; the list holds two blues and the 1970 chart has Astro Blue (medium) and Fathom Blue (dark)",
+     "runner_up": "Astro Blue 25",
+     "variant": "white stripe"
+    },
+    "2": {
+     "name": "Astro Blue",
+     "code": "25",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "note": "the brighter of the two blues; the El Camino has the same chip",
+     "runner_up": "Mulsanne Blue 26",
+     "variant": "black stripe"
+    },
+    "3": {
+     "name": "Green Mist",
+     "code": "45",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "note": "a pale green; the factory's 'Medium Green'",
+     "variant": "black stripe"
+    },
+    "4": {
+     "name": "Misty Turquoise",
+     "code": "34",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "variant": "black stripe"
+    },
+    "5": {
+     "name": "Forest Green",
+     "code": "48",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "variant": "white stripe"
+    },
+    "6": {
+     "name": "Autumn Gold",
+     "code": "58",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag",
+      "a2-ps-gold-1970"
+     ],
+     "note": "the dark gold of the chart",
+     "runner_up": "Desert Sand 63",
+     "variant": "black stripe"
+    },
+    "7": {
+     "name": "Desert Sand",
+     "code": "63",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag",
+      "a2-ps-gold-1970"
+     ],
+     "note": "a light tan metallic; the factory's 'Saddle'",
+     "runner_up": "Gobi Beige 50",
+     "variant": "black stripe"
+    },
+    "8": {
+     "name": "Gobi Beige",
+     "code": "50",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "note": "a pale solid beige (the chart gives it no metallic mark)",
+     "runner_up": "Desert Sand 63",
+     "variant": "black stripe"
+    },
+    "9": {
+     "name": "Champagne Gold",
+     "code": "55",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag",
+      "a2-ps-gold-1970"
+     ],
+     "note": "the light gold of the chart",
+     "runner_up": "Autumn Gold 58",
+     "variant": "black stripe"
+    },
+    "10": {
+     "name": "Cranberry Red",
+     "code": "75",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "variant": "black stripe"
+    },
+    "11": {
+     "name": "Black Cherry",
+     "code": "78",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "note": "the factory's 'Maroon'",
+     "variant": "white stripe"
+    },
+    "12": {
+     "name": "Classic White",
+     "code": "10",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "variant": "black stripe"
+    },
+    "13": {
+     "name": "Cortez Silver",
+     "code": "14",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag",
+      "a2-ps-gold-1970"
+     ],
+     "variant": "black stripe"
+    },
+    "14": {
+     "name": "Shadow Gray",
+     "code": "17",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "note": "a mid grey; the chart's Shadow Gray is a dark taupe, the only grey besides the silver",
+     "variant": "black stripe"
+    },
+    "15": {
+     "name": "Tuxedo Black",
+     "code": "19",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "variant": "white stripe"
+    }
+   }
+  },
+  "CHE_CobaltSS_10": {
+   "car_id": 1305,
+   "year": 2010,
+   "make": "Chevrolet",
+   "model": "Cobalt SS",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Victory Red",
+     "code": "GCN",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-atu-cobalt-2005",
+      "c-autopadre-cobalt"
+     ],
+     "note": "GM's solid red; the Cobalt had it through its run",
+     "runner_up": "Crystal Red Metallic"
+    },
+    "2": {
+     "name": "Crystal Red Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-atu-cobalt-2010"
+     ],
+     "note": "new for 2010 (J.D. Power); the dark red metallic",
+     "runner_up": "Sport Red Tintcoat"
+    },
+    "3": {
+     "name": "Imperial Blue Metallic",
+     "code": "GAP",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-autopadre-cobalt",
+      "c-atu-spark-2010"
+     ],
+     "note": "the 2010 Cobalt's dark blue; the code from GM's list"
+    },
+    "4": {
+     "name": "Black",
+     "code": "GBA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-autopadre-cobalt",
+      "c-atu-cobalt-2005"
+     ],
+     "note": "GM's solid Black; J.D. Power also lists Black Granite Metallic as new for 2010",
+     "runner_up": "Black Granite Metallic"
+    },
+    "5": {
+     "name": "Summit White",
+     "code": "GAZ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "c-autopadre-cobalt",
+      "c-atu-cobalt-2005"
+     ]
+    },
+    "6": {
+     "name": "Silver Ice Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-autopadre-cobalt"
+     ],
+     "note": "the 2010 Cobalt's silver",
+     "runner_up": "Ultra Silver Metallic"
+    }
+   }
+  },
+  "CHE_Cobalt_05": {
+   "car_id": 305,
+   "year": 2005,
+   "make": "Chevrolet",
+   "model": "Cobalt SS Coupe",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Arrival Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-auto123-cobalt-ss",
+      "c-atu-cobalt-2005"
+     ],
+     "note": "the dark blue; FM3's palette for the car, matched by colour",
+     "runner_up": "Laser Blue Metallic"
+    },
+    "2": {
+     "name": "Laser Blue Metallic",
+     "code": "G7Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-atu-cobalt-2005"
+     ],
+     "note": "the brighter blue of the two",
+     "runner_up": "Arrival Blue Metallic"
+    },
+    "3": {
+     "name": "Light Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a pale blue; no Cobalt paint of that colour was found",
+     "runner_up": "Ice Blue"
+    },
+    "4": {
+     "name": "Rally Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-auto123-cobalt-ss"
+     ],
+     "note": "the SS Supercharged's yellow; the maker's code was not found"
+    },
+    "5": {
+     "name": "Tan",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a metallic tan; Cobalt tan names (Sandstone, Cashmere) are not tied to 2005"
+    },
+    "6": {
+     "name": "Sunburst Orange Metallic",
+     "code": "56",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-auto123-cobalt-ss",
+      "c-atu-cobalt-2005"
+     ],
+     "note": "the SS Supercharged's Orange Metallic (touch-up lists call it Sunburst Orange II)",
+     "runner_up": "Orange Metallic"
+    },
+    "7": {
+     "name": "Victory Red",
+     "code": "GCN",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "c-auto123-cobalt-ss",
+      "c-atu-cobalt-2005"
+     ]
+    },
+    "8": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a bluish-violet grey metallic; no matching Cobalt paint found",
+     "runner_up": "Pewter"
+    },
+    "9": {
+     "name": "Summit White",
+     "code": "GAZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-atu-cobalt-2005"
+     ],
+     "note": "GM's solid white of the period",
+     "runner_up": "Bright White"
+    },
+    "10": {
+     "name": "Ultra Silver Metallic",
+     "code": "95U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-atu-cobalt-2005"
+     ],
+     "note": "the Cobalt's silver of 2005"
+    },
+    "11": {
+     "name": "Black",
+     "code": "GBA",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "c-auto123-cobalt-ss",
+      "c-atu-cobalt-2005"
+     ]
+    }
+   }
+  },
+  "CHE_Corvair_69": {
+   "car_id": 1476,
+   "year": 1969,
+   "make": "Chevrolet",
+   "model": "Corvair Monza",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Garnet Red",
+     "code": "52",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cc-corvair69",
+      "a2-nr-69"
+     ]
+    },
+    "2": {
+     "name": "Burgundy",
+     "code": "67",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cc-corvair69",
+      "a2-nr-69"
+     ],
+     "note": "a very dark red metallic"
+    },
+    "3": {
+     "name": "Butternut Yellow",
+     "code": "40",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cc-corvair69"
+     ],
+     "note": "a pale yellow solid"
+    },
+    "4": {
+     "name": "Olympic Gold",
+     "code": "65",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a2-cc-corvair69"
+     ],
+     "note": "a medium gold metallic; the chart has two golds, Champagne (pale) and Olympic Gold, and the list one",
+     "runner_up": "Champagne 63"
+    },
+    "5": {
+     "name": "Burnished Brown",
+     "code": "61",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cc-corvair69"
+     ],
+     "note": "a dark brown metallic"
+    },
+    "6": {
+     "name": "Fathom Green",
+     "code": "57",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cc-corvair69"
+     ],
+     "note": "a very dark green"
+    },
+    "7": {
+     "name": "Frost Green",
+     "code": "59",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cc-corvair69"
+     ],
+     "note": "a pale green (Frost Lime on the Chevrolet chart)"
+    },
+    "8": {
+     "name": "Glacier Blue",
+     "code": "53",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cc-corvair69"
+     ],
+     "note": "the light blue",
+     "runner_up": "LeMans Blue 71"
+    },
+    "9": {
+     "name": "Azure Turquoise",
+     "code": "55",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cc-corvair69"
+     ],
+     "note": "a blue-turquoise",
+     "runner_up": "Glacier Blue 53"
+    },
+    "10": {
+     "name": "LeMans Blue",
+     "code": "71",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cc-corvair69"
+     ],
+     "note": "the bright blue",
+     "runner_up": "Dusk Blue 51"
+    },
+    "11": {
+     "name": "Dusk Blue",
+     "code": "51",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cc-corvair69"
+     ],
+     "note": "the dark blue",
+     "runner_up": "LeMans Blue 71"
+    },
+    "12": {
+     "name": "Tuxedo Black",
+     "code": "10",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cc-corvair69"
+     ]
+    },
+    "13": {
+     "name": "Cortez Silver",
+     "code": "69",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cc-corvair69"
+     ]
+    },
+    "14": {
+     "name": "Dover White",
+     "code": "50",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cc-corvair69"
+     ]
+    }
+   }
+  },
+  "CHE_CorvetteGS_10": {
+   "car_id": 1170,
+   "year": 2010,
+   "make": "Chevrolet",
+   "model": "Corvette Grand Sport",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Torch Red",
+     "code": "70U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "white hash marks"
+    },
+    "2": {
+     "name": "Torch Red",
+     "code": "70U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "silver hash marks"
+    },
+    "3": {
+     "name": "Torch Red",
+     "code": "70U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "dark grey hash marks"
+    },
+    "4": {
+     "name": "Arctic White",
+     "code": "10U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "red hash marks"
+    },
+    "5": {
+     "name": "Arctic White",
+     "code": "10U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "dark grey hash marks"
+    },
+    "6": {
+     "name": "Black",
+     "code": "41U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "silver hash marks"
+    },
+    "7": {
+     "name": "Black",
+     "code": "41U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "white hash marks"
+    },
+    "8": {
+     "name": "Black",
+     "code": "41U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "red hash marks"
+    },
+    "9": {
+     "name": "Black",
+     "code": "41U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "dark grey hash marks"
+    },
+    "10": {
+     "name": "Velocity Yellow Tintcoat",
+     "code": "45U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "silver hash marks"
+    },
+    "11": {
+     "name": "Velocity Yellow Tintcoat",
+     "code": "45U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "white hash marks"
+    },
+    "12": {
+     "name": "Velocity Yellow Tintcoat",
+     "code": "45U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "red hash marks"
+    },
+    "13": {
+     "name": "Velocity Yellow Tintcoat",
+     "code": "45U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "variant": "dark grey hash marks"
+    },
+    "14": {
+     "name": "Jetstream Blue Metallic Tintcoat",
+     "code": "85U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "2010's only bright blue",
+     "variant": "silver hash marks"
+    },
+    "15": {
+     "name": "Jetstream Blue Metallic Tintcoat",
+     "code": "85U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "2010's only bright blue",
+     "variant": "white hash marks"
+    },
+    "16": {
+     "name": "Jetstream Blue Metallic Tintcoat",
+     "code": "85U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "2010's only bright blue",
+     "variant": "red hash marks"
+    },
+    "17": {
+     "name": "Jetstream Blue Metallic Tintcoat",
+     "code": "85U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "2010's only bright blue",
+     "variant": "dark grey hash marks"
+    },
+    "18": {
+     "name": "Crystal Red Metallic Tintcoat",
+     "code": "89U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "the metallic red next to the solid Torch Red",
+     "variant": "silver hash marks"
+    },
+    "19": {
+     "name": "Crystal Red Metallic Tintcoat",
+     "code": "89U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "the metallic red next to the solid Torch Red",
+     "variant": "white hash marks"
+    },
+    "20": {
+     "name": "Crystal Red Metallic Tintcoat",
+     "code": "89U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2010rpo",
+      "b-cars-gs10"
+     ],
+     "note": "the metallic red next to the solid Torch Red",
+     "variant": "dark grey hash marks"
+    }
+   }
+  },
+  "CHE_CorvetteGrandSport_96": {
+   "car_id": 310,
+   "year": 1996,
+   "make": "Chevrolet",
+   "model": "Corvette Grand Sport",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [
+      "b-cforum-gs96",
+      "b-rms-gs96"
+     ],
+     "note": "a car with a single swatch: the picker shows no colour. The real colour: Admiral Blue Metallic, the only Grand Sport paint (with a white stripe and red fender hash marks); no code found"
+    }
+   }
+  },
+  "CHE_CorvetteStingray_14": {
+   "car_id": 2016,
+   "year": 2014,
+   "make": "Chevrolet",
+   "model": "Corvette Stingray",
+   "origin": "port from Forza Horizon 2 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Cyber Gray Metallic",
+     "code": "GBV",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the chip is a light metallic grey, lighter than Cyber Gray; chosen because Blade Silver is the next group and Arctic White the last, and this colour has no dark-grey stripe variant (a dark grey stripe on a dark grey body is not offered)",
+     "runner_up": "Blade Silver Metallic GAN",
+     "variant": "no stripe"
+    },
+    "2": {
+     "name": "Cyber Gray Metallic",
+     "code": "GBV",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the chip is a light metallic grey, lighter than Cyber Gray; chosen because Blade Silver is the next group and Arctic White the last, and this colour has no dark-grey stripe variant (a dark grey stripe on a dark grey body is not offered)",
+     "runner_up": "Blade Silver Metallic GAN",
+     "variant": "white stripe"
+    },
+    "3": {
+     "name": "Torch Red",
+     "code": "GKZ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "variant": "no stripe"
+    },
+    "4": {
+     "name": "Torch Red",
+     "code": "GKZ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "variant": "white stripe"
+    },
+    "5": {
+     "name": "Torch Red",
+     "code": "GKZ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "variant": "dark grey stripe"
+    },
+    "6": {
+     "name": "Crystal Red Tintcoat",
+     "code": "GBE",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the metallic red next to the solid Torch Red",
+     "variant": "no stripe"
+    },
+    "7": {
+     "name": "Crystal Red Tintcoat",
+     "code": "GBE",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the metallic red next to the solid Torch Red",
+     "variant": "white stripe"
+    },
+    "8": {
+     "name": "Crystal Red Tintcoat",
+     "code": "GBE",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the metallic red next to the solid Torch Red",
+     "variant": "dark grey stripe"
+    },
+    "9": {
+     "name": "Velocity Yellow Tintcoat",
+     "code": "G8A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "variant": "no stripe"
+    },
+    "10": {
+     "name": "Velocity Yellow Tintcoat",
+     "code": "G8A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "variant": "white stripe"
+    },
+    "11": {
+     "name": "Velocity Yellow Tintcoat",
+     "code": "G8A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "variant": "dark grey stripe"
+    },
+    "12": {
+     "name": "Lime Rock Green Metallic",
+     "code": "G7J",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the only green of 2014",
+     "variant": "no stripe"
+    },
+    "13": {
+     "name": "Lime Rock Green Metallic",
+     "code": "G7J",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the only green of 2014",
+     "variant": "white stripe"
+    },
+    "14": {
+     "name": "Lime Rock Green Metallic",
+     "code": "G7J",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the only green of 2014",
+     "variant": "dark grey stripe"
+    },
+    "15": {
+     "name": "Laguna Blue Tintcoat",
+     "code": "G7H",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the brighter of the two 2014 blues",
+     "runner_up": "Night Race Blue Metallic GXH",
+     "variant": "no stripe"
+    },
+    "16": {
+     "name": "Laguna Blue Tintcoat",
+     "code": "G7H",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the brighter of the two 2014 blues",
+     "runner_up": "Night Race Blue Metallic GXH",
+     "variant": "white stripe"
+    },
+    "17": {
+     "name": "Laguna Blue Tintcoat",
+     "code": "G7H",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the brighter of the two 2014 blues",
+     "runner_up": "Night Race Blue Metallic GXH",
+     "variant": "dark grey stripe"
+    },
+    "18": {
+     "name": "Night Race Blue Metallic",
+     "code": "GXH",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the darker of the two 2014 blues",
+     "runner_up": "Laguna Blue Tintcoat G7H",
+     "variant": "no stripe"
+    },
+    "19": {
+     "name": "Night Race Blue Metallic",
+     "code": "GXH",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the darker of the two 2014 blues",
+     "runner_up": "Laguna Blue Tintcoat G7H",
+     "variant": "white stripe"
+    },
+    "20": {
+     "name": "Night Race Blue Metallic",
+     "code": "GXH",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the darker of the two 2014 blues",
+     "runner_up": "Laguna Blue Tintcoat G7H",
+     "variant": "dark grey stripe"
+    },
+    "21": {
+     "name": "Black",
+     "code": "GBA",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "variant": "no stripe"
+    },
+    "22": {
+     "name": "Black",
+     "code": "GBA",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "variant": "white stripe"
+    },
+    "23": {
+     "name": "Black",
+     "code": "GBA",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "variant": "dark grey stripe"
+    },
+    "24": {
+     "name": "Blade Silver Metallic",
+     "code": "GAN",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the 2014 palette's one silver",
+     "runner_up": "Cyber Gray Metallic GBV",
+     "variant": "no stripe"
+    },
+    "25": {
+     "name": "Blade Silver Metallic",
+     "code": "GAN",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the 2014 palette's one silver",
+     "runner_up": "Cyber Gray Metallic GBV",
+     "variant": "white stripe"
+    },
+    "26": {
+     "name": "Blade Silver Metallic",
+     "code": "GAN",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "the 2014 palette's one silver",
+     "runner_up": "Cyber Gray Metallic GBV",
+     "variant": "dark grey stripe"
+    },
+    "27": {
+     "name": "Arctic White",
+     "code": "G8G",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "a solid white; its stripe variants are none and dark grey (a white stripe on white is not offered)",
+     "variant": "no stripe"
+    },
+    "28": {
+     "name": "Arctic White",
+     "code": "G8G",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2014"
+     ],
+     "note": "a solid white; its stripe variants are none and dark grey (a white stripe on white is not offered)",
+     "variant": "dark grey stripe"
+    }
+   }
+  },
+  "CHE_CorvetteStingray_67": {
+   "car_id": 312,
+   "year": 1967,
+   "make": "Chevrolet",
+   "model": "Corvette Stingray",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Silver Pearl",
+     "code": "986",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-1967"
+     ],
+     "note": "the only silver of 1967"
+    },
+    "2": {
+     "name": "Tuxedo Black",
+     "code": "900",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-1967"
+     ]
+    },
+    "3": {
+     "name": "Ermine White",
+     "code": "972",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-1967"
+     ],
+     "note": "some lists name 1967's white Polar White; the code is 972 either way",
+     "runner_up": "Polar White 972"
+    },
+    "4": {
+     "name": "Marlboro Maroon",
+     "code": "988",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-1967",
+      "b-proteam-1967",
+      "b-corvsport-1967"
+     ],
+     "note": "Corvsport prints Milano Maroon for 988; the other lists say Marlboro",
+     "runner_up": "Milano Maroon 988"
+    },
+    "5": {
+     "name": "Rally Red",
+     "code": "974",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-1967"
+     ]
+    },
+    "6": {
+     "name": "Sunfire Yellow",
+     "code": "984",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-1967"
+     ]
+    },
+    "7": {
+     "name": "Goodwood Green",
+     "code": "982",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-1967"
+     ],
+     "note": "the only green of 1967; one paint list gives 983"
+    },
+    "8": {
+     "name": "Elkhart Blue",
+     "code": "980",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "b-corvsport-1967",
+      "b-ncrs-67"
+     ],
+     "note": "a pale grey-blue; owners compare Elkhart to the older silver blue. Of the three 1967 blues the pairing is ordered by lightness",
+     "runner_up": "Lynndale Blue 978"
+    },
+    "9": {
+     "name": "Lynndale Blue",
+     "code": "978",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "b-corvsport-1967",
+      "b-cac-1967"
+     ],
+     "note": "the mid blue of the three 1967 blues; no description of the real shades found",
+     "runner_up": "Elkhart Blue 980"
+    },
+    "10": {
+     "name": "Marina Blue",
+     "code": "976",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-1967",
+      "b-cac-1967"
+     ],
+     "note": "the brightest blue of the three",
+     "runner_up": "Lynndale Blue 978"
+    }
+   }
+  },
+  "CHE_CorvetteZ06_02": {
+   "car_id": 314,
+   "year": 2002,
+   "make": "Chevrolet",
+   "model": "Corvette Z06",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Electron Blue Metallic",
+     "code": "21U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2002",
+      "b-cforum-z06-2002"
+     ],
+     "note": "the Z06's only blue (2002 was its first year; Navy Blue was dropped)"
+    },
+    "2": {
+     "name": "Millennium Yellow",
+     "code": "79U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-2002"
+     ]
+    },
+    "3": {
+     "name": "Torch Red",
+     "code": "70U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-2002",
+      "b-cforum-z06-2002"
+     ]
+    },
+    "4": {
+     "name": "Quicksilver Metallic",
+     "code": "12U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2002",
+      "b-cforum-z06-2002"
+     ],
+     "note": "the Z06's palette is five colours (Speedway White was not offered on it), so the grey one left is Quicksilver; the swatch is much darker than the real silver",
+     "runner_up": "Black 41U"
+    },
+    "5": {
+     "name": "Black",
+     "code": "41U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-2002",
+      "b-cforum-z06-2002"
+     ]
+    }
+   }
+  },
+  "CHE_CorvetteZ06_06": {
+   "car_id": 313,
+   "year": 2006,
+   "make": "Chevrolet",
+   "model": "Corvette Z06",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Velocity Yellow",
+     "code": "45U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2006",
+      "b-corvsport-2006"
+     ],
+     "note": "the maker's name: Velocity Yellow Tintcoat"
+    },
+    "2": {
+     "name": "Daytona Sunset Orange Metallic",
+     "code": "71U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2006",
+      "b-corvsport-2006"
+     ],
+     "note": "the only orange of 2006; Corvsport calls it Sunset Orange"
+    },
+    "3": {
+     "name": "Victory Red",
+     "code": "74U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2006",
+      "b-corvsport-2006"
+     ]
+    },
+    "4": {
+     "name": "Machine Silver Metallic",
+     "code": "67U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-2006",
+      "b-corvsport-2006"
+     ],
+     "note": "the Z06 had six colours and no white, so the light swatch is the silver",
+     "runner_up": "Arctic White 10U"
+    },
+    "5": {
+     "name": "LeMans Blue Metallic",
+     "code": "19U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2006",
+      "b-corvsport-2006"
+     ]
+    },
+    "6": {
+     "name": "Black",
+     "code": "41U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-2006",
+      "b-corvsport-2006"
+     ]
+    }
+   }
+  },
+  "CHE_CorvetteZR1_09": {
+   "car_id": 1069,
+   "year": 2009,
+   "make": "Chevrolet",
+   "model": "Corvette ZR1",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Jetstream Blue Metallic Tintcoat",
+     "code": "85U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-zr1-2009",
+      "b-corvsport-2009"
+     ]
+    },
+    "2": {
+     "name": "Velocity Yellow Tintcoat",
+     "code": "45U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-zr1-2009",
+      "b-corvsport-2009"
+     ]
+    },
+    "3": {
+     "name": "Atomic Orange Metallic",
+     "code": "83U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-zr1-2009",
+      "b-corvsport-2009"
+     ]
+    },
+    "4": {
+     "name": "Victory Red",
+     "code": "74U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-zr1-2009"
+     ],
+     "note": "code as on the other 2006-2009 Corvettes"
+    },
+    "5": {
+     "name": "Crystal Red Metallic Tintcoat",
+     "code": "89U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-2009"
+     ],
+     "note": "a 2009 Corvette colour; GM's ZR1 press list does not name it, but the swatch is a dark metallic red and the list has no other"
+    },
+    "6": {
+     "name": "Blade Silver Metallic",
+     "code": "17U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-zr1-2009",
+      "b-cac-2010rpo"
+     ],
+     "note": "the code is the one Corvette Action Center lists for the silver in 2010",
+     "runner_up": "Machine Silver Metallic"
+    },
+    "7": {
+     "name": "Cyber Gray Metallic",
+     "code": "57U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-zr1-2009",
+      "b-cac-2010rpo"
+     ]
+    },
+    "8": {
+     "name": "Black",
+     "code": "41U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-zr1-2009"
+     ]
+    }
+   }
+  },
+  "CHE_CorvetteZR1_70": {
+   "car_id": 315,
+   "year": 1970,
+   "make": "Chevrolet",
+   "model": "Corvette ZR1",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Bridgehampton Blue",
+     "code": "979",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-1970",
+      "b-ps-1970"
+     ],
+     "note": "the lighter of the two 1970 blues",
+     "runner_up": "Mulsanne Blue 976",
+     "variant": "white stripe"
+    },
+    "2": {
+     "name": "Mulsanne Blue",
+     "code": "976",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-1970",
+      "b-ps-1970"
+     ],
+     "note": "the dark blue",
+     "runner_up": "Bridgehampton Blue 979",
+     "variant": "white stripe"
+    },
+    "3": {
+     "name": "Donnybrooke Green",
+     "code": "982",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-1970",
+      "b-ps-1970"
+     ],
+     "note": "the only green of 1970",
+     "variant": "white stripe"
+    },
+    "4": {
+     "name": "Daytona Yellow",
+     "code": "984",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-1970",
+      "b-ps-1970"
+     ],
+     "variant": "black stripe"
+    },
+    "5": {
+     "name": "Ontario Orange",
+     "code": "991",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-1970",
+      "b-ps-1970"
+     ],
+     "variant": "black stripe"
+    },
+    "6": {
+     "name": "Corvette Bronze",
+     "code": "993",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-1970",
+      "b-ps-1970"
+     ],
+     "note": "a red-brown metallic; the other brown-red of 1970 is Marlboro Maroon (swatch 8)",
+     "runner_up": "Marlboro Maroon 975",
+     "variant": "black stripe"
+    },
+    "7": {
+     "name": "Monza Red",
+     "code": "974",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-1970",
+      "b-ps-1970"
+     ],
+     "variant": "black stripe"
+    },
+    "8": {
+     "name": "Marlboro Maroon",
+     "code": "975",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-1970",
+      "b-ps-1970"
+     ],
+     "variant": "white stripe"
+    },
+    "9": {
+     "name": "Classic White",
+     "code": "972",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-1970",
+      "b-ps-1970"
+     ],
+     "variant": "black stripe"
+    },
+    "10": {
+     "name": "Cortez Silver",
+     "code": "986",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-corvsport-1970",
+      "b-ps-1970"
+     ],
+     "variant": "black stripe"
+    },
+    "11": {
+     "name": "Laguna Gray",
+     "code": "992",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-corvsport-1970",
+      "b-ps-1970"
+     ],
+     "note": "a blue-grey metallic; 1970's only grey",
+     "variant": "white stripe"
+    }
+   }
+  },
+  "CHE_Corvette_20": {
+   "car_id": 1160,
+   "year": 2020,
+   "make": "Chevrolet",
+   "model": "Corvette Stingray",
+   "origin": "port from Forza Motorsport 2023 (newer_cars.json, in the launch pack)",
+   "swatches": {
+    "1": {
+     "name": "Torch Red",
+     "code": "GKZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c8-motor1",
+      "c8-gma-2020",
+      "c8-atu-2020",
+      "c8-phastek"
+     ],
+     "note": "The bright solid red, with agate grey stripes. The swatch is one of the FM2023 port's striped colours: the body colour is the real name, the stripes are FM2023's livery scheme (not a Chevrolet option). FM2023's list is not Chevrolet's: named from the C8's own 2020 palette by colour.",
+     "runner_up": "Long Beach Red Metallic Tintcoat",
+     "variant": "agate grey stripes"
+    },
+    "2": {
+     "name": "Torch Red",
+     "code": "GKZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c8-motor1",
+      "c8-gma-2020",
+      "c8-atu-2020",
+      "c8-phastek"
+     ],
+     "note": "The bright solid red, no stripes. The plain twin of the striped swatch above it (the same body colour, no stripes). FM2023's list is not Chevrolet's: named from the C8's own 2020 palette by colour.",
+     "runner_up": "Long Beach Red Metallic Tintcoat",
+     "variant": "no stripes"
+    },
+    "3": {
+     "name": "Zeus Bronze Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "c8-motor1",
+      "c8-gma-2020"
+     ],
+     "note": "The only bronze; no stripes on this paint scheme (FM2023 hides them). FM2023's list is not Chevrolet's: named from the C8's own 2020 palette by colour. No GM code found."
+    },
+    "4": {
+     "name": "Accelerate Yellow Metallic",
+     "code": "GD0",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "c8-motor1",
+      "c8-gma-2020",
+      "c8-atu-2020",
+      "c8-phastek"
+     ],
+     "note": "The amber yellow metallic, with black stripes. The swatch is one of the FM2023 port's striped colours: the body colour is the real name, the stripes are FM2023's livery scheme (not a Chevrolet option). FM2023's list is not Chevrolet's: named from the C8's own 2020 palette by colour.",
+     "variant": "black stripes"
+    },
+    "5": {
+     "name": "Accelerate Yellow Metallic",
+     "code": "GD0",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "c8-motor1",
+      "c8-gma-2020",
+      "c8-atu-2020",
+      "c8-phastek"
+     ],
+     "note": "The amber yellow metallic, no stripes. The plain twin of the striped swatch above it (the same body colour, no stripes). FM2023's list is not Chevrolet's: named from the C8's own 2020 palette by colour.",
+     "variant": "no stripes"
+    },
+    "6": {
+     "name": "Rapid Blue",
+     "code": "GMO",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c8-motor1",
+      "c8-gma-2020",
+      "c8-atu-2020"
+     ],
+     "note": "The bright solid blue, with dark grey stripes. The swatch is one of the FM2023 port's striped colours: the body colour is the real name, the stripes are FM2023's livery scheme (not a Chevrolet option). FM2023's list is not Chevrolet's: named from the C8's own 2020 palette by colour.",
+     "runner_up": "Elkhart Lake Blue Metallic",
+     "variant": "dark grey stripes"
+    },
+    "7": {
+     "name": "Rapid Blue",
+     "code": "GMO",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c8-motor1",
+      "c8-gma-2020",
+      "c8-atu-2020"
+     ],
+     "note": "The bright solid blue, no stripes. The plain twin of the striped swatch above it (the same body colour, no stripes). FM2023's list is not Chevrolet's: named from the C8's own 2020 palette by colour.",
+     "runner_up": "Elkhart Lake Blue Metallic",
+     "variant": "no stripes"
+    },
+    "8": {
+     "name": "Ceramic Matrix Gray Metallic",
+     "code": "G9F",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c8-cblogger",
+      "c8-atu-2020",
+      "c8-phastek"
+     ],
+     "note": "A mid-dark grey metallic; the C8's two dark greys are Ceramic Matrix Gray and the darker Shadow Gray; no stripes on this paint scheme. FM2023's list is not Chevrolet's: named from the C8's own 2020 palette by colour.",
+     "runner_up": "Shadow Gray Metallic"
+    },
+    "9": {
+     "name": "Arctic White",
+     "code": "G8G",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c8-motor1",
+      "c8-gma-2020",
+      "c8-atu-2020"
+     ],
+     "note": "The only white (the swatch is flagged metallic, the real Arctic White is solid); no stripes on this paint scheme. FM2023's list is not Chevrolet's: named from the C8's own 2020 palette by colour."
+    }
+   }
+  },
+  "CHE_Corvette_53": {
+   "car_id": 1564,
+   "year": 1953,
+   "make": "Chevrolet",
+   "model": "Corvette",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [
+      "b-wp-c1"
+     ],
+     "note": "a car with a single swatch: the picker shows no colour. The real colour: every 1953 Corvette was Polo White (no code found)"
+    }
+   }
+  },
+  "CHE_Corvette_60": {
+   "car_id": 1093,
+   "year": 1960,
+   "make": "Chevrolet",
+   "model": "Corvette",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Roman Red",
+     "code": "506A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "code as listed by Corvette Action Center",
+     "variant": "white coves"
+    },
+    "2": {
+     "name": "Roman Red",
+     "code": "506A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "code as listed by Corvette Action Center",
+     "variant": "silver coves"
+    },
+    "3": {
+     "name": "Roman Red",
+     "code": "506A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "code as listed by Corvette Action Center",
+     "variant": "no coves"
+    },
+    "4": {
+     "name": "Honduras Maroon",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "the only dark red-brown of the eight 1960 colours; no code found",
+     "variant": "white coves"
+    },
+    "5": {
+     "name": "Honduras Maroon",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "the only dark red-brown of the eight 1960 colours; no code found",
+     "variant": "no coves"
+    },
+    "6": {
+     "name": "Tuxedo Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cm-1960"
+     ],
+     "variant": "white coves"
+    },
+    "7": {
+     "name": "Tuxedo Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cm-1960"
+     ],
+     "variant": "silver coves"
+    },
+    "8": {
+     "name": "Tuxedo Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cm-1960"
+     ],
+     "variant": "no coves"
+    },
+    "9": {
+     "name": "Sateen Silver",
+     "code": "509A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "code as listed by Corvette Action Center",
+     "variant": "white coves"
+    },
+    "10": {
+     "name": "Sateen Silver",
+     "code": "509A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "code as listed by Corvette Action Center",
+     "variant": "no coves"
+    },
+    "11": {
+     "name": "Ermine White",
+     "code": "510A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "code as listed by Corvette Action Center",
+     "variant": "silver coves"
+    },
+    "12": {
+     "name": "Ermine White",
+     "code": "510A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "code as listed by Corvette Action Center",
+     "variant": "no coves"
+    },
+    "13": {
+     "name": "Horizon Blue",
+     "code": "502A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "code as listed by Corvette Action Center",
+     "variant": "white coves"
+    },
+    "14": {
+     "name": "Horizon Blue",
+     "code": "502A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "code as listed by Corvette Action Center",
+     "variant": "silver coves"
+    },
+    "15": {
+     "name": "Horizon Blue",
+     "code": "502A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "code as listed by Corvette Action Center",
+     "variant": "no coves"
+    },
+    "16": {
+     "name": "Tasco Turquoise",
+     "code": "504A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "code as listed by Corvette Action Center",
+     "variant": "white coves"
+    },
+    "17": {
+     "name": "Tasco Turquoise",
+     "code": "504A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "code as listed by Corvette Action Center",
+     "variant": "silver coves"
+    },
+    "18": {
+     "name": "Tasco Turquoise",
+     "code": "504A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "code as listed by Corvette Action Center",
+     "variant": "no coves"
+    },
+    "19": {
+     "name": "Cascade Green",
+     "code": "517A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "code as listed by Corvette Action Center",
+     "variant": "white coves"
+    },
+    "20": {
+     "name": "Cascade Green",
+     "code": "517A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-cac-1960",
+      "b-cm-1960"
+     ],
+     "note": "code as listed by Corvette Action Center",
+     "variant": "no coves"
+    }
+   }
+  },
+  "CHE_ElCaminoSS_70": {
+   "car_id": 1291,
+   "year": 1970,
+   "make": "Chevrolet",
+   "model": "El Camino SS",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Tuxedo Black",
+     "code": "19",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "variant": "white stripe"
+    },
+    "2": {
+     "name": "Classic White",
+     "code": "10",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "variant": "black stripe"
+    },
+    "3": {
+     "name": "Cranberry Red",
+     "code": "75",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "variant": "black stripe"
+    },
+    "4": {
+     "name": "Black Cherry",
+     "code": "78",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "note": "the factory's 'Maroon'",
+     "variant": "white stripe"
+    },
+    "5": {
+     "name": "Autumn Gold",
+     "code": "58",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag",
+      "a2-ps-gold-1970"
+     ],
+     "note": "the dark gold of the chart",
+     "runner_up": "Desert Sand 63",
+     "variant": "black stripe"
+    },
+    "6": {
+     "name": "Gobi Beige",
+     "code": "50",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "note": "a pale solid cream-beige (the chart gives it no metallic mark)",
+     "runner_up": "Desert Sand 63",
+     "variant": "black stripe"
+    },
+    "7": {
+     "name": "Desert Sand",
+     "code": "63",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag",
+      "a2-ps-gold-1970"
+     ],
+     "note": "a tan metallic; the factory's 'Saddle'",
+     "runner_up": "Gobi Beige 50",
+     "variant": "black stripe"
+    },
+    "8": {
+     "name": "Champagne Gold",
+     "code": "55",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag",
+      "a2-ps-gold-1970"
+     ],
+     "note": "the light gold of the chart",
+     "runner_up": "Autumn Gold 58",
+     "variant": "black stripe"
+    },
+    "9": {
+     "name": "Green Mist",
+     "code": "45",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "note": "a pale green; the factory's 'Medium Green'",
+     "variant": "black stripe"
+    },
+    "10": {
+     "name": "Forest Green",
+     "code": "48",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "variant": "white stripe"
+    },
+    "11": {
+     "name": "Misty Turquoise",
+     "code": "34",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "variant": "black stripe"
+    },
+    "12": {
+     "name": "Astro Blue",
+     "code": "25",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "note": "the bright medium blue",
+     "runner_up": "Mulsanne Blue 26",
+     "variant": "black stripe"
+    },
+    "13": {
+     "name": "Fathom Blue",
+     "code": "28",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "note": "the dark blue",
+     "variant": "white stripe"
+    },
+    "14": {
+     "name": "Cortez Silver",
+     "code": "14",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag",
+      "a2-ps-gold-1970"
+     ],
+     "variant": "black stripe"
+    },
+    "15": {
+     "name": "Shadow Gray",
+     "code": "17",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cs-1970",
+      "a2-cs-1970tag"
+     ],
+     "note": "a mid grey; the chart's Shadow Gray is a dark taupe, the only grey besides the silver",
+     "variant": "black stripe"
+    }
+   }
+  },
+  "CHE_HornetDaytona_94": {
+   "car_id": 1413,
+   "year": 1994,
+   "make": "Chevrolet",
+   "model": "Hornet (Daytona USA)",
+   "origin": "arcade car converted from the player's own arcade ROM (arcade_cars.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "an arcade livery car on the Monte Carlo SS donor's one swatch: no name shown"
+    }
+   }
+  },
+  "CHE_ImpalaSS_64": {
+   "car_id": 1300,
+   "year": 1964,
+   "make": "Chevrolet",
+   "model": "Impala SS",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Silver Blue",
+     "code": "912",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-hsb-1964",
+      "a2-atu-1964"
+     ],
+     "note": "a grey-blue metallic (Silver Blue Poly)"
+    },
+    "2": {
+     "name": "Azure Aqua",
+     "code": "918",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-hsb-1964",
+      "a2-atu-1964"
+     ],
+     "note": "a cyan-blue metallic (Azure Aqua Poly)",
+     "runner_up": "Lagoon Aqua 919"
+    },
+    "3": {
+     "name": "Lagoon Aqua",
+     "code": "919",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-hsb-1964",
+      "a2-atu-1964"
+     ],
+     "note": "a teal metallic (Lagoon Aqua Poly)",
+     "runner_up": "Azure Aqua 918"
+    },
+    "4": {
+     "name": "Meadow Green",
+     "code": "905",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-hsb-1964"
+     ],
+     "note": "a sage-green metallic (Meadow Green Poly)",
+     "runner_up": "Bahama Green 908"
+    },
+    "5": {
+     "name": "Goldwood",
+     "code": "943",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-hsb-1964",
+      "a2-atu-1964"
+     ],
+     "note": "a pale yellow (Goldwood Yellow)"
+    },
+    "6": {
+     "name": "Ember Red",
+     "code": "922",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-hsb-1964"
+     ],
+     "note": "the bright red",
+     "runner_up": "Riverside Red 923"
+    },
+    "7": {
+     "name": "Palomar Red",
+     "code": "948",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a2-hsb-1964",
+      "a2-atu-1964"
+     ],
+     "note": "a darker red; Palomar Red is a metallic maroon on the chart, FM4's chip is not flagged metallic",
+     "runner_up": "Riverside Red 923"
+    },
+    "8": {
+     "name": "Almond Fawn",
+     "code": "920",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a2-hsb-1964"
+     ],
+     "note": "a dark brown-olive metallic; the chart's tans are Almond Fawn, Saddle Tan and Desert Beige, matched by darkness",
+     "runner_up": "Saddle Tan 932"
+    },
+    "9": {
+     "name": "Saddle Tan",
+     "code": "932",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a2-hsb-1964"
+     ],
+     "note": "a warm tan metallic",
+     "runner_up": "Almond Fawn 920"
+    },
+    "10": {
+     "name": "Ermine White",
+     "code": "936",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-hsb-1964",
+      "a2-atu-1964"
+     ]
+    },
+    "11": {
+     "name": "Satin Silver",
+     "code": "940",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-hsb-1964",
+      "a2-atu-1964"
+     ],
+     "note": "a mid silver metallic (Satin Silver Poly)"
+    },
+    "12": {
+     "name": "Tuxedo Black",
+     "code": "900",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-hsb-1964"
+     ]
+    },
+    "13": {
+     "name": "Bahama Green",
+     "code": "908",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-hsb-1964"
+     ],
+     "note": "a very dark green metallic (Bahama Green Poly)",
+     "runner_up": "Meadow Green 905"
+    },
+    "14": {
+     "name": "Daytona Blue",
+     "code": "916",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-hsb-1964",
+      "a2-atu-1964"
+     ],
+     "note": "the dark blue metallic (Daytona Blue Poly)"
+    }
+   }
+  },
+  "CHE_ImpalaSS_96": {
+   "car_id": 1379,
+   "year": 1996,
+   "make": "Chevrolet",
+   "model": "Impala SS",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": "41",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-atu-impala96"
+     ],
+     "note": "GM's Black (41, WA8555); the SS was built in black, dark cherry and dark green-grey"
+    },
+    "2": {
+     "name": "Dark Cherry Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cc-impala96-cherry"
+     ],
+     "note": "the SS's red; the 1996 paint code was not found"
+    },
+    "3": {
+     "name": "Dark Green Gray Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-cc-impala96-green"
+     ],
+     "note": "the SS's third colour, a slate green-grey (FM4's chip reads blue-grey); the 1996 paint code was not found"
+    }
+   }
+  },
+  "CHE_MonteCarloSSStockCar_07": {
+   "car_id": 1120,
+   "year": 2008,
+   "make": "Chevrolet",
+   "model": "Monte Carlo SS Stock Car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a stock car with a single swatch (a livery base): the picker shows no colour"
+    }
+   }
+  },
+  "CHE_NovaSS_66": {
+   "car_id": 1354,
+   "year": 1966,
+   "make": "Chevrolet",
+   "model": "Nova SS",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Ermine White",
+     "code": "C",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-nr-66"
+     ]
+    },
+    "2": {
+     "name": "Lemonwood Yellow",
+     "code": "Y",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-66"
+     ],
+     "note": "a pale yellow solid",
+     "runner_up": "Cameo Beige V"
+    },
+    "3": {
+     "name": "Mist Blue",
+     "code": "D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-66"
+     ],
+     "note": "a pale grey-blue",
+     "runner_up": "Chateau Slate W"
+    },
+    "4": {
+     "name": "Marina Blue",
+     "code": "F",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-66"
+     ],
+     "note": "the bright blue",
+     "runner_up": "Danube Blue E"
+    },
+    "5": {
+     "name": "Danube Blue",
+     "code": "E",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a2-nr-66"
+     ],
+     "note": "a very dark blue; the chart's dark blue is Danube Blue",
+     "runner_up": "Marina Blue F"
+    },
+    "6": {
+     "name": "Tropic Turquoise",
+     "code": "L",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-66"
+     ],
+     "note": "the darker turquoise",
+     "runner_up": "Artesian Turquoise K"
+    },
+    "7": {
+     "name": "Artesian Turquoise",
+     "code": "K",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-66"
+     ],
+     "note": "the lighter turquoise",
+     "runner_up": "Tropic Turquoise L"
+    },
+    "8": {
+     "name": "Willow Green",
+     "code": "H",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-66"
+     ],
+     "note": "a grey-green",
+     "runner_up": "Chateau Slate W"
+    },
+    "9": {
+     "name": "Sandalwood Tan",
+     "code": "T",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a2-nr-66"
+     ],
+     "note": "an olive tan metallic; the tan / brown pair of the chart is Sandalwood Tan and Aztec Bronze",
+     "runner_up": "Aztec Bronze M"
+    },
+    "10": {
+     "name": "Cameo Beige",
+     "code": "V",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-66"
+     ],
+     "note": "a beige solid",
+     "runner_up": "Sandalwood Tan T"
+    },
+    "11": {
+     "name": "Aztec Bronze",
+     "code": "M",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a2-nr-66"
+     ],
+     "note": "a reddish bronze-brown metallic",
+     "runner_up": "Sandalwood Tan T"
+    },
+    "12": {
+     "name": "Madeira Maroon",
+     "code": "N",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-66"
+     ],
+     "note": "a dark maroon"
+    },
+    "13": {
+     "name": "Regal Red",
+     "code": "R",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-nr-66"
+     ],
+     "note": "the 1966 red"
+    },
+    "14": {
+     "name": "Chateau Slate",
+     "code": "W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-66"
+     ],
+     "note": "a mid grey",
+     "runner_up": "Willow Green H"
+    },
+    "15": {
+     "name": "Tuxedo Black",
+     "code": "A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-nr-66"
+     ]
+    }
+   }
+  },
+  "CHE_NovaSS_69": {
+   "car_id": 1429,
+   "year": 1969,
+   "make": "Chevrolet",
+   "model": "Nova SS",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Dover White",
+     "code": "50",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-nr-69",
+      "a2-cs-1969"
+     ]
+    },
+    "2": {
+     "name": "Garnet Red",
+     "code": "52",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-nr-69",
+      "a2-cs-1969"
+     ]
+    },
+    "3": {
+     "name": "Burgundy",
+     "code": "67",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-69",
+      "a2-cs-1969"
+     ],
+     "note": "a very dark red metallic; the factory's 'Maroon'"
+    },
+    "4": {
+     "name": "Hugger Orange",
+     "code": "72",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1969"
+     ],
+     "note": "special SS / COPO colour; the Nova's own cowl-tag list has no orange, so the code is the 1969 Chevrolet one"
+    },
+    "5": {
+     "name": "Daytona Yellow",
+     "code": "76",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-cs-1969"
+     ],
+     "note": "special SS / COPO colour; code from the 1969 Chevrolet chart"
+    },
+    "6": {
+     "name": "Butternut Yellow",
+     "code": "40",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-69",
+      "a2-cs-1969"
+     ],
+     "note": "a pale yellow",
+     "runner_up": "Daytona Yellow 76"
+    },
+    "7": {
+     "name": "Rallye Green",
+     "code": "79",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-69"
+     ],
+     "note": "a strong green; Rallye Green is the Nova list's extra paint"
+    },
+    "8": {
+     "name": "Fathom Green",
+     "code": "57",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-69",
+      "a2-cs-1969"
+     ],
+     "note": "a very dark green",
+     "runner_up": "Rallye Green 79"
+    },
+    "9": {
+     "name": "Frost Lime",
+     "code": "59",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-69",
+      "a2-cs-1969"
+     ],
+     "note": "a pale green (also written Frost Green)"
+    },
+    "10": {
+     "name": "Glacier Blue",
+     "code": "53",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-69",
+      "a2-cs-1969"
+     ],
+     "note": "the light blue",
+     "runner_up": "LeMans Blue 71"
+    },
+    "11": {
+     "name": "Azure Turquoise",
+     "code": "55",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-69",
+      "a2-cs-1969"
+     ],
+     "note": "a blue-turquoise",
+     "runner_up": "Glacier Blue 53"
+    },
+    "12": {
+     "name": "LeMans Blue",
+     "code": "71",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-69",
+      "a2-cs-1969"
+     ],
+     "note": "the bright blue (the factory's 'Bright Blue')",
+     "runner_up": "Dusk Blue 51"
+    },
+    "13": {
+     "name": "Dusk Blue",
+     "code": "51",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-69",
+      "a2-cs-1969"
+     ],
+     "note": "the dark blue",
+     "runner_up": "LeMans Blue 71"
+    },
+    "14": {
+     "name": "Burnished Brown",
+     "code": "61",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a2-nr-69",
+      "a2-cs-1969"
+     ],
+     "note": "a dark brown"
+    },
+    "15": {
+     "name": "Olympic Gold",
+     "code": "65",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a2-nr-69",
+      "a2-cs-1969"
+     ],
+     "note": "a medium gold; the chart has two golds, Champagne (pale) and Olympic Gold, and the list one",
+     "runner_up": "Champagne 63"
+    },
+    "16": {
+     "name": "Cortez Silver",
+     "code": "69",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-nr-69",
+      "a2-cs-1969"
+     ]
+    },
+    "17": {
+     "name": "Tuxedo Black",
+     "code": "10",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a2-nr-69",
+      "a2-cs-1969"
+     ]
+    }
+   }
+  },
+  "CHE_ScorpioDaytona2_98": {
+   "car_id": 1344,
+   "year": 1998,
+   "make": "Chevrolet",
+   "model": "Scorpio (Daytona USA 2)",
+   "origin": "arcade car converted from the player's own arcade ROM (arcade_cars.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "an arcade livery car on the Monte Carlo SS donor's one swatch: no name shown"
+    }
+   }
+  },
+  "CHE_Spark_11": {
+   "car_id": 1356,
+   "year": 2011,
+   "make": "Chevrolet",
+   "model": "Spark",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Green Cocktail Metallic",
+     "code": "GJU",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-atu-spark-2010",
+      "c-carsales-barina-spark"
+     ],
+     "note": "the Spark's lime green (Holden: Cocktail Green)",
+     "runner_up": "Cocktail Green"
+    },
+    "2": {
+     "name": "Olympic White",
+     "code": "GAZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-atu-spark-2010",
+      "c-parkers-spark"
+     ]
+    },
+    "3": {
+     "name": "Carbon Flash Metallic",
+     "code": "GAR",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-atu-spark-2010",
+      "c-carsales-barina-spark"
+     ],
+     "note": "the Spark's black (Holden: Carbon Flash Black)"
+    },
+    "4": {
+     "name": "Super Red",
+     "code": "GJS",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-atu-spark-2010",
+      "c-parkers-spark"
+     ],
+     "note": "the Spark's solid red (Holden: Chilli Red)",
+     "runner_up": "Chilli Red"
+    },
+    "5": {
+     "name": "Moroccan Blue Metallic",
+     "code": "GCV",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-atu-spark-2010",
+      "c-parkers-spark",
+      "c-carsales-barina-spark"
+     ]
+    },
+    "6": {
+     "name": "Misty Lake Metallic",
+     "code": "GCY",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-atu-spark-2010",
+      "c-parkers-spark"
+     ],
+     "note": "the light blue"
+    },
+    "7": {
+     "name": "Ice Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-parkers-spark"
+     ],
+     "note": "the Spark's silver: UK lists Ice silver, touch-up lists Switchblade Silver GAN (Holden: Nitrate Silver)",
+     "runner_up": "Switchblade Silver Metallic"
+    },
+    "8": {
+     "name": "Ice Teal Metallic",
+     "code": "GJT",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-atu-spark-2010",
+      "c-parkers-spark"
+     ]
+    },
+    "9": {
+     "name": "Pearl Pink",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-parkers-spark",
+      "c-atu-spark-2010"
+     ],
+     "note": "UK name; touch-up and Holden call it Luscious Kiss Pink",
+     "runner_up": "Luscious Kiss Pink Metallic"
+    }
+   }
+  },
+  "CHE_Volt_11": {
+   "car_id": 1373,
+   "year": 2011,
+   "make": "Chevrolet",
+   "model": "Volt",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Viridian Joule Tricoat",
+     "code": "GLC",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-autoblog-viridian",
+      "c-atu-volt-2011"
+     ],
+     "note": "the silvery grey-green launch colour; touch-up lists call the paint Urban Fresh Tricoat",
+     "runner_up": "Cyber Gray Metallic"
+    },
+    "2": {
+     "name": "Crystal Red Tintcoat",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-cars-volt-colors",
+      "c-atu-volt-2011"
+     ],
+     "note": "the Volt's dark red; touch-up lists give GBE as Crystal Claret Tintcoat, unconfirmed as the same paint",
+     "runner_up": "Crystal Claret Tintcoat GBE"
+    },
+    "3": {
+     "name": "Cyber Gray Metallic",
+     "code": "GBV",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-atu-volt-2011"
+     ],
+     "note": "the dark grey"
+    },
+    "4": {
+     "name": "Silver Ice Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-cars-volt-colors"
+     ],
+     "note": "the Volt's silver; touch-up lists give Switchblade Silver GAN",
+     "runner_up": "Switchblade Silver Metallic GAN"
+    },
+    "5": {
+     "name": "White Diamond Tricoat",
+     "code": "GBN",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-atu-volt-2011"
+     ],
+     "note": "a pearl white (the Volt's Summit White came with 2012)",
+     "runner_up": "Summit White"
+    },
+    "6": {
+     "name": "Black",
+     "code": "GBA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-cars-volt-colors",
+      "c-atu-volt-2011"
+     ],
+     "note": "GM's solid Black"
+    }
+   }
+  }
+ }
+}

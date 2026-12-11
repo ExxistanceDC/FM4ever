@@ -16,7 +16,7 @@ endif()
 # all take it from here. Three parts, major.minor.patch (the Windows version resources need them). The
 # tester builds ran 0.4.x up to 0.4.12; the first public release is 0.7.0. Bump
 # it before each release.
-set(FM4EVER_VERSION 0.7.3)
+set(FM4EVER_VERSION 0.7.5)
 string(REPLACE "." ";" _fm4ever_parts "${FM4EVER_VERSION}")
 list(GET _fm4ever_parts 0 FM4EVER_VERSION_MAJOR)
 list(GET _fm4ever_parts 1 FM4EVER_VERSION_MINOR)
@@ -183,6 +183,7 @@ set(FM4_SOURCES
     src/app/game_ui_art.cpp
     src/app/graphics_presets.cpp
     src/app/crash_handler.cpp
+    src/app/custom_music.cpp
     src/app/file_query_debug.cpp
     src/app/first_run_pick.cpp
     src/app/first_run_resolution.cpp
@@ -190,6 +191,8 @@ set(FM4_SOURCES
     src/app/game_code_cpu.cpp
     src/app/game_code_message.cpp
     src/app/gpu_check.cpp
+    src/app/guide.cpp
+    src/app/guide_chord.cpp
     src/app/host_input.cpp
     src/app/impulse_feel.cpp
     src/app/keyboard_input.cpp
@@ -209,6 +212,7 @@ set(FM4_SOURCES
     src/app/options_prompt.cpp
     src/app/startup_summary.cpp
     src/app/system_info.cpp
+    src/app/system_load.cpp
     src/app/text_entry.cpp
     src/app/title_version.cpp
     src/app/user_settings.cpp
@@ -228,6 +232,7 @@ set(FM4_SOURCES
     src/game/card_ratings.cpp
     src/game/car_detail.cpp
     src/game/car_shadow.cpp
+    src/game/chase_camera_ground.cpp
     src/game/controller_lines.cpp
     src/game/controller_options.cpp
     src/game/enhancements.cpp
@@ -250,8 +255,15 @@ set(FM4_SOURCES
     src/game/makes.cpp
     src/game/mix_declick.cpp
     src/game/mix_frame_hook.cpp
+    src/game/audio_threads.cpp
+    src/game/stutter_log.cpp
+    src/game/save_timing.cpp
+    src/game/sql_probe.cpp
+    src/game/block_deflate.cpp
+    src/game/block_deflate_core.cpp
     src/game/mode_select.cpp
     src/game/mode_select_options.cpp
+    src/game/guide_game.cpp
     src/game/movie_skip.cpp
     src/game/offline_achievements.cpp
     src/game/offline_achievements_text.cpp
@@ -266,6 +278,7 @@ set(FM4_SOURCES
     src/game/pause_hud_row.cpp
     src/game/pc_settings_menu.cpp
     src/game/photo_camera.cpp
+    src/game/port_labels.cpp
     src/game/power_units.cpp
     src/game/prompt_keys.cpp
     src/game/prompt_strings.cpp
@@ -273,22 +286,27 @@ set(FM4_SOURCES
     src/game/quick_race_laps.cpp
     src/game/quit_game.cpp
     src/game/rear_wheel.cpp
+    src/game/driver_hands.cpp
     src/game/reflection_rate.cpp
     src/game/render_wait.cpp
     src/game/rim_paint.cpp
     src/game/scene_tiling.cpp
     src/game/split_guest.cpp
+    src/game/stream_log.cpp
+    src/game/stream_retry.cpp
     src/game/stripe_fix.cpp
     src/game/thumbnail_render.cpp
     src/game/time_of_day_labels.cpp
     src/game/title_skip.cpp
     src/game/view_light_guard.cpp
     src/game/track_textures.cpp
+    src/game/ui_sound.cpp
     src/game/wheel_blur.cpp
     src/gpu/cpu_read_trace.cpp
     src/gpu/frame_timing.cpp
     src/gpu/hdr_display.cpp
     src/gpu/low_latency.cpp
+    src/gpu/port_label_art.cpp
     src/gpu/render_rate.cpp
     src/gpu/screenshot.cpp
     src/gpu/shader_loads.cpp
@@ -296,6 +314,9 @@ set(FM4_SOURCES
     src/gpu/survey.cpp
     src/gpu/vrr_status.cpp
     src/gpu/wide_art.cpp
+    # Setup's small JSON reader (header-only setup/core/include beside it): the source game labels read the
+    # installed bin\inventory.json with it (game\port_labels.cpp).
+    ${CMAKE_CURRENT_SOURCE_DIR}/../setup/core/src/json.cpp
 )
 # NVIDIA Streamline: LOW LATENCY and DLSS frame generation. Its MIT headers as
 # scripts\build\Build-Streamline.ps1 leaves them (Tools\streamline's with patches\streamline applied:
@@ -375,10 +396,38 @@ add_executable(fm4_dualsense_feel_test EXCLUDE_FROM_ALL src/app/dualsense_feel_t
     src/app/dualsense_feel.cpp ${_fm4_repo_root}/sdk/rexglue-sdk/src/input/dualsense.cpp)
 target_include_directories(fm4_dualsense_feel_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${_fm4_repo_root}/sdk/rexglue-sdk/include)
+# The unit test of the per-hand arm offset; built only when asked for:
+# cmake --build out\fm4 --target fm4_driver_hands_test, then out\fm4\fm4_driver_hands_test.exe.
+add_executable(fm4_driver_hands_test EXCLUDE_FROM_ALL src/game/driver_hands_test.cpp)
+target_include_directories(fm4_driver_hands_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # The unit test of the mix-block de-click; built only when asked for:
 # cmake --build out\fm4 --target fm4_mix_declick_test, then out\fm4\fm4_mix_declick_test.exe.
 add_executable(fm4_mix_declick_test EXCLUDE_FROM_ALL src/game/mix_declick_test.cpp src/game/mix_declick.cpp)
 target_include_directories(fm4_mix_declick_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The repeated-block counter; built only when asked for:
+# cmake --build out\fm4 --target fm4_audio_repeat_test, then out\fm4\fm4_audio_repeat_test.exe.
+add_executable(fm4_audio_repeat_test EXCLUDE_FROM_ALL src/game/audio_repeat_test.cpp)
+target_include_directories(fm4_audio_repeat_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The in-game guide's BACK + START chord and card sizes; built only when asked for:
+# cmake --build out\fm4 --target fm4_guide_test, then out\fm4\fm4_guide_test.exe.
+add_executable(fm4_guide_test EXCLUDE_FROM_ALL src/app/guide_chord_test.cpp src/app/guide_chord.cpp)
+target_include_directories(fm4_guide_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The custom-music its decoders, from fm4/thirdparty, unmodified: dr_mp3 0.7.4, dr_flac 0.13.4 and
+# dr_wav 0.14.6 (https://github.com/mackron/dr_libs at 35b5c392cc15456736c440a68dbe073178bbffe0; public domain or
+# MIT-0; dr_mp3 holds minimp3, CC0) and stb_vorbis 1.25 (https://github.com/nothings/stb at
+# 033efa1bcb750136ac98e997d53833b758e0089b; public domain or MIT). Cover pictures with the SDK's stb_image.
+set(FM4_MUSIC_SOURCES src/app/music_codecs.cpp src/app/music_tags.cpp src/app/music_resample.cpp
+    src/app/music_player.cpp)
+list(APPEND FM4_SOURCES ${FM4_MUSIC_SOURCES} src/game/custom_music_hooks.cpp src/game/audio_music_row.cpp)
+set_source_files_properties(src/app/music_codecs.cpp PROPERTIES INCLUDE_DIRECTORIES
+    "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/dr_libs;${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/stb_vorbis"
+    COMPILE_OPTIONS "-w")
+set_source_files_properties(src/app/music_tags.cpp PROPERTIES INCLUDE_DIRECTORIES
+    "${_fm4_repo_root}/sdk/rexglue-sdk/thirdparty/stb")
+# Its unit test (tags, the resampler, the player on made-up songs); built only when asked for:
+# cmake --build out\fm4 --target fm4_custom_music_test, then out\fm4\fm4_custom_music_test.exe.
+add_executable(fm4_custom_music_test EXCLUDE_FROM_ALL src/app/custom_music_test.cpp ${FM4_MUSIC_SOURCES})
+target_include_directories(fm4_custom_music_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # The unit test of the Xbox trigger-motor feel; built only when asked for:
 # cmake --build out\fm4 --target fm4_impulse_feel_test, then out\fm4\fm4_impulse_feel_test.exe.
 add_executable(fm4_impulse_feel_test EXCLUDE_FROM_ALL src/app/impulse_feel_test.cpp
@@ -411,10 +460,15 @@ target_include_directories(fm4_view_light_guard_test PRIVATE ${CMAKE_CURRENT_SOU
 # fm4_paint_room_rooms_test, then out\fm4\fm4_paint_room_rooms_test.exe.
 add_executable(fm4_paint_room_rooms_test EXCLUDE_FROM_ALL src/game/paint_room_rooms_test.cpp)
 target_include_directories(fm4_paint_room_rooms_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_definitions(fm4_paint_room_rooms_test PRIVATE FM4EVER_UNRELEASED=$<BOOL:${FM4EVER_UNRELEASED}>)
 # Quick Race's LAPS choices: cmake --build out\fm4 --target fm4_quick_race_laps_test, then
 # out\fm4\fm4_quick_race_laps_test.exe.
 add_executable(fm4_quick_race_laps_test EXCLUDE_FROM_ALL src/game/quick_race_laps_test.cpp)
 target_include_directories(fm4_quick_race_laps_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The chase cameras' bridge rule (src/game/chase_camera_ground_rules.h): cmake --build out\fm4 --target
+# fm4_chase_camera_ground_test, then out\fm4\fm4_chase_camera_ground_test.exe.
+add_executable(fm4_chase_camera_ground_test EXCLUDE_FROM_ALL src/game/chase_camera_ground_test.cpp)
+target_include_directories(fm4_chase_camera_ground_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # ENHANCEMENTS > GRID SIZE's rules (src/game/grid_size_rules.h): cmake --build out\fm4 --target
 # fm4_grid_size_test, then out\fm4\fm4_grid_size_test.exe.
 add_executable(fm4_grid_size_test EXCLUDE_FROM_ALL src/game/grid_size_test.cpp)
@@ -430,6 +484,14 @@ target_compile_definitions(fm4_gameplay_rules_test PRIVATE FM4EVER_UNRELEASED=$<
 # fm4_mode_select_options_test, then out\fm4\fm4_mode_select_options_test.exe.
 add_executable(fm4_mode_select_options_test EXCLUDE_FROM_ALL src/game/mode_select_options_test.cpp)
 target_include_directories(fm4_mode_select_options_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The benchmark's way back into My Profile (src/game/benchmark_walk.h): cmake --build out\fm4 --target
+# fm4_benchmark_walk_test, then out\fm4\fm4_benchmark_walk_test.exe.
+add_executable(fm4_benchmark_walk_test EXCLUDE_FROM_ALL src/game/benchmark_walk_test.cpp)
+target_include_directories(fm4_benchmark_walk_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The benchmark results' value of a setting that applies from the next start (src/app/next_start_label.h):
+# cmake --build out\fm4 --target fm4_next_start_label_test, then out\fm4\fm4_next_start_label_test.exe.
+add_executable(fm4_next_start_label_test EXCLUDE_FROM_ALL src/app/next_start_label_test.cpp)
+target_include_directories(fm4_next_start_label_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # The offline achievements' counting rules: cmake --build out\fm4 --target fm4_offline_achievements_test,
 # then out\fm4\fm4_offline_achievements_test.exe.
 add_executable(fm4_offline_achievements_test EXCLUDE_FROM_ALL src/game/offline_achievements_test.cpp)
@@ -446,6 +508,40 @@ target_include_directories(fm4_text_entry_chars_test PRIVATE ${CMAKE_CURRENT_SOU
 # asked for: cmake --build out\fm4 --target fm4_time_of_day_labels_test, then out\fm4\fm4_time_of_day_labels_test.exe.
 add_executable(fm4_time_of_day_labels_test EXCLUDE_FROM_ALL src/game/time_of_day_labels_test.cpp)
 target_include_directories(fm4_time_of_day_labels_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The unit test of the track texture retry policy (src/game/stream_retry_policy.h); built only when asked
+# for: cmake --build out\fm4 --target fm4_stream_retry_policy_test, then out\fm4\fm4_stream_retry_policy_test.exe.
+add_executable(fm4_stream_retry_policy_test EXCLUDE_FROM_ALL src/game/stream_retry_policy_test.cpp)
+target_include_directories(fm4_stream_retry_policy_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The unit test of the source game labels' lookup and placement (src/game/port_labels.h), with the released
+# ports of content/inventory.json counted; built only when asked for: cmake --build out\fm4 --target
+# fm4_port_labels_test, then out\fm4\fm4_port_labels_test.exe.
+add_executable(fm4_port_labels_test EXCLUDE_FROM_ALL src/game/port_labels_test.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../setup/core/src/json.cpp)
+target_include_directories(fm4_port_labels_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../setup/core/include)
+target_compile_definitions(fm4_port_labels_test PRIVATE
+    FM4_PORT_LABELS_INVENTORY="${CMAKE_CURRENT_SOURCE_DIR}/../content/inventory.json")
+# The unit test of the log's [load] line (src/app/system_load_math.h); built only when asked for:
+# cmake --build out\fm4 --target fm4_system_load_test, then out\fm4\fm4_system_load_test.exe.
+add_executable(fm4_system_load_test EXCLUDE_FROM_ALL src/app/system_load_test.cpp)
+target_include_directories(fm4_system_load_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The unit test of the log's [stutter] line (src/game/stutter_log_math.h), its [slow screen] line and the
+# profile save's stage timing (src/game/save_timing_math.h); built only when asked for:
+# cmake --build out\fm4 --target fm4_stutter_test, then out\fm4\fm4_stutter_test.exe.
+add_executable(fm4_stutter_test EXCLUDE_FROM_ALL src/game/stutter_log_test.cpp)
+target_include_directories(fm4_stutter_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# miniz 3.0.2 (MIT, setup/thirdparty/miniz, the copy setup vendors): the native deflate of the race-time database
+# blocks (src/game/block_deflate_core.h), in FM4ever on Windows and Linux.
+enable_language(C)
+add_library(fm4_miniz STATIC ${CMAKE_CURRENT_SOURCE_DIR}/../setup/thirdparty/miniz/miniz.c)
+target_include_directories(fm4_miniz SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../setup/thirdparty/miniz)
+target_compile_definitions(fm4_miniz PUBLIC MINIZ_NO_ZLIB_COMPATIBLE_NAMES MINIZ_NO_TIME MINIZ_NO_STDIO
+                                             MINIZ_NO_ARCHIVE_APIS)
+# Its unit test (round trips, the worst cases, the fallback); built only when asked for:
+# cmake --build out\fm4 --target fm4_block_deflate_test, then out\fm4\fm4_block_deflate_test.exe.
+add_executable(fm4_block_deflate_test EXCLUDE_FROM_ALL src/game/block_deflate_test.cpp src/game/block_deflate_core.cpp)
+target_include_directories(fm4_block_deflate_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(fm4_block_deflate_test PRIVATE fm4_miniz)
 # The unit test of the Linux build's SDL sounds across a restart of SDL's audio (src/app/sdl_sound.h; SDK patch 0168),
 # against the SDK's SDL on Windows too; built only when asked for: cmake --build out\fm4 --target fm4_sdl_sound_test,
 # then out\fm4\fm4_sdl_sound_test.exe.
@@ -532,6 +628,26 @@ endif()
 set_target_properties(fm4 PROPERTIES OUTPUT_NAME FM4ever)
 add_dependencies(fm4 fm4_build_id)
 target_include_directories(fm4 PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+# The in-game guide's logo (src/app/guide.cpp): Setup's red 4EVER mark (data\art\installer\4ever_logo.png,
+# the player's art, not in git), embedded when it is there; without it the guide's header shows GUIDE alone.
+set(_fm4_guide_logo_png ${CMAKE_CURRENT_SOURCE_DIR}/../data/art/installer/4ever_logo.png)
+if(EXISTS ${_fm4_guide_logo_png})
+    # (Not added to CMAKE_CONFIGURE_DEPENDS here: setup/CMakeLists.txt, in the same build, already does, and ninja
+    # refuses the file twice.)
+    file(READ ${_fm4_guide_logo_png} _fm4_guide_logo_hex HEX)
+    string(LENGTH "${_fm4_guide_logo_hex}" _fm4_guide_logo_len)
+    math(EXPR _fm4_guide_logo_bytes "${_fm4_guide_logo_len} / 2")
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," _fm4_guide_logo_array "${_fm4_guide_logo_hex}")
+    file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/fm4ever_guide_logo_png.h CONTENT
+"// Generated from data/art/installer/4ever_logo.png by fm4/CMakeLists.txt. Not in git.
+#pragma once
+#include <cstddef>
+static const unsigned char kGuideLogoPng[] = {${_fm4_guide_logo_array}};
+static const size_t kGuideLogoPngSize = ${_fm4_guide_logo_bytes};
+")
+else()
+    file(REMOVE ${CMAKE_CURRENT_BINARY_DIR}/fm4ever_guide_logo_png.h)
+endif()
 if(NOT WIN32)
     # stb_image, as the SDK vendors it: the PNG reader of src/app/linux_stubs.cpp (WIC on Windows).
     target_include_directories(fm4 SYSTEM PRIVATE ${_fm4_repo_root}/sdk/rexglue-sdk/thirdparty/stb)
@@ -851,7 +967,7 @@ add_custom_target(fm4_pipeline_keys ALL
         ${CMAKE_CURRENT_SOURCE_DIR}/shipped/pipeline-keys.fm4pkey ${FM4_BIN_DIR}
     VERBATIM)
 
-
+include(paint_names.cmake)  # the paint-name table in bin\ and its unit test: a file of its own, see there
 
 # The setup app: FM4ever-Setup.exe next to FM4ever.exe, its own targets.
 if(WIN32)  # not in the Linux build yet (the Linux setup)
@@ -859,6 +975,7 @@ if(WIN32)  # not in the Linux build yet (the Linux setup)
 endif()
 
 target_link_libraries(fm4 PRIVATE fm4_renderer)
+target_link_libraries(fm4 PRIVATE fm4_miniz)  # the race-time database blocks' deflate (src/game/block_deflate_core.cpp)
 target_link_libraries(fm4 PRIVATE rex::xxhash)  # the shaders' hashes (src/gpu/shader_loads.cpp)
 target_link_libraries(fm4 PRIVATE fm4_renderer_live)  # Shadow mode (fm4_renderer_shadow)
 if(FM4_RENDERER_LIVE_VULKAN)
@@ -879,4 +996,5 @@ if(WIN32)
     target_link_libraries(fm4 PRIVATE dwmapi)  # DWMWA_CLOAKED (src/gpu/vrr_status.cpp)
     # DXGI adapters, Windows' version (src/app/system_info.cpp)
     target_link_libraries(fm4 PRIVATE dxgi advapi32)
+    target_link_libraries(fm4 PRIVATE pdh)  # GPU performance counters (src/app/system_load.cpp)
 endif()

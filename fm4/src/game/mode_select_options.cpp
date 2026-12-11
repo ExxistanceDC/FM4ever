@@ -85,7 +85,11 @@ int64_t Ms(int ms) {
 }
 
 std::atomic<int64_t> g_offered_at{0};  // ticks: the prompt was last offered
+std::atomic<int64_t> g_guide_asked{0};  // ticks: the guide asked for OPTIONS
+std::atomic<int64_t> g_profile_asked{0};  // ticks: the benchmark asked for My Profile back
+std::atomic<int64_t> g_seen_any{0};     // ticks: the mode select's input last ran (any thread)
 std::atomic<bool> g_open_options{false};
+std::atomic<int> g_levels_now{0};       // the tile list's open levels at its last input (Levels)
 // The SELECT that opened OPTIONS is still down (WatchRelease).
 std::atomic<bool> g_opening_held{false};
 std::atomic<uint32_t> g_watch_serial{0};
@@ -132,6 +136,7 @@ bool OnModeSelectInput(PPCContext& ctx, uint8_t* base, uint32_t screen, uint32_t
   // frame instead of the screen's input).
   const bool returned = now - g_seen > Ms(int(PressGate::kGapMs));
   g_seen = now;
+  g_seen_any = now;
   const int64_t ms = NowMs();
   if (g_route.ModeSelect(ms, returned)) {
     REXLOG_INFO("[mode select] SELECT (home) in OPTIONS: on to the career home (PLAY CAREER)");
@@ -140,6 +145,7 @@ bool OnModeSelectInput(PPCContext& ctx, uint8_t* base, uint32_t screen, uint32_t
     return true;
   }
   const int levels = Levels(base, screen);
+  g_levels_now.store(levels, std::memory_order_relaxed);
   if (levels != g_levels_logged) {
     g_levels_logged = levels;
     REXLOG_INFO("[mode select] list levels {}: the OPTIONS shortcut {}", levels,
@@ -150,10 +156,26 @@ bool OnModeSelectInput(PPCContext& ctx, uint8_t* base, uint32_t screen, uint32_t
   // held, not as a new press (mode_select_options_gate.h).
   const bool down = (g.Call(sub_822D0AC8, {input, kMenus, kActionSelect, 1}) & 0xFF) != 0;
   bool offered = false;
-  const bool fire = g_gate.Frame(ms, down, levels == 1 && !fm4::quit_dialog::Active(), &offered);
+  bool fire = g_gate.Frame(ms, down, levels == 1 && !fm4::quit_dialog::Active(), &offered);
   if (offered) {
     g_offered_at = now;
     fm4::options_prompt::Show();
+  }
+  // The guide's OPTIONS.
+  const int64_t asked = g_guide_asked.exchange(0);
+  if (asked && now - asked < Ms(3000) && levels == 1 && !fm4::quit_dialog::Active()) {
+    REXLOG_INFO("[mode select] the guide's OPTIONS");
+    fire = true;
+  }
+  // The benchmark's way back: My Profile as the run found it, its focus put back by the run.
+  const int64_t profile_asked = g_profile_asked.exchange(0);
+  const bool profile = profile_asked && now - profile_asked < Ms(3000) && levels == 1 && !fm4::quit_dialog::Active();
+  if (profile) {
+    REXLOG_INFO("[mode select] the benchmark's way back: My Profile");
+    fire = true;
+  } else if (profile_asked) {
+    REXLOG_WARN("[mode select] the benchmark's way back: not now (list levels {}{})", levels,
+                fm4::quit_dialog::Active() ? ", QUIT GAME? open" : "");
   }
   if (!fire) return false;
   // The tiles' focus kept for the way back, as a tile's own action keeps it.
@@ -169,11 +191,14 @@ bool OnModeSelectInput(PPCContext& ctx, uint8_t* base, uint32_t screen, uint32_t
     g.Reset();
   }
   g.CallVirtual(screen, kPlaySound, {screen, Load32(base, kAcceptSound)});
-  g_open_options = true;
+  // (The benchmark's way back: the focus the run put back, and no SELECT of the player's to watch.)
+  g_open_options = !profile;
   g_route.Opened(ms);
   g_offered_at = 0;
-  g_opening_held = true;
-  std::thread(WatchRelease, ++g_watch_serial).detach();
+  if (!profile) {
+    g_opening_held = true;
+    std::thread(WatchRelease, ++g_watch_serial).detach();
+  }
   const uint32_t ui = g.Call(sub_822B9418, {});
   REXLOG_INFO("[mode select] SELECT: OPTIONS opens (tile focus {} {}, game mode {})",
               Plausible(mode) ? int32_t(Load32(base, mode + kTileColumn)) : -1,
@@ -186,6 +211,14 @@ bool OnModeSelectInput(PPCContext& ctx, uint8_t* base, uint32_t screen, uint32_t
 bool TakeOpenOptions() { return g_open_options.exchange(false); }
 
 bool Offered() { return Ticks() - g_offered_at.load(std::memory_order_relaxed) < Ms(100); }
+
+bool Up() { return Ticks() - g_seen_any.load(std::memory_order_relaxed) < Ms(150); }
+
+int OpenLevels() { return g_levels_now.load(std::memory_order_relaxed); }
+
+void RequestOptions() { g_guide_asked = Ticks(); }
+
+void RequestProfile() { g_profile_asked = Ticks(); }
 
 }  // namespace fm4::mode_select_options
 

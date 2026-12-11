@@ -1,0 +1,265 @@
+{
+ "format": 1,
+ "make": "GMC",
+ "about": "GMC paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "hg-atu-gmc-83": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/gmc/1983/vandura",
+   "what": "AutomotiveTouchup, 1983 GMC (all models, generic GM truck names, no van-specific list): Frost White 12, Silver Metallic 14, Light Blue Metallic 21, Medium Blue Metallic 23, Blue Metallic 27, Bright Yellow 51, Yellow 53, Cardinal Red 73, Carmine 70, Camel Beige 64, Almond 59, Light Jadestone Metallic 44, Dark Jadestone Metallic 49, Medium Juniper 45 and more. The page does not say which were offered on the G-series van"
+  },
+  "hg-atu-typhoon-92": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/gmc/1992/typhoon",
+   "what": "AutomotiveTouchup, 1992 GMC Typhoon (aftermarket list, generic GM names): Bright Teal 25, Forest Green Metallic, Medium Blue Metallic 24, Dark Blue Metallic 47, Standard Red 72, Lamp Black 19 and others; confirms Bright Teal and Forest Green Metallic as 1992 GMC paints"
+  },
+  "hg-wiki-typhoon": {
+   "url": "https://en.wikipedia.org/wiki/GMC_Typhoon",
+   "what": "Wikipedia, GMC Typhoon: colour / lower-cladding production table. 1992: Midnight Black (black or grey cladding), Frost White, Apple Red, Bright Teal, Forest Green Metallic, Aspen Blue (all with grey cladding), plus the factory test colours Raspberry Metallic and Radar Blue (one-tone cars). 1993: Midnight Black, Frost White, Apple Red, Forest Green Metallic, Garnet Red, Royal Blue Metallic, Radar Blue"
+  }
+ },
+ "cars": {
+  "GMC_Syclone_92": {
+   "car_id": 1294,
+   "year": 1991,
+   "make": "GMC",
+   "model": "Syclone",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "GMC_Typhoon_93": {
+   "car_id": 1394,
+   "year": 1992,
+   "make": "GMC",
+   "model": "Typhoon",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Midnight Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-wiki-typhoon",
+      "hg-atu-typhoon-92"
+     ],
+     "note": "the black with black cladding (the most common Typhoon); no paint code taken, the touch-up page calls it Lamp Black",
+     "runner_up": "Black"
+    },
+    "2": {
+     "name": "Apple Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-wiki-typhoon",
+      "hg-atu-typhoon-92"
+     ],
+     "note": "the solid red",
+     "runner_up": "Garnet Red",
+     "variant": "grey lower cladding"
+    },
+    "3": {
+     "name": "Forest Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-wiki-typhoon",
+      "hg-atu-typhoon-92"
+     ],
+     "note": "a dark green metallic (Forest Green Metallic, new in 1992, the most common 1993 colour after black and white)",
+     "runner_up": "Bright Teal",
+     "variant": "grey lower cladding"
+    },
+    "4": {
+     "name": "Aspen Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hg-wiki-typhoon",
+      "hg-atu-typhoon-92"
+     ],
+     "note": "a bright light blue solid; 1992 had Aspen Blue (28 built) and the one-tone test car Radar Blue, and this swatch has no grey cladding, which would fit Radar Blue",
+     "runner_up": "Radar Blue"
+    },
+    "5": {
+     "name": "Bright Teal",
+     "code": "25",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-wiki-typhoon",
+      "hg-atu-typhoon-92"
+     ],
+     "note": "the teal; Bright Teal (132 built in 1992)",
+     "variant": "grey lower cladding"
+    },
+    "6": {
+     "name": "Raspberry Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hg-wiki-typhoon",
+      "hg-atu-typhoon-92"
+     ],
+     "note": "a violet metallic; Raspberry Metallic was a 1992 factory test colour (3 built); no other Typhoon colour is purple",
+     "runner_up": "Royal Blue Metallic"
+    },
+    "7": {
+     "name": "Midnight Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-wiki-typhoon",
+      "hg-atu-typhoon-92"
+     ],
+     "note": "the black with grey cladding (130 built in 1992)",
+     "runner_up": "Black",
+     "variant": "grey lower cladding"
+    },
+    "8": {
+     "name": "Frost White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-wiki-typhoon",
+      "hg-atu-typhoon-92"
+     ],
+     "note": "the white with grey cladding (518 built in 1992)",
+     "runner_up": "Linen White",
+     "variant": "grey lower cladding"
+    }
+   }
+  },
+  "GMC_Vandura_83": {
+   "car_id": 1531,
+   "year": 1983,
+   "make": "GMC",
+   "model": "Vandura",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Frost White",
+     "code": "12",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-gmc-83"
+     ],
+     "note": "the solid white; Frost White (code 12) was GM's standard truck white in 1983 (the page lists it as Linen / Yellow / Frost White). No van brochure found, so the other nine swatches stay plain",
+     "runner_up": "Polar White"
+    },
+    "2": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-gmc-83"
+     ],
+     "note": "a solid red; GM's 1983 truck reds were Cardinal Red 73 and Carmine 70, none confirmed for the van",
+     "runner_up": "Cardinal Red"
+    },
+    "3": {
+     "name": "Brown",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-gmc-83"
+     ],
+     "note": "a red-brown metallic; no van colour confirmed",
+     "runner_up": "Dark Brown Metallic"
+    },
+    "4": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-gmc-83"
+     ],
+     "note": "a solid yellow; Bright Yellow 51 or Yellow 53 are the 1983 candidates, not confirmed for the van",
+     "runner_up": "Bright Yellow"
+    },
+    "5": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-gmc-83"
+     ],
+     "note": "a dark teal-green solid; 1983 greens were Jadestone and Juniper, none matched",
+     "runner_up": "Dark Jadestone Metallic"
+    },
+    "6": {
+     "name": "Light Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-gmc-83"
+     ],
+     "note": "a pale blue metallic; the 1983 truck list has Light Blue Metallic 21",
+     "runner_up": "Light Blue Metallic"
+    },
+    "7": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-gmc-83"
+     ],
+     "note": "a strong blue metallic; no van colour confirmed",
+     "runner_up": "Medium Blue Metallic"
+    },
+    "8": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-gmc-83"
+     ],
+     "note": "the solid black"
+    },
+    "9": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-gmc-83"
+     ],
+     "note": "a near-white silver metallic; the 1983 list has Silver Metallic 14",
+     "runner_up": "Silver Metallic"
+    },
+    "10": {
+     "name": "Cream",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-gmc-83"
+     ],
+     "note": "a pale yellow-beige solid; the 1983 list has Almond and Neutral",
+     "runner_up": "Almond"
+    }
+   }
+  }
+ }
+}

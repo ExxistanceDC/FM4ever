@@ -201,6 +201,13 @@ int RunShots(SDL_GPUDevice* gpu, SDL_Window* window, const std::filesystem::path
         {P::kDlss, D::kNone, 0, "dlss-no-nvidia", false, 0, 3},
         {P::kDlss, D::kNone, 0, "dlss-unverified", false, 0, 4},
         {P::kDlss, D::kNone, 0, "dlss-running", false, 0, 5},
+        // Custom music: the Music folder, a chosen one, one without songs, one gone, the game running, counting.
+        {P::kMusic, D::kNone, 0, "music", false, 0},
+        {P::kMusic, D::kNone, 0, "music-chosen", false, 1},
+        {P::kMusic, D::kNone, 0, "music-no-songs", false, 2},
+        {P::kMusic, D::kNone, 0, "music-gone", false, 3},
+        {P::kMusic, D::kNone, 0, "music-running", false, 4},
+        {P::kMusic, D::kNone, 0, "music-counting", false, 5},
         // The update checker: the first-run question over a page, the notice of a newer
         // version (sidebar and Install folder's NEW VERSIONS), the notice hidden, up to date.
         {P::kContent, D::kNone, 0, "update-ask", false, 0, 0, 1},

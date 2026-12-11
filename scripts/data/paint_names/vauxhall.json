@@ -1,0 +1,628 @@
+{
+ "format": 1,
+ "make": "Vauxhall",
+ "about": "Vauxhall paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8e-agila-2010": {
+   "url": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/brochure-library/cars/agila/Agila_BP_February_2010.pdf",
+   "what": "Vauxhall UK Agila brochure, February 2010 (seen as a web-search snippet): Steel Silver and Meteorite Grey are listed as brilliant colours in 2010 and 'Galaxy White' (the 2011 name is Galactic White); no Oregano Green yet"
+  },
+  "m8e-agila-2011": {
+   "url": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/historical-brochures/discounted-models/agila/Agila-September_2011.pdf",
+   "what": "Vauxhall UK Agila brochure, September 2011 (2012 models); the file refused download (HTTP 403), read as web-search snippets: ten colours, Solid Blaze Red; Brilliant Galactic White; two-coat metallic Cornflower Blue, Steel Silver, Moroccan Blue, Meteorite Grey; two-coat pearlescent Sugar White, Cosmic Black, Lemon Grass, Oregano Green. The 2013-models brochure (Oct 2012) has Oregano Green as metallic and Mocha Coffee instead of Lemon Grass; the April 2011 brochure (2011 models, colours on its page 20) could not be read"
+  },
+  "m8e-astra-owners": {
+   "url": "https://www.astraownersnetwork.co.uk/threads/astra-h-paint-codes/",
+   "what": "Astra Owners Network forum threads (seen as search snippets): Arden Blue 12L or 291, Black Sapphire 2HU or 20R, Star Silver 2AU or 157, Silver Lightning 4AU or 163, Flame Red (pre-2007) 547 or 79L; early Astra VXRs Flame Red, later Power Red"
+  },
+  "m8e-insignia-netcarshow": {
+   "url": "https://www.netcarshow.com/vauxhall/2010-insignia_vxr/",
+   "what": "NetCarShow, 2010 Vauxhall Insignia VXR press text (also Jalopnik's launch article): all Insignia VXRs come in six exterior colours, Arden Blue, Power Red, Carbon Flash Black, Silver Lake, Olympic White and Technical Grey"
+  },
+  "m8e-monaro-chipex": {
+   "url": "https://chipex.co.uk/brands/vauxhall/monaro/",
+   "what": "Chipex Vauxhall Monaro touch-up page: Phantom Black 690F/80U, Quicksilver 13U, Red Hot 62U/687F (also Impulse Blue, Odyssey, Yellow Devil; no year split)"
+  },
+  "m8e-monaro-vxr-2005": {
+   "url": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/historical-brochures/discounted-models/vxr/VXR_February_2005.pdf",
+   "what": "Vauxhall UK VXR brochure, February 2005 (2005 models); the file refused download (HTTP 403), seen as a web-search snippet (the October 2007 brochure and AutobahnStormers give the same): Monaro VXR colours Quicksilver, Redhot and Phantom Black"
+  },
+  "m8e-speedster-brochure-2004": {
+   "url": "https://opel-niedersachsen.de/media/files/speedster-2004-04_0503-turbo.pdf",
+   "what": "Opel Speedster Turbo brochure, Germany, 04/2004 (the sister car of the VX220): twelve paints Brillantgelb, Calypsorot, Colmarblau (Uni); Moonlandgrau, Saphirschwarz, Petrol, Silber (M2); Europablau, LeMans-Gruen (Mi2); Mandarin, Chagallblau, Switch (Fantasy). Chagallblau is the UK brochure's Coral Blue"
+  },
+  "m8e-switch-search": {
+   "url": "https://thetouchuppaint.com/touch-up-paint/opel/speedster",
+   "what": "Touch-up listings seen as search snippets: Switch (code 3WU) is a gold metallic; Opel Speedster/VX220 only"
+  },
+  "m8e-vx220-brochure-2004": {
+   "url": "https://autocatalogarchive.com/wp-content/uploads/2019/02/Vauxhall-VX220-2004-UK.pdf",
+   "what": "Vauxhall UK VX220 brochure, May 2004 (the file refused download; read as web-search snippets): colour chart lists Calypso Red, Colmar Blue, Brilliant Yellow, Coral Blue, Mandarin, Europa Blue, Le Mans Green, Silver, Petrol, Moonland, Switch and Black Sapphire (twelve colours); metallic or pearlescent paint is an extra-cost option"
+  },
+  "m8e-vx220-touchup": {
+   "url": "https://touchuppaintfactory.co.uk/pages/vauxhall-vx220",
+   "what": "Touch-up paint page for the VX220 (no years shown): Black Sapphire 11K/20R, Moonland 155, New Silver 161, Petrol 20M, Europa (European) Blue 23L/294/2KU, Le Mans Green 369, Chagall Blue 3VU, Switch 3WU, Brilliant Yellow 4LU, Mandarin 596, Calypso Red 597 (the VX220 owners' club thread, seen as a search snippet, calls the 3VU blue 'Coral/Chagall Blue' and Switch 3WU; Colmar Blue is 4EU on Carross)"
+  },
+  "m8e-vxr-2005-brochure": {
+   "url": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/historical-brochures/discounted-models/vxr/VXR_October_2005.pdf",
+   "what": "Vauxhall UK VXR brochure, October 2005 (2006 models); the file refused download (HTTP 403), seen as a web-search snippet: Astra VXR colours Star Silver, Flame Red, Sapphire Black and Arden Blue; Arden Blue is a two-coat pearlescent paint at extra cost"
+  },
+  "m8e-vxr-2008-brochure": {
+   "url": "https://xr793.com/wp-content/uploads/2022/11/2008-Vauxhall-VXR-UK.pdf",
+   "what": "Vauxhall UK VXR brochure 2008 (xr793 scan), 'Colours and trims' page read with pypdf: Corsa VXR, Astra VXR, Meriva VXR, Zafira VXR and Vectra VXR in Solid Flame Red, Power Red; two-coat metallic Silver Lightning; two-coat pearlescent Black Sapphire, Arden Blue"
+  },
+  "m8e-vxr-2009-brochure": {
+   "url": "https://xr793.com/wp-content/uploads/2022/11/2009-Vauxhall-VXR-UK.pdf",
+   "what": "Vauxhall UK VXR brochure 2009 (printed Sept 2008, for 2009 models; xr793 scan), 'Colours and trims' page read with pypdf: Solid Flame Red, Power Red (two-coat); two-coat metallic Silver Lightning; two-coat pearlescent Black Sapphire, Arden Blue; Corsa VXR is offered in Flame Red, Silver Lightning, Black Sapphire and Arden Blue (Power Red is for the Astra, Meriva, Zafira and Vectra)"
+  },
+  "m8e-vxr-2012-brochure": {
+   "url": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-VXR-UK.pdf",
+   "what": "Vauxhall UK VXR brochure 2012 (xr793 scan), 'Colours' page read with pypdf: Corsa VXR / Insignia VXR colours Flame Red, Silver Lake, Arden Blue, Black Sapphire, Power Red, Olympic White, Carbon Flash, Technical Grey (the Insignia VXR column is Power Red, Olympic White, Carbon Flash, Arden Blue, Silver Lake, Technical Grey)"
+  },
+  "m8e-vxr-2013-brochure": {
+   "url": "https://xr793.com/wp-content/uploads/2022/11/2013-Vauxhall-VXR-UK.pdf",
+   "what": "Vauxhall UK VXR brochure, 2013 models edition 1 (October 2012; xr793 scan), page 48 'Colours and optional trims' read with pypdf: Astra VXR in Power Red (Solid, two-coat), Summit White (Brilliant), Carbon Flash (two-coat metallic), Arden Blue (two-coat pearlescent); Insignia VXR in Power Red, Summit White, Carbon Flash, Arden Blue, Silver Lake, Asteroid Grey"
+  }
+ },
+ "cars": {
+  "VAU_Agila_11": {
+   "car_id": 1362,
+   "year": 2011,
+   "make": "Vauxhall",
+   "model": "Agila",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Blaze Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-agila-2011",
+      "m8e-agila-2010"
+     ],
+     "note": "the red solid; Blaze Red is the only solid colour and the only red. The names are from Vauxhall's September 2011 Agila brochure (nine colours without Lemon Grass, the game has nine swatches); the April 2011 brochure that matches the 2011 model year could not be read, and the swatches carry no more than a lightness and a metallic flag, so the greys and whites are told apart by lightness only."
+    },
+    "2": {
+     "name": "Oregano Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-agila-2011",
+      "m8e-agila-2010"
+     ],
+     "note": "a muted green metallic; Oregano Green is the only green apart from Lemon Grass (a yellow-green). The names are from Vauxhall's September 2011 Agila brochure (nine colours without Lemon Grass, the game has nine swatches); the April 2011 brochure that matches the 2011 model year could not be read, and the swatches carry no more than a lightness and a metallic flag, so the greys and whites are told apart by lightness only.",
+     "runner_up": "Lemon Grass"
+    },
+    "3": {
+     "name": "Meteorite Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-agila-2011",
+      "m8e-agila-2010"
+     ],
+     "note": "the dark grey metallic; Meteorite Grey is the darkest grey. The names are from Vauxhall's September 2011 Agila brochure (nine colours without Lemon Grass, the game has nine swatches); the April 2011 brochure that matches the 2011 model year could not be read, and the swatches carry no more than a lightness and a metallic flag, so the greys and whites are told apart by lightness only.",
+     "runner_up": "Steel Silver"
+    },
+    "4": {
+     "name": "Cornflower Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-agila-2011",
+      "m8e-agila-2010"
+     ],
+     "note": "the lighter blue metallic; Cornflower Blue is the lighter of the two blues. The names are from Vauxhall's September 2011 Agila brochure (nine colours without Lemon Grass, the game has nine swatches); the April 2011 brochure that matches the 2011 model year could not be read, and the swatches carry no more than a lightness and a metallic flag, so the greys and whites are told apart by lightness only.",
+     "runner_up": "Moroccan Blue"
+    },
+    "5": {
+     "name": "Moroccan Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-agila-2011",
+      "m8e-agila-2010"
+     ],
+     "note": "the stronger blue metallic; Moroccan Blue is the deeper blue. The names are from Vauxhall's September 2011 Agila brochure (nine colours without Lemon Grass, the game has nine swatches); the April 2011 brochure that matches the 2011 model year could not be read, and the swatches carry no more than a lightness and a metallic flag, so the greys and whites are told apart by lightness only.",
+     "runner_up": "Cornflower Blue"
+    },
+    "6": {
+     "name": "Steel Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8e-agila-2011",
+      "m8e-agila-2010"
+     ],
+     "note": "a mid grey metallic; the list has Steel Silver and Meteorite Grey as greys, and this one lies between them (a guess). The names are from Vauxhall's September 2011 Agila brochure (nine colours without Lemon Grass, the game has nine swatches); the April 2011 brochure that matches the 2011 model year could not be read, and the swatches carry no more than a lightness and a metallic flag, so the greys and whites are told apart by lightness only.",
+     "runner_up": "Meteorite Grey"
+    },
+    "7": {
+     "name": "Cosmic Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-agila-2011",
+      "m8e-agila-2010"
+     ],
+     "note": "the black metallic; Cosmic Black (a two-coat pearlescent) is the only black. The names are from Vauxhall's September 2011 Agila brochure (nine colours without Lemon Grass, the game has nine swatches); the April 2011 brochure that matches the 2011 model year could not be read, and the swatches carry no more than a lightness and a metallic flag, so the greys and whites are told apart by lightness only."
+    },
+    "8": {
+     "name": "Sugar White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8e-agila-2011",
+      "m8e-agila-2010"
+     ],
+     "note": "a light grey metallic; Sugar White is a pearlescent white and the only white or light colour left once the greys are used, so it is the pearl-white swatch (a guess). The names are from Vauxhall's September 2011 Agila brochure (nine colours without Lemon Grass, the game has nine swatches); the April 2011 brochure that matches the 2011 model year could not be read, and the swatches carry no more than a lightness and a metallic flag, so the greys and whites are told apart by lightness only.",
+     "runner_up": "Steel Silver"
+    },
+    "9": {
+     "name": "Galactic White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8e-agila-2011",
+      "m8e-agila-2010"
+     ],
+     "note": "the white; Galactic White (a brilliant white) is the plain white, Sugar White the pearl white (a guess between the two). The names are from Vauxhall's September 2011 Agila brochure (nine colours without Lemon Grass, the game has nine swatches); the April 2011 brochure that matches the 2011 model year could not be read, and the swatches carry no more than a lightness and a metallic flag, so the greys and whites are told apart by lightness only.",
+     "runner_up": "Sugar White"
+    }
+   }
+  },
+  "VAU_AstraVXR_06": {
+   "car_id": 278,
+   "year": 2006,
+   "make": "Vauxhall",
+   "model": "Astra VXR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Arden Blue",
+     "code": "12L",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vxr-2005-brochure",
+      "m8e-vxr-2008-brochure",
+      "m8e-astra-owners"
+     ],
+     "note": "the blue metallic; Arden Blue (a two-coat pearlescent) is the only blue. The Astra VXR (Astra H) of 2006 had four colours in Vauxhall's brochure; the brochure text itself could not be downloaded (search snippet), the 2008 brochure agrees apart from the silver's later name (Silver Lightning)."
+    },
+    "2": {
+     "name": "Flame Red",
+     "code": "547",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vxr-2005-brochure",
+      "m8e-vxr-2008-brochure",
+      "m8e-astra-owners"
+     ],
+     "note": "the red solid; Flame Red is the only red in 2006 (Power Red replaced it later). The Astra VXR (Astra H) of 2006 had four colours in Vauxhall's brochure; the brochure text itself could not be downloaded (search snippet), the 2008 brochure agrees apart from the silver's later name (Silver Lightning).",
+     "runner_up": "Power Red"
+    },
+    "3": {
+     "name": "Star Silver",
+     "code": "2AU",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vxr-2005-brochure",
+      "m8e-vxr-2008-brochure",
+      "m8e-astra-owners"
+     ],
+     "note": "the light silver metallic; Star Silver is the only silver of the 2005 brochure (it became Silver Lightning). The Astra VXR (Astra H) of 2006 had four colours in Vauxhall's brochure; the brochure text itself could not be downloaded (search snippet), the 2008 brochure agrees apart from the silver's later name (Silver Lightning).",
+     "runner_up": "Silver Lightning"
+    },
+    "4": {
+     "name": "Black Sapphire",
+     "code": "2HU",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vxr-2005-brochure",
+      "m8e-vxr-2008-brochure",
+      "m8e-astra-owners"
+     ],
+     "note": "the black metallic; Black Sapphire (a two-coat pearlescent; the 2005 snippet wrote 'Sapphire Black') is the only black. The Astra VXR (Astra H) of 2006 had four colours in Vauxhall's brochure; the brochure text itself could not be downloaded (search snippet), the 2008 brochure agrees apart from the silver's later name (Silver Lightning)."
+    }
+   }
+  },
+  "VAU_Astra_12": {
+   "car_id": 1490,
+   "year": 2012,
+   "make": "Vauxhall",
+   "model": "Astra VXR",
+   "origin": "port from Forza Horizon 2 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Arden Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vxr-2013-brochure",
+      "m8e-vxr-2012-brochure"
+     ],
+     "note": "the blue; Arden Blue is the only blue (a pearlescent paint, shown as a plain blue here). This is Forza Horizon 2's generic four-colour set for the 2012 Astra GTC VXR; the names are from Vauxhall's UK VXR brochure (2013 models, October 2012), whose Astra VXR list is Power Red, Summit White, Carbon Flash and Arden Blue."
+    },
+    "2": {
+     "name": "Power Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vxr-2013-brochure",
+      "m8e-vxr-2012-brochure"
+     ],
+     "note": "the red; Power Red is the only red (a solid paint). This is Forza Horizon 2's generic four-colour set for the 2012 Astra GTC VXR; the names are from Vauxhall's UK VXR brochure (2013 models, October 2012), whose Astra VXR list is Power Red, Summit White, Carbon Flash and Arden Blue."
+    },
+    "3": {
+     "name": "Carbon Flash",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vxr-2013-brochure",
+      "m8e-vxr-2012-brochure"
+     ],
+     "note": "the black; Carbon Flash is the only black (a two-coat metallic). This is Forza Horizon 2's generic four-colour set for the 2012 Astra GTC VXR; the names are from Vauxhall's UK VXR brochure (2013 models, October 2012), whose Astra VXR list is Power Red, Summit White, Carbon Flash and Arden Blue."
+    },
+    "4": {
+     "name": "Summit White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8e-vxr-2013-brochure",
+      "m8e-vxr-2012-brochure"
+     ],
+     "note": "a very light grey; the only light colour of the list is Summit White (a brilliant white), so this swatch is its nearest match (a guess; no silver is offered on the Astra VXR in that brochure). This is Forza Horizon 2's generic four-colour set for the 2012 Astra GTC VXR; the names are from Vauxhall's UK VXR brochure (2013 models, October 2012), whose Astra VXR list is Power Red, Summit White, Carbon Flash and Arden Blue."
+    }
+   }
+  },
+  "VAU_CorsaVXR_09": {
+   "car_id": 1101,
+   "year": 2009,
+   "make": "Vauxhall",
+   "model": "Corsa VXR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Flame Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-vxr-2009-brochure",
+      "m8e-vxr-2008-brochure"
+     ],
+     "note": "the red solid; Flame Red is the Corsa VXR's only red. The Corsa VXR (Corsa D) of 2009 was offered in Flame Red, Silver Lightning, Black Sapphire and Arden Blue (Vauxhall UK VXR brochure 2009)."
+    },
+    "2": {
+     "name": "Arden Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vxr-2009-brochure",
+      "m8e-vxr-2008-brochure"
+     ],
+     "note": "the plain blue; Arden Blue (a two-coat pearlescent, shown here as a solid) is the only blue. The Corsa VXR (Corsa D) of 2009 was offered in Flame Red, Silver Lightning, Black Sapphire and Arden Blue (Vauxhall UK VXR brochure 2009)."
+    },
+    "3": {
+     "name": "Silver Lightning",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vxr-2009-brochure",
+      "m8e-vxr-2008-brochure"
+     ],
+     "note": "a light silver metallic with a blue tint; Silver Lightning is the only silver. The Corsa VXR (Corsa D) of 2009 was offered in Flame Red, Silver Lightning, Black Sapphire and Arden Blue (Vauxhall UK VXR brochure 2009)."
+    },
+    "4": {
+     "name": "Black Sapphire",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vxr-2009-brochure",
+      "m8e-vxr-2008-brochure"
+     ],
+     "note": "the black metallic; Black Sapphire (a two-coat pearlescent) is the only black. The Corsa VXR (Corsa D) of 2009 was offered in Flame Red, Silver Lightning, Black Sapphire and Arden Blue (Vauxhall UK VXR brochure 2009)."
+    }
+   }
+  },
+  "VAU_InsigniaVXR_10": {
+   "car_id": 1190,
+   "year": 2010,
+   "make": "Vauxhall",
+   "model": "Insignia VXR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Olympic White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-insignia-netcarshow",
+      "m8e-vxr-2012-brochure"
+     ],
+     "note": "the white solid; Olympic White is the only white. The 2010 Insignia VXR launched in six colours, Arden Blue, Power Red, Carbon Flash Black, Silver Lake, Olympic White and Technical Grey (press text, matched by Vauxhall's 2012 VXR brochure)."
+    },
+    "2": {
+     "name": "Silver Lake",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-insignia-netcarshow",
+      "m8e-vxr-2012-brochure"
+     ],
+     "note": "the mid grey metallic; Silver Lake is the lighter of the two grey-silver paints. The 2010 Insignia VXR launched in six colours, Arden Blue, Power Red, Carbon Flash Black, Silver Lake, Olympic White and Technical Grey (press text, matched by Vauxhall's 2012 VXR brochure).",
+     "runner_up": "Technical Grey"
+    },
+    "3": {
+     "name": "Technical Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-insignia-netcarshow",
+      "m8e-vxr-2012-brochure"
+     ],
+     "note": "the dark grey metallic; Technical Grey is the darker grey. The 2010 Insignia VXR launched in six colours, Arden Blue, Power Red, Carbon Flash Black, Silver Lake, Olympic White and Technical Grey (press text, matched by Vauxhall's 2012 VXR brochure).",
+     "runner_up": "Silver Lake"
+    },
+    "4": {
+     "name": "Carbon Flash",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-insignia-netcarshow",
+      "m8e-vxr-2012-brochure"
+     ],
+     "note": "the black metallic; Carbon Flash (Carbon Flash Black) is the only black. The 2010 Insignia VXR launched in six colours, Arden Blue, Power Red, Carbon Flash Black, Silver Lake, Olympic White and Technical Grey (press text, matched by Vauxhall's 2012 VXR brochure)."
+    },
+    "5": {
+     "name": "Arden Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-insignia-netcarshow",
+      "m8e-vxr-2012-brochure"
+     ],
+     "note": "the blue metallic; Arden Blue is the only blue. The 2010 Insignia VXR launched in six colours, Arden Blue, Power Red, Carbon Flash Black, Silver Lake, Olympic White and Technical Grey (press text, matched by Vauxhall's 2012 VXR brochure)."
+    },
+    "6": {
+     "name": "Power Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-insignia-netcarshow",
+      "m8e-vxr-2012-brochure"
+     ],
+     "note": "the red solid; Power Red is the only red. The 2010 Insignia VXR launched in six colours, Arden Blue, Power Red, Carbon Flash Black, Silver Lake, Olympic White and Technical Grey (press text, matched by Vauxhall's 2012 VXR brochure)."
+    }
+   }
+  },
+  "VAU_MonaroVXR_05": {
+   "car_id": 397,
+   "year": 2005,
+   "make": "Vauxhall",
+   "model": "Monaro VXR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Red Hot",
+     "code": "62U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-monaro-vxr-2005",
+      "m8e-monaro-chipex"
+     ],
+     "note": "the red solid; Red Hot (also listed as 687F) is the only red. The 2005 Monaro VXR had three colours in Vauxhall's brochure (search snippet; the October 2007 brochure and an enthusiast page agree)."
+    },
+    "2": {
+     "name": "Quicksilver",
+     "code": "13U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-monaro-vxr-2005",
+      "m8e-monaro-chipex"
+     ],
+     "note": "the light grey metallic; Quicksilver is the only silver. The 2005 Monaro VXR had three colours in Vauxhall's brochure (search snippet; the October 2007 brochure and an enthusiast page agree)."
+    },
+    "3": {
+     "name": "Phantom Black",
+     "code": "80U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-monaro-vxr-2005",
+      "m8e-monaro-chipex"
+     ],
+     "note": "the black metallic; Phantom Black (also listed as 690F) is the only black. The 2005 Monaro VXR had three colours in Vauxhall's brochure (search snippet; the October 2007 brochure and an enthusiast page agree)."
+    }
+   }
+  },
+  "VAU_VX220_04": {
+   "car_id": 487,
+   "year": 2004,
+   "make": "Vauxhall",
+   "model": "VX220",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Mandarin",
+     "code": "596",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-vx220-brochure-2004",
+      "m8e-speedster-brochure-2004",
+      "m8e-vx220-touchup"
+     ],
+     "note": "the orange metallic; Mandarin is the only orange of the twelve. The UK VX220 and the Opel Speedster share twelve paints; the names are the UK brochure's (May 2004)."
+    },
+    "2": {
+     "name": "Calypso Red",
+     "code": "597",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-vx220-brochure-2004",
+      "m8e-speedster-brochure-2004",
+      "m8e-vx220-touchup"
+     ],
+     "note": "the red solid; Calypso Red is the only red of the twelve (Rabiata Red was an earlier VX220 red, not in the 2004 chart). The UK VX220 and the Opel Speedster share twelve paints; the names are the UK brochure's (May 2004)."
+    },
+    "3": {
+     "name": "Black Sapphire",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-vx220-brochure-2004",
+      "m8e-speedster-brochure-2004",
+      "m8e-vx220-touchup"
+     ],
+     "note": "the black metallic; Black Sapphire is the only black. Its code is quoted as 20R or 2HU by different parts lists, so none is given. The UK VX220 and the Opel Speedster share twelve paints; the names are the UK brochure's (May 2004)."
+    },
+    "4": {
+     "name": "Moonland",
+     "code": "155",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vx220-brochure-2004",
+      "m8e-speedster-brochure-2004",
+      "m8e-vx220-touchup"
+     ],
+     "note": "a mid grey metallic; Moonland (Moonlandgrau on the Speedster) is the darker of the two greys, Silver the lighter. The UK VX220 and the Opel Speedster share twelve paints; the names are the UK brochure's (May 2004).",
+     "runner_up": "Silver"
+    },
+    "5": {
+     "name": "Silver",
+     "code": "161",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vx220-brochure-2004",
+      "m8e-speedster-brochure-2004",
+      "m8e-vx220-touchup"
+     ],
+     "note": "a light grey metallic; Silver (Silber on the Speedster) is the lighter grey. The UK VX220 and the Opel Speedster share twelve paints; the names are the UK brochure's (May 2004).",
+     "runner_up": "Moonland"
+    },
+    "6": {
+     "name": "Colmar Blue",
+     "code": "4EU",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vx220-brochure-2004",
+      "m8e-speedster-brochure-2004",
+      "m8e-vx220-touchup"
+     ],
+     "note": "the plain mid-blue solid; Colmar Blue (Colmarblau) is the one solid blue of the twelve. The UK VX220 and the Opel Speedster share twelve paints; the names are the UK brochure's (May 2004).",
+     "runner_up": "Europa Blue"
+    },
+    "7": {
+     "name": "Europa Blue",
+     "code": "23L",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vx220-brochure-2004",
+      "m8e-speedster-brochure-2004",
+      "m8e-vx220-touchup"
+     ],
+     "note": "a dark blue metallic; Europa Blue (Europablau, a two-coat pearlescent) is the dark blue of the two metallic blues. The UK VX220 and the Opel Speedster share twelve paints; the names are the UK brochure's (May 2004).",
+     "runner_up": "Coral Blue"
+    },
+    "8": {
+     "name": "Coral Blue",
+     "code": "3VU",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vx220-brochure-2004",
+      "m8e-speedster-brochure-2004",
+      "m8e-vx220-touchup",
+      "m8e-switch-search"
+     ],
+     "note": "the darkest blue metallic with a violet tint; Coral Blue is the UK name of Chagall Blue (3VU, a Fantasy colour in Opel's list). The UK VX220 and the Opel Speedster share twelve paints; the names are the UK brochure's (May 2004).",
+     "runner_up": "Europa Blue"
+    },
+    "9": {
+     "name": "Petrol",
+     "code": "20M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vx220-brochure-2004",
+      "m8e-speedster-brochure-2004",
+      "m8e-vx220-touchup"
+     ],
+     "note": "the teal metallic; Petrol (Petrolblau) is the only teal. The UK VX220 and the Opel Speedster share twelve paints; the names are the UK brochure's (May 2004)."
+    },
+    "10": {
+     "name": "Le Mans Green",
+     "code": "369",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vx220-brochure-2004",
+      "m8e-speedster-brochure-2004",
+      "m8e-vx220-touchup"
+     ],
+     "note": "the green metallic; Le Mans Green is the only green (the dealer page's British Racing Green is a different, older paint). The UK VX220 and the Opel Speedster share twelve paints; the names are the UK brochure's (May 2004)."
+    },
+    "11": {
+     "name": "Switch",
+     "code": "3WU",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-vx220-brochure-2004",
+      "m8e-speedster-brochure-2004",
+      "m8e-vx220-touchup",
+      "m8e-switch-search"
+     ],
+     "note": "a pale gold metallic; Switch (a 'Fantasy' paint) is a gold metallic, the only such colour in the list. The UK VX220 and the Opel Speedster share twelve paints; the names are the UK brochure's (May 2004)."
+    },
+    "12": {
+     "name": "Brilliant Yellow",
+     "code": "4LU",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-vx220-brochure-2004",
+      "m8e-speedster-brochure-2004",
+      "m8e-vx220-touchup"
+     ],
+     "note": "the yellow solid; Brilliant Yellow is the only yellow. The UK VX220 and the Opel Speedster share twelve paints; the names are the UK brochure's (May 2004)."
+    }
+   }
+  }
+ }
+}

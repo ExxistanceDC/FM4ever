@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "app/base_resolution_steps.h"
 #include "app/first_run_pick.h"
 #include "app/graphics_presets.h"
 
@@ -40,6 +41,17 @@ std::function<int(int)> Columns(int width, int height) {
 
 std::vector<Choice> ScreenChoices(int width, int height) {
   return Choices(MatchScale(height), Columns(width, height));
+}
+
+// With the exact scales: MATCH DISPLAY the screen's own size, 2-4 that many times 720 rows at its
+// shape, across to the nearest 1/16 of 1280 (app\user_settings.cpp RenderScaleFor).
+std::vector<Choice> ExactScreenChoices(int width, int height) {
+  const double factor = (double(width) / double(height)) / (16.0 / 9.0);
+  return ExactChoices(width, height, [factor](int setting) {
+    const fm4::settings::Rows rows = fm4::settings::InternalResolutionRows(setting, true);
+    const double y = double(rows.p) / double(rows.q);
+    return int(std::min(std::lround(y * factor * 16.0), 112L) * 80);  // sixteenths of 1280, at most 7
+  });
 }
 
 std::string Sizes(const std::vector<Choice>& choices) {
@@ -149,6 +161,34 @@ int main() {
     Check(Sizes(ScreenChoices(1366, 768)) == "1:1280x720", "1366x768: DEFAULT only");
     Check(Sizes(ScreenChoices(5120, 2160)) == "1:1280x720 2:3840x1440 0:5120x2160",
           "5120x2160 screen: DEFAULT, 3840x1440, MATCH DISPLAY (5120x2160)");
+  }
+  // The same screens with the exact scales: MATCH DISPLAY is the screen's size.
+  {
+    Check(Sizes(ExactScreenChoices(1920, 1080)) == "1:1280x720 0:1920x1080", "exact 1080p: DEFAULT, MATCH DISPLAY 1080p");
+    Check(Sizes(ExactScreenChoices(2560, 1440)) == "1:1280x720 5:1920x1080 0:2560x1440", "exact 1440p: 1080 rows between");
+    Check(Sizes(ExactScreenChoices(3840, 2160)) == "1:1280x720 5:1920x1080 2:2560x1440 6:3200x1800 0:3840x2160",
+          "exact 4K: 1080, 1440 and 1800 rows");
+    Check(Sizes(ExactScreenChoices(3440, 1440)) == "1:1280x720 5:2560x1080 0:3440x1440",
+          "exact 3440x1440: 1080 rows at its shape, MATCH DISPLAY 3440x1440");
+    Check(Sizes(ExactScreenChoices(1920, 1200)) == "1:1280x720 5:1760x1080 0:1920x1200", "exact 16:10 1920x1200");
+    Check(Sizes(ExactScreenChoices(1280, 800)) == "1:1280x720 0:1280x800", "exact 1280x800: MATCH DISPLAY 800 rows");
+    Check(Sizes(ExactScreenChoices(1280, 720)) == "1:1280x720", "exact 720p: DEFAULT only");
+    Check(Sizes(ExactScreenChoices(5120, 2160)) == "1:1280x720 5:2560x1080 2:3440x1440 6:4240x1800 0:5120x2160",
+          "exact 5120x2160: DEFAULT, 1080 / 1440 / 1800 rows at its shape, MATCH DISPLAY");
+    Check(ExactScreenChoices(3840, 2160)[1].scale == 2 && ExactScreenChoices(3840, 2160)[3].scale == 3,
+          "1080 rows a 1440-class step, 1800 rows a 2160-class one");
+    Check(GuessChoice(ExactScreenChoices(3840, 2160), 2).setting == 2, "exact 4K, 1440p-class card: 1440 rows");
+    Check(GuessChoice(ExactScreenChoices(1920, 1080), 2).setting == kMatchDisplay, "exact 1080p, 1440p-class card: MATCH");
+    // A 4K screen, a card at 4.0 ms at 720p: 1800 rows (5.76 M pixels) fits under 10 ms where 2160 does not.
+    {
+      const Pick p4 = PickChoice(ExactScreenChoices(3840, 2160), 4.0, int64_t(1280) * 720);
+      Check(p4.choice.height >= 1080 && p4.choice.height <= 2160, "exact 4K, 4 ms at 720p: a size between, picked: " +
+                                                                    std::to_string(p4.choice.height));
+    }
+    Check(GuessChoice(ExactScreenChoices(1920, 1080), 1).setting == kDefault, "exact 1080p, unknown card: DEFAULT");
+    // The pick at 1080p: 7 ms at 720p -> 1080p (factor ~1.45) ~10.1 ms: over, DEFAULT; 6 ms -> MATCH DISPLAY.
+    Pick p = PickChoice(ExactScreenChoices(1920, 1080), 6.0, int64_t(1280) * 720);
+    Check(p.choice.setting == kMatchDisplay && p.choice.height == 1080, "exact 1080p, 6 ms at 720p: MATCH DISPLAY 1080p");
   }
   // The guess: the card's class, capped by the screen.
   {

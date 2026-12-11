@@ -76,6 +76,11 @@ using BYTE = unsigned char;  // the SDK's shader headers' byte type (windows.h's
 // FM4ever's own (DXC).
 #include "scaled_verify_cs.h"
 #include "scaled_verify_cs_spv.h"  // the same as SPIR-V, for the Vulkan backend
+// A rational scale's.
+#include "scaled_fraction_dense_cs.h"
+#include "scaled_fraction_dense_cs_spv.h"
+#include "scaled_verify_f_cs.h"
+#include "scaled_verify_f_cs_spv.h"
 }  // namespace shaders
 
 using namespace rex::graphics;
@@ -415,6 +420,27 @@ bool Textures::Initialize() {
       if (!load_pipelines_scaled_[i]) return false;
     }
   }
+  fractional_ = scaled_resolves_ && !scaled_resolves_->scale().whole();
+  if (fractional_) {
+    // The dense gather (scaled_fraction.hlsl dense): 16 constants, t0 the scaled extent (raw), u0 dense_.
+    const gfx::DescriptorRange dense_ranges[2] = {{gfx::DescriptorRangeType::kSrv, 1, 0, 0, 0},
+                                                  {gfx::DescriptorRangeType::kUav, 1, 0, 0, 1}};
+    gfx::LayoutParameter dense_parameters[2];
+    dense_parameters[0].type = LayoutParameterType::kConstants;
+    dense_parameters[0].values = 16;
+    dense_parameters[1].ranges = dense_ranges;
+    dense_parameters[1].range_count = 2;
+    gfx::PipelineLayoutDesc dense_desc;
+    dense_desc.parameters = dense_parameters;
+    dense_desc.parameter_count = 2;
+    dense_root_signature_ = device_.CreatePipelineLayout(dense_desc);
+    if (!dense_root_signature_) return false;
+    dense_pipeline_ = device_.CreateComputePipeline(
+        dense_root_signature_.get(),
+        {shaders::scaled_fraction_dense_cs, sizeof(shaders::scaled_fraction_dense_cs),
+         shaders::scaled_fraction_dense_cs_spv, sizeof(shaders::scaled_fraction_dense_cs_spv)});
+    if (!dense_pipeline_) return false;
+  }
   debug_verify_scaled_ = scaled_resolves_ && FM4_TEST_ENV("FM4_DEBUG_VERIFY_SCALED");
   if (const char* host = FM4_TEST_ENV("FM4_DEBUG_HOST_RESOLVE")) host_resolves_allowed_ = std::atoi(host) != 0;
   debug_verify_host_ = FM4_TEST_ENV("FM4_DEBUG_VERIFY_HOST_RESOLVE") != nullptr;
@@ -446,6 +472,13 @@ bool Textures::Initialize() {
         {256, gfx::HeapType::kDefault, true, gfx::ResourceState::kUnorderedAccess});
     if (!verify_pipeline_ || !verify_result_) {
       return false;
+    }
+    if (fractional_) {
+      verify_fraction_pipeline_ = device_.CreateComputePipeline(
+          verify_root_signature_.get(),
+          {shaders::scaled_verify_f_cs, sizeof(shaders::scaled_verify_f_cs), shaders::scaled_verify_f_cs_spv,
+           sizeof(shaders::scaled_verify_f_cs_spv)});
+      if (!verify_fraction_pipeline_) return false;
     }
   }
 
@@ -706,8 +739,10 @@ Textures::Texture* Textures::FindOrCreate(const Key& key, gfx::CommandList* list
     desc.width = key.width();
     desc.height = key.height();
     if (key.scaled) {
-      desc.width *= scaled_resolves_->scale().x;
-      desc.height *= scaled_resolves_->scale().y;
+      // Host(width) x Host(height): N texels per guest texel at a whole scale, as the SDK's scaled
+      // loaders write them; dense at a rational one (the gather's).
+      desc.width = scaled_resolves_->scale().x.Host(desc.width);
+      desc.height = scaled_resolves_->scale().y.Host(desc.height);
     }
     desc.depth_or_array_size = uint16_t(key.depth_or_array_size());
     desc.mip_levels = uint16_t(key.mip_max_level + 1);
@@ -863,15 +898,17 @@ bool Textures::HostTarget(const ResolveDestination& destination, HostTexture* ou
     if (!best || texture->last_used > best->last_used) best = texture;
   }
   if (!best) return false;
-  const uint32_t sx = destination.scaled ? scaled_resolves_->scale().x : 1;
-  const uint32_t sy = destination.scaled ? scaled_resolves_->scale().y : 1;
+  // Host texels of the destination (the HOST_DEST resolves write them dense, a block of a guest
+  // texel at Host(g)).
+  const Ratio sx = destination.scaled ? scaled_resolves_->scale().x : Ratio(1);
+  const Ratio sy = destination.scaled ? scaled_resolves_->scale().y : Ratio(1);
   out->resource = best->spare.get();
   out->state = &best->spare_state;
   out->view_format = best->host_view;
-  out->origin_x = destination.origin_x * sx;
-  out->origin_y = destination.origin_y * sy;
-  out->width = best->key.width() * sx;
-  out->height = best->key.height() * sy;
+  out->origin_x = sx.Host(destination.origin_x);
+  out->origin_y = sy.Host(destination.origin_y);
+  out->width = sx.Host(best->key.width());
+  out->height = sy.Host(best->key.height());
   out->format_bits = best->host_bits | ((uint32_t(best->key.endianness) & 3) << 4);
   out->texture = best;
   out->generation = retire_generation_;
@@ -976,6 +1013,75 @@ void Textures::ForgetHost(const Texture* texture) {
   std::erase(host_textures_, texture);
 }
 
+bool Textures::GatherDense(const Key& key, gfx::CommandList* list, ViewAllocator allocate,
+                           void* allocate_context, uint32_t dense_width, uint32_t dense_height,
+                           uint32_t pitch, uint32_t slice_bytes) {
+  ScaledResolves::Extent* extent = ScaledSource(key, false);
+  if (!extent) return false;
+  // FM4_DEBUG_GPU_TAGS: the gather's GPU time on its own, apart from the 1x load after it.
+  const gfx::GpuPassTagScope tag_scope(list, gfx::GpuTagsOn() ? gfx::GpuTag("dense gather") : list->pass_tag());
+  const bool is_3d = key.dimension == xenos::DataDimension::k3D;
+  const uint32_t slices = is_3d ? 1 : key.depth_or_array_size();
+  const uint64_t bytes = uint64_t(slice_bytes) * slices;
+  if (bytes > dense_bytes_ || !dense_) {
+    // Grown to the next power of two; the old one lives until this submission is done.
+    uint64_t size = std::max<uint64_t>(dense_bytes_, 1u << 20);
+    while (size < bytes) size *= 2;
+    gfx::Ref<gfx::Resource> made =
+        device_.CreateBuffer({size, gfx::HeapType::kDefault, true, gfx::ResourceState::kUnorderedAccess});
+    if (!made) return false;
+    if (dense_) scratch_.push_back(std::move(dense_));
+    dense_ = std::move(made);
+    dense_bytes_ = size;
+    dense_state_ = gfx::ResourceState::kUnorderedAccess;
+  }
+  const FormatInfo* info = FormatInfo::Get(key.format);
+  const uint32_t bytes_per_block = info->bytes_per_block();
+  const texture_util::TextureGuestLayout layout = texture_util::GetGuestTextureLayout(
+      key.dimension, key.pitch, key.width(), key.height(), key.depth_or_array_size(), key.tiled, key.format,
+      key.packed_mips, true, 0);
+  const ResolutionScale& scale = scaled_resolves_->scale();
+  const uint32_t area = scale.area();
+  scaled_resolves_->Transition(list, *extent, gfx::ResourceState::kNonPixelShaderResource);
+  gfx::Transition(list, dense_.get(), dense_state_, gfx::ResourceState::kUnorderedAccess);
+  const DescriptorRange views = allocate(allocate_context, 2);
+  gfx::ViewDesc raw;
+  raw.format = gfx::Format::kR32Typeless;
+  raw.dimension = gfx::ViewDimension::kBuffer;
+  raw.raw = true;
+  raw.elements = uint32_t((uint64_t(extent->end - extent->start) * area) / 4);
+  device_.CreateShaderResourceView(extent->buffer.get(), &raw, views.cpu);
+  raw.elements = uint32_t(dense_bytes_ / 4);
+  device_.CreateUnorderedAccessView(dense_.get(), &raw, {views.cpu.ptr + view_descriptor_size_});
+  const uint32_t b_log2 = uint32_t(std::countr_zero(bytes_per_block));
+  const uint32_t constants[16] = {
+      (scale.x.p & 0x1FF) | (((scale.x.q - 1) & 0x3F) << 9) | ((scale.y.p & 0x1FF) << 15) |
+          (((scale.y.q - 1) & 0x3F) << 24),
+      scale.layout_x() | (scale.layout_y() << 8),
+      b_log2,
+      (key.base_page << 12) - extent->start,
+      0,
+      0,
+      dense_width | (dense_height << 16),
+      0,
+      0,
+      0,
+      (layout.base.row_pitch_bytes / bytes_per_block) / 32,
+      pitch,
+      layout.base.array_slice_stride_bytes,
+      slice_bytes,
+      0,
+      0};
+  list->SetComputeRootSignature(dense_root_signature_.get());
+  list->SetPipelineState(dense_pipeline_.get());
+  list->SetComputeRoot32BitConstants(0, 16, constants, 0);
+  list->SetComputeRootDescriptorTable(1, views.gpu);
+  const uint32_t per_log2 = 4 - b_log2;
+  list->Dispatch((((dense_width + (1u << per_log2) - 1) >> per_log2) + 7) / 8, (dense_height + 7) / 8, slices);
+  gfx::Transition(list, dense_.get(), dense_state_, gfx::ResourceState::kNonPixelShaderResource);
+  return true;
+}
+
 ScaledResolves::Extent* Textures::ScaledSource(const Key& key, bool mips) {
   const FormatInfo* info = FormatInfo::Get(key.format);
   const uint32_t bytes = info->bytes_per_block();
@@ -1039,12 +1145,28 @@ void Textures::VerifyScaled(Texture& texture, gfx::CommandList* list,
   list->SetPipelineState(verify_pipeline_.get());
   list->SetComputeRootDescriptorTable(1, views.gpu);
   const ResolutionScale scale = host_written || !scaled_resolves_ ? ResolutionScale{} : scaled_resolves_->scale();
+  if (!scale.whole()) {
+    // A rational scale's dense texture (its base level only): each texel against the 1x texel of
+    // its guest texel (scaled_verify.hlsl FRACTIONAL).
+    const gfx::TextureDesc dense_desc = device_.TextureDescOf(texture.resource.get());
+    list->SetPipelineState(verify_fraction_pipeline_.get());
+    const uint32_t constants[4] = {(scale.x.p & 0x1FF) | (((scale.x.q - 1) & 0x3F) << 9) |
+                                       ((scale.y.p & 0x1FF) << 15) | (((scale.y.q - 1) & 0x3F) << 24),
+                                   0, uint32_t(dense_desc.width), uint32_t(dense_desc.height)};
+    list->SetComputeRoot32BitConstants(0, 4, constants, 0);
+    list->Dispatch((constants[2] + 7) / 8, (constants[3] + 7) / 8, key.depth_or_array_size());
+    const gfx::Barrier uav_barrier = gfx::Barrier::Uav(verify_result_.get());
+    list->ResourceBarrier(1, &uav_barrier);
+    ++verified_textures_;
+    return;
+  }
   const uint32_t width = host_written ? desc.width : key.width();
   const uint32_t height = host_written ? desc.height : key.height();
   const uint32_t level_first = key.base_page ? 0 : 1;
   const uint32_t level_last = key.mip_page ? key.mip_max_level : 0;
   for (uint32_t level = level_first; level <= level_last; ++level) {
-    const uint32_t constants[4] = {scale.x | (scale.y << 8), level,
+    // The verify shader compares N x N texels per guest texel: whole scales (B4 for dense).
+    const uint32_t constants[4] = {scale.x.WholeOnly() | (scale.y.WholeOnly() << 8), level,
                                    std::max(width >> level, 1u), std::max(height >> level, 1u)};
     list->SetComputeRoot32BitConstants(0, 4, constants, 0);
     list->Dispatch((constants[2] + 7) / 8, (constants[3] + 7) / 8, key.depth_or_array_size());
@@ -1073,6 +1195,28 @@ bool Textures::ScaledEligible(const Key& key) {
     return false;
   }
   if (!ScaledSource(key, false)) return false;
+  if (fractional_) {
+    // A rational scale's dense texture is the base level's (floor(w s / 2^l) is not floor(w / 2^l) s),
+    // gathered from a tiled 2D layout (stacked slices and cube faces too).
+    if (key.mip_max_level && key.mip_page) {
+      ++stats_.dense_refused_mips;
+      return false;
+    }
+    if (key.dimension == xenos::DataDimension::k3D) {
+      ++stats_.dense_refused_3d;
+      return false;
+    }
+    // A base small enough to lie in a packed mip tail is laid out otherwise: from the 1x copy.
+    if (key.packed_mips &&
+        texture_util::GetGuestTextureLayout(key.dimension, key.pitch, key.width(), key.height(),
+                                            key.depth_or_array_size(), key.tiled, key.format,
+                                            key.packed_mips, true, 0)
+                .packed_level == 0) {
+      ++stats_.dense_refused_3d;
+      return false;
+    }
+    return true;
+  }
   return !(key.mip_max_level && key.mip_page) || ScaledSource(key, true);
 }
 
@@ -1095,10 +1239,18 @@ bool Textures::Load(Texture& texture, gfx::CommandList* list, gfx::Resource* sha
                                         : host.load;
   if (load == kNoLoad) return false;
   const bool scaled = key.scaled != 0;
-  gfx::Pipeline* pipeline = scaled ? load_pipelines_scaled_[load].get() : load_pipelines_[load].get();
+  // A rational scale: the base level gathered dense, then loaded by the 1x
+  // shader as an untiled texture of the dense size (GatherDense).
+  const bool dense = scaled && fractional_;
+  gfx::Pipeline* pipeline =
+      scaled && !dense ? load_pipelines_scaled_[load].get() : load_pipelines_[load].get();
   if (!pipeline) return false;
-  const uint32_t sx = scaled ? scaled_resolves_->scale().x : 1;
-  const uint32_t sy = scaled ? scaled_resolves_->scale().y : 1;
+  if (dense && (band || key.mip_page || !key.base_page)) return false;
+  // The SDK's scaled loaders write N x N texels per guest texel (whole scales).
+  const uint32_t sx = scaled && !dense ? scaled_resolves_->scale().x.WholeOnly() : 1;
+  const uint32_t sy = scaled && !dense ? scaled_resolves_->scale().y.WholeOnly() : 1;
+  const uint32_t dense_width = dense ? scaled_resolves_->scale().x.Host(width) : 0;
+  const uint32_t dense_height = dense ? scaled_resolves_->scale().y.Host(full_height) : 0;
   if (trace_) {
     std::printf("  texture load %08X v%llu fmt %u %ux%ux%u mips %u%s%s\n", uint32_t(key.base_page) << 12,
                 (unsigned long long)key.base_version, uint32_t(key.format), width, height,
@@ -1168,6 +1320,10 @@ bool Textures::Load(Texture& texture, gfx::CommandList* list, gfx::Resource* sha
     }
     l.footprint.width = round_up(l.footprint.width * sx, host_block_width);
     l.footprint.height = round_up(l.footprint.height * sy, host_block_height);
+    if (dense) {
+      l.footprint.width = dense_width;
+      l.footprint.height = dense_height;
+    }
     l.footprint.row_pitch = round_up(round_up(l.footprint.width / host_block_width,
                                               host_x_blocks_per_thread) *
                                          info.bytes_per_host_block,
@@ -1220,7 +1376,19 @@ bool Textures::Load(Texture& texture, gfx::CommandList* list, gfx::Resource* sha
   srv.dimension = gfx::ViewDimension::kBuffer;
   gfx::GpuDescriptor source_base = {views.gpu.ptr + view_descriptor_size_};
   gfx::GpuDescriptor source_mips = source_base;
-  if (!scaled) {
+  // The dense gather's rows and slices (untiled; the pitch a multiple of 32 texels and 256 bytes).
+  const uint32_t dense_pitch = dense ? round_up(round_up(dense_width, 32) * bytes_per_block, 256) : 0;
+  const uint32_t dense_slice = dense ? round_up(dense_pitch * dense_height, 4096) : 0;
+  if (dense) {
+    if (!GatherDense(key, list, allocate, allocate_context, dense_width, dense_height, dense_pitch,
+                     dense_slice)) {
+      return false;
+    }
+    srv.elements = uint32_t((uint64_t(dense_slice) * array_size) >> info.source_bpe_log2);
+    device_.CreateShaderResourceView(dense_.get(), &srv, {views.cpu.ptr + view_descriptor_size_});
+    ++stats_.scaled_loads;
+    ++stats_.dense_loads_by_format[uint32_t(key.format) & 63];
+  } else if (!scaled) {
     srv.elements = (512u << 20) >> info.source_bpe_log2;
     device_.CreateShaderResourceView(shared_memory, &srv, {views.cpu.ptr + view_descriptor_size_});
   } else {
@@ -1245,7 +1413,7 @@ bool Textures::Load(Texture& texture, gfx::CommandList* list, gfx::Resource* sha
   list->SetComputeRootDescriptorTable(2, views.gpu);
 
   LoadConstants constants = {};
-  constants.is_tiled_3d_endian_scale = uint32_t(key.tiled) | (uint32_t(is_3d) << 1) |
+  constants.is_tiled_3d_endian_scale = uint32_t(key.tiled && !dense) | (uint32_t(is_3d) << 1) |
                                        (uint32_t(key.endianness) << 2) | (sx << 4) | (sy << 7);
   const uint32_t x_blocks_per_group_log2 =
       kLoadGuestXThreadsPerGroupLog2 + info.guest_x_blocks_per_thread_log2;
@@ -1277,6 +1445,15 @@ bool Textures::Load(Texture& texture, gfx::CommandList* list, gfx::Resource* sha
     constants.size_blocks[1] = (level_height + block_height - 1) / block_height * sy;
     constants.size_blocks[2] = level_depth;
     constants.height_texels = level_height;
+    if (dense) {
+      // The gathered texels: untiled rows of the dense size from the buffer's start.
+      constants.guest_offset = 0;
+      constants.guest_pitch_aligned = dense_pitch;
+      constants.guest_z_stride_block_rows_aligned = dense_height;
+      constants.size_blocks[0] = dense_width;
+      constants.size_blocks[1] = dense_height;
+      constants.height_texels = dense_height;
+    }
     const uint32_t groups_x =
         (constants.size_blocks[0] + (1u << x_blocks_per_group_log2) - 1) >> x_blocks_per_group_log2;
     const uint32_t groups_y = (constants.size_blocks[1] + (1u << kLoadGuestYBlocksPerGroupLog2) - 1) >>
@@ -1288,7 +1465,7 @@ bool Textures::Load(Texture& texture, gfx::CommandList* list, gfx::Resource* sha
     for (uint32_t slice = 0; slice < array_size; ++slice) {
       list->SetComputeRoot32BitConstants(0, sizeof(constants) / sizeof(uint32_t), &constants, 0);
       list->Dispatch(groups_x, groups_y, constants.size_blocks[2]);
-      constants.guest_offset += guest_level.array_slice_stride_bytes * (sx * sy);
+      constants.guest_offset += dense ? dense_slice : guest_level.array_slice_stride_bytes * (sx * sy);
       constants.host_offset += slice_size;
     }
   }

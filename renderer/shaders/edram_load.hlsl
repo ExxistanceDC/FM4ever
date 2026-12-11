@@ -3,7 +3,8 @@
 // Drawn as one quad (6 vertices) per tile instance; the pixel shader runs per sample.
 //
 // Entry points: vs_main; ps_color (UINT render target view of the host format) and ps_depth
-// (depth and stencil reference output), compiled with SOURCE_MSAA for multisampled targets.
+// (depth and stencil reference output), compiled with SOURCE_MSAA for multisampled targets, and with
+// FRACTIONAL at a rational scale (edram.hlsli: each pixel reads its own slot).
 //
 // DIRECT (32bpp, resolution scale 1): the tiles are taken straight from the
 // render target that holds them (t1, t2: its dump's views) instead of from the EDRAM buffer after
@@ -14,6 +15,9 @@
 
 #if DIRECT
 #define EDRAM_DIRECT_LOAD 1
+#endif
+#if FRACTIONAL
+  #define FRACTION_TABLES t1  // after the EDRAM buffer (edram.hlsli; Edram::AllocateViews)
 #endif
 #include "edram.hlsli"
 
@@ -49,7 +53,15 @@ float4 vs_main(uint vertex : SV_VertexID, uint instance : SV_InstanceID) : SV_Po
   // Two triangles: corners 0 1 2, 2 1 3.
   static const uint kCorner[6] = {0, 1, 2, 2, 1, 3};
   uint corner = kCorner[vertex];
+#if FRACTIONAL
+  // The tile's edges in guest pixels, then in the render target's.
+  uint2 tile_guest = uint2(TileWidthSamples(), 16) >> MsaaShift();
+  uint2 guest_origin = uint2(tile % edram_constants.pitch_tiles, tile / edram_constants.pitch_tiles) *
+                       tile_guest;
+  float2 pixel = float2(RasterEdge(guest_origin + tile_guest * uint2(corner & 1, corner >> 1)));
+#else
   float2 pixel = float2(origin + tile_pixels * uint2(corner & 1, corner >> 1));
+#endif
   float2 ndc = pixel / float2(edram_constants.target_width, edram_constants.target_height) *
                    float2(2.0f, -2.0f) + float2(-1.0f, 1.0f);
   return float4(ndc, 0.0f, 1.0f);
@@ -57,7 +69,11 @@ float4 vs_main(uint vertex : SV_VertexID, uint instance : SV_InstanceID) : SV_Po
 
 // A render target pixel reads the first scaled pixel of the area it covers.
 uint EdramDwordAt(float4 position, uint host_sample) {
+#if FRACTIONAL
+  return EdramSampleDword(GuestSampleOfHost(SlotOfRasterPixel(uint2(position.xy)), host_sample));
+#else
   return EdramSampleDword(GuestSampleOfHost(uint2(position.xy) * Scale() / Raster(), host_sample));
+#endif
 }
 
 #if DIRECT

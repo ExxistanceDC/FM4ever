@@ -1,0 +1,1322 @@
+{
+ "format": 1,
+ "make": "Lotus",
+ "about": "Lotus paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "lm-atu-evora-11": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/lotus/2011/evora/",
+   "what": "AutomotiveTouchup, 2011 Lotus Evora: Aspen White Mica, Solar Yellow Pearl, Arctic Silver, Canyon Red Pearl, Racing Green Pearl, Laser Blue, Storm Titanium, Phantom Black, Persian Blue Pearl, Isotope Green Pearl, Burnt Orange Metallic, Chrome Orange Pearl, Starlight Black, Ardent Red (aftermarket list)"
+  },
+  "lm-atu-lotus-2005": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/lotus/2005/all-models/",
+   "what": "AutomotiveTouchup, 2005 Lotus (all models): B04 British Racing Green, B103 Silver Mica Metallic, B105 Nightfall Blue, B106 Saffron Yellow, B113 Aspen White Metallic, B115 Arctic Silver, B120 Laser Blue Metallic, B85 Laser Blue Metallic, B89 Quartz Metallic, B93 Starlight Black Metallic, B94 Ardent Red, B95 Bordeaux Red, B121/B98 Storm Titanium, B99 Aztec Bronze and more (aftermarket list, no model split)"
+  },
+  "lm-autoevolution-emira": {
+   "url": "https://www.autoevolution.com/news/2022-lotus-emira-configurator-now-live-first-edition-offers-six-exterior-colors-165076.html",
+   "what": "Autoevolution, Emira configurator: the First Edition's six colours Seneca Blue (launch colour), Nimbus Grey, Shadow Grey, Dark Verdant, Hethel Yellow, Magma Red"
+  },
+  "lm-carsdirect-evora-10": {
+   "url": "https://www.carsdirect.com/2010/lotus/evora/colors",
+   "what": "CarsDirect, 2010 Lotus Evora: 20 exterior colours: Arctic Silver Metallic, Ardent Red, British Racing Green, Canyon Red Metallic, Lifestyle Aquamarine, Lifestyle Aspen White, Lifestyle Carbon Gray, Lifestyle Chrome Orange, Lifestyle Graphite Gray, Lifestyle Isotope Green, Lifestyle Laser Blue, Lifestyle Phantom Black, Lifestyle Quartz Silver, Limited Burnt Orange, Limited Ice White, Liquid Blue Metallic, Persian Blue Metallic, Solar Yellow Metallic, Starlight Black Metallic, Storm Titanium Metallic"
+  },
+  "lm-classicdriver-s1-99": {
+   "url": "https://www.classicdriver.com/en/car/lotus/elise-s1/1999/868768",
+   "what": "Classic Driver listing, 1999 Elise S1 ordered in late 1998 with the optional metallic Racing Green paint (seen as a search snippet); a 1999 UK car in Norfolk Mustard is also listed by Carandclassic (snippet)"
+  },
+  "lm-edmunds-esprit-02": {
+   "url": "https://www.edmunds.com/lotus/esprit/2002/features-specs/",
+   "what": "Edmunds, 2002 Lotus Esprit exterior colours (page returned 403; read as a search snippet twice): Mustard Yellow Metallic, Black (mono), Azure Blue Metallic, Monaco White (mono), Calypso Red (mono), British Racing Green Metallic, New Aluminum Metallic, Chrome Orange Metallic, Inferno Metallic, Deep Purple Metallic, Titanium Metallic: eleven colours"
+  },
+  "lm-elan-registry": {
+   "url": "https://elanregistry.org/docs/reference/paint-colors.php",
+   "what": "Lotus Elan Registry, paint codes L01 to L26 (seen as a search snippet; the page itself returned 403): Cirrus White L04, Carnival Red L05, Lotus Yellow L07, Regency Red L11, Lagoon Blue metallic L12, Pistachio Lime Green L13, Colorado Orange L14"
+  },
+  "lm-elan-sprint-site": {
+   "url": "https://www.lotuselansprint.com/index.asp?pageid=41827",
+   "what": "Lotus Elan Sprint site, colour page (not exhaustive): Cirrus White L04, Carnival Red L05, Lotus Yellow L07, Regency Red L11 (maroon in the brochure), Lagoon Blue metallic L12, Pistachio Lime Green L13, Colorado Orange L14 (light orange in the brochure), Ford Tawny metallic L16; Gold Lacquer bumpers on every Sprint"
+  },
+  "lm-elise-ch-s1": {
+   "url": "https://forum.elise.ch/viewtopic.php?t=670",
+   "what": "Forum.Elise.ch, 'S1, les couleurs': S1 colour codes B01 to B90 (names only, no years, not all available at once): Monaco White, Black, Calypso Red, B.R. Green, Mustard, Aqua Blue, Silk Red, Ibiza Blue, Pearl Silver, Empire Green, Mica Yellow, Medina Green, Azure Blue, L.R. Green, Aluminium, Ruby, Chrome Orange, Saturn Silver, Deep Purple, Racing Green, Inferno, Mustard Spice, Titanium"
+  },
+  "lm-elises-s2": {
+   "url": "https://www.elises.co.uk/models/s2/colours.html",
+   "what": "Elises.co.uk, Series 2 Elise colours: Aqua, Cobalt Blue, Gunmetal, Ice Blue, Laser Blue (in all the brochure pictures), Quartz (off-white), Racing Green, Ruby Red, Silver, Lava Orange (pearlescent), Lightning Yellow (pearlescent), Calypso Red (solid), Black (solid); no years"
+  },
+  "lm-emira-forum-codes": {
+   "url": "https://www.emiraforum.com/threads/emira-paint-color-codes.875/",
+   "what": "Emira forum, paint codes: First Edition Seneca Blue M501 (metallic), Hethel Yellow S201 (solid), Nimbus Grey M504 (metallic), Magma Red M502 (metallic), Verdant Green M505 (metallic), Shadow Grey M503 (metallic); Extra Base Edition Osmium Silver, Cosmos Black, Atlantis Blue, Meridian Blue, Zinc Grey, Vivid Red"
+  },
+  "lm-esprit-paintcodes": {
+   "url": "https://www-lotusespritworld-com.translate.goog/EGuides/ETechnical/PaintCodes.html",
+   "what": "Lotus Esprit World paint-code cross reference (translated page): codes up to 1992 include A21 Monaco White, P02 Pearlescent White, A23 Calypso Red, A54 New Jupiter Red, A30 Jupiter Red, A55 Cherry Red, A28 Ruban Red; the page gives no series or model year per colour"
+  },
+  "lm-esprit-s3-manual": {
+   "url": "https://www.manualslib.com/manual/814306/Lotus-Turbo-Esprit.html?page=51",
+   "what": "Lotus Turbo Esprit service manual, paint code table (seen as a search snippet; garbled scan): Monaco White, Lotus Yellow, Calypso Red, Ruben Red, New Gold, Copper, Essex Blue among the codes"
+  },
+  "lm-essex-turbo": {
+   "url": "https://supercarnostalgia.com/blog/lotus-esprit-turbo-essex-commemorative",
+   "what": "Supercar Nostalgia, Esprit Turbo Essex Commemorative guide (seen as a search snippet): the Essex livery was blue with red and chrome stripes; cars in Essex specification but other colours were mostly white, red and Copper Fire (bronze); no list of the Turbo's solid colours"
+  },
+  "lm-lotusforums-2eleven": {
+   "url": "https://forums.thelotusforums.com/topic/27789-paint-and-decals/",
+   "what": "The Lotus Forums, 2-Eleven paint (seen as a search snippet; page returned 403): the standard price covers a solid colour, Ardent Red or Racing Green, with small Lotus and 2-Eleven decals; other solid and metallic paints are cost options"
+  },
+  "lm-lotustalk-esprit-v8": {
+   "url": "https://www.lotustalk.com/threads/esprit-exterior-interior-color-combos.368402/",
+   "what": "LotusTalk Esprit colour threads (seen as search snippets): B25 Chrome Orange on the later V8 cars, Inferno Metallic B30 a 2003 option; some dealer listings call the V8 yellow Solar Yellow"
+  },
+  "lm-oneshift-2eleven": {
+   "url": "https://www.oneshift.com/articles/news/lotus-2eleven/",
+   "what": "Oneshift, Lotus 2-Eleven launch article: the four two-tone schemes Red Scorpion, Orange Bobcat, Yellow Hornet and Green Dragon are cost options; the full Lotus paint palette (Lifestyle, Metallic, Premium) is available; no base colours named"
+  },
+  "lm-pistonheads-s1": {
+   "url": "https://www.pistonheads.com/gassing/topic.asp?h=0&f=15&t=1672843",
+   "what": "PistonHeads thread 'Elise S1 factory colours?' (SELOC touch-up chart, no years): B01 Monaco White, B02 Black, B03 Calypso Red, B04 British Racing Green, B05 Norfolk Mustard, B15 Pearl Silver, B21 Lotus Racing Green metallic, B22 Aluminium, B26 Saturn Silver, B35 New Aluminium, B38 Quicksilver (Sport 135), B62 Titanium, B20 Azure Blue and more; a poster says yellow changed to metallic spice yellow in 1999"
+  },
+  "lm-sands-elise-05": {
+   "url": "http://sandsmuseum.com/cars/elise/thecar/series/colors/colora.html",
+   "what": "Sands Museum colour chart for the 2005 US Elise (seen as a search snippet): starlight black, magnetic blue, racing green, arctic silver, storm titanium, bordeaux red, nightfall blue, saffron yellow, aztec bronze, ardent red, aubergine purple"
+  },
+  "lm-seloc-2012": {
+   "url": "https://wiki.seloc.org/a/Paint_Colours_-_2012",
+   "what": "SELOC TechWiki, Lotus paint colours 2012 (Elise, Exige, Evora): Solid Ardent Red B94, Solar Yellow; Metallic Racing Green, Sienna Brown, Starlight Black, Arctic Silver, Carbon Grey, Nightfall Blue; Premium Velvet Red, Aspen White, Laser Blue B120, and for the Exige Pearl White, Military Grey, Poison Green; Motorsport Black, Motorsport Green B75; Elise only Chrome Orange, Storm Titanium, Zest Yellow; Evora only Amethyst Grey, Frost Blue, Autumn Bronze"
+  },
+  "lm-seloc-elise-history": {
+   "url": "https://wiki.seloc.org/a/Elise_model_history",
+   "what": "SELOC TechWiki Elise model history: Lotus Sport 111 (2004 model year) in Silver Mica, Blue Mica, Starlight Black or Ardent Red; Sport 135R in Silver Mica, Blue Mica or Saffron Yellow; no 111S colour list on the page"
+  },
+  "lm-seloc-evora-paint": {
+   "url": "https://wiki.seloc.org/a/Paint_Colours_-_Evora",
+   "what": "SELOC TechWiki, Evora paint colours: Solid Ardent Red B94, British Racing Green B04; Metallic Arctic Silver, Canyon Red B117, Liquid Blue B133, Persian Blue B131, Solar Yellow B114, Starlight Black B93, Storm Titanium; Lifestyle Aquamarine Blue, Aspen White, Carbon Grey, Chrome Orange B25, Graphite Grey B122, Isotope Green B132, Laser Blue B120, Phantom Black B123, Quartz Silver B139; Premium Burnt Orange B135, Ice White B129 (no years on the page)"
+  },
+  "lm-simplysportscars-emira": {
+   "url": "https://www.simplysportscars.com/general-news/lotus-emira-first-edition-paint-colours/",
+   "what": "Simply Sports Cars, Emira First Edition paint colours: Hethel Yellow the only non-metallic; Shadow Grey a metallic grey with a slight purple spec; the rest metallic"
+  }
+ },
+ "cars": {
+  "LOT_2Eleven_09": {
+   "car_id": 1187,
+   "year": 2009,
+   "make": "Lotus",
+   "model": "2-Eleven",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "lm-oneshift-2eleven"
+     ],
+     "note": "a solid black; no 2009 2-Eleven price list was found, so Lotus's black (Phantom Black on the Evora) is not confirmed",
+     "runner_up": "Phantom Black"
+    },
+    "2": {
+     "name": "Racing Green",
+     "code": "B04",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-lotusforums-2eleven",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a dark solid green; Racing Green is one of the two standard solid colours of the 2-Eleven (Ardent Red the other)",
+     "runner_up": "Isotope Green"
+    },
+    "3": {
+     "name": "Solar Yellow",
+     "code": "B114",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-oneshift-2eleven",
+      "lm-seloc-2012"
+     ],
+     "note": "a solid yellow; the 2-Eleven had a full Lotus palette plus the Yellow Hornet scheme, and Solar Yellow is the Lotus yellow of the period; the 2009 option sheet was not found",
+     "runner_up": "Lightning Yellow"
+    },
+    "4": {
+     "name": "Chrome Orange",
+     "code": "B25",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-oneshift-2eleven",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a solid orange; the 2-Eleven had an Orange Bobcat scheme and Chrome Orange is the Lotus orange of the period; the 2009 option sheet was not found",
+     "runner_up": "Burnt Orange"
+    }
+   }
+  },
+  "LOT_Carlton_89": {
+   "car_id": 291,
+   "year": 1990,
+   "make": "Lotus",
+   "model": "Carlton",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "LOT_Cortina_66": {
+   "car_id": 1486,
+   "year": 1966,
+   "make": "Lotus",
+   "model": "Cortina",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "LOT_EVORAS_11": {
+   "car_id": 1526,
+   "year": 2011,
+   "make": "Lotus",
+   "model": "Evora S",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Phantom Black",
+     "code": "B123",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a solid black",
+     "runner_up": "Starlight Black"
+    },
+    "2": {
+     "name": "Starlight Black",
+     "code": "B93",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a black metallic"
+    },
+    "3": {
+     "name": "Carbon Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a dark blue-grey metallic (Horizon's generic palette)",
+     "runner_up": "Graphite Grey"
+    },
+    "4": {
+     "name": "Graphite Grey",
+     "code": "B122",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a blue-grey metallic",
+     "runner_up": "Carbon Grey"
+    },
+    "5": {
+     "name": "Storm Titanium",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a mid warm-grey metallic",
+     "runner_up": "Quartz Silver"
+    },
+    "6": {
+     "name": "Quartz Silver",
+     "code": "B139",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a mid grey metallic",
+     "runner_up": "Arctic Silver"
+    },
+    "7": {
+     "name": "Arctic Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a light silver metallic"
+    },
+    "8": {
+     "name": "Aspen White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a white metallic",
+     "runner_up": "Ice White"
+    },
+    "9": {
+     "name": "Ice White",
+     "code": "B129",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a solid white",
+     "runner_up": "Aspen White"
+    },
+    "10": {
+     "name": "Aquamarine Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a very light blue metallic",
+     "runner_up": "Liquid Blue"
+    },
+    "11": {
+     "name": "Liquid Blue",
+     "code": "B133",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a muted teal-blue metallic",
+     "runner_up": "Aquamarine Blue"
+    },
+    "12": {
+     "name": "Laser Blue",
+     "code": "B120",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a bright blue metallic",
+     "runner_up": "Persian Blue"
+    },
+    "13": {
+     "name": "Persian Blue",
+     "code": "B131",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a deep strong blue",
+     "runner_up": "Laser Blue"
+    },
+    "14": {
+     "name": "British Racing Green",
+     "code": "B04",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a dark teal-green solid",
+     "runner_up": "Racing Green"
+    },
+    "15": {
+     "name": "Isotope Green",
+     "code": "B132",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a bright yellow-green solid"
+    },
+    "16": {
+     "name": "Solar Yellow",
+     "code": "B114",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "the solid yellow"
+    },
+    "17": {
+     "name": "Burnt Orange",
+     "code": "B135",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a deep amber-orange metallic",
+     "runner_up": "Chrome Orange"
+    },
+    "18": {
+     "name": "Chrome Orange",
+     "code": "B25",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "an orange metallic",
+     "runner_up": "Burnt Orange"
+    },
+    "19": {
+     "name": "Ardent Red",
+     "code": "B94",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "the solid red"
+    },
+    "20": {
+     "name": "Canyon Red",
+     "code": "B117",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint",
+      "lm-atu-evora-11"
+     ],
+     "note": "a dark red metallic"
+    }
+   }
+  },
+  "LOT_ElanSprint_72": {
+   "car_id": 330,
+   "year": 1971,
+   "make": "Lotus",
+   "model": "Elan Sprint",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Colorado Orange",
+     "code": "L14",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-elan-sprint-site",
+      "lm-elan-registry"
+     ],
+     "note": "the Sprint's orange (called Light Orange in the brochure); the swatch is a solid light orange",
+     "runner_up": "Lotus Yellow"
+    },
+    "2": {
+     "name": "Carnival Red",
+     "code": "L05",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-elan-sprint-site",
+      "lm-elan-registry"
+     ],
+     "note": "the Sprint's bright solid red; Regency Red (maroon) is the darker red and does not fit",
+     "runner_up": "Regency Red"
+    }
+   }
+  },
+  "LOT_Eleven_56": {
+   "car_id": 1558,
+   "year": 1956,
+   "make": "Lotus",
+   "model": "Eleven",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "LOT_Elise111S_05": {
+   "car_id": 331,
+   "year": 2005,
+   "make": "Lotus",
+   "model": "Elise 111S",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Aspen White",
+     "code": "B113",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-atu-lotus-2005"
+     ],
+     "note": "a near-white metallic with a faint cool tint; Aspen White is the only white metallic on the 2005 list, but a 111S colour card was not found",
+     "runner_up": "Silver Mica"
+    },
+    "2": {
+     "name": "Starlight Black",
+     "code": "B93",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-atu-lotus-2005",
+      "lm-seloc-elise-history",
+      "lm-sands-elise-05"
+     ],
+     "note": "a black metallic; Starlight Black was in the 2004-05 Elise range"
+    },
+    "3": {
+     "name": "Ardent Red",
+     "code": "B94",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-atu-lotus-2005",
+      "lm-seloc-elise-history",
+      "lm-sands-elise-05"
+     ],
+     "note": "the solid red of the 2004-05 range",
+     "runner_up": "Calypso Red"
+    },
+    "4": {
+     "name": "Laser Blue",
+     "code": "B120",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-atu-lotus-2005",
+      "lm-elises-s2"
+     ],
+     "note": "a strong blue metallic; Laser Blue is shown in the S2 brochure pictures",
+     "runner_up": "Blue Mica"
+    }
+   }
+  },
+  "LOT_Elise_99": {
+   "car_id": 1376,
+   "year": 1999,
+   "make": "Lotus",
+   "model": "Elise",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Norfolk Mustard",
+     "code": "B05",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-pistonheads-s1",
+      "lm-elise-ch-s1",
+      "lm-classicdriver-s1-99"
+     ],
+     "note": "a warm golden yellow, solid; the S1's yellow in 1999 (a 1999 UK car is Norfolk Mustard; one poster says it became a metallic spice yellow that year)",
+     "runner_up": "Mustard Spice"
+    },
+    "2": {
+     "name": "Calypso Red",
+     "code": "B03",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-pistonheads-s1",
+      "lm-elise-ch-s1"
+     ],
+     "note": "the S1's solid red",
+     "runner_up": "Silk Red"
+    },
+    "3": {
+     "name": "Lotus Racing Green",
+     "code": "B21",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-pistonheads-s1",
+      "lm-elise-ch-s1",
+      "lm-classicdriver-s1-99"
+     ],
+     "note": "a dark teal-green metallic; Racing Green was the optional metallic green on a 1999 S1",
+     "runner_up": "British Racing Green"
+    },
+    "4": {
+     "name": "Black",
+     "code": "B02",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-pistonheads-s1",
+      "lm-elise-ch-s1"
+     ],
+     "note": "the solid black"
+    },
+    "5": {
+     "name": "Saturn Silver",
+     "code": "B26",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-pistonheads-s1",
+      "lm-elise-ch-s1"
+     ],
+     "note": "a light grey metallic; the S1's silvers were Saturn Silver, Aluminium, Pearl Silver and Titanium and none is tied to 1999",
+     "runner_up": "Aluminium"
+    }
+   }
+  },
+  "LOT_Emira_23": {
+   "car_id": 1254,
+   "year": 2023,
+   "make": "Lotus",
+   "model": "Emira",
+   "origin": "port from Forza Motorsport 2023 (newer_cars.json, in the launch pack)",
+   "swatches": {
+    "1": {
+     "name": "Seneca Blue",
+     "code": "M501",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-emira-forum-codes",
+      "lm-autoevolution-emira",
+      "lm-simplysportscars-emira"
+     ],
+     "note": "a blue metallic; FM2023's list is not the maker's, named here from the Emira's own palette"
+    },
+    "2": {
+     "name": "Nimbus Grey",
+     "code": "M504",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-emira-forum-codes",
+      "lm-autoevolution-emira",
+      "lm-simplysportscars-emira"
+     ],
+     "note": "a warm brown-grey metallic",
+     "runner_up": "Shadow Grey"
+    },
+    "3": {
+     "name": "Shadow Grey",
+     "code": "M503",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-emira-forum-codes",
+      "lm-autoevolution-emira",
+      "lm-simplysportscars-emira"
+     ],
+     "note": "a dark grey metallic",
+     "runner_up": "Nimbus Grey"
+    },
+    "4": {
+     "name": "Dark Verdant",
+     "code": "M505",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-emira-forum-codes",
+      "lm-autoevolution-emira",
+      "lm-simplysportscars-emira"
+     ],
+     "note": "a dark green; the Emira's green is metallic but the FM2023 swatch is solid",
+     "runner_up": "Verdant Green"
+    },
+    "5": {
+     "name": "Hethel Yellow",
+     "code": "S201",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-emira-forum-codes",
+      "lm-autoevolution-emira",
+      "lm-simplysportscars-emira"
+     ],
+     "note": "a yellow (the Emira's only solid, S201); FM2023 flags it metallic"
+    },
+    "6": {
+     "name": "Magma Red",
+     "code": "M502",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-emira-forum-codes",
+      "lm-autoevolution-emira",
+      "lm-simplysportscars-emira"
+     ],
+     "note": "a red metallic"
+    }
+   }
+  },
+  "LOT_EspritTurbo_80": {
+   "car_id": 1334,
+   "year": 1980,
+   "make": "Lotus",
+   "model": "Esprit Turbo",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Monaco White",
+     "code": "A21",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-esprit-s3-manual",
+      "lm-esprit-paintcodes",
+      "lm-essex-turbo"
+     ],
+     "note": "the Turbo Esprit's solid white; the paint-code tables list Monaco White but give no year per colour, and Essex-spec Turbos were mostly white, red and bronze",
+     "runner_up": "Pearlescent White",
+     "variant": "red stripe"
+    },
+    "2": {
+     "name": "Calypso Red",
+     "code": "A23",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-esprit-s3-manual",
+      "lm-esprit-paintcodes",
+      "lm-essex-turbo"
+     ],
+     "note": "the Turbo Esprit's solid red; Calypso Red is on the service-manual table and the old code list, no year per colour",
+     "runner_up": "Jupiter Red",
+     "variant": "orange stripe"
+    }
+   }
+  },
+  "LOT_Esprit_02": {
+   "car_id": 335,
+   "year": 2002,
+   "make": "Lotus",
+   "model": "Esprit",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Calypso Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-edmunds-esprit-02"
+     ],
+     "note": "the solid red; Calypso Red is the only solid red on the 2002 list"
+    },
+    "2": {
+     "name": "Inferno",
+     "code": "B30",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-edmunds-esprit-02",
+      "lm-lotustalk-esprit-v8"
+     ],
+     "note": "a maroon metallic; by elimination, the one 2002 colour left (Inferno Metallic) once the other ten are matched",
+     "runner_up": "Deep Purple"
+    },
+    "3": {
+     "name": "Monaco White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-edmunds-esprit-02"
+     ],
+     "note": "the solid white; the only white on the 2002 list"
+    },
+    "4": {
+     "name": "New Aluminium",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-edmunds-esprit-02"
+     ],
+     "note": "a light silver metallic; told from Titanium by lightness",
+     "runner_up": "Titanium"
+    },
+    "5": {
+     "name": "Titanium",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-edmunds-esprit-02"
+     ],
+     "note": "a mid silver-grey metallic; told from New Aluminium by lightness",
+     "runner_up": "New Aluminium"
+    },
+    "6": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-edmunds-esprit-02"
+     ],
+     "note": "the solid black"
+    },
+    "7": {
+     "name": "Deep Purple",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-edmunds-esprit-02"
+     ],
+     "note": "a violet metallic"
+    },
+    "8": {
+     "name": "Azure Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-edmunds-esprit-02"
+     ],
+     "note": "a strong blue metallic"
+    },
+    "9": {
+     "name": "British Racing Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-edmunds-esprit-02"
+     ],
+     "note": "a dark green metallic"
+    },
+    "10": {
+     "name": "Mustard Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-edmunds-esprit-02"
+     ],
+     "note": "a yellow metallic (Edmunds: Mustard Yellow Metallic; some V8 listings say Solar Yellow)",
+     "runner_up": "Solar Yellow"
+    },
+    "11": {
+     "name": "Chrome Orange",
+     "code": "B25",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-edmunds-esprit-02",
+      "lm-lotustalk-esprit-v8"
+     ],
+     "note": "an orange metallic"
+    }
+   }
+  },
+  "LOT_EvoraType124_10": {
+   "car_id": 1230,
+   "year": 2009,
+   "make": "Lotus",
+   "model": "Evora Type 124",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "LOT_Evora_09": {
+   "car_id": 1099,
+   "year": 2009,
+   "make": "Lotus",
+   "model": "Evora",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Arctic Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "the lightest silver metallic; of the grey group (Arctic Silver, Quartz Silver, Storm Titanium, Graphite Grey, Carbon Grey) the lightest is Arctic Silver",
+     "runner_up": "Quartz Silver"
+    },
+    "2": {
+     "name": "Solar Yellow",
+     "code": "B114",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a golden yellow solid; the only yellow on the list",
+     "runner_up": "Burnt Orange"
+    },
+    "3": {
+     "name": "Chrome Orange",
+     "code": "B25",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a solid orange",
+     "runner_up": "Burnt Orange"
+    },
+    "4": {
+     "name": "Burnt Orange",
+     "code": "B135",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a deeper orange metallic; the premium orange",
+     "runner_up": "Chrome Orange"
+    },
+    "5": {
+     "name": "Ardent Red",
+     "code": "B94",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "the solid red"
+    },
+    "6": {
+     "name": "Canyon Red",
+     "code": "B117",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a dark red metallic",
+     "runner_up": "Liquid Blue"
+    },
+    "7": {
+     "name": "Aspen White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a white metallic (lifestyle white)",
+     "runner_up": "Ice White"
+    },
+    "8": {
+     "name": "Ice White",
+     "code": "B129",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a solid white (the limited premium white)",
+     "runner_up": "Aspen White"
+    },
+    "9": {
+     "name": "Quartz Silver",
+     "code": "B139",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a mid silver metallic",
+     "runner_up": "Arctic Silver"
+    },
+    "10": {
+     "name": "Storm Titanium",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a warm taupe-grey metallic (a brownish titanium)",
+     "runner_up": "Quartz Silver"
+    },
+    "11": {
+     "name": "Graphite Grey",
+     "code": "B122",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a blue-grey metallic",
+     "runner_up": "Carbon Grey"
+    },
+    "12": {
+     "name": "Carbon Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a neutral mid-dark grey metallic",
+     "runner_up": "Graphite Grey"
+    },
+    "13": {
+     "name": "Starlight Black",
+     "code": "B93",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a black with the metallic flag"
+    },
+    "14": {
+     "name": "Phantom Black",
+     "code": "B123",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a solid black",
+     "runner_up": "Starlight Black"
+    },
+    "15": {
+     "name": "British Racing Green",
+     "code": "B04",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a dark solid green"
+    },
+    "16": {
+     "name": "Isotope Green",
+     "code": "B132",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a bright lime-yellow solid; the only such green"
+    },
+    "17": {
+     "name": "Aquamarine Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a very light blue metallic (Lifestyle Aquamarine)",
+     "runner_up": "Liquid Blue"
+    },
+    "18": {
+     "name": "Laser Blue",
+     "code": "B120",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a bright blue metallic",
+     "runner_up": "Liquid Blue"
+    },
+    "19": {
+     "name": "Persian Blue",
+     "code": "B131",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a deep strong blue metallic",
+     "runner_up": "Laser Blue"
+    },
+    "20": {
+     "name": "Liquid Blue",
+     "code": "B133",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-evora-10",
+      "lm-seloc-evora-paint"
+     ],
+     "note": "a muted teal-blue metallic; the last blue left",
+     "runner_up": "Persian Blue"
+    }
+   }
+  },
+  "LOT_Exige240_06": {
+   "car_id": 454,
+   "year": 2006,
+   "make": "Lotus",
+   "model": "Exige 240R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "LOT_ExigeS_12": {
+   "car_id": 1607,
+   "year": 2012,
+   "make": "Lotus",
+   "model": "Exige S",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Aspen White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-seloc-2012"
+     ],
+     "note": "a solid white; Aspen White or the Exige's Pearl White",
+     "runner_up": "Pearl White"
+    },
+    "2": {
+     "name": "Ardent Red",
+     "code": "B94",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-seloc-2012"
+     ],
+     "note": "the solid red"
+    },
+    "3": {
+     "name": "Velvet Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-seloc-2012"
+     ],
+     "note": "a dark red metallic (premium)"
+    },
+    "4": {
+     "name": "Solar Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-seloc-2012"
+     ],
+     "note": "the solid yellow"
+    },
+    "5": {
+     "name": "Poison Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-seloc-2012"
+     ],
+     "note": "a very light yellow-green solid, the Exige's pale premium green"
+    },
+    "6": {
+     "name": "Motorsport Green",
+     "code": "B75",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-seloc-2012"
+     ],
+     "note": "a mid green metallic",
+     "runner_up": "Racing Green"
+    },
+    "7": {
+     "name": "Racing Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-seloc-2012"
+     ],
+     "note": "a dark green metallic",
+     "runner_up": "Motorsport Green"
+    },
+    "8": {
+     "name": "Nightfall Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-seloc-2012"
+     ],
+     "note": "a very dark blue metallic",
+     "runner_up": "Laser Blue"
+    },
+    "9": {
+     "name": "Laser Blue",
+     "code": "B120",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-seloc-2012"
+     ],
+     "note": "a bright blue metallic"
+    },
+    "10": {
+     "name": "Motorsport Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-seloc-2012"
+     ],
+     "note": "a solid black; the solid black of the list",
+     "runner_up": "Starlight Black"
+    },
+    "11": {
+     "name": "Starlight Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-seloc-2012"
+     ],
+     "note": "a black metallic",
+     "runner_up": "Motorsport Black"
+    },
+    "12": {
+     "name": "Sienna Brown",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-seloc-2012"
+     ],
+     "note": "a dark brown metallic"
+    },
+    "13": {
+     "name": "Carbon Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-seloc-2012"
+     ],
+     "note": "a mid-dark grey metallic",
+     "runner_up": "Military Grey"
+    },
+    "14": {
+     "name": "Military Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-seloc-2012"
+     ],
+     "note": "a grey metallic with a green cast"
+    },
+    "15": {
+     "name": "Arctic Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-seloc-2012"
+     ],
+     "note": "a light silver metallic"
+    }
+   }
+  }
+ }
+}

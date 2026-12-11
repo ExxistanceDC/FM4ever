@@ -134,11 +134,11 @@ foreach ($f in 'librexruntime.so', 'librexgpu-xenos.so') { Copy-Item (Join-Path 
 # hooks, the listed pipelines are built on the workers from the shaders' creation.
 New-Item -ItemType Directory -Force (Join-Path $dist 'bin') | Out-Null
 Copy-Item (Join-Path $Root 'fm4\shipped\pipeline-keys.fm4pkey') (Join-Path $dist 'bin')
-# The paint-name table beside it, where the colour screen's line reads it: a development aid, so with -DevTools
-# only (the end-user build has no such line). The development build puts it in its bin\;
-# a source tree without the table builds without it, and the line then shows its placeholder.
+# The paint-name table beside it, where the colour screen's line reads it: in both builds since 0.7.5.
+# The build puts it in its bin\ (fm4\paint_names.cmake).
 $paintNames = Join-Path $fm4Build 'bin\paint-names.tsv'
-if ($DevTools -and (Test-Path -LiteralPath $paintNames)) { Copy-Item $paintNames (Join-Path $dist 'bin') }
+if (-not (Test-Path -LiteralPath $paintNames)) { throw "no ${paintNames}: the build should have put the paint-name table there" }
+Copy-Item $paintNames (Join-Path $dist 'bin')
 Copy-Item (Join-Path $Root 'THIRD-PARTY-NOTICES.txt'), (Join-Path $Root 'LICENSE.md') $dist
 Copy-Item (Join-Path $Root 'scripts\linux\fm4ever.sh') $dist
 # The test steps as the folder's README, when the tree has them.

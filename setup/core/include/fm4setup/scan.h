@@ -44,6 +44,11 @@ struct FoundFile {
   // FM4's Disc 1 of another print: the inventory edition it is (source_id stays "fm4.disc1"); empty
   // for the NTSC-U original.
   std::string edition;
+  // A title update setup can't use for a row of its game (XboxUnity offers every update ever released): the
+  // row's id (source_id stays empty: never that row's file), and whether it is an older update for the row's disc (the
+  // row's media id, another size) or one for another edition of the game (another media id).
+  std::string update_row;
+  bool update_older = false;
 };
 
 struct ScanResult {
@@ -63,9 +68,14 @@ struct ScanResult {
               const std::string& problem);
 };
 
-// The inventory source a package is (content id, else file name, else display name + size).
+// The inventory source a package is (content id, else file name, else a title update's header (title, type
+// 0x000B0000, media id) at its size, else display name + size).
 const InventorySource* MatchPackage(const Inventory& inv, const PackageInfo& info,
                                     const std::filesystem::path& file, uint64_t size);
+
+// The game a found title update is for: its row's ("fm4", "fm3", "fh1"), else "fm4" for an
+// FM4 update setup doesn't know; empty for another Forza game's update setup doesn't know, or a file that isn't an update.
+std::string FoundUpdateGame(const Inventory& inv, const FoundFile& f);
 
 // Walks files and folders (recursively). progress(files_seen) now and then; cancel stops it.
 void ScanPaths(const std::vector<std::filesystem::path>& roots, const Inventory& inv,

@@ -33,12 +33,27 @@
 // sample the thread reads lies in one row pair of one tile (DirectSamples), so they are read by host
 // pixel and sample index; and a 7e3 render target's float16 samples go to 7e3 and back in integer
 // operations (Float16To7e3To32). The same bits as the general shader.
+//
+// FRACTIONAL (with RESOLVE_SCALED):
+// a rational scale in the layout of N = ceil(scale) (edram.hlsli). The copy runs over the slots of the
+// layout as the whole-number one does, but: a slot row of the destination that is unused (its texel's
+// block on the destination texture, counted from the texture's origin) is not written; the source row
+// of a used one is the same guest row on the source surface with its slot clamped to that row's
+// block (blocks of the source and the destination lie differently where their offsets differ); the
+// half-pixel fill takes the host rows and columns before the first covered one from it; a render
+// target is read through its own host pixels (RasterPixelOfSlot); HOST_DEST writes the dense host
+// texel of each used slot. BUFFER_SOURCE: from the EDRAM buffer (t0, raw) instead of a render target,
+// in place of the SDK's scaled copy shaders (which would write every slot).
 
 #if SPECIALISED
   #define EDRAM_FIXED_SAMPLES_LOG2 SPEC_SAMPLES_LOG2
 #endif
 #define EDRAM_RESOLVE_CONSTANTS 1
+#if FRACTIONAL
+  #define FRACTION_TABLES t2  // after the sources (edram.hlsli; Edram::AllocateViews)
+#endif
 #include "edram.hlsli"
+#include "texture_address.hlsli"
 
 // The render target's format (edram_constants.format: its storage colour or depth format).
 uint SourceFormat() {
@@ -49,7 +64,9 @@ uint SourceFormat() {
 #endif
 }
 
-#if SOURCE_DEPTH
+#if BUFFER_SOURCE
+ByteAddressBuffer edram_source : register(t0);
+#elif SOURCE_DEPTH
   #if SOURCE_MSAA
 Texture2DMS<float> source_depth : register(t0);
 Texture2DMS<uint2> source_stencil : register(t1);
@@ -102,6 +119,24 @@ uint2 DivMod(uint n, uint d) {
   return uint2(q, uint(r));
 }
 
+#if FRACTIONAL
+// The same with the divisor's reciprocal made once a thread (edram.hlsli kInvTile).
+static const float kInvTileDwords = rcp(float(kEdramTileDwords * Scale().x * Scale().y));
+static const float kInvPitch = rcp(float(edram_constants.pitch_tiles));
+uint2 DivModBy(uint n, uint d, float inv) {
+  uint q = uint(float(n) * inv);
+  int r = int(n) - int(q * d);
+  if (r < 0) {
+    --q;
+    r += int(d);
+  } else if (r >= int(d)) {
+    ++q;
+    r -= int(d);
+  }
+  return uint2(q, uint(r));
+}
+#endif
+
 // Where the dword at byte `address` of the EDRAM buffer comes from (the resolve's layout: depth
 // halves swapped when its edram_info says depth): the guest sample of the render target, and the
 // dword's place in its tile (its parity picks a 64bpp sample's half).
@@ -112,7 +147,9 @@ struct EdramPlace {
 EdramPlace EdramPlaceOf(uint address) {
   uint2 scale = SourceScale();
   uint dword = address >> 2;
-#if RESOLVE_SCALED
+#if FRACTIONAL
+  uint2 tile_split = DivModBy(dword, kEdramTileDwords * scale.x * scale.y, kInvTileDwords);
+#elif RESOLVE_SCALED
   uint2 tile_split = DivMod(dword, kEdramTileDwords * scale.x * scale.y);
 #else
   uint2 tile_split = uint2(dword / kEdramTileDwords, dword % kEdramTileDwords);
@@ -121,7 +158,10 @@ EdramPlace EdramPlaceOf(uint address) {
   uint row, x, tile_width;
   [branch] if (Is64bpp()) {
     tile_width = 40 * scale.x;
-#if RESOLVE_SCALED
+#if FRACTIONAL
+    uint2 split = DivModBy(in_tile >> 1, tile_width, kInvTile.x);
+    row = split.x, x = split.y;
+#elif RESOLVE_SCALED
     uint2 split = DivMod(in_tile >> 1, tile_width);
     row = split.x, x = split.y;
 #else
@@ -129,7 +169,10 @@ EdramPlace EdramPlaceOf(uint address) {
 #endif
   } else {
     tile_width = 80 * scale.x;
-#if RESOLVE_SCALED
+#if FRACTIONAL
+    uint2 split = DivModBy(in_tile, tile_width, kInvTile.x);
+    row = split.x, x = split.y;
+#elif RESOLVE_SCALED
     uint2 split = DivMod(in_tile, tile_width);
     row = split.x, x = split.y;
 #else
@@ -142,20 +185,32 @@ EdramPlace EdramPlaceOf(uint address) {
   }
   uint relative = tile - edram_constants.base_tiles;
   if (!(edram_constants.flags & 32u)) relative &= kEdramTileCount - 1;
+#if FRACTIONAL
+  uint2 tile_rc = DivModBy(relative, edram_constants.pitch_tiles, kInvPitch);
+#else
   uint2 tile_rc = DivMod(relative, edram_constants.pitch_tiles);
+#endif
   EdramPlace place;
   place.sample = uint2(tile_rc.y * tile_width + x, tile_rc.x * 16 * scale.y + row);
   place.in_tile = in_tile;
   return place;
 }
 
+#if BUFFER_SOURCE
+// The EDRAM buffer itself.
+uint EdramDword(uint address) { return edram_source.Load(address); }
+uint2 EdramLoad8(uint address) { return edram_source.Load2(address); }
+uint4 EdramLoad16(uint address) { return edram_source.Load4(address); }
+#else
 // A guest sample of the render target as the dump stores it: both dwords of a 64bpp one, the
 // first of a 32bpp one.
 uint2 EdramSample(uint2 sample) {
   uint2 pixel;
   uint host_sample;
   HostOfGuestSample(sample, pixel, host_sample);
-#if RESOLVE_SCALED
+#if FRACTIONAL
+  pixel = RasterPixelOfSlot(pixel);  // the render target pixel this slot holds
+#elif RESOLVE_SCALED
   pixel = pixel * SourceRaster() / SourceScale();  // the render target pixel covering this scaled pixel
 #endif
 #if SOURCE_DEPTH
@@ -199,7 +254,9 @@ uint4 EdramLoad16(uint address) {
   }
   return uint4(EdramSample(place.sample).x, EdramSample(place.sample + uint2(1, 0)).x,
                EdramSample(place.sample + uint2(2, 0)).x, EdramSample(place.sample + uint2(3, 0)).x);
-}// The fast copies read the EDRAM buffer through typed views of 16 (8) bytes an element: the
+}
+#endif  // BUFFER_SOURCE
+// The fast copies read the EDRAM buffer through typed views of 16 (8) bytes an element: the
 // element at address >> 4 (>> 3), whatever the low bits.
 uint4 EdramElement16(uint address) { return EdramLoad16(address & ~15u); }
 uint2 EdramElement8(uint address) { return EdramLoad8(address & ~7u); }
@@ -249,7 +306,13 @@ ResolveInfo GetResolveInfo() {
 #if RESOLVE_SCALED
   info.resolution_scale = (uint2(coordinate_info, coordinate_info) >> uint2(16u, 19u)) & 7u;
   if ((edram_info & (1u << 29u)) != 0u) {
+#if FRACTIONAL
+    // In host pixels: those before the first one a half-pixel offset covers, ceil((s - 1) / 2) for
+    // s = p / q (N >> 1 when whole). main applies them (FillSourceSlotX, SourceRow).
+    info.half_pixel_offset_fill_source = (FractionP() + FractionQ() - 1u) / (2u * FractionQ());
+#else
     info.half_pixel_offset_fill_source = info.resolution_scale >> 1u;
+#endif
   } else {
     info.half_pixel_offset_fill_source = uint2(0u, 0u);
   }
@@ -320,35 +383,12 @@ uint EdramOffsetBytes(uint2 pixel_index, uint base_tiles, uint pitch_tiles, uint
   return address << 2;
 }
 
-// texture_address.xesli.
-int TiledAddressCombine(int outer_inner_bytes, int bank, int pipe, int y_lsb) {
-  return (y_lsb << 4) | (pipe << 6) | (bank << 11) | (outer_inner_bytes & 0xF) |
-         (((outer_inner_bytes >> 4) & 0x1) << 5) | (((outer_inner_bytes >> 5) & 0x7) << 8) |
-         (outer_inner_bytes >> 8 << 12);
-}
-int TiledAddress2D(int2 p, uint pitch_macro_tiles, uint bytes_per_block_log2) {
-  int outer_blocks = ((p.y >> 5) * int(pitch_macro_tiles) + (p.x >> 5)) << 6;
-  int inner_blocks = (((p.y >> 1) & 0x7) << 3) | (p.x & 0x7);
-  int outer_inner_bytes = (outer_blocks | inner_blocks) << bytes_per_block_log2;
-  int bank = (p.y >> 4) & 0x1;
-  int pipe = ((p.x >> 3) & 0x3) ^ (((p.y >> 3) & 0x1) << 1);
-  return TiledAddressCombine(outer_inner_bytes, bank, pipe, p.y & 1);
-}
-int TiledAddress3D(int3 p, uint pitch_macro_tiles, uint height_macro_tiles, uint bytes_per_block_log2) {
-  int outer_blocks =
-      ((((p.z >> 2) * int(height_macro_tiles) + (p.y >> 4)) * int(pitch_macro_tiles)) + (p.x >> 5)) << 7;
-  int inner_blocks = ((p.z & 0x3) << 5) | (((p.y >> 1) & 0x3) << 3) | (p.x & 0x7);
-  int outer_inner_bytes = (outer_blocks | inner_blocks) << bytes_per_block_log2;
-  int bank = ((p.y >> 3) ^ (p.z >> 2)) & 0x1;
-  int pipe = ((p.x >> 3) & 0x3) ^ (bank << 1);
-  return TiledAddressCombine(outer_inner_bytes, bank, pipe, p.y & 1);
-}
+// texture_address.xesli: texture_address.hlsli.
 
 // The destination: guest tiling (texture_address.xesli) - at a resolution scale the SDK's layout
 // (Xenia's of 2025, XeTextureScaledTiledOffset): N x 1 host pixels, N the pixels guest tiling
-// keeps consecutive (8, 8, 4, 2, 1 for 1-16 bytes), are a sub-unit; a guest unit's sx * sy
-// sub-units follow each other column-major.
-uint TiledConsecutiveBlocksLog2(uint bytes_per_block_log2) { return min(4u - bytes_per_block_log2, 3u); }
+// keeps consecutive (8, 8, 4, 2, 1 for 1-16 bytes; TiledConsecutiveBlocksLog2), are a sub-unit; a
+// guest unit's sx * sy sub-units follow each other column-major.
 uint TiledOddConsecutiveBlocksOffset(uint bytes_per_block_log2) {
   return bytes_per_block_log2 >= 2u ? 32u : 64u;
 }
@@ -1090,11 +1130,32 @@ uint HostFloat20e4To32(uint f24) {
   return f24 != 0u ? ((exponent + 112u) << 23u) | (mantissa << 3u) : 0u;
 }
 
+#if FRACTIONAL
+// On one axis, the host texel of slot `slot` (from the destination base) of a texture whose base texel is
+// `origin`; false for an unused slot.
+bool HostTexelAxis(uint slot, uint origin, uint axis, out uint texel) {
+  // The texture's slot (from its origin), looked up (edram.hlsli: no arithmetic per texel).
+  uint entry = ScaleSlotEntry(origin * Scale()[axis] + slot, axis);
+  texel = entry & 0x7FFFFFFFu;
+  return (entry >> 31u) == 0u;
+}
+#endif
+
 // `stored`: the dword as the destination holds it; `p`: the host pixel of the copy (as DestPixelAddress
 // takes it, without the destination offset).
 void HostStore(ResolveInfo info, uint2 p, uint stored) {
+#if FRACTIONAL
+  // The slot's texel on the texture and its host texel there; an unused slot is not one.
+  // (The row first: the same for every texel of a thread.)
+  uint2 slot = info.dest_xy_offset_scaled + p;
+  uint2 origin = uint2(edram_constants.host_origin & 0xFFFFu, edram_constants.host_origin >> 16);
+  uint2 texel;
+  if (!HostTexelAxis(slot.y, origin.y, 1u, texel.y)) return;
+  if (!HostTexelAxis(slot.x, origin.x, 0u, texel.x)) return;
+#else
   uint2 texel = uint2(edram_constants.host_origin & 0xFFFFu, edram_constants.host_origin >> 16) +
                 info.dest_xy_offset_scaled + p;
+#endif
   if (texel.x >= (edram_constants.host_size & 0xFFFFu) || texel.y >= (edram_constants.host_size >> 16)) {
     return;
   }
@@ -1137,6 +1198,79 @@ void HostStore4(ResolveInfo info, uint2 p, uint4 stored) {
 }
 #endif
 
+#if FRACTIONAL
+// ---------------------------------------------------------------------------------------------
+// The fractional scale's rows, columns and half-pixel fill.
+
+// Whether the copy writes its slot row `row` (from its first destination row): with flags bit 7, only
+// rows of used slots on the destination texture (whose origin host_origin holds; the destination's
+// offset in slots before it) - edram.cpp sets it where every texture over the destination counts its
+// blocks alike (a denominator dividing 32: texture origins lie 32 rows apart), and dispatches only
+// those rows (main); else every row, an unused one holding its block's last host row.
+bool DestRowUsed(ResolveInfo info, uint row) {
+  return !(edram_constants.flags & 0x80u) ||
+         (ScaleSlotEntry((edram_constants.host_origin >> 16) * info.resolution_scale.y +
+                             info.dest_xy_offset_scaled.y + row, 1u) >> 31u) == 0u;
+}
+
+// On one axis, the slot (from the rectangle's first) the copy reads for its slot s: the same guest
+// pixel on the source surface (from fraction_origin) with the slot clamped to that pixel's block,
+// and the `fill` host pixels before the first one a half-pixel offset covers taken from it.
+uint SourceSlot(uint s, uint axis, uint fill) {
+  // Looked up (edram.hlsli FRACTION_TABLES; slots and host pixels from the surface's origin).
+  uint origin = axis ? (edram_constants.fraction_origin >> 16) : (edram_constants.fraction_origin & 0xFFFFu);
+  uint base = origin * Scale()[axis];
+  uint h = ScaleSlotEntry(base + s, axis) & 0x7FFFFFFFu;
+  h = max(h, (ScaleSlotEntry(base, axis) & 0x7FFFFFFFu) + fill);
+  return ScalePixelSlot(h, axis) - base;
+}
+// The half-pixel fill along x for the first slots of a row (a thread at the rectangle's left edge):
+// each slot takes the value of the slot SourceSlot names, if this thread has it.
+uint FillSlot(uint s, uint fill, uint count) { return min(SourceSlot(s, 0u, fill), count - 1u); }
+// (Picked with selects: no local array indexed at run time, which every thread would carry as memory.)
+uint Pick4(uint4 v, uint i) { return i == 0u ? v.x : (i == 1u ? v.y : (i == 2u ? v.z : v.w)); }
+uint Pick8(uint4 a, uint4 b, uint i) { return i < 4u ? Pick4(a, i) : Pick4(b, i - 4u); }
+float Pick4Float(float4 v, uint i) { return i == 0u ? v.x : (i == 1u ? v.y : (i == 2u ? v.z : v.w)); }
+float Pick8Float(float4 a, float4 b, uint i) { return i < 4u ? Pick4Float(a, i) : Pick4Float(b, i - 4u); }
+void FillX8(uint fill, inout uint4 a, inout uint4 b) {
+  uint4 a0 = a, b0 = b;
+  a = uint4(Pick8(a0, b0, FillSlot(0u, fill, 8u)), Pick8(a0, b0, FillSlot(1u, fill, 8u)),
+            Pick8(a0, b0, FillSlot(2u, fill, 8u)), Pick8(a0, b0, FillSlot(3u, fill, 8u)));
+  b = uint4(Pick8(a0, b0, FillSlot(4u, fill, 8u)), Pick8(a0, b0, FillSlot(5u, fill, 8u)),
+            Pick8(a0, b0, FillSlot(6u, fill, 8u)), Pick8(a0, b0, FillSlot(7u, fill, 8u)));
+}
+void FillX8Float(uint fill, inout float4 a, inout float4 b) {
+  float4 a0 = a, b0 = b;
+  a = float4(Pick8Float(a0, b0, FillSlot(0u, fill, 8u)), Pick8Float(a0, b0, FillSlot(1u, fill, 8u)),
+             Pick8Float(a0, b0, FillSlot(2u, fill, 8u)), Pick8Float(a0, b0, FillSlot(3u, fill, 8u)));
+  b = float4(Pick8Float(a0, b0, FillSlot(4u, fill, 8u)), Pick8Float(a0, b0, FillSlot(5u, fill, 8u)),
+             Pick8Float(a0, b0, FillSlot(6u, fill, 8u)), Pick8Float(a0, b0, FillSlot(7u, fill, 8u)));
+}
+// Four slots of 2 dwords: a.xy, a.zw, b.xy, b.zw.
+uint2 PickWide(uint4 a, uint4 b, uint i) { return i == 0u ? a.xy : (i == 1u ? a.zw : (i == 2u ? b.xy : b.zw)); }
+void FillX4Wide(uint fill, inout uint4 a, inout uint4 b) {
+  uint4 a0 = a, b0 = b;
+  a = uint4(PickWide(a0, b0, FillSlot(0u, fill, 4u)), PickWide(a0, b0, FillSlot(1u, fill, 4u)));
+  b = uint4(PickWide(a0, b0, FillSlot(2u, fill, 4u)), PickWide(a0, b0, FillSlot(3u, fill, 4u)));
+}
+void FillX4(uint fill, inout uint4 a) {
+  uint4 a0 = a;
+  a = uint4(Pick4(a0, FillSlot(0u, fill, 4u)), Pick4(a0, FillSlot(1u, fill, 4u)),
+            Pick4(a0, FillSlot(2u, fill, 4u)), Pick4(a0, FillSlot(3u, fill, 4u)));
+}
+// Four 16-bit slots in two dwords.
+void FillX4Half(uint fill, inout uint2 a) {
+  uint4 v = uint4(a.x & 0xFFFFu, a.x >> 16u, a.y & 0xFFFFu, a.y >> 16u);
+  a = uint2(Pick4(v, FillSlot(0u, fill, 4u)) | (Pick4(v, FillSlot(1u, fill, 4u)) << 16u),
+            Pick4(v, FillSlot(2u, fill, 4u)) | (Pick4(v, FillSlot(3u, fill, 4u)) << 16u));
+}
+void FillX2Float4(uint fill, inout float4 a, inout float4 b) {
+  float4 a0 = a, b0 = b;
+  a = FillSlot(0u, fill, 2u) == 0u ? a0 : b0;
+  b = FillSlot(1u, fill, 2u) == 0u ? a0 : b0;
+}
+#endif
+
 // ---------------------------------------------------------------------------------------------
 // The copies (resolve_fast_*.xesli, resolve_full_*.xesli).
 
@@ -1155,6 +1289,29 @@ void main(uint3 thread_id : SV_DispatchThreadID) {
   // 4 host pixels per thread.
   uint2 pixel_index = thread_id.xy << uint2(2u, 0u);
   [branch] if (pixel_index.x >= info.width_div_8_scaled << 3u) return;
+#endif
+#if FRACTIONAL
+  // With the destination's unused rows left out (flags bit 7) the threads' rows are its host rows -
+  // host_unused of them, from the host row of its first guest row - each made the slot row that holds
+  // it: an early return for the unused ones would leave the lanes of every wave idle, not fewer waves.
+  [branch] if (edram_constants.flags & 0x80u) {
+    if (thread_id.y >= edram_constants.host_unused) return;
+    // (The destination's offset is whole guest rows: `base` is its first row's first slot on the texture.)
+    uint base = (edram_constants.host_origin >> 16) * info.resolution_scale.y + info.dest_xy_offset_scaled.y;
+    pixel_index.y = ScalePixelSlot((ScaleSlotEntry(base, 1u) & 0x7FFFFFFFu) + thread_id.y, 1u) - base;
+  }
+#endif
+  // Where the copy writes (pixel_index: where it reads, the same but at a FRACTIONAL scale).
+  uint2 dest_index = pixel_index;
+#if FRACTIONAL
+  // Rows of unused slots on the destination are not written; the source row of a used one is its
+  // guest row's on the surface (and the half-pixel fill's). The whole-number fill below is off;
+  // the columns' is FillX* after the loads.
+  [branch] if (!DestRowUsed(info, dest_index.y)) return;
+  uint fill_x = info.half_pixel_offset_fill_source.x;
+  bool fill_row = pixel_index.x == 0u && fill_x != 0u;
+  pixel_index.y = SourceSlot(pixel_index.y, 1u, info.half_pixel_offset_fill_source.y);
+  info.half_pixel_offset_fill_source = uint2(0u, 0u);
 #endif
 
 #if RESOLVE_KIND == 0 || RESOLVE_KIND == 1
@@ -1205,14 +1362,17 @@ void main(uint3 thread_id : SV_DispatchThreadID) {
     }
     pixels_0123.x = pixels_0123.y;
   }
+  #if FRACTIONAL
+  [branch] if (fill_row) FillX8(fill_x, pixels_0123, pixels_4567);
+  #endif
   Swap8PixelsRedBlue32bpp(info, pixels_0123, pixels_4567);
-  uint dest_address = DestPixelAddress(info, pixel_index, 2u);
+  uint dest_address = DestPixelAddress(info, dest_index, 2u);
   Store16(dest_address, EndianSwap32(pixels_0123, info.dest_endian_128));
-  dest_address += DestRightOffset(info, pixel_index.x, 2u);
+  dest_address += DestRightOffset(info, dest_index.x, 2u);
   Store16(dest_address, EndianSwap32(pixels_4567, info.dest_endian_128));
   #if HOST_DEST
-  HostStore4(info, pixel_index, EndianSwap32(pixels_0123, info.dest_endian_128));
-  HostStore4(info, pixel_index + uint2(4u, 0u), EndianSwap32(pixels_4567, info.dest_endian_128));
+  HostStore4(info, dest_index, EndianSwap32(pixels_0123, info.dest_endian_128));
+  HostStore4(info, dest_index + uint2(4u, 0u), EndianSwap32(pixels_4567, info.dest_endian_128));
   #endif
 
 #elif RESOLVE_KIND == 2 || RESOLVE_KIND == 3
@@ -1244,10 +1404,13 @@ void main(uint3 thread_id : SV_DispatchThreadID) {
     }
     pixels_01.xy = pixels_01.zw;
   }
+  #if FRACTIONAL
+  [branch] if (fill_row) FillX4Wide(fill_x, pixels_01, pixels_23);
+  #endif
   Swap4PixelsRedBlue64bpp(info, pixels_01, pixels_23);
-  uint dest_address = DestPixelAddress(info, pixel_index, 3u);
+  uint dest_address = DestPixelAddress(info, dest_index, 3u);
   Store16(dest_address, EndianSwap64(pixels_01, info.dest_endian_128));
-  dest_address += DestRightOffset(info, pixel_index.x, 3u);
+  dest_address += DestRightOffset(info, dest_index.x, 3u);
   Store16(dest_address, EndianSwap64(pixels_23, info.dest_endian_128));
 
 #elif RESOLVE_KIND == 4
@@ -1262,7 +1425,10 @@ void main(uint3 thread_id : SV_DispatchThreadID) {
     }
     pixels_0123.x = pixels_0123.y;
   }
-  Store8(DestPixelAddress(info, pixel_index, 0u),
+  #if FRACTIONAL
+  [branch] if (fill_row) FillX8Float(fill_x, pixels_0123, pixels_4567);
+  #endif
+  Store8(DestPixelAddress(info, dest_index, 0u),
          uint2(PackR8G8B8A8UNorm(pixels_0123), PackR8G8B8A8UNorm(pixels_4567)));
 
 #elif RESOLVE_KIND == 5
@@ -1280,7 +1446,10 @@ void main(uint3 thread_id : SV_DispatchThreadID) {
     }
     packed.x = (packed.x >> 16u) | (packed.x & 0xFFFF0000u);
   }
-  Store8(DestPixelAddress(info, pixel_index, 1u), EndianSwap16(packed, info.dest_endian_128));
+  #if FRACTIONAL
+  [branch] if (fill_row) FillX4Half(fill_x, packed);
+  #endif
+  Store8(DestPixelAddress(info, dest_index, 1u), EndianSwap16(packed, info.dest_endian_128));
 
 #elif RESOLVE_KIND == 6
   // Full 32bpp.
@@ -1301,9 +1470,12 @@ void main(uint3 thread_id : SV_DispatchThreadID) {
     }
     packed.x = packed.y;
   }
-  Store16(DestPixelAddress(info, pixel_index, 2u), EndianSwap32(packed, info.dest_endian_128));
+  #if FRACTIONAL
+  [branch] if (fill_row) FillX4(fill_x, packed);
+  #endif
+  Store16(DestPixelAddress(info, dest_index, 2u), EndianSwap32(packed, info.dest_endian_128));
   #if HOST_DEST
-  HostStore4(info, pixel_index, EndianSwap32(packed, info.dest_endian_128));
+  HostStore4(info, dest_index, EndianSwap32(packed, info.dest_endian_128));
   #endif
 
 #elif RESOLVE_KIND == 7
@@ -1320,9 +1492,12 @@ void main(uint3 thread_id : SV_DispatchThreadID) {
     }
     packed_01.xy = packed_01.zw;
   }
-  uint dest_address = DestPixelAddress(info, pixel_index, 3u);
+  #if FRACTIONAL
+  [branch] if (fill_row) FillX4Wide(fill_x, packed_01, packed_23);
+  #endif
+  uint dest_address = DestPixelAddress(info, dest_index, 3u);
   Store16(dest_address, EndianSwap64(packed_01, info.dest_endian_128));
-  dest_address += DestRightOffset(info, pixel_index.x, 3u);
+  dest_address += DestRightOffset(info, dest_index.x, 3u);
   Store16(dest_address, EndianSwap64(packed_23, info.dest_endian_128));
 
 #elif RESOLVE_KIND == 8
@@ -1333,9 +1508,12 @@ void main(uint3 thread_id : SV_DispatchThreadID) {
                       info, uint2(max(pixel_index.x, info.half_pixel_offset_fill_source.x), pixel_index.y)),
                   pixel_0, pixel_1);
   [branch] if (pixel_index.x < info.half_pixel_offset_fill_source.x) pixel_1 = pixel_0;
-  uint dest_address = DestPixelAddress(info, pixel_index, 4u);
+  #if FRACTIONAL
+  [branch] if (fill_row) FillX2Float4(fill_x, pixel_0, pixel_1);
+  #endif
+  uint dest_address = DestPixelAddress(info, dest_index, 4u);
   Store16(dest_address, EndianSwap128(asuint(pixel_0), info.dest_endian_128));
-  dest_address += DestRightOffset(info, pixel_index.x, 4u);
+  dest_address += DestRightOffset(info, dest_index.x, 4u);
   Store16(dest_address, EndianSwap128(asuint(pixel_1), info.dest_endian_128));
 #endif
 }

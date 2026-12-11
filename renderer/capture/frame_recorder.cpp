@@ -164,6 +164,12 @@ class FrameRecorder::SequenceWriter {
   bool failed_ = false;
 };
 
+namespace {
+std::atomic<uint8_t> g_scene_mode{uint8_t(ir::SceneMode::kUnknown)};  // SetSceneMode
+}  // namespace
+
+void FrameRecorder::SetSceneMode(ir::SceneMode mode) { g_scene_mode.store(uint8_t(mode), std::memory_order_relaxed); }
+
 FrameRecorder::FrameRecorder(Options options) : options_(std::move(options)) {
   last_block_.fill(ir::kNone);
   if (options_.memory) tracker_ = std::make_unique<MemoryTracker>(*options_.memory);
@@ -573,6 +579,7 @@ void FrameRecorder::OnSwap(const rex::system::GpuSwapInfo& swap) {
     packet_.frontbuffer = swap.frontbuffer_address;
     packet_.width = swap.width;
     packet_.height = swap.height;
+    packet_.scene_mode = ir::SceneMode(g_scene_mode.load(std::memory_order_relaxed));
     if (swap.registers && swap.register_count >= ir::kFetchFirst + 6) {
       std::copy_n(swap.registers + ir::kFetchFirst, 6, packet_.frontbuffer_fetch.begin());
     }

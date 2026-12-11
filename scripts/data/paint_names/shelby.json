@@ -1,0 +1,421 @@
+{
+ "format": 1,
+ "make": "Shelby",
+ "about": "Shelby paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8b-ci-shelby": {
+   "url": "https://news.classicindustries.com/shelby-mustang-paint-colors",
+   "what": "Classic Industries, Shelby Mustang paint colours by year: 1968 GT350 / GT500 / GT500KR Raven Black A, Medium Blue D, Lime Green also called Lime Gold I, Wimbledon White M, Dark Green R, Candy Apple Red T, Gold Y, Yellow, special-order Orange, Yellow, Green and Light Orange WT5107; 1969 Raven Black A, Royal Maroon B, Black Jade C, Acapulco Blue D, Gulfstream Aqua F, Grabber Blue J, Candy Apple Red T, Grabber Orange U, Grabber Green Z, Silver Jade 4, Pastel Gray 6, Bright Yellow (Grabber Yellow) 9"
+  },
+  "m8b-ms-kr68": {
+   "url": "https://www.mustangspecs.com/1968-shelby-mustang-gt500kr/",
+   "what": "MustangSpecs, 1968 Shelby GT500KR exterior colours (9, no codes): Raven Black, Acapulco Blue, Lime Gold, Wimbledon White, Highland Green, Candyapple Red, Fleet Yellow, Dark Blue Metallic, Gold Metallic"
+  },
+  "m8b-saac-snippet": {
+   "url": "https://www.saac.com/forum/index.php?msg=25642",
+   "what": "Shelby American Automobile Club forum posts (seen as a search snippet): 1968 Shelby special paint colours with Ford WT codes (yellow WT6066, green WT7081, orange WT5014); Lime Gold was a 1968 colour"
+  }
+ },
+ "cars": {
+  "SHE_1000_12": {
+   "car_id": 1605,
+   "year": 2012,
+   "make": "Shelby",
+   "model": "1000",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "SHE_Cobra427_65": {
+   "car_id": 306,
+   "year": 1965,
+   "make": "Shelby",
+   "model": "Cobra 427 S/C",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a mid blue metallic; the 427 Cobra's palette was not found",
+     "variant": "white stripes"
+    },
+    "2": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a dark red metallic",
+     "variant": "white stripes"
+    },
+    "3": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a solid red",
+     "variant": "white stripes"
+    },
+    "4": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a very dark green-teal metallic",
+     "variant": "white stripes"
+    },
+    "5": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a solid black",
+     "variant": "white stripes"
+    },
+    "6": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a dark grey metallic",
+     "variant": "white stripes"
+    },
+    "7": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a mid grey metallic",
+     "variant": "white stripes"
+    },
+    "8": {
+     "name": "Cream",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a cream solid",
+     "variant": "blue stripes"
+    }
+   }
+  },
+  "SHE_CobraDaytona_65": {
+   "car_id": 1155,
+   "year": 1965,
+   "make": "Shelby",
+   "model": "Cobra Daytona Coupe",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "SHE_GT500428CJ_69": {
+   "car_id": 1353,
+   "year": 1969,
+   "make": "Shelby",
+   "model": "GT500 428 Cobra Jet",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Acapulco Blue",
+     "code": "D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-ci-shelby"
+     ],
+     "note": "a mid blue metallic; Acapulco Blue, Gulfstream Aqua the other candidate",
+     "runner_up": "Gulfstream Aqua",
+     "variant": "white stripes"
+    },
+    "2": {
+     "name": "Grabber Blue",
+     "code": "J",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ci-shelby"
+     ],
+     "note": "the bright light-blue solid; Grabber Blue",
+     "variant": "white stripes"
+    },
+    "3": {
+     "name": "Gulfstream Aqua",
+     "code": "F",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-ci-shelby"
+     ],
+     "note": "a blue-teal metallic; Gulfstream Aqua, Acapulco Blue the other candidate",
+     "runner_up": "Acapulco Blue",
+     "variant": "white stripes"
+    },
+    "4": {
+     "name": "Candyapple Red",
+     "code": "T",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ci-shelby"
+     ],
+     "note": "the solid red; the only red of the 1969 list",
+     "variant": "orange stripes"
+    },
+    "5": {
+     "name": "Royal Maroon",
+     "code": "B",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ci-shelby"
+     ],
+     "note": "the dark maroon solid; Royal Maroon",
+     "variant": "white stripes"
+    },
+    "6": {
+     "name": "Grabber Orange",
+     "code": "U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ci-shelby"
+     ],
+     "note": "the orange solid; the only orange of the 1969 list",
+     "variant": "white stripes"
+    },
+    "7": {
+     "name": "Bright Yellow",
+     "code": "9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ci-shelby"
+     ],
+     "note": "the solid yellow; Bright Yellow, also called Grabber Yellow",
+     "runner_up": "Grabber Yellow",
+     "variant": "black stripes"
+    },
+    "8": {
+     "name": "Silver Jade",
+     "code": "4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-ci-shelby"
+     ],
+     "note": "a pale jade-teal metallic; Silver Jade, matched by elimination among the twelve colours",
+     "runner_up": "Gulfstream Aqua",
+     "variant": "white stripes"
+    },
+    "9": {
+     "name": "Grabber Green",
+     "code": "Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-ci-shelby"
+     ],
+     "note": "a green metallic; Grabber Green, matched by elimination (the swatch is bluer than the real lime)",
+     "runner_up": "Gulfstream Aqua",
+     "variant": "black stripes"
+    },
+    "10": {
+     "name": "Black Jade",
+     "code": "C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ci-shelby"
+     ],
+     "note": "the very dark olive-green metallic; Black Jade",
+     "variant": "orange stripes"
+    },
+    "11": {
+     "name": "Raven Black",
+     "code": "A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ci-shelby"
+     ],
+     "note": "the solid black",
+     "variant": "orange stripes"
+    },
+    "12": {
+     "name": "Pastel Gray",
+     "code": "6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-ci-shelby"
+     ],
+     "note": "a very pale grey solid, not pure white like other whites of the set; Pastel Gray is the only pale colour of the list (Wimbledon White was a 1969 Mustang colour, not found on the Shelby list)",
+     "runner_up": "Wimbledon White",
+     "variant": "blue stripes"
+    }
+   }
+  },
+  "SHE_GT500KR_68": {
+   "car_id": 438,
+   "year": 1968,
+   "make": "Shelby",
+   "model": "GT500KR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Wimbledon White",
+     "code": "M",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ci-shelby",
+      "m8b-ms-kr68"
+     ],
+     "note": "the white solid; the only white of the 1968 list",
+     "variant": "blue stripes"
+    },
+    "2": {
+     "name": "Candyapple Red",
+     "code": "T",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ci-shelby",
+      "m8b-ms-kr68"
+     ],
+     "note": "the solid red; the only red of the 1968 list",
+     "variant": "white stripes"
+    },
+    "3": {
+     "name": "Special Light Orange",
+     "code": "WT5107",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-ci-shelby",
+      "m8b-ms-kr68",
+      "m8b-saac-snippet"
+     ],
+     "note": "a solid orange; the 1968 palette has no standard orange, so this is a special-order orange (Special Light Orange was used on two GT500KRs); the swatch stands where Raven Black would be",
+     "runner_up": "Special Orange",
+     "variant": "white stripes"
+    },
+    "4": {
+     "name": "Gold Metallic",
+     "code": "Y",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ci-shelby",
+      "m8b-ms-kr68"
+     ],
+     "note": "the yellow-gold metallic; Gold Metallic",
+     "variant": "white stripes"
+    },
+    "5": {
+     "name": "Fleet Yellow",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ci-shelby",
+      "m8b-ms-kr68"
+     ],
+     "note": "the solid yellow; Fleet Yellow, the only yellow of the 1968 list",
+     "variant": "white stripes"
+    },
+    "6": {
+     "name": "Lime Gold",
+     "code": "I",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ci-shelby",
+      "m8b-ms-kr68"
+     ],
+     "note": "the green-yellow metallic; Lime Gold (Lime Green in Classic Industries' list)",
+     "variant": "white stripes"
+    },
+    "7": {
+     "name": "Highland Green",
+     "code": "R",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ci-shelby",
+      "m8b-ms-kr68"
+     ],
+     "note": "the very dark green metallic; Highland Green (Dark Green in Classic Industries' list)",
+     "variant": "white stripes"
+    },
+    "8": {
+     "name": "Dark Blue Metallic",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ci-shelby",
+      "m8b-ms-kr68"
+     ],
+     "note": "the very dark blue metallic; Dark Blue Metallic",
+     "runner_up": "Acapulco Blue",
+     "variant": "white stripes"
+    },
+    "9": {
+     "name": "Acapulco Blue",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ci-shelby",
+      "m8b-ms-kr68"
+     ],
+     "note": "the bright blue metallic; Acapulco Blue",
+     "runner_up": "Dark Blue Metallic",
+     "variant": "white stripes"
+    }
+   }
+  },
+  "SHE_Series1_99": {
+   "car_id": 437,
+   "year": 1999,
+   "make": "Shelby",
+   "model": "Series 1",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  }
+ }
+}

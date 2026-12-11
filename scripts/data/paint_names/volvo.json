@@ -1,0 +1,449 @@
+{
+ "format": 1,
+ "make": "Volvo",
+ "about": "Volvo paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8e-240-1983-brochure": {
+   "url": "https://volvotips.com/brochures/240-260/1983/Volvo-240-series-1983-USA-Canada-brochure.pdf",
+   "what": "Volvo US/Canada 1983 240 series brochure (scanned images, read by eye): shows a dark red metallic Turbo sedan, a black Turbo wagon, a dark GL sedan and a silver GL wagon, but has no colour chart or colour names; the Turbo is said to come as 'Two-door sedan / Four-door sedan / Wagon'"
+  },
+  "m8e-240-touchup": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/volvo/1983/all-models/",
+   "what": "AutomotiveTouchUp, 1983 Volvo (all models, no model split): 019 Schwarz, 189 Polar White, 130 Silver Metallic, 177 Silver Grey Metallic, 194 and 200 Blue Metallic, 134 Avalon Blue Metallic, 175 Redwood/Garnet Metallic, 186 Dark Red Metallic, 187 Dark Gray Metallic, 192 Light Blue and others; Volvo Club UK's code list (seen as a search snippet): 240 series 173 Red (1981-89), 175 Redwood metallic, 177 Graphite metallic, 130 Silver metallic, 194/200 Blue metallic (1982-85), 189 White; a 1983 listing puts 173 as 'Tomato Red'"
+  },
+  "m8e-242-history": {
+   "url": "http://flathood.saliv8.com/history.php",
+   "what": "242 Turbo history page (seen as a search snippet; an enthusiast source): the 242 Turbos came in a variety of colours, metallic blue, metallic silver and black being the most common in the US"
+  },
+  "m8e-850-codes": {
+   "url": "https://www.matthewsvolvosite.com/a-list-of-volvo-paint-colors-and-their-codes/",
+   "what": "Matthews Volvo Site and other owners' code lists (seen as search snippets): 609 Bright Red (850), 189 Polar White, 019 Black Stone; the 1996 850 R colours named there are Bright Red, Black Stone, Dark Grey Pearl, Dark Olive Pearl, Turquoise Pearl, Polar White; gtcarlot lists Bright Red, Black, White and Nautic Blue Metallic for the 1997 850"
+  },
+  "m8e-850-touchup": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/volvo/1997/850/",
+   "what": "AutomotiveTouchUp, 1997 Volvo 850: 189 Polar White, 19 Black Stone, 601 Classic Red, 609 Red, 604 Midnight Blue, 606 Classic Green and the 41x/42x metallic and pearl colours; the page does not say which were sold in the US, and no 1997 US brochure could be read"
+  },
+  "m8e-c30-2009-us": {
+   "url": "https://personalizeyourvolvo.com/PDF_Brochures/C30/2009%20Volvo%20C30%20Brochure%20(US).pdf",
+   "what": "Volvo Cars US, 2009 C30 brochure, 'Your colours' page (the PDF text is a shifted font encoding, decoded by hand): Ice White 614, Matt Gold, Brilliant Blue, Electric Silver, Silver 426, Cosmic White 481, Orinoco Blue, Chameleon Blue, Gekko Green 488, Maple Red 478, Passion Red 612, Titanium Grey 455, Barents Blue, Black Sapphire, Black Stone 019, Savile Grey 492 (sixteen colours, all metallic except Ice White, Passion Red and Black Stone); the page shows a car picture per colour, not a name per swatch"
+  },
+  "m8e-c30-press-2009": {
+   "url": "https://www.volvocars.com/intl/media/press-releases/F69A3577102EA0FD/",
+   "what": "Volvo Cars press release 'Volvo C30 - model year 2009' (the page refused the fetch; seen as web-search snippets): Black Stone Solid 019, Passion Red Solid 612, Ice White Solid 614, Cosmic White Metallic 481, Gekko Green Pearl 488, Titanium Grey Pearl 455, Maple Red Pearl 478, Savile Grey Pearl 492, Brilliant Blue Pearl 476, Barents Blue Pearl 466, Flint Grey, Safari Green"
+  },
+  "m8e-s60-2004-us": {
+   "url": "https://volvoclub.org.uk/current/2004_S60_Brochure.pdf",
+   "what": "Volvo S60 brochure, US 2004, colour page read with pypdf: 019 Black, 614 Ice White, 417 Nautic Blue metallic, 426 Silver metallic, 446 Ash Gold metallic, 449 Platinum Green metallic, 452 Black Sapphire metallic, 454 Ruby Red metallic, 455 Titanium Grey metallic (the standard S60 list; the S60 R has its own five in its R brochure)"
+  },
+  "m8e-s60-2011-us": {
+   "url": "https://personalizeyourvolvo.com/PDF_Brochures/S60/2011%20Volvo%20S60%20Brochure.pdf",
+   "what": "Volvo Cars US, 2011 S60 brochure, 'Your colours' page read with pypdf: 477 Electric Silver metallic, 487 Ember Black metallic, 019 Black Stone, 704 Vibrant Copper metallic, 702 Flamenco Red metallic, 498 Caspian Blue metallic, 614 Ice White (seven colours; Electric Silver is the premium paint)"
+  },
+  "m8e-s60r-2004": {
+   "url": "https://www.centuryu.com/uploads/1/4/4/6/144698822/2004_s60r___v70r.pdf",
+   "what": "Volvo S60 R / V70 R brochure (US, 2004), 'Exterior design' page (shifted font encoding, decoded by hand): Passion Red, Titanium Grey metallic 455, Silver metallic 426, Flash Green metallic 457 (special order), Black Sapphire metallic 452, Cosmos Blue; Volvo's 2004 US spec page (seen as a search snippet) lists Passion Red, Silver, Black Sapphire, Titanium Gray and Flash Green for the S60 R"
+  }
+ },
+ "cars": {
+  "VOL_242Turbo_83": {
+   "car_id": 1299,
+   "year": 1983,
+   "make": "Volvo",
+   "model": "242 Turbo",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Polar White",
+     "code": "189",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-240-touchup",
+      "m8e-240-1983-brochure",
+      "m8e-242-history"
+     ],
+     "note": "the white solid; 189 is Volvo's 240-series white (Polar White). WEAK: no 1983 US colour chart could be read (the brochure scan has pictures only), so these names come from Volvo's 1983 paint codes and the 240 series' known paints, and the swatch matching is by colour and lightness only."
+    },
+    "2": {
+     "name": "Silver Metallic",
+     "code": "130",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-240-touchup",
+      "m8e-240-1983-brochure",
+      "m8e-242-history"
+     ],
+     "note": "a light silver metallic; 130 is Volvo's silver metallic for the 240 series (a metallic silver was one of the most common 242 Turbo colours in the US). WEAK: no 1983 US colour chart could be read (the brochure scan has pictures only), so these names come from Volvo's 1983 paint codes and the 240 series' known paints, and the swatch matching is by colour and lightness only.",
+     "runner_up": "Silver Grey Metallic"
+    },
+    "3": {
+     "name": "Black",
+     "code": "019",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-240-touchup",
+      "m8e-240-1983-brochure",
+      "m8e-242-history"
+     ],
+     "note": "the black solid; 019, called Schwarz in the 1983 list (later Black Stone); the maker's English name for 1983 was not found, so the plain name is used. WEAK: no 1983 US colour chart could be read (the brochure scan has pictures only), so these names come from Volvo's 1983 paint codes and the 240 series' known paints, and the swatch matching is by colour and lightness only."
+    },
+    "4": {
+     "name": "Red",
+     "code": "173",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8e-240-touchup",
+      "m8e-240-1983-brochure",
+      "m8e-242-history"
+     ],
+     "note": "the red solid; 173 is the 240 series' plain red (listed as Tomato Red on one 1983 sheet, which is not seen in a Volvo source). WEAK: no 1983 US colour chart could be read (the brochure scan has pictures only), so these names come from Volvo's 1983 paint codes and the 240 series' known paints, and the swatch matching is by colour and lightness only.",
+     "runner_up": "Tomato Red"
+    },
+    "5": {
+     "name": "Blue Metallic",
+     "code": "194",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8e-240-touchup",
+      "m8e-240-1983-brochure",
+      "m8e-242-history"
+     ],
+     "note": "the blue metallic; 194 (and 200, 1982-85) is the 240 series' blue metallic; the maker's colour name was not found, so this is the code list's plain name. WEAK: no 1983 US colour chart could be read (the brochure scan has pictures only), so these names come from Volvo's 1983 paint codes and the 240 series' known paints, and the swatch matching is by colour and lightness only.",
+     "runner_up": "Avalon Blue Metallic"
+    }
+   }
+  },
+  "VOL_24_S60R_04": {
+   "car_id": 431,
+   "year": 2004,
+   "make": "Volvo",
+   "model": "#24 S60 R race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "VOL_850_97": {
+   "car_id": 1387,
+   "year": 1997,
+   "make": "Volvo",
+   "model": "850",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Bright Red",
+     "code": "609",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-850-touchup",
+      "m8e-850-codes"
+     ],
+     "note": "the red solid; 609 is the 850's solid red, listed as Bright Red (also as Classic Red 601 on a touch-up page). WEAK: no 1997 US colour chart could be read; the three solid swatches match Volvo's solid 850 paints (Black Stone, Polar White, Bright Red) from paint-code lists.",
+     "runner_up": "Classic Red"
+    },
+    "2": {
+     "name": "Black Stone",
+     "code": "019",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-850-touchup",
+      "m8e-850-codes"
+     ],
+     "note": "the black solid; 019 is Black Stone. WEAK: no 1997 US colour chart could be read; the three solid swatches match Volvo's solid 850 paints (Black Stone, Polar White, Bright Red) from paint-code lists."
+    },
+    "3": {
+     "name": "Polar White",
+     "code": "189",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-850-touchup",
+      "m8e-850-codes"
+     ],
+     "note": "the white solid; 189 is Polar White. WEAK: no 1997 US colour chart could be read; the three solid swatches match Volvo's solid 850 paints (Black Stone, Polar White, Bright Red) from paint-code lists."
+    }
+   }
+  },
+  "VOL_C30_09": {
+   "car_id": 1100,
+   "year": 2009,
+   "make": "Volvo",
+   "model": "C30",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Cosmic White",
+     "code": "481",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8e-c30-2009-us",
+      "m8e-c30-press-2009"
+     ],
+     "note": "a white metallic with a black roof; Cosmic White is the only white metallic (Ice White is a solid); the roof is not part of the name. The 2009 US C30 brochure lists sixteen colours; the brochure shows each as a car picture, so the swatches are matched by colour and the metallic flag.",
+     "runner_up": "Ice White",
+     "variant": "black roof"
+    },
+    "2": {
+     "name": "Cosmic White",
+     "code": "481",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8e-c30-2009-us",
+      "m8e-c30-press-2009"
+     ],
+     "note": "a white metallic; Cosmic White is the only white metallic (Ice White is a solid). The 2009 US C30 brochure lists sixteen colours; the brochure shows each as a car picture, so the swatches are matched by colour and the metallic flag.",
+     "runner_up": "Ice White"
+    },
+    "3": {
+     "name": "Silver",
+     "code": "426",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-c30-2009-us",
+      "m8e-c30-press-2009"
+     ],
+     "note": "a light grey metallic; Silver (426) is the plain silver. The 2009 US C30 brochure lists sixteen colours; the brochure shows each as a car picture, so the swatches are matched by colour and the metallic flag.",
+     "runner_up": "Electric Silver"
+    },
+    "4": {
+     "name": "Electric Silver",
+     "code": "477",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-c30-2009-us",
+      "m8e-c30-press-2009"
+     ],
+     "note": "a light blue-grey metallic; Electric Silver is the cooler silver. The 2009 US C30 brochure lists sixteen colours; the brochure shows each as a car picture, so the swatches are matched by colour and the metallic flag.",
+     "runner_up": "Silver"
+    },
+    "5": {
+     "name": "Titanium Grey",
+     "code": "455",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-c30-2009-us",
+      "m8e-c30-press-2009"
+     ],
+     "note": "a dark grey metallic with a blue tint; Titanium Grey is the dark grey (Savile Grey is the other grey). The 2009 US C30 brochure lists sixteen colours; the brochure shows each as a car picture, so the swatches are matched by colour and the metallic flag.",
+     "runner_up": "Savile Grey"
+    },
+    "6": {
+     "name": "Black Sapphire",
+     "code": "452",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-c30-2009-us",
+      "m8e-c30-press-2009"
+     ],
+     "note": "the black metallic; Black Sapphire is the metallic black (Black Stone is a solid). The 2009 US C30 brochure lists sixteen colours; the brochure shows each as a car picture, so the swatches are matched by colour and the metallic flag.",
+     "runner_up": "Black Stone"
+    },
+    "7": {
+     "name": "Barents Blue",
+     "code": "466",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-c30-2009-us",
+      "m8e-c30-press-2009"
+     ],
+     "note": "a very dark blue metallic; Barents Blue is the darkest blue. The 2009 US C30 brochure lists sixteen colours; the brochure shows each as a car picture, so the swatches are matched by colour and the metallic flag.",
+     "runner_up": "Orinoco Blue"
+    },
+    "8": {
+     "name": "Brilliant Blue",
+     "code": "476",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8e-c30-2009-us",
+      "m8e-c30-press-2009"
+     ],
+     "note": "a dark mid-blue metallic; Brilliant Blue is the middle blue of the four blues (a guess). The 2009 US C30 brochure lists sixteen colours; the brochure shows each as a car picture, so the swatches are matched by colour and the metallic flag.",
+     "runner_up": "Orinoco Blue"
+    },
+    "9": {
+     "name": "Orinoco Blue",
+     "code": "479",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8e-c30-2009-us",
+      "m8e-c30-press-2009"
+     ],
+     "note": "a grey-blue metallic; Orinoco Blue is the steel-grey blue (Chameleon Blue is the other candidate, a guess). The 2009 US C30 brochure lists sixteen colours; the brochure shows each as a car picture, so the swatches are matched by colour and the metallic flag.",
+     "runner_up": "Chameleon Blue"
+    },
+    "10": {
+     "name": "Gekko Green",
+     "code": "488",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-c30-2009-us",
+      "m8e-c30-press-2009"
+     ],
+     "note": "a muted yellow-green metallic; Gekko Green is the only green. The 2009 US C30 brochure lists sixteen colours; the brochure shows each as a car picture, so the swatches are matched by colour and the metallic flag."
+    },
+    "11": {
+     "name": "Passion Red",
+     "code": "612",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-c30-2009-us",
+      "m8e-c30-press-2009"
+     ],
+     "note": "the red solid; Passion Red is the only solid red (Maple Red is a dark metallic). The 2009 US C30 brochure lists sixteen colours; the brochure shows each as a car picture, so the swatches are matched by colour and the metallic flag."
+    }
+   }
+  },
+  "VOL_S60R_04": {
+   "car_id": 430,
+   "year": 2004,
+   "make": "Volvo",
+   "model": "S60 R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Black Sapphire",
+     "code": "452",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-s60r-2004",
+      "m8e-s60-2004-us"
+     ],
+     "note": "the black metallic; Black Sapphire is the only black. The S60 R's own brochure offers Passion Red, Titanium Grey, Silver, Black Sapphire, Flash Green and Cosmos Blue (US 2004)."
+    },
+    "2": {
+     "name": "Titanium Grey",
+     "code": "455",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-s60r-2004",
+      "m8e-s60-2004-us"
+     ],
+     "note": "the dark grey metallic; Titanium Grey is the dark grey. The S60 R's own brochure offers Passion Red, Titanium Grey, Silver, Black Sapphire, Flash Green and Cosmos Blue (US 2004).",
+     "runner_up": "Silver"
+    },
+    "3": {
+     "name": "Silver",
+     "code": "426",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-s60r-2004",
+      "m8e-s60-2004-us"
+     ],
+     "note": "a mid grey metallic; Silver (426) is the plain silver. The S60 R's own brochure offers Passion Red, Titanium Grey, Silver, Black Sapphire, Flash Green and Cosmos Blue (US 2004).",
+     "runner_up": "Titanium Grey"
+    },
+    "4": {
+     "name": "Flash Green",
+     "code": "457",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-s60r-2004",
+      "m8e-s60-2004-us"
+     ],
+     "note": "a pale teal metallic; Flash Green (special order) is the only green or teal; Cosmos Blue is the blue. The S60 R's own brochure offers Passion Red, Titanium Grey, Silver, Black Sapphire, Flash Green and Cosmos Blue (US 2004).",
+     "runner_up": "Cosmos Blue"
+    },
+    "5": {
+     "name": "Passion Red",
+     "code": "612",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-s60r-2004",
+      "m8e-s60-2004-us"
+     ],
+     "note": "the red solid; Passion Red is the only red. The S60 R's own brochure offers Passion Red, Titanium Grey, Silver, Black Sapphire, Flash Green and Cosmos Blue (US 2004)."
+    }
+   }
+  },
+  "VOL_S60_11": {
+   "car_id": 1375,
+   "year": 2011,
+   "make": "Volvo",
+   "model": "S60",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Flamenco Red",
+     "code": "702",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-s60-2011-us"
+     ],
+     "note": "the red; Flamenco Red (a metallic) is the only red (shown here as a solid). The 2011 US S60 brochure lists seven colours; the swatches (five) are matched by colour."
+    },
+    "2": {
+     "name": "Ember Black",
+     "code": "487",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-s60-2011-us"
+     ],
+     "note": "the black metallic; Ember Black is the metallic black (Black Stone is a solid). The 2011 US S60 brochure lists seven colours; the swatches (five) are matched by colour.",
+     "runner_up": "Black Stone"
+    },
+    "3": {
+     "name": "Electric Silver",
+     "code": "477",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-s60-2011-us"
+     ],
+     "note": "a light blue-grey metallic; Electric Silver is the only silver. The 2011 US S60 brochure lists seven colours; the swatches (five) are matched by colour."
+    },
+    "4": {
+     "name": "Caspian Blue",
+     "code": "498",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8e-s60-2011-us"
+     ],
+     "note": "a dark blue-grey metallic; Caspian Blue is the only blue (a guess). The 2011 US S60 brochure lists seven colours; the swatches (five) are matched by colour.",
+     "runner_up": "Vibrant Copper"
+    },
+    "5": {
+     "name": "Ice White",
+     "code": "614",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-s60-2011-us"
+     ],
+     "note": "the white solid; Ice White is the only white. The 2011 US S60 brochure lists seven colours; the swatches (five) are matched by colour."
+    }
+   }
+  }
+ }
+}

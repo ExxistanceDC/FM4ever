@@ -1,0 +1,148 @@
+{
+ "format": 1,
+ "make": "Pagani",
+ "about": "Pagani paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "sm-pagani-carbuzz": {
+   "url": "https://carbuzz.com/news/original-pagani-zonda-still-looks-amazing-20-years-on",
+   "what": "CarBuzz (seen as a search snippet): the first Zonda was restored in its original 'Puro Silver' paintwork; a one-car note, not a palette"
+  }
+ },
+ "cars": {
+  "PAG_17_ZondaGR_03": {
+   "car_id": 547,
+   "year": 2003,
+   "make": "Pagani",
+   "model": "#17 Zonda GR race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "PAG_Huayra_12": {
+   "car_id": 1427,
+   "year": 2012,
+   "make": "Pagani",
+   "model": "Huayra",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Light Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a light warm-grey metallic. Pagani paints are mostly bespoke ('Paint to Sample') and no maker palette for this car was found, so the name is a plain colour name."
+    },
+    "2": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a red metallic. Pagani paints are mostly bespoke ('Paint to Sample') and no maker palette for this car was found, so the name is a plain colour name."
+    }
+   }
+  },
+  "PAG_ZondaC12_99": {
+   "car_id": 492,
+   "year": 1999,
+   "make": "Pagani",
+   "model": "Zonda C12",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-pagani-carbuzz"
+     ],
+     "note": "a mid silver-grey metallic; the first Zonda was restored in its original Puro Silver, a one-car note, so no maker name is used. Pagani paints are mostly bespoke ('Paint to Sample') and no maker palette for this car was found, so the name is a plain colour name."
+    },
+    "2": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a black metallic. Pagani paints are mostly bespoke ('Paint to Sample') and no maker palette for this car was found, so the name is a plain colour name."
+    },
+    "3": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a strong blue metallic. Pagani paints are mostly bespoke ('Paint to Sample') and no maker palette for this car was found, so the name is a plain colour name."
+    },
+    "4": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a bright yellow metallic. Pagani paints are mostly bespoke ('Paint to Sample') and no maker palette for this car was found, so the name is a plain colour name."
+    },
+    "5": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "an orange metallic. Pagani paints are mostly bespoke ('Paint to Sample') and no maker palette for this car was found, so the name is a plain colour name."
+    },
+    "6": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "the solid red. Pagani paints are mostly bespoke ('Paint to Sample') and no maker palette for this car was found, so the name is a plain colour name."
+    }
+   }
+  },
+  "PAG_ZondaCinque_09": {
+   "car_id": 1369,
+   "year": 2009,
+   "make": "Pagani",
+   "model": "Zonda Cinque",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "PAG_ZondaR_10": {
+   "car_id": 1175,
+   "year": 2010,
+   "make": "Pagani",
+   "model": "Zonda R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown (the Zonda R carries a livery flag and one swatch)"
+    }
+   }
+  }
+ }
+}

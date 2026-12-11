@@ -210,7 +210,7 @@ void Executor::LogDealership() {
 Executor::DealerMap Executor::DealershipAnchor(const DrawInput& input, const DxbcShader& vs,
                                                const HudShader& hud,
                                                const draw_util::ViewportInfo& viewport,
-                                               const draw_util::Scissor& scissor, uint32_t raster_x) {
+                                               const draw_util::Scissor& scissor, Ratio raster_x) {
   using namespace dealership;
   static const bool debug = FM4_TEST_ENV("FM4_DEBUG_HUD_ANCHOR") != nullptr;
   const Frame f = FrameOf(hud_squeeze_);
@@ -290,9 +290,11 @@ Executor::DealerMap Executor::DealershipAnchor(const DrawInput& input, const Dxb
                      hud.placement != HudPlacement::kCentred &&
                      HudDrawExtent(input, vs, hud.placement, scissor, &e, false);
   const bool flat_draw = hud.full_width_stretches && !hud.texcoords_c20;
-  const bool own_viewport = viewport.xy_extent[0] < 1280 * raster_x;
-  const float vp0 = float(viewport.xy_offset[0]) / float(raster_x);
-  const float vp1 = float(viewport.xy_offset[0] + viewport.xy_extent[0]) / float(raster_x);
+  // Narrower than the frame (a full-width viewport is Host(1280) wide at any scale); its edges in
+  // guest pixels.
+  const bool own_viewport = viewport.xy_extent[0] < raster_x.Host(1280);
+  const float vp0 = float(viewport.xy_offset[0]) / raster_x.value();
+  const float vp1 = float(viewport.xy_offset[0] + viewport.xy_extent[0]) / raster_x.value();
   Part part = Part::kView;
   float string_x0 = known ? e.x0 : 640.0f;
   if (own_viewport && std::abs(vp0 - kLabelStrip) <= 2.0f && vp1 >= 1270.0f) {

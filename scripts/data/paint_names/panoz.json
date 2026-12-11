@@ -1,0 +1,203 @@
+{
+ "format": 1,
+ "make": "Panoz",
+ "about": "Panoz paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "sm-panoz-cars-2004": {
+   "url": "https://www.cars.com/research/panoz-esperante-2004/specs",
+   "what": "Cars.com, 2004 Panoz Esperante (seen as a search snippet; the page itself shows no colours): six exterior options, Black Magic Metallic, Chili Pepper Red Metallic, Connemara Green Metallic, Custom Paint, Monterey Blue, Pewter Metallic"
+  },
+  "sm-panoz-cars-2005": {
+   "url": "https://www.cars.com/research/panoz-esperante-2005/specs/278113",
+   "what": "Cars.com, 2005 Panoz Esperante GT: the page says 'No colors available'; no 2005 palette was found anywhere, the 2004 and 2006 lists bracket it"
+  },
+  "sm-panoz-edmunds-2006": {
+   "url": "https://www.edmunds.com/panoz/esperante/2006/trims",
+   "what": "Edmunds, 2006 Panoz Esperante trims (seen as a search snippet; the page refused the fetch): exterior colours Pewter Metallic Grey, Sterling Silver Metallic, Connemara Green Metallic, Black Magic Metallic, Custom Paint, Chili Pepper Red Metallic, Monterey Blue, Sapphire Blue Metallic, Sugar Daddy Blue Metallic"
+  }
+ },
+ "cars": {
+  "PAN_050_Abruzzi_11": {
+   "car_id": 1441,
+   "year": 2011,
+   "make": "Panoz",
+   "model": "#050 Abruzzi race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "PAN_11_LMP_03": {
+   "car_id": 549,
+   "year": 2003,
+   "make": "Panoz",
+   "model": "#11 LMP race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "PAN_50_LMP01_02": {
+   "car_id": 1135,
+   "year": 2002,
+   "make": "Panoz",
+   "model": "#50 LMP01 race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "PAN_51_Esperante_05": {
+   "car_id": 548,
+   "year": 2005,
+   "make": "Panoz",
+   "model": "#51 Esperante GTLM race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "PAN_81_EsperanteGTLM_06": {
+   "car_id": 601,
+   "year": 2006,
+   "make": "Panoz",
+   "model": "#81 Esperante GTLM race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "PAN_Esperante_05": {
+   "car_id": 334,
+   "year": 2005,
+   "make": "Panoz",
+   "model": "Esperante GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Black Magic Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-panoz-edmunds-2006",
+      "sm-panoz-cars-2004",
+      "sm-panoz-cars-2005"
+     ],
+     "note": "the black metallic; the only black on the 2004 and 2006 lists. No 2005 palette was found: the name is from Panoz's 2004 and 2006 lists, which bracket 2005."
+    },
+    "2": {
+     "name": "Pewter Metallic Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-panoz-edmunds-2006",
+      "sm-panoz-cars-2004",
+      "sm-panoz-cars-2005"
+     ],
+     "note": "a mid grey metallic; Pewter is the grey on the 2004 and 2006 lists. No 2005 palette was found: the name is from Panoz's 2004 and 2006 lists, which bracket 2005.",
+     "runner_up": "Sterling Silver Metallic"
+    },
+    "3": {
+     "name": "Sterling Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "sm-panoz-edmunds-2006",
+      "sm-panoz-cars-2004",
+      "sm-panoz-cars-2005"
+     ],
+     "note": "a very light silver-white metallic; Sterling Silver (listed for 2006, not for 2004) is the only light colour of the lists. No 2005 palette was found: the name is from Panoz's 2004 and 2006 lists, which bracket 2005.",
+     "runner_up": "Pewter Metallic Grey"
+    },
+    "4": {
+     "name": "Sugar Daddy Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "sm-panoz-edmunds-2006",
+      "sm-panoz-cars-2004",
+      "sm-panoz-cars-2005"
+     ],
+     "note": "a light bright blue metallic; Sugar Daddy Blue (listed for 2006) is the light blue, Monterey Blue the other blue. No 2005 palette was found: the name is from Panoz's 2004 and 2006 lists, which bracket 2005.",
+     "runner_up": "Monterey Blue"
+    },
+    "5": {
+     "name": "Sapphire Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "sm-panoz-edmunds-2006",
+      "sm-panoz-cars-2004",
+      "sm-panoz-cars-2005"
+     ],
+     "note": "a dark blue metallic; Sapphire Blue (listed for 2006) or Monterey Blue (2004 and 2006); told apart by tint only. No 2005 palette was found: the name is from Panoz's 2004 and 2006 lists, which bracket 2005.",
+     "runner_up": "Monterey Blue"
+    },
+    "6": {
+     "name": "Connemara Green Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-panoz-edmunds-2006",
+      "sm-panoz-cars-2004",
+      "sm-panoz-cars-2005"
+     ],
+     "note": "a dark green metallic; the only green. No 2005 palette was found: the name is from Panoz's 2004 and 2006 lists, which bracket 2005."
+    },
+    "7": {
+     "name": "Chili Pepper Red Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-panoz-edmunds-2006",
+      "sm-panoz-cars-2004",
+      "sm-panoz-cars-2005"
+     ],
+     "note": "a dark red metallic; the only red. No 2005 palette was found: the name is from Panoz's 2004 and 2006 lists, which bracket 2005."
+    }
+   }
+  }
+ }
+}

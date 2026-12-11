@@ -1,0 +1,126 @@
+{
+ "format": 1,
+ "make": "Morgan",
+ "about": "Morgan paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "mm-morgan-19": {
+   "url": "https://www.carsguide.com.au/morgan/aero-supersports/reviews?page=2",
+   "what": "Carsguide review of the Aero SuperSports (seen as a search snippet): 19 standard Morgan colours, and any automotive colour, two-tone included, for an extra charge"
+  },
+  "mm-morgan-aero-2012": {
+   "url": "https://issuu.com/morgan-motor.co.uk/docs/2012aerobrochure",
+   "what": "Morgan 2012 Aero brochure (seen as search snippets; the page would not open): standard colours Vesuvius Red, Everest Blue (metallic), Kilimanjaro Sand (metallic, spelt 'Kilamanjaro'), Matterhorn Silver (metallic), Eiger Sport Grey, Stromboli Green (metallic), and K-2 Black (metallic) in one snippet; other colours were a cost option. On the Aero SuperSports the wheels and roof come in two themes, metallic Midnight Black or Steel Silver. A 2010 SuperSports sale listing also names Matterhorn Silver"
+  }
+ },
+ "cars": {
+  "MOR_AeroSS_10": {
+   "car_id": 1245,
+   "year": 2010,
+   "make": "Morgan",
+   "model": "Aero SuperSports",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "K-2 Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mm-morgan-aero-2012",
+      "mm-morgan-19"
+     ],
+     "note": "a black metallic; only one search snippet gives the name; the colour names are from Morgan's 2012 Aero brochure (no 2010 chart was found); the roof / wheel colour is one of Morgan's two themes, Midnight Black or Steel Silver",
+     "runner_up": "Midnight Black",
+     "variant": "Steel Silver roof and wheels"
+    },
+    "2": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "mm-morgan-aero-2012",
+      "mm-morgan-19"
+     ],
+     "note": "a dark grey metallic; no Morgan name matched it; the colour names are from Morgan's 2012 Aero brochure (no 2010 chart was found); the roof / wheel colour is one of Morgan's two themes, Midnight Black or Steel Silver",
+     "runner_up": "Eiger Sport Grey",
+     "variant": "Midnight Black roof and wheels"
+    },
+    "3": {
+     "name": "Eiger Sport Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mm-morgan-aero-2012",
+      "mm-morgan-19"
+     ],
+     "note": "a darker grey; Eiger Sport Grey is the only grey named apart from the silver; the colour names are from Morgan's 2012 Aero brochure (no 2010 chart was found); the roof / wheel colour is one of Morgan's two themes, Midnight Black or Steel Silver",
+     "runner_up": "Matterhorn Silver",
+     "variant": "Midnight Black roof and wheels"
+    },
+    "4": {
+     "name": "Matterhorn Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-morgan-aero-2012",
+      "mm-morgan-19"
+     ],
+     "note": "a mid grey metallic; Matterhorn Silver (also named on a 2010 SuperSports listing); the colour names are from Morgan's 2012 Aero brochure (no 2010 chart was found); the roof / wheel colour is one of Morgan's two themes, Midnight Black or Steel Silver",
+     "runner_up": "Eiger Sport Grey",
+     "variant": "Midnight Black roof and wheels"
+    },
+    "5": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "mm-morgan-aero-2012",
+      "mm-morgan-19"
+     ],
+     "note": "the solid white; no white is in the brochure list; the colour names are from Morgan's 2012 Aero brochure (no 2010 chart was found); the roof / wheel colour is one of Morgan's two themes, Midnight Black or Steel Silver",
+     "variant": "Midnight Black roof and wheels"
+    },
+    "6": {
+     "name": "Kilimanjaro Sand",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-morgan-aero-2012",
+      "mm-morgan-19"
+     ],
+     "note": "a grey-beige metallic; the colour names are from Morgan's 2012 Aero brochure (no 2010 chart was found); the roof / wheel colour is one of Morgan's two themes, Midnight Black or Steel Silver",
+     "variant": "Steel Silver roof and wheels"
+    },
+    "7": {
+     "name": "Everest Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-morgan-aero-2012",
+      "mm-morgan-19"
+     ],
+     "note": "a muted blue metallic; the colour names are from Morgan's 2012 Aero brochure (no 2010 chart was found); the roof / wheel colour is one of Morgan's two themes, Midnight Black or Steel Silver",
+     "variant": "Steel Silver roof and wheels"
+    },
+    "8": {
+     "name": "Vesuvius Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-morgan-aero-2012",
+      "mm-morgan-19"
+     ],
+     "note": "the dark maroon metallic; the only red; the colour names are from Morgan's 2012 Aero brochure (no 2010 chart was found); the roof / wheel colour is one of Morgan's two themes, Midnight Black or Steel Silver",
+     "variant": "Midnight Black roof and wheels"
+    }
+   }
+  }
+ }
+}

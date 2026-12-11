@@ -81,6 +81,15 @@ class ShadowRenderer : public rex::system::IGpuObserver {
     // completes a frame or so after it is made.
     double gpu_ms = 0;
     double draws = 0;
+    // In the same frame: the wait at the swap for the GPU (Options::frames_ahead); pipelines built
+    // on the draw thread and draws that waited for a precompile; the executor's CPU read-backs that
+    // waited for the GPU; the guest's first touches of delayed write-backs and their wait (any
+    // thread); new textures and their creation time.
+    double gpu_wait_ms = 0;
+    double pipelines_built = 0, pipeline_waits = 0;
+    double readback_waits = 0;
+    double touch_waits = 0, touch_wait_ms = 0;
+    double textures_new = 0, texture_create_ms = 0;
   };
 
   struct Options {
@@ -195,7 +204,7 @@ class ShadowRenderer : public rex::system::IGpuObserver {
     float fsr_sharpness = 0;
     // FSR upscaling: the scene drawn at this many host pixels per guest pixel, below the resolution
     // scale, and FSR scaling it up to the scale (0 or not below the scale: native anti-aliasing).
-    uint32_t upscale_raster_x = 0, upscale_raster_y = 0;
+    exec::Ratio upscale_raster_x = exec::Ratio(0), upscale_raster_y = exec::Ratio(0);
     // Whether the game's camera cut to the frame being swapped (frame
     // sequences' records, will reset its history there); asked at each swap.
     std::function<bool()> frame_cut;
@@ -269,6 +278,14 @@ class ShadowRenderer : public rex::system::IGpuObserver {
     // captures or the shadow-<N>-ours images. "{RENDER}" in a line becomes the resolution the
     // scene is drawn at and the upscaler in use.
     std::function<bool(std::vector<std::string>* lines)> overlay_text;
+    // The in-game guide's blurred backdrop (Executor::BlurBackdrop), asked at the swap: how far it is
+    // faded in (0 none: nothing runs), the blur's reach as a share of the frame's height and the darkening.
+    // `on_backdrop` is told at each swap the strength the frame was blurred with (0 when it was not).
+    struct Backdrop {
+      float strength = 0.0f, radius = 0.0f, dim = 0.0f;
+    };
+    std::function<Backdrop()> backdrop;
+    std::function<void(float strength)> on_backdrop;
     // The window's shape the presenter fits frames into (width / height), asked with overlay_text:
     // a frame with the text that would be shown with bars (a 16:9 scene on an ultrawide display)
     // is presented at the window's shape, black around it, so the text keeps to the window's corner
@@ -368,13 +385,29 @@ class ShadowRenderer : public rex::system::IGpuObserver {
   void SavePipelineCaches() {
     if (gfx::Device* device = device_.get()) device->SavePipelineCaches(true);
   }
+  // The precompile's keys the settings draw that are not built yet (exec::PipelineCache::
+  // LikelyPending) as of the last swap, and that swap's count since the start (a race's
+  // hand-over waits on its loading screen until none are left). {0, 0} before the first swap. From
+  // any thread.
+  struct PendingPipelines {
+    uint32_t keys = 0;
+    uint32_t swap = 0;
+  };
+  PendingPipelines PipelinesPending() const {
+    const uint64_t packed = pending_pipelines_.load(std::memory_order_acquire);
+    return {uint32_t(packed), uint32_t(packed >> 32)};
+  }
+  // While on, the precompile workers run at normal priority (the hand-over's hold), from the next
+  // swap. From any thread.
+  void RequestPipelineHold(bool on) { pipeline_hold_.store(on, std::memory_order_relaxed); }
   // Enhancement changes (the in-game PC SETTINGS menu), from any thread; applied at the start of
   // the next swap. A new resolution scale replaces the executor (its EDRAM, textures and
   // pipelines are rebuilt: a hitch, and a frame drawn from what guest memory holds).
   void RequestAnisotropy(uint32_t max) { requested_anisotropy_.store(max); }
   void RequestGameMotionBlur(bool on) { requested_motion_blur_.store(on ? 1 : 0); }
   void RequestVignette(bool on) { requested_vignette_.store(on ? 1 : 0); }
-  void RequestResolutionScale(uint32_t x, uint32_t y) { requested_scale_.store(x | (y << 8)); }
+  // (Rational, exec::PackScale; the executor runs whole scales only earlier)
+  void RequestResolutionScale(exec::Ratio x, exec::Ratio y) { requested_scale_.store(exec::PackScale(x, y)); }
   // Whether the last frame drawn was a race (see frame_is_race_); GPU thread.
   bool FrameIsRace() const { return frame_is_race_; }
   void RequestRealWheels(bool on) { requested_real_wheels_.store(on ? 1 : 0); }
@@ -393,7 +426,9 @@ class ShadowRenderer : public rex::system::IGpuObserver {
   // The FSR versions this GPU can run, newest first (from Initialize; empty without FSR's DLLs).
   const std::vector<exec::FsrVersion>& fsr_versions() const { return fsr_versions_; }
   // Options::upscale_raster_x / _y, from the next frame.
-  void RequestUpscaleRaster(uint32_t x, uint32_t y) { requested_upscale_raster_.store(x | (y << 8)); }
+  void RequestUpscaleRaster(exec::Ratio x, exec::Ratio y) {
+    requested_upscale_raster_.store(exec::PackScale(x, y));
+  }
 
  private:
   class GuestMemory;
@@ -405,12 +440,13 @@ class ShadowRenderer : public rex::system::IGpuObserver {
   std::atomic<uint32_t> requested_motion_blur_{kNoRequest};
   std::atomic<uint32_t> requested_vignette_{kNoRequest};
   bool vignette_off_here_ = false;  // the vignette removed in the last frame (its changes logged)
-  std::atomic<uint32_t> requested_scale_{kNoRequest};
+  std::atomic<uint64_t> requested_scale_{kNoRequest64};
   std::atomic<uint32_t> requested_real_wheels_{kNoRequest};
   bool real_wheels_here_ = true;  // Options::real_wheels_here at the last frame (its changes logged)
   std::atomic<uint32_t> requested_upscaler_{kNoRequest};
-  std::atomic<uint32_t> requested_upscale_raster_{kNoRequest};
+  std::atomic<uint64_t> requested_upscale_raster_{kNoRequest64};
   static constexpr uint32_t kNoRequest = ~0u;
+  static constexpr uint64_t kNoRequest64 = ~0ull;  // the packed scales (exec::PackScale)
   std::mutex requested_mutex_;
   std::optional<std::string> requested_fsr_version_;  // under requested_mutex_
   std::optional<float> requested_fsr_sharpness_;      // under requested_mutex_
@@ -421,6 +457,12 @@ class ShadowRenderer : public rex::system::IGpuObserver {
   uint64_t FsrVersionId() const;
   // The executor's scene raster and its pipelines from Options::upscale_raster_x / _y.
   void ApplyUpscaleRaster();
+  // Whether the executor is made with the EDRAM model's rational-raster shaders at a whole scale
+  // (Options::resolution_scale.rational_rasters allows them): while an upscaler is on, so BASE
+  // RESOLUTION's steps never make it again; made again when this changes.
+  // executor_rational_: as it was made.
+  bool NeedsRationalRasters() const;
+  bool executor_rational_ = false;
   bool TracingViz() const;
   // The sample counters the executor measured, into guest memory.
   void WriteSampleCounts();
@@ -605,6 +647,12 @@ class ShadowRenderer : public rex::system::IGpuObserver {
   bool first_touch_ = false;  // exact write-backs land at the first touch (set in Initialize)
   bool video_writeback_ = false;  // Options::video_writeback, with first_touch_
   std::atomic<bool> exact_writebacks_{false};  // RequestExactWritebacks
+  // PipelinesPending (swap count << 32 | keys) and RequestPipelineHold, with what the last swap
+  // applied of it.
+  std::atomic<uint64_t> pending_pipelines_{0};
+  uint32_t pending_swaps_ = 0;
+  std::atomic<bool> pipeline_hold_{false};
+  bool pipeline_hold_applied_ = false;
   std::unique_ptr<gfx::BufferReader> snapshot_reader_;
   // Keys (destination and pass) whose video copy something other than the executor's uploads
   // touched: their copies go to readback buffers from then on, so a CPU reader does not wait for
@@ -695,6 +743,8 @@ class ShadowRenderer : public rex::system::IGpuObserver {
     std::atomic<uint64_t> video_read{0}, video_read_ns{0};
     // The SDK's read-watch calls (page protection: mprotect on Linux), and their time.
     std::atomic<uint64_t> watch_calls{0}, watch_ns{0};
+    // The touches that landed write-backs and their wait, never reset (the frame's counters).
+    std::atomic<uint64_t> touches_all{0}, touch_wait_all_ns{0};
   } first_touch_stats_;
   // options_.memory->WatchPhysicalMemoryReads, counted and timed (first_touch_stats_).
   void WatchReads(uint32_t address, uint32_t length, bool watch);
@@ -718,7 +768,10 @@ class ShadowRenderer : public rex::system::IGpuObserver {
     exec::Executor::Stats executor;
     uint32_t textures = 0, texture_loads = 0, pipelines_built = 0, pipeline_waits = 0;
     int64_t texture_create_ns = 0, texture_first_load_ns = 0;
+    std::chrono::nanoseconds gpu_wait{0};
+    uint64_t touches = 0, touch_wait_ns = 0;
   };
+  std::chrono::nanoseconds gpu_wait_all_{0};  // the waits at the swap for the GPU, never reset
   CounterBaseline TakeCounterBaseline() const;
   // The frame that just ended against the baseline; logged when it is a hitch.
   void CheckHitch();

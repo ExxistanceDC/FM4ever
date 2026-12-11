@@ -350,7 +350,9 @@ void FollowPreset(Guest& g, uint32_t screen, bool moved_by_player) {
     }
     REXLOG_INFO("[pc-settings] PRESET -> choice {}: {} rows set - {}", now, sets.size(), name);
   }
-  const int matching = fm4::settings::MatchingPreset(choices);
+  // The choice moved to (or shown) stays while its rows hold: DEFAULT picked on a Linux page that STEAM DECK's rows also
+  // match reads DEFAULT.
+  const int matching = fm4::settings::MatchingPreset(choices, now);
   if (matching != now) g.Call(sub_824BEEF0, {objects[preset_row], uint32_t(matching), 0});
   g_preset_shown = matching;
   const uint32_t list = Load32(base, screen + 0x190);

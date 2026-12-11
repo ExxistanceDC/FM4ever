@@ -1,0 +1,83 @@
+{
+ "format": 1,
+ "make": "Triumph",
+ "about": "Triumph paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8c-tr3-classiccarhub": {
+   "url": "https://classiccarhub.co.uk/triumph-paint-colour-codes/",
+   "what": "Classic Car Hub, Triumph TR2 / TR3 colours (names only, no codes on the car): Signal Red, British Racing Green, Black, Geranium, Pearl White, Spa White, Pale Yellow, Powder Blue, Ice Blue, Apple Green, Silverstone Grey, Pearl Grey"
+  },
+  "m8c-tr3-moss": {
+   "url": "https://rimmerbros.com/images/PDFs/TR2CAT.pdf",
+   "what": "Moss Europe / Rimmer Bros TR2-4A catalogue, 'Paint & colour codes' page read with pypdf, factory colours with dates: Signal Red (32) from 07/1953, British Racing Green (75) 07/1953 to 01/1963, Spa White 06/1960 to 03/1963, Powder Blue 09/1957 to 03/1963, Sebring White and Silverstone Grey and Pale Yellow to the end of the TR3A; Wedgwood Blue and New White only from 03/1963; Black is in the list as a gloss"
+  }
+ },
+ "cars": {
+  "TRI_TR3_62": {
+   "car_id": 1489,
+   "year": 1962,
+   "make": "Triumph",
+   "model": "TR3B",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Signal Red",
+     "code": "32",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-tr3-moss",
+      "m8c-tr3-classiccarhub"
+     ],
+     "note": "the red; Triumph's red for the whole TR2 to TR3B run. No TR3B-only chart was found; the Moss factory list shows this colour was current in 1962."
+    },
+    "2": {
+     "name": "British Racing Green",
+     "code": "75",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-tr3-moss",
+      "m8c-tr3-classiccarhub"
+     ],
+     "note": "the dark green. No TR3B-only chart was found; the Moss factory list shows this colour was current in 1962."
+    },
+    "3": {
+     "name": "Powder Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-tr3-moss",
+      "m8c-tr3-classiccarhub"
+     ],
+     "note": "the bright light blue; Powder Blue ran from 1957 to March 1963. No TR3B-only chart was found; the Moss factory list shows this colour was current in 1962.",
+     "runner_up": "Ice Blue"
+    },
+    "4": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-tr3-moss",
+      "m8c-tr3-classiccarhub"
+     ],
+     "note": "the black. No TR3B-only chart was found; the Moss factory list shows this colour was current in 1962."
+    },
+    "5": {
+     "name": "Spa White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-tr3-moss",
+      "m8c-tr3-classiccarhub"
+     ],
+     "note": "the white; Spa White ran from June 1960 to March 1963, Sebring White ended with the TR3A. No TR3B-only chart was found; the Moss factory list shows this colour was current in 1962.",
+     "runner_up": "Sebring White"
+    }
+   }
+  }
+ }
+}

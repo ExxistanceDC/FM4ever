@@ -11,7 +11,12 @@
  *   - fm4track_encode_dxt1a_holes: fm1env.encode_dxt1a's blocks with a transparent texel;
  *   - fm4track_open_behind: fm1env.backing_depths' first pass (a ray inward from each facade triangle);
  *   - fm4track_point_tri_dist: fm1env._point_tri_dist; fm4track_tangents: rmb_convert.tangents;
- *   - fm4track_fill_unused: fm1env.fill_unused; fm4track_mip_step: a level of homespace_floor.mip_chain.
+ *   - fm4track_fill_unused: fm1env.fill_unused; fm4track_mip_step: a level of homespace_floor.mip_chain;
+ *   - fm4track_occ_new / fm4track_road_rays: fm1env.road_rays (the street's sun map and its straight-up rule, over a grid of
+ *     the occluders made once a build);
+ *   - fm4track_shade_at: fm1env.road_parts' shade_at (the sun map's value at the street's points, six nearest);
+ *   - fm4track_bake_heights / _bake_ids / _bake_blur / _bake_reach: fm1env.road_bake_pieces' grids (the street's heights, the
+ *     triangle under each texel, the blur, the depth under a roof).
  * The rest is integer work, so the C and the Python agree by construction:
  *   - fm4track_pvs_lookahead: fm3env.pvs_lookahead's sections; fm4track_pvs_models: fm3track.Pvs's model records;
  *   - fm4track_fm1_decode_dxt / fm4track_fm1_mismatch: fm1track.decode_dxt (FM1's DXT1 / DXT5 levels, the
@@ -41,7 +46,7 @@
 #endif
 
 /* The interface version: track_native.py checks it before use. */
-#define FM4TRACK_VERSION 3
+#define FM4TRACK_VERSION 6
 
 FM4TRACK_API int fm4track_version(void) { return FM4TRACK_VERSION; }
 
@@ -1149,5 +1154,363 @@ FM4TRACK_API int fm4track_untile_blocks(const uint8_t* raw, size_t rawlen, int w
       }
     }
   }
+  return 0;
+}
+
+/* -- the street's sun map and its cuts (fm1env.road_rays, road_parts' shade_at) ----------------------------------
+ * An index of the occluders (fm1env.road_occluders: corner v0, edges e1 / e2, box lo / hi), made once per build and kept by
+ * the Python: their triangles in the cells of a horizontal grid each box (a little grown) overlaps. fm4track_road_rays
+ * gives road_rays' two answers per point from it: whether a ray towards the sun meets an occluder, whether one lies straight
+ * above within cover_h. Each candidate triangle gets _ray_first's test, operation for operation, so a hit is a hit exactly when
+ * the Python's is; the Python's own candidates (spheres round its 40 m groups) and these (the cells the ray crosses) both hold
+ * every triangle a ray can meet, so the answers are the same. */
+typedef struct {
+  int64_t m, nx, nz;
+  double x0, z0, cell, maxy;
+  double *v0, *e1, *e2, *lo, *hi;
+  int64_t *start, *items;
+} fm4track_occ;
+
+#define OCC_GROW 0.05
+
+FM4TRACK_API void fm4track_occ_free(int64_t handle) {
+  fm4track_occ* x = (fm4track_occ*)(intptr_t)handle;
+  if (!x) return;
+  free(x->v0); free(x->e1); free(x->e2); free(x->lo); free(x->hi); free(x->start); free(x->items);
+  free(x);
+}
+
+FM4TRACK_API int64_t fm4track_occ_new(const double* v0, const double* e1, const double* e2, const double* lo, const double* hi,
+                                      int64_t m, double cell) {
+  fm4track_occ* x;
+  int64_t k, total = 0, c;
+  double x1 = -INFINITY, z1 = -INFINITY;
+  size_t b3 = (size_t)(m > 0 ? m : 1) * 3 * sizeof(double);
+  if (m < 0 || !(cell > 0)) return 0;
+  x = (fm4track_occ*)calloc(1, sizeof(fm4track_occ));
+  if (!x) return 0;
+  x->m = m;
+  x->cell = cell;
+  x->v0 = (double*)malloc(b3); x->e1 = (double*)malloc(b3); x->e2 = (double*)malloc(b3);
+  x->lo = (double*)malloc(b3); x->hi = (double*)malloc(b3);
+  if (!x->v0 || !x->e1 || !x->e2 || !x->lo || !x->hi) { fm4track_occ_free((int64_t)(intptr_t)x); return 0; }
+  if (m) {
+    memcpy(x->v0, v0, (size_t)m * 3 * sizeof(double)); memcpy(x->e1, e1, (size_t)m * 3 * sizeof(double));
+    memcpy(x->e2, e2, (size_t)m * 3 * sizeof(double)); memcpy(x->lo, lo, (size_t)m * 3 * sizeof(double));
+    memcpy(x->hi, hi, (size_t)m * 3 * sizeof(double));
+  }
+  x->x0 = INFINITY; x->z0 = INFINITY; x->maxy = -INFINITY;
+  for (k = 0; k < m; ++k) {
+    if (lo[3 * k] < x->x0) x->x0 = lo[3 * k];
+    if (lo[3 * k + 2] < x->z0) x->z0 = lo[3 * k + 2];
+    if (hi[3 * k] > x1) x1 = hi[3 * k];
+    if (hi[3 * k + 2] > z1) z1 = hi[3 * k + 2];
+    if (hi[3 * k + 1] > x->maxy) x->maxy = hi[3 * k + 1];
+  }
+  if (m == 0) { x->x0 = x->z0 = 0; x1 = z1 = 0; x->maxy = 0; }
+  x->x0 -= 1.0; x->z0 -= 1.0;
+  x->nx = (int64_t)floor((x1 + 1.0 - x->x0) / cell) + 1;
+  x->nz = (int64_t)floor((z1 + 1.0 - x->z0) / cell) + 1;
+  if (x->nx < 1 || x->nz < 1 || x->nx * x->nz > ((int64_t)1 << 28)) { fm4track_occ_free((int64_t)(intptr_t)x); return 0; }
+  x->start = (int64_t*)calloc((size_t)(x->nx * x->nz + 1), sizeof(int64_t));
+  if (!x->start) { fm4track_occ_free((int64_t)(intptr_t)x); return 0; }
+  /* two passes: count, then place (CSR) */
+  for (c = 0; c < 2; ++c) {
+    for (k = 0; k < m; ++k) {
+      int64_t i0 = (int64_t)floor((lo[3 * k] - OCC_GROW - x->x0) / cell), i1 = (int64_t)floor((hi[3 * k] + OCC_GROW - x->x0) / cell);
+      int64_t j0 = (int64_t)floor((lo[3 * k + 2] - OCC_GROW - x->z0) / cell), j1 = (int64_t)floor((hi[3 * k + 2] + OCC_GROW - x->z0) / cell);
+      int64_t i, j;
+      if (i0 < 0) i0 = 0; if (j0 < 0) j0 = 0; if (i1 >= x->nx) i1 = x->nx - 1; if (j1 >= x->nz) j1 = x->nz - 1;
+      for (j = j0; j <= j1; ++j)
+        for (i = i0; i <= i1; ++i) {
+          if (c == 0) x->start[j * x->nx + i + 1]++;
+          else x->items[x->start[j * x->nx + i]++] = k;
+        }
+    }
+    if (c == 0) {
+      for (k = 0; k < x->nx * x->nz; ++k) x->start[k + 1] += x->start[k];
+      total = x->start[x->nx * x->nz];
+      x->items = (int64_t*)malloc((size_t)(total > 0 ? total : 1) * sizeof(int64_t));
+      if (!x->items) { fm4track_occ_free((int64_t)(intptr_t)x); return 0; }
+    } else {
+      /* the placing pass moved each start to its cell's end: back one cell */
+      for (k = x->nx * x->nz; k > 0; --k) x->start[k] = x->start[k - 1];
+      x->start[0] = 0;
+    }
+  }
+  return (int64_t)(intptr_t)x;
+}
+
+/* _ray_first's test of one triangle k for one ray (origin org, direction dv): 1 and its distance when it hits beyond tmin */
+static int occ_hit(const fm4track_occ* x, int64_t k, const double* org, const double* dv, double tmin, double* tout) {
+  const double* p = x->v0 + 3 * k;
+  const double* c = x->e1 + 3 * k;
+  const double* b = x->e2 + 3 * k;
+  double h0, h1, h2, a, f, s0, s1, s2, u, v, t, q0, q1, q2;
+  h0 = dv[1] * b[2] - dv[2] * b[1];
+  h1 = dv[2] * b[0] - dv[0] * b[2];
+  h2 = dv[0] * b[1] - dv[1] * b[0];
+  a = c[0] * h0 + c[1] * h1 + c[2] * h2;
+  if (!(fabs(a) > 1e-9)) return 0;
+  f = 1.0 / a;
+  s0 = org[0] - p[0];
+  s1 = org[1] - p[1];
+  s2 = org[2] - p[2];
+  u = f * (s0 * h0 + s1 * h1 + s2 * h2);
+  q0 = s1 * c[2] - s2 * c[1];
+  q1 = s2 * c[0] - s0 * c[2];
+  q2 = s0 * c[1] - s1 * c[0];
+  v = f * (q0 * dv[0] + q1 * dv[1] + q2 * dv[2]);
+  t = f * (b[0] * q0 + b[1] * q1 + b[2] * q2);
+  if (u >= 0 && v >= 0 && u + v <= 1 && t > tmin) {
+    *tout = t;
+    return 1;
+  }
+  return 0;
+}
+
+/* For each point o[r] (raised 0.4 m, as road_rays raises it): to_sun[r] = a ray towards `sun` (NULL: not asked) meets an
+ * occluder beyond tmin; cover[r] = one lies straight above within (tmin, cover_h]. */
+FM4TRACK_API int fm4track_road_rays(int64_t handle, const double* o, int64_t n, const double* sun, double cover_h, double tmin,
+                                    uint8_t* to_sun, uint8_t* cover) {
+  fm4track_occ* x = (fm4track_occ*)(intptr_t)handle;
+  static const double up[3] = {0.0, 1.0, 0.0};
+  int64_t r;
+  uint32_t* stamp; /* the call's own (the index is shared: calls from several threads at once, bake)*/
+  uint32_t mark = 0;
+  if (!x || n < 0) return -1;
+  stamp = (uint32_t*)calloc((size_t)(x->m > 0 ? x->m : 1), sizeof(uint32_t));
+  if (!stamp) return -2;
+  for (r = 0; r < n; ++r) {
+    double c[3], t;
+    int64_t i, j, s, hit = 0;
+    c[0] = o[3 * r] + 0.0;
+    c[1] = o[3 * r + 1] + 0.4;
+    c[2] = o[3 * r + 2] + 0.0;
+    /* straight up: the cell under the point */
+    i = (int64_t)floor((c[0] - x->x0) / x->cell);
+    j = (int64_t)floor((c[2] - x->z0) / x->cell);
+    if (i >= 0 && j >= 0 && i < x->nx && j < x->nz) {
+      for (s = x->start[j * x->nx + i]; s < x->start[j * x->nx + i + 1] && !hit; ++s) {
+        int64_t k = x->items[s];
+        if (x->hi[3 * k + 1] + OCC_GROW < c[1] || x->lo[3 * k] - OCC_GROW > c[0] || x->hi[3 * k] + OCC_GROW < c[0] ||
+            x->lo[3 * k + 2] - OCC_GROW > c[2] || x->hi[3 * k + 2] + OCC_GROW < c[2])
+          continue;
+        if (occ_hit(x, k, c, up, tmin, &t) && t <= cover_h) hit = 1;
+      }
+    }
+    cover[r] = (uint8_t)hit;
+    if (sun) {
+      /* towards the sun: the cells the ray's ground track crosses until it is above every occluder */
+      double hl = sqrt(sun[0] * sun[0] + sun[2] * sun[2]), dmax, dx, dz, tx, tz, ddx, ddz;
+      int64_t si, sj;
+      hit = 0;
+      if (++mark == 0) {
+        memset(stamp, 0, (size_t)(x->m > 0 ? x->m : 1) * sizeof(uint32_t));
+        mark = 1;
+      }
+      dmax = sun[1] > 1e-9 ? ((x->maxy + 1.0 - c[1]) / sun[1]) * hl + x->cell : 1e9;
+      if (dmax < x->cell) dmax = x->cell;
+      dx = hl > 1e-12 ? sun[0] / hl : 0.0;
+      dz = hl > 1e-12 ? sun[2] / hl : 0.0;
+      i = (int64_t)floor((c[0] - x->x0) / x->cell);
+      j = (int64_t)floor((c[2] - x->z0) / x->cell);
+      si = dx > 0 ? 1 : -1;
+      sj = dz > 0 ? 1 : -1;
+      ddx = fabs(dx) > 1e-12 ? x->cell / fabs(dx) : INFINITY;
+      ddz = fabs(dz) > 1e-12 ? x->cell / fabs(dz) : INFINITY;
+      tx = fabs(dx) > 1e-12 ? ((dx > 0 ? (double)(i + 1) * x->cell + x->x0 - c[0] : c[0] - ((double)i * x->cell + x->x0)) / fabs(dx)) : INFINITY;
+      tz = fabs(dz) > 1e-12 ? ((dz > 0 ? (double)(j + 1) * x->cell + x->z0 - c[2] : c[2] - ((double)j * x->cell + x->z0)) / fabs(dz)) : INFINITY;
+      for (;;) {
+        if (i >= 0 && j >= 0 && i < x->nx && j < x->nz) {
+          for (s = x->start[j * x->nx + i]; s < x->start[j * x->nx + i + 1]; ++s) {
+            int64_t k = x->items[s];
+            if (stamp[k] == mark) continue;
+            stamp[k] = mark;
+            if (occ_hit(x, k, c, sun, tmin, &t)) { hit = 1; break; }
+          }
+        } else if ((i < 0 && si < 0) || (i >= x->nx && si > 0) || (j < 0 && sj < 0) || (j >= x->nz && sj > 0)) {
+          break; /* outside the grid and going further out: nothing more to meet */
+        }
+        if (hit) break;
+        if (tx < tz) { if (tx > dmax) break; i += si; tx += ddx; }
+        else { if (tz > dmax) break; j += sj; tz += ddz; }
+      }
+      to_sun[r] = (uint8_t)hit;
+    }
+  }
+  free(stamp);
+  return 0;
+}
+
+/* road_parts' shade_at: for each point q[r] the map's value from its k nearest points P (in 3D; the nearest first, equal
+ * distances by number), w = 1 / (d + 0.5), sum(w S) / sum(w), the sums left to right from the nearest. */
+FM4TRACK_API int fm4track_shade_at(const double* q, int64_t nq, const double* P, const double* S, int64_t np, int64_t k, double* out) {
+  int64_t r, j, a;
+  double bd[16];
+  int64_t bi[16];
+  if (k < 1 || k > 16 || np < k || nq < 0) return -1;
+  for (r = 0; r < nq; ++r) {
+    const double* p = q + 3 * r;
+    int64_t have = 0;
+    double num, den;
+    for (j = 0; j < np; ++j) {
+      const double d0 = p[0] - P[3 * j], d1 = p[1] - P[3 * j + 1], d2 = p[2] - P[3 * j + 2];
+      const double d = d0 * d0 + d1 * d1 + d2 * d2;
+      if (have == k && !(d < bd[k - 1])) continue;
+      a = have < k ? have++ : k - 1;
+      while (a > 0 && d < bd[a - 1]) {
+        bd[a] = bd[a - 1];
+        bi[a] = bi[a - 1];
+        --a;
+      }
+      bd[a] = d;
+      bi[a] = j;
+    }
+    num = 0.0;
+    den = 0.0;
+    for (a = 0; a < k; ++a) {
+      const double w = 1.0 / (bd[a] + 0.5);
+      num = num + w * S[bi[a]];
+      den = den + w;
+    }
+    out[r] = num / den;
+  }
+  return 0;
+}
+
+/* -- the street's baked light (fm1env.road_bake_pieces) ---------------------------------------------------------------
+ * fm4track_bake_heights: the street's height over each texel of a w x h grid (texel t, corner x0, z0; texel centres at
+ * x0 + (i + 0.5) t): for each triangle (corners A, B, C) the texels of its box whose barycentric u, v (by x, z) lie within
+ * 0.02 of it get max(y, A.y + u (B.y - A.y) + v (C.y - A.y)); y starts at -inf. Operation for operation the numpy of
+ * fm1env._bake_heights_py. */
+FM4TRACK_API int fm4track_bake_heights(const double* A, const double* B, const double* C, int64_t n, double x0, double z0, double t,
+                                       int64_t w, int64_t h, double* y) {
+  int64_t k, i, j;
+  if (n < 0 || w < 1 || h < 1 || !(t > 0)) return -1;
+  for (k = 0; k < n; ++k) {
+    const double *a = A + 3 * k, *b = B + 3 * k, *c = C + 3 * k;
+    double xmn = a[0], xmx = a[0], zmn = a[2], zmx = a[2], d;
+    int64_t i0, i1, j0, j1;
+    if (b[0] < xmn) xmn = b[0]; if (c[0] < xmn) xmn = c[0];
+    if (b[0] > xmx) xmx = b[0]; if (c[0] > xmx) xmx = c[0];
+    if (b[2] < zmn) zmn = b[2]; if (c[2] < zmn) zmn = c[2];
+    if (b[2] > zmx) zmx = b[2]; if (c[2] > zmx) zmx = c[2];
+    d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]);
+    if (fabs(d) < 1e-12) continue;
+    i0 = (int64_t)floor((xmn - x0) / t); i1 = (int64_t)floor((xmx - x0) / t) + 1;
+    j0 = (int64_t)floor((zmn - z0) / t); j1 = (int64_t)floor((zmx - z0) / t) + 1;
+    if (i0 < 0) i0 = 0; if (j0 < 0) j0 = 0; if (i1 > w - 1) i1 = w - 1; if (j1 > h - 1) j1 = h - 1;
+    for (j = j0; j <= j1; ++j) {
+      const double gz = z0 + ((double)j + 0.5) * t;
+      for (i = i0; i <= i1; ++i) {
+        const double gx = x0 + ((double)i + 0.5) * t;
+        const double u = ((gx - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (gz - a[2])) / d;
+        const double v = ((b[0] - a[0]) * (gz - a[2]) - (gx - a[0]) * (b[2] - a[2])) / d;
+        if (u >= -0.02 && v >= -0.02 && u + v <= 1.02) {
+          const double yy = a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]);
+          if (yy > y[j * w + i]) y[j * w + i] = yy;
+        }
+      }
+    }
+  }
+  return 0;
+}
+
+/* fm4track_bake_ids: fm4track_bake_heights' rule, and the triangle each texel takes with its u, v there (cfg "road_bake"
+ * "tunnel_ramp": the street's own lightmap under a roof): a texel takes a triangle whose height is above the one it has (of
+ * equal heights the first stays); y starts at -inf, id at -1. Operation for operation fm1env._bake_ids_py. */
+FM4TRACK_API int fm4track_bake_ids(const double* A, const double* B, const double* C, int64_t n, double x0, double z0, double t,
+                                   int64_t w, int64_t h, double* y, int64_t* id, double* bu, double* bv) {
+  int64_t k, i, j;
+  if (n < 0 || w < 1 || h < 1 || !(t > 0)) return -1;
+  for (k = 0; k < n; ++k) {
+    const double *a = A + 3 * k, *b = B + 3 * k, *c = C + 3 * k;
+    double xmn = a[0], xmx = a[0], zmn = a[2], zmx = a[2], d;
+    int64_t i0, i1, j0, j1;
+    if (b[0] < xmn) xmn = b[0]; if (c[0] < xmn) xmn = c[0];
+    if (b[0] > xmx) xmx = b[0]; if (c[0] > xmx) xmx = c[0];
+    if (b[2] < zmn) zmn = b[2]; if (c[2] < zmn) zmn = c[2];
+    if (b[2] > zmx) zmx = b[2]; if (c[2] > zmx) zmx = c[2];
+    d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]);
+    if (fabs(d) < 1e-12) continue;
+    i0 = (int64_t)floor((xmn - x0) / t); i1 = (int64_t)floor((xmx - x0) / t) + 1;
+    j0 = (int64_t)floor((zmn - z0) / t); j1 = (int64_t)floor((zmx - z0) / t) + 1;
+    if (i0 < 0) i0 = 0; if (j0 < 0) j0 = 0; if (i1 > w - 1) i1 = w - 1; if (j1 > h - 1) j1 = h - 1;
+    for (j = j0; j <= j1; ++j) {
+      const double gz = z0 + ((double)j + 0.5) * t;
+      for (i = i0; i <= i1; ++i) {
+        const double gx = x0 + ((double)i + 0.5) * t;
+        const double u = ((gx - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (gz - a[2])) / d;
+        const double v = ((b[0] - a[0]) * (gz - a[2]) - (gx - a[0]) * (b[2] - a[2])) / d;
+        if (u >= -0.02 && v >= -0.02 && u + v <= 1.02) {
+          const double yy = a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]);
+          if (yy > y[j * w + i]) {
+            y[j * w + i] = yy;
+            id[j * w + i] = k;
+            bu[j * w + i] = u;
+            bv[j * w + i] = v;
+          }
+        }
+      }
+    }
+  }
+  return 0;
+}
+
+/* fm4track_bake_reach: for each texel of a h x w grid with `want` set, the distance in texels to the nearest texel with `seed`
+ * set whose height y is within dz of its own (a street on another level is not the way out), sqrt(dy^2 + dx^2) over the offsets
+ * with dy^2 + dx^2 <= rad^2, else rad; 0 where `want` is not set (the depth under a roof, cfg "road_bake" "tunnel_ramp").
+ * Integer squares, one square root: fm1env._bake_reach_py's values. */
+FM4TRACK_API int fm4track_bake_reach(const uint8_t* seed, const uint8_t* want, const double* y, int64_t h, int64_t w, int64_t rad,
+                                     double dz, double* out) {
+  int64_t i, j, dy, dx;
+  const int64_t r2 = rad * rad;
+  if (h < 1 || w < 1 || rad < 0) return -1;
+  for (j = 0; j < h; ++j)
+    for (i = 0; i < w; ++i) {
+      int64_t best = r2 + 1;
+      if (!want[j * w + i]) { out[j * w + i] = 0.0; continue; }
+      for (dy = -rad; dy <= rad; ++dy) {
+        const int64_t jj = j + dy;
+        if (jj < 0 || jj >= h || dy * dy >= best) continue;
+        for (dx = -rad; dx <= rad; ++dx) {
+          const int64_t ii = i + dx, d2 = dy * dy + dx * dx;
+          if (ii < 0 || ii >= w || d2 >= best || d2 > r2) continue;
+          if (seed[jj * w + ii] && fabs(y[jj * w + ii] - y[j * w + i]) <= dz) best = d2;
+        }
+      }
+      out[j * w + i] = best <= r2 ? sqrt((double)best) : (double)rad;
+    }
+  return 0;
+}
+
+/* fm4track_bake_blur: a h x w grid blurred by the kernel k (n taps, the middle one at n / 2) down the columns, then along the
+ * rows; outside the grid counts 0. Each sum left to right over the taps, as fm1env._bake_blur_py adds them. */
+FM4TRACK_API int fm4track_bake_blur(const double* a, int64_t h, int64_t w, const double* k, int64_t n, double* out) {
+  int64_t i, j, q, r = n / 2;
+  double* tmp;
+  if (h < 1 || w < 1 || n < 1) return -1;
+  tmp = (double*)malloc((size_t)(h * w) * sizeof(double));
+  if (!tmp) return -2;
+  for (j = 0; j < h; ++j)
+    for (i = 0; i < w; ++i) {
+      double s = 0.0;
+      for (q = 0; q < n; ++q) {
+        const int64_t jj = j + q - r;
+        if (jj >= 0 && jj < h) s = s + k[q] * a[jj * w + i];
+      }
+      tmp[j * w + i] = s;
+    }
+  for (j = 0; j < h; ++j)
+    for (i = 0; i < w; ++i) {
+      double s = 0.0;
+      for (q = 0; q < n; ++q) {
+        const int64_t ii = i + q - r;
+        if (ii >= 0 && ii < w) s = s + k[q] * tmp[j * w + ii];
+      }
+      out[j * w + i] = s;
+    }
+  free(tmp);
   return 0;
 }

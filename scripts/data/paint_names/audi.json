@@ -1,0 +1,2620 @@
+{
+ "format": 1,
+ "make": "Audi",
+ "about": "Audi paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "a-aol-colors": {
+   "url": "https://www.aol.com/lifestyle/best-audi-paint-colors-ever-210500769.html",
+   "what": "AOL, the best Audi paint colours: Imola Yellow debuted on the 2000 S4; Nogaro Blue on the RS 2"
+  },
+  "a-atu-s4-2000": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/audi/2000/s4",
+   "what": "AutomotiveTouchup, 2000 Audi S4: names and codes (aftermarket; mixes years: a name source only)"
+  },
+  "a-atu-tt-2004": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/audi/2004/tt",
+   "what": "AutomotiveTouchup, 2004 Audi TT: names and codes (aftermarket; lists colours of several years, so used for names only)"
+  },
+  "a-aw-tt-2003": {
+   "url": "https://audiworld.com/forums/tt-mk1-discussion-9/those-contemplating-buying-2003-interesting-color-changes-combinations-1849679",
+   "what": "AudiWorld forum, TT Mk1: the 2003 colour changes (Imola Yellow and Papaya Orange new; a forum post, not Audi)"
+  },
+  "a-classicdriver-sq": {
+   "url": "https://www.classicdriver.com/en/node/183685",
+   "what": "Classic Driver, Audi Sport quattro listing: road cars often dark green, black or white; this one Tornado Red"
+  },
+  "a-paintnuts-wrc": {
+   "url": "https://paintnuts.co.uk/pages/how-audi-brought-revolution-to-the-wrc",
+   "what": "Paintnuts, how Audi brought revolution to the WRC: the quattro's base colour Alpine White (L90E)"
+  },
+  "a-paintscratch-sq": {
+   "url": "https://paintscratch.com/touch_up_paint/Audi/Quattro-Tornado-Red-LY3D.html",
+   "what": "PaintScratch, Audi Quattro Tornado Red LY3D (aftermarket)"
+  },
+  "a-scn-rs2": {
+   "url": "https://supercarnostalgia.com/blog/audi-rs2",
+   "what": "Supercar Nostalgia, Audi RS 2 Avant guide: the colour range (Amethyst Grey Pearl, Brilliant Blue, Brilliant Black, Emerald Pearl, Indigo Pearl, Laser Red, Pearl White Metallic, Polar Silver Metallic, Ragusa Green Metallic, RS Blue Pearl / Nogaro Blue, Ruby Red Pearl, Volcano Black Pearl); not every colour in every market"
+  },
+  "a-uk-a4-2003": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2003-Audi-A4-Price-List-UK.pdf",
+   "what": "Audi UK A4 / S4 price list (2003): colour availability by model (S4 quattro column: Imola Yellow, Nogaro Blue, Silver, Ebony Black, Goodwood Green, Moro Blue, Dolphin Grey)"
+  },
+  "a-uk-a4-2004": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2004-Audi-A4-Price-List-UK.pdf",
+   "what": "Audi UK A4 / S4 price list (2004): colour availability by model; S4 quattro column"
+  },
+  "a-uk-q7-2009": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2009-Audi-Q7-UK.pdf",
+   "what": "Audi UK Q7 guide (2009): paint finishes and the exterior colour guide with finish codes (Night Black, Garnet Red, Lava Grey, Orca Black, Bahia Beige, Cobalt Blue, Condor Grey, Ice Silver, Graphite Grey, Teak Brown, Calla White)"
+  },
+  "a-uk-r8-2008": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2008-Audi-R8-UK.pdf",
+   "what": "Audi UK R8 guide (2008): paint finishes (Ibis White, Brilliant Red, Ice Silver, Jet Blue, Phantom Black, Monterey Green, Daytona Grey, Mugello Blue)"
+  },
+  "a-uk-rs4-2005": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2005-Audi-RS-4-Price-List-UK.pdf",
+   "what": "Audi UK RS 4 price list (2005): standard colours (Avus Silver, Deep Green, Daytona Grey, Imola Yellow, Light Silver, Misano Red, Mugello Blue, Phantom Black, Sprint Blue)"
+  },
+  "a-uk-rs4-2007": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2007-Audi-RS-4-UK.pdf",
+   "what": "Audi UK RS 4 guide (2007): the same nine colours, with order codes and paint numbers in the colour and trim guide"
+  },
+  "a-uk-rs6-2003": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2003-Audi-RS6-Price-List-UK.pdf",
+   "what": "Audi UK RS 6 price list (2003): colour availability, five pearl-effect colours and Avus Silver"
+  },
+  "a-uk-s5-2008": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2008-Audi-A5-S5-UK.pdf",
+   "what": "Audi UK A5 / S5 guide (2008): paint finishes with codes (Garnet Red 9C, Ice Silver P5, Quartz Grey Q4, Meteor Grey X5, Deep Sea Blue 8A, Aruba Blue Q9)"
+  },
+  "a-uk-tt-2004": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2004-Audi-TT-Price-List-UK.pdf",
+   "what": "Audi UK TT price list (Ed.5 06-04), colour availability page: Brilliant Black and Red, Deep Green, Dolomite Grey, Ebony Black, Glacier Blue, Mauritius Blue, Moro Blue, Silver, Avus Silver, Misano Red (UK market; no Imola Yellow or Papaya Orange)"
+  },
+  "a-uk-tt-2006": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2006-Audi-TT-UK.pdf",
+   "what": "Audi UK TT guide (2006): paint finishes with Audi finish codes, and the colour and trim guide (Sahara Silver, Silver, Mauritius Blue, Petrol Blue and others)"
+  },
+  "a-uk-tt-2007": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2007-Audi-TT-UK.pdf",
+   "what": "Audi UK TT guide (2007): standard and optional colours with finish codes; Audi exclusive colours (Elderberry, Deep Sea Green, Black Cherry, Venetian Purple)"
+  },
+  "a-us-q7-2009": {
+   "url": "https://xr793.com/wp-content/uploads/2019/08/2009-Audi-Q7.pdf",
+   "what": "Audi USA Q7 brochure (2009): the eleven exterior colours (Phantom Black, Condor Gray, Lava Gray, Ice Silver, Calla White, Bahia Beige, Cobalt Blue, Garnet Red, Quartz Gray, Mugello Blue, Daytona Gray)"
+  },
+  "a-us-r8-2008": {
+   "url": "https://xr793.com/wp-content/uploads/2024/01/2008-Audi-R8.pdf",
+   "what": "Audi USA R8 brochure (2008): exterior colours and sideblades (Night Blue, Mugello Blue, Phantom Black, Lava Gray, Daytona Gray, Quartz Gray, Jet Blue, Ice Silver, Apollo Silver, Brilliant Red, Ibis White)"
+  },
+  "a-us-s5-2008": {
+   "url": "https://xr793.com/wp-content/uploads/2024/01/2008-Audi-A5-S5.pdf",
+   "what": "Audi USA A5 / S5 brochure (2008): S5 colour choices (Ibis White, Ice Silver, Quartz Gray, Meteor Gray, Brilliant Black, Brilliant Red, Deep Sea Blue, Aruba Blue, Sahara Silver, Misano Red, Avus Silver, Phantom Black, Sprint Blue)"
+  },
+  "a-us-tt-2008": {
+   "url": "https://xr793.com/wp-content/uploads/2025/02/2008-Audi-TT-USA.pdf",
+   "what": "Audi USA TT brochure (2008): exterior colours (Ibis White, Brilliant Red, Brilliant Black, Light Silver, Sahara Silver, Ocean Blue, Ice Silver)"
+  },
+  "b-caricos-r8plus-13": {
+   "url": "https://www.caricos.com/cars/a/audi/2013_audi_r8_v10_plus/",
+   "what": "Caricos, 2013 R8 V10 plus (Audi press text): Ibis White, Brilliant Red; metallic Ice Silver, Samoa Orange, Suzuka Gray, Teak Brown; pearl/crystal Daytona Gray, Estoril Blue, Panther Black, Phantom Black, Sepang Blue; page not loadable here, seen as a search summary"
+  },
+  "b-carsdirect-r8-2010": {
+   "url": "https://www.carsdirect.com/audi/r8/2010/colors",
+   "what": "CarsDirect, 2010 Audi R8 (US): eight exterior colours (Brilliant Red, Daytona Gray, Ibis White, Ice Silver, Jet Blue, Lava Gray, Phantom Black, Sepang Blue)"
+  },
+  "b-scn-r8gt": {
+   "url": "https://supercarnostalgia.com/blog/audi-r8-gt-gen-1",
+   "what": "Supercar Nostalgia, R8 GT guide: the coupe's four colours Samoa Orange Metallic, Ice Silver Metallic, Phantom Black Pearl Effect, Suzuka Grey"
+  },
+  "b-supercars-r8plus-13": {
+   "url": "https://www.supercars.net/blog/2013-audi-r8-v10-plus/",
+   "what": "Supercars.net, 2013 R8 V10 plus (Audi press text): two solid colours Ibis White and Brilliant Red, four metallic, five pearl/crystal, matt only on the V10 plus"
+  },
+  "b-uk-r8-2009": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2009-Audi-R8-UK.pdf",
+   "what": "Audi UK R8 brochure 2009: paint finishes page (nine colours, Sepang Blue only on the 5.2 FSI quattro)"
+  },
+  "b-uk-r8-2012": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2012-Audi-R8-UK.pdf",
+   "what": "Audi UK pricing and specification guide, R8 (2012): paint pages for Coupe and Spyder"
+  },
+  "b-uk-r8gt-spyder-2011": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2011-Audi-R8-GT-Spyder-UK.pdf",
+   "what": "Audi UK R8 GT Spyder price guide (2011): Sphere blue matt, Glacier white metallic, Phantom black pearl, Suzuka grey matt"
+  },
+  "b-uk-rs3-2011": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2011-Audi-RS3-Sportback-UK.pdf",
+   "what": "Audi UK pricing and specification guide, RS 3 Sportback (Dec 2010 / 2011): paint page, five colours"
+  },
+  "b-uk-rs4-2012": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2012-Audi-RS4-Avant-UK.pdf",
+   "what": "Audi UK pricing and specification guide, RS 4 Avant (2012): paint page, eight colours"
+  },
+  "b-uk-rs4-2013": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2013-Audi-RS4-Avant-UK.pdf",
+   "what": "Audi UK pricing and specification guide, RS 4 Avant (2013): paint page, same eight colours"
+  },
+  "b-uk-rs5-2010": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2010-Audi-RS5-Coupe-UK.pdf",
+   "what": "Audi UK pricing and specification guide, RS 5 Coupe (June 2010): paint page"
+  },
+  "b-uk-rs5-2011": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2011-Audi-RS-5-Coupe-UK.pdf",
+   "what": "Audi UK pricing and specification guide, RS 5 Coupe (2011): paint page, same seven colours plus Panther Black"
+  },
+  "b-uk-rs6-2009": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2009-Audi-RS-6-Dec-09-UK.pdf",
+   "what": "Audi UK pricing and specification guide, RS 6 (Dec 2009): paint finishes page, 7 colours with codes"
+  },
+  "b-uk-s4-2010": {
+   "url": "https://blog.le-parnass.com/catalogue_pdf/pdf.Par.0052.File.pdf",
+   "what": "Audi UK A4 / S4 / A4 allroad pricing guide, 2010 model year (edition 10/09): paint pages with finish codes and which colours the S4 does not take (a third-party copy of the guide)"
+  },
+  "b-uk-ttrs-2009": {
+   "url": "https://xr793.com/wp-content/uploads/2022/10/2009-Audi-TT-RS-UK.pdf",
+   "what": "Audi UK pricing and specification guide, TT RS (June 2009): paint page, the 8 colours with finish and Audi finish code"
+  }
+ },
+ "cars": {
+  "AUD_14_R10_10": {
+   "car_id": 1400,
+   "year": 2011,
+   "make": "Audi",
+   "model": "#14 R10 TDI",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_1_RS6_03": {
+   "car_id": 421,
+   "year": 2003,
+   "make": "Audi",
+   "model": "#1 Champion RS 6",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_1_S4_02": {
+   "car_id": 497,
+   "year": 2002,
+   "make": "Audi",
+   "model": "#1 Champion S4 Competition",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_2_A4_11": {
+   "car_id": 1467,
+   "year": 2011,
+   "make": "Audi",
+   "model": "#2 A4 Touring Car",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_2_R10_08": {
+   "car_id": 1144,
+   "year": 2008,
+   "make": "Audi",
+   "model": "#2 Audi Sport North America R10 TDI",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_2_R15_11": {
+   "car_id": 1436,
+   "year": 2011,
+   "make": "Audi",
+   "model": "#2 Audi Sport Team Joest R15++ TDI",
+   "origin": "FM4 base game (car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_2_R15TDI_09": {
+   "car_id": 1183,
+   "year": 2009,
+   "make": "Audi",
+   "model": "#2 Audi Sport Team Joest R15 TDI",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_2_R8_06": {
+   "car_id": 415,
+   "year": 2006,
+   "make": "Audi",
+   "model": "#2 Audi Sport North America R8",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_2_SportQuattro_86": {
+   "car_id": 1478,
+   "year": 1986,
+   "make": "Audi",
+   "model": "#2 Audi Sport quattro S1",
+   "origin": "FM4 base game (car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_3_A4_11": {
+   "car_id": 1468,
+   "year": 2011,
+   "make": "Audi",
+   "model": "#3 A4 Touring Car",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_3_R18TDI_11": {
+   "car_id": 1456,
+   "year": 2011,
+   "make": "Audi",
+   "model": "#3 R18 TDI",
+   "origin": "FM4 base game (car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_4_A4_11": {
+   "car_id": 1469,
+   "year": 2011,
+   "make": "Audi",
+   "model": "#4 A4 Touring Car",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_4_R8_01": {
+   "car_id": 495,
+   "year": 2001,
+   "make": "Audi",
+   "model": "#4 Johansson Motorsport R8",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_5_A4_11": {
+   "car_id": 1470,
+   "year": 2011,
+   "make": "Audi",
+   "model": "#5 A4 Touring Car",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_5_R8_04": {
+   "car_id": 496,
+   "year": 2004,
+   "make": "Audi",
+   "model": "#5 Audi Sport Japan Team Goh R8",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_6_A4_11": {
+   "car_id": 1471,
+   "year": 2011,
+   "make": "Audi",
+   "model": "#6 A4 Touring Car",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_8_R10_06": {
+   "car_id": 632,
+   "year": 2006,
+   "make": "Audi",
+   "model": "#8 Audi Sport Team Joest Audi R10 TDI",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_8_TTR_04": {
+   "car_id": 470,
+   "year": 2004,
+   "make": "Audi",
+   "model": "#8 Audi ABT TT-R",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_A4Touring_08": {
+   "car_id": 1074,
+   "year": 2008,
+   "make": "Audi",
+   "model": "A4 Touring Car",
+   "origin": "port from Forza Motorsport 3",
+   "swatches": {
+    "1": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "FM3's A4 is the DTM touring car; its 13 colours are not Audi's A4 palette, so plain colour names"
+    },
+    "2": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "FM3's A4 is the DTM touring car; its 13 colours are not Audi's A4 palette, so plain colour names"
+    },
+    "3": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "FM3's A4 is the DTM touring car; its 13 colours are not Audi's A4 palette, so plain colour names"
+    },
+    "4": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "FM3's A4 is the DTM touring car; its 13 colours are not Audi's A4 palette, so plain colour names"
+    },
+    "5": {
+     "name": "Navy Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "FM3's A4 is the DTM touring car; its 13 colours are not Audi's A4 palette, so plain colour names"
+    },
+    "6": {
+     "name": "Light Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "FM3's A4 is the DTM touring car; its 13 colours are not Audi's A4 palette, so plain colour names"
+    },
+    "7": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "FM3's A4 is the DTM touring car; its 13 colours are not Audi's A4 palette, so plain colour names"
+    },
+    "8": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "FM3's A4 is the DTM touring car; its 13 colours are not Audi's A4 palette, so plain colour names"
+    },
+    "9": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "FM3's A4 is the DTM touring car; its 13 colours are not Audi's A4 palette, so plain colour names"
+    },
+    "10": {
+     "name": "Slate Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "FM3's A4 is the DTM touring car; its 13 colours are not Audi's A4 palette, so plain colour names"
+    },
+    "11": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "FM3's A4 is the DTM touring car; its 13 colours are not Audi's A4 palette, so plain colour names"
+    },
+    "12": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "FM3's A4 is the DTM touring car; its 13 colours are not Audi's A4 palette, so plain colour names"
+    },
+    "13": {
+     "name": "Charcoal",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "FM3's A4 is the DTM touring car; its 13 colours are not Audi's A4 palette, so plain colour names"
+    }
+   }
+  },
+  "AUD_ForzaR8V10_10": {
+   "car_id": 1167,
+   "year": 2010,
+   "make": "Audi",
+   "model": "Forza Motorsport R8 5.2 FSI quattro",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json); an edition car",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "an edition car's special paint, treated as a livery (the Forza Motorsport NSX precedent): no name shown"
+    }
+   }
+  },
+  "AUD_LCESportQuattro_83": {
+   "car_id": 1572,
+   "year": 1983,
+   "make": "Audi",
+   "model": "Sport quattro: LCE",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_Q7_09": {
+   "car_id": 1053,
+   "year": 2009,
+   "make": "Audi",
+   "model": "Q7 V12 TDI",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Calla White",
+     "code": "R6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-us-q7-2009",
+      "a-uk-q7-2009"
+     ],
+     "runner_up": "Ibis White T9 (the UK's solid white)"
+    },
+    "2": {
+     "name": "Ice Silver Metallic",
+     "code": "P5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-us-q7-2009",
+      "a-uk-q7-2009"
+     ],
+     "runner_up": "Calla White",
+     "note": "a second near-white chip flagged metallic; no Q7 colour is a metallic white, so the light metallic silver"
+    },
+    "3": {
+     "name": "Garnet Red Pearl Effect",
+     "code": "9C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-us-q7-2009",
+      "a-uk-q7-2009"
+     ]
+    },
+    "4": {
+     "name": "Bahia Beige Metallic",
+     "code": "6L",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-us-q7-2009",
+      "a-uk-q7-2009"
+     ]
+    },
+    "5": {
+     "name": "Condor Gray Metallic",
+     "code": "5Q",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-us-q7-2009",
+      "a-uk-q7-2009"
+     ],
+     "runner_up": "Teak Brown Metallic 4U"
+    },
+    "6": {
+     "name": "Mugello Blue Pearl Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-us-q7-2009"
+     ],
+     "runner_up": "Cobalt Blue Metallic 5F",
+     "note": "a very dark blue; the US list has Mugello Blue (S line) and Cobalt Blue (a mid blue), FM4 has one blue"
+    },
+    "7": {
+     "name": "Lava Gray Pearl Effect",
+     "code": "1R",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-us-q7-2009",
+      "a-uk-q7-2009"
+     ]
+    },
+    "8": {
+     "name": "Quartz Gray Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-us-q7-2009"
+     ],
+     "runner_up": "Ice Silver Metallic P5",
+     "note": "a mid grey; the US list has Quartz Gray and Daytona Gray, ordered here by lightness"
+    },
+    "9": {
+     "name": "Daytona Gray Pearl Effect",
+     "code": "6Y",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-us-q7-2009"
+     ],
+     "runner_up": "Quartz Gray Metallic",
+     "note": "the dark grey; ordered against the Quartz Gray by lightness"
+    },
+    "10": {
+     "name": "Phantom Black Pearl Effect",
+     "code": "L8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-us-q7-2009"
+     ],
+     "runner_up": "Orca Black Pearl Effect 2T"
+    }
+   }
+  },
+  "AUD_R15Ultimate_09": {
+   "car_id": 1312,
+   "year": 2009,
+   "make": "Audi",
+   "model": "Forza Ultimate R15 TDI",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json); an edition car",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "an edition car's special paint, treated as a livery (the Forza Motorsport NSX precedent): no name shown"
+    }
+   }
+  },
+  "AUD_R8_08": {
+   "car_id": 1002,
+   "year": 2008,
+   "make": "Audi",
+   "model": "R8 4.2 FSI quattro",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Ibis White",
+     "code": "T9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-uk-r8-2008",
+      "a-us-r8-2008"
+     ]
+    },
+    "2": {
+     "name": "Ice Silver Metallic",
+     "code": "P5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-uk-r8-2008",
+      "a-us-r8-2008"
+     ],
+     "runner_up": "Ibis White T9",
+     "note": "a second white chip flagged metallic; the R8's only light metallic is Ice Silver"
+    },
+    "3": {
+     "name": "Daytona Grey Pearl Effect",
+     "code": "6Y",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-r8-2008",
+      "a-us-r8-2008"
+     ]
+    },
+    "4": {
+     "name": "Phantom Black Pearl Effect",
+     "code": "L8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-r8-2008",
+      "a-us-r8-2008"
+     ]
+    },
+    "5": {
+     "name": "Monterey Green Pearl Effect",
+     "code": "3R",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-r8-2008"
+     ],
+     "note": "a UK colour; the US 2008 R8 list does not have it"
+    },
+    "6": {
+     "name": "Mugello Blue Pearl Effect",
+     "code": "5W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-r8-2008",
+      "a-us-r8-2008"
+     ]
+    },
+    "7": {
+     "name": "Jet Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-r8-2008",
+      "a-us-r8-2008"
+     ],
+     "note": "a pale steel blue-grey; the same chip as the 2010 R8's"
+    },
+    "8": {
+     "name": "Brilliant Red",
+     "code": "C8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-uk-r8-2008",
+      "a-us-r8-2008"
+     ]
+    }
+   }
+  },
+  "AUD_R8Community_10": {
+   "car_id": 1206,
+   "year": 2010,
+   "make": "Audi",
+   "model": "R8 5.2 Community Edition",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json); an edition car",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "an edition car's special paint, treated as a livery (the Forza Motorsport NSX precedent): no name shown"
+    }
+   }
+  },
+  "AUD_R8GT_11": {
+   "car_id": 1551,
+   "year": 2011,
+   "make": "Audi",
+   "model": "R8 GT",
+   "origin": "port from Forza Horizon (fh1)",
+   "swatches": {
+    "1": {
+     "name": "Ice Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-scn-r8gt"
+     ]
+    },
+    "2": {
+     "name": "Samoa Orange Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-scn-r8gt"
+     ]
+    },
+    "3": {
+     "name": "Suzuka Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "b-scn-r8gt"
+     ],
+     "runner_up": "Ibis White",
+     "note": "a matt grey on the real car; FH1 files its colour class as white, so a white (Ibis White) is the other reading; the four named colours leave Suzuka Grey as the one left"
+    },
+    "4": {
+     "name": "Phantom Black Pearl Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-scn-r8gt"
+     ]
+    }
+   }
+  },
+  "AUD_R8GTSpyder_12": {
+   "car_id": 1552,
+   "year": 2012,
+   "make": "Audi",
+   "model": "R8 GT Spyder",
+   "origin": "port from Forza Horizon (fh1)",
+   "swatches": {
+    "1": {
+     "name": "Glacier White Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "b-uk-r8gt-spyder-2011"
+     ],
+     "runner_up": "Suzuka Grey Matt Effect",
+     "note": "the pale one of two light chips; Glacier White and Suzuka Grey could be swapped"
+    },
+    "2": {
+     "name": "Sphere Blue Matt Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-r8gt-spyder-2011"
+     ]
+    },
+    "3": {
+     "name": "Phantom Black Pearl Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-r8gt-spyder-2011"
+     ]
+    },
+    "4": {
+     "name": "Suzuka Grey Matt Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "b-uk-r8gt-spyder-2011"
+     ],
+     "runner_up": "Glacier White Metallic",
+     "note": "see swatch 1"
+    }
+   }
+  },
+  "AUD_R8LMS_09": {
+   "car_id": 1200,
+   "year": 2009,
+   "make": "Audi",
+   "model": "R8 LMS",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AUD_R8Plus_13": {
+   "car_id": 1612,
+   "year": 2013,
+   "make": "Audi",
+   "model": "R8 Coupe V10 plus 5.2 FSI quattro",
+   "origin": "port from Forza Horizon 2 (fh2)",
+   "swatches": {
+    "1": {
+     "name": "Ibis White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-supercars-r8plus-13"
+     ]
+    },
+    "2": {
+     "name": "Sepang Blue Matt Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-supercars-r8plus-13",
+      "b-caricos-r8plus-13"
+     ],
+     "runner_up": "Estoril Blue Crystal Effect",
+     "note": "a flat bright blue (not metallic); the V10 plus's matt finish was Sepang Blue"
+    },
+    "3": {
+     "name": "Estoril Blue Crystal Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "b-caricos-r8plus-13"
+     ],
+     "runner_up": "Sepang Blue Pearl Effect",
+     "note": "of the two metallic blues the brighter is read as Estoril and the darker as Sepang; they could be swapped"
+    },
+    "4": {
+     "name": "Sepang Blue Pearl Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "b-supercars-r8plus-13",
+      "b-caricos-r8plus-13"
+     ],
+     "runner_up": "Estoril Blue Crystal Effect",
+     "note": "see swatch 3"
+    },
+    "5": {
+     "name": "Brilliant Red",
+     "code": "C8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-supercars-r8plus-13",
+      "b-uk-r8-2012"
+     ]
+    },
+    "6": {
+     "name": "Teak Brown Metallic",
+     "code": "4U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-caricos-r8plus-13",
+      "b-uk-r8-2012"
+     ]
+    },
+    "7": {
+     "name": "Samoa Orange Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-caricos-r8plus-13"
+     ]
+    },
+    "8": {
+     "name": "Phantom Black Pearl Effect",
+     "code": "L8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-caricos-r8plus-13",
+      "b-uk-r8-2012"
+     ],
+     "runner_up": "Panther Black Crystal Effect H8",
+     "note": "of the two blacks the lighter flagged one"
+    },
+    "9": {
+     "name": "Panther Black Crystal Effect",
+     "code": "H8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-caricos-r8plus-13"
+     ],
+     "runner_up": "Phantom Black Pearl Effect L8"
+    },
+    "10": {
+     "name": "Daytona Grey Pearl Effect",
+     "code": "6Y",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-caricos-r8plus-13",
+      "b-uk-r8-2012"
+     ]
+    },
+    "11": {
+     "name": "Suzuka Grey Metallic",
+     "code": "M1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-caricos-r8plus-13",
+      "b-uk-r8-2012"
+     ],
+     "runner_up": "Ice Silver Metallic P5"
+    },
+    "12": {
+     "name": "Ice Silver Metallic",
+     "code": "P5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-caricos-r8plus-13",
+      "b-uk-r8-2012"
+     ],
+     "runner_up": "Suzuka Grey Metallic M1"
+    }
+   }
+  },
+  "AUD_R8Ultimate_10": {
+   "car_id": 1310,
+   "year": 2010,
+   "make": "Audi",
+   "model": "Forza Ultimate R8 5.2 FSI quattro",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json); an edition car",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "an edition car's special paint, treated as a livery (the Forza Motorsport NSX precedent): no name shown"
+    }
+   }
+  },
+  "AUD_R8V10_10": {
+   "car_id": 1117,
+   "year": 2010,
+   "make": "Audi",
+   "model": "R8 5.2 FSI quattro",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Brilliant Red",
+     "code": "C8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-r8-2012",
+      "b-carsdirect-r8-2010"
+     ]
+    },
+    "2": {
+     "name": "Ibis White",
+     "code": "T9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-r8-2009",
+      "b-carsdirect-r8-2010"
+     ]
+    },
+    "3": {
+     "name": "Ibis White",
+     "code": "T9",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "b-uk-r8-2009"
+     ],
+     "runner_up": "Glacier White Metallic",
+     "note": "a second white flagged metallic; no metallic white is on the R8's 2009-10 lists, so it is read as the same white"
+    },
+    "4": {
+     "name": "Ice Silver Metallic",
+     "code": "P5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-r8-2009",
+      "b-carsdirect-r8-2010"
+     ]
+    },
+    "5": {
+     "name": "Jet Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-r8-2009"
+     ],
+     "runner_up": "Suzuka Grey Metallic M1",
+     "note": "a pale steel blue-grey; the same chip as the 2008 R8's Jet Blue, which the US 2010 R8 list also has"
+    },
+    "6": {
+     "name": "Sepang Blue Pearl Effect",
+     "code": "E9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-r8-2009",
+      "b-carsdirect-r8-2010"
+     ],
+     "note": "5.2 FSI quattro only, as this car is"
+    },
+    "7": {
+     "name": "Phantom Black Pearl Effect",
+     "code": "L8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-r8-2009",
+      "b-carsdirect-r8-2010"
+     ]
+    },
+    "8": {
+     "name": "Daytona Grey Pearl Effect",
+     "code": "6Y",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-r8-2009",
+      "b-carsdirect-r8-2010"
+     ],
+     "runner_up": "Lava Grey Pearl Effect 1R",
+     "note": "Lava Grey (a darker brown-grey) is the other dark grey"
+    }
+   }
+  },
+  "AUD_RS2_95": {
+   "car_id": 1370,
+   "year": 1995,
+   "make": "Audi",
+   "model": "Avant RS 2",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Brilliant Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-scn-rs2"
+     ]
+    },
+    "2": {
+     "name": "Laser Red",
+     "code": "K3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-scn-rs2",
+      "a-atu-s4-2000"
+     ],
+     "note": "the code is the touch-up shops' for Laser Red; the RS 2 list is one source"
+    },
+    "3": {
+     "name": "Ruby Red Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-scn-rs2"
+     ],
+     "note": "a very dark red pearl; matched by colour from the list's two reds"
+    },
+    "4": {
+     "name": "Emerald Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-scn-rs2"
+     ],
+     "note": "a dark teal green"
+    },
+    "5": {
+     "name": "Ragusa Green Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-scn-rs2"
+     ],
+     "runner_up": "Emerald Pearl",
+     "note": "a near-black green; Emerald and Ragusa could be swapped"
+    },
+    "6": {
+     "name": "Nogaro Blue Pearl",
+     "code": "N9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-scn-rs2",
+      "a-aol-colors"
+     ],
+     "runner_up": "Indigo Pearl",
+     "note": "the RS 2's signature blue (the source also calls it RS Blue Pearl); a very dark metallic navy"
+    },
+    "7": {
+     "name": "Indigo Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-scn-rs2"
+     ],
+     "runner_up": "Amethyst Grey Pearl",
+     "note": "a very dark violet pearl"
+    },
+    "8": {
+     "name": "Brilliant Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-scn-rs2"
+     ],
+     "runner_up": "Volcano Black Pearl"
+    },
+    "9": {
+     "name": "Volcano Black Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-scn-rs2"
+     ],
+     "note": "the pearl black beside the solid one"
+    },
+    "10": {
+     "name": "Amethyst Grey Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-scn-rs2"
+     ],
+     "note": "a dark grey metallic"
+    },
+    "11": {
+     "name": "Polar Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-scn-rs2"
+     ],
+     "note": "the source's list has Pearl White Metallic too; FM4 has no white"
+    }
+   }
+  },
+  "AUD_RS3_11": {
+   "car_id": 1216,
+   "year": 2011,
+   "make": "Audi",
+   "model": "RS 3 Sportback",
+   "origin": "FM4 DLC (car pack)",
+   "swatches": {
+    "1": {
+     "name": "Misano Red Pearl Effect",
+     "code": "N9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs3-2011"
+     ]
+    },
+    "2": {
+     "name": "Phantom Black Pearl Effect",
+     "code": "L8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs3-2011"
+     ]
+    },
+    "3": {
+     "name": "Suzuka Grey Metallic",
+     "code": "M1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-rs3-2011"
+     ],
+     "note": "a light silver-grey; the guide has exactly five colours and this is the only light grey"
+    },
+    "4": {
+     "name": "Daytona Grey Pearl Effect",
+     "code": "6Y",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs3-2011"
+     ]
+    },
+    "5": {
+     "name": "Ibis White",
+     "code": "T9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs3-2011"
+     ]
+    }
+   }
+  },
+  "AUD_RS4_06": {
+   "car_id": 419,
+   "year": 2006,
+   "make": "Audi",
+   "model": "RS 4",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Sprint Blue Pearl Effect",
+     "code": "5N",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-rs4-2005",
+      "a-uk-rs4-2007"
+     ],
+     "runner_up": "Mugello Blue Pearl Effect 5W",
+     "note": "the bright blue of the two blues"
+    },
+    "2": {
+     "name": "Mugello Blue Pearl Effect",
+     "code": "5W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-rs4-2005",
+      "a-uk-rs4-2007"
+     ],
+     "note": "the very dark blue; the same chip as the RS 6 (2003)'s Mugello Blue"
+    },
+    "3": {
+     "name": "Deep Green Pearl Effect",
+     "code": "3W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-rs4-2005",
+      "a-uk-rs4-2007"
+     ]
+    },
+    "4": {
+     "name": "Imola Yellow",
+     "code": "1T",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-uk-rs4-2005",
+      "a-uk-rs4-2007"
+     ]
+    },
+    "5": {
+     "name": "Misano Red Pearl Effect",
+     "code": "N9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-uk-rs4-2005",
+      "a-uk-rs4-2007"
+     ]
+    },
+    "6": {
+     "name": "Silver Metallic",
+     "code": "5B",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-rs4-2005",
+      "a-uk-rs4-2007"
+     ],
+     "runner_up": "Avus Silver Pearl Effect C2",
+     "note": "the lighter of the two silvers"
+    },
+    "7": {
+     "name": "Avus Silver Pearl Effect",
+     "code": "C2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-rs4-2005",
+      "a-uk-rs4-2007",
+      "a-uk-rs6-2003"
+     ],
+     "runner_up": "Silver Metallic 5B",
+     "note": "the same chip as the RS 6 (2003)'s only silver, Avus Silver"
+    },
+    "8": {
+     "name": "Daytona Grey Pearl Effect",
+     "code": "6Y",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-rs4-2005",
+      "a-uk-rs4-2007"
+     ]
+    },
+    "9": {
+     "name": "Phantom Black Pearl Effect",
+     "code": "L8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-uk-rs4-2005",
+      "a-uk-rs4-2007"
+     ]
+    }
+   }
+  },
+  "AUD_RS4Avant_13": {
+   "car_id": 1603,
+   "year": 2013,
+   "make": "Audi",
+   "model": "RS 4 Avant",
+   "origin": "port from Forza Horizon (fh1)",
+   "swatches": {
+    "1": {
+     "name": "Misano Red Pearl Effect",
+     "code": "N9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs4-2012",
+      "b-uk-rs4-2013"
+     ]
+    },
+    "2": {
+     "name": "Sepang Blue Pearl Effect",
+     "code": "E9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs4-2012",
+      "b-uk-rs4-2013"
+     ]
+    },
+    "3": {
+     "name": "Phantom Black Pearl Effect",
+     "code": "L8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs4-2012",
+      "b-uk-rs4-2013"
+     ]
+    },
+    "4": {
+     "name": "Panther Black Crystal Effect",
+     "code": "H8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-rs4-2012",
+      "b-uk-rs4-2013"
+     ],
+     "note": "the second, softer black; the guide has Phantom Black and Panther Black"
+    },
+    "5": {
+     "name": "Daytona Grey Pearl Effect",
+     "code": "6Y",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs4-2012",
+      "b-uk-rs4-2013"
+     ]
+    },
+    "6": {
+     "name": "Suzuka Grey Metallic",
+     "code": "M1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-rs4-2012",
+      "b-uk-rs4-2013"
+     ],
+     "runner_up": "Prism Silver Crystal Effect T0",
+     "note": "the two light chips could be swapped"
+    },
+    "7": {
+     "name": "Prism Silver Crystal Effect",
+     "code": "T0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-rs4-2012",
+      "b-uk-rs4-2013"
+     ],
+     "runner_up": "Suzuka Grey Metallic M1"
+    },
+    "8": {
+     "name": "Ibis White",
+     "code": "T9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs4-2012",
+      "b-uk-rs4-2013"
+     ]
+    }
+   }
+  },
+  "AUD_RS5_11": {
+   "car_id": 1417,
+   "year": 2011,
+   "make": "Audi",
+   "model": "RS 5 Coupe",
+   "origin": "FM4 DLC (car pack)",
+   "swatches": {
+    "1": {
+     "name": "Misano Red Pearl Effect",
+     "code": "N9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs5-2010",
+      "b-uk-rs5-2011"
+     ]
+    },
+    "2": {
+     "name": "Sepang Blue Pearl Effect",
+     "code": "E9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs5-2010",
+      "b-uk-rs5-2011"
+     ]
+    },
+    "3": {
+     "name": "Phantom Black Pearl Effect",
+     "code": "L8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs5-2010",
+      "b-uk-rs5-2011"
+     ]
+    },
+    "4": {
+     "name": "Daytona Grey Pearl Effect",
+     "code": "6Y",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs5-2010",
+      "b-uk-rs5-2011"
+     ]
+    },
+    "5": {
+     "name": "Monza Silver Metallic",
+     "code": "U7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-rs5-2010",
+      "b-uk-rs5-2011"
+     ],
+     "runner_up": "Suzuka Grey Metallic M1",
+     "note": "the lighter of the two silvers; the RS 3's Suzuka Grey is the darker chip"
+    },
+    "6": {
+     "name": "Suzuka Grey Metallic",
+     "code": "M1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-rs5-2010",
+      "b-uk-rs5-2011"
+     ],
+     "runner_up": "Monza Silver Metallic U7"
+    },
+    "7": {
+     "name": "Ibis White",
+     "code": "T9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs5-2010",
+      "b-uk-rs5-2011"
+     ]
+    }
+   }
+  },
+  "AUD_RS6_03": {
+   "car_id": 420,
+   "year": 2003,
+   "make": "Audi",
+   "model": "RS 6",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Mugello Blue Pearl Effect",
+     "code": "5W",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-uk-rs6-2003"
+     ]
+    },
+    "2": {
+     "name": "Goodwood Green Pearl Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-uk-rs6-2003"
+     ]
+    },
+    "3": {
+     "name": "Misano Red Pearl Effect",
+     "code": "N9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-uk-rs6-2003"
+     ]
+    },
+    "4": {
+     "name": "Avus Silver Pearl Effect",
+     "code": "C2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-uk-rs6-2003"
+     ]
+    },
+    "5": {
+     "name": "Daytona Grey Pearl Effect",
+     "code": "6Y",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-uk-rs6-2003"
+     ],
+     "note": "the UK list's sixth colour, Ebony Black, is not in FM4"
+    }
+   }
+  },
+  "AUD_RS6_09": {
+   "car_id": 1184,
+   "year": 2009,
+   "make": "Audi",
+   "model": "RS 6",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Sepang Blue Pearl Effect",
+     "code": "E9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-rs6-2009"
+     ],
+     "runner_up": "Mugello Blue Pearl Effect 5W",
+     "note": "the brighter of the two blues; the guide's seven colours match FM4's seven swatches"
+    },
+    "2": {
+     "name": "Mugello Blue Pearl Effect",
+     "code": "5W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-rs6-2009"
+     ],
+     "runner_up": "Sepang Blue Pearl Effect E9",
+     "note": "the darker of the two blues"
+    },
+    "3": {
+     "name": "Monterey Green Pearl Effect",
+     "code": "3R",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs6-2009"
+     ],
+     "note": "the only green on the list"
+    },
+    "4": {
+     "name": "Misano Red Pearl Effect",
+     "code": "N9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs6-2009"
+     ]
+    },
+    "5": {
+     "name": "Monza Silver Metallic",
+     "code": "U7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-rs6-2009"
+     ],
+     "note": "the swatch is a blue-grey; Monza Silver is the only silver or light grey on the UK list; the same chip is the TT RS's Suzuka Grey, so Monza Silver / Suzuka Grey could be swapped"
+    },
+    "6": {
+     "name": "Daytona Grey Pearl Effect",
+     "code": "6Y",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-rs6-2009"
+     ]
+    },
+    "7": {
+     "name": "Phantom Black Pearl Effect",
+     "code": "L8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-rs6-2009"
+     ]
+    }
+   }
+  },
+  "AUD_S4_00": {
+   "car_id": 429,
+   "year": 2000,
+   "make": "Audi",
+   "model": "S4",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Imola Yellow",
+     "code": "1T",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-atu-s4-2000",
+      "a-aol-colors"
+     ],
+     "note": "Imola Yellow debuted on the 2000 S4"
+    },
+    "2": {
+     "name": "Laser Red",
+     "code": "K3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-atu-s4-2000"
+     ],
+     "runner_up": "Tornado Red",
+     "note": "a solid red; B5-era Laser Red"
+    },
+    "3": {
+     "name": "Maroon",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "a-atu-s4-2000"
+     ],
+     "note": "a very dark red-violet metallic; the B5 palette has several dark reds (Rubin Red, Rosenrot, Amulet Red, Hibiscus Red) and none could be told apart"
+    },
+    "4": {
+     "name": "Light Silver Metallic",
+     "code": "5H",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-atu-s4-2000"
+     ]
+    },
+    "5": {
+     "name": "Nimbus Gray Pearl",
+     "code": "7G",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-atu-s4-2000"
+     ],
+     "runner_up": "Mineral Gray Metallic",
+     "note": "a mid grey metallic; Nimbus Gray was the B5's US grey, but no 2000 S4 list was found"
+    },
+    "6": {
+     "name": "Goodwood Green Pearl",
+     "code": "7C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-atu-s4-2000"
+     ]
+    },
+    "7": {
+     "name": "Santorin Blue Pearl",
+     "code": "6G",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-atu-s4-2000"
+     ],
+     "runner_up": "Denim Blue Pearl 7H",
+     "note": "a strong royal blue; a 2000 S4 in Santorin Blue is reported on a forum"
+    },
+    "8": {
+     "name": "Nogaro Blue Pearl",
+     "code": "N9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-atu-s4-2000",
+      "a-aol-colors"
+     ],
+     "note": "a very dark navy; the same chip as the RS 2's Nogaro Blue"
+    },
+    "9": {
+     "name": "Brilliant Black",
+     "code": "B2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-atu-s4-2000"
+     ]
+    }
+   }
+  },
+  "AUD_S4_04": {
+   "car_id": 428,
+   "year": 2004,
+   "make": "Audi",
+   "model": "S4",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Nogaro Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-a4-2003",
+      "a-uk-a4-2004"
+     ],
+     "runner_up": "Mauritius Blue Pearl Effect",
+     "note": "the S4 quattro column's own blue"
+    },
+    "2": {
+     "name": "Moro Blue Pearl Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-a4-2003",
+      "a-uk-a4-2004"
+     ]
+    },
+    "3": {
+     "name": "Goodwood Green Pearl Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-a4-2003",
+      "a-uk-a4-2004"
+     ],
+     "runner_up": "Deep Green Pearl Effect"
+    },
+    "4": {
+     "name": "Imola Yellow",
+     "code": "1T",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-uk-a4-2003",
+      "a-uk-a4-2004"
+     ]
+    },
+    "5": {
+     "name": "Brilliant Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-a4-2004"
+     ]
+    },
+    "6": {
+     "name": "Ibis White",
+     "code": "T9",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-uk-a4-2004"
+     ],
+     "runner_up": "Arctic White",
+     "note": "the UK S4 had no solid white (Arctic White, not offered on the S4); a US-market name"
+    },
+    "7": {
+     "name": "Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-a4-2004"
+     ],
+     "runner_up": "Avus Silver Pearl Effect"
+    },
+    "8": {
+     "name": "Dolphin Grey Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-a4-2003",
+      "a-uk-a4-2004"
+     ],
+     "runner_up": "Atlas Grey Metallic"
+    },
+    "9": {
+     "name": "Brilliant Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-a4-2003",
+      "a-uk-a4-2004"
+     ],
+     "runner_up": "Ebony Black Pearl Effect"
+    }
+   }
+  },
+  "AUD_S4_10": {
+   "car_id": 1169,
+   "year": 2010,
+   "make": "Audi",
+   "model": "S4",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Brilliant Red",
+     "code": "CB",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-s4-2010"
+     ]
+    },
+    "2": {
+     "name": "Garnet Red Pearl Effect",
+     "code": "9C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-s4-2010"
+     ]
+    },
+    "3": {
+     "name": "Imola Yellow",
+     "code": "1T",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-s4-2010"
+     ],
+     "note": "an S4 quattro extra in the UK guide"
+    },
+    "4": {
+     "name": "Sprint Blue",
+     "code": "5N",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-s4-2010"
+     ],
+     "runner_up": "Deep Sea Blue Pearl Effect 8A",
+     "note": "a mid blue; Deep Sea Blue is a near-black navy, which the S5's swatch list has separately"
+    },
+    "5": {
+     "name": "Ibis White",
+     "code": "T9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-s4-2010"
+     ]
+    },
+    "6": {
+     "name": "Glacier White Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "b-uk-s4-2010"
+     ],
+     "runner_up": "Ibis White T9",
+     "note": "a metallic white; Audi UK's 2010 list has none (Glacier White was the US and other markets' metallic white)"
+    },
+    "7": {
+     "name": "Ice Silver Metallic",
+     "code": "P5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-s4-2010"
+     ]
+    },
+    "8": {
+     "name": "Meteor Grey Pearl Effect",
+     "code": "X5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-s4-2010"
+     ],
+     "runner_up": "Quartz Grey Metallic Q4",
+     "note": "the dark grey; the guide has both Meteor Grey and Quartz Grey"
+    },
+    "9": {
+     "name": "Brilliant Black",
+     "code": "A2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-s4-2010"
+     ],
+     "runner_up": "Phantom Black Pearl Effect L8",
+     "note": "FM4 does not flag it metallic, so the solid black"
+    }
+   }
+  },
+  "AUD_S5_DLC": {
+   "car_id": 1010,
+   "year": 2007,
+   "make": "Audi",
+   "model": "S5",
+   "origin": "FM4 DLC (car pack)",
+   "swatches": {
+    "1": {
+     "name": "Ice Silver Metallic",
+     "code": "P5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-us-s5-2008",
+      "a-uk-s5-2008"
+     ]
+    },
+    "2": {
+     "name": "Avus Silver Pearl Effect",
+     "code": "C2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-us-s5-2008"
+     ],
+     "runner_up": "Glacier White Metallic",
+     "note": "a near-white chip flagged metallic; the S5 has Avus Silver, a pale pearl silver, as an S line colour"
+    },
+    "3": {
+     "name": "Ibis White",
+     "code": "T9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-us-s5-2008",
+      "a-uk-s5-2008"
+     ]
+    },
+    "4": {
+     "name": "Meteor Grey Pearl Effect",
+     "code": "X5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-us-s5-2008",
+      "a-uk-s5-2008"
+     ],
+     "runner_up": "Quartz Grey Metallic Q4",
+     "note": "the same chip as the 2010 S4's Meteor Grey"
+    },
+    "5": {
+     "name": "Deep Sea Blue Pearl Effect",
+     "code": "8A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-us-s5-2008",
+      "a-uk-s5-2008"
+     ]
+    },
+    "6": {
+     "name": "Brilliant Black",
+     "code": "A2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-us-s5-2008",
+      "a-uk-s5-2008"
+     ],
+     "runner_up": "Phantom Black Pearl Effect L8"
+    },
+    "7": {
+     "name": "Brilliant Red",
+     "code": "C8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-us-s5-2008",
+      "a-uk-s5-2008"
+     ]
+    },
+    "8": {
+     "name": "Garnet Red Pearl Effect",
+     "code": "9C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-s5-2008"
+     ],
+     "note": "a UK colour; the US S5 list has Misano Red"
+    },
+    "9": {
+     "name": "Sprint Blue Pearl Effect",
+     "code": "5N",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-us-s5-2008"
+     ],
+     "note": "the same chip as the 2010 S4's Sprint Blue"
+    }
+   }
+  },
+  "AUD_SportQuattro_83": {
+   "car_id": 633,
+   "year": 1983,
+   "make": "Audi",
+   "model": "Sport quattro",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Tornado Red",
+     "code": "LY3D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-classicdriver-sq",
+      "a-paintscratch-sq"
+     ],
+     "note": "Tornado Red is the Sport quattro's red; the code is the touch-up shops'"
+    },
+    "2": {
+     "name": "Alpine White",
+     "code": "L90E",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-paintnuts-wrc"
+     ]
+    },
+    "3": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "a-classicdriver-sq"
+     ],
+     "note": "road cars were often dark green; the maker's name was not found"
+    },
+    "4": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "no source gives a Sport quattro blue; colour only"
+    }
+   }
+  },
+  "AUD_TT_04": {
+   "car_id": 469,
+   "year": 2004,
+   "make": "Audi",
+   "model": "TT Coupe 3.2 quattro",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-tt-2004",
+      "a-atu-tt-2004"
+     ],
+     "runner_up": "Avus Silver Metallic",
+     "note": "the US name is Light Silver Metallic (Lake Silver)"
+    },
+    "2": {
+     "name": "Dolomite Grey Pearl Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-tt-2004",
+      "a-atu-tt-2004"
+     ]
+    },
+    "3": {
+     "name": "Brilliant Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-uk-tt-2004"
+     ],
+     "runner_up": "Ebony Black Pearl Effect"
+    },
+    "4": {
+     "name": "Moro Blue Pearl Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-tt-2004"
+     ],
+     "runner_up": "Denim Blue Pearl",
+     "note": "a dark blue with a violet tint"
+    },
+    "5": {
+     "name": "Mauritius Blue Pearl Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-uk-tt-2004"
+     ],
+     "runner_up": "Glacier Blue Pearl Effect",
+     "note": "a vivid mid blue; the 2004 list has Glacier Blue, Mauritius Blue and Moro Blue"
+    },
+    "6": {
+     "name": "Deep Green Pearl Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-tt-2004"
+     ]
+    },
+    "7": {
+     "name": "Imola Yellow",
+     "code": "1T",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-aw-tt-2003",
+      "a-atu-tt-2004"
+     ]
+    },
+    "8": {
+     "name": "Papaya Orange",
+     "code": "X3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-aw-tt-2003",
+      "a-atu-tt-2004"
+     ]
+    }
+   }
+  },
+  "AUD_TT_07": {
+   "car_id": 1008,
+   "year": 2007,
+   "make": "Audi",
+   "model": "TT Coupe S line",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Brilliant Red",
+     "code": "C8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-uk-tt-2007",
+      "a-us-tt-2008"
+     ],
+     "note": "the same chip as the 2010 S4's Brilliant Red"
+    },
+    "2": {
+     "name": "Garnet Red Pearl Effect",
+     "code": "9C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-tt-2007"
+     ],
+     "note": "the same chip as the S5's Garnet Red"
+    },
+    "3": {
+     "name": "Misano Red Pearl Effect",
+     "code": "N9",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-uk-tt-2006"
+     ],
+     "runner_up": "Brilliant Red C8",
+     "note": "the same chip as the RS 6, TT RS and RS 5's Misano Red; not on the UK or US 2007 TT lists (an S line / Audi exclusive red)"
+    },
+    "4": {
+     "name": "Dakar Beige Metallic",
+     "code": "9X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-tt-2007",
+      "a-uk-tt-2006"
+     ],
+     "runner_up": "Sahara Silver Metallic 9T"
+    },
+    "5": {
+     "name": "Dolphin Grey Metallic",
+     "code": "F5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-tt-2007",
+      "a-uk-tt-2006"
+     ],
+     "note": "a green-tinged grey"
+    },
+    "6": {
+     "name": "Petrol Blue Pearl Effect",
+     "code": "M7",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-uk-tt-2006"
+     ],
+     "runner_up": "Deep Sea Green Pearl Effect G7",
+     "note": "a dark teal; Petrol Blue (2006 list) and the Audi exclusive Deep Sea Green fit about equally"
+    },
+    "7": {
+     "name": "Deep Sea Blue Pearl Effect",
+     "code": "8A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-tt-2007",
+      "a-uk-tt-2006"
+     ],
+     "note": "the same chip as the S5's Deep Sea Blue"
+    },
+    "8": {
+     "name": "Mauritius Blue Pearl Effect",
+     "code": "2Y",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-uk-tt-2006",
+      "a-us-tt-2008"
+     ],
+     "runner_up": "Ocean Blue Pearl Effect",
+     "note": "a mid blue; the US Ocean Blue and the UK Aruba Blue fit too"
+    },
+    "9": {
+     "name": "Silver Metallic",
+     "code": "5B",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-tt-2006"
+     ],
+     "runner_up": "Ice Silver Metallic P5",
+     "note": "the cool light silver; Ice Silver P5 is the runner-up"
+    },
+    "10": {
+     "name": "Avus Silver Pearl Effect",
+     "code": "C2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "a-us-s5-2008"
+     ],
+     "runner_up": "Ice Silver Metallic P5",
+     "note": "a near-white chip flagged metallic; matched like the S5's"
+    },
+    "11": {
+     "name": "Ibis White",
+     "code": "T9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "a-uk-tt-2007",
+      "a-us-tt-2008"
+     ]
+    },
+    "12": {
+     "name": "Sahara Silver Metallic",
+     "code": "9T",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-tt-2006",
+      "a-us-tt-2008"
+     ],
+     "note": "a pale warm silver"
+    },
+    "13": {
+     "name": "Condor Grey Metallic",
+     "code": "5Q",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-tt-2007",
+      "a-uk-tt-2006"
+     ]
+    },
+    "14": {
+     "name": "Brilliant Black",
+     "code": "A2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "a-uk-tt-2007",
+      "a-us-tt-2008"
+     ],
+     "runner_up": "Phantom Black Pearl Effect L8"
+    }
+   }
+  },
+  "AUD_TTRS_10": {
+   "car_id": 1220,
+   "year": 2010,
+   "make": "Audi",
+   "model": "TT RS Coupe",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Ibis White",
+     "code": "T9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-ttrs-2009"
+     ]
+    },
+    "2": {
+     "name": "Monza Silver Metallic",
+     "code": "U7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-ttrs-2009"
+     ],
+     "runner_up": "Suzuka Grey Metallic M1"
+    },
+    "3": {
+     "name": "Suzuka Grey Metallic",
+     "code": "M1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-ttrs-2009"
+     ],
+     "runner_up": "Monza Silver Metallic U7"
+    },
+    "4": {
+     "name": "Daytona Grey Pearl Effect",
+     "code": "6Y",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-ttrs-2009"
+     ]
+    },
+    "5": {
+     "name": "Phantom Black Pearl Effect",
+     "code": "L8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-ttrs-2009"
+     ]
+    },
+    "6": {
+     "name": "Mugello Blue Pearl Effect",
+     "code": "5W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-ttrs-2009"
+     ],
+     "runner_up": "Sepang Blue Metallic E9",
+     "note": "the darker blue; Audi's launch text calls Mugello and Sepang the two blues"
+    },
+    "7": {
+     "name": "Sepang Blue",
+     "code": "E9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "b-uk-ttrs-2009"
+     ],
+     "runner_up": "Mugello Blue Pearl Effect 5W",
+     "note": "Audi UK lists it as metallic in the TT RS guide, pearl effect in press text"
+    },
+    "8": {
+     "name": "Misano Red Pearl Effect",
+     "code": "N9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "b-uk-ttrs-2009"
+     ]
+    }
+   }
+  },
+  "AUD_TTUltimate_10": {
+   "car_id": 1311,
+   "year": 2010,
+   "make": "Audi",
+   "model": "Forza Ultimate TT RS Coupe",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json); an edition car",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "an edition car's special paint, treated as a livery (the Forza Motorsport NSX precedent): no name shown"
+    }
+   }
+  }
+ }
+}

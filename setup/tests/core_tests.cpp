@@ -27,6 +27,7 @@
 #include "fm4setup/dlss_import.h"
 #include "fm4setup/game_code_stamp.h"
 #include "fm4setup/game_language.h"
+#include "fm4setup/music_folder.h"
 #include "fm4setup/game_version.h"
 #include "fm4setup/gamebuild.h"
 #include "fm4setup/https_download.h"
@@ -532,13 +533,26 @@ static int Measure(int argc, char** argv) {
     ScanResult scan;
     ScanPaths({path}, inv, scan, nullptr, {});
     for (const FoundFile& f : scan.files) {
-      std::printf("  %-14s %-12s %s %s%s%s\n", f.source_id.empty() ? "-" : f.source_id.c_str(),
+      // an update of a row's game setup can't use: older, or another edition's
+      const std::string unusable = f.update_row.empty() ? std::string()
+                                   : (f.update_older ? "  an older update for " : "  another edition's update, not ") + f.update_row;
+      std::printf("  %-14s %-12s %s %s%s%s%s\n", f.source_id.empty() ? "-" : f.source_id.c_str(),
                   f.kind == FoundKind::kDiscImage ? "disc image" : f.kind == FoundKind::kKnownPackage ? "package"
                   : f.kind == FoundKind::kSave ? "save" : f.kind == FoundKind::kTitleUpdate ? "update" : "other",
                   PathToUtf8(f.path.filename()).c_str(), f.member.empty() ? "" : ("! " + f.member).c_str(),
-                  f.in_image ? " (in the image)" : "", f.note.empty() ? "" : ("  " + f.note).c_str());
+                  f.in_image ? " (in the image)" : "", f.note.empty() ? "" : ("  " + f.note).c_str(), unusable.c_str());
     }
     std::printf("%s: %zu found, %.1f s\n", what.c_str(), scan.files.size(), secs());
+    // the title update rows as ComputeState sees them, in an empty install
+    Layout none;
+    none.paths.user = path / "no-such-install";
+    const ContentState st = ComputeState(inv, none, scan);
+    for (const SourceState& ss : st.sources) {
+      if (ss.src->kind != "title_update") continue;
+      std::printf("  row %-8s %s%s%s\n", ss.src->id.c_str(), ss.found.empty() ? "not found" : "found",
+                  ss.older_update ? ", an older update found" : "",
+                  ss.other_edition_update ? ", another edition's update found" : "");
+    }
     return 0;
   }
   if (what == "install" && argc >= 6) {
@@ -5402,6 +5416,106 @@ static void StudioKitTests(const fs::path& scratch) {
   fs::remove_all(base, ec);
 }
 
+// Two of FM4ever's own homespaces side by side (The Photo Studio and a second room, each its own kit folder by its
+// key and its own package): both installed in one content store from their kits, the inventory's two rows and the
+// state's lights kept apart, one updated (rev) and one removed without touching the other.
+static void RoomKitsTests(const fs::path& scratch) {
+  std::error_code ec;
+  const fs::path base = scratch / "room kits";
+  fs::remove_all(base, ec);
+  auto write = [](const fs::path& p, const std::string& d) {
+    std::error_code e;
+    fs::create_directories(p.parent_path(), e);
+    std::ofstream(p, std::ios::binary | std::ios::trunc) << d;
+  };
+  auto sha256 = [](const std::string& d) {
+    Sha256 h;
+    h.Update(reinterpret_cast<const uint8_t*>(d.data()), d.size());
+    std::string s;
+    char b[3];
+    for (uint8_t c : h.Final()) {
+      std::snprintf(b, sizeof b, "%02x", c);
+      s += b;
+    }
+    return s;
+  };
+  const fs::path game = base / "game", exe = base / "setup";
+  const std::string shared = "Mountain Pass's settings, as on Disc 1";
+  write(game / "Media" / "tracks" / "HomeSpace07" / "TrackSettings.xml", shared);
+  struct Room {
+    std::string key, package, folder, art, header;
+  };
+  const Room rooms[2] = {{"studio", "4d53091054720098", "HomeSpace06", "the studio's picture", "studio header"},
+                         {"second", "4d53091054720097", "HomeSpace09", "the second room's picture", "second header"}};
+  for (const Room& r : rooms) {
+    const fs::path kit = StudioKitFolder(exe, r.key);
+    write(kit / "00-art.fzp", r.art);
+    write(kit / "01-h.fzp", r.header);
+    const std::string dir = "00000002/" + r.package + "/Media/";
+    std::string m = "{\"format\": 1, \"key\": \"" + r.key + "\", \"package\": \"" + r.package + "\", \"sources\": [";
+    m += "{\"id\": \"mp_settings\", \"path\": \"Media/tracks/HomeSpace07/TrackSettings.xml\", \"size\": " +
+         std::to_string(shared.size()) + ", \"sha1\": \"" + ToHex(Sha1::Of(reinterpret_cast<const uint8_t*>(shared.data()), shared.size())) +
+         "\"}], \"pieces\": [";
+    m += "{\"file\": \"00-art.fzp\", \"size\": " + std::to_string(r.art.size()) + ", \"packed\": " + std::to_string(r.art.size()) +
+         ", \"method\": 0, \"crc32\": 0, \"sha256\": \"" + sha256(r.art) + "\"},";
+    m += "{\"file\": \"01-h.fzp\", \"size\": " + std::to_string(r.header.size()) + ", \"packed\": " +
+         std::to_string(r.header.size()) + ", \"method\": 0, \"crc32\": 0, \"sha256\": \"" + sha256(r.header) + "\"}], \"outputs\": [";
+    m += "{\"path\": \"" + dir + "Tracks/" + r.folder + "/TrackSettings.xml\", \"size\": " + std::to_string(shared.size()) +
+         ", \"sha256\": \"" + sha256(shared) + "\", \"source\": \"mp_settings\"},";
+    m += "{\"path\": \"" + dir + "art.xds\", \"size\": " + std::to_string(r.art.size()) + ", \"sha256\": \"" + sha256(r.art) +
+         "\", \"piece\": 0},";
+    m += "{\"path\": \"Headers/00000002/" + r.package + ".header\", \"size\": " + std::to_string(r.header.size()) +
+         ", \"sha256\": \"" + sha256(r.header) + "\", \"piece\": 1}]}";
+    write(kit / "manifest.json", m);
+  }
+  Check(StudioKitFolder(exe, "second").filename() == "second" && StudioKitFolder(exe, "second").parent_path().filename() == "kit",
+        "room kits: each room's kit in its own folder by its key");
+  Layout lay;
+  lay.paths.user = base / "user";
+  lay.paths.game = game;
+  StudioAssembleOptions o;
+  o.jobs = 2;
+  std::string err;
+  for (const Room& r : rooms) {
+    StudioKit k;
+    err.clear();
+    Check(LoadStudioKit(StudioKitFolder(exe, r.key), k, &err) && k.package == r.package && InstallStudio(k, lay, o, &err) &&
+              ReadAll(StudioPackageFolder(lay, r.package) / "Media" / "art.xds") ==
+                  std::vector<uint8_t>(r.art.begin(), r.art.end()),
+          "room kits: " + r.key + " put together and installed (" + err + ")");
+  }
+  Check(StudioInstalled(lay, rooms[0].package) && StudioInstalled(lay, rooms[1].package),
+        "room kits: both rooms installed side by side");
+  const fs::path inv_path = base / "inventory.json";
+  std::ofstream(inv_path, std::ios::binary | std::ios::trunc)
+      << "{\"schema\": 1, \"sources\": [{\"id\": \"fm4.disc1\", \"game\": \"fm4\", \"kind\": \"disc\", "
+         "\"display_name\": \"Forza Motorsport 4 Disc 1\"}], \"homespaces\": ["
+         "{\"key\": \"studio\", \"name\": \"The Photo Studio\", \"package\": \"" + rooms[0].package +
+         "\", \"needs\": [\"fm4.disc1\"], \"size\": 100, \"line\": \"An extra homespace for your garage and paint shop\", \"rev\": 1},"
+         "{\"key\": \"second\", \"name\": \"Second Room\", \"package\": \"" + rooms[1].package +
+         "\", \"needs\": [\"fm4.disc1\"], \"size\": 200, \"line\": \"An extra homespace for your garage\", \"rev\": 2}]}";
+  Inventory inv;
+  err.clear();
+  Check(LoadInventory(inv_path, inv, &err) && inv.homespaces.size() == 2 && inv.homespaces[0].key == "studio" &&
+            inv.homespaces[1].key == "second" && inv.homespaces[1].name == "Second Room" && inv.homespaces[1].rev == 2,
+        "room kits: the inventory's two homespaces rows are read in order (" + err + ")");
+  Check(RecordInstalled(PortsRecordPath(lay), {{rooms[0].package, 1}, {rooms[1].package, 1}}, &err), "room kits: revs recorded");
+  ContentState st = ComputeState(inv, lay, ScanResult{});
+  Check(st.installed_homespaces == std::set<std::string>{"studio", "second"} &&
+            st.behind_homespaces == std::set<std::string>{"second"},
+        "room kits: both installed; only the room with a newer rev is behind");
+  err.clear();
+  Check(RemoveStudio(lay, rooms[1].package, &err) && !StudioInstalled(lay, rooms[1].package) &&
+            StudioInstalled(lay, rooms[0].package) &&
+            ReadAll(StudioPackageFolder(lay, rooms[0].package) / "Media" / "art.xds") ==
+                std::vector<uint8_t>(rooms[0].art.begin(), rooms[0].art.end()),
+        "room kits: one room removed, the other untouched (" + err + ")");
+  st = ComputeState(inv, lay, ScanResult{});
+  Check(st.installed_homespaces == std::set<std::string>{"studio"} && st.behind_homespaces.empty(),
+        "room kits: the state follows the removal");
+  fs::remove_all(base, ec);
+}
+
 static void ArchiveSafetyTests(const fs::path& scratch) {
   std::error_code ec;
   const fs::path base = scratch / "archive safety";
@@ -6458,6 +6572,388 @@ static void GameCodeRetryTests(const fs::path& repo, const fs::path& scratch) {
   fs::remove_all(base, ec);
 }
 
+// (GitHub issue 46): Forza Horizon's October Car Pack holds the LCE: Day1 DLC Pack's cars. The ports take either
+// (their other_sources); setup shows one row for the pair, found where either is (the LCE pack's own file first), plans
+// the cars from it, and hands the converter each package as itself. Made-up scan results and packages only.
+static void PackCopyRowTests(const Inventory& inv, const fs::path& scratch) {
+  const std::string lce = "fh1.dlc.38776c61", oct = "fh1.dlc.b75175be";
+  const InventorySource* lce_row = inv.Find(lce);
+  const InventorySource* oct_row = inv.Find(oct);
+  Check(lce_row && oct_row, "pack pair: both Horizon rows in the inventory");
+  if (!lce_row || !oct_row) return;
+  int with_other = 0;
+  std::vector<const InventoryPort*> mine;
+  for (const InventoryPort& p : inv.ports) {
+    with_other += !p.other_sources.empty();
+    if (p.source == lce) mine.push_back(&p);
+  }
+  Check(mine.size() == 9 && with_other == 9 &&
+            std::all_of(mine.begin(), mine.end(), [&](const InventoryPort* p) { return p->other_sources == std::vector<std::string>{oct}; }),
+        "pack pair: the LCE pack's 9 ports name the October pack as their other source (no other port names one)");
+  Check(lce_row->other_rows == std::vector<std::string>{oct} && oct_row->other_rows.empty() && IsPortSourceRow(*lce_row) &&
+            !IsPortSourceRow(*oct_row),
+        "pack pair: one row: the LCE pack's, with the October pack as its other row (no row of its own)");
+  Check(inv.RowName(*lce_row) == "October Car Pack or LCE: Day1 DLC Pack" && inv.RowName(*oct_row) == "October Car Pack",
+        "pack pair: the row's name: " + inv.RowName(*lce_row));
+
+  std::error_code ec;
+  const fs::path base = scratch / "pack-copy-rows";
+  fs::remove_all(base, ec);
+  fs::create_directories(base, ec);
+  Layout l;
+  l.paths.game = base / "game";
+  l.paths.update = base / "update";
+  l.paths.user = base / "user";
+  auto found = [&](std::initializer_list<std::string> ids) {
+    ScanResult r;
+    for (const std::string& id : ids) {
+      FoundFile f;
+      f.source_id = id;
+      f.kind = FoundKind::kKnownPackage;
+      f.path = base / "found" / id;
+      r.files.push_back(f);
+    }
+    return r;
+  };
+  // the cars the plan can take with nothing of FM4's installed: those on by default that need no FM4 pack
+  std::set<std::string> ready;
+  for (const InventoryPort* p : mine) {
+    if (p->install_default && p->bank_needs.empty()) ready.insert(p->media);
+  }
+  auto planned = [&](const ContentState& st, const std::set<std::string>& unticked) {
+    std::set<std::string> cars;
+    for (const InventoryPort* p : PlanConversion(inv, st, unticked).cars) {
+      if (p->source == lce) cars.insert(p->media);
+    }
+    return cars;
+  };
+  auto json_has = [&](const ContentState& st, const std::string& id) {
+    const std::string j = ConvertSourcesJson(inv, st, l, PlanConversion(inv, st, {}));
+    size_t n = 0;
+    for (size_t at = j.find("\"" + id + "\""); at != std::string::npos; at = j.find("\"" + id + "\"", at + 1)) ++n;
+    return n;
+  };
+  {
+    const ContentState st = ComputeState(inv, l, found({"fh1.disc", oct}));
+    const SourceState* row = st.Find(lce);
+    Check(row && row->light == Light::kFound && row->found_as == oct && row->found == base / "found" / oct &&
+              row->ports_default == 4 && row->ports_off == 5,
+          "pack pair: the October pack alone: the row Found (as the October pack), 4 cars on by default, 5 off");
+    Check(!ready.empty() && planned(st, {}) == ready, "pack pair: the October pack alone: its cars planned (" +
+                                                         std::to_string(ready.size()) + " ready with no FM4 pack)");
+    Check(planned(st, {lce}).empty(), "pack pair: the row unticked: none of them planned");
+    Check(json_has(st, oct) == 1 && json_has(st, lce) == 0, "pack pair: the converter gets the October pack as itself, once");
+  }
+  {
+    const ContentState st = ComputeState(inv, l, found({"fh1.disc", lce, oct}));
+    const SourceState* row = st.Find(lce);
+    Check(row && row->light == Light::kFound && row->found_as.empty() && row->found == base / "found" / lce && planned(st, {}) == ready,
+          "pack pair: both packs: the row is the LCE pack's own file, its cars planned");
+    Check(json_has(st, oct) == 1 && json_has(st, lce) == 1, "pack pair: both packs: the converter gets both, each as itself");
+  }
+  {
+    const ContentState st = ComputeState(inv, l, found({"fh1.disc", lce}));
+    const SourceState* row = st.Find(lce);
+    Check(row && row->light == Light::kFound && row->found_as.empty() && planned(st, {}) == ready && json_has(st, oct) == 0,
+          "pack pair: the LCE pack alone: as before");
+  }
+  {
+    const ContentState st = ComputeState(inv, l, found({"fh1.disc"}));
+    const SourceState* row = st.Find(lce);
+    Check(row && row->light == Light::kNotProvided && row->found.empty() && planned(st, {}).empty(),
+          "pack pair: neither pack: Not provided, nothing planned");
+  }
+  // installed from either: the row Installed with neither pack there (each at the inventory's rev)
+  std::map<std::string, int> revs;
+  for (const InventoryPort* p : mine) {
+    if (ready.count(p->media)) revs[p->package] = p->rev;
+  }
+  std::string rerr;
+  Check(RecordInstalled(PortsRecordPath(l), revs, {}, {}, &rerr), "pack pair: the record written " + rerr);
+  for (const InventoryPort* p : mine) {
+    if (!ready.count(p->media)) continue;
+    const fs::path pkg = ContentStore(l) / "00000002" / p->package;
+    fs::create_directories(pkg / "Media" / "DLCZips", ec);
+    fs::create_directories(ContentStore(l) / "Headers" / "00000002", ec);
+    std::ofstream(ContentStore(l) / "Headers" / "00000002" / (p->package + ".header")) << "h";
+    WriteZip(pkg / "Media" / "DLCZips" / "40_pri_65.zip", {{"media/cars/" + p->media + "/car.carbin", {1}, 0}}, false);
+  }
+  {
+    const ContentState st = ComputeState(inv, l, found({"fh1.disc"}));
+    const SourceState* row = st.Find(lce);
+    Check(row && row->light == Light::kInstalled && row->ports_installed == int(ready.size()) && planned(st, {}).empty(),
+          "pack pair: its cars installed, neither pack there: Installed");
+  }
+  fs::remove_all(base, ec);
+}
+
+// (GitHub issue 26): another game's title update (FM3's, Forza Horizon's). Recognised by its header whatever it is
+// called (a loose file, a zip entry under Xbox LIVE's name or another); its row Installed once what reads it has it, never
+// claiming an update the cars weren't converted with; the "what setup found" window counts it under its own game.
+// Made-up packages only (no game data).
+static void TitleUpdateRowTests(const Inventory& inv, const fs::path& scratch) {
+  std::error_code ec;
+  const fs::path base = scratch / "title-update-rows";
+  fs::remove_all(base, ec);
+  fs::create_directories(base, ec);
+  auto be32 = [](std::vector<uint8_t>& p, size_t at, uint32_t v) {
+    for (int i = 0; i < 4; ++i) p[at + i] = uint8_t(v >> (24 - 8 * i));
+  };
+  // an update package: LIVE, type 0x000B0000, the title and media ids given; `extra` blocks more for another version
+  auto update = [&](uint32_t title, uint32_t media, size_t extra) {
+    const std::vector<uint8_t> xexp(0x1800 + extra * 0x1000, 0x5A);
+    std::vector<uint8_t> p = MakeStfs({{"default.xexp", false, 0xFFFF, xexp}}, kContentTypeTitleUpdate);
+    std::memcpy(p.data(), "LIVE", 4);
+    be32(p, 0x354, media);
+    be32(p, 0x360, title);
+    return p;
+  };
+  auto write = [](const fs::path& f, const std::vector<uint8_t>& d) {
+    std::error_code wec;
+    fs::create_directories(f.parent_path(), wec);
+    std::ofstream(f, std::ios::binary | std::ios::trunc).write(reinterpret_cast<const char*>(d.data()), std::streamsize(d.size()));
+  };
+
+  // 1. Recognition on the inventory's own rows (headers only): title, type 0x000B0000 and media id at the row's size,
+  // whatever the name; another version (another size), another disc's media id, another type or title: not the row.
+  const InventorySource* fm3 = inv.Find("fm3.tu4");
+  const InventorySource* fh1 = inv.Find("fh1.tu1");
+  const InventorySource* fm4 = inv.Find("fm4.tu8");
+  Check(fm3 && fh1 && fm4 && fm3->media_id == 0x0CC8C158 && fh1->media_id == 0x4000D145 && fm4->media_id == 0x26FF1101 &&
+            fm3->size == 3137536 && fh1->size == 15728640,
+        "title updates: the rows' media ids (each its disc's) and sizes");
+  if (!fm3 || !fh1 || !fm4) return;
+  auto match = [&](uint32_t title, uint32_t type, uint32_t media, uint64_t size, const char* name) {
+    PackageInfo info;
+    info.title_id = title;
+    info.content_type = type;
+    info.media_id = media;
+    const InventorySource* s = MatchPackage(inv, info, base / name, size);
+    return s ? s->id : std::string("-");
+  };
+  Check(match(kTitleFm3, kContentTypeTitleUpdate, 0x0CC8C158, fm3->size, "fm3 update.bin") == "fm3.tu4" &&
+            match(kTitleFh1, kContentTypeTitleUpdate, 0x4000D145, fh1->size, "TU_FH1_15RS22D_000000G000000.0000000000412") == "fh1.tu1" &&
+            match(kTitleFm4, kContentTypeTitleUpdate, 0x26FF1101, fm4->size, "fm4 update") == "fm4.tu8",
+        "title updates: FM3's, Horizon's and FM4's found by their headers under any name");
+  Check(match(kTitleFh1, kContentTypeTitleUpdate, 0x4000D145, fh1->size - 0x1000, "TU_other") == "-" &&
+            match(kTitleFh1, kContentTypeTitleUpdate, 0x12345678, fh1->size, "TU_other") == "-" &&
+            match(kTitleFh1, kContentTypeMarketplace, 0x4000D145, fh1->size, "TU_other") == "-" &&
+            match(kTitleFm3, kContentTypeTitleUpdate, 0x4000D145, fh1->size, "TU_other") == "-",
+        "title updates: another version (size), another disc's media id, not an update, another title: not the row");
+  Check(fh1->file_name == "tu0000000c_00000000" &&
+            match(kTitleFh1, kContentTypeTitleUpdate, 0, 1, "tu0000000c_00000000") == "fh1.tu1",
+        "title updates: still found by the 360's file name (Horizon's: XboxUnity's name, the one players have)");
+  // the same file under the World v4 dump's name (where our copy came from): no longer the row's name, found by its header
+  Check(match(kTitleFh1, kContentTypeTitleUpdate, 0x4000D145, fh1->size, "tu00000001_00000000") == "fh1.tu1" &&
+            match(kTitleFh1, kContentTypeTitleUpdate, 0, 1, "tu00000001_00000000") == "-",
+        "title updates: Horizon's under the World v4 dump's name tu00000001_00000000 found by its header, not its name");
+  // XboxUnity's updates for Horizon's other discs (other media ids, the same 15,728,640 bytes) and Xbox LIVE's 4 MB
+  // package of the same update (another package; not supported) stay off the row
+  Check(match(kTitleFh1, kContentTypeTitleUpdate, 0x2B7A1346, fh1->size, "tu00000007_00000000") == "-" &&
+            match(kTitleFh1, kContentTypeTitleUpdate, 0x43C5F3C0, fh1->size, "tu0000000b_00000000") == "-" &&
+            match(kTitleFh1, kContentTypeTitleUpdate, 0x4000D145, 4071424, "TU_16L62E9_000001G000000.00000000000GC") == "-",
+        "title updates: Horizon's updates for other discs and Xbox LIVE's 4 MB package are not the row");
+
+  // 2. The scan: a made-up FM3 update (a row of its size) as a renamed loose file, a zip entry under Xbox LIVE's name
+  // (digits for an extension) and one named tu...; the same bytes as a .txt entry are not read. Another version (another
+  // size) and an FM4 update setup doesn't know stay anonymous updates, each under its own game.
+  const std::vector<uint8_t> tu = update(kTitleFm3, 0x0CC8C158, 0), other = update(kTitleFm3, 0x0CC8C158, 1),
+                             fm4_other = update(kTitleFm4, 0x26FF1101, 2);
+  std::ofstream(base / "inventory.json", std::ios::binary | std::ios::trunc)
+      << R"({"schema": 1, "sources": [{"id": "fm3.tu4", "game": "fm3", "kind": "title_update", "display_name": "FM3 Title Update", "size": )"
+      << tu.size() << R"(, "sha1": ")" << ToHex(Sha1::Of(tu.data(), tu.size()))
+      << R"(", "title_id": "4D53084D", "media_id": "0CC8C158", "required": false, "file_name": "TU_16L622D_000000G000000.0000000000104"}]})";
+  Inventory small;
+  std::string err;
+  Check(LoadInventory(base / "inventory.json", small, &err), "title updates: the made-up inventory " + err);
+  write(base / "loose" / "renamed update", tu);
+  WriteZip(base / "live.zip", {{"Forza Motorsport 3 (USA) (v4)/0CC8C158/TU_16L622D_000000G000000.0000000000104", tu, 8}}, false);
+  WriteZip(base / "named.zip", {{"copy/tu_fm3.dat", tu, 0}}, false);
+  WriteZip(base / "text.zip", {{"notes/update.txt", tu, 0}}, false);
+  write(base / "other" / "TU_16L622D_000000G000000.0000000000103", other);
+  write(base / "fm4" / "fm4 update.bin", fm4_other);
+  auto scan = [&](const fs::path& p) {
+    ScanResult r;
+    ScanPaths({p}, small, r, nullptr, {});
+    return r;
+  };
+  {
+    const ScanResult loose = scan(base / "loose"), live = scan(base / "live.zip"), named = scan(base / "named.zip"),
+                     text = scan(base / "text.zip");
+    const FoundFile* a = loose.ForSource("fm3.tu4");
+    const FoundFile* b = live.ForSource("fm3.tu4");
+    const FoundFile* c = named.ForSource("fm3.tu4");
+    Check(a && a->kind == FoundKind::kTitleUpdate && b && b->kind == FoundKind::kTitleUpdate &&
+              b->member == "Forza Motorsport 3 (USA) (v4)/0CC8C158/TU_16L622D_000000G000000.0000000000104" && c &&
+              c->member == "copy/tu_fm3.dat" && text.files.empty() && text.not_packages == 1,
+          "title updates: FM3's found renamed, in a zip under Xbox LIVE's name and as tu_fm3.dat; a .txt entry not read");
+    Check(a && FoundUpdateGame(small, *a) == "fm3", "found window: FM3's update counted under FM3");
+  }
+  {
+    const ScanResult o = scan(base / "other"), f4 = scan(base / "fm4");
+    Check(o.files.size() == 1 && o.files[0].kind == FoundKind::kTitleUpdate && o.files[0].source_id.empty() &&
+              FoundUpdateGame(small, o.files[0]).empty() && f4.files.size() == 1 && f4.files[0].source_id.empty() &&
+              FoundUpdateGame(small, f4.files[0]) == "fm4",
+          "found window: FM3's update of another version (another size) not the row and not FM4's; an FM4 update setup "
+          "doesn't know stays FM4's (Required game files)");
+    FoundFile h, pack;
+    h.kind = FoundKind::kTitleUpdate;
+    h.source_id = "fh1.tu1";
+    h.info.title_id = kTitleFh1;
+    pack.kind = FoundKind::kKnownPackage;
+    pack.source_id = "fh1.tu1";
+    Check(FoundUpdateGame(inv, h) == "fh1" && FoundUpdateGame(inv, pack).empty(),
+          "found window: Horizon's update counted under Forza Horizon; a file that isn't an update has no update game");
+    Check(o.files.size() == 1 && o.files[0].update_row == "fm3.tu4" && o.files[0].update_older && f4.files.size() == 1 &&
+              f4.files[0].update_row.empty(),
+          "older updates: FM3's of another size for the row's disc named as an older update of the row (never its file)");
+  }
+  // Updates setup can't use, on the real rows (XboxUnity offers every update ever released): an older one for the
+  // row's disc (its media id, another size), another edition's own (another media id); the right file wins.
+  {
+    write(base / "unusable" / "fm3 older", update(kTitleFm3, 0x0CC8C158, 0));                // not the size
+    write(base / "unusable" / "fm4 older", update(kTitleFm4, 0x26FF1101, 0));                // not 0.0.4.8's size
+    write(base / "unusable" / "tu00000009_00000000", update(kTitleFm4, 0x61D62D9F, 0));      // the European disc's
+    write(base / "unusable" / "fh other disc", update(kTitleFh1, 0x2B7A1346, 0));            // another Horizon print's
+    ScanResult u;
+    ScanPaths({base / "unusable"}, inv, u, nullptr, {});
+    auto file = [&](const char* name) -> const FoundFile* {
+      for (const FoundFile& f : u.files) {
+        if (f.path.filename() == name) return &f;
+      }
+      return nullptr;
+    };
+    const FoundFile *fo = file("fm3 older"), *f4o = file("fm4 older"), *eu = file("tu00000009_00000000"), *fh = file("fh other disc");
+    Check(fo && fo->update_row == "fm3.tu4" && fo->update_older && fo->source_id.empty() && f4o && f4o->update_row == "fm4.tu8" &&
+              f4o->update_older && eu && eu->update_row == "fm4.tu8" && !eu->update_older && fh && fh->update_row == "fh1.tu1" &&
+              !fh->update_older && !u.ForSource("fm3.tu4") && !u.ForSource("fm4.tu8") && !u.ForSource("fh1.tu1"),
+          "older updates: FM3's and FM4's older ones, FM4's European and another Horizon print's named; none is a row's file");
+    Layout none;
+    none.paths.user = base / "no-user";
+    const ContentState s = ComputeState(inv, none, u);
+    const SourceState *s3 = s.Find("fm3.tu4"), *s4 = s.Find("fm4.tu8"), *sh = s.Find("fh1.tu1");
+    const InventorySource* eu_ed = inv.Disc1Edition(0x61D62D9F);
+    Check(s3 && s3->older_update && s3->light == Light::kNotProvided && s4 && s4->older_update && s4->light == Light::kNotFound &&
+              sh && !sh->older_update && sh->other_edition_update == 0x2B7A1346 && sh->light == Light::kNotProvided && eu_ed &&
+              eu_ed->short_name == "European / Australian",
+          "older updates: the rows say so, their lights unchanged (Not provided, FM4's Not found)");
+    ScanResult only_eu;
+    ScanPaths({base / "unusable" / "tu00000009_00000000"}, inv, only_eu, nullptr, {});
+    const SourceState* e4 = ComputeState(inv, none, only_eu).Find("fm4.tu8");
+    Check(e4 && !e4->older_update && e4->other_edition_update == 0x61D62D9F, "older updates: FM4's European update: another edition's");
+    FoundFile right;
+    right.source_id = "fm3.tu4";
+    right.kind = FoundKind::kTitleUpdate;
+    right.path = base / "right";
+    u.files.push_back(right);
+    const SourceState* won = ComputeState(inv, none, u).Find("fm3.tu4");
+    Check(won && !won->older_update && won->light == Light::kFound, "older updates: the right file found too: it wins, the row as normal");
+  }
+
+  // 3. The rows' lights (the real inventory, a made-up install).
+  const std::vector<const InventoryTrack*> fm3_tracks = TracksUsingUpdate(inv, "fm3.tu4");
+  Check(fm3_tracks.size() == 1 && fm3_tracks[0]->key == "positano" && TracksUsingUpdate(inv, "fh1.tu1").empty() &&
+            CarsTitleUpdate(inv, "fh1") == fh1 && !CarsTitleUpdate(inv, "fm3") && !CarsTitleUpdate(inv, "fm4"),
+        "title updates: FM3's read by Rally di Positano, Horizon's by Horizon's cars");
+  if (fm3_tracks.size() != 1) return;
+  Layout l;
+  l.paths.user = base / "user";
+  auto install_pack = [&](const std::string& package, const std::string& media) {
+    const fs::path pkg = ContentStore(l) / "00000002" / package;
+    std::error_code iec;
+    fs::create_directories(pkg / "Media" / "DLCZips", iec);
+    fs::create_directories(ContentStore(l) / "Headers" / "00000002", iec);
+    std::ofstream(ContentStore(l) / "Headers" / "00000002" / (package + ".header")) << "h";
+    if (!media.empty()) WriteZip(pkg / "Media" / "DLCZips" / "40_pri_65.zip", {{"media/cars/" + media + "/car.carbin", {1}, 0}}, false);
+  };
+  auto found = [&](std::initializer_list<const char*> ids) {
+    ScanResult r;
+    for (const char* id : ids) {
+      FoundFile f;
+      f.source_id = id;
+      f.path = base / "found" / id;
+      r.files.push_back(f);
+    }
+    return r;
+  };
+  {
+    const ScanResult s = found({"fm3.disc1", "fm3.pack.0060", "fm3.tu4"});
+    const SourceState* before = ComputeState(inv, l, s).Find("fm3.tu4");
+    Check(before && before->light == Light::kFound && !before->applies_later,
+          "FM3's update: found, Rally di Positano not installed yet: Found (used for it)");
+    install_pack(fm3_tracks[0]->package, "");
+    const SourceState* after = ComputeState(inv, l, s).Find("fm3.tu4");
+    Check(after && after->light == Light::kInstalled, "FM3's update: Rally di Positano installed: Installed (not Found for good)");
+    const SourceState* none = ComputeState(inv, l, found({"fm3.disc1", "fm3.pack.0060"})).Find("fm3.tu4");
+    Check(none && none->light == Light::kNotProvided, "FM3's update: not found: Not provided");
+  }
+  // Horizon's: one of its cars (the inventory cut to that car alone, so nothing else of Horizon's is to convert)
+  const InventoryPort* car = nullptr;
+  const InventoryPort* fm3_car = nullptr;
+  for (const InventoryPort& p : inv.ports) {
+    if (!car && p.source == "fh1.disc" && p.install_default && p.bank_needs.empty()) car = &p;
+    if (!fm3_car && p.source == "fm3.disc1" && p.install_default && p.bank_needs.empty()) fm3_car = &p;
+  }
+  Check(car && fm3_car, "Horizon's update: a Horizon disc car and an FM3 one");
+  if (!car || !fm3_car) return;
+  Inventory one = inv;
+  std::erase_if(one.ports, [&](const InventoryPort& p) { return p.game == "fh1" && p.media != car->media; });
+  install_pack(car->package, car->media);
+  const fs::path record = PortsRecordPath(l);
+  const ScanResult hz = found({"fh1.disc", "fh1.tu1"});
+  auto light = [&](const Inventory& i, const ScanResult& s) {
+    const ContentState st = ComputeState(i, l, s);
+    const SourceState* ss = st.Find("fh1.tu1");
+    return ss ? std::make_pair(ss->light, ss->applies_later) : std::make_pair(Light::kNotFound, false);
+  };
+  Check(light(one, hz) == std::make_pair(Light::kFound, true),
+        "Horizon's update: its car installed with no record of it: Found, used when the cars are next converted");
+  std::string werr;
+  Check(RecordInstalled(record, {{car->package, car->rev}}, {}, {{car->package, true}, {"4d530910480000aa", true}}, &werr) &&
+            LoadPortsRecord(record).TitleUpdate(car->package) == 1 && LoadPortsRecord(record).TitleUpdate("4d530910480000aa") == -1 &&
+            light(one, hz) == std::make_pair(Light::kInstalled, false),
+        "Horizon's update: its car converted with it: Installed (an update named for a package not installed now not recorded) " + werr);
+  Check(light(one, found({"fh1.disc"})) == std::make_pair(Light::kNotProvided, false), "Horizon's update: not found: Not provided");
+  RecordInstalled(record, {{car->package, car->rev}}, {}, {{car->package, false}}, &werr);
+  Check(LoadPortsRecord(record).TitleUpdate(car->package) == 0 && light(one, hz) == std::make_pair(Light::kFound, true),
+        "Horizon's update: its car converted without it: Found, used when the cars are next converted");
+  // a second Horizon car not installed yet: the coming install converts it with the update
+  Inventory two = inv;
+  const InventoryPort* second = nullptr;
+  for (const InventoryPort& p : inv.ports) {
+    if (!second && p.source == "fh1.disc" && p.install_default && p.bank_needs.empty() && &p != car) second = &p;
+  }
+  if (second) {
+    std::erase_if(two.ports, [&](const InventoryPort& p) { return p.game == "fh1" && p.media != car->media && p.media != second->media; });
+    Check(light(two, hz) == std::make_pair(Light::kFound, false), "Horizon's update: a car still to convert: Found, used for it");
+  }
+  // the record of an install: Horizon's cars with or without it, other games' cars left out
+  {
+    ConvertPlan plan;
+    plan.cars = {car, fm3_car};
+    const std::vector<std::string> both = {car->media, fm3_car->media};
+    const std::map<std::string, bool> with = CarTitleUpdates(inv, ComputeState(one, l, hz), plan, both),
+                                      without = CarTitleUpdates(inv, ComputeState(one, l, found({"fh1.disc"})), plan, both);
+    Check(with.size() == 1 && with.count(car->package) && with.at(car->package) && without.size() == 1 && !without.at(car->package),
+          "record: a Horizon car converted with or without Horizon's update; FM3's car (its update feeds no car) left out");
+  }
+  std::ofstream(record, std::ios::binary | std::ios::trunc)
+      << R"({"packages": {"4d530910480004fa": 2}, "title_update": {"4d530910480004fa": "with", "4D530910480004FB": "without", "4d530910480004fc": "yes"}})";
+  Check(LoadPortsRecord(record).TitleUpdate("4D530910480004FA") == 1 && LoadPortsRecord(record).TitleUpdate("4d530910480004fb") == 0 &&
+            LoadPortsRecord(record).TitleUpdate("4d530910480004fc") == -1,
+        "record: read case-blind; a value other than with / without is no record");
+  Check(ForgetInstalled(record, {"4d530910480004fa"}, &werr) && LoadPortsRecord(record).TitleUpdate("4d530910480004fa") == -1 &&
+            LoadPortsRecord(record).TitleUpdate("4d530910480004fb") == 0,
+        "record: a removed package's entry dropped");
+  // written and read back with the other fields (the file stays one JSON object)
+  RecordInstalled(record, {{"4d530910480004fd", 3}}, {{"4d530910480004fd", true}}, {{"4d530910480004fd", true}}, &werr);
+  const PortsRecord back = LoadPortsRecord(record);
+  Check(back.Rev("4d530910480004fd") == 3 && back.OwnSound("4d530910480004fd") == 1 && back.TitleUpdate("4d530910480004fd") == 1 &&
+            back.TitleUpdate("4d530910480004fb") == 0,
+        "record: the revision, engine sound and title update written together " + werr);
+  fs::remove_all(base, ec);
+}
+
 int main(int argc, char** argv) {
   if (argc >= 5 && std::string(argv[1]) == "--measure") return Measure(argc, argv);
   if (argc >= 3 && std::string(argv[1]) == "--steam-account") {
@@ -6578,7 +7074,8 @@ int main(int argc, char** argv) {
   }
 
   StudioKitTests(scratch);
-  if (argc >= 4 && std::string(argv[3]) == "--studio") {  // The Photo Studio's step alone
+  RoomKitsTests(scratch);
+  if (argc >= 4 && std::string(argv[3]) == "--studio") {  // FM4ever's own homespaces' step alone
     std::printf("%s\n", g_failed ? "FAILED" : "all passed");
     return g_failed ? 1 : 0;
   }
@@ -7062,6 +7559,7 @@ int main(int argc, char** argv) {
     if (behind_car && current_car && old_car && new_car && gone_car) {
       Inventory inv2 = inv;  // this release: three of them, and New York Circuit, raised to revision 2
       for (InventoryPort& p : inv2.ports) {
+        p.rev = 1;  // the made-up revisions only, whatever the shipped inventory's ports are at
         if (p.media == behind_car->media || p.media == current_car->media || p.media == gone_car->media) p.rev = 2;
       }
       for (InventoryTrack& t : inv2.tracks) {
@@ -7248,6 +7746,11 @@ int main(int argc, char** argv) {
       fs::remove_all(l.paths.user, rec);
     }
   }
+
+  // FM3's and Horizon's title update rows, their recognition and the found window's count.
+  TitleUpdateRowTests(inv, scratch);
+  // The October Car Pack and the LCE: Day1 DLC Pack, one row
+  PackCopyRowTests(inv, scratch);
 
   // Forza Motorsport (2023)'s car packs (scripts\data\newer_cars.json "packs"): the game's folder found
   // by its markers and never walked, each pack a row made from it, all or nothing on the FM4 packs its cars read.
@@ -8541,6 +9044,46 @@ int main(int argc, char** argv) {
     fs::remove_all(dir, ec);
   }
 
+  // The player's music folder: written into fm4.user.toml as a TOML string the game reads back, with any
+  // characters a path holds; empty = the system's Music folder; the songs counted as the game finds them.
+  {
+    const fs::path dir = scratch / "music folder";
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir, ec);
+    const fs::path base = dir / "fm4.toml", user = dir / "fm4.user.toml";
+    Check(ReadMusicFolder(base, user).empty(), "music folder: none set, the system's Music folder");
+    std::ofstream(base, std::ios::binary) << "fm4_custom_music_folder = 'D:\\Music' # literal\n";
+    Check(ReadMusicFolder(base, user) == "D:\\Music", "music folder: fm4.toml's, a literal string");
+    std::ofstream(user, std::ios::binary) << "# hand\r\nfm4_fov_hood = 75\r\n";
+    std::string err;
+    const std::string odd = "E:\\M\xC3\xBCsic \"Live\"\\Caf\xC3\xA9's #1";  // backslashes, quotes, UTF-8, ' and #
+    Check(SetMusicFolder(user, odd, &err) && ReadMusicFolder(base, user) == odd, "music folder: written and read back " + err);
+    {
+      std::ifstream t(user, std::ios::binary);
+      const std::string text((std::istreambuf_iterator<char>(t)), std::istreambuf_iterator<char>());
+      Check(text.find("fm4_fov_hood = 75") != std::string::npos && text.find("# hand") != std::string::npos &&
+                text.find("fm4_custom_music_folder = \"E:\\\\M\xC3\xBCsic \\\"Live\\\"\\\\Caf\xC3\xA9's #1\"") != std::string::npos,
+            "music folder: a TOML basic string, other lines kept");
+    }
+    Check(SetMusicFolder(user, "", &err) && ReadMusicFolder(base, user).empty(),
+          "music folder: cleared back to the system's Music folder (over fm4.toml's)");
+    std::string parsed;
+    Check(ParseTomlString(" \"a\\u00e9\\tb\" # c", &parsed) && parsed == "a\xC3\xA9\tb" && !ParseTomlString("12", &parsed) &&
+              !ParseTomlString("\"open", &parsed),
+          "music folder: TOML string escapes, a number and an open string refused");
+    const fs::path songs = dir / "songs";
+    fs::create_directories(songs / "Album" / "Disc 2", ec);
+    for (const char* name : {"a.mp3", "b.FLAC", "c.ogg", "Album/d.wav", "Album/Disc 2/e.oga", "notes.txt", "cover.jpg",
+                             "f.m4a"}) {
+      std::ofstream(songs / name, std::ios::binary) << "x";
+    }
+    const SongCount count = CountSongs(songs);
+    Check(count.exists && count.songs == 5 && !count.more, "music folder: 5 songs in folders, other files left out");
+    Check(CountSongs(songs, nullptr, 3).more && !CountSongs(dir / "no such folder").exists,
+          "music folder: a count stops at its limit; a missing folder");
+    Check(!SystemMusicFolder().empty(), "music folder: the system's Music folder is known");
+    fs::remove_all(dir, ec);
+  }
   // Lights from the test profile.
   if (fs::exists(test_user, ec)) {
     Layout layout;
@@ -8822,6 +9365,9 @@ int main(int argc, char** argv) {
       put(data / "user" / "fm4_tracks.log", std::string(20, 'l'));
       // the record of the converted packs' revisions: it goes with them
       put(data / "user" / "fm4_ports.json", std::string(25, 'r'));
+      // the ported cars' paint names and names cache: made from them, they go with them
+      put(data / "user" / "fm4_port_paints.tsv", std::string(15, 'n'));
+      put(data / "user" / "fm4_ported_names.json", std::string(12, 'c'));
       put(data / "user" / "E000123456789ABC" / "4D530910" / "00000001" / "ForzaProfile" / "a", std::string(900, 'c'));
       put(data / "user" / "fm4_installed" / "pack", "");
       put(data / "user" / "fm4_setup.txt", "text_size=large\n");
@@ -8870,7 +9416,7 @@ int main(int argc, char** argv) {
     Check(np.others.size() == 1 && np.others[0].filename() == "my notes.txt", "uninstall plan: other files are left");
     Check(np.saves.size() == 6 && np.saves[0].what == "Profile Tester" && np.saves_bytes == 900 + 50 + 300 + 200 + 30 + 40,
           "uninstall plan: the saves (profile Tester, achievements, save backups, screenshots, benchmark results)");
-    Check(np.remove_bytes == 6000 + 5000 + 300 + 7000 + 500 + 20 + 25 + 16 + 400 + 3 + 200 + 10 + 60 + 70 +
+    Check(np.remove_bytes == 6000 + 5000 + 300 + 7000 + 500 + 20 + 25 + 15 + 12 + 16 + 400 + 3 + 200 + 10 + 60 + 70 +
                                  (fs::file_size(normal / "fm4.user.toml", ec)),
           "uninstall plan: what goes (the converter and the art with the programs, a link not followed), " +
               std::to_string(np.remove_bytes) + " bytes");
@@ -8878,13 +9424,21 @@ int main(int argc, char** argv) {
             return p.path.filename() == "fm4_ports.json" && p.what == "Installed packs";
           }),
           "uninstall plan: the record of the converted packs' revisions goes with the installed packs");
+    for (const char* f : {"fm4_port_paints.tsv", "fm4_ported_names.json"}) {
+      Check(std::any_of(np.remove.begin(), np.remove.end(), [&](const UninstallPart& p) {
+              return p.path.filename() == f && p.what == "Installed packs";
+            }),
+            std::string("uninstall plan: ") + f + " (made from the ported cars) goes with the installed packs");
+    }
     UninstallResult nr = RunUninstall(np, SavesChoice::kKeep, {}, normal / "FM4ever-Setup.exe", {});
     Check(nr.ok && nr.left.empty() && nr.deferred.empty(), "uninstall (normal, saves kept): nothing left over");
     Check(!fs::exists(normal / "game", ec) && !fs::exists(normal / "FM4ever.exe", ec) &&
               !fs::exists(local / "FM4ever" / "user" / "0000000000000000", ec) &&
               !fs::exists(local / "FM4ever" / "cache", ec) && !fs::exists(local / "FM4ever" / "user" / "fm4_setup.txt", ec) &&
               !fs::exists(normal / "benchmark", ec) && !fs::exists(local / "FM4ever" / "user" / "fm4_tracks.log", ec) &&
-              !fs::exists(local / "FM4ever" / "user" / "fm4_ports.json", ec),
+              !fs::exists(local / "FM4ever" / "user" / "fm4_ports.json", ec) &&
+              !fs::exists(local / "FM4ever" / "user" / "fm4_port_paints.tsv", ec) &&
+              !fs::exists(local / "FM4ever" / "user" / "fm4_ported_names.json", ec),
           "uninstall (normal): game, packs (a ported track's too) and their revisions, cache, setup's notes and logs, the benchmark replay gone");
     Check(fs::exists(local / "FM4ever" / "user" / "E000123456789ABC" / "4D530910" / "00000001" / "ForzaProfile" / "a", ec) &&
               fs::exists(normal / "screenshots" / "FM4 1.png", ec) && fs::exists(normal / "my notes.txt", ec) &&

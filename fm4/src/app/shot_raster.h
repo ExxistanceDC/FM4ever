@@ -34,6 +34,9 @@ struct Capture {
     float cap, ring, ring_width;  // display pixels
     float x, baseline;            // the origin (a ring: its centre)
     ImU32 colour;
+    // Drawn only between these display x (a text scrolling in its box, the in-game guide's); by
+    // default nowhere cut.
+    float clip_x0 = -1.0e9f, clip_x1 = 1.0e9f;
   };
   std::vector<VectorText> texts;
   int text_picture = -1;  // the texts' picture, in `pictures` (-1: none)

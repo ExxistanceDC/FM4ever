@@ -1,0 +1,2031 @@
+{
+ "format": 1,
+ "make": "Volkswagen",
+ "about": "Volkswagen paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8f-b63-autotouch": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/volkswagen/1963",
+   "what": "AutomotiveTouchup catalogue, 1963 Volkswagen (all models, a catalogue not a Beetle list): Ruby Red L456, Anthracite Gray L469, Sea Blue L360, Birch Green L511, Emerald Green L514, Polar Blue L532, Dove Blue L31 and others"
+  },
+  "m8f-b63-clubvw": {
+   "url": "https://clubvw.org.au/vwpaint",
+   "what": "Club VW Australia paint page (seen via fetch): for 1963 (Australian-produced) Beryl Green L511, Blue L390, Misty Grey L469, White L87"
+  },
+  "m8f-b63-oldclassic": {
+   "url": "https://www.oldclassiccar.co.uk/vw-colours.htm",
+   "what": "Old Classic Car, VW leaflet for the 1961 and 1962 model years: saloon colours Black L41, Ruby Red L456, Beryl Green L478, Turquoise L380, Anthracite L469, Pearl White L87, Gulf Blue L390 (seven colours; the convertible adds Pacific Blue L398). The nearest full Beetle palette found; no 1963 Beetle chart was found"
+  },
+  "m8f-b63-samba3": {
+   "url": "https://www.thesamba.com/vw/archives/info/paintcodest3.php",
+   "what": "TheSamba Type 3 paint code page (a Type 3 list, not a Beetle list, for names and codes only): 1963 Black L41, Pearl White L87, Ruby Red L456, Sea Blue L360, Birch Green L511; 1967 Pearl White L87, Lotus White L282, VW Blue L633"
+  },
+  "m8f-b67-autotouch": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/volkswagen/1967",
+   "what": "AutomotiveTouchup catalogue, 1967 Volkswagen (all models): Lotus White L282, Ruby Red L456, Java Green L518, Fontana Gray L595, Savannah Beige L620, Blue L633, Zenith Blue L639, Sea Green L513, Velvet Green L512 and others (a catalogue, not a model-year list)"
+  },
+  "m8f-b67-chart": {
+   "url": "https://mamotorworks.com/vw/knowledgelibrary/exterior/decoding-vw-beetle-paint-colors-codes",
+   "what": "Mid America Motorworks, 'Decoding VW Beetle Paint Colors and Codes' (seen as a search snippet): Black L41 (1955 to 1978), Ruby Red L456 (1961 to 1967), VW Blue L633 (1967-68), Lotus White L282 (1967-68), Java Green L518 (1964-67), Zenith Blue L639 (1967-68), Savanna Beige L620 (1967-70), Fontana Grey L595 (1965-67)"
+  },
+  "m8f-b67-kewerland": {
+   "url": "https://kewerland.blogspot.com/2011/07/beetle-paint-colors-and-codes.html",
+   "what": "Beetle owner's blog, 1967 Beetle body colours (page taken from the 1967 brochure per the blog): Black L41, Ruby Red L456, VW Blue L633, Lotus White L282, Java Green L518, Zenith Blue L639, Savannah Beige L620 (and Fontana Grey L595 on the page; the search summary says the brochure itself lacks it)"
+  },
+  "m8f-bora03-uk": {
+   "url": "https://xr793.com/wp-content/uploads/2022/12/2003-VW-Bora-UK.pdf",
+   "what": "Volkswagen UK Bora brochure 2003, page 16 'Exterior paintwork and upholstery' read with pypdf: non-metallic Black (A1), Candy White (B4), Ink Blue (D3), Tornado Red (G2); metallic Reflex Silver (8E), Desert Beige (1W); pearl effect Oceanic Green (8Z), Berry Red (9W), Grey Anthracite (F8), Indigo Blue (7D), Bright Green (T3), Diamond Black (Z4), Jazz Blue (1D)"
+  },
+  "m8f-corrado-autotouch": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/volkswagen/1995/corrado",
+   "what": "AutomotiveTouchup catalogue, 1995 VW Corrado: Schwarz, Alpinweiss (L90E), Flash Red (P3G), Tornadorot, Satinsilber Metallic, Sherry Pearl, Green Pearl, Aqua Blue Pearl, Ice Gray Violet Metallic, Dark Burgundy Pearl, Brombeer Pearl (K4Z), Classic Green Pearl, Dragon Green Pearl, Black Violet Pearl"
+  },
+  "m8f-corrado-cworld": {
+   "url": "https://www.corradoworld.com/article/corrado-paint-codes.276",
+   "what": "Corrado World, 'Corrado Paint Codes': the 1995 list: Flash Red P3G, Candy White B9A, Storm Grey Metallic K7Y, Bramble Metallic (red) K4Z, Satin Silver Metallic B7Z, Moonlight Blue Pearl C5M, Brilliant Black Metallic A9V, Black 041, Dark Burgundy Pearl C3U, Icegrey Violet Metallic K4U, Sherry Pearl C2U, Aqua Blue Pearl C5U, Twilight Violet Pearl C4T, Dragon Green Pearl C6P, Mystic Blue Pearl C5L, Classic Green Pearl C6U; the page says not all of these reached North America"
+  },
+  "m8f-corrado-forum": {
+   "url": "https://the-corrado.net/topic/51397-vr6-colours-1992-to-1995/",
+   "what": "The Corrado Forum thread 'VR6 Colours 1992 to 1995' (list attributed to the Corrado Club GB, all years together, UK names): Alpine White, Aqua Blue Pearl, Black, Bordeaux Pearl, Bramble Metallic, Brilliant Black Metallic, Candy White, Classic Green Pearl, Dark Burgundy Pearl, Dragongreen Pearl, Flash Red, Icegrey Violet Metallic, Mystic Blue Pearl, Satin Silver Metallic, Storm Grey Metallic, Twilight Violet Pearl and others"
+  },
+  "m8f-corrado-scribd": {
+   "url": "https://www.scribd.com/doc/65741155/Corrado-History",
+   "what": "Scribd 'Corrado History' (seen as a search snippet, unverified user document): five paint colours on US-market Corrados, Black, Flash Red, Classic Green, Dark Burgundy Pearl and Satin Silver"
+  },
+  "m8f-fox11-uk": {
+   "url": "https://xr793.com/wp-content/uploads/2022/12/2011-VW-Fox-UK.pdf",
+   "what": "Volkswagen UK Fox brochure (issue 1 April 2011), page 14 'Paint. Upholstery. Combinations.' read with pypdf: eight exterior colours, Diamond Black pearl effect (Z4), Beige Gold metallic (D9), Reflex Silver metallic (8E), Tornado Red (G2), Indian Blue (F3), Black (A1), Uranium Grey (5K), Sunshine (1T)"
+  },
+  "m8f-gti06-autotouch": {
+   "url": "https://automotivetouchup.com/touch-up-paint/volkswagen/2006/gti",
+   "what": "AutomotiveTouchup catalogue, 2006 VW GTI: Black Magic Pearl (Z4), Reflex Silver Metallic (8E), United Gray Metallic (X6), Candy White (B4), Tornadorot (G2), Salsa Red (4Y), Shadow Blue Metallic (P6), Blue Graphite Pearl (W9), Platinum Gray Metallic (2R), Indigo Blue Pearl (7D) and others (a catalogue, not the model-year palette)"
+  },
+  "m8f-gti06-cars": {
+   "url": "https://www.cars.com/research/volkswagen-gti-2006/specs/282208",
+   "what": "Cars.com, 2006 VW GTI exterior colours: Reflex Silver, United Gray, Tornado Red, Candy White, Black Magic Pearl"
+  },
+  "m8f-gti10-autotouch": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/volkswagen/2010/gti",
+   "what": "AutomotiveTouchup catalogue, 2010 VW GTI: Carbon Steel Metallic (1K), Platinum Gray Metallic (2R), Deep Black Pearl (2T), Reflex Silver Metallic (8E), Salsa Red (4Y), Candy White (B4), Tornadorot (G2), Shadow Blue Metallic (P6), Blue Graphite Pearl (W9), United Gray Metallic (X6), Night Blue Metallic (Z2) and others (a catalogue, not the model-year palette)"
+  },
+  "m8f-gti10-cars": {
+   "url": "https://www.cars.com/research/volkswagen-gti-2010/specs/316113/",
+   "what": "Cars.com, 2010 VW GTI exterior colours: United Gray, Tornado Red, Deep Black, Shadow Blue, Candy White, Carbon Steel Gray Metallic (six colours; Autobytel and AutoWeb, seen as search snippets, give the same six)"
+  },
+  "m8f-gti92-autotouch": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/volkswagen/1992/gti",
+   "what": "AutomotiveTouchup catalogue, 1992 VW GTI: only three chips, Schwarz (L041/A1), Flash Red (P3G), Tornadorot (G2/LY3D)"
+  },
+  "m8f-gti92-guide": {
+   "url": "https://www.vwvortex.com/threads/mk2-model-guide.2550175/",
+   "what": "VWvortex 'Mk2 Model Guide' (seen as a search snippet): GTI 16V in Alpine White, Tornado Red, Black or Bright Blue; GLI 16V in Alpine White, Tornado Red, Black and Silver Gray"
+  },
+  "m8f-gti92-hagerty": {
+   "url": "https://www.hagerty.com/media/buying-and-selling/1985-92-vw-golf-gti-buyers-guide/",
+   "what": "Hagerty 1985-92 Golf GTI buyer's guide (seen as a search snippet; the page refused the fetch): US GTI and GTI 16v came in Tornado Red, Alpine White and Black, 1991 added the green Montana Clearcoat Metallic, and a Dark Teal Clearcoat Metallic for 1992 was exclusive to the 8-valve GTI, not the 16V"
+  },
+  "m8f-gti98-autotouch": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/volkswagen/1998/gti",
+   "what": "AutomotiveTouchup catalogue, 1998 VW GTI: Jazz Blue Pearl, Schwarz, Indigo Blue Pearl, Reflex Silver Metallic, Candy White, Black Magic Pearl, Pearl Blue, Flash Red, Blue Anthracite Pearl, Tornadorot (a catalogue, not the US palette)"
+  },
+  "m8f-gti98-carspecs": {
+   "url": "https://carspecs.us/cars/1998/volkswagen/golf-gti",
+   "what": "Carspecs.us, 1998 VW Golf GTI exterior colours: Classic Green Pearl Metallic, Cool White, Porcelain Blue, RS-Blau Perleffekt Metallic, Silver Arrow Pearl Metallic, Suede Silver Metallic, Tornado Red"
+  },
+  "m8f-gti98-chart": {
+   "url": "https://www.uniquecarsandparts.com.au/colour_swatch_volkswagen_1998",
+   "what": "Unique Cars and Parts 1998 Volkswagen paint chart (seen as a search snippet; page itself later refused): lists Cool White LA9B/B7 for 1998 Beetle, Cabriolet, Eurovan, Golf, GTi, Jetta and Passat; a search summary says it also lists Ginster Yellow under 1998 GTi"
+  },
+  "m8f-gti98-vortex": {
+   "url": "https://www.vwvortex.com/threads/color-of-97-and-98-u-s-gtis.1823758/",
+   "what": "VWvortex thread 'Color of 97 and 98 U.S. GTI's' (seen as a search snippet; the page itself needs payment): 98s came in Classic Green Pearl Metallic, Cool White, Porcelain Blue, RS-Blau Perleffekt Metallic, Silver Arrow Pearl Metallic, Suede Silver Metallic, Tornado Red; one owner's 1998 VR6 confirmed Tornado Red from the factory"
+  },
+  "m8f-nb-autoblog-2004": {
+   "url": "https://www.autoblog.com/buy/2004-Volkswagen-New+Beetle/review/",
+   "what": "Autoblog review of the 2004 New Beetle (seen as a search snippet): convertible colour pairings Uni-Red with cream interior, Platinum Gray, Cyber Green, Aquarius Blue"
+  },
+  "m8f-nb-autotouch-2004": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/volkswagen/2004/new-beetle",
+   "what": "AutomotiveTouchup paint-code catalogue for the 2004 VW New Beetle (not a year-exact palette; lists the catalogue's chips with VW codes): Mellow Yellow B3, Candy White B4, Campanella White R6, Platinum Gray Metallic 2R, Reflex Silver Metallic 8E, Cyber Green Metallic L9, Aquarius Blue T4, Galactic Blue Pearl 7W, Blue Lagoon Metallic 5Z, Sundown Orange Z7, Harvest Moon Beige V1"
+  },
+  "m8f-nb-cars-2004": {
+   "url": "https://www.cars.com/research/volkswagen-new_beetle-2004/specs/262593",
+   "what": "Cars.com, 2004 New Beetle GL colour list: Sundown Orange, Reflex Silver, Black, Satellite Blue, Blue Lagoon Metallic, Platinum Grey Metallic, Red, Galactic Blue Pearl, Mirage Metallic, Green Metallic, Campanella White (names differ a little between trims on the site)"
+  },
+  "m8f-nb-edmunds-2004": {
+   "url": "https://www.edmunds.com/volkswagen/new-beetle/2004/st-100347934/features-specs/",
+   "what": "Edmunds, 2004 New Beetle GLS 1.8T and Convertible GL (seen as search snippets): exterior colours Uni Black, Reflex Silver Metallic, Galactic Blue Metallic, Platinum Gray Metallic, Mellow Yellow, Harvest Moon Beige, Sundown Orange, Aquarius Blue, Uni Red, Cyber Green Metallic"
+  },
+  "m8f-nb-fr-2004": {
+   "url": "https://www.thesamba.com/vw/archives/lit/2004_new_beetle_french/2004%20VW%20New%20Beetle%20Brochure%20French.pdf",
+   "what": "Volkswagen French-language New Beetle Cabriolet brochure 2004 (scan on TheSamba), colour page read with pypdf: Jaune Pastel (B3), Orange Sundown (Z7), Beige Lune d'Ete (V1), Vert Cyber (L9), Reflet d'Argent (8E), Bleu Aquarius (T4), Noir (A1), Blanc Campanella (R6), Gris Platine (2R), Bleu Marine Royal Navy (7W); confirms the codes of the English names above (other market, same 2004 range)"
+  },
+  "m8g-bus-coolair": {
+   "url": "https://www.coolairvw.co.uk/vw-info/splitscreen/splitscreeen-bus-paint-codes/",
+   "what": "Cool Air VW, split-screen bus paint codes: the Microbus and Samba two-tones to December 1963 are L472 Beige Grey over L53 Sealing Wax Red, L289 Blue White over L380 Turquoise, L87 Pearl White over L325 Mouse Grey"
+  },
+  "m8g-bus-samba": {
+   "url": "https://www.thesamba.com/vw/archives/info/colorstype2.php",
+   "what": "TheSamba, Type 2 bus paint and upholstery codes, Standard and Deluxe Microbus March 1961 to July 1964: lower body paint L380 Turquoise, L325 Mouse Grey, L53 Sealing Wax Red; upper body paint L289 Blue White, L87 Pearl White, L472 Beige Grey"
+  },
+  "m8g-driversfound-1981": {
+   "url": "https://driversfound.com/scirocco/history/us/1981/",
+   "what": "DriversFound, 1981 US Scirocco history (transcribing the 1981 brochure): the Scirocco S was offered only in Cirrus Gray Metallic, Cosmos Silver Metallic and Mars Red"
+  },
+  "m8g-ghia-aci": {
+   "url": "https://aircooledindex.com/specs/1967-karmann-ghia",
+   "what": "Aircooled Index, 1967 Karmann Ghia specifications: nine factory colours on coupe and cabriolet, Bermuda Blue L288, Black L41, Castillian Yellow L10K, Cherry Red L554, Lotus White L282, Neptune Blue L50K, Roulette Green L544, Savannah Beige L620, Vulcan Grey L70K; no two-tone paint listed"
+  },
+  "m8g-ghia-samba": {
+   "url": "https://www.thesamba.com/vw/archives/info/paintcodesghia.php",
+   "what": "TheSamba, Ghia colour combinations, 1967 (Aug 1966 to July 1967): Black L41, Lotus White L282, Savannah Beige L620, Bermuda Blue L288, Vulcan Grey L70K, Castillian Yellow L10K, Roulette Green L544, Neptune Blue L50K, Cherry Red L554; the page pairs colours with upholstery and lists no two-tone paint"
+  },
+  "m8g-golfr-uk-2010": {
+   "url": "https://xr793.com/wp-content/uploads/2022/12/2010-VW-Golf-R-UK.pdf",
+   "what": "VW UK brochure 'The new Golf R' (2010), paint page: Tornado Red non-metallic G2, Candy White non-metallic B4, Rising Blue metallic 4C, Reflex Silver metallic 8E, Deep Black pearl effect 2T, Blue Graphite pearl effect W9, Shadow Blue metallic P6, Steel Grey metallic X6 (eight colours)"
+  },
+  "m8g-golfr-us-2012": {
+   "url": "https://volkswagenorderguides.com/wp-content/uploads/2023/10/2012_Volkswagen_GolfR_Order_Guide.pdf",
+   "what": "VW of America 2012 Golf R order guide (22 May 2012): Deep Black Metallic 2T, Candy White B4, Tornado Red G2, Carbon Steel Gray Metallic 1K, Rising Blue Metallic 4C (five colours); used only to see that the US names differ from the 2010 UK list"
+  },
+  "m8g-gti16v-1981": {
+   "url": "http://www.gti16v.com/vwcc1981.htm",
+   "what": "gti16v.com, Colors and Color Codes Used on Volkswagens, 1981 (US models): Scirocco 'S' Mars Red 80 LA3A, Cirrus Grey Metallic LK5V, Cosmos Silver Metallic LK5Y (three colours); the regular Scirocco also had Sand Metallic, Indiana Red Metallic, Cedar Green Metallic, Black, Alpine White"
+  },
+  "m8g-gti16v-1984": {
+   "url": "http://www.gti16v.com/vwcc1984.htm",
+   "what": "gti16v.com, Colors and Color Codes Used on Volkswagens, 1984 (US models): Rabbit GTI Royal Red LE3B, Diamond Silver Metallic LE7Y, Cashmere White LE9C, Black LO41 (four colours)"
+  },
+  "m8g-polo-launch-snippet": {
+   "url": "https://thecarmarket.co.za/2011/04/new-2011-polo-gti-in-south-africa/",
+   "what": "The Car Market, 2011 Polo GTI launch article (seen as a search snippet): the GTI came in Candy White, Flash Red, Black, Reflex Silver, Shadow Blue and Deep Black; an August 2010 VW introduction deck lists the same colours"
+  },
+  "m8g-polo-uk-2011": {
+   "url": "https://xr793.com/wp-content/uploads/2022/12/2011-VW-Polo-V-UK.pdf",
+   "what": "VW UK brochure 'The Polo' (July 2011), paint page: Candy White B4, Flash Red D8, Black A1 (non-metallic), Sunset Orange metallic 4S, Nimbus Grey metallic U5, Deep Black pearl effect 2T, Sea Blue F4, Reflex Silver metallic 8E, Shadow Blue metallic P6, Glacier Blue metallic 3N; the GTI takes Candy White, Flash Red, Black, Deep Black, Reflex Silver, Shadow Blue"
+  },
+  "m8g-r32-autopadre": {
+   "url": "https://www.autopadre.com/colors/volkswagen-r32",
+   "what": "AutoPadre, Volkswagen R32 (2004): four exterior colours, Black Magic, Deep Blue, Reflex Silver, Tornado Red; no paint codes on the page"
+  },
+  "m8g-r32-search": {
+   "url": "https://marqued.com/listing/62723bf1-44a3-45c2-81f6-fad4dd528c9a/2004-volkswagen-golf-r32",
+   "what": "Auction listings and a VW press page for the 2004 US Golf R32 (seen as search snippets): sold in four colours only, Deep Blue Pearl Effect (the R32's signature colour at its debut), Black Magic Pearl, Reflex Silver, Tornado Red; about 5000 US cars, one model year"
+  },
+  "m8g-rabbit-snippets": {
+   "url": "https://www.jalopnik.com/at-8-000-is-this-1984-volkswagen-rabbit-gti-a-hot-hat-1846269885/",
+   "what": "Jalopnik and a VW Vortex thread (seen as search snippets): the US Rabbit GTI came in four colours, white, black, red and silver; a VW Vortex poster reports Cashmere White (LE9C) on 1984 Westmoreland-built GTIs; Curbside Classic describes a 1984 GTI in Royal Red"
+  },
+  "m8g-scirocco-r-uk-2010": {
+   "url": "https://xr793.com/wp-content/uploads/2022/12/2010-VW-Scirocco-R-UK.pdf",
+   "what": "VW UK brochure 'The new Scirocco R' (2010), paint page: Candy White B4, Rising Blue metallic 4C, Viper Green metallic 6B, Reflex Silver metallic 8E, Deep Black pearl effect 2T (five colours)"
+  },
+  "m8g-scirocco-uk-2009": {
+   "url": "https://www.volkswagen.co.uk/idhub/content/dam/onehub_pkw/importers/gb/downloads/brochures/used-cars/scirocco/scirocco-brochure-july-2009.pdf",
+   "what": "VW UK Scirocco brochure (July 2009), paint page (all models, GT included): Candy White non-metallic B4, Rising Blue metallic 4C, Salsa Red non-metallic 4Y, Reflex Silver metallic 8E, Shadow Blue metallic P6, Deep Black pearl effect 2T, Sumatra metallic 7C, Viper Green metallic 6B, Opal Silver metallic 9A, Pewter Grey metallic M8 (ten colours)"
+  },
+  "m8g-scirocco-uk-2011": {
+   "url": "https://www.volkswagen.co.uk/idhub/content/dam/onehub_pkw/importers/gb/downloads/brochures/used-cars/scirocco/scirocco-brochure-jan-2011.pdf",
+   "what": "VW UK Scirocco brochure (January 2011), paint page with model marks: Scirocco R takes Candy White B4, Rising Blue 4C, Viper Green 6B, Reflex Silver 8E, Deep Black pearl effect 2T; Salsa Red 4Y, Dark Oak P0, Silver Leaf 7B, Indium Grey X3 and Night Blue Z2 (new for the 2011 model year) are marked for Scirocco and GT only"
+  },
+  "m8g-touareg-paintcode": {
+   "url": "https://carpaintcode.vernicispray.co.uk/1-en-7069-audi-volkswagen-touareg-r50.jsp",
+   "what": "Paint-code retailer, Touareg R50 example colours: 7F/1 Atacamagrau Metallic, 7Q Biscay Blue Metallic, 8E Reflexsilber Metallic, 9093 Black Magic Pearl, R9A Campanellaweiss Solid"
+  },
+  "m8g-touareg-topspeed": {
+   "url": "https://topspeed.com/cars/volkswagen/2008-volkswagen-touareg-r50-ar44762.html",
+   "what": "TopSpeed, 2008 Touareg R50 (from the press material): Biscay Blue offered only on the R50; optional colours Campanella White, Reflex Silver, Black Magic, Atacama Grey"
+  },
+  "m8g-touareg-uk-snippet": {
+   "url": "https://autocatalogarchive.com/wp-content/uploads/2019/07/VW-Touareg-2008-UK.pdf",
+   "what": "VW UK 2008 Touareg brochure (seen as a search snippet; the file itself could not be downloaded): colour list Campanella White, Shadow Blue Metallic, Atacama Grey Metallic, Arctic Blue Silver, Reflex Silver Metallic, Galapagos Metallic, Diamond Black Pearl Effect, Biscay Blue Pearl Effect (R50 only in the 2009 brochure)"
+  },
+  "m8g-vwparts-wiki": {
+   "url": "https://vwpartswiki.com/index.php?title=Paint_codes",
+   "what": "Vintage Volkswagen Parts and Tech Wiki, paint codes by year (not by model): colours whose range includes 1967 are L41 Black, L282 Lotus White, L288, L50K Neptune Blue, L544 Roulette Green, L554 Cherry Red, L620 Savannah Beige, L70K Vulcan Gray (plus others such as L456 Ruby Red); colours whose range includes 1963 are L87 Pearl White, L53 Sealing Wax Red, L289 Blue White, L325 Mouse Gray, L380 Turquoise Green, L472 Beige Gray"
+  }
+ },
+ "cars": {
+  "VW_BEETLE_68": {
+   "car_id": 1523,
+   "year": 1967,
+   "make": "Volkswagen",
+   "model": "Beetle",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": "L41",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-b67-kewerland",
+      "m8f-b67-chart",
+      "m8f-b67-autotouch"
+     ],
+     "note": "black solid; Black L41 was on every Beetle from 1955 to 1978"
+    },
+    "2": {
+     "name": "Ruby Red",
+     "code": "L456",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-b67-kewerland",
+      "m8f-b67-chart",
+      "m8f-b67-autotouch"
+     ],
+     "note": "dark red solid; Ruby Red L456 was the Beetle's red from 1961 to 1967"
+    },
+    "3": {
+     "name": "VW Blue",
+     "code": "L633",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-b67-kewerland",
+      "m8f-b67-chart",
+      "m8f-b67-autotouch"
+     ],
+     "note": "mid blue solid; the 1967 brochure list has VW Blue (L633) as its main blue",
+     "runner_up": "Zenith Blue"
+    },
+    "4": {
+     "name": "Lotus White",
+     "code": "L282",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-b67-kewerland",
+      "m8f-b67-chart",
+      "m8f-b67-autotouch"
+     ],
+     "note": "pale grey-white solid; Lotus White is a cool grey-tinged white, the only white on the 1967 list",
+     "runner_up": "Fontana Grey"
+    },
+    "5": {
+     "name": "Java Green",
+     "code": "L518",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-b67-kewerland",
+      "m8f-b67-chart",
+      "m8f-b67-autotouch"
+     ],
+     "note": "blue-green (teal) solid; Java Green is the 1967 palette's green and the closest to this swatch; this horizon swatch set is a generic one",
+     "runner_up": "Sea Green"
+    },
+    "6": {
+     "name": "Zenith Blue",
+     "code": "L639",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-b67-kewerland",
+      "m8f-b67-chart",
+      "m8f-b67-autotouch"
+     ],
+     "note": "light blue solid; Zenith Blue is the 1967 list's second, lighter blue",
+     "runner_up": "VW Blue"
+    },
+    "7": {
+     "name": "Savannah Beige",
+     "code": "L620",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-b67-kewerland",
+      "m8f-b67-chart",
+      "m8f-b67-autotouch"
+     ],
+     "note": "dull khaki beige solid; Savannah Beige is the 1967 beige",
+     "runner_up": "Fontana Grey"
+    }
+   }
+  },
+  "VW_Beetle_04": {
+   "car_id": 282,
+   "year": 2004,
+   "make": "Volkswagen",
+   "model": "New Beetle",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Mellow Yellow",
+     "code": "B3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-nb-edmunds-2004",
+      "m8f-nb-cars-2004",
+      "m8f-nb-autotouch-2004",
+      "m8f-nb-fr-2004"
+     ],
+     "note": "bright yellow solid; Mellow Yellow is the 2004 yellow (Jaune Pastel B3 in the French brochure)"
+    },
+    "2": {
+     "name": "Uni Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-nb-edmunds-2004",
+      "m8f-nb-autoblog-2004"
+     ],
+     "note": "dark red solid; the 2004 New Beetle's red is Uni Red (called Red on the Cars.com list)"
+    },
+    "3": {
+     "name": "Uni Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-nb-edmunds-2004",
+      "m8f-nb-cars-2004"
+     ],
+     "note": "black solid; the 2004 black is Uni Black (listed as Black on Cars.com)"
+    },
+    "4": {
+     "name": "Platinum Gray Metallic",
+     "code": "2R",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-nb-edmunds-2004",
+      "m8f-nb-cars-2004",
+      "m8f-nb-autotouch-2004",
+      "m8f-nb-fr-2004",
+      "m8f-nb-autoblog-2004"
+     ],
+     "note": "dark grey metallic; the only dark grey metallic on the 2004 list"
+    },
+    "5": {
+     "name": "Reflex Silver Metallic",
+     "code": "8E",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-nb-edmunds-2004",
+      "m8f-nb-cars-2004",
+      "m8f-nb-autotouch-2004",
+      "m8f-nb-fr-2004"
+     ],
+     "note": "light grey (silver) metallic"
+    },
+    "6": {
+     "name": "Campanella White",
+     "code": "R6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-nb-cars-2004",
+      "m8f-nb-autotouch-2004",
+      "m8f-nb-fr-2004"
+     ],
+     "note": "white solid; Campanella White is the 2004 white",
+     "runner_up": "Candy White"
+    },
+    "7": {
+     "name": "Aquarius Blue",
+     "code": "T4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-nb-edmunds-2004",
+      "m8f-nb-cars-2004",
+      "m8f-nb-autotouch-2004",
+      "m8f-nb-fr-2004",
+      "m8f-nb-autoblog-2004"
+     ],
+     "note": "very light blue metallic; Aquarius Blue is the lightest blue of the 2004 list",
+     "runner_up": "Blue Lagoon Metallic"
+    },
+    "8": {
+     "name": "Galactic Blue Metallic",
+     "code": "7W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-nb-edmunds-2004",
+      "m8f-nb-cars-2004",
+      "m8f-nb-autotouch-2004",
+      "m8f-nb-fr-2004"
+     ],
+     "note": "strong blue metallic; Galactic Blue is the 2004 blue metallic (a pearl in the paint catalogue)",
+     "runner_up": "Blue Lagoon Metallic"
+    },
+    "9": {
+     "name": "Cyber Green Metallic",
+     "code": "L9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-nb-edmunds-2004",
+      "m8f-nb-cars-2004",
+      "m8f-nb-autotouch-2004",
+      "m8f-nb-fr-2004",
+      "m8f-nb-autoblog-2004"
+     ],
+     "note": "light yellow-green metallic; Cyber Green is the 2004 lime-green metallic"
+    }
+   }
+  },
+  "VW_Beetle_66": {
+   "car_id": 1435,
+   "year": 1963,
+   "make": "Volkswagen",
+   "model": "Beetle",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Pearl White",
+     "code": "L87",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-b63-oldclassic",
+      "m8f-b63-clubvw",
+      "m8f-b63-samba3"
+     ],
+     "note": "off-white solid; Pearl White L87 is the Beetle's white of the early 1960s",
+     "runner_up": "Lotus White"
+    },
+    "2": {
+     "name": "Ruby Red",
+     "code": "L456",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-b63-oldclassic",
+      "m8f-b63-autotouch",
+      "m8f-b63-samba3"
+     ],
+     "note": "bright red solid; Ruby Red L456 was the 1961 to 1967 red"
+    },
+    "3": {
+     "name": "Beryl Green",
+     "code": "L478",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-b63-oldclassic",
+      "m8f-b63-clubvw"
+     ],
+     "note": "pale yellow-green solid; Beryl Green is the pale green of the 1961-62 palette (L511 in the 1963 Australian list)",
+     "runner_up": "Birch Green"
+    },
+    "4": {
+     "name": "Turquoise",
+     "code": "L380",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-b63-oldclassic"
+     ],
+     "note": "pale teal solid; Turquoise is the pale blue-green of the 1961-62 palette",
+     "runner_up": "Sea Blue"
+    },
+    "5": {
+     "name": "Gulf Blue",
+     "code": "L390",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-b63-oldclassic",
+      "m8f-b63-clubvw"
+     ],
+     "note": "light blue solid; Gulf Blue L390 (Blue L390 on the 1963 Australian list)",
+     "runner_up": "Sea Blue"
+    },
+    "6": {
+     "name": "Black",
+     "code": "L41",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-b63-oldclassic",
+      "m8f-b63-samba3"
+     ],
+     "note": "black solid"
+    },
+    "7": {
+     "name": "Anthracite",
+     "code": "L469",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-b63-oldclassic",
+      "m8f-b63-autotouch",
+      "m8f-b63-clubvw"
+     ],
+     "note": "mid grey solid; L469 is called Anthracite (Misty Grey on the Australian list), a dark grey that is the only grey of that palette",
+     "runner_up": "Misty Grey"
+    }
+   }
+  },
+  "VW_BoraVR6_03": {
+   "car_id": 283,
+   "year": 2003,
+   "make": "Volkswagen",
+   "model": "Bora VR6",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Reflex Silver",
+     "code": "8E",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-bora03-uk"
+     ],
+     "note": "light grey metallic; the only silver on the 2003 list. VW UK brochure (2003), English names; the Bora is the European name of the Jetta."
+    },
+    "2": {
+     "name": "Black",
+     "code": "A1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-bora03-uk"
+     ],
+     "note": "black solid. VW UK brochure (2003), English names; the Bora is the European name of the Jetta.",
+     "runner_up": "Diamond Black"
+    },
+    "3": {
+     "name": "Indigo Blue",
+     "code": "7D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-bora03-uk"
+     ],
+     "note": "very dark blue metallic (pearl effect); Indigo Blue is the darkest blue of the list. VW UK brochure (2003), English names; the Bora is the European name of the Jetta.",
+     "runner_up": "Ink Blue"
+    },
+    "4": {
+     "name": "Oceanic Green",
+     "code": "8Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-bora03-uk"
+     ],
+     "note": "dark teal metallic (pearl effect); Oceanic Green is the only blue-green on the list. VW UK brochure (2003), English names; the Bora is the European name of the Jetta."
+    },
+    "5": {
+     "name": "Jazz Blue",
+     "code": "1D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-bora03-uk"
+     ],
+     "note": "dark steel blue metallic; a guess between Jazz Blue and Ink Blue (the swatch set is a generic one). VW UK brochure (2003), English names; the Bora is the European name of the Jetta.",
+     "runner_up": "Ink Blue"
+    },
+    "6": {
+     "name": "Candy White",
+     "code": "B4",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8f-bora03-uk"
+     ],
+     "note": "white solid; the only white on the list. VW UK brochure (2003), English names; the Bora is the European name of the Jetta."
+    },
+    "7": {
+     "name": "Desert Beige",
+     "code": "1W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-bora03-uk"
+     ],
+     "note": "light beige metallic; Desert Beige is the only beige. VW UK brochure (2003), English names; the Bora is the European name of the Jetta."
+    },
+    "8": {
+     "name": "Tornado Red",
+     "code": "G2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-bora03-uk"
+     ],
+     "note": "red solid; Tornado Red is the only plain red. VW UK brochure (2003), English names; the Bora is the European name of the Jetta."
+    },
+    "9": {
+     "name": "Berry Red",
+     "code": "9W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-bora03-uk"
+     ],
+     "note": "dark maroon metallic (pearl effect); Berry Red is the dark red of the list. VW UK brochure (2003), English names; the Bora is the European name of the Jetta."
+    }
+   }
+  },
+  "VW_Corrado_95": {
+   "car_id": 309,
+   "year": 1995,
+   "make": "Volkswagen",
+   "model": "Corrado SLC",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": "L041",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-corrado-cworld",
+      "m8f-corrado-autotouch",
+      "m8f-corrado-scribd"
+     ],
+     "note": "black solid. The 1995 US Corrado palette could not be found as one list: the name comes from Corrado World's 1995 table and a paint catalogue."
+    },
+    "2": {
+     "name": "Storm Grey Metallic",
+     "code": "K7Y",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-corrado-cworld",
+      "m8f-corrado-autotouch"
+     ],
+     "note": "dark grey metallic; the only dark grey on Corrado World's 1995 table. The 1995 US Corrado palette could not be found as one list: the name comes from Corrado World's 1995 table and a paint catalogue.",
+     "runner_up": "Satin Silver Metallic"
+    },
+    "3": {
+     "name": "Alpine White",
+     "code": "L90E",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-corrado-autotouch",
+      "m8f-corrado-forum",
+      "m8f-gti92-hagerty"
+     ],
+     "note": "white solid; Alpine White is the US-market white (Candy White B9A on the German-market table)",
+     "runner_up": "Candy White"
+    },
+    "4": {
+     "name": "Flash Red",
+     "code": "P3G",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-corrado-cworld",
+      "m8f-corrado-autotouch",
+      "m8f-corrado-scribd"
+     ],
+     "note": "bright red solid; Flash Red is the US Corrado's red. The 1995 US Corrado palette could not be found as one list: the name comes from Corrado World's 1995 table and a paint catalogue.",
+     "runner_up": "Tornado Red"
+    },
+    "5": {
+     "name": "Dark Burgundy Pearl",
+     "code": "C3U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-corrado-cworld",
+      "m8f-corrado-autotouch",
+      "m8f-corrado-scribd"
+     ],
+     "note": "dark red-maroon metallic; Dark Burgundy Pearl was sold in the US. The 1995 US Corrado palette could not be found as one list: the name comes from Corrado World's 1995 table and a paint catalogue."
+    },
+    "6": {
+     "name": "Bramble Metallic",
+     "code": "K4Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-corrado-cworld",
+      "m8f-corrado-autotouch",
+      "m8f-corrado-forum"
+     ],
+     "note": "very dark maroon metallic; Bramble is the other dark red. The 1995 US Corrado palette could not be found as one list: the name comes from Corrado World's 1995 table and a paint catalogue.",
+     "runner_up": "Dark Burgundy Pearl"
+    },
+    "7": {
+     "name": "Twilight Violet Pearl",
+     "code": "C4T",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-corrado-cworld",
+      "m8f-corrado-autotouch"
+     ],
+     "note": "dark violet-magenta metallic; the closest violet on the 1995 table. The 1995 US Corrado palette could not be found as one list: the name comes from Corrado World's 1995 table and a paint catalogue.",
+     "runner_up": "Icegrey Violet Metallic"
+    },
+    "8": {
+     "name": "Classic Green Pearl",
+     "code": "C6U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-corrado-cworld",
+      "m8f-corrado-autotouch",
+      "m8f-corrado-scribd"
+     ],
+     "note": "dark green metallic; Classic Green was a US Corrado colour. The 1995 US Corrado palette could not be found as one list: the name comes from Corrado World's 1995 table and a paint catalogue.",
+     "runner_up": "Dragon Green Pearl"
+    },
+    "9": {
+     "name": "Dragon Green Pearl",
+     "code": "C6P",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-corrado-cworld",
+      "m8f-corrado-autotouch"
+     ],
+     "note": "near-black green metallic; the darker of the 1995 greens. The 1995 US Corrado palette could not be found as one list: the name comes from Corrado World's 1995 table and a paint catalogue.",
+     "runner_up": "Classic Green Pearl"
+    },
+    "10": {
+     "name": "Mystic Blue Pearl",
+     "code": "C5L",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-corrado-cworld",
+      "m8f-corrado-autotouch"
+     ],
+     "note": "dark blue metallic; Mystic Blue is the 1995 addition. The 1995 US Corrado palette could not be found as one list: the name comes from Corrado World's 1995 table and a paint catalogue.",
+     "runner_up": "Moonlight Blue Pearl"
+    }
+   }
+  },
+  "VW_Fox_11": {
+   "car_id": 1363,
+   "year": 2011,
+   "make": "Volkswagen",
+   "model": "Fox",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Sunshine",
+     "code": "1T",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8f-fox11-uk"
+     ],
+     "note": "bright yellow solid. Names from the VW UK Fox brochure of April 2011 (eight colours)."
+    },
+    "2": {
+     "name": "Tornado Red",
+     "code": "G2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8f-fox11-uk"
+     ],
+     "note": "red solid. Names from the VW UK Fox brochure of April 2011 (eight colours)."
+    },
+    "3": {
+     "name": "Indian Blue",
+     "code": "F3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8f-fox11-uk"
+     ],
+     "note": "dark blue solid. Names from the VW UK Fox brochure of April 2011 (eight colours)."
+    },
+    "4": {
+     "name": "Diamond Black",
+     "code": "Z4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-fox11-uk"
+     ],
+     "note": "black metallic (pearl effect); the plain Black (A1) is the other black on the list. Names from the VW UK Fox brochure of April 2011 (eight colours).",
+     "runner_up": "Black"
+    },
+    "5": {
+     "name": "Uranium Grey",
+     "code": "5K",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-fox11-uk"
+     ],
+     "note": "dark grey solid. Names from the VW UK Fox brochure of April 2011 (eight colours)."
+    },
+    "6": {
+     "name": "Reflex Silver",
+     "code": "8E",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8f-fox11-uk"
+     ],
+     "note": "mid grey metallic (silver). Names from the VW UK Fox brochure of April 2011 (eight colours)."
+    },
+    "7": {
+     "name": "Beige Gold",
+     "code": "D9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-fox11-uk"
+     ],
+     "note": "grey-green beige metallic; Beige Gold is the list's only beige. Names from the VW UK Fox brochure of April 2011 (eight colours)."
+    }
+   }
+  },
+  "VW_GTIVR6_98": {
+   "car_id": 1383,
+   "year": 1998,
+   "make": "Volkswagen",
+   "model": "GTI VR6",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Ginster Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-gti98-chart"
+     ],
+     "note": "yellow solid; Ginster Yellow is the only yellow found for the 1998 GTI, from a paint chart seen as a snippet (a forum says the 1998s lacked it)",
+     "runner_up": "Yellow"
+    },
+    "2": {
+     "name": "Tornado Red",
+     "code": "G2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti98-carspecs",
+      "m8f-gti98-vortex",
+      "m8f-gti98-autotouch"
+     ],
+     "note": "red solid. US 1998 GTI palette from Carspecs / a VWvortex summary (seven colours plus black); the car is the US Mk3."
+    },
+    "3": {
+     "name": "Classic Green Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti98-carspecs",
+      "m8f-gti98-vortex"
+     ],
+     "note": "dark blue-green metallic; Classic Green Pearl Metallic was a 1998 colour. US 1998 GTI palette from Carspecs / a VWvortex summary (seven colours plus black); the car is the US Mk3."
+    },
+    "4": {
+     "name": "RS Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti98-carspecs",
+      "m8f-gti98-vortex"
+     ],
+     "note": "vivid blue metallic; the 1998 list names it RS-Blau Perleffekt Metallic. US 1998 GTI palette from Carspecs / a VWvortex summary (seven colours plus black); the car is the US Mk3.",
+     "runner_up": "Porcelain Blue"
+    },
+    "5": {
+     "name": "Indigo Blue Pearl",
+     "code": "7D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-gti98-autotouch"
+     ],
+     "note": "very dark blue metallic; the dark blue of the 1998 paint catalogue (not in the US list found)",
+     "runner_up": "Blue Anthracite Pearl"
+    },
+    "6": {
+     "name": "Black",
+     "code": "L041",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti98-autotouch",
+      "m8f-gti98-vortex"
+     ],
+     "note": "black solid. US 1998 GTI palette from Carspecs / a VWvortex summary (seven colours plus black); the car is the US Mk3."
+    },
+    "7": {
+     "name": "Silver Arrow Pearl Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-gti98-carspecs",
+      "m8f-gti98-vortex"
+     ],
+     "note": "light grey metallic; Silver Arrow and Suede Silver are the 1998 silvers. US 1998 GTI palette from Carspecs / a VWvortex summary (seven colours plus black); the car is the US Mk3.",
+     "runner_up": "Suede Silver Metallic"
+    },
+    "8": {
+     "name": "Cool White",
+     "code": "B7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti98-carspecs",
+      "m8f-gti98-vortex",
+      "m8f-gti98-chart"
+     ],
+     "note": "white solid; Cool White (LA9B/B7) was the 1998 white. US 1998 GTI palette from Carspecs / a VWvortex summary (seven colours plus black); the car is the US Mk3."
+    }
+   }
+  },
+  "VW_GolfGTI_10": {
+   "car_id": 1118,
+   "year": 2010,
+   "make": "Volkswagen",
+   "model": "Golf GTI",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Candy White",
+     "code": "B4",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8f-gti10-cars",
+      "m8f-gti10-autotouch"
+     ],
+     "note": "white solid; the only white. US 2010 GTI had six colours (Cars.com); the game has eight swatches, so a few are matched to the catalogue."
+    },
+    "2": {
+     "name": "Tornado Red",
+     "code": "G2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8f-gti10-cars",
+      "m8f-gti10-autotouch"
+     ],
+     "note": "red solid; the only red of the six. US 2010 GTI had six colours (Cars.com); the game has eight swatches, so a few are matched to the catalogue.",
+     "runner_up": "Salsa Red"
+    },
+    "3": {
+     "name": "Deep Black Pearl",
+     "code": "2T",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti10-cars",
+      "m8f-gti10-autotouch"
+     ],
+     "note": "black solid; Cars.com lists it as Deep Black (Deep Black Pearl in the catalogue). US 2010 GTI had six colours (Cars.com); the game has eight swatches, so a few are matched to the catalogue."
+    },
+    "4": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti10-cars",
+      "m8f-gti10-autotouch"
+     ],
+     "note": "very dark navy metallic; the 2010 GTI's only blue was Shadow Blue, so this swatch has no sure maker name (Blue Graphite Pearl or Night Blue Metallic are catalogue candidates).",
+     "runner_up": "Blue Graphite Pearl"
+    },
+    "5": {
+     "name": "Shadow Blue Metallic",
+     "code": "P6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti10-cars",
+      "m8f-gti10-autotouch"
+     ],
+     "note": "dark blue metallic; Shadow Blue is the 2010 blue. US 2010 GTI had six colours (Cars.com); the game has eight swatches, so a few are matched to the catalogue."
+    },
+    "6": {
+     "name": "Carbon Steel Gray Metallic",
+     "code": "1K",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti10-cars",
+      "m8f-gti10-autotouch"
+     ],
+     "note": "dark grey metallic; the darker of the two greys. US 2010 GTI had six colours (Cars.com); the game has eight swatches, so a few are matched to the catalogue."
+    },
+    "7": {
+     "name": "United Gray Metallic",
+     "code": "X6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti10-cars",
+      "m8f-gti10-autotouch"
+     ],
+     "note": "mid-dark grey metallic; the lighter of the two greys. US 2010 GTI had six colours (Cars.com); the game has eight swatches, so a few are matched to the catalogue."
+    },
+    "8": {
+     "name": "Reflex Silver Metallic",
+     "code": "8E",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-gti10-autotouch"
+     ],
+     "note": "light grey metallic; Reflex Silver is the catalogue's silver for 2010, but Cars.com's six US colours have no silver. US 2010 GTI had six colours (Cars.com); the game has eight swatches, so a few are matched to the catalogue.",
+     "runner_up": "Tungsten Silver Metallic"
+    }
+   }
+  },
+  "VW_GolfGTi16vMk2_92": {
+   "car_id": 353,
+   "year": 1992,
+   "make": "Volkswagen",
+   "model": "Golf GTI 16V",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Tornado Red",
+     "code": "G2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti92-autotouch",
+      "m8f-gti92-hagerty",
+      "m8f-gti92-guide"
+     ],
+     "note": "dark red solid; Tornado Red is the Mk2 GTI 16V's red (Flash Red P3G is the other catalogue red)",
+     "runner_up": "Flash Red"
+    },
+    "2": {
+     "name": "Teal",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8f-gti92-hagerty"
+     ],
+     "note": "teal solid; no teal on the 16V's maker list. The only teal found is the Dark Teal Clearcoat Metallic of the US 1992 8-valve GTI, which was not on the 16V",
+     "runner_up": "Dark Teal Metallic"
+    },
+    "3": {
+     "name": "Alpine White",
+     "code": "L90E",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti92-autotouch",
+      "m8f-gti92-hagerty",
+      "m8f-gti92-guide"
+     ],
+     "note": "white solid; Alpine White is the Mk2 GTI's white"
+    },
+    "4": {
+     "name": "Black",
+     "code": "L041",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti92-autotouch",
+      "m8f-gti92-hagerty",
+      "m8f-gti92-guide"
+     ],
+     "note": "black solid"
+    }
+   }
+  },
+  "VW_GolfGTi_06": {
+   "car_id": 352,
+   "year": 2006,
+   "make": "Volkswagen",
+   "model": "GTI",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Black Magic Pearl",
+     "code": "Z4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti06-cars",
+      "m8f-gti06-autotouch"
+     ],
+     "note": "black solid; Black Magic Pearl is the 2006 black. US 2006 GTI colours from Cars.com plus the paint catalogue."
+    },
+    "2": {
+     "name": "United Gray Metallic",
+     "code": "X6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti06-cars",
+      "m8f-gti06-autotouch"
+     ],
+     "note": "dark grey metallic; United Gray is the 2006 dark grey. US 2006 GTI colours from Cars.com plus the paint catalogue.",
+     "runner_up": "Platinum Gray Metallic"
+    },
+    "3": {
+     "name": "Reflex Silver Metallic",
+     "code": "8E",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8f-gti06-cars",
+      "m8f-gti06-autotouch"
+     ],
+     "note": "light grey metallic; the 2006 silver. US 2006 GTI colours from Cars.com plus the paint catalogue."
+    },
+    "4": {
+     "name": "Candy White",
+     "code": "B4",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8f-gti06-cars",
+      "m8f-gti06-autotouch"
+     ],
+     "note": "white solid; the 2006 white. US 2006 GTI colours from Cars.com plus the paint catalogue."
+    },
+    "5": {
+     "name": "Tornado Red",
+     "code": "G2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8f-gti06-cars",
+      "m8f-gti06-autotouch"
+     ],
+     "note": "red solid; Tornado Red is the 2006 red. US 2006 GTI colours from Cars.com plus the paint catalogue.",
+     "runner_up": "Salsa Red"
+    },
+    "6": {
+     "name": "Blue Graphite Pearl",
+     "code": "W9",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-gti06-autotouch"
+     ],
+     "note": "very dark navy metallic; a guess between the catalogue's two dark blues (not in Cars.com's five) US 2006 GTI colours from Cars.com plus the paint catalogue.",
+     "runner_up": "Shadow Blue Metallic"
+    },
+    "7": {
+     "name": "Shadow Blue Metallic",
+     "code": "P6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8f-gti06-autotouch"
+     ],
+     "note": "dark blue metallic; the other catalogue dark blue (not in Cars.com's five) US 2006 GTI colours from Cars.com plus the paint catalogue.",
+     "runner_up": "Blue Graphite Pearl"
+    }
+   }
+  },
+  "VW_GolfR32_03": {
+   "car_id": 354,
+   "year": 2003,
+   "make": "Volkswagen",
+   "model": "Golf R32",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Deep Blue Pearl Effect",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-r32-autopadre",
+      "m8g-r32-search"
+     ],
+     "note": "the blue metallic; the only blue of the four-colour US R32 (the car is a 2003, the US sold the R32 for 2004 only)",
+     "runner_up": "Deep Blue"
+    },
+    "2": {
+     "name": "Black Magic Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-r32-autopadre",
+      "m8g-r32-search"
+     ],
+     "note": "the black; the US R32's only black",
+     "runner_up": "Black"
+    },
+    "3": {
+     "name": "Reflex Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-r32-autopadre",
+      "m8g-r32-search"
+     ],
+     "note": "the light silver metallic; the US R32's only silver",
+     "runner_up": "Silver"
+    },
+    "4": {
+     "name": "Tornado Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-r32-autopadre",
+      "m8g-r32-search"
+     ],
+     "note": "the red; the US R32's only red",
+     "runner_up": "Red"
+    }
+   }
+  },
+  "VW_GolfR_10": {
+   "car_id": 1231,
+   "year": 2010,
+   "make": "Volkswagen",
+   "model": "Golf R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rising Blue",
+     "code": "4C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-golfr-uk-2010",
+      "m8g-golfr-us-2012"
+     ],
+     "note": "the strong mid blue; Rising Blue was the R's own blue (the brochure lists it as metallic, the swatch is plain)",
+     "runner_up": "Shadow Blue"
+    },
+    "2": {
+     "name": "Tornado Red",
+     "code": "G2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-golfr-uk-2010"
+     ],
+     "note": "the solid red; the only red of the 2010 Golf R list"
+    },
+    "3": {
+     "name": "Candy White",
+     "code": "B4",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-golfr-uk-2010"
+     ],
+     "note": "the solid white"
+    },
+    "4": {
+     "name": "Reflex Silver",
+     "code": "8E",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-golfr-uk-2010"
+     ],
+     "note": "the light grey metallic; the only silver of the list",
+     "runner_up": "Steel Grey"
+    },
+    "5": {
+     "name": "Steel Grey",
+     "code": "X6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-golfr-uk-2010"
+     ],
+     "note": "the dark grey metallic; Steel Grey is the list's only grey",
+     "runner_up": "Blue Graphite"
+    },
+    "6": {
+     "name": "Blue Graphite",
+     "code": "W9",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8g-golfr-uk-2010"
+     ],
+     "note": "a very dark blue with a green-grey tint; the 2010 list has two dark blues (Blue Graphite, Shadow Blue) and the shades are not described, so this and the next swatch could be swapped",
+     "runner_up": "Shadow Blue"
+    },
+    "7": {
+     "name": "Shadow Blue",
+     "code": "P6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8g-golfr-uk-2010"
+     ],
+     "note": "a dark navy metallic; see the swatch before it",
+     "runner_up": "Blue Graphite"
+    },
+    "8": {
+     "name": "Deep Black Pearl Effect",
+     "code": "2T",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-golfr-uk-2010"
+     ],
+     "note": "the black; the only black of the list"
+    }
+   }
+  },
+  "VW_KarmannGhia_67": {
+   "car_id": 1561,
+   "year": 1967,
+   "make": "Volkswagen",
+   "model": "Karmann Ghia",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": "L41",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-ghia-samba",
+      "m8g-ghia-aci",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the black with a light yellow second colour",
+     "variant": "light yellow second colour"
+    },
+    "2": {
+     "name": "Black",
+     "code": "L41",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-ghia-samba",
+      "m8g-ghia-aci",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the plain black"
+    },
+    "3": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8g-ghia-samba",
+      "m8g-ghia-aci",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "a dark red; the 1967 Ghia list has only one red, Cherry Red, which the brighter red swatches below take, so this darker one has no separate 1967 name",
+     "runner_up": "Cherry Red"
+    },
+    "4": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8g-ghia-samba",
+      "m8g-ghia-aci",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the same dark red with a light yellow second colour",
+     "runner_up": "Cherry Red",
+     "variant": "light yellow second colour"
+    },
+    "5": {
+     "name": "Cherry Red",
+     "code": "L554",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-ghia-samba",
+      "m8g-ghia-aci",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the bright red; Cherry Red is the only red of the 1967 Ghia list",
+     "runner_up": "Dark Red"
+    },
+    "6": {
+     "name": "Cherry Red",
+     "code": "L554",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-ghia-samba",
+      "m8g-ghia-aci",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the same bright red with a light yellow second colour",
+     "runner_up": "Dark Red",
+     "variant": "light yellow second colour"
+    },
+    "7": {
+     "name": "Savannah Beige",
+     "code": "L620",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-ghia-samba",
+      "m8g-ghia-aci",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the tan-beige; Savannah Beige (Castillian Yellow is the 1967 list's pale yellow)",
+     "runner_up": "Castillian Yellow"
+    },
+    "8": {
+     "name": "Savannah Beige",
+     "code": "L620",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-ghia-samba",
+      "m8g-ghia-aci",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the same tan-beige with a black second colour",
+     "runner_up": "Castillian Yellow",
+     "variant": "black second colour"
+    },
+    "9": {
+     "name": "Bermuda Blue",
+     "code": "L288",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-ghia-samba",
+      "m8g-ghia-aci",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the light sky blue; Bermuda Blue is a pale blue (Neptune Blue L50K is the darker blue)",
+     "runner_up": "Neptune Blue"
+    },
+    "10": {
+     "name": "Bermuda Blue",
+     "code": "L288",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-ghia-samba",
+      "m8g-ghia-aci",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the same light blue with a black second colour",
+     "runner_up": "Neptune Blue",
+     "variant": "black second colour"
+    },
+    "11": {
+     "name": "Roulette Green",
+     "code": "L544",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-ghia-samba",
+      "m8g-ghia-aci",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the dark green; the only green of the 1967 Ghia list"
+    },
+    "12": {
+     "name": "Roulette Green",
+     "code": "L544",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-ghia-samba",
+      "m8g-ghia-aci",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the same dark green with a light yellow second colour",
+     "variant": "light yellow second colour"
+    },
+    "13": {
+     "name": "Lotus White",
+     "code": "L282",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-ghia-samba",
+      "m8g-ghia-aci",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the white; the only white of the 1967 Ghia list"
+    },
+    "14": {
+     "name": "Lotus White",
+     "code": "L282",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-ghia-samba",
+      "m8g-ghia-aci",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the white with a black second colour",
+     "variant": "black second colour"
+    }
+   }
+  },
+  "VW_LCESciroccoR_11": {
+   "car_id": 1573,
+   "year": 2011,
+   "make": "Volkswagen",
+   "model": "Scirocco R LCE",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "the Limited Collector's Edition livery: no name shown"
+    }
+   }
+  },
+  "VW_PoloGTI_11": {
+   "car_id": 1347,
+   "year": 2011,
+   "make": "Volkswagen",
+   "model": "Polo GTI",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Candy White",
+     "code": "B4",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-polo-uk-2011",
+      "m8g-polo-launch-snippet"
+     ],
+     "note": "the solid white"
+    },
+    "2": {
+     "name": "Flash Red",
+     "code": "D8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-polo-uk-2011",
+      "m8g-polo-launch-snippet"
+     ],
+     "note": "the solid red; the GTI's only red"
+    },
+    "3": {
+     "name": "Shadow Blue",
+     "code": "P6",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-polo-uk-2011",
+      "m8g-polo-launch-snippet"
+     ],
+     "note": "the dark blue metallic; the GTI's only blue"
+    },
+    "4": {
+     "name": "Black",
+     "code": "A1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-polo-uk-2011",
+      "m8g-polo-launch-snippet"
+     ],
+     "note": "the solid black; plain Black, not the pearl",
+     "runner_up": "Deep Black Pearl Effect"
+    },
+    "5": {
+     "name": "Deep Black Pearl Effect",
+     "code": "2T",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-polo-uk-2011",
+      "m8g-polo-launch-snippet"
+     ],
+     "note": "the metallic black; the pearl-effect black",
+     "runner_up": "Black"
+    },
+    "6": {
+     "name": "Reflex Silver",
+     "code": "8E",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-polo-uk-2011",
+      "m8g-polo-launch-snippet"
+     ],
+     "note": "the pale silver metallic with a blue tint; the GTI's only silver"
+    }
+   }
+  },
+  "VW_RabbitGTI_84": {
+   "car_id": 1107,
+   "year": 1984,
+   "make": "Volkswagen",
+   "model": "Rabbit GTI",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": "LO41",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-gti16v-1984",
+      "m8g-rabbit-snippets"
+     ],
+     "note": "the black"
+    },
+    "2": {
+     "name": "Diamond Silver Metallic",
+     "code": "LE7Y",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-gti16v-1984",
+      "m8g-rabbit-snippets"
+     ],
+     "note": "the light silver metallic; the GTI's only silver"
+    },
+    "3": {
+     "name": "Cashmere White",
+     "code": "LE9C",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-gti16v-1984",
+      "m8g-rabbit-snippets"
+     ],
+     "note": "the white; the GTI's only white",
+     "runner_up": "Alpine White"
+    },
+    "4": {
+     "name": "Royal Red",
+     "code": "LE3B",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-gti16v-1984",
+      "m8g-rabbit-snippets"
+     ],
+     "note": "the red; the GTI's only red (Mars Red, LA3A, was on the Scirocco and Convertible)",
+     "runner_up": "Mars Red"
+    }
+   }
+  },
+  "VW_SciroccoGT_09": {
+   "car_id": 1077,
+   "year": 2009,
+   "make": "Volkswagen",
+   "model": "Scirocco GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Candy White",
+     "code": "B4",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-scirocco-uk-2009"
+     ],
+     "note": "the solid white"
+    },
+    "2": {
+     "name": "Opal Silver",
+     "code": "9A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-scirocco-uk-2009"
+     ],
+     "note": "a warm pale silver metallic; Opal Silver, matched by elimination with Pewter Grey and Sumatra",
+     "runner_up": "Sumatra"
+    },
+    "3": {
+     "name": "Reflex Silver",
+     "code": "8E",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-scirocco-uk-2009"
+     ],
+     "note": "the light silver metallic"
+    },
+    "4": {
+     "name": "Pewter Grey",
+     "code": "M8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-scirocco-uk-2009"
+     ],
+     "note": "the dark blue-grey metallic; matched by elimination with Opal Silver and Sumatra",
+     "runner_up": "Sumatra"
+    },
+    "5": {
+     "name": "Sumatra",
+     "code": "7C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-scirocco-uk-2009"
+     ],
+     "note": "the dark brown metallic; Sumatra, the list's only brown (matched by elimination)",
+     "runner_up": "Pewter Grey"
+    },
+    "6": {
+     "name": "Deep Black Pearl Effect",
+     "code": "2T",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-scirocco-uk-2009"
+     ],
+     "note": "the black"
+    },
+    "7": {
+     "name": "Shadow Blue",
+     "code": "P6",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-scirocco-uk-2009"
+     ],
+     "note": "the very dark blue metallic"
+    },
+    "8": {
+     "name": "Rising Blue",
+     "code": "4C",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-scirocco-uk-2009"
+     ],
+     "note": "the mid blue metallic"
+    },
+    "9": {
+     "name": "Viper Green",
+     "code": "6B",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-scirocco-uk-2009"
+     ],
+     "note": "the bright yellow-green metallic"
+    },
+    "10": {
+     "name": "Salsa Red",
+     "code": "4Y",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-scirocco-uk-2009"
+     ],
+     "note": "the solid red"
+    }
+   }
+  },
+  "VW_SciroccoR_11": {
+   "car_id": 1428,
+   "year": 2011,
+   "make": "Volkswagen",
+   "model": "Scirocco R",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Rising Blue",
+     "code": "4C",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-scirocco-uk-2011",
+      "m8g-scirocco-r-uk-2010"
+     ],
+     "note": "the mid blue metallic"
+    },
+    "2": {
+     "name": "Night Blue",
+     "code": "Z2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-scirocco-uk-2011",
+      "m8g-scirocco-r-uk-2010"
+     ],
+     "note": "the dark navy metallic; Night Blue was new for the 2011 Scirocco, but the UK brochures list the R with only five colours (Rising Blue is the other blue), so this swatch is a colour of the wider range",
+     "runner_up": "Shadow Blue"
+    },
+    "3": {
+     "name": "Viper Green",
+     "code": "6B",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-scirocco-uk-2011",
+      "m8g-scirocco-r-uk-2010"
+     ],
+     "note": "the yellow-green metallic"
+    },
+    "4": {
+     "name": "Deep Black Pearl Effect",
+     "code": "2T",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-scirocco-uk-2011",
+      "m8g-scirocco-r-uk-2010"
+     ],
+     "note": "the black"
+    },
+    "5": {
+     "name": "Indium Grey",
+     "code": "X3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-scirocco-uk-2011",
+      "m8g-scirocco-r-uk-2010"
+     ],
+     "note": "the mid grey metallic; Indium Grey was new for the 2011 Scirocco, but the UK brochures do not offer it on the R",
+     "runner_up": "Silver Leaf"
+    },
+    "6": {
+     "name": "Reflex Silver",
+     "code": "8E",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-scirocco-uk-2011",
+      "m8g-scirocco-r-uk-2010"
+     ],
+     "note": "the light silver metallic"
+    },
+    "7": {
+     "name": "Candy White",
+     "code": "B4",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-scirocco-uk-2011",
+      "m8g-scirocco-r-uk-2010"
+     ],
+     "note": "the solid white"
+    }
+   }
+  },
+  "VW_SciroccoS_81": {
+   "car_id": 1380,
+   "year": 1981,
+   "make": "Volkswagen",
+   "model": "Scirocco S",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Cosmos Silver Metallic",
+     "code": "LK5Y",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-gti16v-1981",
+      "m8g-driversfound-1981"
+     ],
+     "note": "the light silver metallic; the lighter of the S's two metallics",
+     "runner_up": "Cirrus Grey Metallic"
+    },
+    "2": {
+     "name": "Mars Red",
+     "code": "LA3A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-gti16v-1981",
+      "m8g-driversfound-1981"
+     ],
+     "note": "the solid red; the S's only red (the gti16v list writes it Mars Red 80)"
+    },
+    "3": {
+     "name": "Cirrus Grey Metallic",
+     "code": "LK5V",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8g-gti16v-1981",
+      "m8g-driversfound-1981"
+     ],
+     "note": "the mid grey metallic; the darker of the S's two metallics",
+     "runner_up": "Cosmos Silver Metallic"
+    }
+   }
+  },
+  "VW_TouaregR50_08": {
+   "car_id": 1094,
+   "year": 2008,
+   "make": "Volkswagen",
+   "model": "Touareg R50",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Biscay Blue",
+     "code": "7Q",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-touareg-topspeed",
+      "m8g-touareg-paintcode",
+      "m8g-touareg-uk-snippet"
+     ],
+     "note": "the vivid blue; Biscay Blue was offered only on the R50 (the maker calls it metallic or pearl, the swatch is plain)",
+     "runner_up": "Shadow Blue Metallic"
+    },
+    "2": {
+     "name": "Campanella White",
+     "code": "R9A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-touareg-topspeed",
+      "m8g-touareg-paintcode",
+      "m8g-touareg-uk-snippet"
+     ],
+     "note": "the solid white; the R50's white"
+    },
+    "3": {
+     "name": "Reflex Silver",
+     "code": "8E",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-touareg-topspeed",
+      "m8g-touareg-paintcode",
+      "m8g-touareg-uk-snippet"
+     ],
+     "note": "the light silver metallic"
+    },
+    "4": {
+     "name": "Black Magic Pearl",
+     "code": "9093",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-touareg-topspeed",
+      "m8g-touareg-paintcode",
+      "m8g-touareg-uk-snippet"
+     ],
+     "note": "the metallic black; press material and the paint-code seller say Black Magic, the UK brochure lists a Diamond Black pearl effect",
+     "runner_up": "Diamond Black"
+    }
+   }
+  },
+  "VW_Type2_63": {
+   "car_id": 2151,
+   "year": 1963,
+   "make": "Volkswagen",
+   "model": "Type 2",
+   "origin": "port from Forza Horizon 2 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Turquoise",
+     "code": "L380",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-bus-samba",
+      "m8g-bus-coolair",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the teal; 1963 two-tone buses carried Turquoise on the lower body with Blue White above (the game swatch is one colour)",
+     "runner_up": "Sea Blue"
+    },
+    "2": {
+     "name": "Sealing Wax Red",
+     "code": "L53",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-bus-samba",
+      "m8g-bus-coolair",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the red; the 1963 bus's red, used on the lower body with Beige Grey above (Ruby Red L456 is the other 1963 red)",
+     "runner_up": "Ruby Red"
+    },
+    "3": {
+     "name": "Mouse Grey",
+     "code": "L325",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8g-bus-samba",
+      "m8g-bus-coolair",
+      "m8g-vwparts-wiki"
+     ],
+     "note": "the dark grey with a green tint; Mouse Grey was the lower body of the Pearl White two-tone",
+     "runner_up": "Anthracite"
+    }
+   }
+  }
+ }
+}

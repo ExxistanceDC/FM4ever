@@ -17,6 +17,7 @@
 #include "app/quit_dialog.h"
 #include "app/title_version_layout.h"
 #include "app/version_text.h"
+#include "app/guide.h"
 #include "game/aspect.h"
 #include "game/quit_game.h"
 #include "gpu/wide_art.h"
@@ -56,7 +57,8 @@ class Tag final : public rex::ui::ImGuiDialog {
       return;
     }
     gone_since_ = -1.0;
-    const float alpha = float(std::clamp((up - kFadeFrom) / kFade, 0.0, 1.0));
+    // Under the in-game guide it fades out with the game behind.
+    const float alpha = float(std::clamp((up - kFadeFrom) / kFade, 0.0, 1.0)) * fm4::guide::BehindVisibility();
     if (alpha <= 0.0f || fm4::quit_dialog::Active() || fm4::movies::Playing()) return;
     const ImVec2 display = io.DisplaySize;
     // The title's factor once its car panels have wide art (quit_dialog's B row's rule).

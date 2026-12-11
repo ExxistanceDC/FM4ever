@@ -43,6 +43,7 @@
 #include <rex/logging.h>
 #include <rex/ppc/func.h>
 #include "app/dev_tools.h"
+#include "game/gameplay_rules.h"
 
 FM4_DEV_CVAR_BOOL(fm4_debug_optimize_log, false, "FM4",
                   "Debug: log the career event car check and the optimize-for-this-event parts "
@@ -160,12 +161,14 @@ REX_HOOK_RAW(sub_82412B38) {
   // against FM4's Data_Car); the figures object of sub_828B37A8 (r30 of this function) holds them
   // at +0x60..+0x70 and what may be the Sim figures at +0x38..+0x58, which the car does not copy;
   // both logged raw (m, m/s, s). `hzbatch.py owned-pi` maps them to Data_Car columns.
-  if (t_adding) {
-    std::string line = fmt::format("[pi] car {}: ratings", Load32(base, car + 0x38));
+  // Installed parts too (the stat bars of an owned car under the GAMEPLAY rows), as "installed ratings" so
+  // hzbatch.py owned-pi (stock "ratings" lines only) is not misled.
+  {
+    std::string line = fmt::format("[pi] car {}: {}ratings", Load32(base, car + 0x38), t_adding ? "" : "installed ");
     for (uint32_t off = 0x294; off <= 0x2A4; off += 4) line += fmt::format(" {:.6f}", LoadF32(base, car + off));
     line += " figures";
     for (int i = 0; i < 15; ++i) line += fmt::format(" {:.6f}", t_figures[i]);
-    REXLOG_INFO("{} (stock: being added to the garage)", line);
+    REXLOG_INFO("{} ({})", line, t_adding ? "stock: being added to the garage" : "installed parts");
   }
 }
 // Same parameters as sub_82472328 in r3..r10 (+0x14 class byte = the event's TargetClass, +0x18 the
@@ -220,8 +223,12 @@ REX_HOOK_RAW(sub_82472328) {
               Load32(base, kResults + 4), end - begin);
 }
 
-// r5 = the configuration: part ids at +0xC + 4 * part enum.
+// r3 = the car physics struct being filled, r5 = the configuration: the car id at +0, part ids at +0xC + 4 * part
+// enum. Every load passes through GAMEPLAY's TIRE GRIP (gameplay_rules.h AfterCarPhysicsLoad: a race car's tyres get
+// TIRE GRIP MORE's grip).
 REX_HOOK_RAW(sub_828B1560) {
+  const uint32_t physics = ctx.r3.u32, configuration = ctx.r5.u32, from = uint32_t(ctx.lr);
+  fm4::gameplay_rules::BeforeCarPhysicsLoad();
   if (t_in_search) {
     const uint32_t config = ctx.r5.u32;
     std::string change;
@@ -236,6 +243,7 @@ REX_HOOK_RAW(sub_828B1560) {
     t_have_config = true;
   }
   __imp__sub_828B1560(ctx, base);
+  fm4::gameplay_rules::AfterCarPhysicsLoad(ctx, base, physics, configuration, from);
 }
 
 REX_HOOK_RAW(sub_828B37A8) {

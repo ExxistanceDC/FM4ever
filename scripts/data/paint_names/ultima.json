@@ -1,0 +1,132 @@
+{
+ "format": 1,
+ "make": "Ultima",
+ "about": "Ultima paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8c-ult-none": {
+   "url": "https://ultimasports.co.uk/History/Addendum3",
+   "what": "Ultima Sports history pages: no colour chart or colour names for the GTR were found (searched; the car is built to order)"
+  }
+ },
+ "cars": {
+  "ULT_GTR_12": {
+   "car_id": 1455,
+   "year": 2012,
+   "make": "Ultima",
+   "model": "GTR",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-ult-none"
+     ],
+     "note": "a bright red solid. Ultima builds to order and publishes no colour names, so the swatch gets a plain name."
+    },
+    "2": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-ult-none"
+     ],
+     "note": "a bright orange solid. Ultima builds to order and publishes no colour names, so the swatch gets a plain name."
+    },
+    "3": {
+     "name": "Burnt Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-ult-none"
+     ],
+     "note": "a rust orange solid. Ultima builds to order and publishes no colour names, so the swatch gets a plain name."
+    },
+    "4": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-ult-none"
+     ],
+     "note": "a golden yellow solid. Ultima builds to order and publishes no colour names, so the swatch gets a plain name."
+    },
+    "5": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-ult-none"
+     ],
+     "note": "a dark teal-green solid. Ultima builds to order and publishes no colour names, so the swatch gets a plain name."
+    },
+    "6": {
+     "name": "Lime Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-ult-none"
+     ],
+     "note": "a bright yellow-green solid. Ultima builds to order and publishes no colour names, so the swatch gets a plain name."
+    },
+    "7": {
+     "name": "Olive Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-ult-none"
+     ],
+     "note": "a grey-olive metallic. Ultima builds to order and publishes no colour names, so the swatch gets a plain name."
+    },
+    "8": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-ult-none"
+     ],
+     "note": "a deep blue metallic. Ultima builds to order and publishes no colour names, so the swatch gets a plain name."
+    },
+    "9": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-ult-none"
+     ],
+     "note": "a black metallic. Ultima builds to order and publishes no colour names, so the swatch gets a plain name."
+    },
+    "10": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-ult-none"
+     ],
+     "note": "a light silver metallic. Ultima builds to order and publishes no colour names, so the swatch gets a plain name."
+    },
+    "11": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-ult-none"
+     ],
+     "note": "a plain white solid. Ultima builds to order and publishes no colour names, so the swatch gets a plain name."
+    }
+   }
+  }
+ }
+}

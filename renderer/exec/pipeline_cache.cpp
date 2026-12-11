@@ -73,13 +73,19 @@ PipelineCache::~PipelineCache() {
   pipelines_.clear();  // workers stopped before the store goes
 }
 
+namespace {
+// A raster pair's map key: p per axis, q - 1 above it (whole rasters keep the plain numbers).
+std::pair<uint32_t, uint32_t> RasterKey(Ratio x, Ratio y) {
+  return {x.p | ((x.q - 1) << 16), y.p | ((y.q - 1) << 16)};
+}
+}  // namespace
+
 Pipelines& PipelineCache::Get(const ResolutionScale& scale) {
-  const std::pair<uint32_t, uint32_t> raster = {scale.raster_x(), scale.raster_y()};
-  std::unique_ptr<Pipelines>& slot = pipelines_[raster];
+  std::unique_ptr<Pipelines>& slot = pipelines_[RasterKey(scale.raster_x(), scale.raster_y())];
   Pipelines* pipelines = slot.get();
   if (current_ && current_ != pipelines) current_->Pause();
   if (!pipelines) {
-    slot = std::make_unique<Pipelines>(device_, raster.first, raster.second);
+    slot = std::make_unique<Pipelines>(device_, scale.raster_x(), scale.raster_y());
     pipelines = slot.get();
     Attach(*pipelines);
   } else {
@@ -96,8 +102,8 @@ void PipelineCache::NoAlongside() {
   alongside_ = nullptr;
 }
 
-Pipelines& PipelineCache::Alongside(uint32_t raster_x, uint32_t raster_y) {
-  std::unique_ptr<Pipelines>& slot = pipelines_[{raster_x, raster_y}];
+Pipelines& PipelineCache::Alongside(Ratio raster_x, Ratio raster_y) {
+  std::unique_ptr<Pipelines>& slot = pipelines_[RasterKey(raster_x, raster_y)];
   if (alongside_ && alongside_ != current_ && alongside_ != slot.get()) alongside_->Pause();
   if (!slot) {
     slot = std::make_unique<Pipelines>(device_, raster_x, raster_y);
@@ -112,6 +118,7 @@ Pipelines& PipelineCache::Alongside(uint32_t raster_x, uint32_t raster_y) {
 void PipelineCache::Attach(Pipelines& pipelines) {
   if (store_ || !base_.keys.empty()) {
     pipelines.set_cover_first(options_.cover_first);
+    if (boosted_) pipelines.SetWorkersBoost(true);
     pipelines.AttachStore(store_.get(), threads_, base_.keys.empty() ? nullptr : &base_,
                           guard_.get());
   }
@@ -133,11 +140,25 @@ void PipelineCache::ShaderLoads(std::vector<ShaderLoad>& loads) {
   if (alongside_) alongside_->TakeShaderLoads();
 }
 
+uint32_t PipelineCache::LikelyPending() const {
+  uint32_t pending = current_ ? current_->LikelyPending() : 0;
+  if (alongside_ && alongside_ != current_) pending += alongside_->LikelyPending();
+  return pending;
+}
+
+void PipelineCache::BoostWorkers(bool on) {
+  // Every set: one paused now may be resumed during the hold (one made later: Attach).
+  boosted_ = on;
+  for (auto& [raster, pipelines] : pipelines_) {
+    if (pipelines) pipelines->SetWorkersBoost(on);
+  }
+}
+
 std::string PipelineCache::Report() const {
   if (!current_) return "pipelines: none yet";
   const Pipelines::Stats s = current_->stats();
   std::string line = fmt::format("pipelines at {}x{}: {} held, {} shaders ({} translations)",
-                                 current_->raster_x(), current_->raster_y(), s.pipelines,
+                                 current_->raster_x().ToString(), current_->raster_y().ToString(), s.pipelines,
                                  s.shaders, s.translations);
   if (store_) {
     line += fmt::format("; store {} keys, {} shaders (+{} keys this session{})",

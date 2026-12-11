@@ -1,0 +1,156 @@
+{
+ "format": 1,
+ "make": "Opel",
+ "about": "Opel paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "sm-opel-niedersachsen-2004": {
+   "url": "https://opel-niedersachsen.de/media/files/speedster-2004-04_0503-turbo.pdf",
+   "what": "Opel Speedster Turbo brochure, Germany, print status 04/2004, page 'Lackierungen' read with pypdf: Brillantgelb (Uni), Calypsorot (Uni), Colmarblau (Uni), Moonlandgrau (M2), Saphirschwarz (M2), Petrol (M2), Silber (M2), Europablau (Mi2), LeMans-Gruen (Mi2), Mandarin (Fantasy), Chagallblau (Fantasy), Switch (Fantasy); the colour/trim table lists all twelve"
+  },
+  "sm-speedster-codes": {
+   "url": "https://www.ebay.de/itm/355059859105",
+   "what": "Touch-up paint listing (seen as a search snippet): Opel paint names with codes including Europablau 16E / 23L, Rabiata Red 2NU, Mandarin Pearl 2IU; parts sellers tie Speedster touch-up numbers to Rabiata Red (595), Mandarin (596) and Calypso Red (597)"
+  },
+  "sm-vx220-dealer": {
+   "url": "http://homepages.force9.net/vx220/colour.html",
+   "what": "Vauxhall VX220 dealer page (Eastbourne Vauxhall; page no longer online, seen as a search snippet): solid colours Calypso Red, British Racing Green, Yellow and Black; two-coat metallic or pearl finishes Silver, Rabiata Red, Europa Blue, Dolphin Grey and Mandarin"
+  }
+ },
+ "cars": {
+  "OPE_5_AstraV8_03": {
+   "car_id": 546,
+   "year": 2003,
+   "make": "Opel",
+   "model": "#5 Astra V8 Coupe race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "OPE_Speedster_04": {
+   "car_id": 451,
+   "year": 2004,
+   "make": "Opel",
+   "model": "Speedster Turbo",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-opel-niedersachsen-2004",
+      "sm-vx220-dealer"
+     ],
+     "note": "a light silver metallic; Silber (M2) is the Speedster Turbo's silver (Moonland Grey is the other grey). Names are the English forms of Opel's German names (Opel's Speedster Turbo brochure, 04/2004).",
+     "runner_up": "Moonland Grey"
+    },
+    "2": {
+     "name": "Sapphire Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-opel-niedersachsen-2004",
+      "sm-vx220-dealer"
+     ],
+     "note": "a black; Saphirschwarz (M2) is the only black of the 2004 list. Names are the English forms of Opel's German names (Opel's Speedster Turbo brochure, 04/2004)."
+    },
+    "3": {
+     "name": "Rabiata Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "sm-opel-niedersachsen-2004",
+      "sm-vx220-dealer",
+      "sm-speedster-codes"
+     ],
+     "note": "a darker red; the German April 2004 list has only one red, Calypsorot, so this second red is Rabiata Red from the UK VX220 list and Opel's touch-up numbers (a guess). Names are the English forms of Opel's German names (Opel's Speedster Turbo brochure, 04/2004).",
+     "runner_up": "Calypso Red"
+    },
+    "4": {
+     "name": "Calypso Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-opel-niedersachsen-2004",
+      "sm-vx220-dealer",
+      "sm-speedster-codes"
+     ],
+     "note": "the bright red; Calypsorot (Uni) is the Speedster Turbo's red. Names are the English forms of Opel's German names (Opel's Speedster Turbo brochure, 04/2004).",
+     "runner_up": "Rabiata Red"
+    },
+    "5": {
+     "name": "Mandarin",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-opel-niedersachsen-2004",
+      "sm-vx220-dealer",
+      "sm-speedster-codes"
+     ],
+     "note": "an orange metallic; Mandarin (a 'Fantasy' paint) is the only orange. Names are the English forms of Opel's German names (Opel's Speedster Turbo brochure, 04/2004)."
+    },
+    "6": {
+     "name": "Brilliant Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-opel-niedersachsen-2004",
+      "sm-vx220-dealer"
+     ],
+     "note": "the solid yellow; Brillantgelb (Uni), the only yellow (the UK list calls it just Yellow). Names are the English forms of Opel's German names (Opel's Speedster Turbo brochure, 04/2004)."
+    },
+    "7": {
+     "name": "Le Mans Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "sm-opel-niedersachsen-2004",
+      "sm-vx220-dealer"
+     ],
+     "note": "a dark green; LeMans-Gruen (Mi2) is the only green of the German list, the UK VX220 list has British Racing Green instead. Names are the English forms of Opel's German names (Opel's Speedster Turbo brochure, 04/2004).",
+     "runner_up": "British Racing Green"
+    },
+    "8": {
+     "name": "Europa Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-opel-niedersachsen-2004",
+      "sm-vx220-dealer",
+      "sm-speedster-codes"
+     ],
+     "note": "a dark blue metallic; Europablau (Mi2) is the dark blue (Chagall Blue is the lighter 'Fantasy' blue, Colmar Blue a solid). Names are the English forms of Opel's German names (Opel's Speedster Turbo brochure, 04/2004).",
+     "runner_up": "Chagall Blue"
+    },
+    "9": {
+     "name": "Switch",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "sm-opel-niedersachsen-2004",
+      "sm-vx220-dealer"
+     ],
+     "note": "a violet-grey solid-looking colour; the unused 'Fantasy' paint of the list is Switch (Moonland Grey, a grey metallic, is the other candidate). Names are the English forms of Opel's German names (Opel's Speedster Turbo brochure, 04/2004).",
+     "runner_up": "Moonland Grey"
+    }
+   }
+  }
+ }
+}

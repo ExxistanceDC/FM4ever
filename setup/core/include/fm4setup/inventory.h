@@ -93,6 +93,9 @@ struct InventorySource {
   // A pack of ported cars made from another source's files (newer_cars.json "packs": the Mid-engine Madness Launch Pack
   // from fm2023.steam): found when that source is.
   std::string made_from;
+  // Rows whose packages hold this row's cars as well (its ports' other_sources, Forza Horizon's October Car Pack for
+  // the LCE: Day1 DLC Pack): setup shows them as one row with this one, found where any of them is, itself first.
+  std::vector<std::string> other_rows;
 };
 
 struct BankNeed {
@@ -105,6 +108,8 @@ struct InventoryPort {
   std::string name;
   std::string game;
   std::string source;
+  // rows whose package holds the same car: any one of them stands in for `source`, which is taken first
+  std::vector<std::string> other_sources;
   bool install_default = true;
   std::vector<BankNeed> bank_needs;
   std::string package;   // its content package (4d53091048xxxxxx), as the registry allocated it
@@ -191,6 +196,9 @@ struct Inventory {
   // Another edition of a source (same_as `id`, e.g. FM3's Ultimate Collection Disc 1 for fm3.disc1) with this
   // default.xex media id, or nullptr.
   const InventorySource* SameAsByMedia(std::string_view id, uint32_t media_id) const;
+  // A row's name in setup's list: its own, or with its other_rows "October Car Pack or LCE: Day1 DLC Pack" (the
+  // rows in inventory order).
+  std::string RowName(const InventorySource& s) const;
 };
 
 bool LoadInventory(const std::filesystem::path& path, Inventory& out, std::string* error);

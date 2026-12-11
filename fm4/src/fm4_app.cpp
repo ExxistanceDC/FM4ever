@@ -33,11 +33,13 @@
 #include "app/dlc_achievements.h"
 #include "app/benchmark_results.h"
 #include "app/crash_handler.h"
+#include "app/custom_music_host.h"
 #include "app/file_query_debug.h"
 #include "app/first_run_resolution.h"
 #include "app/gameplay_credit.h"
 #include "app/game_code_message.h"
 #include "app/gpu_check.h"
+#include "app/guide.h"
 #include "app/install_paths.h"
 #include "app/log_privacy.h"
 #if FM4EVER_DEV_TOOLS
@@ -53,6 +55,8 @@
 #include "app/scripted_input.h"
 #include "app/single_instance.h"
 #include "app/startup_summary.h"
+#include "app/system_load.h"
+#include "game/stutter_log.h"
 #include "app/text_entry.h"
 #include "app/user_settings.h"
 #include "app/window_place.h"
@@ -325,12 +329,14 @@ void Fm4App::OnPostSetup() {
   fm4::settings::Initialize(&app_context(), window());
   fm4::benchmark_results::Initialize(&app_context());
   fm4::quit_dialog::Initialize(&app_context());
+  fm4::guide::Initialize(&app_context());  // the in-game guide: F1, BACK + START
   fm4::room_dialog::Initialize(&app_context());
   fm4::laps_dialog::Initialize(&app_context());
   fm4::gameplay_credit::Initialize(&app_context());  // GAMEPLAY's credit line
   fm4::options_prompt::Initialize(&app_context());  // the mode select's OPTIONS prompt
   fm4::title_version::Initialize(&app_context());   // FM4ever's version on the title
   fm4::achievements_page::Initialize(&app_context());
+  fm4::custom_music::Initialize();  // the player's own music: nothing runs with CUSTOM MUSIC OFF
   // Before the module launches, so before the game reads (or writes) the profile.
   fm4::save_backup::Run(user_data_root(), runtime()->kernel_state()->user_profile()->xuid(),
                         runtime()->kernel_state()->title_id());
@@ -343,6 +349,7 @@ void Fm4App::OnPostSetup() {
     fm4::arcade_cars::SetProfileFolder(user_data_root().lexically_normal() / xuid / title);
     fm4::offline_achievements::SetProfileFolder(user_data_root().lexically_normal() / xuid / title);
     fm4::first_run::SetProfileFolder(user_data_root().lexically_normal() / xuid / title);
+    fm4::gameplay_rules::SetProfileFolder(user_data_root().lexically_normal() / xuid / title);
     // The benchmark's replay is a package of its own (SDK patch 70).
     runtime()->kernel_state()->content_manager()->SetPackagePathOverride(
         [](uint64_t, const rex::system::xam::XCONTENT_AGGREGATE_DATA& data) -> fs::path {
@@ -351,6 +358,7 @@ void Fm4App::OnPostSetup() {
         });
   }
   fm4::file_query_debug::Install(runtime()->kernel_state()->file_system());
+  fm4::stutter::Install(runtime()->kernel_state()->file_system());  // [slow open]
   MountCacheDevices();
   InstallDisc2Content();
   InstallDlcContent();
@@ -385,6 +393,8 @@ void Fm4App::OnPostSetup() {
     summary.content_packages = user_data_root() / "0000000000000000" / title / "00000002";
     fm4::startup_summary::Start(summary);
   }
+  // The [load] line every 10 s: the whole PC's CPU / GPU use beside FM4ever's, on a thread of its own.
+  fm4::system_load::Start();
 }
 
 void Fm4App::OnConfigureFonts(ImFontAtlas* atlas) { fm4::text_entry::ConfigureFonts(atlas); }
@@ -438,6 +448,7 @@ void Fm4App::OnWindowPlacementChanged() { fm4::window_place::Changed(); }
 bool Fm4App::OnWindowCloseRequested() {
   fm4::window_place::SaveNow();
   fm4::gpu::SavePipelineCaches();
+  fm4::offline_achievements::FlushFiles();
   // A normal close leaves through the SDK's quick exit, which never reaches OnShutdown: the
   // DualSense gets its free triggers and player colour back here.
   fm4::pad_effects::Stop();
@@ -447,6 +458,7 @@ bool Fm4App::OnWindowCloseRequested() {
 void Fm4App::OnShutdown() {
   fm4::window_place::SaveNow();
   fm4::gpu::SavePipelineCaches();
+  fm4::offline_achievements::FlushFiles();
   fm4::pad_effects::Stop();  // the DualSense back to free triggers and its player colour
 #if FM4EVER_DEV_TOOLS
   fm4::pad_check::Stop();
@@ -645,17 +657,18 @@ void Fm4App::InstallBuiltinContent() {
   }
 
   // My Profile > OPTIONS > GAMEPLAY (game\gameplay_rules.h): the rows away from ORIGINAL as one package
-  // whose patch runs after every other; none at all with every row ORIGINAL (the game's data as without the page).
+  // whose patch runs after every other; none at all with every row ORIGINAL (the game's data as without the page), nor
+  // when only rows without statements are on (TIRE GRIP; WORLD TOUR LENGTH).
   {
     namespace rules = fm4::gameplay_rules;
     const rules::Rules active = rules::FromSettings();
     rules::SetActive(active);
-    const std::string sql = rules::Sql(active);
+    const std::string sql = rules::PackageSql(active);
     if (!sql.empty()) {
       builtin(rules::kPackage, rules::kOffer, rules::kDisplayName, rules::kPatch, sql);
       REXLOG_INFO("fm4: gameplay rules in place ({} statements)", std::count(sql.begin(), sql.end(), '\n'));
     } else if (builtin(rules::kPackage, rules::kOffer, "", "", "")) {
-      REXLOG_INFO("fm4: gameplay rules removed (every GAMEPLAY row ORIGINAL)");
+      REXLOG_INFO("fm4: gameplay rules removed (no GAMEPLAY row needs a database statement)");
     }
   }
 }

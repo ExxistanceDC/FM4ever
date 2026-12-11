@@ -69,7 +69,7 @@ std::string g_card;   // the card and why its guess, for the log
 int g_skipped = 0;
 int g_frames = 0;
 double g_sum_ms = 0;
-uint32_t g_area = 0;  // the scale across times down the race is drawn at
+int64_t g_pixels = 0;  // the pixels the race is drawn at (fm4::gpu::InternalResolutionPixels)
 Clock::time_point g_since;
 Pick g_pick;
 
@@ -138,7 +138,7 @@ void Finish(Clock::time_point now) {
                 g_frames, mean, ChoiceName(g_guess));
     return;
   }
-  const int64_t pixels = int64_t(g_area) * 1280 * 720;
+  const int64_t pixels = g_pixels;
   if (CostFactor(pixels) <= 0) {
     // Drawn past the measured sizes (fm4.toml's MATCH DISPLAY on a very large screen, a profile already there): no
     // prediction from it, so the card's guess.
@@ -198,8 +198,15 @@ void Start(rex::system::IGraphicsSystem* graphics) {
   settings::DisplaySize(&width, &height);
   if (!height) height = int(settings::DisplayRenderScale()) * 720;
   const float factor = fm4::aspect::Factor();
-  g_choices = Choices(MatchScale(height),
-                      [factor](int scale) { return int(settings::RenderWidthScale(uint32_t(scale), factor)); });
+  if (settings::ExactScales()) {
+    // The sizes INTERNAL RESOLUTION really draws at the screen's shape.
+    const settings::RenderScale match = settings::RenderScaleFor(kMatchDisplay);
+    g_choices = ExactChoices(int(match.x.Host(1280)), int(match.y.Host(720)),
+                             [](int scale) { return int(settings::RenderScaleFor(scale).x.Host(1280)); });
+  } else {
+    g_choices = Choices(MatchScale(height),
+                        [factor](int scale) { return int(settings::RenderWidthScale(uint32_t(scale), factor)); });
+  }
   const Card card = ReadCard(graphics);
   const CardGuess by_card = GuessByCard(card.name, card.memory_gb);
   g_card = card.name.empty() ? std::string("no card name read: ") + by_card.why
@@ -223,7 +230,8 @@ void Start(rex::system::IGraphicsSystem* graphics) {
   // run keeps fm4.toml's value; the game shows which it is.
   const int setting = REXCVAR_GET(fm4_renderer_resolution_scale);
   const settings::RenderScale now = settings::RenderScaleFor(setting);
-  g_guess = {setting, int(now.y), 1280 * int(now.x), 720 * int(now.y)};
+  // (With the exact scales a rational one: its card class by its whole rows, at least 1.)
+  g_guess = {setting, int(std::max(now.y.floor(), 1u)), int(now.x.Host(1280)), int(now.y.Host(720))};
   g_state = kWaitRace;
   REXLOG_INFO("[first run] a fresh install's settings with a profile already there: INTERNAL RESOLUTION stays {} for "
               "now; measured if the opening race comes, {} ({}) saved if the mode select comes first",
@@ -243,7 +251,7 @@ void OnFrame(double gpu_ms) {
       if (!world || loading || mode == 4 || mode == 5) return;
       g_skipped = g_frames = 0;
       g_sum_ms = 0;
-      g_area = fm4::gpu::InternalResolutionArea();
+      g_pixels = fm4::gpu::InternalResolutionPixels();
       {
         int expected = kWaitRace;  // (the mode select may have ended it meanwhile)
         if (!g_state.compare_exchange_strong(expected, kMeasuring)) return;
@@ -261,7 +269,7 @@ void OnFrame(double gpu_ms) {
         g_state = kWaitRace;
         return;
       }
-      if (fm4::gpu::InternalResolutionArea() != g_area) {
+      if (fm4::gpu::InternalResolutionPixels() != g_pixels) {
         g_state = kDone;
         REXLOG_INFO("[first run] the resolution changed during the opening race: left as it is, nothing saved");
         return;

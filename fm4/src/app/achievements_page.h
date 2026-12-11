@@ -12,6 +12,12 @@
 // achievement catalogue, read from the executable's XDBF resource).
 #pragma once
 
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "app/game_ui_art.h"
+
 namespace rex::ui {
 class WindowedAppContext;
 }
@@ -37,5 +43,26 @@ bool Showing();
 
 // Development build: fm4_debug_achievements_page opens the page by itself (a test aid).
 void StartDebugTrigger();
+
+// The achievements as the page lists them, for the in-game guide's ACHIEVEMENTS: the SDK's catalogue
+// (the executable's order, or a content pack's table) with the player's unlocks. Any thread.
+struct Achievement {
+  uint32_t id = 0, image_id = 0, gamerscore = 0;
+  std::string name;  // in the game's upper case
+  std::string description, locked_description;
+  bool unlocked = false;
+  std::string status;  // "UNLOCKED <date>" (the system's short date) or "LOCKED"
+};
+std::vector<Achievement> List();
+
+// Their pictures in one atlas: entry i's at cell 2i (as it is) and 2i + 1 (grey, for a locked one), each
+// kPictureSize square inside a kPictureCell cell (a 1-texel apron), kPictureColumns cells a row. False when none
+// could be read. Any thread.
+inline constexpr int kPictureSize = 64, kPictureCell = kPictureSize + 2, kPictureColumns = 16;
+struct Pictures {
+  game_ui_art::Image image;
+  std::vector<bool> present;  // by entry
+};
+bool ListPictures(const std::vector<Achievement>& list, Pictures* out);
 
 }  // namespace fm4::achievements_page

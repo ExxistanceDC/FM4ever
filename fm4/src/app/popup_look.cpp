@@ -12,6 +12,7 @@
 #include <vector>
 
 #include <rex/logging.h>
+#include <rex/string.h>
 #include <rex/ui/imgui_drawer.h>
 
 #include "app/game_font.h"
@@ -142,8 +143,15 @@ void Art::Release() {
   frame_texts_.clear();
   pieces_.clear();
   buttons_.clear();
+  kept_.clear();
   first_ = true;
 }
+
+void Art::Keep(const rex::ui::ImmediateTexture* texture, std::shared_ptr<const game_ui_art::Image> image) {
+  if (texture) kept_[texture] = std::move(image);
+}
+
+void Art::Forget(const rex::ui::ImmediateTexture* texture) { kept_.erase(texture); }
 
 const Art::ButtonArt& Art::ButtonOf(pad_glyphs::Button button) {
   auto [it, fresh] = buttons_.try_emplace(int(button));
@@ -159,9 +167,18 @@ const Art::ButtonArt& Art::ButtonOf(pad_glyphs::Button button) {
 
 void Art::BeginFrame(float s) {
   frame_texts_.clear();
+  ++frame_;
   if (std::abs(s - s_) > s_ * 0.01f) {
     pieces_.clear();
     s_ = s;
+  }
+  // A full cache lets go of the texts the last frame did not draw - here, before this frame draws anything: a
+  // texture freed after a draw of this frame was recorded would be read freed when the frame is presented (the
+  // in-game guide's achievements list, scrolled, crashed so in D3D12 while the cache was emptied mid-frame).
+  if (pieces_.size() > kPieceCache) {
+    for (auto it = pieces_.begin(); it != pieces_.end();) {
+      it = it->second.used + 1 < frame_ ? pieces_.erase(it) : std::next(it);
+    }
   }
   const uint32_t generation = pad_style::Generation();
   if (first_ || generation != generation_) {
@@ -175,21 +192,30 @@ void Art::BeginFrame(float s) {
 }
 
 const Art::Piece* Art::Get(Face face, std::string_view text) {
-  if (text.empty() || s_ <= 0.0f) return nullptr;
-  const auto key = std::make_tuple(int(face), std::string(text));
-  if (const auto it = pieces_.find(key); it != pieces_.end()) return it->second.texture ? &it->second : nullptr;
-  if (pieces_.size() > 256) {
-    frame_texts_.clear();
-    pieces_.clear();
+  return Get(int(face), FontOf(face), CapOf(face) * s_, text, false);
+}
+
+const Art::Piece* Art::Get(int face_key, const game_font::Font* font, float cap, std::string_view text, bool utf8) {
+  if (text.empty() || s_ <= 0.0f || cap <= 0.0f) return nullptr;
+  const auto key = std::make_tuple(face_key, int(std::lround(cap * 64.0f)), std::string(text));
+  if (const auto it = pieces_.find(key); it != pieces_.end()) {
+    it->second.used = frame_;
+    return it->second.texture ? &it->second : nullptr;
   }
+  // (Never emptied here: a texture this frame has drawn must live until it is presented; BeginFrame trims.)
   Piece& piece = pieces_[key];
-  const float cap = CapOf(face) * s_;
+  piece.used = frame_;
+  // The characters: Latin-1 (ASCII, and the middle dot) or UTF-8.
+  std::u16string chars;
+  if (utf8) {
+    chars = rex::string::to_utf16(text);
+  } else {
+    for (const char c : text) chars.push_back(char16_t(uint8_t(c)));
+  }
   game_ui_art::Image image;
   float cap_top = 0.0f;
-  if (const game_font::Font* font = FontOf(face)) {
+  if (font) {
     // FM4's own face, drawn as the game draws it.
-    std::u16string chars;
-    for (const char c : text) chars.push_back(char16_t(uint8_t(c)));  // Latin-1 (ASCII, and the middle dot)
     const float em = cap / game_font::CapHeight(font);
     constexpr int kPad = 4;
     const float ascent = game_font::Ascent(font) * em, descent = game_font::Descent(font) * em;
@@ -208,7 +234,7 @@ const Art::Piece* Art::Get(Face face, std::string_view text) {
   } else {
     // Without the player's fonts: the title's own face (Bahnschrift Bold Condensed on Windows).
     std::wstring wide;
-    for (const char c : text) wide.push_back(wchar_t(uint8_t(c)));  // Latin-1, as above (the middle dot)
+    for (const char16_t c : chars) wide.push_back(wchar_t(c));
     quit_dialog::TitleArt art;
     if (!quit_dialog::RenderTitle(wide.c_str(), cap, &art)) return nullptr;
     image = std::move(art.image);
@@ -237,6 +263,62 @@ const Art::Piece* Art::Get(Face face, std::string_view text) {
 float Art::Width(Face face, std::string_view text) {
   const Piece* p = Get(face, text);
   return p ? float(p->ink_right - p->ink_left) : 0.0f;
+}
+
+float Art::WidthAt(game_font::Face font, float cap, std::string_view text) {
+  const Piece* p = Get(100 + int(font), game_font::Get(font), cap * s_, text, true);
+  return p ? float(p->ink_right - p->ink_left) : 0.0f;
+}
+
+float Art::TextAt(ImDrawList* draw, game_font::Face font, float cap, std::string_view text, float x, float cap_top,
+                  ImU32 colour, float align) {
+  const Piece* p = Get(100 + int(font), game_font::Get(font), cap * s_, text, true);
+  if (!p) return 0.0f;
+  const float ink = float(p->ink_right - p->ink_left);
+  const ImVec2 a(std::round(x - ink * align) - float(p->ink_left), std::round(cap_top) - float(p->cap_top));
+  const ImVec2 b(a.x + float(p->width), a.y + float(p->height));
+  if (clip_) {
+    draw->PushClipRect(ImVec2(clip_x0_, a.y), ImVec2(clip_x1_, b.y), true);
+    draw->AddImage(Ref(p->texture), a, b, ImVec2(0, 0), ImVec2(1, 1), colour);
+    draw->PopClipRect();
+    frame_texts_.push_back({p, a.x + p->origin_x, a.y + p->baseline, colour, clip_x0_, clip_x1_});
+  } else {
+    draw->AddImage(Ref(p->texture), a, b, ImVec2(0, 0), ImVec2(1, 1), colour);
+    frame_texts_.push_back({p, a.x + p->origin_x, a.y + p->baseline, colour});
+  }
+  return ink;
+}
+
+void Art::ClipX(float x0, float x1) {
+  clip_ = true;
+  clip_x0_ = x0;
+  clip_x1_ = x1;
+}
+
+void Art::NoClipX() { clip_ = false; }
+
+float Art::BallWidth(pad_glyphs::Button button, float ball) {
+  const ButtonArt& art = ButtonOf(button);
+  const pad_glyphs::Picture& picture = art.picture;
+  if (!art.texture || !picture.height) return pad_glyphs::Width(button, ball);
+  const float aspect = float(picture.width) / float(picture.height);
+  return (aspect - 2.0f * picture.ball_from) * (ball / picture.ball_size);
+}
+
+float Art::Ball(ImDrawList* draw, pad_glyphs::Button button, float left, float ball_top, float ball) {
+  const ButtonArt& art = ButtonOf(button);
+  const pad_glyphs::Picture& picture = art.picture;
+  if (!art.texture || !picture.height) {
+    pad_glyphs::Draw(draw, ImGui::GetFont(), ImVec2(left, ball_top + ball * 0.5f), ball, button);
+    return pad_glyphs::Width(button, ball);
+  }
+  // As Prompts: the picture sized so its button is `ball` tall, in its own shape.
+  const float size = ball / picture.ball_size;
+  const float aspect = float(picture.width) / float(picture.height);
+  const float key = (aspect - 2.0f * picture.ball_from) * size;
+  const ImVec2 at(std::round(left - picture.ball_from * size), std::round(ball_top - picture.ball_from * size));
+  draw->AddImage(Ref(art.texture), at, ImVec2(at.x + size * aspect, at.y + size));
+  return key;
 }
 
 float Art::Text(ImDrawList* draw, Face face, std::string_view text, float x, float cap_top, ImU32 colour,
@@ -322,10 +404,11 @@ void Art::Capture(ImDrawList* draw, const ImVec2& display) {
     }
   }
   for (const auto& [button, art] : buttons_) add(art.texture.get(), art.image);
+  for (const auto& [texture, image] : kept_) add(texture, image);
   for (const TextCall& call : frame_texts_) {
     if (call.piece->font) {
-      capture->texts.push_back(
-          {call.piece->font, call.piece->chars, call.piece->cap, 0.0f, 0.0f, call.x, call.baseline, call.colour});
+      capture->texts.push_back({call.piece->font, call.piece->chars, call.piece->cap, 0.0f, 0.0f, call.x,
+                                call.baseline, call.colour, call.clip_x0, call.clip_x1});
     }
   }
   // A triangle not on the dialog's pictures: a shape in plain colours (on ImGui's white texel), ImGui's letters (its

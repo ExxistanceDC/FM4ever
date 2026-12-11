@@ -48,12 +48,33 @@
 #include "gpu/hdr_display.h"
 #include "gpu/shadow_capture.h"
 #include "app/path_text.h"
+#include "app/dev_tools.h"
+
+FM4_DEV_CVAR_BOOL(fm4_debug_settings_rows, false, "FM4",
+                  "Test aid: the start-up summary also lists PC DISPLAY's and PC GRAPHICS' rows whole - "
+                  "label, shown or hidden, the current choice, every choice and the description - as the "
+                  "pages read them now (pictures of the pages without opening them)");
 
 namespace fm4::startup_summary {
 namespace {
 
 namespace fs = std::filesystem;
 using fm4::settings::Page;
+
+// fm4_debug_settings_rows: one line a row, fields apart by " | ", choices by " ; ".
+void LogRows(Page page, const char* name) {
+  const std::vector<fm4::settings::Setting> rows = fm4::settings::Snapshot(page);
+  std::vector<int> current;
+  for (const fm4::settings::Setting& s : rows) current.push_back(s.current);
+  const std::vector<bool> hidden = fm4::settings::HiddenRows(page, current);
+  for (size_t k = 0; k < rows.size(); ++k) {
+    const fm4::settings::Setting& s = rows[k];
+    std::string choices;
+    for (const std::string& c : s.choices) choices += (choices.empty() ? "" : " ; ") + c;
+    REXLOG_INFO("[settings rows] {} | {} | {} | {} | {} | {}", name, s.label,
+                k < hidden.size() && hidden[k] ? "hidden" : "shown", s.current, choices, s.description);
+  }
+}
 
 Context g_context;
 std::string g_renderer, g_gpu;  // as the renderer started (Start)
@@ -394,7 +415,13 @@ void LogSummary() {
   for (const std::string& line : fm4::gpu_check::SummaryLines()) REXLOG_INFO("[fm4ever] {}", line);
   LogDisplay(DisplayLine(), false);
   REXLOG_INFO("[fm4ever] PC DISPLAY: {}", SettingsLine(Page::kDisplay, false));
-  REXLOG_INFO("[fm4ever] PC GRAPHICS: {}", SettingsLine(Page::kGraphics, false));
+  // The scene in the Xbox 360's bands: no row, a hand-written config line only.
+  REXLOG_INFO("[fm4ever] PC GRAPHICS: {}{}", SettingsLine(Page::kGraphics, false),
+              Flag("fm4_xbox360_scene_bands") == "true" ? "; SCENE = XBOX 360 BANDS (fm4_xbox360_scene_bands)" : "");
+  if (REXCVAR_GET(fm4_debug_settings_rows)) {
+    LogRows(Page::kDisplay, "PC DISPLAY");
+    LogRows(Page::kGraphics, "PC GRAPHICS");
+  }
   REXLOG_INFO("[fm4ever] HUD: {}", SettingsLine(Page::kHud, false));  // COCKPIT FOV, POWER UNITS
   const std::string enhancements = SettingsLine(Page::kEnhancements, true);
   REXLOG_INFO("[fm4ever] ENHANCEMENTS: {}", enhancements.empty() ? "all at their defaults" : enhancements);

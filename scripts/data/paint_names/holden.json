@@ -1,0 +1,373 @@
+{
+ "format": 1,
+ "make": "Holden",
+ "about": "Holden paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "hg-carsales-w427": {
+   "url": "https://www.carsales.com.au/editorial/details/production-of-w427-commences-6639",
+   "what": "Carsales, W427 production news (seen as a search snippet): five colours, red, white, black, silver and a charcoal, with the Panorama Silver show-car colour not offered; last car built in Heron white"
+  },
+  "hg-goauto-e2": {
+   "url": "https://goauto.com.au/car-reviews/hsv/e-series-2/range/2009-09-22/34556.html",
+   "what": "GoAuto, HSV E Series 2 range (seen as a search snippet): a choice of 12 colours, Heron, Nitrate, Sting, Phantom, Evoke, Voodoo, Karma, Sandstorm, Atomic, Wildfire, Red Passion and Poison Ivy (the E3 kept most of these); the page does not say what colour each is"
+  },
+  "hg-hsv-e3": {
+   "url": "https://www.hsv.com.au/live/story/designer-touches-for-hsv-e-series3/413e46fb-ab1f-4887-a43b-5f8d22233ee6/",
+   "what": "HSV news, E Series 3 designer touches: four new colours Hazard Yellow (the launch hero colour), Alto Grey, Sizzle (a dark red) and Mirage Glow (a soft gold, Senator and Grange only). The full E3 palette is not on the page"
+  },
+  "hg-hsvdb-w427": {
+   "url": "https://hsvdatabase.com.au/?p=1754",
+   "what": "HSV database, W427: built in five colours, 137 cars: Phantom (metallic black) 44, Heron (white) 35, Sting (red) 29, Nitrate (metallic silver, also called Switch Blade) 23, Evoke (metallic grey) 6"
+  }
+ },
+ "cars": {
+  "HOL_11_CommodoreVE_11": {
+   "car_id": 1409,
+   "year": 2011,
+   "make": "Holden",
+   "model": "#11 Commodore VE",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HOL_1_CommodoreVE_11": {
+   "car_id": 1408,
+   "year": 2011,
+   "make": "Holden",
+   "model": "#1 Commodore VE",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HOL_2_CommodoreVE_09": {
+   "car_id": 1152,
+   "year": 2009,
+   "make": "Holden",
+   "model": "#2 Commodore VE",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HOL_33_CommodoreVE_09": {
+   "car_id": 1132,
+   "year": 2009,
+   "make": "Holden",
+   "model": "#33 Commodore VE",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HOL_33_CommodoreVE_11": {
+   "car_id": 1411,
+   "year": 2011,
+   "make": "Holden",
+   "model": "#33 Commodore VE",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HOL_39_CommodoreVE_09": {
+   "car_id": 1151,
+   "year": 2009,
+   "make": "Holden",
+   "model": "#39 Commodore VE",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HOL_51_CommodoreVE_09": {
+   "car_id": 1153,
+   "year": 2009,
+   "make": "Holden",
+   "model": "#51 Commodore VE",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HOL_88_CommodoreVE_11": {
+   "car_id": 1414,
+   "year": 2011,
+   "make": "Holden",
+   "model": "#88 Commodore VE",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HOL_8_CommodoreVE_11": {
+   "car_id": 1450,
+   "year": 2011,
+   "make": "Holden",
+   "model": "#8 Commodore VE",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HOL_HSVGTS_11": {
+   "car_id": 1396,
+   "year": 2011,
+   "make": "Holden",
+   "model": "HSV GTS",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Hazard Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hsv-e3",
+      "hg-goauto-e2"
+     ],
+     "note": "the solid yellow; Hazard (yellow) was the E3 series' hero colour",
+     "runner_up": "Hazard"
+    },
+    "2": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hg-hsv-e3",
+      "hg-goauto-e2"
+     ],
+     "note": "an orange metallic; the E-series list has Atomic and Wildfire, not confirmed which are orange",
+     "runner_up": "Atomic"
+    },
+    "3": {
+     "name": "Sting Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hsv-e3",
+      "hg-goauto-e2"
+     ],
+     "note": "the solid red; Sting was the series' red (Sizzle is a dark red, Red Passion another red)",
+     "runner_up": "Sizzle"
+    },
+    "4": {
+     "name": "Poison Ivy",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hg-hsv-e3",
+      "hg-goauto-e2"
+     ],
+     "note": "a green-teal metallic; a model-car listing describes the E3 GTS in 'striking Poison Ivy' but no page says what colour that is",
+     "runner_up": "Teal"
+    },
+    "5": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hg-hsv-e3",
+      "hg-goauto-e2"
+     ],
+     "note": "a very dark blue-grey metallic; the E-series list has Voodoo and Karma, not confirmed",
+     "runner_up": "Voodoo"
+    },
+    "6": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hg-hsv-e3",
+      "hg-goauto-e2"
+     ],
+     "note": "a bright blue metallic; no HSV blue name could be tied to it",
+     "runner_up": "Voodoo"
+    },
+    "7": {
+     "name": "Phantom",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hsv-e3",
+      "hg-goauto-e2"
+     ],
+     "note": "the black (Phantom)"
+    },
+    "8": {
+     "name": "Alto Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hg-hsv-e3",
+      "hg-goauto-e2"
+     ],
+     "note": "a mid grey metallic; Alto Grey was new for the E3, Evoke the earlier charcoal",
+     "runner_up": "Evoke"
+    },
+    "9": {
+     "name": "Nitrate",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hsv-e3",
+      "hg-goauto-e2"
+     ],
+     "note": "the light silver metallic (Nitrate)",
+     "runner_up": "Alto Grey"
+    },
+    "10": {
+     "name": "Heron White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hsv-e3",
+      "hg-goauto-e2"
+     ],
+     "note": "the solid white (Heron)",
+     "runner_up": "Heron"
+    }
+   }
+  },
+  "HOL_HSVw427_09": {
+   "car_id": 1186,
+   "year": 2009,
+   "make": "Holden",
+   "model": "HSV W427",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Heron White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hg-hsvdb-w427",
+      "hg-carsales-w427"
+     ],
+     "note": "the solid white (Heron)",
+     "runner_up": "Heron"
+    },
+    "2": {
+     "name": "Nitrate",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hsvdb-w427",
+      "hg-carsales-w427"
+     ],
+     "note": "the light silver metallic (Nitrate, also called Switch Blade; the swatch has a green-grey tint)",
+     "runner_up": "Evoke"
+    },
+    "3": {
+     "name": "Evoke",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hsvdb-w427",
+      "hg-carsales-w427"
+     ],
+     "note": "the dark grey metallic (Evoke, a charcoal; the rarest W427 colour with 6 built)",
+     "runner_up": "Nitrate"
+    },
+    "4": {
+     "name": "Phantom",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hg-hsvdb-w427",
+      "hg-carsales-w427"
+     ],
+     "note": "the black (Phantom, a metallic black)"
+    },
+    "5": {
+     "name": "Sting Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hg-hsvdb-w427",
+      "hg-carsales-w427"
+     ],
+     "note": "the solid red (Sting)"
+    }
+   }
+  }
+ }
+}

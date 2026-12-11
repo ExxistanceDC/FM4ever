@@ -12,7 +12,8 @@
 // FM4_DEBUG_SLOW_SAMPLES=<file>[@<seconds>,<duration>]: the host call stacks of the game thread,
 // the render thread and the GPU thread, each about once a millisecond, with their QPC times, for
 // a development script to sum up inside the slow frames only - while RUN BENCHMARK measures,
-// or from <seconds> after the first frame for <duration> seconds.
+// from <seconds> after the first frame for <duration> seconds; <file>@scene:<hex
+// id>,<duration> starts as the UI goes to that scene (scene:CF, the race's results).
 //
 // The hooks the probe needs (the render loop's iteration sub_822DADD8, D3D's wait for the GPU
 // sub_822B06B8 and its spin sub_826EDE50) are in both builds (the hook set is one); in the end-user

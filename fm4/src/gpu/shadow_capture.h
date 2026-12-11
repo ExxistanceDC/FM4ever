@@ -28,6 +28,8 @@ void InstallShadowCapture(rex::system::IGraphicsSystem* graphics, rex::memory::M
 // scale down): the one last handed to the native renderer (INTERNAL RESOLUTION, or the display's
 // with an upscaler), else the settings'. Any thread.
 uint32_t InternalResolutionArea();
+// The pixels the frame is drawn at (width times height, a rational scale's exact size). Any thread.
+int64_t InternalResolutionPixels();
 
 // Whether the native renderer started and draws what is shown (fm4_renderer_present), rather than the
 // SDK's emulated GPU: for the log's start-up summary (app\startup_summary.h). Any thread.
@@ -37,6 +39,18 @@ bool NativeRendererPresenting();
 // both the native renderer and the SDK's emulated GPU; off gives the settings' way back. For the
 // BigShot capture (game\bigshot.cpp). Any thread.
 void ExactWritebacks(bool on);
+
+// The pipeline precompile's keys the settings draw that are not built yet, as of the native
+// renderer's last swap, and that swap's count: a race's hand-over waits on its loading
+// screen until none are left (game\loop_rate.cpp). {0, 0} while the native renderer does not present.
+// Any thread.
+struct PendingPipelines {
+  uint32_t keys = 0;
+  uint32_t swap = 0;
+};
+PendingPipelines PipelinesPending();
+// While on, the precompile workers run at normal priority (the hand-over's hold). Any thread.
+void HoldForPipelines(bool on);
 
 // The native renderer's pipeline caches on disk brought up to date (Vulkan's compiled pipelines),
 // waiting until written: at the window's close, before the quick exit. Any thread.

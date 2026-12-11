@@ -220,9 +220,10 @@ class Executor {
   // resolution scale on at least one axis, above it on none - with `pipelines` (built at that
   // raster), and FSR writes the scene at the resolution scale. 0 (or not below the scale): the scene
   // at the scale (native anti-aliasing). From the next draw.
-  void set_scene_raster(uint32_t raster_x, uint32_t raster_y, Pipelines* pipelines);
-  uint32_t scene_raster_x() const { return scene_raster_x_; }
-  uint32_t scene_raster_y() const { return scene_raster_y_; }
+  // (Whole rasters: a fractional scene raster is)
+  void set_scene_raster(Ratio raster_x, Ratio raster_y, Pipelines* pipelines);
+  Ratio scene_raster_x() const { return scene_raster_x_; }
+  Ratio scene_raster_y() const { return scene_raster_y_; }
   // At each swap (after EndFrame): the next frame's jitter; `frame_ms` the game's frame time.
   void BeginUpscaleFrame(float frame_ms);
   const char* upscale_name() const { return upscale_ ? upscale_->backend_name() : "none"; }
@@ -824,6 +825,7 @@ class Executor {
                        Textures::BoundTextureInfo* out, bool hudless = false);
   // How much wider than the texture the presenter shows a frame widened by `frame_wide` (below 1:
   // narrower, a taller frame shown at its shape).
+  // (Whole scales; a fractional scale of the shape rule shows the texture as it is, B5.)
   float PresentStretch(float frame_wide) const {
     return scale_.x == scale_.y && (frame_wide > 1.001f || (frame_wide > 0.0f && frame_wide < 0.999f))
                ? frame_wide
@@ -840,6 +842,13 @@ class Executor {
   // Recorded after PrepareSwapTexture and FadeSwapSides; false = present `in` as it is.
   bool DrawOverlayText(const Textures::BoundTextureInfo& in, const std::vector<std::string>& lines,
                        float stretch, float output_aspect, Textures::BoundTextureInfo* out);
+  // The in-game guide's backdrop (shaders\backdrop_blur.hlsl): a copy of the frame to present blurred
+  // (a Gaussian at a quarter of its size, `radius` the blur's reach as a share of the frame's height: two sigmas)
+  // and darkened by `dim`, mixed with the frame by `strength` (0..1, the fade). Recorded after DrawOverlayText (the
+  // performance read-out blurs with the frame), before the HDR encoding; false = present `in` as it is (strength
+  // 0, or a pass failed).
+  bool BlurBackdrop(const Textures::BoundTextureInfo& in, float strength, float radius, float dim,
+                    Textures::BoundTextureInfo* out);
 
   // HDR output (exec\hdr.h). Set between frames; off (the default) changes nothing.
   // On, each tone-map draw is followed by its HDR counterpart (RecordHdrToneMap).
@@ -1130,11 +1139,15 @@ class Executor {
   // bits, no pixel kills, alpha test or sample mask, filled - the guest pixels it covers whole
   // (its x0 ... y1), so nothing there needs loading first. False: not such a draw. `flat`: whether
   // it is the XDK's clear writing one colour (`flat_color`) and depth (vertex `z`) everywhere.
+  // `host_clip`: for such a clear at a rational raster, the host edges of its right and bottom guest
+  // edges where those are whole guest pixels (else INT32_MAX): the draw's scissor ends there, so the
+  // clear ends with its last guest pixel's block instead of part-way into the next one's first host
+  // pixel (half its samples on a 4x target, and the tile column beyond reached for it).
   bool RectDraw(const DrawInput& input, const rex::graphics::DxbcShader& vs,
                 const rex::graphics::DxbcShader* ps, const Pipelines::DrawPipeline& dp,
                 const rex::graphics::draw_util::ViewportInfo& viewport,
-                const rex::graphics::draw_util::Scissor& scissor, uint32_t pitch, uint32_t raster_x,
-                uint32_t raster_y, Edram::Overwrite* out, bool* flat, float* z, float* flat_color);
+                const rex::graphics::draw_util::Scissor& scissor, uint32_t pitch, Ratio raster_x,
+                Ratio raster_y, Edram::Overwrite* out, bool* flat, float* z, float* flat_color, gfx::Rect* host_clip);
   // The EDRAM dwords the XDK's clear writes into the bound render
   // targets (RectDraw's flat colour and depth): into `overwrite`'s
   // constants where the host's conversion of them is exact.
@@ -1743,20 +1756,20 @@ class Executor {
   };
   HudMap HudAnchor(const DrawInput& input, const rex::graphics::DxbcShader& vs, const HudShader& hud,
                    const rex::graphics::draw_util::ViewportInfo& viewport,
-                   const rex::graphics::draw_util::Scissor& scissor, uint32_t raster_x);
+                   const rex::graphics::draw_util::Scissor& scissor, Ratio raster_x);
   // A HUD draw of a taller frame: k as tall about the top, the middle or the bottom (hud.h
   // HudRowsAnchor), by HudAnchor's rules for what goes together (a box's contents, a string, a
   // text box's mask, a menu over the race), the telemetry overlay kept together.
   HudMap HudAnchorRows(const DrawInput& input, const rex::graphics::DxbcShader& vs, const HudShader& hud,
                        const rex::graphics::draw_util::ViewportInfo& viewport,
-                       const rex::graphics::draw_util::Scissor& scissor, uint32_t raster_x,
-                       uint32_t raster_y);
+                       const rex::graphics::draw_util::Scissor& scissor, Ratio raster_x,
+                       Ratio raster_y);
   // A 2D quad draw's (placement kRows12) rows at its top and bottom edges, as its shader snaps them
   // (`snap`: the row of the snap's constants, executor.cpp HudSnapConstants): how many guest pixels
   // the next vertex row lies from each edge (its height when there is none) - 1 for a frame of
   // 1-unit lines (hud.h HudKeepEdgeRows). False when its vertices cannot be read.
   bool HudEdgeBands(const DrawInput& input, const rex::graphics::DxbcShader& vs,
-                    const rex::graphics::draw_util::ViewportInfo& viewport, uint32_t raster_y, uint32_t snap,
+                    const rex::graphics::draw_util::ViewportInfo& viewport, Ratio raster_y, uint32_t snap,
                     float y0, float y1, float* top_band, float* bottom_band);
   // Whether a taller frame's HUD draws are drawn k as tall (HudAnchorRows): a menu frame below 16:9
   // (hud_tall_menu_); otherwise not in a frame laid out as a 2D screen (it comes up over a taller
@@ -1803,7 +1816,7 @@ class Executor {
   };
   DealerMap DealershipAnchor(const DrawInput& input, const rex::graphics::DxbcShader& vs,
                              const HudShader& hud, const rex::graphics::draw_util::ViewportInfo& viewport,
-                             const rex::graphics::draw_util::Scissor& scissor, uint32_t raster_x);
+                             const rex::graphics::draw_util::Scissor& scissor, Ratio raster_x);
   // The scene's composite in a dealership frame with a 3D view in a box (dealer_box_).
   DealerMap DealershipComposite();
   // The scene's composite in a race loading frame whose 3D view is 16:9, or one of its black copies
@@ -1869,6 +1882,7 @@ class Executor {
                       const ExtraView& extra_view = {}, uint32_t out_width = 0,
                       uint32_t out_height = 0);
   PresentPass side_fade_, text_overlay_, present_resample_;
+  PresentPass backdrop_down_, backdrop_across_, backdrop_along_, backdrop_compose_;  // BlurBackdrop's steps
   // DrawOverlayText's last layout, made again only when its lines or the copy's size change.
   struct OverlayCache {
     std::vector<std::string> lines;
@@ -2253,7 +2267,7 @@ class Executor {
     bool rewrite_reset = false;
     uint32_t reset_guest = 0, reset_mask_guest = 0;
     rex::graphics::xenos::Endian index_endian = rex::graphics::xenos::Endian::kNone;
-    uint8_t sample_area = 1;
+    uint16_t sample_area = 64;  // in 64ths (sample_segment_area_)
     uint8_t sample_msaa = 1;  // 2 on a 2x or 4x target (sample_segment_msaa_)
     GpuPass pass = GpuPass::kOther;  // what the draw counts as (profiling)
     bool described = false;
@@ -2306,8 +2320,13 @@ class Executor {
   gfx::Ref<gfx::Resource> sample_readback_;
   const uint64_t* sample_readback_mapping_ = nullptr;
   // Per slot: host samples per guest sample of the draws its segment counted (their raster area;
-  // the scene may rasterize below the scale - the last draw's).
-  std::array<uint8_t, kSampleSlots> sample_segment_area_{};
+  // the scene may rasterize below the scale - the last draw's), in 64ths (a rational raster's area,
+  // 2.25 at 3/2 is 144; SampleArea64).
+  std::array<uint16_t, kSampleSlots> sample_segment_area_{};
+  static uint16_t SampleArea64(Ratio x, Ratio y) {
+    if (x.whole() && y.whole()) return uint16_t(x.p * y.p * 64);
+    return uint16_t(std::max(1L, std::lround(x.value_d() * y.value_d() * 64.0)));
+  }
   // Per slot: 2 when its draws' target is 2x or 4x MSAA, else 1 - the count goes to the Xbox 360's
   // units, about one per pixel at 2x.
   std::array<uint8_t, kSampleSlots> sample_segment_msaa_{};
@@ -2340,7 +2359,7 @@ class Executor {
   uint64_t jitter_generation_ = 1;
   // FSR upscaling (set_scene_raster): the scene's raster (0: the scale's) and pipelines, and the
   // depth buffer (EDRAM base) the scene's colour draws use - depth-only draws on it are the scene's.
-  uint32_t scene_raster_x_ = 0, scene_raster_y_ = 0;
+  Ratio scene_raster_x_ = Ratio(0), scene_raster_y_ = Ratio(0);
   Pipelines* scene_pipelines_ = nullptr;
   // The texture LOD bias of the draws at the scene's raster, in the fetch constant's
   // units (1/32): log2 of the scene's raster width over the scale's (-19 for 2 of 3), 0 at the scale. The

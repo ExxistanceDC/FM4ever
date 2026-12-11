@@ -1,0 +1,244 @@
+{
+ "format": 1,
+ "make": "Hudson",
+ "about": "Hudson paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "hj-het-forum-1952": {
+   "url": "https://openforum.hetclub.org/discussion/comment/159959",
+   "what": "Hudson-Essex-Terraplane club forum post quoting the 1952 Hudson dealer price / equipment folder: Broadway Blue 96, Symphony Blue Green Light 93, Symphony Blue Green Dark 123, Jupiter Gray 95, Southern Blue 97, Boston Ivory 92, Gulf Green 115, Texas Tan 27, Toro Red 64, French Gray 72, Jefferson Green 62, Black 5 (secondhand; no shade descriptions beyond light / dark blue-green; Naples Green is a 1951 colour there)"
+  },
+  "hj-het-overdrive-1952": {
+   "url": "https://over-drive-magazine.com/2022/08/01/1952-hudson-cars",
+   "what": "Overdrive magazine, 1952 Hudson facts and figures: 13 paint names with codes Symphony Blue Green Dark, Ebony Black K-5, Broadway Blue B-96, Jupiter Gray G-95, Texas Tan H-27, Southern Blue J-97, Toro Red M-64, Boston Ivory N-92, Naples Green P-63, Jefferson Green S-62, Symphony Blue Green Light CC-93, Gulf Green Q-115, French Gray RR-72 (the page does not list the two-tone combinations)"
+  }
+ },
+ "cars": {
+  "HUD_Hornet_52": {
+   "car_id": 1512,
+   "year": 1952,
+   "make": "Hudson",
+   "model": "Hornet",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Broadway Blue",
+     "code": "96",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "the dark solid blue; Broadway Blue is the 1952 palette's dark blue (Southern Blue the lighter one). Code 96 from the dealer folder (B-96 in the other list)",
+     "runner_up": "Southern Blue"
+    },
+    "2": {
+     "name": "Broadway Blue",
+     "code": "96",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "the dark solid blue; the game's two-tone swatch carries the roof as a second colour",
+     "runner_up": "Southern Blue",
+     "variant": "grey roof"
+    },
+    "3": {
+     "name": "Southern Blue",
+     "code": "97",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "a pale grey-blue; the lighter of the two 1952 blues",
+     "runner_up": "Broadway Blue"
+    },
+    "4": {
+     "name": "Symphony Blue Green Light",
+     "code": "93",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "a pale teal; the light of the two Symphony Blue Green colours (the dark one is 123)",
+     "runner_up": "Symphony Blue Green Dark"
+    },
+    "5": {
+     "name": "Texas Tan",
+     "code": "27",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "a light tan-brown; Texas Tan is the only tan in the 1952 list",
+     "runner_up": "Boston Ivory"
+    },
+    "6": {
+     "name": "Boston Ivory",
+     "code": "92",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "the cream / ivory white"
+    },
+    "7": {
+     "name": "Boston Ivory",
+     "code": "92",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "the cream / ivory white; the game's two-tone swatch carries the roof as a second colour",
+     "variant": "tan roof"
+    },
+    "8": {
+     "name": "Gulf Green",
+     "code": "115",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "a light grey-green; Gulf Green (the lighter 1952 green) rather than Jefferson Green, the dark one",
+     "runner_up": "Jefferson Green"
+    },
+    "9": {
+     "name": "Gulf Green",
+     "code": "115",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "a light grey-green; the game's two-tone swatch carries the roof as a second colour",
+     "runner_up": "Jefferson Green",
+     "variant": "dark green roof"
+    },
+    "10": {
+     "name": "Jefferson Green",
+     "code": "62",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "a dark green; Jefferson Green (62) is the dark green of the 1952 list (Naples Green belongs to 1951)",
+     "runner_up": "Gulf Green"
+    },
+    "11": {
+     "name": "Toro Red",
+     "code": "64",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "a dark red; the only red in the 1952 list"
+    },
+    "12": {
+     "name": "Ebony Black",
+     "code": "5",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "the black (Black / Ebony Black K-5)"
+    },
+    "13": {
+     "name": "Ebony Black",
+     "code": "5",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "the black; the game's two-tone swatch carries the roof as a second colour",
+     "variant": "ivory roof"
+    },
+    "14": {
+     "name": "Jupiter Gray",
+     "code": "95",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "the darker mid grey; Jupiter Gray against the lighter French Gray, told apart by lightness only (no source describes either)",
+     "runner_up": "French Gray"
+    },
+    "15": {
+     "name": "French Gray",
+     "code": "72",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "the lighter grey; told from Jupiter Gray by lightness only",
+     "runner_up": "Jupiter Gray"
+    },
+    "16": {
+     "name": "French Gray",
+     "code": "72",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "the lighter grey; the game's two-tone swatch carries the roof as a second colour",
+     "runner_up": "Jupiter Gray",
+     "variant": "black roof"
+    },
+    "17": {
+     "name": "French Gray",
+     "code": "72",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "the lighter grey; the game's two-tone swatch carries the roof as a second colour",
+     "runner_up": "Jupiter Gray",
+     "variant": "red roof"
+    },
+    "18": {
+     "name": "French Gray",
+     "code": "72",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-het-overdrive-1952",
+      "hj-het-forum-1952"
+     ],
+     "note": "the lighter grey; the game's two-tone swatch carries the roof as a second colour",
+     "runner_up": "Jupiter Gray",
+     "variant": "blue roof"
+    }
+   }
+  }
+ }
+}

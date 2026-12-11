@@ -1,0 +1,408 @@
+{
+ "format": 1,
+ "make": "SEAT",
+ "about": "SEAT paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8b-cupra-r-snippet": {
+   "url": "https://www.clublexus.com/forums/car-chat/459186-seat-leon-cupra-r-seat-version-of-vw-golf-r-in-depth.html",
+   "what": "A Leon Cupra R (2010) listing (seen as a search snippet): body colours Candy White, Emocion Red, Crono Yellow, Magico Black, Citrus, Speed Blue and Lumina Orange"
+  },
+  "m8b-hj-leon": {
+   "url": "https://honestjohn.co.uk/carbycar/seat/leon-2005/history",
+   "what": "Honest John, Leon (2005-2012) history (seen as a search snippet): March 2008 Cupra colours Inferi Black, Emocion Red, Luna Grey, Candy White; August 2008 Lumina Orange added as an option on Leon FR and Cupra"
+  },
+  "m8b-seat-ibiza": {
+   "url": "https://www.seatcupra.net/forums/resources/seat-ibiza-colour-range.78/updates",
+   "what": "SEATCupra.net, Ibiza colour range page, 'Ibiza MK5 (2008-2017)' (names only, no year split, Cupra not marked): Speed Blue, Galia Blue, Ada Blue, Chrono Yellow, Candy White Bocanegra, Candy White, Dakota Red Bocanegra, Track Grey, Lumina Orange, Tribu, Emocion Red"
+  },
+  "m8b-seat-mk2": {
+   "url": "https://www.seatcupra.net/forums/threads/mk2-leon-cupra-colours-whats-yours.116132/",
+   "what": "SEATCupra.net forum poll, Mk2 Leon Cupra colours (no codes): Zenith Grey, Luna Grey, Inferi Black, Crono Yellow, Emocion Red, Candy White, Citrus Yellow, Lumina Orange, Speed Blue"
+  },
+  "m8b-seat-r1-codes": {
+   "url": "https://www.seatcupra.net/forums/threads/leon-cupra-r-colors.75281",
+   "what": "SEATCupra.net forum posts about the first Leon Cupra R (seen as a search snippet): P3G Flash Red, S3H Emocion Red, S1H Ovni Yellow, L041 straight black; the 2003 brochure had Flash Red on all models and Ebony Black only on the Cupra R, the 2004 brochure swapped Flash Red for Emocion Red"
+  },
+  "m8b-seat-r1-lcr": {
+   "url": "https://www.seatcupra.net/forums/threads/leon-cupra-r-colors.75281",
+   "what": "SEATCupra.net forum, Leon Cupra R colours (owner recollections and a posted 2005 Leon brochure list): Ovni Yellow, Emocion Red, Flash Red, Arctic Silver, Platinum Silver, Ebony Black (non-metallic, Cupra R only); the brochure list gives Emocion Red non-metallic and Luna Grey, Platinum Grey, Black Magic metallic"
+  }
+ },
+ "cars": {
+  "SEA_IbizaCupra_09": {
+   "car_id": 1092,
+   "year": 2009,
+   "make": "SEAT",
+   "model": "Ibiza Cupra",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Crono Yellow",
+     "code": "",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-seat-ibiza"
+     ],
+     "note": "the solid yellow; the Ibiza list's yellow, spelled Chrono Yellow on that page (the Leon Cupra spelling is used here); not confirmed for the Cupra 2009",
+     "runner_up": "Tribu"
+    },
+    "2": {
+     "name": "Lumina Orange",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-seat-ibiza"
+     ],
+     "note": "the solid orange; Lumina Orange (an option on the Leon FR / Cupra from 2008, and in the Ibiza list)"
+    },
+    "3": {
+     "name": "Emocion Red",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-seat-ibiza"
+     ],
+     "note": "the solid red; Emocion Red, the Ibiza list's red"
+    },
+    "4": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8b-seat-ibiza"
+     ],
+     "note": "a dark metallic black; SEAT's black name for the Ibiza Cupra was not found"
+    },
+    "5": {
+     "name": "Track Grey",
+     "code": "",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-seat-ibiza"
+     ],
+     "note": "the mid grey metallic; Track Grey is the only grey of the Ibiza list (its photo is of a Cupra)"
+    },
+    "6": {
+     "name": "Candy White",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-seat-ibiza"
+     ],
+     "note": "the solid white; Candy White"
+    },
+    "7": {
+     "name": "Speed Blue",
+     "code": "",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-seat-ibiza"
+     ],
+     "note": "the strong solid blue; Speed Blue is the Ibiza list's solid blue",
+     "runner_up": "Ada Blue"
+    },
+    "8": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8b-seat-ibiza"
+     ],
+     "note": "a bright blue metallic; the Ibiza list has Galia Blue and Ada Blue but nothing tells which is which",
+     "runner_up": "Galia Blue"
+    },
+    "9": {
+     "name": "Lime Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8b-seat-ibiza"
+     ],
+     "note": "a yellow-green metallic; no matching SEAT name found for the Ibiza Cupra (SEAT's Kiwi lime existed on the Leon, not confirmed here)"
+    },
+    "10": {
+     "name": "Light Yellow-Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8b-seat-ibiza"
+     ],
+     "note": "a very pale yellow-green metallic; no matching SEAT name found"
+    }
+   }
+  },
+  "SEA_LeonCupraR_03": {
+   "car_id": 380,
+   "year": 2003,
+   "make": "SEAT",
+   "model": "Leon Cupra R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Ovni Yellow",
+     "code": "S1H",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-seat-r1-lcr",
+      "m8b-seat-r1-codes"
+     ],
+     "note": "the solid yellow; Ovni Yellow, the Cupra R's yellow (also spelled Onvi in some posts)"
+    },
+    "2": {
+     "name": "Flash Red",
+     "code": "P3G",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-seat-r1-lcr",
+      "m8b-seat-r1-codes"
+     ],
+     "note": "the solid red; the 2003 brochure's red was Flash Red (Emocion Red replaced it in 2004)",
+     "runner_up": "Emocion Red"
+    },
+    "3": {
+     "name": "Ebony Black",
+     "code": "L041",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-seat-r1-lcr",
+      "m8b-seat-r1-codes"
+     ],
+     "note": "the solid black; Ebony Black was the Cupra R's black"
+    },
+    "4": {
+     "name": "Platinum Silver",
+     "code": "",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-seat-r1-lcr",
+      "m8b-seat-r1-codes"
+     ],
+     "note": "the dark grey metallic; the Cupra R's metallics were Platinum and Arctic silvers, so the darker one is Platinum",
+     "runner_up": "Luna Grey"
+    },
+    "5": {
+     "name": "Arctic Silver",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-seat-r1-lcr",
+      "m8b-seat-r1-codes"
+     ],
+     "note": "the light grey metallic; Arctic Silver",
+     "runner_up": "Platinum Silver"
+    }
+   }
+  },
+  "SEA_LeonCupraR_10": {
+   "car_id": 1227,
+   "year": 2010,
+   "make": "SEAT",
+   "model": "Leon Cupra R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Crono Yellow",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-cupra-r-snippet",
+      "m8b-seat-mk2"
+     ],
+     "note": "the solid yellow; Crono Yellow is in the Cupra R's colour list",
+     "runner_up": "Citrus Yellow"
+    },
+    "2": {
+     "name": "Lumina Orange",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-cupra-r-snippet",
+      "m8b-seat-mk2"
+     ],
+     "note": "the solid orange; Lumina Orange is in the Cupra R's colour list"
+    },
+    "3": {
+     "name": "Emocion Red",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-cupra-r-snippet",
+      "m8b-seat-mk2"
+     ],
+     "note": "the dark solid red; Emocion Red"
+    },
+    "4": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "m8b-cupra-r-snippet",
+      "m8b-seat-mk2"
+     ],
+     "note": "a mid grey metallic; no grey is in the Cupra R's list that was found (Luna Grey and Zenith Grey are the Cupra greys)",
+     "runner_up": "Luna Grey"
+    },
+    "5": {
+     "name": "Magico Black",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-cupra-r-snippet",
+      "m8b-seat-mk2"
+     ],
+     "note": "the black metallic; the Cupra R listing calls the black Mágico Black (Black Magic elsewhere)"
+    },
+    "6": {
+     "name": "Speed Blue",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-cupra-r-snippet",
+      "m8b-seat-mk2"
+     ],
+     "note": "the bright blue metallic; Speed Blue is in the Cupra R's colour list"
+    }
+   }
+  },
+  "SEA_LeonCupra_07": {
+   "car_id": 658,
+   "year": 2007,
+   "make": "SEAT",
+   "model": "Leon Cupra",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Crono Yellow",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-seat-mk2",
+      "m8b-hj-leon"
+     ],
+     "note": "the solid yellow; Crono Yellow (Citrus Yellow is a greener yellow)",
+     "runner_up": "Citrus Yellow"
+    },
+    "2": {
+     "name": "Emocion Red",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-seat-mk2",
+      "m8b-hj-leon"
+     ],
+     "note": "the dark solid red; Emocion Red, the Mk2 Leon's red"
+    },
+    "3": {
+     "name": "Candy White",
+     "code": "",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-seat-mk2",
+      "m8b-hj-leon"
+     ],
+     "note": "the solid white; Candy White"
+    },
+    "4": {
+     "name": "Luna Grey",
+     "code": "",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-seat-mk2",
+      "m8b-hj-leon"
+     ],
+     "note": "the light-mid grey; Luna Grey is the lighter of the two Mk2 Cupra greys",
+     "runner_up": "Zenith Grey"
+    },
+    "5": {
+     "name": "Zenith Grey",
+     "code": "",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-seat-mk2",
+      "m8b-hj-leon"
+     ],
+     "note": "the dark charcoal metallic; Zenith Grey is the darker grey",
+     "runner_up": "Luna Grey"
+    },
+    "6": {
+     "name": "Inferi Black",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-seat-mk2",
+      "m8b-hj-leon"
+     ],
+     "note": "the black metallic; Inferi Black is the Mk2 Cupra's black"
+    }
+   }
+  },
+  "SEA_LeonSupercup_07": {
+   "car_id": 657,
+   "year": 2007,
+   "make": "SEAT",
+   "model": "Leon Supercup",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a one-make race car (SEAT Leon Supercopa): the four swatches are team body colours, not a road palette (three are the Leon Cupra's yellow, red and white shades): no name shown"
+    },
+    "2": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a one-make race car's team colour: no name shown"
+    },
+    "3": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a one-make race car's team colour: no name shown"
+    },
+    "4": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a one-make race car's team colour: no name shown"
+    }
+   }
+  }
+ }
+}

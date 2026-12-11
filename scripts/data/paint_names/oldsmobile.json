@@ -1,0 +1,25 @@
+{
+ "format": 1,
+ "make": "Oldsmobile",
+ "about": "Oldsmobile paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {},
+ "cars": {
+  "OLD_442_69": {
+   "car_id": 1336,
+   "year": 1969,
+   "make": "Oldsmobile",
+   "model": "442",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  }
+ }
+}

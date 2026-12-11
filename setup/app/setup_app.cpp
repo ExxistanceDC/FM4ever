@@ -453,6 +453,15 @@ void DlssgDialogCallback(void* userdata, const char* const* files, int) {
   if (*files) static_cast<SetupApp*>(userdata)->QueueDlssPick(PathFromUtf8(*files), true);
 }
 
+// Custom music's "Choose a folder...": one folder, not scanned.
+void MusicDialogCallback(void* userdata, const char* const* files, int) {
+  if (!files) {
+    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "folder dialog: %s", SDL_GetError());
+    return;
+  }
+  if (*files) static_cast<SetupApp*>(userdata)->QueueMusicPick(PathFromUtf8(*files));
+}
+
 // App options' "Choose a zip file...".
 void UpdateZipDialogCallback(void* userdata, const char* const* files, int) {
   if (!files) {
@@ -654,6 +663,8 @@ void SetupApp::Shutdown() {
   if (prompts_worker_.joinable()) prompts_worker_.join();
   if (dlss_worker_.joinable()) dlss_worker_.join();
   if (steam_worker_.joinable()) steam_worker_.join();
+  if (music_count_) music_count_->cancel = true;
+  if (music_worker_.joinable()) music_worker_.join();
 }
 
 bool SetupApp::CanClose() {
@@ -775,6 +786,11 @@ void SetupApp::LoadFonts() {
 void SetupApp::QueuePaths(std::vector<fs::path> paths) {
   std::lock_guard<std::mutex> lock(mu_);
   for (auto& p : paths) pending_paths_.push_back(std::move(p));
+}
+
+void SetupApp::QueueMusicPick(fs::path path) {
+  std::lock_guard<std::mutex> lock(mu_);
+  music_picked_.push_back(std::move(path));
 }
 
 void SetupApp::QueueDlssPick(fs::path path, bool frame_gen) {
@@ -974,6 +990,19 @@ static const char* NextGameFile(const ContentState& st) {
 // Its name in "Next, add <name>" and "Add <name>...".
 static const char* GameFileName(const char* id) {
   return std::string(id) == "fm4.disc1" ? "Disc 1" : std::string(id) == "fm4.disc2" ? "Disc 2" : "the Title Update";
+}
+
+// The update a title update row needs, as a player looks for it: FM4's "Title Update 0.0.4.8", FM3's
+// "Title Update #4" (its display name's number, as XboxUnity and the update's own name have it), else "the newest one".
+static std::string NeededUpdateName(const InventorySource& s) {
+  if (s.game == "fm4") return "Title Update 0.0.4.8";
+  const size_t hash = s.display_name.find('#');
+  if (hash != std::string::npos) {
+    size_t end = hash + 1;
+    while (end < s.display_name.size() && std::isdigit(static_cast<unsigned char>(s.display_name[end]))) ++end;
+    if (end > hash + 1) return "Title Update " + s.display_name.substr(hash, end - hash);
+  }
+  return "the newest one";
 }
 
 // Whether any of the three is in yet (before that, nothing is "next": a fresh page shows no yellow).
@@ -2340,11 +2369,13 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
       why = "The converted cars couldn't be installed. Install again to try once more.";
     }
     // Each car's revision once it is in; a car that didn't build was skipped by the install, its old pack untouched.
-    // With it, the engine sound of a car that gets its own: its own or its sound donor's.
+    // With it, the engine sound of a car that gets its own: its own or its sound donor's; and whether a
+    // Horizon car had Horizon's title update.
     std::string rerr;
     std::lock_guard<std::mutex> record(record_mu_);
     const std::vector<std::string> in = tracker.Installed(irc == 0);
-    if (!RecordInstalled(PortsRecordPath(layout_), CarRevisions(plan, in), CarSounds(plan, in, tracker), &rerr)) {
+    if (!RecordInstalled(PortsRecordPath(layout_), CarRevisions(plan, in), CarSounds(plan, in, tracker),
+                         CarTitleUpdates(inv_, st, plan, in), &rerr)) {
       log << "the record of the installed revisions: " << rerr << "\n";
     }
   }
@@ -3275,6 +3306,7 @@ void SetupApp::ShotSetup(const ShotSpec& shot, bool large_text, float scale) {
     case ShotSpec::Page::kContent: page_ = Page::kContent; break;
     case ShotSpec::Page::kSave: page_ = Page::kSave; break;
     case ShotSpec::Page::kDlss: page_ = Page::kDlss; break;
+    case ShotSpec::Page::kMusic: page_ = Page::kMusic; break;
     case ShotSpec::Page::kOptions: page_ = Page::kOptions; break;
     case ShotSpec::Page::kProgress: page_ = Page::kContent; break;
     case ShotSpec::Page::kUninstall:
@@ -3328,7 +3360,14 @@ void SetupApp::ShotSetup(const ShotSpec& shot, bool large_text, float scale) {
   profile_later_ = shot.profile_mode == 2;
   // The language: 5 Japanese picked while the game runs, 6 the list open; else what the files say.
   shot_language_ = shot.page == ShotSpec::Page::kProfile ? shot.variant : 0;
+  shot_music_ = shot.page == ShotSpec::Page::kMusic ? shot.variant : -1;
   LoadProfile();
+  if (shot_music_ > 0) {  // a chosen folder (made up; nothing is read)
+    music_folder_ = shot_music_ == 3 ? "E:\\Old drive\\Music" : "D:\\Music\\Racing";
+    StartMusicCount();
+  }
+  if (shot_music_ == 4) shot_running_ = true;
+  music_error_.clear();
   if (shot_language_ == 5) {
     game_language_ = 9;
     shot_running_ = true;
@@ -3766,6 +3805,26 @@ void SetupApp::Frame() {
       }
     }
     if (!pick.empty()) StartDlssCheck(std::move(pick), pick_frame_gen);
+    // Custom music's picked folder: written at once; the game reads it when it next starts.
+    fs::path music_pick;
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      if (!music_picked_.empty()) music_pick = music_picked_.back();
+      music_picked_.clear();
+    }
+    if (!music_pick.empty()) {
+      const std::string folder = PathToUtf8(music_pick);
+      std::string error;
+      music_error_.clear();
+      if (options_.no_writes || SetMusicFolder(user_config_, folder, &error)) {
+        music_folder_ = folder;
+        SDL_Log("music folder: chosen");
+        StartMusicCount();
+      } else {
+        music_error_ = "The folder couldn't be saved.";
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "music folder: %s", error.c_str());
+      }
+    }
     // The arcade cars: when due; stopped when an FM4ever starts (this install's or another's: a shortcut,
     // the dev exe) - its builds end at once and it writes nothing to the store unless its short last phase has
     // begun; not waited for here (the window stays live); the rest once the game has closed.
@@ -3857,6 +3916,7 @@ void SetupApp::Frame() {
       case Page::kContent: PageContent(); break;
       case Page::kSave: PageSave(); break;
       case Page::kDlss: PageDlss(); break;
+      case Page::kMusic: PageMusic(); break;
       case Page::kOptions: PageOptions(); break;
       case Page::kUninstall: PageUninstall(); break;
     }
@@ -4027,6 +4087,7 @@ void SetupApp::Sidebar(float w, float h) {
   };
   std::string folder = PathToUtf8(layout_.exe_dir);
   bool dlss_added = false;
+  bool music_songs = false;
   Item items[] = {
       {Page::kInstall, "Install type", std::string(layout_.paths.portable ? "Portable" : "Normal") + " \xC2\xB7 " + folder, 1},
       {Page::kGame, "Required game files", "FM4 Disc 1, FM4 Disc 2, Title Update", have ? (game_ok ? 1 : 2) : 0},
@@ -4044,6 +4105,8 @@ void SetupApp::Sidebar(float w, float h) {
       // Its own entry, not a panel on Optional
       // content; optional, never a numbered step.
       {Page::kDlss, "NVIDIA DLSS", DlssSidebarText(&dlss_added), dlss_added ? 1 : 0, false},
+      // The player's own music for the game's CUSTOM MUSIC: optional, never a numbered step.
+      {Page::kMusic, "Custom music", MusicSidebarText(&music_songs), music_songs ? 1 : 0, false},
       // Setup's own settings: text size, checking for new versions.
       {Page::kOptions, "App options", HttpsAvailable() ? "Text size, new versions" : "Text size", 0, false},
       // In the sidebar, not at the
@@ -4120,6 +4183,14 @@ void SetupApp::Sidebar(float w, float h) {
       dl->AddLine(ImVec2(c.x - S(5), c.y + S(5)), ImVec2(c.x + S(5), c.y - S(5)), col, S(1.6f));
       dl->AddLine(ImVec2(c.x - S(0.5f), c.y - S(5)), ImVec2(c.x + S(5), c.y - S(5)), col, S(1.6f));
       dl->AddLine(ImVec2(c.x + S(5), c.y - S(5)), ImVec2(c.x + S(5), c.y + S(0.5f)), col, S(1.6f));
+    } else if (it.page == Page::kMusic) {
+      // A note: custom music.
+      const ImU32 col = cur ? kAccent : kMuted;
+      dl->AddCircle(c, r - 1, cur ? kAccent : kDim, 24, S(2));
+      const ImVec2 head(c.x - S(2.5f), c.y + S(4));
+      dl->AddCircleFilled(head, S(2.6f), col, 12);
+      dl->AddLine(ImVec2(head.x + S(2.2f), head.y), ImVec2(head.x + S(2.2f), c.y - S(6)), col, S(1.5f));
+      dl->AddLine(ImVec2(head.x + S(2.2f), c.y - S(6)), ImVec2(head.x + S(6.5f), c.y - S(3)), col, S(1.5f));
     } else if (!it.step) {
       // Two arrows: bring a save over.
       const ImU32 col = cur ? kAccent : kMuted;
@@ -5029,6 +5100,16 @@ void SetupApp::PageGame() {
       // The European and Japanese discs take the same update as the US one: their own updates are older.
       if (update && other_print) status += " Your " + edition->short_name + " disc takes this US update too.";
       col = next ? kYellow : kText;
+      // An update setup can't use was found: an older one for the US disc, or another edition's own
+      if (update && s && s->older_update) {
+        status = "Found an older update: FM4ever needs Title Update 0.0.4.8. Pick " + std::string(r.hint) + ".";
+        col = next ? kYellow : kRed;
+      } else if (update && s && s->other_edition_update) {
+        const InventorySource* ed = inv_.Disc1Edition(s->other_edition_update);
+        status = "Found " + (ed ? "the " + ed->short_name + " disc's own update" : std::string("an update for another edition of FM4")) +
+                 ": FM4ever uses the US Title Update 0.0.4.8 with every disc. Pick " + std::string(r.hint) + ".";
+        col = next ? kYellow : kRed;
+      }
     }
     for (const FoundFile& f : scan.files) {
       if (!f.note.empty() && disc1) {
@@ -5192,6 +5273,9 @@ void SetupApp::LoadProfile() {
   }
   // The game's language, read back the same way.
   game_language_ = ReadGameLanguage(base, user_config_);
+  // The player's music folder, and its songs counted.
+  music_folder_ = ReadMusicFolder(base, user_config_);
+  StartMusicCount();
 }
 
 // Setup never leaves the game on the SDK's default "User".
@@ -6339,7 +6423,8 @@ void SetupApp::SourceRow(const SourceState& ss, bool port_row, int index) {
   const float w = ImGui::GetContentRegionAvail().x;
 
   // The texts.
-  std::string name = s.display_name;
+  // (a row with other rows holding its cars: "October Car Pack or LCE: Day1 DLC Pack")
+  std::string name = inv_.RowName(s);
   if (s.id == "fm4.disc1" && ss.edition) name = ss.edition->display_name;  // the print found or installed
   // another game's disc found as another edition of it: that edition's name (FM3's Ultimate Collection Disc 1)
   else if (ss.found_edition && ss.found_edition->same_as == s.id) name = ss.found_edition->display_name;
@@ -6448,12 +6533,21 @@ void SetupApp::SourceRow(const SourceState& ss, bool port_row, int index) {
         tracks_col = col;
       }
     }
-    // What applies today, nothing about later ports or the inventory's notes (the wording pass).
-    if (sub.empty() && ss.light == Light::kFound) {
+    // What applies today, nothing about later ports or the inventory's notes (the wording pass). Another
+    // game's title update says the same once Installed; one found after the cars were converted without it says
+    // when it applies.
+    if (sub.empty() && (ss.light == Light::kFound || (ss.light == Light::kInstalled && s.kind == "title_update"))) {
       sub = "used for the ported cars";
       for (const InventoryTrack& t : inv_.tracks) {
         if (std::find(t.optional.begin(), t.optional.end(), s.id) != t.optional.end()) sub = "used for " + t.name;
       }
+      if (ss.applies_later) sub = "used when the ported cars are next converted";
+    }
+    // Not found, but an older update for its disc was (XboxUnity offers every update; FM3's and Horizon's rows
+    // name the newest, which FM4ever needs and nothing newer exists)
+    if (ss.light == Light::kNotProvided && s.kind == "title_update" && ss.older_update) {
+      sub = "Found an older update \xC2\xB7 FM4ever needs " + NeededUpdateName(s);
+      sub_col = kMuted;
     }
     if (ss.light == Light::kNotProvided && (ss.ports_default || ss.tracks_total)) {
       tracks_line.clear();
@@ -7169,6 +7263,167 @@ void SetupApp::DlssLine(bool frame_gen) {
   ImGui::Dummy(ImVec2(full, 0));
 }
 
+// Custom music: the folder whose songs the game's CUSTOM MUSIC plays, counted on a thread of its own (a
+// large library on a slow drive takes a moment). A new count cancels the last one.
+void SetupApp::StartMusicCount() {
+  if (music_count_) music_count_->cancel = true;
+  if (music_worker_.joinable()) music_worker_.join();
+  auto state = std::make_shared<MusicCount>();
+  state->folder = music_folder_.empty() ? SystemMusicFolder() : PathFromUtf8(music_folder_);
+  music_count_ = state;
+  if (shots_) {
+    // --shots: made-up counts, no folder read (other pages' shots: as variant 0).
+    const int v = std::max(shot_music_, 0);
+    std::lock_guard<std::mutex> lock(state->mu);
+    state->done = v != 5;
+    state->count.exists = v != 3;
+    state->count.songs = v == 0 ? 248 : v == 1 || v == 4 ? 1312 : 0;
+    return;
+  }
+  music_worker_ = std::thread([state] {
+    const SongCount count = CountSongs(state->folder, &state->cancel);
+    std::lock_guard<std::mutex> lock(state->mu);
+    state->count = count;
+    state->done = true;
+  });
+}
+
+std::string SetupApp::MusicSidebarText(bool* songs) {
+  *songs = false;
+  if (music_count_) {
+    std::lock_guard<std::mutex> lock(music_count_->mu);
+    *songs = music_count_->done && music_count_->count.songs > 0;
+  }
+  // As NVIDIA DLSS's: "Optional" first, then the folder's name.
+  if (music_folder_.empty()) return "Optional \xC2\xB7 your Music folder";
+  const fs::path folder = PathFromUtf8(music_folder_);
+  const std::string name = PathToUtf8(folder.filename().empty() ? folder : folder.filename());
+  return "Optional \xC2\xB7 " + (name.empty() ? music_folder_ : name);
+}
+
+void SetupApp::PageMusic() {
+  Heading("CUSTOM MUSIC");
+  ImGui::Dummy(ImVec2(0, S(4)));
+  Paragraph("Optional. Your own songs can play in place of the game's music, in menus and races. Choose the folder "
+            "they're in, then turn on CUSTOM MUSIC in the game's Options > AUDIO.",
+            kMuted);
+  ImGui::Dummy(ImVec2(0, S(8)));
+
+  const bool chosen = !music_folder_.empty();
+  // --shots: a made-up Music folder (no real user's name in the pictures).
+  const fs::path folder = chosen                          ? PathFromUtf8(music_folder_)
+                          : shots_ && shot_music_ >= 0 ? PathFromUtf8("C:\\Users\\Player\\Music")
+                                                          : SystemMusicFolder();
+  bool done = false;
+  SongCount count;
+  if (music_count_) {
+    std::lock_guard<std::mutex> lock(music_count_->mu);
+    done = music_count_->done;
+    count = music_count_->count;
+  }
+  // The light, the status line (the folder) and the note under it (its songs).
+  ImU32 color = kNotProvided;
+  Glyph glyph = Glyph::kDash;
+  bool filled = false;
+  const std::string status = chosen ? music_folder_ : "Your Music folder";
+  std::string note = chosen ? std::string() : PathToUtf8(folder) + "\n";
+  if (!done) {
+    glyph = Glyph::kDot;
+    note += "Looking for songs\xE2\x80\xA6";
+  } else if (!count.exists) {
+    color = kRed;
+    glyph = Glyph::kCross;
+    filled = true;
+    note += chosen ? "This folder can't be found. Choose another, or use your Music folder."
+                   : "Your Music folder can't be found. Choose the folder your songs are in.";
+  } else if (count.songs == 0) {
+    note += "No songs found. The game plays mp3, flac, ogg and wav files, in subfolders too.";
+  } else {
+    color = kGreen;
+    glyph = Glyph::kCheck;
+    filled = true;
+    std::string n = std::to_string(count.songs);  // 1,312
+    for (int at = int(n.size()) - 3; at > 0; at -= 3) n.insert(size_t(at), ",");
+    note += (count.more ? "Over " : "") + n + (count.songs == 1 ? " song found." : " songs found.");
+  }
+  const bool running = GameRunning();
+
+  // The buttons, measured in their own font.
+  const char* choose = chosen ? "Change\xE2\x80\xA6" : "Choose a folder\xE2\x80\xA6";
+  const char* reset = "Use my Music folder";
+  ImGui::PushFont(bold_, 15.0f);
+  const float pad_x = ImGui::GetStyle().FramePadding.x * 2;
+  const float choose_w = ImGui::CalcTextSize(choose).x + pad_x;
+  const float reset_w = chosen ? ImGui::CalcTextSize(reset).x + pad_x : 0.0f;
+  const float frame_h = ImGui::GetFrameHeight();
+  ImGui::PopFont();
+  const float buttons_w = choose_w + (chosen ? S(10) + reset_w : 0.0f);
+
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  const float full = ImGui::GetContentRegionAvail().x;
+  const ImVec2 p = ImGui::GetCursorScreenPos();
+  const float pad = S(14), r = S(10);
+  const float text_x = pad + 2 * r + S(12);
+  const bool below = full - text_x - pad - buttons_w - S(16) < S(300);
+  const float text_w = below ? full - text_x - pad : full - text_x - pad - buttons_w - S(16);
+  const float title_h = S(16) * 1.25f;
+  const std::string shown = Elide(bold_, S(14), status, text_w);
+  const float status_h = S(14) * 1.25f;
+  const float note_h = S(3) + WrappedHeight(body_, S(13), note, text_w);
+  const float message_h = music_error_.empty() ? 0.0f : S(5) + WrappedHeight(body_, S(13), music_error_, text_w);
+  const float text_h = title_h + S(2) + status_h + note_h + message_h;
+  const float h = pad * 2 + std::max(below ? text_h + S(10) + frame_h : text_h, frame_h);
+  dl->AddRectFilled(p, ImVec2(p.x + full, p.y + h), kPanel, S(8));
+  dl->AddRect(p, ImVec2(p.x + full, p.y + h), kLine, S(8));
+  DrawGlyphCircle(dl, ImVec2(p.x + pad + r, p.y + pad + title_h / 2), r, color, glyph, filled);
+  float ty = p.y + pad;
+  dl->AddText(head_, S(16), ImVec2(p.x + text_x, ty), kText, Elide(head_, S(16), "MUSIC FOLDER", text_w).c_str());
+  ty += title_h + S(2);
+  dl->AddText(bold_, S(14), ImVec2(p.x + text_x, ty), color == kRed ? kRed : kText, shown.c_str());
+  if (shown != status) {
+    ImGui::SetCursorScreenPos(ImVec2(p.x + text_x, ty));
+    ImGui::Dummy(ImVec2(text_w, status_h));
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", status.c_str());
+  }
+  ty += status_h + S(3);
+  dl->AddText(body_, S(13), ImVec2(p.x + text_x, ty), kMuted, note.c_str(), nullptr, text_w);
+  ty += note_h - S(3);
+  if (!music_error_.empty()) {
+    ty += S(5);
+    dl->AddText(body_, S(13), ImVec2(p.x + text_x, ty), kRed, music_error_.c_str(), nullptr, text_w);
+  }
+
+  // Choose / Change, and back to the Music folder.
+  const float bx = below ? p.x + text_x : p.x + full - pad - buttons_w;
+  const float by = below ? p.y + pad + text_h + S(10) : p.y + (h - frame_h) / 2;
+  ImGui::SetCursorScreenPos(ImVec2(bx, by));
+  ImGui::PushID("music");
+  if (Button(choose, false, true)) {  // optional: never the page's red button
+    // The dialog opens at the folder shown (on a Steam Deck: an SD card is under its devices / removable media).
+    std::error_code ec;
+    const std::string start = fs::is_directory(folder, ec) ? PathToUtf8(folder) : std::string();
+    SDL_ShowOpenFolderDialog(MusicDialogCallback, this, window_, start.empty() ? nullptr : start.c_str(), false);
+  }
+  if (chosen) {
+    ImGui::SameLine(0, S(10));
+    if (Button(reset, false, true)) {
+      std::string error;
+      music_error_.clear();
+      if (options_.no_writes || SetMusicFolder(user_config_, "", &error)) {
+        music_folder_.clear();
+        SDL_Log("music folder: back to the Music folder");
+        StartMusicCount();
+      } else {
+        music_error_ = "The folder couldn't be saved.";
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "music folder: %s", error.c_str());
+      }
+    }
+  }
+  ImGui::PopID();
+  ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h + S(8)));
+  ImGui::Dummy(ImVec2(full, 0));
+  if (running) Paragraph("FM4ever is running: a change shows the next time it starts.", kYellow);
+}
 void SetupApp::PageContent() {
   ContentState st;
   bool have;
@@ -7519,11 +7774,11 @@ void SetupApp::PageContent() {
                       (std::string(game) == "fm1" ? " (2005)" : ""),
                   "OPTIONAL", false, count, inst + tracks_in, 0, waiting + tracks_waiting, def + tracks, tick_ids);
       if (!open_[key]) continue;
-      // Installed sources fold into one line; click it to show them.
+      // Installed sources fold into one line; click it to show them (a title update too, which has none of its own).
       std::vector<const SourceState*> folded, shown;
       for (const SourceState* s : rows) {
         const bool done = s->light == Light::kInstalled && s->ports_waiting == 0 && s->tracks_waiting == 0 &&
-                          s->ports_installed + s->tracks_installed > 0;
+                          (s->ports_installed + s->tracks_installed > 0 || s->src->kind == "title_update");
         (done && !open_[key + ".fold"] ? folded : shown).push_back(s);
       }
       int i = 0;
@@ -7535,7 +7790,7 @@ void SetupApp::PageContent() {
         std::string names;
         int cars = 0, done_tracks = 0;
         for (size_t k = 0; k < folded.size(); ++k) {
-          names += (k ? ", " : "") + folded[k]->src->display_name;
+          names += (k ? ", " : "") + inv_.RowName(*folded[k]->src);
           cars += folded[k]->ports_installed;
         }
         // each installed track once, though it may be on two folded rows
@@ -8122,8 +8377,9 @@ void SetupApp::ModalWindow() {
       };
       std::vector<Line> lines;
       std::vector<std::string> fresh, have;
-      std::map<std::string, int> other_forza, other_discs;
+      std::map<std::string, int> other_forza, other_discs, other_updates;
       int updates = 0, saves = 0, images = 0, unknown_forza = 0, other_games = 0;
+      int older_updates = 0, fm4_edition_updates = 0, edition_updates = 0, unused_fm4_updates = 0;
       std::set<std::string> other_titles;
       ContentState st;
       {
@@ -8154,7 +8410,23 @@ void SetupApp::ModalWindow() {
             }
             break;
           }
-          case FoundKind::kTitleUpdate: ++updates; break;
+          case FoundKind::kTitleUpdate: {
+            // An update of a row's game setup can't use: older, or another edition's; FM4's still nudge to
+            // the Title Update (fm4_added)
+            if (!file.update_row.empty()) {
+              const bool fm4 = file.info.title_id == kTitleFm4;
+              ++(file.update_older ? older_updates : fm4 ? fm4_edition_updates : edition_updates);
+              unused_fm4_updates += fm4;
+              break;
+            }
+            // FM4's goes on Required game files; FM3's and Horizon's are their game's sources, and another
+            // Forza game's update setup doesn't know is not used
+            const std::string game = FoundUpdateGame(inv_, file);
+            if (game == "fm4") ++updates;
+            else if (!game.empty()) ++other_updates[game];
+            else ++unknown_forza;
+            break;
+          }
           case FoundKind::kSave: ++saves; break;
           case FoundKind::kDiscImage:
             // Another Forza game's disc (FM3, Horizon): a source for ported cars, like its packages.
@@ -8198,10 +8470,13 @@ void SetupApp::ModalWindow() {
         lines.push_back({Light::kNotFound, "Can't use", d, "Use the disc image, or an unchanged copy of the disc."});
       }
       for (const auto& [game, n] : other_discs) other_forza.try_emplace(game, 0);
+      for (const auto& [game, n] : other_updates) other_forza.try_emplace(game, 0);
       for (const auto& [game, n] : other_forza) {
         const int discs = other_discs.count(game) ? other_discs[game] : 0;
+        const int game_updates = other_updates.count(game) ? other_updates[game] : 0;
         std::string what = discs ? Plural(discs, "disc", "discs") : std::string();
         if (n) what += (what.empty() ? "" : ", ") + Plural(n, "package", "packages");
+        if (game_updates) what += (what.empty() ? "" : ", ") + Plural(game_updates, "Title Update", "Title Updates");
         lines.push_back({Light::kNotProvided, "Used", std::string(GameName(game)) + ": " + what,
                          game == "fm3" ? "used for the ported cars and tracks"
                          : game == "fm1" ? "used for its ported track"
@@ -8216,6 +8491,20 @@ void SetupApp::ModalWindow() {
                          (image_labels.empty() ? std::string() : join(image_labels, 2) + ": ") + "goes on Required game files"});
       }
       if (saves) lines.push_back({Light::kNotProvided, "Elsewhere", Plural(saves, "FM4 save", "FM4 saves"), "import it on Xbox 360 save"});
+      // updates of a game FM4ever uses that aren't the ones it needs
+      if (older_updates) {
+        lines.push_back({Light::kNotProvided, "Ignored", Plural(older_updates, "older Title Update", "older Title Updates"),
+                         "FM4ever needs the newest one"});
+      }
+      if (fm4_edition_updates) {
+        lines.push_back({Light::kNotProvided, "Ignored",
+                         Plural(fm4_edition_updates, "FM4 Title Update", "FM4 Title Updates") + " for another edition",
+                         "FM4ever uses the US Title Update 0.0.4.8 with every disc"});
+      }
+      if (edition_updates) {
+        lines.push_back({Light::kNotProvided, "Ignored", Plural(edition_updates, "Title Update", "Title Updates") +
+                         " for another edition of the game", "not used by FM4ever"});
+      }
       if (unknown_forza) lines.push_back({Light::kNotProvided, "Ignored", Plural(unknown_forza, "Forza package", "Forza packages") + " FM4ever doesn't use", "not used"});
       if (other_games) {
         std::string ids;
@@ -8231,7 +8520,7 @@ void SetupApp::ModalWindow() {
       const SourceState* d1 = st.Find("fm4.disc1");
       const SourceState* d2 = st.Find("fm4.disc2");
       const SourceState* tu = st.Find("fm4.tu8");
-      const bool fm4_added = images || updates || !fresh.empty() || !have.empty();
+      const bool fm4_added = images || updates || unused_fm4_updates || !fresh.empty() || !have.empty();
       const char* next_id = fm4_added ? NextGameFile(st) : nullptr;
       const char* next_what = next_id ? GameFileName(next_id) : nullptr;
       const bool game_ready = fm4_added && !next_what &&

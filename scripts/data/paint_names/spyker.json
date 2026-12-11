@@ -1,0 +1,162 @@
+{
+ "format": 1,
+ "make": "Spyker",
+ "about": "Spyker paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {},
+ "cars": {
+  "SPY_Aileron_12": {
+   "car_id": 1527,
+   "year": 2012,
+   "make": "Spyker",
+   "model": "C8 Aileron",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Dark Blue-Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a dark blue-grey metallic; Spyker's 16 standard colours are named only in its own options page, which could not be read"
+    },
+    "2": {
+     "name": "Blue-Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a mid blue-grey metallic"
+    },
+    "3": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a light grey metallic"
+    },
+    "4": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "an orange metallic"
+    },
+    "5": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a bright yellow metallic"
+    },
+    "6": {
+     "name": "Olive",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "an olive khaki metallic"
+    },
+    "7": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a dark blue metallic"
+    },
+    "8": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a violet-blue solid"
+    },
+    "9": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a mid blue metallic"
+    },
+    "10": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a very dark navy metallic"
+    },
+    "11": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a solid red"
+    },
+    "12": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a dark red metallic"
+    },
+    "13": {
+     "name": "Dark Magenta",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a dark magenta-burgundy metallic"
+    },
+    "14": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a solid black"
+    },
+    "15": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a white metallic"
+    },
+    "16": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a solid white"
+    }
+   }
+  },
+  "SPY_C8LM85_10": {
+   "car_id": 1250,
+   "year": 2010,
+   "make": "Spyker",
+   "model": "C8 Laviolette LM85",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  }
+ }
+}

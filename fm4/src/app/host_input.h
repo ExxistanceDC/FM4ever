@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <string>
 
 namespace rex::input {
@@ -18,24 +19,39 @@ void SetInputSystem(rex::input::InputSystem* input_system);
 // True once per new press of any button in `mask` on any controller (edge-triggered; the
 // previous state is tracked per mask). When it returns true the press is consumed: the guest
 // does not see those buttons again until they are released, so the press that triggered a host
-// feature does not also act in the game.
+// feature does not also act in the game. Never while one of FM4ever's pages owns the controller
+// (BlockGuest), nor for a button still held from then.
 bool ConsumeButtonPress(uint16_t mask);
 
-// Every controller's state merged, for host UI drawn while the guest's input is blocked: the
-// buttons OR'd (X_INPUT_GAMEPAD_* masks), each trigger and stick axis from the controller pushing it
-// furthest. False when no controller answers.
+// Every controller's state merged: the buttons OR'd (X_INPUT_GAMEPAD_* masks), each trigger and
+// stick axis from the controller pushing it furthest. False when no controller answers.
 struct PadState {
   uint16_t buttons = 0;
   uint8_t left_trigger = 0, right_trigger = 0;
   int16_t left_x = 0, left_y = 0;
   int16_t right_x = 0, right_y = 0;
 };
+// For FM4ever's game-side features (the free camera, the LT gates, the standings' scroll, ...): as
+// the game reads its pad - idle while one of FM4ever's pages owns the controller (BlockGuest), and
+// after it what was still held (buttons, triggers) hidden until let go (app\input_gate.h).
 bool ReadPads(PadState* state);
+// For FM4ever's pages (the guide, the dialogs; game_panel.h's PadReader): the controllers as they
+// are, also while the page blocks the game.
+bool ReadPadsForUI(PadState* state);
+// One of FM4ever's pages owns the controller (BlockGuest): game-side features take no input (the
+// keyboard or mouse read directly included). Any thread.
+bool GuestBlocked();
 
 // While a host page owns the controller (the benchmark results): the guest reads an idle
 // pad; on unblocking, what is still held stays hidden from it until released. Calls nest.
 void BlockGuest();
 void UnblockGuest();
+// While a game-side feature flies on the controller itself (the Extreme Camera): the guest
+// reads an idle pad, as with BlockGuest, but ReadPads still reads the controllers (idle only while a
+// page is up over the feature) and GuestBlocked stays false, so the guide still opens over it. On
+// showing, what is still held stays hidden from the guest and from ReadPads until released. Calls nest.
+void HideFromGame();
+void ShowToGame();
 
 // While the recomp drives the game itself (the benchmark's walks and replay): the guest
 // reads only the device with this guid (the benchmark's pad, app\scripted_input.cpp); the player's
@@ -44,6 +60,13 @@ void UnblockGuest();
 // until released).
 void GuestReadsOnly(const std::string& guid);
 void GuestReadsAll();
+// True while GuestReadsOnly is in force (the recomp drives the game).
+bool GuestReadsOneDevice();
+
+// The guest's buttons pass through `filter` (the user, the buttons it would read; it returns what it reads) on each
+// of its reads, not while a host page blocks it (SDK patch 0177; the in-game guide's BACK + START chord).
+// Called on the guest's threads. An empty function clears it.
+void SetGuestButtonFilter(std::function<uint16_t(uint32_t user, uint16_t buttons)> filter);
 
 // The controller in use: the device that last produced real input for the guest user who
 // last pressed a button (before any press, that user's first device). False when there is none.

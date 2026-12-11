@@ -153,9 +153,15 @@ struct VizQueryEvent {
   bool operator==(const VizQueryEvent&) const = default;
 };
 
+// How the game drew its MSAA scene when the packet was recorded (fm4\src\game\scene_tiling.cpp): in one
+// pass at its full size (render targets taller than the EDRAM, exec::Edram::SetOversized) or in the Xbox 360's bands.
+// kUnknown: recorded before the first scene set-up, or by a build before format version 6.
+enum class SceneMode : uint8_t { kUnknown = 0, kBands = 1, kOnePass = 2 };
+
 struct FramePacket {
   uint64_t frame = 0;  // guest swap count at the end of this frame
   uint32_t frontbuffer = 0, width = 0, height = 0;
+  SceneMode scene_mode = SceneMode::kUnknown;
   // Texture fetch constant 0 at the swap: the texture the frame presents. A dump also stores its
   // base level among memory_snapshots.
   std::array<uint32_t, 6> frontbuffer_fetch{};

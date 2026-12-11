@@ -50,8 +50,10 @@
 #include "app/pad_glyphs.h"
 #include "app/pad_style.h"
 #include "app/popup_look.h"
+#include "app/guide.h"
 #include "game/aspect.h"
 #include "game/quit_game.h"
+#include "game/ui_sound.h"
 #include "gpu/wide_art.h"
 
 namespace fm4::movies {
@@ -252,14 +254,17 @@ class Confirm final : public rex::ui::ImGuiDialog {
     const bool no = pad_.Pressed(X_INPUT_GAMEPAD_B) ||
                     (keys && ImGui::IsKeyPressed(ImGuiKey_Escape, false));
     if (!quitting_) {
+      // FM4's menu sounds for NO / CANCEL and YES; not for a YES the dialog opened with.
       if (no) {
         REXLOG_INFO("[quit] {}", waiting_ ? "cancelled while the game was saving" : "no");
+        fm4::ui_sound::Back();
         Close();
         return;
       }
       if (yes && !waiting_) {
         waiting_ = true;
         yes_at_ = now;
+        if (!answer_yes_) fm4::ui_sound::Accept();
         REXLOG_INFO("[quit] yes");
       }
       // Never mid-save: the window closes once the game has finished writing its saves.
@@ -379,7 +384,9 @@ class TitlePrompt final : public rex::ui::ImGuiDialog {
     // Hidden while the confirm shows (it is over the title) and while a movie plays (the attract
     // movie over the title).
     if (g_showing || fm4::movies::Playing()) return;
-    const float alpha = float(std::clamp((up - kPromptFadeFrom) / kPromptFade, 0.0, 1.0));
+    // Under the in-game guide it fades out with the game behind.
+    const float alpha =
+        float(std::clamp((up - kPromptFadeFrom) / kPromptFade, 0.0, 1.0)) * fm4::guide::BehindVisibility();
     if (alpha <= 0.0f) return;
     const ImVec2 display = io.DisplaySize;
     // The presented frame: 16:9 times the title's factor, as large as the window holds, centred.

@@ -1,0 +1,3073 @@
+{
+ "format": 1,
+ "make": "BMW",
+ "about": "BMW paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "atu-1997-m3": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/bmw/1997/m3",
+   "what": "AutomotiveTouchup, 1997 BMW M3: names and codes (aftermarket)"
+  },
+  "atu-2009-1series": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/bmw/2009/1-series",
+   "what": "AutomotiveTouchup, 2009 BMW 1-Series: names and codes (aftermarket; lists every 1 Series colour of the year)"
+  },
+  "atu-2009-x5": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/bmw/2009/x5",
+   "what": "AutomotiveTouchup, 2009 BMW X5: names and codes (aftermarket)"
+  },
+  "atu-2010-x6": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/bmw/2010/x6",
+   "what": "AutomotiveTouchup, 2010 BMW X6: names and codes (aftermarket; the X6 M shares the paint list)"
+  },
+  "atu-2011-1series": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/bmw/2011/1-series",
+   "what": "AutomotiveTouchup, 2011 BMW 1-Series (1M Coupe): names and codes (aftermarket)"
+  },
+  "atu-2011-x5": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/bmw/2011/x5",
+   "what": "AutomotiveTouchup, 2011 BMW X5: names and codes (aftermarket; the X5 M shares the paint list)"
+  },
+  "atu-2011-z4": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/bmw/2011/z4",
+   "what": "AutomotiveTouchup, 2011 BMW Z4: names and codes (aftermarket)"
+  },
+  "atu-2012-m5": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/bmw/2012/m5",
+   "what": "AutomotiveTouchup, 2012 BMW M5: names and codes (aftermarket; also lists Frozen / Individual colours)"
+  },
+  "atu-2012-z4": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/bmw/2012/z4",
+   "what": "AutomotiveTouchup, 2012 BMW Z4: names and codes (aftermarket)"
+  },
+  "atu-2013-1series": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/bmw/2013/1-series",
+   "what": "AutomotiveTouchup, 2013 BMW 1-Series (M135i): names and codes (aftermarket)"
+  },
+  "bmwm-2002turbo": {
+   "url": "https://www.bmw-m.com/en/topics/magazine-article-pool/bmw-2002-turbo-e20.html",
+   "what": "BMW M, 2002 turbo (E20): launched in two colours, Chamonix (white) and Polaris (silver)"
+  },
+  "bmwusa-z8": {
+   "url": "https://www.press.bmwgroup.com/usa/article/attachment/T0021940EN_US/41232",
+   "what": "BMW of North America press kit, 2000 Z8: four standard exterior colours (Bright Red, Jet Black, Titanium Silver Metallic, Topaz Blue Metallic)"
+  },
+  "bt-e24m6": {
+   "url": "https://bimmertips.com/?p=2428",
+   "what": "BIMMERtips, E24 M6 / M635CSi: 37 colours with codes and build-date ranges (not all sold in the US)"
+  },
+  "bt-e28m5": {
+   "url": "https://bimmertips.com/?p=2184",
+   "what": "BIMMERtips, E28 M5: colours with codes and build-date ranges 1984-1988; North American cars had Black only"
+  },
+  "bt-e30m3": {
+   "url": "https://bimmertips.com/bmw-e30-m3-paint-color-options/",
+   "what": "BIMMERtips, E30 M3: coupe colours 1986-1990 with codes and build-date ranges, special editions"
+  },
+  "bt-e31": {
+   "url": "https://bimmertips.com/bmw-e31-paint-codes-oem-color-options/",
+   "what": "BIMMERtips, E31 850CSi: 16 colours with codes and build-date ranges; the 850CSi was not sold in the US"
+  },
+  "bt-e34m5": {
+   "url": "https://bimmertips.com/?p=2110",
+   "what": "BIMMERtips, E34 M5: 24 colours with codes and build-date ranges 1988-1995"
+  },
+  "bt-e368": {
+   "url": "https://bimmertips.com/?p=2079",
+   "what": "BIMMERtips, E36/8 Z3 M Coupe: 14 colours with codes and build-date ranges 1998-2002"
+  },
+  "bt-e36m3": {
+   "url": "https://bimmertips.com/bmw-e36-m3-paint-color-options/",
+   "what": "BIMMERtips, E36 M3: paint names, codes and build-date ranges 1992-1999 (some colours marked South Africa only)"
+  },
+  "bt-e39m5": {
+   "url": "https://bimmertips.com/bmw-e39-m5-paint-color-options/",
+   "what": "BIMMERtips, E39 M5: colours with codes and build-date ranges 1998-2003"
+  },
+  "bt-e46m3": {
+   "url": "https://bimmertips.com/bmw-e46-m3-paint-color-options/",
+   "what": "BIMMERtips, E46 M3: standard colours and special editions 2000-2006 with codes and build-date ranges"
+  },
+  "bt-e60m5": {
+   "url": "https://bimmertips.com/bmw-e60-m5-e61-m5-touring-oem-paint-options/",
+   "what": "BIMMERtips, E60 M5: colours with codes and build-date ranges 2004-2010 (BMW Individual marked)"
+  },
+  "bt-e82": {
+   "url": "https://bimmertips.com/bmw-e82-paint-codes-oem-color-options-1-series/",
+   "what": "BIMMERtips, E82 1 Series coupe: 16 colours with codes (worldwide, no per-colour years)"
+  },
+  "bt-e86": {
+   "url": "https://bimmertips.com/bmw-e86-z4-m-coupe-oem-paint-color-options/",
+   "what": "BIMMERtips, E86 Z4 M Coupe: 13 colours with codes and build-date ranges 2006-2008"
+  },
+  "bt-e9": {
+   "url": "https://bimmertips.com/bmw-e9-csl-3-0-oem-paint-color-options/",
+   "what": "BIMMERtips, E9 3.0 CS / CSL: 13 colours with codes (no per-colour years)"
+  },
+  "bt-e92m3": {
+   "url": "https://bimmertips.com/bmw-e90-e92-e93-m3-oem-paint-color-options/",
+   "what": "BIMMERtips, E90 / E92 / E93 M3: colours with codes and build-date ranges, Fire Orange U94 for the GTS"
+  },
+  "bt-f06m6": {
+   "url": "https://bimmertips.com/bmw-m6-paint-codes-color-options-f06-f12-f13/",
+   "what": "BIMMERtips, F06 / F12 / F13 M6: 15 colours with codes"
+  },
+  "bt-f10m5": {
+   "url": "https://bimmertips.com/bmw-f10-m5-paint-codes-color-options/",
+   "what": "BIMMERtips, F10 M5: 19 colours with codes (M colours, Individual colours marked)"
+  }
+ },
+ "cars": {
+  "BMW_135iCoupe_09": {
+   "car_id": 1078,
+   "year": 2009,
+   "make": "BMW",
+   "model": "135i Coupe",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Crimson Red",
+     "code": "A61",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2009-1series",
+      "bt-e82"
+     ]
+    },
+    "2": {
+     "name": "Sedona Red Metallic",
+     "code": "A79",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2009-1series",
+      "bt-e82"
+     ],
+     "note": "a dark orange-red metallic; the 1 Series had two metallic reds this close",
+     "runner_up": "Vermilion Red Metallic A82"
+    },
+    "3": {
+     "name": "Titanium Silver Metallic",
+     "code": "354",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2009-1series",
+      "bt-e82"
+     ],
+     "note": "a slightly bluer silver than FM4's other Titanium Silver chips",
+     "runner_up": "Cashmere Silver Metallic A72"
+    },
+    "4": {
+     "name": "Le Mans Blue Metallic",
+     "code": "381",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2009-1series",
+      "bt-e82"
+     ],
+     "note": "requires the M Sport package; FM4's vivid blue",
+     "runner_up": "Montego Blue Metallic A51"
+    },
+    "5": {
+     "name": "Monaco Blue Metallic",
+     "code": "A35",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2009-1series",
+      "bt-e82"
+     ],
+     "runner_up": "Deep Sea Blue Metallic A76"
+    },
+    "6": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "atu-2009-1series",
+      "bt-e82"
+     ]
+    },
+    "7": {
+     "name": "Mineral White Pearl",
+     "code": "A96",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2009-1series"
+     ],
+     "note": "a pearl white; the code is listed on the 2009 page but BIMMERtips dates it from 2010 on other models"
+    },
+    "8": {
+     "name": "Cashmere Silver Metallic",
+     "code": "A72",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2009-1series",
+      "bt-e82"
+     ],
+     "note": "a pale grey-green silver",
+     "runner_up": "Mineralgrau Metallic B39"
+    },
+    "9": {
+     "name": "Space Gray Metallic",
+     "code": "A52",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2009-1series",
+      "bt-e82"
+     ]
+    },
+    "10": {
+     "name": "Jet Black",
+     "code": "668",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "atu-2009-1series",
+      "bt-e82"
+     ]
+    }
+   }
+  },
+  "BMW_15_LMR_99": {
+   "car_id": 505,
+   "year": 1999,
+   "make": "BMW",
+   "model": "#15 BMW V12 LMR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery or design car: no name shown"
+    }
+   }
+  },
+  "BMW_1M_11": {
+   "car_id": 1385,
+   "year": 2011,
+   "make": "BMW",
+   "model": "1 Series M Coupe",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Valencia Orange Metallic",
+     "code": "B44",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "atu-2011-1series"
+     ],
+     "note": "the 1M's launch paint"
+    },
+    "2": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "atu-2011-1series"
+     ]
+    },
+    "3": {
+     "name": "Black Sapphire Metallic",
+     "code": "475",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "atu-2011-1series"
+     ]
+    }
+   }
+  },
+  "BMW_2002Turbo_73": {
+   "car_id": 1269,
+   "year": 1973,
+   "make": "BMW",
+   "model": "2002 Turbo",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Chamonix",
+     "code": "085",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bmwm-2002turbo",
+      "bt-e9"
+     ],
+     "note": "white; the Turbo was launched in Chamonix and Polaris only",
+     "runner_up": "Alpine White 146"
+    },
+    "2": {
+     "name": "Polaris Silver Metallic",
+     "code": "060",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bmwm-2002turbo",
+      "bt-e9"
+     ],
+     "note": "a very pale metallic silver; roughly 600 of the 1,672 Turbos left the factory in it"
+    }
+   }
+  },
+  "BMW_2_M3GTR_05": {
+   "car_id": 499,
+   "year": 2005,
+   "make": "BMW",
+   "model": "#2 BMW M3 GTR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery or design car: no name shown"
+    }
+   }
+  },
+  "BMW_30CSL_71": {
+   "car_id": 1012,
+   "year": 1971,
+   "make": "BMW",
+   "model": "3.0 CSL",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Chamonix",
+     "code": "085",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e9"
+     ],
+     "note": "white; FM4's palette for the car is the E9 coupe range, not only the CSL's colours",
+     "runner_up": "Alpine White"
+    },
+    "2": {
+     "name": "Polaris Metallic",
+     "code": "060",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e9"
+     ],
+     "note": "pale metallic silver, as on the 2002 turbo"
+    },
+    "3": {
+     "name": "Cream",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "no cream-coloured E9 paint found; Sahara (beige) is the nearest classic BMW colour",
+     "runner_up": "Sahara"
+    },
+    "4": {
+     "name": "Garnet Red Metallic",
+     "code": "025",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e9"
+     ],
+     "note": "a dark maroon",
+     "runner_up": "Verona 024"
+    },
+    "5": {
+     "name": "Verona",
+     "code": "024",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e9"
+     ],
+     "note": "a red; one of the four colours of the early carburettor cars"
+    },
+    "6": {
+     "name": "Ceylon Metallic",
+     "code": "008",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e9"
+     ],
+     "note": "a gold-brown metallic; Ceylon was on the fuel-injected cars",
+     "runner_up": "Siena Brown 009"
+    },
+    "7": {
+     "name": "Colorado Orange",
+     "code": "002",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e9"
+     ],
+     "note": "one of the four colours of the early carburettor cars",
+     "runner_up": "Inka 022"
+    },
+    "8": {
+     "name": "Inka",
+     "code": "022",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e9"
+     ],
+     "note": "an orange; one of the four colours of the early carburettor cars",
+     "runner_up": "Colorado Orange 002"
+    },
+    "9": {
+     "name": "Golf Yellow",
+     "code": "070",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e9"
+     ],
+     "note": "one of the four colours of the early carburettor cars"
+    },
+    "10": {
+     "name": "Light Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a pale metallic green; no matching E9 colour found",
+     "runner_up": "Taiga Metallic 072"
+    },
+    "11": {
+     "name": "Taiga Metallic",
+     "code": "072",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e9"
+     ],
+     "note": "a muted green metallic"
+    },
+    "12": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "no matching E9 colour found"
+    },
+    "13": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "no matching E9 colour found",
+     "runner_up": "Baikal Blue Metallic 042"
+    },
+    "14": {
+     "name": "Navy",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "no matching E9 colour found"
+    },
+    "15": {
+     "name": "Black",
+     "code": "086",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e9"
+     ]
+    },
+    "16": {
+     "name": "Fjord Metallic",
+     "code": "037",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e9"
+     ],
+     "note": "a blue-grey metallic"
+    },
+    "17": {
+     "name": "Baikal Blue Metallic",
+     "code": "042",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e9"
+     ],
+     "note": "a light blue metallic; on the fuel-injected cars",
+     "runner_up": "Fjord Metallic 037"
+    },
+    "18": {
+     "name": "Turquoise Metallic",
+     "code": "065",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e9"
+     ],
+     "note": "a blue-green metallic"
+    }
+   }
+  },
+  "BMW_507_59": {
+   "car_id": 1508,
+   "year": 1959,
+   "make": "BMW",
+   "model": "507",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Feather White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [],
+     "note": "the 507's best-documented factory white (Federweiss); BMW offered about 20 colours, two of them whites (the other Papyrus White); no per-colour source read",
+     "runner_up": "Papyrus White"
+    },
+    "2": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "the 507's reds (Kirschrot, Venezianischrot) are named in a touch-up listing only; plain name kept"
+    },
+    "3": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "Weinrot (wine red) is a documented 507 colour; plain name kept",
+     "runner_up": "Wine Red"
+    },
+    "4": {
+     "name": "Brown",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "5": {
+     "name": "Tan",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "6": {
+     "name": "Beige",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "7": {
+     "name": "Cream",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "8": {
+     "name": "Sand",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "9": {
+     "name": "Pale Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "BMW built at least one 507 in yellow"
+    },
+    "10": {
+     "name": "Silver Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [],
+     "note": "Silberblau Metallic is a documented 507 colour and the only light blue metallic one; no code found"
+    },
+    "11": {
+     "name": "Slate Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "12": {
+     "name": "Sky Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "13": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "14": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "15": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "16": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "17": {
+     "name": "Light Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "18": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    }
+   }
+  },
+  "BMW_6_M3GTR_01": {
+   "car_id": 1136,
+   "year": 2001,
+   "make": "BMW",
+   "model": "#6 Prototype Technology Group M3 GTR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery or design car: no name shown"
+    }
+   }
+  },
+  "BMW_79_M3GT2_10": {
+   "car_id": 1342,
+   "year": 2010,
+   "make": "BMW",
+   "model": "#79 Jeff Koons M3 GT2 Art Car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery or design car: no name shown"
+    }
+   }
+  },
+  "BMW_850CSi_96": {
+   "car_id": 1493,
+   "year": 1995,
+   "make": "BMW",
+   "model": "850CSi",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Bright Red",
+     "code": "314",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e31"
+     ],
+     "note": "Hellrot",
+     "runner_up": "Brilliant Red 308 (to 1993)"
+    },
+    "2": {
+     "name": "Calypso Red Metallic",
+     "code": "252",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e31"
+     ]
+    },
+    "3": {
+     "name": "Oxford Green Metallic",
+     "code": "324",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e31"
+     ]
+    },
+    "4": {
+     "name": "Orient Blue Metallic",
+     "code": "317",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e31"
+     ],
+     "runner_up": "Mauritius Blue Metallic 287 (to 1993)"
+    },
+    "5": {
+     "name": "Cosmos Black Metallic",
+     "code": "303",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e31"
+     ]
+    },
+    "6": {
+     "name": "Fjord Grey Metallic",
+     "code": "210",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e31"
+     ],
+     "note": "the E31 list gives code 210; the E34 list gives 310 for the same name"
+    },
+    "7": {
+     "name": "Arctic Silver Metallic",
+     "code": "309",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e31"
+     ]
+    },
+    "8": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e31"
+     ]
+    }
+   }
+  },
+  "BMW_92_M3GTR_09": {
+   "car_id": 1111,
+   "year": 2009,
+   "make": "BMW",
+   "model": "#92 Rahal Letterman Racing M3 GT2",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery or design car: no name shown"
+    }
+   }
+  },
+  "BMW_E36M3_97": {
+   "car_id": 382,
+   "year": 1997,
+   "make": "BMW",
+   "model": "M3",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Estoril Blue Metallic",
+     "code": "335",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e36m3",
+      "atu-1997-m3"
+     ],
+     "runner_up": "Avus Blue Metallic 276"
+    },
+    "2": {
+     "name": "Dakar Yellow II",
+     "code": "337",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e36m3",
+      "atu-1997-m3"
+     ]
+    },
+    "3": {
+     "name": "Bright Red",
+     "code": "314",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e36m3",
+      "atu-1997-m3"
+     ],
+     "note": "FM4's red is darker than BMW's orange-red Bright Red",
+     "runner_up": "Imola Red 405 (M3 Evo, 1998-99)"
+    },
+    "4": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e36m3",
+      "atu-1997-m3"
+     ]
+    },
+    "5": {
+     "name": "Arctic Silver Metallic",
+     "code": "309",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e36m3",
+      "atu-1997-m3"
+     ],
+     "runner_up": "Titanium Silver Metallic 354 (from 03/1998)"
+    },
+    "6": {
+     "name": "Titanium Silver Metallic",
+     "code": "354",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e36m3"
+     ],
+     "note": "from 03/1998; FM4 holds two silvers, Arctic Silver is the 1997 one",
+     "runner_up": "Arctic Silver Metallic 309"
+    },
+    "7": {
+     "name": "Cosmos Black Metallic",
+     "code": "303",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e36m3",
+      "atu-1997-m3"
+     ]
+    },
+    "8": {
+     "name": "Techno Violet Metallic",
+     "code": "299",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e36m3",
+      "atu-1997-m3"
+     ]
+    },
+    "9": {
+     "name": "Boston Green Metallic",
+     "code": "275",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e36m3",
+      "atu-1997-m3"
+     ],
+     "runner_up": "Fern Green Metallic 386 (from 03/1998)"
+    }
+   }
+  },
+  "BMW_E46M3_05": {
+   "car_id": 383,
+   "year": 2005,
+   "make": "BMW",
+   "model": "M3",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Titanium Silver Metallic",
+     "code": "354",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e46m3"
+     ]
+    },
+    "2": {
+     "name": "Silver Grey Metallic",
+     "code": "A08",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e46m3"
+     ],
+     "note": "a dark grey; the 2005 grey is Silver Grey (A08, from 03/2003)",
+     "runner_up": "Steel Grey Metallic 400 (to 02/2003)"
+    },
+    "3": {
+     "name": "Jet Black",
+     "code": "668",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e46m3"
+     ],
+     "note": "BIMMERtips lists it as Black II"
+    },
+    "4": {
+     "name": "Imola Red II",
+     "code": "405",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e46m3"
+     ]
+    },
+    "5": {
+     "name": "Phoenix Yellow Metallic",
+     "code": "445",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e46m3"
+     ]
+    },
+    "6": {
+     "name": "Laguna Seca Blue",
+     "code": "448",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e46m3"
+     ],
+     "note": "a vivid blue; the paint ran to 08/2004",
+     "runner_up": "Interlagos Blue Metallic A30"
+    },
+    "7": {
+     "name": "Mystic Blue Metallic",
+     "code": "A07",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e46m3"
+     ],
+     "runner_up": "Topaz Blue Metallic 364 (to 02/2003)"
+    },
+    "8": {
+     "name": "Interlagos Blue Metallic",
+     "code": "A30",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e46m3"
+     ],
+     "note": "from 12/2004; BIMMERtips says Competition package and UK models",
+     "runner_up": "Topaz Blue Metallic 364"
+    },
+    "9": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e46m3"
+     ]
+    }
+   }
+  },
+  "BMW_M135i_13": {
+   "car_id": 1621,
+   "year": 2013,
+   "make": "BMW",
+   "model": "M135i",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Estoril Blue II Metallic",
+     "code": "B45",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2013-1series"
+     ]
+    },
+    "2": {
+     "name": "Valencia Orange Metallic",
+     "code": "B44",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2013-1series"
+     ]
+    },
+    "3": {
+     "name": "Black Sapphire Metallic",
+     "code": "475",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2013-1series"
+     ]
+    },
+    "4": {
+     "name": "Mineral Grey Metallic",
+     "code": "B39",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2013-1series"
+     ],
+     "runner_up": "Space Gray Metallic A52"
+    },
+    "5": {
+     "name": "Glacier Silver Metallic",
+     "code": "A83",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2013-1series"
+     ],
+     "runner_up": "Titanium Silver Metallic 354"
+    },
+    "6": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "atu-2013-1series"
+     ]
+    }
+   }
+  },
+  "BMW_M1_81": {
+   "car_id": 1040,
+   "year": 1981,
+   "make": "BMW",
+   "model": "M1",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "no E26 colour list found; the M1 was sold in oranges, reds, white, black and yellow"
+    },
+    "2": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    },
+    "3": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    }
+   }
+  },
+  "BMW_M1Design_81": {
+   "car_id": 1502,
+   "year": 1981,
+   "make": "BMW",
+   "model": "M1 Design Challenge",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery or design car: no name shown"
+    }
+   }
+  },
+  "BMW_M3Design_08": {
+   "car_id": 1504,
+   "year": 2008,
+   "make": "BMW",
+   "model": "M3 Design Challenge",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery or design car: no name shown"
+    }
+   }
+  },
+  "BMW_M3E30_91": {
+   "car_id": 642,
+   "year": 1991,
+   "make": "BMW",
+   "model": "M3",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Alpine White II",
+     "code": "218",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e30m3"
+     ],
+     "note": "Alpine White II ran to 12/1990, Alpine White III (300) came in 1993",
+     "runner_up": "Alpine White III 300"
+    },
+    "2": {
+     "name": "Sterling Silver Metallic",
+     "code": "244",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e30m3"
+     ]
+    },
+    "3": {
+     "name": "Diamond Black Metallic",
+     "code": "181",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e30m3"
+     ],
+     "runner_up": "Black II 668"
+    },
+    "4": {
+     "name": "Brilliant Red",
+     "code": "308",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e30m3"
+     ]
+    }
+   }
+  },
+  "BMW_M3E92_08": {
+   "car_id": 1011,
+   "year": 2008,
+   "make": "BMW",
+   "model": "M3",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a warm light silver; no E92 colour matches both of FM4's silvers",
+     "runner_up": "Silverstone II Metallic A29"
+    },
+    "2": {
+     "name": "Silverstone II Metallic",
+     "code": "A29",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e92m3"
+     ],
+     "note": "a blue-silver",
+     "runner_up": "Mineral White Metallic A96 (from 03/2010)"
+    },
+    "3": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e92m3"
+     ]
+    },
+    "4": {
+     "name": "Sparkling Graphite Metallic",
+     "code": "A22",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e92m3"
+     ],
+     "note": "to 08/2008; the grey that follows it is Space Grey A52",
+     "runner_up": "Space Grey Metallic A52"
+    },
+    "5": {
+     "name": "Jet Black",
+     "code": "668",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e92m3"
+     ]
+    },
+    "6": {
+     "name": "Melbourne Red Metallic",
+     "code": "A75",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e92m3"
+     ]
+    },
+    "7": {
+     "name": "Interlagos Blue Metallic",
+     "code": "A30",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e92m3"
+     ],
+     "runner_up": "Le Mans Blue Metallic 381"
+    }
+   }
+  },
+  "BMW_M3GAME_09": {
+   "car_id": 1194,
+   "year": 2009,
+   "make": "BMW",
+   "model": "Motorsport GAME M3 E92",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery or design car: no name shown"
+    }
+   }
+  },
+  "BMW_M3GTR_05": {
+   "car_id": 565,
+   "year": 2002,
+   "make": "BMW",
+   "model": "M3-GTR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": "354",
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [
+      "bt-e46m3"
+     ],
+     "note": "a car with a single swatch: the picker shows no colour; (was \"Titanium Silver Metallic\")"
+    }
+   }
+  },
+  "BMW_M3GTS_10": {
+   "car_id": 1598,
+   "year": 2010,
+   "make": "BMW",
+   "model": "M3 GTS",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": "U94",
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [
+      "bt-e92m3"
+     ],
+     "note": "a car with a single swatch: the picker shows no colour; (was \"Fire Orange\")"
+    }
+   }
+  },
+  "BMW_M5_09": {
+   "car_id": 1126,
+   "year": 2009,
+   "make": "BMW",
+   "model": "M5",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Space Grey Metallic",
+     "code": "A52",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e60m5"
+     ],
+     "note": "from 03/2007"
+    },
+    "2": {
+     "name": "Black Sapphire Metallic",
+     "code": "475",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e60m5"
+     ],
+     "runner_up": "Carbon Black Metallic 416"
+    },
+    "3": {
+     "name": "Silverstone II Metallic",
+     "code": "A29",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e60m5"
+     ]
+    },
+    "4": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e60m5"
+     ]
+    },
+    "5": {
+     "name": "Indianapolis Red Metallic",
+     "code": "A31",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e60m5"
+     ]
+    },
+    "6": {
+     "name": "Monaco Blue Metallic",
+     "code": "A35",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e60m5"
+     ],
+     "note": "from 03/2007"
+    },
+    "7": {
+     "name": "Interlagos Blue Metallic",
+     "code": "A30",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e60m5"
+     ]
+    },
+    "8": {
+     "name": "Sepang Bronze Metallic",
+     "code": "A32",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e60m5"
+     ]
+    }
+   }
+  },
+  "BMW_M5_12": {
+   "car_id": 1388,
+   "year": 2012,
+   "make": "BMW",
+   "model": "M5",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Monte Carlo Blue Metallic",
+     "code": "B05",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-f10m5",
+      "atu-2012-m5"
+     ],
+     "note": "a BMW M colour"
+    },
+    "2": {
+     "name": "Imperial Blue Metallic",
+     "code": "A89",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-f10m5",
+      "atu-2012-m5"
+     ]
+    },
+    "3": {
+     "name": "Havanna Metallic",
+     "code": "A17",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2012-m5"
+     ],
+     "note": "a dark brown-grey; BIMMERtips writes Havanna Mojave",
+     "runner_up": "Jatoba Metallic B65"
+    },
+    "4": {
+     "name": "Champagne Quartz Metallic",
+     "code": "X08",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-f10m5",
+      "atu-2012-m5"
+     ],
+     "note": "a tan-gold; BMW Individual",
+     "runner_up": "Mojave"
+    },
+    "5": {
+     "name": "Amazonite Silver Metallic",
+     "code": "X07",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-f10m5",
+      "atu-2012-m5"
+     ],
+     "note": "a warm pale silver; BMW Individual",
+     "runner_up": "Pure Metal Silver 490"
+    },
+    "6": {
+     "name": "Silverstone II Metallic",
+     "code": "A29",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-f10m5",
+      "atu-2012-m5"
+     ],
+     "note": "a BMW M colour"
+    },
+    "7": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-f10m5",
+      "atu-2012-m5"
+     ]
+    },
+    "8": {
+     "name": "Moonstone Metallic",
+     "code": "X04",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-f10m5",
+      "atu-2012-m5"
+     ],
+     "note": "a blue-grey; BMW Individual",
+     "runner_up": "Singapore Gray Metallic B41"
+    },
+    "9": {
+     "name": "Mineral Gray Metallic",
+     "code": "B39",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2012-m5"
+     ],
+     "note": "a mid grey metallic",
+     "runner_up": "Singapore Gray Metallic B41"
+    },
+    "10": {
+     "name": "Space Gray Metallic",
+     "code": "A52",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-f10m5",
+      "atu-2012-m5"
+     ],
+     "note": "a mid-dark grey; FM4's other Space Gray chips are darker",
+     "runner_up": "Singapore Gray Metallic B41"
+    },
+    "11": {
+     "name": "Singapore Gray Metallic",
+     "code": "B41",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-f10m5",
+      "atu-2012-m5"
+     ],
+     "note": "a BMW M colour",
+     "runner_up": "Space Gray Metallic A52"
+    },
+    "12": {
+     "name": "Black Sapphire Metallic",
+     "code": "475",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-f10m5",
+      "atu-2012-m5"
+     ]
+    }
+   }
+  },
+  "BMW_M5_95": {
+   "car_id": 1418,
+   "year": 1995,
+   "make": "BMW",
+   "model": "M5",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Avus Blue Metallic",
+     "code": "276",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e34m5"
+     ],
+     "note": "to 07/1995"
+    },
+    "2": {
+     "name": "Bright Red",
+     "code": "314",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e34m5"
+     ],
+     "note": "from 09/1994",
+     "runner_up": "Mugello Red 274 (to 08/1994)"
+    },
+    "3": {
+     "name": "Calypso Red Metallic",
+     "code": "252",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e34m5"
+     ]
+    },
+    "4": {
+     "name": "Oxford Green Metallic",
+     "code": "324",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e34m5"
+     ],
+     "runner_up": "Lagoon Green Metallic 266 (to 08/1993)"
+    },
+    "5": {
+     "name": "Daytona Violet Metallic",
+     "code": "283",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e34m5"
+     ]
+    },
+    "6": {
+     "name": "Cosmos Black Metallic",
+     "code": "303",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e34m5"
+     ],
+     "note": "from 05/1994",
+     "runner_up": "Diamond Black Metallic 181 (to 04/1994)"
+    },
+    "7": {
+     "name": "Fjord Grey Metallic",
+     "code": "310",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e34m5"
+     ]
+    },
+    "8": {
+     "name": "Arctic Silver Metallic",
+     "code": "309",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e34m5"
+     ],
+     "note": "from 05/1994",
+     "runner_up": "Sterling Silver Metallic 244 (to 04/1994)"
+    },
+    "9": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e34m5"
+     ]
+    }
+   }
+  },
+  "BMW_M5Design_12": {
+   "car_id": 1503,
+   "year": 2012,
+   "make": "BMW",
+   "model": "M5 F10 Design Challenge",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery or design car: no name shown"
+    }
+   }
+  },
+  "BMW_M5E28_88": {
+   "car_id": 1368,
+   "year": 1988,
+   "make": "BMW",
+   "model": "M5",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Diamond Black Metallic",
+     "code": "181",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e28m5",
+      "bt-e24m6"
+     ],
+     "runner_up": "Black 086"
+    },
+    "2": {
+     "name": "Lapis Blue",
+     "code": "173",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e28m5",
+      "bt-e24m6"
+     ],
+     "note": "a dark solid blue",
+     "runner_up": "Atlantis Blue 207"
+    },
+    "3": {
+     "name": "Delphin Metallic",
+     "code": "184",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e28m5",
+      "bt-e24m6"
+     ],
+     "note": "a dark grey metallic"
+    },
+    "4": {
+     "name": "Royal Blue Metallic",
+     "code": "198",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e28m5",
+      "bt-e24m6"
+     ],
+     "runner_up": "Cosmos Blue Metallic 185"
+    },
+    "5": {
+     "name": "Cirrus Blue Metallic",
+     "code": "189",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e28m5",
+      "bt-e24m6"
+     ],
+     "note": "a light blue metallic"
+    },
+    "6": {
+     "name": "Malachite Green Metallic",
+     "code": "205",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e28m5",
+      "bt-e24m6"
+     ]
+    },
+    "7": {
+     "name": "Bronzit Metallic",
+     "code": "139",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e28m5",
+      "bt-e24m6"
+     ],
+     "note": "a brown-grey metallic",
+     "runner_up": "Sable Brown Metallic 196"
+    },
+    "8": {
+     "name": "Salmon Silver Metallic",
+     "code": "203",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e28m5",
+      "bt-e24m6"
+     ],
+     "note": "a warm grey metallic"
+    },
+    "9": {
+     "name": "Polaris Metallic",
+     "code": "060",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e28m5",
+      "bt-e24m6"
+     ],
+     "note": "a neutral silver; Polaris ran to 05/1986",
+     "runner_up": "Salmon Silver Metallic 203"
+    },
+    "10": {
+     "name": "Alpine White",
+     "code": "146",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e28m5",
+      "bt-e24m6"
+     ],
+     "runner_up": "Alpine White II 218 (from 12/1987)"
+    },
+    "11": {
+     "name": "Cinnabar Red",
+     "code": "138",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e28m5",
+      "bt-e24m6"
+     ],
+     "note": "FM4 shares its 1980s palette with the M635 CSi (same swatch); a bright red",
+     "runner_up": "Henna Red 052"
+    },
+    "12": {
+     "name": "Burgundy Red Metallic",
+     "code": "199",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e28m5",
+      "bt-e24m6"
+     ],
+     "note": "a dark red metallic",
+     "runner_up": "Wine Red 214"
+    }
+   }
+  },
+  "BMW_M5E39_03": {
+   "car_id": 1367,
+   "year": 2003,
+   "make": "BMW",
+   "model": "M5",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Le Mans Blue Metallic",
+     "code": "381",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e39m5"
+     ],
+     "note": "from 03/2000",
+     "runner_up": "Avus Blue Metallic 276 (to 02/2000)"
+    },
+    "2": {
+     "name": "Blue Water Metallic",
+     "code": "896",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e39m5"
+     ],
+     "note": "from 09/2001"
+    },
+    "3": {
+     "name": "Titanium Silver Metallic",
+     "code": "354",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e39m5"
+     ],
+     "runner_up": "Sterling Grey Metallic 472"
+    },
+    "4": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e39m5"
+     ]
+    },
+    "5": {
+     "name": "Carbon Black Metallic",
+     "code": "416",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e39m5"
+     ],
+     "runner_up": "Anthracite Metallic 397 (to 08/2001)"
+    },
+    "6": {
+     "name": "Jet Black",
+     "code": "668",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e39m5"
+     ],
+     "note": "BIMMERtips lists it as Black II"
+    },
+    "7": {
+     "name": "Oxford Green Metallic II",
+     "code": "430",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e39m5"
+     ]
+    },
+    "8": {
+     "name": "Chiaretto Red Metallic",
+     "code": "894",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e39m5"
+     ],
+     "note": "from 09/2001",
+     "runner_up": "Royal Red Metallic 390 (to 08/2001)"
+    },
+    "9": {
+     "name": "Imola Red II",
+     "code": "405",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e39m5"
+     ]
+    }
+   }
+  },
+  "BMW_M5GameStop_09": {
+   "car_id": 1192,
+   "year": 2009,
+   "make": "BMW",
+   "model": "Motorsport GameStop M5 E60",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery or design car: no name shown"
+    }
+   }
+  },
+  "BMW_M5MicroMania_09": {
+   "car_id": 1193,
+   "year": 2009,
+   "make": "BMW",
+   "model": "Motorsport MicroMania M5 E60",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery or design car: no name shown"
+    }
+   }
+  },
+  "BMW_M5Walmart_09": {
+   "car_id": 1195,
+   "year": 2009,
+   "make": "BMW",
+   "model": "Motorsport Walmart M5 E60",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery or design car: no name shown"
+    }
+   }
+  },
+  "BMW_M635CSi_84": {
+   "car_id": 1290,
+   "year": 1986,
+   "make": "BMW",
+   "model": "M635 CSi",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Cinnabar Red",
+     "code": "138",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e24m6",
+      "bt-e28m5"
+     ],
+     "note": "a bright red; FM4 shares this palette with the E28 M5",
+     "runner_up": "Henna Red 052"
+    },
+    "2": {
+     "name": "Burgundy Red Metallic",
+     "code": "199",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e24m6",
+      "bt-e28m5"
+     ],
+     "note": "a dark red metallic",
+     "runner_up": "Wine Red 214"
+    },
+    "3": {
+     "name": "Alpine White",
+     "code": "146",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e24m6",
+      "bt-e28m5"
+     ],
+     "runner_up": "Alpine White II 218 (from 12/1987)"
+    },
+    "4": {
+     "name": "Polaris Metallic",
+     "code": "060",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e24m6",
+      "bt-e28m5"
+     ],
+     "note": "a neutral silver; Polaris ran to 05/1986",
+     "runner_up": "Salmon Silver Metallic 203"
+    },
+    "5": {
+     "name": "Salmon Silver Metallic",
+     "code": "203",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e24m6",
+      "bt-e28m5"
+     ],
+     "note": "a warm grey metallic"
+    },
+    "6": {
+     "name": "Bronzit Metallic",
+     "code": "139",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e24m6",
+      "bt-e28m5"
+     ],
+     "note": "a brown-grey metallic",
+     "runner_up": "Sable Brown Metallic 196"
+    },
+    "7": {
+     "name": "Malachite Green Metallic",
+     "code": "205",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e24m6",
+      "bt-e28m5"
+     ]
+    },
+    "8": {
+     "name": "Agate Green Metallic",
+     "code": "177",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e24m6",
+      "bt-e28m5"
+     ],
+     "note": "a very dark green; Agate Green ran to 08/1986",
+     "runner_up": "Malachite Green Metallic 205"
+    },
+    "9": {
+     "name": "Diamond Black Metallic",
+     "code": "181",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e24m6",
+      "bt-e28m5"
+     ],
+     "runner_up": "Black 086"
+    },
+    "10": {
+     "name": "Lapis Blue",
+     "code": "173",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e24m6",
+      "bt-e28m5"
+     ],
+     "note": "a dark solid blue",
+     "runner_up": "Atlantis Blue 207"
+    },
+    "11": {
+     "name": "Royal Blue Metallic",
+     "code": "198",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e24m6",
+      "bt-e28m5"
+     ],
+     "runner_up": "Cosmos Blue Metallic 185"
+    },
+    "12": {
+     "name": "Delphin Metallic",
+     "code": "184",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e24m6",
+      "bt-e28m5"
+     ],
+     "note": "a dark grey metallic"
+    },
+    "13": {
+     "name": "Cirrus Blue Metallic",
+     "code": "189",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e24m6",
+      "bt-e28m5"
+     ],
+     "note": "a light blue metallic"
+    }
+   }
+  },
+  "BMW_M6_10": {
+   "car_id": 1217,
+   "year": 2010,
+   "make": "BMW",
+   "model": "M6 Coupe",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Indianapolis Red Metallic",
+     "code": "A31",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e60m5"
+     ],
+     "note": "FM4's M6 shares its palette with the E60 M5; no E63 list found"
+    },
+    "2": {
+     "name": "Sepang Bronze Metallic",
+     "code": "A32",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e60m5"
+     ]
+    },
+    "3": {
+     "name": "Interlagos Blue Metallic",
+     "code": "A30",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e60m5"
+     ]
+    },
+    "4": {
+     "name": "Monaco Blue Metallic",
+     "code": "A35",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e60m5"
+     ]
+    },
+    "5": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e60m5"
+     ]
+    },
+    "6": {
+     "name": "Silverstone II Metallic",
+     "code": "A29",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e60m5"
+     ]
+    },
+    "7": {
+     "name": "Space Grey Metallic",
+     "code": "A52",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e60m5"
+     ]
+    },
+    "8": {
+     "name": "Silver Grey Metallic",
+     "code": "A08",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e60m5"
+     ],
+     "note": "a mid grey; to 02/2007 on the M5",
+     "runner_up": "Space Grey Metallic A52"
+    },
+    "9": {
+     "name": "Carbon Black Metallic",
+     "code": "416",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e60m5"
+     ],
+     "note": "a near-black metallic; the other near-black (Black Sapphire) is not in this palette",
+     "runner_up": "Black Sapphire Metallic 475"
+    }
+   }
+  },
+  "BMW_M6_13": {
+   "car_id": 1584,
+   "year": 2013,
+   "make": "BMW",
+   "model": "M6 Coupe",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Sakhir Orange Metallic",
+     "code": "B50",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-f06m6"
+     ],
+     "note": "a BMW M colour"
+    },
+    "2": {
+     "name": "Space Gray Metallic",
+     "code": "A52",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-f06m6"
+     ],
+     "runner_up": "Singapore Gray Metallic B41"
+    },
+    "3": {
+     "name": "Silverstone Metallic",
+     "code": "A29",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-f06m6"
+     ],
+     "note": "a blue-silver",
+     "runner_up": "Mojave Metallic A17"
+    },
+    "4": {
+     "name": "Singapore Gray Metallic",
+     "code": "B41",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-f06m6"
+     ],
+     "note": "a mid grey metallic",
+     "runner_up": "Space Gray Metallic A52"
+    },
+    "5": {
+     "name": "Imperial Blue Metallic",
+     "code": "A89",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-f06m6"
+     ]
+    },
+    "6": {
+     "name": "Black Sapphire Metallic",
+     "code": "475",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-f06m6"
+     ]
+    },
+    "7": {
+     "name": "Mojave Metallic",
+     "code": "A17",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-f06m6"
+     ],
+     "note": "a near-black purple-brown; no close match",
+     "runner_up": "Ruby Black Metallic X03"
+    },
+    "8": {
+     "name": "San Marino Blue Metallic",
+     "code": "B51",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-f06m6"
+     ],
+     "note": "a vivid blue",
+     "runner_up": "Monte Carlo Blue Metallic B05"
+    },
+    "9": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-f06m6"
+     ],
+     "note": "Horizon draws its whites light grey"
+    }
+   }
+  },
+  "BMW_M6Design_10": {
+   "car_id": 1505,
+   "year": 2010,
+   "make": "BMW",
+   "model": "M6 Coupe Design Challenge",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery or design car: no name shown"
+    }
+   }
+  },
+  "BMW_MCoupe_02": {
+   "car_id": 1268,
+   "year": 2002,
+   "make": "BMW",
+   "model": "Z3 M Coupe",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Estoril Blue Metallic",
+     "code": "335",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e368"
+     ]
+    },
+    "2": {
+     "name": "Imola Red II",
+     "code": "405",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e368"
+     ]
+    },
+    "3": {
+     "name": "Dakar Yellow II",
+     "code": "337",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e368"
+     ],
+     "note": "ran to 06/2000; FM4's chip is an amber yellow",
+     "runner_up": "Phoenix Yellow Metallic 445"
+    },
+    "4": {
+     "name": "Phoenix Yellow Metallic",
+     "code": "445",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e368"
+     ],
+     "note": "S54 cars only (02/2001 on)"
+    },
+    "5": {
+     "name": "Oxford Green II Metallic",
+     "code": "430",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e368"
+     ],
+     "runner_up": "Boston Green Metallic 275"
+    },
+    "6": {
+     "name": "Boston Green Metallic",
+     "code": "275",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e368"
+     ],
+     "note": "a very dark green; ran to 03/1999",
+     "runner_up": "Oxford Green II Metallic 430"
+    },
+    "7": {
+     "name": "Evergreen",
+     "code": "358",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e368"
+     ],
+     "note": "a teal green; ran to 06/2000"
+    },
+    "8": {
+     "name": "Laguna Seca Blue",
+     "code": "448",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e368"
+     ],
+     "note": "S54 cars only"
+    },
+    "10": {
+     "name": "Cosmos Black",
+     "code": "303",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e368"
+     ],
+     "note": "a near-black solid; ran to 06/2000",
+     "runner_up": "Black Sapphire Metallic 475"
+    },
+    "11": {
+     "name": "Steel Grey Metallic",
+     "code": "400",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e368"
+     ],
+     "note": "S54 cars only"
+    },
+    "12": {
+     "name": "Arctic Silver Metallic",
+     "code": "309",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "bt-e368"
+     ],
+     "note": "ran to 03/1999",
+     "runner_up": "Titanium Silver Metallic 354"
+    },
+    "13": {
+     "name": "Titanium Silver Metallic",
+     "code": "354",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e368"
+     ]
+    },
+    "14": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e368"
+     ]
+    }
+   }
+  },
+  "BMW_X5_09": {
+   "car_id": 1079,
+   "year": 2009,
+   "make": "BMW",
+   "model": "Motorsport X5 xDrive48i",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Space Gray Metallic",
+     "code": "A52",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2009-x5"
+     ]
+    },
+    "2": {
+     "name": "Titanium Silver Metallic",
+     "code": "354",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2009-x5"
+     ]
+    },
+    "3": {
+     "name": "Black Sapphire Metallic",
+     "code": "475",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2009-x5"
+     ],
+     "runner_up": "Carbon Black Metallic 416"
+    },
+    "4": {
+     "name": "Carbon Black Metallic",
+     "code": "416",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2009-x5"
+     ],
+     "note": "a dark blue-black metallic",
+     "runner_up": "Black Sapphire Metallic 475"
+    },
+    "5": {
+     "name": "Jet Black",
+     "code": "668",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "atu-2009-x5"
+     ]
+    },
+    "6": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "atu-2009-x5"
+     ]
+    },
+    "7": {
+     "name": "Kalahari Beige Metallic",
+     "code": "481",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2009-x5"
+     ],
+     "note": "a grey-beige metallic",
+     "runner_up": "Mineral Silver Metallic A14"
+    },
+    "8": {
+     "name": "Monaco Blue Metallic",
+     "code": "A35",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2009-x5"
+     ],
+     "note": "a very dark blue",
+     "runner_up": "Midnight Blue Metallic 453"
+    },
+    "9": {
+     "name": "Deep Green Metallic",
+     "code": "A43",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2009-x5"
+     ],
+     "note": "a very dark green"
+    },
+    "10": {
+     "name": "Olive Metallic",
+     "code": "349",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2009-x5"
+     ],
+     "note": "a grey-green metallic",
+     "runner_up": "Highland Green Metallic A11"
+    }
+   }
+  },
+  "BMW_X5M_11": {
+   "car_id": 1350,
+   "year": 2011,
+   "make": "BMW",
+   "model": "X5 M",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Monte Carlo Blue Metallic",
+     "code": "B05",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2011-x5"
+     ],
+     "note": "the X5 M's launch colour"
+    },
+    "2": {
+     "name": "Vermillion Red Metallic",
+     "code": "A82",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2011-x5"
+     ],
+     "runner_up": "Melbourne Red Metallic A75"
+    },
+    "3": {
+     "name": "Space Gray Metallic",
+     "code": "A52",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2011-x5"
+     ]
+    },
+    "4": {
+     "name": "Silverstone II Metallic",
+     "code": "A29",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2011-x5"
+     ],
+     "note": "a light blue-silver",
+     "runner_up": "Titanium Silver Metallic 354"
+    },
+    "5": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "atu-2011-x5"
+     ]
+    },
+    "6": {
+     "name": "Black Sapphire Metallic",
+     "code": "475",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2011-x5"
+     ]
+    }
+   }
+  },
+  "BMW_X6M_10": {
+   "car_id": 1238,
+   "year": 2010,
+   "make": "BMW",
+   "model": "X6 M",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Melbourne Red Metallic",
+     "code": "A75",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2010-x6"
+     ],
+     "note": "the X6 M's launch colour"
+    },
+    "2": {
+     "name": "Monte Carlo Blue Metallic",
+     "code": "B05",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2010-x6"
+     ]
+    },
+    "3": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "atu-2010-x6"
+     ]
+    },
+    "4": {
+     "name": "Titanium Silver Metallic",
+     "code": "354",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2010-x6"
+     ],
+     "runner_up": "Silverstone II Metallic A29"
+    },
+    "5": {
+     "name": "Space Gray Metallic",
+     "code": "A52",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2010-x6"
+     ]
+    },
+    "6": {
+     "name": "Black Sapphire Metallic",
+     "code": "475",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2010-x6"
+     ]
+    }
+   }
+  },
+  "BMW_Z4_11": {
+   "car_id": 1218,
+   "year": 2011,
+   "make": "BMW",
+   "model": "Z4 sDrive35is",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Crimson Red",
+     "code": "A61",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2011-z4"
+     ]
+    },
+    "2": {
+     "name": "Orion Silver Metallic",
+     "code": "A92",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2011-z4"
+     ],
+     "note": "a warm champagne silver",
+     "runner_up": "Cashmere Silver Metallic"
+    },
+    "3": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "atu-2011-z4"
+     ]
+    },
+    "4": {
+     "name": "Titanium Silver Metallic",
+     "code": "354",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2011-z4"
+     ]
+    },
+    "5": {
+     "name": "Space Gray Metallic",
+     "code": "A52",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2011-z4"
+     ]
+    },
+    "6": {
+     "name": "Deep Sea Blue Metallic",
+     "code": "A76",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2011-z4"
+     ],
+     "runner_up": "Monaco Blue Metallic A35"
+    },
+    "7": {
+     "name": "Havanna Metallic",
+     "code": "A17",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2011-z4"
+     ],
+     "note": "a dark brown-grey",
+     "runner_up": "Sepang Bronze Metallic A32"
+    },
+    "8": {
+     "name": "Jet Black",
+     "code": "668",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "atu-2011-z4"
+     ]
+    }
+   }
+  },
+  "BMW_Z4Design_08": {
+   "car_id": 1506,
+   "year": 2008,
+   "make": "BMW",
+   "model": "Z4 M Coupe Design Challenge",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery or design car: no name shown"
+    }
+   }
+  },
+  "BMW_Z4GT3_10": {
+   "car_id": 1316,
+   "year": 2010,
+   "make": "BMW",
+   "model": "Z4 GT3",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery or design car: no name shown"
+    }
+   }
+  },
+  "BMW_Z4MCoupe_08": {
+   "car_id": 1059,
+   "year": 2008,
+   "make": "BMW",
+   "model": "Z4 M Coupe",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Interlagos Blue Metallic",
+     "code": "A30",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e86"
+     ]
+    },
+    "2": {
+     "name": "Monaco Blue Metallic",
+     "code": "A35",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e86"
+     ]
+    },
+    "3": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bt-e86"
+     ]
+    },
+    "4": {
+     "name": "Titanium Silver Metallic",
+     "code": "354",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e86"
+     ]
+    },
+    "5": {
+     "name": "Space Grey Metallic",
+     "code": "A52",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e86"
+     ],
+     "note": "from 10/2007"
+    },
+    "6": {
+     "name": "Black Sapphire Metallic",
+     "code": "475",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e86"
+     ]
+    },
+    "7": {
+     "name": "Sepang Bronze Metallic",
+     "code": "A32",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e86"
+     ]
+    },
+    "8": {
+     "name": "Imola Red II",
+     "code": "405",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bt-e86"
+     ]
+    }
+   }
+  },
+  "BMW_Z4sDrive28i_12": {
+   "car_id": 1578,
+   "year": 2012,
+   "make": "BMW",
+   "model": "Z4 sDrive28i",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Alpine White III",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2012-z4"
+     ],
+     "note": "Horizon draws its whites light grey",
+     "runner_up": "Mineral White Pearl A96"
+    },
+    "2": {
+     "name": "Valencia Orange Metallic",
+     "code": "B44",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2012-z4"
+     ],
+     "runner_up": "Atacama Yellow B21"
+    },
+    "3": {
+     "name": "Black Sapphire Metallic",
+     "code": "475",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2012-z4"
+     ]
+    },
+    "4": {
+     "name": "Crimson Red",
+     "code": "A61",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2012-z4"
+     ],
+     "runner_up": "Imola Red 405"
+    },
+    "5": {
+     "name": "Montego Blue Metallic",
+     "code": "A51",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2012-z4"
+     ],
+     "note": "a deep blue",
+     "runner_up": "Deep Sea Blue Metallic A76"
+    },
+    "6": {
+     "name": "Jet Black",
+     "code": "668",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2012-z4"
+     ]
+    },
+    "7": {
+     "name": "Melbourne Red Metallic",
+     "code": "A75",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2012-z4"
+     ],
+     "note": "a dark red metallic"
+    },
+    "8": {
+     "name": "Mineral White Pearl",
+     "code": "A96",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2012-z4"
+     ]
+    },
+    "9": {
+     "name": "Orion Silver Metallic",
+     "code": "A92",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-2012-z4"
+     ],
+     "note": "a warm silver",
+     "runner_up": "Cashmere Silver Metallic"
+    },
+    "10": {
+     "name": "Space Gray Metallic",
+     "code": "A52",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2012-z4"
+     ]
+    },
+    "11": {
+     "name": "Titanium Silver Metallic",
+     "code": "354",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-2012-z4"
+     ],
+     "runner_up": "Glaciersilber II Metallic A83"
+    }
+   }
+  },
+  "BMW_Z8_00": {
+   "car_id": 1327,
+   "year": 2000,
+   "make": "BMW",
+   "model": "Z8",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Titanium Silver Metallic",
+     "code": "354",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bmwusa-z8"
+     ]
+    },
+    "2": {
+     "name": "Bright Red",
+     "code": "314",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "bmwusa-z8"
+     ],
+     "note": "the press kit names it; the code 314 is Bright Red on other BMWs of the time"
+    },
+    "3": {
+     "name": "Topaz Blue Metallic",
+     "code": "364",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bmwusa-z8"
+     ],
+     "note": "code from the E46 M3 list (364); the Z8 press kit gives the name"
+    },
+    "4": {
+     "name": "Jet Black",
+     "code": "668",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "bmwusa-z8"
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,292 @@
+From 23309c8b452833d894071d97ca3eb8c7b4cd3828 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] graphics: a rational draw resolution scale for the DXBC
+ translator and the host viewport
+
+FM4ever's native renderer is moving to fractional resolution scales (a 1080p screen drawn at
+1.5 times the Xbox 360's 1280x720). Two SDK pieces it uses take the scale as a whole number:
+
+- DxbcShaderTranslator takes optional denominators after force_emit_source_map (default 1).
+  The pixel position's revert, the texture coordinate scale and the scaled texel offsets use
+  the scale as the float numerator / denominator (exactly float(numerator) when whole); "is
+  this axis scaled" is numerator > denominator. draw_resolution_scale_x_ / _y_ become the
+  whole-number layout of the scale (its ceiling), which the ROV path's EDRAM tiles and
+  memexport's host pixel choice keep using as before.
+- draw_util::GetHostViewportInfoRational: GetHostViewportInfo at numerator / denominator per
+  axis, a guest pixel edge g at host pixel floor(g * numerator / denominator) so neighbouring
+  guest pixels tile; GetHostViewportInfo calls it with denominators of 1.
+
+With whole scales (every denominator 1) the translated DXBC and the viewport are the same bytes
+as before: the same floats, flags and integer products.
+---
+ .../pipeline/shader/dxbc_translator.h         | 31 ++++++++++++++-
+ include/rex/graphics/util/draw.h              | 11 ++++++
+ .../pipeline/shader/dxbc_translator.cpp       | 22 ++++++++---
+ .../pipeline/shader/dxbc_translator_fetch.cpp | 14 +++----
+ src/graphics/util/draw.cpp                    | 39 ++++++++++++++++---
+ 5 files changed, 96 insertions(+), 21 deletions(-)
+
+diff --git a/include/rex/graphics/pipeline/shader/dxbc_translator.h b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+index 3831dc6b..fdc7e757 100644
+--- a/include/rex/graphics/pipeline/shader/dxbc_translator.h
++++ b/include/rex/graphics/pipeline/shader/dxbc_translator.h
+@@ -50,7 +50,9 @@ class DxbcShaderTranslator : public ShaderTranslator {
+   DxbcShaderTranslator(ui::GraphicsProvider::GpuVendorID vendor_id, bool bindless_resources_used,
+                        bool edram_rov_used, bool gamma_render_target_as_unorm8 = false,
+                        bool msaa_2x_supported = true, uint32_t draw_resolution_scale_x = 1,
+-                       uint32_t draw_resolution_scale_y = 1, bool force_emit_source_map = false);
++                       uint32_t draw_resolution_scale_y = 1, bool force_emit_source_map = false,
++                       uint32_t draw_resolution_scale_x_denominator = 1,
++                       uint32_t draw_resolution_scale_y_denominator = 1);
+   ~DxbcShaderTranslator() override;
+ 
+   // Stage linkage ordering and rules (must be respected not only within the
+@@ -1046,9 +1048,34 @@ class DxbcShaderTranslator : public ShaderTranslator {
+   // 4x MSAA.
+   bool msaa_2x_supported_;
+ 
+-  // Guest pixel host width / height.
++  // Guest pixel host width / height: draw_resolution_scale_x / _y over their denominators (FM4ever:
++  // a rational scale, 1 for a whole one). The *_scale_x_ / _y_ members are the whole-number layout
++  // of the scale (its ceiling, the scale itself when whole): the EDRAM tile sizes of the ROV path and
++  // memexport's host pixel choice, both left whole-number (the native renderer uses neither).
+   uint32_t draw_resolution_scale_x_;
+   uint32_t draw_resolution_scale_y_;
++  uint32_t draw_resolution_scale_x_numerator_;
++  uint32_t draw_resolution_scale_y_numerator_;
++  uint32_t draw_resolution_scale_x_denominator_;
++  uint32_t draw_resolution_scale_y_denominator_;
++  // Whether an axis is scaled (above 1), and the scale as a float - float(numerator) exactly for
++  // a whole scale, so whole scales translate to the same bytes as before.
++  bool draw_resolution_scaled_x() const {
++    return draw_resolution_scale_x_numerator_ > draw_resolution_scale_x_denominator_;
++  }
++  bool draw_resolution_scaled_y() const {
++    return draw_resolution_scale_y_numerator_ > draw_resolution_scale_y_denominator_;
++  }
++  float draw_resolution_scale_x_float() const {
++    return draw_resolution_scale_x_denominator_ == 1
++               ? float(draw_resolution_scale_x_numerator_)
++               : float(draw_resolution_scale_x_numerator_) / float(draw_resolution_scale_x_denominator_);
++  }
++  float draw_resolution_scale_y_float() const {
++    return draw_resolution_scale_y_denominator_ == 1
++               ? float(draw_resolution_scale_y_numerator_)
++               : float(draw_resolution_scale_y_numerator_) / float(draw_resolution_scale_y_denominator_);
++  }
+ 
+   // Is currently writing the empty depth-only pixel shader, for
+   // CompleteTranslation.
+diff --git a/include/rex/graphics/util/draw.h b/include/rex/graphics/util/draw.h
+index 3c370934..918248c6 100644
+--- a/include/rex/graphics/util/draw.h
++++ b/include/rex/graphics/util/draw.h
+@@ -281,6 +281,17 @@ void GetHostViewportInfo(const RegisterFile& regs, uint32_t draw_resolution_scal
+                          reg::RB_DEPTHCONTROL normalized_depth_control, bool convert_z_to_float24,
+                          bool full_float24_in_0_to_1, bool pixel_shader_writes_depth,
+                          ViewportInfo& viewport_info_out);
++// FM4ever: the same at a rational resolution scale, numerator / denominator per axis (a guest pixel
++// edge g lands on host pixel floor(g * numerator / denominator), so neighbouring guest pixels tile).
++// With denominators of 1 the result is GetHostViewportInfo's, bit for bit.
++void GetHostViewportInfoRational(const RegisterFile& regs, uint32_t draw_resolution_scale_x,
++                                 uint32_t draw_resolution_scale_x_denominator,
++                                 uint32_t draw_resolution_scale_y,
++                                 uint32_t draw_resolution_scale_y_denominator,
++                                 bool origin_bottom_left, uint32_t x_max, uint32_t y_max,
++                                 bool allow_reverse_z, reg::RB_DEPTHCONTROL normalized_depth_control,
++                                 bool convert_z_to_float24, bool full_float24_in_0_to_1,
++                                 bool pixel_shader_writes_depth, ViewportInfo& viewport_info_out);
+ 
+ struct Scissor {
+   // Offset from render target UV = 0 to +UV.
+diff --git a/src/graphics/pipeline/shader/dxbc_translator.cpp b/src/graphics/pipeline/shader/dxbc_translator.cpp
+index 2775b559..ef706057 100644
+--- a/src/graphics/pipeline/shader/dxbc_translator.cpp
++++ b/src/graphics/pipeline/shader/dxbc_translator.cpp
+@@ -60,7 +60,9 @@ DxbcShaderTranslator::DxbcShaderTranslator(ui::GraphicsProvider::GpuVendorID ven
+                                            bool gamma_render_target_as_unorm8,
+                                            bool msaa_2x_supported, uint32_t draw_resolution_scale_x,
+                                            uint32_t draw_resolution_scale_y,
+-                                           bool force_emit_source_map)
++                                           bool force_emit_source_map,
++                                           uint32_t draw_resolution_scale_x_denominator,
++                                           uint32_t draw_resolution_scale_y_denominator)
+     : a_(shader_code_, statistics_),
+       ao_(shader_object_, statistics_),
+       vendor_id_(vendor_id),
+@@ -68,11 +70,17 @@ DxbcShaderTranslator::DxbcShaderTranslator(ui::GraphicsProvider::GpuVendorID ven
+       edram_rov_used_(edram_rov_used),
+       gamma_render_target_as_unorm8_(gamma_render_target_as_unorm8),
+       msaa_2x_supported_(msaa_2x_supported),
+-      draw_resolution_scale_x_(draw_resolution_scale_x),
+-      draw_resolution_scale_y_(draw_resolution_scale_y),
++      draw_resolution_scale_x_numerator_(draw_resolution_scale_x),
++      draw_resolution_scale_y_numerator_(draw_resolution_scale_y),
++      draw_resolution_scale_x_denominator_(draw_resolution_scale_x_denominator ? draw_resolution_scale_x_denominator : 1),
++      draw_resolution_scale_y_denominator_(draw_resolution_scale_y_denominator ? draw_resolution_scale_y_denominator : 1),
+       emit_source_map_(force_emit_source_map || REXCVAR_GET(dxbc_source_map)) {
+   assert_not_zero(draw_resolution_scale_x);
+   assert_not_zero(draw_resolution_scale_y);
++  draw_resolution_scale_x_ = (draw_resolution_scale_x_numerator_ + draw_resolution_scale_x_denominator_ - 1) /
++                             draw_resolution_scale_x_denominator_;
++  draw_resolution_scale_y_ = (draw_resolution_scale_y_numerator_ + draw_resolution_scale_y_denominator_ - 1) /
++                             draw_resolution_scale_y_denominator_;
+   // Don't allocate again and again for the first shader.
+   shader_code_.reserve(8192);
+   shader_object_.reserve(16384);
+@@ -662,14 +670,14 @@ void DxbcShaderTranslator::StartPixelShader() {
+     in_position_used_ |= 0b0011;
+     a_.OpRoundNI(dxbc::Dest::R(param_gen_temp, 0b0011), dxbc::Src::V1D(in_reg_ps_position_));
+     uint32_t resolution_scaled_axes =
+-        uint32_t(draw_resolution_scale_x_ > 1) | (uint32_t(draw_resolution_scale_y_ > 1) << 1);
++        uint32_t(draw_resolution_scaled_x()) | (uint32_t(draw_resolution_scaled_y()) << 1);
+     if (resolution_scaled_axes) {
+       // Revert resolution scale - after truncating, so if the pixel position
+       // is passed to tfetch (assuming the game doesn't round it by itself),
+       // it will be sampled with higher resolution too.
+       a_.OpMul(dxbc::Dest::R(param_gen_temp, resolution_scaled_axes), dxbc::Src::R(param_gen_temp),
+-               dxbc::Src::LF(1.0f / draw_resolution_scale_x_, 1.0f / draw_resolution_scale_y_, 1.0f,
+-                             1.0f));
++               dxbc::Src::LF(1.0f / draw_resolution_scale_x_float(),
++                             1.0f / draw_resolution_scale_y_float(), 1.0f, 1.0f));
+     }
+     if (shader_modification.pixel.param_gen_point) {
+       // A point - always front-facing (the upper bit of X is 0), not a line
+@@ -727,6 +735,8 @@ void DxbcShaderTranslator::StartPixelShader() {
+         dxbc::Dest::R(system_temp_memexport_enabled_and_eM_written_, 0b0001));
+     dxbc::Src memexport_enabled_src(
+         dxbc::Src::R(system_temp_memexport_enabled_and_eM_written_, dxbc::Src::kXXXX));
++    // (FM4ever: on the whole-number layout of the scale - a fractional scale's host pixel choice is
++    // not done; the native renderer binds no memexport target.)
+     uint32_t resolution_scaled_axes =
+         uint32_t(draw_resolution_scale_x_ > 1) | (uint32_t(draw_resolution_scale_y_ > 1) << 1);
+     if (resolution_scaled_axes) {
+diff --git a/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp b/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp
+index bc2aec19..49ea8b03 100644
+--- a/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp
++++ b/src/graphics/pipeline/shader/dxbc_translator_fetch.cpp
+@@ -915,7 +915,7 @@ void DxbcShaderTranslator::ProcessTextureFetchInstruction(
+   }
+   uint32_t revert_resolution_scale_axes =
+       REXCVAR_GET(draw_resolution_scaled_texture_offsets)
+-          ? uint32_t(draw_resolution_scale_x_ > 1) | (uint32_t(draw_resolution_scale_y_ > 1) << 1)
++          ? uint32_t(draw_resolution_scaled_x()) | (uint32_t(draw_resolution_scaled_y()) << 1)
+           : 0;
+ 
+   if (instr.opcode == FetchOpcode::kGetTextureWeights) {
+@@ -965,8 +965,8 @@ void DxbcShaderTranslator::ProcessTextureFetchInstruction(
+                dxbc::Src::LU(uint32_t(1) << tfetch_index));
+       a_.OpIf(true, dxbc::Src::R(system_temp_result_, dxbc::Src::kWWWW));
+       // The texture is resolution-scaled - scale the coordinates and the size.
+-      dxbc::Src resolution_scale_src(dxbc::Src::LF(float(draw_resolution_scale_x_),
+-                                                   float(draw_resolution_scale_y_), 1.0f, 1.0f));
++      dxbc::Src resolution_scale_src(dxbc::Src::LF(draw_resolution_scale_x_float(),
++                                                   draw_resolution_scale_y_float(), 1.0f, 1.0f));
+       if (resolution_scaled_coord_components) {
+         a_.OpMul(dxbc::Dest::R(system_temp_result_, resolution_scaled_coord_components), coord_src,
+                  resolution_scale_src);
+@@ -1075,8 +1075,8 @@ void DxbcShaderTranslator::ProcessTextureFetchInstruction(
+           a_.OpIf(true, dxbc::Src::R(coord_and_sampler_temp, dxbc::Src::kWWWW));
+           a_.OpAdd(dxbc::Dest::R(coord_and_sampler_temp, normalized_components_with_scaled_offsets),
+                    coord_operand,
+-                   dxbc::Src::LF(offsets[0] / draw_resolution_scale_x_,
+-                                 offsets[1] / draw_resolution_scale_y_, 0.0f, 0.0f));
++                   dxbc::Src::LF(offsets[0] / draw_resolution_scale_x_float(),
++                                 offsets[1] / draw_resolution_scale_y_float(), 0.0f, 0.0f));
+           a_.OpElse();
+           a_.OpAdd(dxbc::Dest::R(coord_and_sampler_temp, normalized_components_with_scaled_offsets),
+                    coord_operand, offsets_src);
+@@ -1135,8 +1135,8 @@ void DxbcShaderTranslator::ProcessTextureFetchInstruction(
+           a_.OpIf(true, dxbc::Src::R(coord_and_sampler_temp, dxbc::Src::kWWWW));
+           a_.OpMAd(dxbc::Dest::R(coord_and_sampler_temp, normalized_components_with_scaled_offsets),
+                    dxbc::Src::R(coord_and_sampler_temp),
+-                   dxbc::Src::LF(1.0f / draw_resolution_scale_x_, 1.0f / draw_resolution_scale_y_,
+-                                 1.0f, 1.0f),
++                   dxbc::Src::LF(1.0f / draw_resolution_scale_x_float(),
++                                 1.0f / draw_resolution_scale_y_float(), 1.0f, 1.0f),
+                    coord_operand);
+           a_.OpElse();
+           a_.OpAdd(dxbc::Dest::R(coord_and_sampler_temp, normalized_components_with_scaled_offsets),
+diff --git a/src/graphics/util/draw.cpp b/src/graphics/util/draw.cpp
+index efeda2d3..8fbab981 100644
+--- a/src/graphics/util/draw.cpp
++++ b/src/graphics/util/draw.cpp
+@@ -163,8 +163,37 @@ void GetHostViewportInfo(const RegisterFile& regs, uint32_t draw_resolution_scal
+                          reg::RB_DEPTHCONTROL normalized_depth_control, bool convert_z_to_float24,
+                          bool full_float24_in_0_to_1, bool pixel_shader_writes_depth,
+                          ViewportInfo& viewport_info_out) {
++  GetHostViewportInfoRational(regs, draw_resolution_scale_x, 1, draw_resolution_scale_y, 1,
++                              origin_bottom_left, x_max, y_max, allow_reverse_z,
++                              normalized_depth_control, convert_z_to_float24, full_float24_in_0_to_1,
++                              pixel_shader_writes_depth, viewport_info_out);
++}
++
++void GetHostViewportInfoRational(const RegisterFile& regs, uint32_t draw_resolution_scale_x,
++                                 uint32_t draw_resolution_scale_x_denominator,
++                                 uint32_t draw_resolution_scale_y,
++                                 uint32_t draw_resolution_scale_y_denominator,
++                                 bool origin_bottom_left, uint32_t x_max, uint32_t y_max,
++                                 bool allow_reverse_z, reg::RB_DEPTHCONTROL normalized_depth_control,
++                                 bool convert_z_to_float24, bool full_float24_in_0_to_1,
++                                 bool pixel_shader_writes_depth, ViewportInfo& viewport_info_out) {
+   assert_not_zero(draw_resolution_scale_x);
+   assert_not_zero(draw_resolution_scale_y);
++  // FM4ever: a rational scale p / q per axis. A guest pixel edge g is host pixel edge
++  // floor(g p / q); the guest pixels within x host pixels are those whose start is below it. Whole
++  // scales (q = 1) take the plain products and quotients, exactly as before.
++  const uint32_t scale_numerator[] = {draw_resolution_scale_x, draw_resolution_scale_y};
++  const uint32_t scale_denominator[] = {
++      draw_resolution_scale_x_denominator ? draw_resolution_scale_x_denominator : 1,
++      draw_resolution_scale_y_denominator ? draw_resolution_scale_y_denominator : 1};
++  auto host_edge = [&](uint32_t axis, uint32_t guest) -> uint32_t {
++    const uint32_t p = scale_numerator[axis], q = scale_denominator[axis];
++    return q == 1 ? guest * p : uint32_t(uint64_t(guest) * p / q);
++  };
++  auto guest_within = [&](uint32_t axis, uint32_t host) -> uint32_t {
++    const uint32_t p = scale_numerator[axis], q = scale_denominator[axis];
++    return q == 1 ? host / p : uint32_t(((uint64_t(host) + 1) * q - 1) / p);
++  };
+ 
+   // A vertex position goes the following path:
+   //
+@@ -325,7 +354,7 @@ void GetHostViewportInfo(const RegisterFile& regs, uint32_t draw_resolution_scal
+ 
+   // The maximum value is at least the maximum host render target size anyway -
+   // and a guest pixel is always treated as a whole with resolution scaling.
+-  uint32_t xy_max_unscaled[] = {x_max / draw_resolution_scale_x, y_max / draw_resolution_scale_y};
++  uint32_t xy_max_unscaled[] = {guest_within(0, x_max), guest_within(1, y_max)};
+   assert_not_zero(xy_max_unscaled[0]);
+   assert_not_zero(xy_max_unscaled[1]);
+ 
+@@ -343,8 +372,7 @@ void GetHostViewportInfo(const RegisterFile& regs, uint32_t draw_resolution_scal
+       viewport_info_out.xy_offset[i] = 0;
+       uint32_t extent_axis_unscaled =
+           std::min(xenos::kTexture2DCubeMaxWidthHeight, xy_max_unscaled[i]);
+-      viewport_info_out.xy_extent[i] =
+-          extent_axis_unscaled * (i ? draw_resolution_scale_y : draw_resolution_scale_x);
++      viewport_info_out.xy_extent[i] = host_edge(i, extent_axis_unscaled);
+       float extent_axis_unscaled_float = float(extent_axis_unscaled);
+       float pixels_to_ndc_axis = 2.0f / extent_axis_unscaled_float;
+       ndc_scale[i] = scale_xy[i] * pixels_to_ndc_axis;
+@@ -369,7 +397,6 @@ void GetHostViewportInfo(const RegisterFile& regs, uint32_t draw_resolution_scal
+       // vertices if we did flooring in host pixels. Instead of flooring, also
+       // doing truncation for simplicity - since maxing with 0 is done anyway
+       // (we only return viewports in the positive quarter-plane).
+-      uint32_t axis_resolution_scale = i ? draw_resolution_scale_y : draw_resolution_scale_x;
+       float offset_axis = offset_base_xy[i] + offset_add_xy[i];
+       float scale_axis = scale_xy[i];
+       float scale_axis_abs = std::abs(scale_xy[i]);
+@@ -379,8 +406,8 @@ void GetHostViewportInfo(const RegisterFile& regs, uint32_t draw_resolution_scal
+       uint32_t axis_1_int =
+           uint32_t(rex::clamp_float(offset_axis + scale_axis_abs, 0.0f, axis_max_unscaled_float));
+       uint32_t axis_extent_int = axis_1_int - axis_0_int;
+-      viewport_info_out.xy_offset[i] = axis_0_int * axis_resolution_scale;
+-      viewport_info_out.xy_extent[i] = axis_extent_int * axis_resolution_scale;
++      viewport_info_out.xy_offset[i] = host_edge(i, axis_0_int);
++      viewport_info_out.xy_extent[i] = host_edge(i, axis_1_int) - host_edge(i, axis_0_int);
+       float ndc_scale_axis;
+       float ndc_offset_axis;
+       if (axis_extent_int) {
+-- 
+2.56.0.windows.1
+

@@ -1,0 +1,241 @@
+{
+ "format": 1,
+ "make": "Fiat",
+ "about": "Fiat paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "fi-atu-coupe-2000": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/fiat/2000/coupe/",
+   "what": "AutomotiveTouchup, 2000 Fiat Coupe: Light Red Metallic 108A, Rosso Speed 168, Bianco Perla Mica 208A, Giallo Ginestra 258, Verde Energy Metallic 361A, Blue Sprint 462A, Grigio Metallic 671, Blu Elettrico Metallic 810A, Black Ink Metallic 820 and older colours (aftermarket; Italian names)"
+  },
+  "fi-coupeclub-colours": {
+   "url": "https://www.fiatcoupeclub.org/forum/ubbthreads.php/ubb/printthread/Board/21/main/1785/type/thread",
+   "what": "Fiat Coupe Club UK, 'All coupe colours': for the 20v / 20v Turbo from 08/99 (the 2000 cars) Energy Green metallic 361, Moon Grey metallic 671, Light Red metallic 108, Iridescent Pearl White 208, Electric Blue metallic 810, Racing Red 168, Broom Yellow 258, Sprint Blue 462, Ink Black metallic 820; earlier 20v colours included Steel Grey 647, Portofino Blue 466, Scots Green 388"
+  },
+  "fi-vernicispray-evo-2010": {
+   "url": "https://codicecolore.vernicispray.com/2-it-2390-2010-fiat-italia-punto-evo-2010.jsp",
+   "what": "VerniciSpray, Fiat Punto Evo 2010 colour codes (Italian names, aftermarket): 296A Bianco Ghiaccio, 176A Rosso Passionale pastel, 141B Rosso Vivace metallic, 348B Grigio Audi, 354B Grigio Blu, 494B Blu Bugatti, 595A Grigio Impeccabile, 634C Grigio Pessimo Carattere, 750A Nero Rubacuori, 876B Nero Carbonio, 760A Bianco metallic"
+  },
+  "fi-xr793-punto-evo-2010": {
+   "url": "https://xr793.com/wp-content/uploads/2023/01/2010-Fiat-Punto-EVO-UK.pdf",
+   "what": "Fiat UK Punto Evo brochure, Nov 2010 (scan archive), body colours page: pastel 296 Ambient White, 475 Rock 'n' Roll Blue; special pastel 176 Exotica Red; metallic 141 Flamenco Red, 348 Lyrical Grey, 354 Brit Pop Blue, 360 Unplugged Green, 494 Acid Jazz Blue, 595 Chemical Grey, 634 Underground Grey, 750 Progressive Black, 760 Easy Listening White, 876 Crossover Black"
+  }
+ },
+ "cars": {
+  "FIA_Coupe_00": {
+   "car_id": 1442,
+   "year": 2000,
+   "make": "Fiat",
+   "model": "Coupe 20v Turbo",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Electric Blue Metallic",
+     "code": "810",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fi-coupeclub-colours",
+      "fi-atu-coupe-2000"
+     ],
+     "note": "the dark blue metallic (Blu Elettrico); the 2000 list has only two blues, this and Sprint Blue",
+     "runner_up": "Sprint Blue"
+    },
+    "2": {
+     "name": "Sprint Blue",
+     "code": "462",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fi-coupeclub-colours",
+      "fi-atu-coupe-2000"
+     ],
+     "note": "the bright blue solid (Blu Sprint); a 20v Turbo colour",
+     "runner_up": "Electric Blue Metallic"
+    },
+    "3": {
+     "name": "Racing Red",
+     "code": "168",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fi-coupeclub-colours",
+      "fi-atu-coupe-2000"
+     ],
+     "note": "the solid red (Rosso Speed / Rosso Corsa; the club lists it as Racing Red from 1999)",
+     "runner_up": "Light Red Metallic"
+    },
+    "4": {
+     "name": "Light Red Metallic",
+     "code": "108",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fi-coupeclub-colours",
+      "fi-atu-coupe-2000"
+     ],
+     "note": "a dark maroon metallic; the 2000 list's only metallic red, so by elimination, though the name says light",
+     "runner_up": "Racing Red"
+    },
+    "5": {
+     "name": "Broom Yellow",
+     "code": "258",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fi-coupeclub-colours",
+      "fi-atu-coupe-2000"
+     ],
+     "note": "the solid yellow (Giallo Ginestra)"
+    },
+    "6": {
+     "name": "Energy Green Metallic",
+     "code": "361",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fi-coupeclub-colours",
+      "fi-atu-coupe-2000"
+     ],
+     "note": "the dark green metallic (Verde Energy), the 2000 list's only green"
+    },
+    "7": {
+     "name": "Ink Black Metallic",
+     "code": "820",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fi-coupeclub-colours",
+      "fi-atu-coupe-2000"
+     ],
+     "note": "the black with the metallic flag"
+    },
+    "8": {
+     "name": "Moon Grey Metallic",
+     "code": "671",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fi-coupeclub-colours",
+      "fi-atu-coupe-2000"
+     ],
+     "note": "the light grey metallic (Grigio Metallic)",
+     "runner_up": "Steel Grey Metallic"
+    },
+    "9": {
+     "name": "Iridescent Pearl White",
+     "code": "208",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fi-coupeclub-colours",
+      "fi-atu-coupe-2000"
+     ],
+     "note": "the white (Bianco Perla Mica); the swatch is a plain white"
+    }
+   }
+  },
+  "FIA_PuntoEvoSport_10": {
+   "car_id": 1257,
+   "year": 2010,
+   "make": "Fiat",
+   "model": "Punto Evo Sport",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Ambient White",
+     "code": "296",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fi-xr793-punto-evo-2010",
+      "fi-vernicispray-evo-2010"
+     ],
+     "note": "the solid white (Bianco Ghiaccio in Italy); the metallic white is Easy Listening White",
+     "runner_up": "Easy Listening White"
+    },
+    "2": {
+     "name": "Crossover Black",
+     "code": "876",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fi-xr793-punto-evo-2010",
+      "fi-vernicispray-evo-2010"
+     ],
+     "note": "a black metallic; the Evo has two (Crossover and Progressive Black) and they cannot be told apart by the swatch",
+     "runner_up": "Progressive Black"
+    },
+    "3": {
+     "name": "Acid Jazz Blue",
+     "code": "494",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fi-xr793-punto-evo-2010",
+      "fi-vernicispray-evo-2010"
+     ],
+     "note": "the bright blue metallic (Blu Bugatti)",
+     "runner_up": "Brit Pop Blue"
+    },
+    "4": {
+     "name": "Lyrical Grey",
+     "code": "348",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fi-xr793-punto-evo-2010",
+      "fi-vernicispray-evo-2010"
+     ],
+     "note": "a dark blue-grey metallic; told from Underground Grey by its cool tint only",
+     "runner_up": "Underground Grey"
+    },
+    "5": {
+     "name": "Brit Pop Blue",
+     "code": "354",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fi-xr793-punto-evo-2010",
+      "fi-vernicispray-evo-2010"
+     ],
+     "note": "a light blue-grey metallic (Grigio Blu in Italy)",
+     "runner_up": "Chemical Grey"
+    },
+    "6": {
+     "name": "Exotica Red",
+     "code": "176",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fi-xr793-punto-evo-2010",
+      "fi-vernicispray-evo-2010"
+     ],
+     "note": "the solid red (Rosso Passionale in Italy)"
+    },
+    "7": {
+     "name": "Flamenco Red",
+     "code": "141",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fi-xr793-punto-evo-2010",
+      "fi-vernicispray-evo-2010"
+     ],
+     "note": "the dark red metallic (Rosso Vivace in Italy)"
+    },
+    "8": {
+     "name": "Underground Grey",
+     "code": "634",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fi-xr793-punto-evo-2010",
+      "fi-vernicispray-evo-2010"
+     ],
+     "note": "a warm dark grey metallic; the Evo's other greys are Lyrical and Chemical",
+     "runner_up": "Chemical Grey"
+    }
+   }
+  }
+ }
+}

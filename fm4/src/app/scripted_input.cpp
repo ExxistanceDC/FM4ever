@@ -332,6 +332,12 @@ std::unique_ptr<rex::system::IInputSystem> CreateInputSystem(bool tool_mode) {
       REXLOG_INFO("[fm4] input: SDL's RawInput route off (fm4_pad_rawinput = false)");
     }
   }
+  // The pads' Home / Xbox button reaches FM4ever wherever the PC hands it on (Windows' Game Bar button off, not under
+  // Steam): it opens the in-game guide and never reaches the game (app\guide.cpp keeps it). A config can
+  // still turn it off.
+  if (!tool_mode && rex::cvar::GetFlagSource("guide_button") == rex::cvar::Source::kDefault) {
+    rex::cvar::SetFlagByName("guide_button", "true");
+  }
   auto system = rex::input::CreateDefaultInputSystem(tool_mode);
   const std::string script = REXCVAR_GET(fm4_input_script);
   auto presses = ParseScript(script);

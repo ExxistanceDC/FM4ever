@@ -1,0 +1,125 @@
+{
+ "format": 1,
+ "make": "SSC",
+ "about": "SSC paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {},
+ "cars": {
+  "SSC_UltimateAero_10": {
+   "car_id": 1251,
+   "year": 2010,
+   "make": "SSC",
+   "model": "Ultimate Aero TT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a dark grey metallic; SSC published no paint names that were found (buyers chose their own colours)",
+     "variant": "black stripe"
+    },
+    "2": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a dark red metallic",
+     "variant": "black stripe"
+    },
+    "3": {
+     "name": "Burnt Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a copper-orange metallic",
+     "variant": "black stripe"
+    },
+    "4": {
+     "name": "Bronze",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a tan-bronze metallic",
+     "variant": "black stripe"
+    },
+    "5": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a bright yellow metallic",
+     "variant": "black stripe"
+    },
+    "6": {
+     "name": "Light Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a light green metallic",
+     "variant": "black stripe"
+    },
+    "7": {
+     "name": "Light Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a pale blue metallic",
+     "variant": "black stripe"
+    },
+    "8": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a dark blue metallic",
+     "variant": "black stripe"
+    },
+    "9": {
+     "name": "Lilac",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a pale violet metallic",
+     "variant": "black stripe"
+    },
+    "10": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a solid white",
+     "variant": "black stripe"
+    },
+    "11": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a black metallic",
+     "variant": "black stripe"
+    },
+    "12": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a solid orange",
+     "variant": "grey stripe"
+    }
+   }
+  }
+ }
+}

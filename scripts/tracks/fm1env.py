@@ -300,6 +300,27 @@ ENVS = OrderedDict({
         "tunnel_light": True,
         # the streets on TEMPLATES["road"], so the cars' sun shadows land on them
         "road_shadows": True,
+        # the sunlit street's lightmap lifted under a vertex colour of 1 / the lift, so a car's shadow has FM4's own strength and soft
+        # edge with a stock-like ShadowColor (_ROAD_LIFT, road_lift_pages): the reference level's reach in m
+        "road_sun_lift": {"radius": 10.0},
+        # FM1's road paint where the sun reaches on Suzuka's road-line effect, so a car's shadow darkens the stripes too (TEMPLATES
+        # "roadline")
+        "road_lines_receive": True,
+        # a car's shadow fades out over about 3.6 m where the street runs into a building's shade, as
+        # FM4's own tracks do with the shade baked into their lightmaps, instead of stopping on the sun
+        # map's line (_road_parts_fade, road_fade_pieces): the band's half-width in the sun map's 0..1
+        "road_shade_fade": 0.3,
+        # the buildings' sun shade baked into the street's light over the whole lap, FM4's way (Suzuka's pit
+        # straight, road_bake_pieces): the street takes the cars' shadows everywhere the sun map's band and cuts
+        # did, the shadow merging into the baked shade; tunnels and bridges keep today's light "colour": the
+        # street about as bright on average as before the bake (renders of six spots: the bake at the trial's
+        # colour gave 0.45-0.66 of today's street light), so the sun is brighter and the shade about today's level
+        "road_bake": {"from": 0, "to": 100000, "colour": [0.58, 0.90, 0.68], "tunnel_ramp": 12},
+        # FM1 meshes left out of the sun map (road_occluders; its sun rays and the straight-up rule): the overhead sign gantries.
+        # The hairpin's (x 697-701) put a solid 15 m patch of shade where its beam and boards would throw a few narrow bands at the
+        # 12-degree sun, and the road shows none of it; a car's shadow stopped on a straight line there.
+        # 69 map points turn to sun, 65 of them at the hairpin; s8_roadsigns changes none. The overpass deck s2_overpass1 stays
+        "road_sun_ignore": ("s9_overhead_sign1", "s8_roadsigns"),
         # m: the smaller objects, and every cut-out, stay out of the car's reflection cube
         "cube_min": 60.0,
         # the street lamps' lit lenses: just turning on at sunset, the pick of 0.3-1.2
@@ -335,9 +356,11 @@ ENVS = OrderedDict({
         "settings_override": {
             "LightColor": {"r": "1.550000", "g": "1.250000", "b": "0.820000"},
             "DarkColor": {"r": "0.060000", "g": "0.080000", "b": "0.120000"},
-            # a shadow shows only where the lightmap is above this (Suzuka's Sunset 0.254, 0.32, 0.4: most of the street is under that); 0: everywhere
-            # on the "road" template, which road_parts limits to where the sun reaches
-            "ShadowColor": {"r": "0.000000", "g": "0.000000", "b": "0.000000"},
+            # a car's shadow with the sunlit street lifted (road_sun_lift):, FM4's own strength (the
+            # shadow 0.49-0.53 of the lit road on four F10s against Bernese Alps' 0.51): 0.6 x Suzuka's Sunset (0.254, 0.32, 0.4), green
+            # lower again for the lift's green held at ROAD_LIFT_TOP 0.64 (the same cap on the road in each channel). Only the street's
+            # shadow-taking effects read it [V: F10 seq-9189, PS 9183F2DD alone; the cars do not]. It was 0 (a blue-black shadow, 0.33)
+            "ShadowColor": {"r": "0.152000", "g": "0.104000", "b": "0.240000"},
             "LightAmbient": {"value": "0.030000"},
             "skyScale": {"value": "0.600000"},
             # FM4's per-track crowd settings (TrackSettings <Crowds>, parsed at 0x829223A4-0x82922428:
@@ -425,7 +448,28 @@ TEMPLATES = {
     # ("ps_set": position in its constants, 3 there). No pass 0: the lap's light on the cars stays as it is
     "road": {"donor": "Suzuka", "model": 667, "shader": "barr_shad_diff_spec_1", "stride": 36, "ps_set": {4: 0.4},
              "fields": {"normal": 12, "colour": 16, "uv0": 20, "lm": 24, "negB": 28, "T": 32}},
+    # FM1's road paint where the sun reaches (cfg "road_lines_receive"): Suzuka's own road lines, alpha-blended, the same shadow cap
+    # as "road" [V: PS 49E644093DA8F52F's microcode, stock capture 3000]: colour = lerp(c0, diffuse, t1) x vertex colour x c1.z, then
+    # min(lit, cap) as "road". Its texture list [diffuse, t1, lightmap, t2, t3, t4] (samplers 0, 1, 7, 2, 3, 4): "lightmap_pos" 2, t1
+    # white ("white_pos"; Suzuka's is a dirt map laid out in its own lightmap's uv, which t1 is read with), the donor's from "donor_from"
+    # 3 on. c1.z 0.65 -> 1 (FM1's paint as bright as on "alpha"), c1.w 0.5 -> 0 and c2.z (the highlight's power) 50 -> 4000: no sheen,
+    # as the paint has none on "alpha" (and the lightmap gate below keeps it off too)
+    "roadline": {"donor": "Suzuka", "model": 193, "shader": "rdline_blnd_spec_opac_3", "stride": 36, "ps_set": {6: 1.0, 7: 0.0, 10: 4000.0},
+                 "lightmap_pos": 2, "white_pos": (1,), "donor_from": 3,
+                 "fields": {"normal": 12, "colour": 16, "uv0": 20, "lm": 24, "negB": 28, "T": 32}},
 }
+ALPHA_TEMPLATES = ("alpha", "roadline")     # the templates whose diffuse keeps its alpha
+LIFT_TEMPLATES = ("road", "roadline")       # the sunlit street's, on the lifted lightmap (cfg "road_sun_lift")
+
+
+def template_wanted(key, cfg):
+    """Does a track use this template: "road" with cfg "road_shadows", "roadline" with "road_lines_receive", the rest always."""
+    return (key != "road" or bool(cfg.get("road_shadows"))) and (key != "roadline" or bool(cfg.get("road_lines_receive")))
+
+
+def template_donor_slots(spec, tex_list):
+    """The donor model's texture list positions a template keeps (the shared slots after diffuse and lightmap)."""
+    return tex_list[spec.get("donor_from", 2):]
 # the donor's models kept under their own numbers (Suzuka: the cone the collision objects use, the sun sphere and
 # flare, four empty models, the two sky domes); FM1's objects follow
 DONOR_MODELS = 9
@@ -604,6 +648,23 @@ class Template:
 TEMPLATE_DROP_SLOTS = ()
 
 
+def template_ps(t, values):
+    """A copy of template `t` with pixel constants (positions in its material's float list) set to `values` {position: value}."""
+    vals = list(struct.unpack(f">{len(t.ps) // 4}f", t.ps))
+    for k, v in values.items():
+        vals[k] = v
+    new_ps = struct.pack(f">{len(vals)}f", *vals)
+    if t.data.count(t.ps) < 2:
+        raise SystemExit(f"template {t.key}: its constants are not in its draw blocks")
+    u = copy.copy(t)
+    u.data = t.data.replace(t.ps, new_ps)
+    u.ps = new_ps
+    u.part, u.sub = (lambda P: (P[0], P[0]["subs"][0]))(tm.parse(u.data))
+    if hasattr(u, "no_cube"):
+        del u.no_cube
+    return u
+
+
 _BOX_SERIAL = 0
 
 
@@ -632,10 +693,11 @@ def in_cube(t, pos):
     return float((p.max(0) - p.min(0)).max()) >= _CUBE_MIN and (t.spec is TEMPLATES.get("opaque") or t.spec is TEMPLATES.get("road"))
 
 
-def build_object(t, name, pos, nrm, uv0, lm, prim, idx, tri_list):
+def build_object(t, name, pos, nrm, uv0, lm, prim, idx, tri_list, colour=None):
     """FM4 render object bytes on template `t`: the template's header (world box set), one part (box, name,
     vertices in the template's format), the template's sub-mesh record (primitive, uv box set) with these
-    indices, the template's tail patched for the geometry (rmb_convert.patch_tail)."""
+    indices, the template's tail patched for the geometry (rmb_convert.patch_tail). `colour`: (n, 4) vertex colour
+    bytes for a template with that field (else white)."""
     if _CUBE_MIN and not in_cube(t, pos):
         t = no_cube(t)
     d = t.data
@@ -662,7 +724,8 @@ def build_object(t, name, pos, nrm, uv0, lm, prim, idx, tri_list):
     raw[:, 0:12] = pos.astype(">f4").view(np.uint8).reshape(n, 12)
     raw[:, fl["normal"]:fl["normal"] + 4] = enc3n_array(nrm).view(np.uint8).reshape(n, 4)
     if "colour" in fl:
-        raw[:, fl["colour"]:fl["colour"] + 4] = 0xFF
+        # (cfg "road_sun_lift": the "road" template's pieces carry 1 / g, road_lift_pages; bytes A, R, G, B)
+        raw[:, fl["colour"]:fl["colour"] + 4] = 0xFF if colour is None else colour
     raw[:, fl["uv0"]:fl["uv0"] + 4] = enc_pair(uv0)
     raw[:, fl["lm"]:fl["lm"] + 4] = enc_pair(lmuv)
     if "T" in fl:
@@ -1133,6 +1196,49 @@ _ROAD_MESH = ROAD_SHADOW_MESH        # cfg "road_shadow_mesh" (a track's own roa
 _ROAD_FAR_OWN = False                # cfg "road_far_own_vertices" (road_parts; set by build_scene)
 # m: how high a roof or bridge counts; the cells' longest edge; the first, coarse cut; how far from the line (road_parts); halvings to find the sun's edge on a cell's edge (cut_along)
 ROAD_COVER_H, ROAD_CELL, ROAD_COARSE, ROAD_NEAR, ROAD_EDGE_STEPS = 25.0, 1.5, 6.0, 24.0, 5
+# cfg "road_sun_lift": the "road" template's light is min(albedo colour lerp(Dark, Light, lightmap), albedo colour
+# (Dark + (Light - Dark) lerp(ShadowColor, 1, shadow))) per channel [V: PS 9183F2DD's microcode; colour = the vertex colour]. On a dim street
+# lightmap a car's shadow only shows under a ShadowColor below the lightmap (Tokyo's was 0: a blue-black shadow whose soft edge is all but
+# lost). So the sunlit cells read a copy of their lightmap lifted per channel, lm' = a + g lm (a = Dark (g - 1) / (Light - Dark): the lerp
+# x g), with a vertex colour of 1 / g: they light as before, texel for texel, while the shadow caps them at albedo (Dark + (Light - Dark)
+# ShadowColor) / g, as FM4's own roads with a lightmap near 1 and a stock ShadowColor. g is local (road_lift_pages): one gain for the lap
+# left the darker half of the sunlit street under ShadowColor (no shadow) or clipped the brightest. Off unless a track's cfg asks
+# (not)
+_ROAD_LIFT = None                    # {"dark", "light"[, "radius", "top", "sun"]} (build_scene) or None
+ROAD_LIFT_RADIUS = 10.0              # m: the reference level's reach (road_lift_pages)
+# the lifted lightmap's level at the reference, per channel. Green stays under the road's highlight gate: the road effects light their
+# highlight by sat((lightmap green - TrackLightMapParams.z) / (w - z)), c224 = (17, 17, 0.657, 1) on Tokyo [V: PS 9183F2DD and 49E64409's
+# microcode; F10 35209 with green lifted to 0.8 drew a sun glare on the road that today's dusk lightmap never opens]
+ROAD_LIFT_TOP = (1.0, 0.64, 1.0)
+# the lifted templates' diffuse factor (template_ps): their vertex colour is 1 / the lift over this, so it can pass 1 for the sun's
+# brightening (cfg "sun", road_sun_gain)
+ROAD_LIFT_GAIN = 2.0
+
+
+def lift_gain():
+    """ROAD_LIFT_GAIN when cfg "sun" brightens the sunlit street (a colour over 1), else 1 (the colours' full 8 bits for the lift)."""
+    return ROAD_LIFT_GAIN if float((_ROAD_LIFT or {}).get("sun", 1.0)) > 1.0 else 1.0
+ROAD_SUN_BAND = 0.15                 # the sun map's 0..1 over which the brightening comes in from the cut (about 1 m; road_sun_gain)
+# cfg "road_shade_fade": h, the half-width in the sun map's 0..1 of the band across the old cut (0.5) where a car's shadow fades
+# out into a building's shade (_road_parts_fade; the map is averaged over about 6 m, 0.15 is about 1 m: 0.3 a band of about 3.6 m). None:
+# the hard cut, as every track built before
+_ROAD_FADE = None
+ROAD_FADE = ("roadfade",)           # the band's lightmap key (road_fade_image)
+ROAD_FADE_TEXELS = 256
+# cfg "road_bake" (off unless a cfg names it): the buildings' sun shade baked into the street's light, FM4's way (Suzuka's road
+# lightmaps: sun bright, shade at about ShadowColor's level, soft): {"from", "to"} m of the lap whose street (within ROAD_NEAR of those
+# line points, not under a roof or deck: tunnels and bridges keep their light) is baked, "texel" m, "blur" m (the edge's softness), "sun"
+# (the sunlit level in lerp units per channel) and "colour" (the vertex colour per channel: the street's brightness). Every street and
+# paint triangle there takes the cars' shadows, uncut, on a baked page per tile (road_bake_pieces); a car's shadow merges into the baked
+# shade, so no cut and no band. FM1's night-baked lamp pools are not carried into the day (the decision).
+# "tunnel_ramp" (m): the street under a roof or deck baked too, on pages of its own, its light going over that depth from the
+# shade outside into the roof's own of today, so a tunnel's mouth has no line (road_bake_pieces)
+_ROAD_BAKE = None
+ROAD_BAKE_DEFAULTS = {"texel": 0.5, "blur": 0.75, "sun": (0.61, 0.40, 0.68), "colour": (0.32, 0.49, 0.37)}
+ROAD_BAKE_MAX_SIDE = 1024           # a page's side at most (a larger box takes texels twice the size)
+ROAD_BAKE_ALIGN = 32                # texels: the pages' corners on this lattice
+ROAD_BAKE_ROOF_DZ = 2.0             # m: cfg "tunnel_ramp", how far above or below a roof's floor the open street counts as its mouth
+ROAD_BAKE_ROOF_GAP = 2.0            # m: and how far into the open its mouth starts (a slot in a roof, open straight up, is no mouth)
 # cfg "cube_min": the pass slots that draw an object into the car's reflection cube; m: an object this near a tunnel lamp and no higher stays in it
 CUBE_SLOTS, CUBE_TUNNEL = (3, 4, 5, 6, 7, 8), 70.0
 # cfg "street_lamps", the lit lens's gain: FM1 marks a lamp's lit faces class 18; of those the lenses, by their boxes (u0, v0, u1, v1) in the lamp's
@@ -1681,6 +1787,7 @@ _FAR_STANDS = set()        # FM1 spectator meshes kept as flat far crowds (crowd
 _AI_PTS = None             # the AI line's (x, y, height) (set by build)
 _TUNNEL_LAMPS, _TUNNEL_CENTRE = None, None     # cfg "tunnel_light": every lamp's centre; the centre row (set by build_scene)
 _ROAD_SHADOWS, _ROAD_COVER = False, None       # cfg "road_shadows"; {"occ", "sun", "pts", "shade"}: road_occluders, road_sun_points (set by build_scene)
+_ROAD_LINES = False                             # cfg "road_lines_receive" (scene_groups; set by build_scene)
 _CUBE_MIN = 0.0                                # cfg "cube_min" (set by build_scene)
 _STREET_LAMPS = 0.0                            # cfg "street_lamps" (set by build_scene)
 
@@ -1959,9 +2066,11 @@ def cut_triangles(pos, nrm, uv0, tris, edge):
     return np.array(pos), np.array(nrm), np.array(uv0), out
 
 
-def road_occluders(S, names):
-    """What can stand between a road and the sun in `S` (scene_triangles): its opaque triangles, not the sky; with each box's centre and radius."""
-    use = S["opq"] & np.array([not names.get(int(i), "").startswith("skybox") for i in S["idx"]])
+def road_occluders(S, names, ignore=()):
+    """What can stand between a road and the sun in `S` (scene_triangles): its opaque triangles, not the sky and not the FM1 meshes named in
+    `ignore` (cfg "road_sun_ignore"); with each box's centre and radius."""
+    ignore = set(ignore)
+    use = S["opq"] & np.array([not names.get(int(i), "").startswith("skybox") and names.get(int(i), "") not in ignore for i in S["idx"]])
     occ = {k: S[k][use] for k in ("V0", "E1", "E2", "lo", "hi")}
     occ["cen"] = (occ["lo"] + occ["hi"]) / 2
     occ["rad"] = np.linalg.norm(occ["hi"] - occ["lo"], axis=1) / 2
@@ -1970,7 +2079,19 @@ def road_occluders(S, names):
 
 def road_rays(o, occ, sun):
     """For each point of (n, 3) `o`: (something opaque on the way to the sun, something within ROAD_COVER_H m straight above). With `sun` None only
-    the second."""
+    the second. In C when the library is there (fm4track_road_rays over an index of the occluders; the same answers)."""
+    nat = _track_native()
+    if nat is not None and len(o):
+        r = nat.road_rays(np.asarray(o, np.float64), occ, sun, ROAD_COVER_H)
+        if r is not None:
+            if nat.CHECK:
+                nat.check("road_rays", r, _road_rays_py(o, occ, sun))
+            return r
+    return _road_rays_py(o, occ, sun)
+
+
+def _road_rays_py(o, occ, sun):
+    """road_rays in numpy (the reference of the C)."""
     to_sun, cover = np.zeros(len(o), bool), np.zeros(len(o), bool)
     if not len(o):
         return to_sun, cover
@@ -1981,7 +2102,9 @@ def road_rays(o, occ, sun):
         idx = np.nonzero(inv == g)[0]
         q = o[idx]
         mid = q.mean(0)
-        spread = np.linalg.norm(q.max(0) - q.min(0)) / 2 + 1.0
+        # (the group's farthest point from its mean, so no occluder a ray can meet is left out; half the box's diagonal left out
+        # a few: 2 of 3,000 sun rays and 1 of 3,000 cover rays on Tokyo's map points, fast loop)
+        spread = float(np.sqrt(((q - mid) ** 2).sum(1)).max()) + 1.0
         w = occ["cen"] - mid
         above = (np.hypot(w[:, 0], w[:, 2]) < occ["rad"] + spread) & (occ["hi"][:, 1] >= q[:, 1].min())
         if sun is not None:
@@ -2059,7 +2182,7 @@ def cut_along(pos, nrm, uv, tris, shaded):
             np.vstack([tris[k == 3], corner[alone_shaded], quad[~twice]]))
 
 
-def road_parts(pos, nrm, uv0, lm, tris, strip, seed):
+def road_parts(pos, nrm, uv0, lm, tris, strip, seed, fade=True):
     """[(template, pos, nrm, uv0, lm, tris, strip)] of a flat street mesh (cfg "road_shadows"): "road" receives the cars' sun shadows, "opaque" does
     not. FM4's shadow knows only the cars, so what the sun does not reach is left out here, by road_sun_points' map, and nothing with anything
     straight above receives them. Triangles the edge of the sun crosses are cut into cells and those along it (cut_along), so the edge is a line of
@@ -2073,16 +2196,23 @@ def road_parts(pos, nrm, uv0, lm, tris, strip, seed):
         return [("opaque", pos, nrm, uv0, lm, tris, strip)]
     near_pts, near_shade = cov["pts"][local], cov["shade"][local]
 
+    def shade_at(q):
+        """The map's value (0 sun .. 1 shade) at each point of `q`, from its six nearest points in 3D (the back straight crosses above
+        the tunnel): the nearest first (equal distances by number), weights 1 / (d + 0.5), the sums left to right. In C when the library
+        is there (fm4track_shade_at, the same values)."""
+        q = np.asarray(q, np.float64)
+        k = min(6, len(near_pts))
+        nat = _track_native()
+        if nat is not None and len(q):
+            r = nat.shade_at(q, near_pts, near_shade, k)
+            if r is not None:
+                if nat.CHECK:
+                    nat.check("shade_at", r, _shade_at_py(q, near_pts, near_shade, k))
+                return r
+        return _shade_at_py(q, near_pts, near_shade, k)
+
     def in_shade(q):
-        """The map at each point of `q`, from its six nearest points in 3D (the back straight crosses above the tunnel)."""
-        out = np.zeros(len(q), bool)
-        for i in range(0, len(q), 256):
-            d = ((q[i:i + 256, None, :] - near_pts[None, :, :]) ** 2).sum(2)
-            k = min(6, d.shape[1])
-            nn = np.argpartition(d, k - 1, axis=1)[:, :k]
-            w = 1.0 / (np.take_along_axis(d, nn, 1) + 0.5)
-            out[i:i + 256] = (w * near_shade[nn]).sum(1) / w.sum(1) > 0.5
-        return out
+        return shade_at(q) > 0.5
 
     def line_gap(q):
         d = np.full(len(q), 1e9)
@@ -2105,6 +2235,8 @@ def road_parts(pos, nrm, uv0, lm, tris, strip, seed):
     gp, gn, gu, gt = cut_triangles(pos, np.asarray(nrm), uv, [tuple(x) for x in T0[near].tolist()], ROAD_COARSE)
     T1 = np.array(gt, int).reshape(-1, 3)
     m = len(T1)
+    if _ROAD_FADE and fade:
+        return _road_parts_fade(pos, nrm, uv0, lm, uv, T0, near, gp, gn, gu, T1, shade_at, corners, split, cov)
     shade = split(in_shade(corners(gp, T1)), m) if m else np.zeros((0, 4), bool)
     dark = shade.all(1)
     lit = ~shade.any(1)
@@ -2132,6 +2264,517 @@ def road_parts(pos, nrm, uv0, lm, tris, strip, seed):
             out.append(("opaque", pos_[used], nrm_[used], uv_[used][:, :2], uv_[used][:, 2:] if lm is not None else None,
                         [tuple(x) for x in inv.reshape(-1, 3).tolist()], None))
     return out
+
+
+def _shade_at_py(q, pts, shade, k):
+    """road_parts' shade_at in numpy (the reference of the C): per point of `q` the k nearest of `pts` (by distance, then number),
+    w = 1 / (d + 0.5), sum(w shade) / sum(w), each sum left to right from the nearest."""
+    out = np.zeros(len(q))
+    for i in range(0, len(q), 256):
+        d = ((q[i:i + 256, None, :] - pts[None, :, :]) ** 2).sum(2)
+        nn = np.argsort(d, axis=1, kind="stable")[:, :k]
+        w = 1.0 / (np.take_along_axis(d, nn, 1) + 0.5)
+        s = shade[nn]
+        num, den = np.zeros(len(d)), np.zeros(len(d))
+        for a in range(k):
+            num = num + w[:, a] * s[:, a]
+            den = den + w[:, a]
+        out[i:i + 256] = num / den
+    return out
+
+
+def _road_parts_fade(pos, nrm, uv0, lm, uv, T0, near, gp, gn, gu, T1, shade_at, corners, split, cov):
+    """road_parts with cfg "road_shade_fade" (_ROAD_FADE): the street where the sun map is past 0.5 + h stays off the
+    receiving effect as before; under 0.5 - h it receives as before ("road", the lifted lightmap); between, a band about 3.6 m wide
+    across the old cut, it receives on a fading lightmap ("roadfade", road_fade_pieces): a car's shadow fades out as it runs into
+    a building's shade instead of stopping on a line. The 8th field of a "roadfade" part is each vertex's fade, 1 (full) to 0."""
+    h = float(_ROAD_FADE)
+    m = len(T1)
+
+    def cover(q):
+        return road_rays(q, cov["occ"], None)[1]
+
+    def dark_(q):
+        return (shade_at(q) >= 0.5 + h) | cover(q)
+
+    def part_lit_(q):
+        return shade_at(q) > 0.5 - h
+    if m:
+        c = corners(gp, T1)
+        s_ = shade_at(c)
+        dark = split(s_ >= 0.5 + h, m).all(1)
+        lit = ~split(s_ > 0.5 - h, m).any(1)
+    else:
+        dark = lit = np.zeros(0, bool)
+    if lit.any():
+        lit[lit] = ~split(cover(corners(gp, T1[lit])), int(lit.sum())).any(1)
+    cp, cn, cu, ct = cut_triangles(gp, gn, gu, [tuple(x) for x in T1[~dark & ~lit].tolist()], ROAD_CELL)
+    T = np.array(ct, int).reshape(-1, 3)
+    cp, cn, cu, T_rest, T_dark = cut_along(cp, cn, cu, T, dark_)
+    cp, cn, cu, T_lit, T_band = cut_along(cp, cn, cu, T_rest, part_lit_)
+    out = []
+    far = T0[~near]
+    rest = [T_dark, T1[dark]] if _ROAD_FAR_OWN else [T_dark, T1[dark], far]
+    for tk, sel in (("road", np.vstack([T_lit, T1[lit]])), ("roadfade", T_band), ("opaque", np.vstack(rest))):
+        for k in range(0, len(sel), 20000):
+            used, inv = np.unique(sel[k:k + 20000], return_inverse=True)
+            part = (tk, cp[used], cn[used], cu[used][:, :2], cu[used][:, 2:] if lm is not None else None,
+                    [tuple(x) for x in inv.reshape(-1, 3).tolist()], None)
+            if tk == "roadfade":
+                part += (np.clip((0.5 + h - shade_at(cp[used])) / (2 * h), 0.0, 1.0),)
+            out.append(part)
+    if _ROAD_FAR_OWN and len(far):
+        pos_, nrm_, uv_ = pos, np.asarray(nrm), np.asarray(uv)
+        for k in range(0, len(far), 20000):
+            used, inv = np.unique(far[k:k + 20000], return_inverse=True)
+            out.append(("opaque", pos_[used], nrm_[used], uv_[used][:, :2], uv_[used][:, 2:] if lm is not None else None,
+                        [tuple(x) for x in inv.reshape(-1, 3).tolist()], None))
+    return out
+
+
+def _bake_mask(pos, T, pts):
+    """Bool per triangle of `T`: its centre within ROAD_NEAR of the baked stretch's line points `pts` (x, z in FM4's frame)."""
+    c = np.asarray(pos, float)[T].mean(1)[:, [0, 2]]
+    near = np.zeros(len(T), bool)
+    lo, hi = pts.min(0) - ROAD_NEAR, pts.max(0) + ROAD_NEAR
+    cand = np.nonzero(np.all((c >= lo) & (c <= hi), axis=1))[0]
+    for i in range(0, len(cand), 1024):
+        k = cand[i:i + 1024]
+        near[k] = (((c[k, None, :] - pts[None, :, :]) ** 2).sum(2) <= ROAD_NEAR * ROAD_NEAR).any(1)
+    return near
+
+
+def _bake_heights_py(A, B, C, x0, z0, t, w, h, y):
+    """fm4track_bake_heights in numpy (the reference of the C): the street's height over each texel of the (h, w) grid `y` (in
+    place), the highest triangle whose barycentric u, v by x, z lie within 0.02 of it."""
+    for a, b, c in zip(A, B, C):
+        d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
+        if abs(d) < 1e-12:
+            continue
+        xs, zs = (a[0], b[0], c[0]), (a[2], b[2], c[2])
+        i0, i1 = max(int(np.floor((min(xs) - x0) / t)), 0), min(int(np.floor((max(xs) - x0) / t)) + 1, w - 1)
+        j0, j1 = max(int(np.floor((min(zs) - z0) / t)), 0), min(int(np.floor((max(zs) - z0) / t)) + 1, h - 1)
+        if i0 > i1 or j0 > j1:
+            continue
+        gx = x0 + (np.arange(i0, i1 + 1, dtype=np.float64) + 0.5) * t
+        gz = z0 + (np.arange(j0, j1 + 1, dtype=np.float64) + 0.5) * t
+        gx, gz = np.meshgrid(gx, gz)
+        u = ((gx - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (gz - a[2])) / d
+        v = ((b[0] - a[0]) * (gz - a[2]) - (gx - a[0]) * (b[2] - a[2])) / d
+        m = (u >= -0.02) & (v >= -0.02) & (u + v <= 1.02)
+        if m.any():
+            yy = a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1])
+            sub = y[j0:j1 + 1, i0:i1 + 1]
+            sub[m] = np.maximum(sub[m], yy[m])
+    return y
+
+
+def _bake_heights(A, B, C, x0, z0, t, w, h):
+    y = np.full((h, w), -np.inf)
+    nat = _track_native()
+    if nat is not None:
+        r = nat.bake_heights(A, B, C, x0, z0, t, w, h, y)
+        if r is not None:
+            if nat.CHECK:
+                nat.check("bake_heights", r, _bake_heights_py(A, B, C, x0, z0, t, w, h, np.full((h, w), -np.inf)))
+            return r
+    return _bake_heights_py(A, B, C, x0, z0, t, w, h, y)
+
+
+def _bake_ids_py(A, B, C, x0, z0, t, w, h):
+    """fm4track_bake_ids in numpy (the reference of the C): _bake_heights_py's rule, and the triangle each texel takes with its
+    u, v there (a triangle above the height the texel has; of equal heights the first stays). (heights, ids, u, v)."""
+    y = np.full((h, w), -np.inf)
+    ids = np.full((h, w), -1, np.int64)
+    bu, bv = np.zeros((h, w)), np.zeros((h, w))
+    for k, (a, b, c) in enumerate(zip(A, B, C)):
+        d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
+        if abs(d) < 1e-12:
+            continue
+        xs, zs = (a[0], b[0], c[0]), (a[2], b[2], c[2])
+        i0, i1 = max(int(np.floor((min(xs) - x0) / t)), 0), min(int(np.floor((max(xs) - x0) / t)) + 1, w - 1)
+        j0, j1 = max(int(np.floor((min(zs) - z0) / t)), 0), min(int(np.floor((max(zs) - z0) / t)) + 1, h - 1)
+        if i0 > i1 or j0 > j1:
+            continue
+        gx = x0 + (np.arange(i0, i1 + 1, dtype=np.float64) + 0.5) * t
+        gz = z0 + (np.arange(j0, j1 + 1, dtype=np.float64) + 0.5) * t
+        gx, gz = np.meshgrid(gx, gz)
+        u = ((gx - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (gz - a[2])) / d
+        v = ((b[0] - a[0]) * (gz - a[2]) - (gx - a[0]) * (b[2] - a[2])) / d
+        m = (u >= -0.02) & (v >= -0.02) & (u + v <= 1.02)
+        if m.any():
+            yy = a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1])
+            sub = y[j0:j1 + 1, i0:i1 + 1]
+            up = m & (yy > sub)
+            sub[up] = yy[up]
+            ids[j0:j1 + 1, i0:i1 + 1][up] = k
+            bu[j0:j1 + 1, i0:i1 + 1][up] = u[up]
+            bv[j0:j1 + 1, i0:i1 + 1][up] = v[up]
+    return y, ids, bu, bv
+
+
+def _bake_ids(A, B, C, x0, z0, t, w, h):
+    nat = _track_native()
+    if nat is not None:
+        r = nat.bake_ids(A, B, C, x0, z0, t, w, h)
+        if r is not None:
+            if nat.CHECK:
+                nat.check("bake_ids", tuple(r), tuple(_bake_ids_py(A, B, C, x0, z0, t, w, h)))
+            return r
+    return _bake_ids_py(A, B, C, x0, z0, t, w, h)
+
+
+def _bake_reach_py(seed, want, y, rad, dz):
+    """fm4track_bake_reach in numpy (the reference of the C): per texel of `want`, the distance in texels to the nearest of
+    `seed` within `rad` whose height `y` is within dz of its own (integer squares, one square root), else rad; 0 elsewhere."""
+    h, w = seed.shape
+    big = rad * rad + 1
+    best = np.full((h, w), big, np.int64)
+    if want.any():
+        jj, ii = np.nonzero(want)
+        j0, j1, i0, i1 = jj.min(), jj.max() + 1, ii.min(), ii.max() + 1
+        sub = best[j0:j1, i0:i1]
+        for dy in range(-rad, rad + 1):
+            for dx in range(-rad, rad + 1):
+                d2 = dy * dy + dx * dx
+                if d2 > rad * rad:
+                    continue
+                # seed at (j + dy, i + dx) for the window's texels (outside the grid: none)
+                s = np.zeros(sub.shape, bool)
+                ya, yb = max(j0 + dy, 0), min(j1 + dy, h)
+                xa, xb = max(i0 + dx, 0), min(i1 + dx, w)
+                if ya < yb and xa < xb:
+                    own = y[ya - dy:yb - dy, xa - dx:xb - dx]
+                    s[ya - dy - j0:yb - dy - j0, xa - dx - i0:xb - dx - i0] = seed[ya:yb, xa:xb] & (np.abs(y[ya:yb, xa:xb] - own) <= dz)
+                np.minimum(sub, np.where(s, d2, big), out=sub)
+    out = np.where(best <= rad * rad, np.sqrt(best.astype(np.float64)), float(rad))
+    return np.where(want, out, 0.0)
+
+
+def _bake_reach(seed, want, y, rad, dz):
+    nat = _track_native()
+    if nat is not None:
+        r = nat.bake_reach(seed, want, y, rad, dz)
+        if r is not None:
+            if nat.CHECK:
+                nat.check("bake_reach", r, _bake_reach_py(seed, want, y, rad, dz))
+            return r
+    return _bake_reach_py(seed, want, y, rad, dz)
+
+
+def _bake_blur_py(a, k):
+    """fm4track_bake_blur in numpy (the reference of the C): down the columns, then along the rows, outside 0, each sum left to
+    right over the taps."""
+    r = len(k) // 2
+    h, w = a.shape
+    tmp = np.zeros_like(a)
+    for q in range(len(k)):
+        s = q - r
+        src = np.zeros_like(a)
+        if s >= 0:
+            src[:h - s] = a[s:]
+        else:
+            src[-s:] = a[:h + s]
+        tmp = tmp + k[q] * src
+    out = np.zeros_like(a)
+    for q in range(len(k)):
+        s = q - r
+        src = np.zeros_like(a)
+        if s >= 0:
+            src[:, :w - s] = tmp[:, s:]
+        else:
+            src[:, -s:] = tmp[:, :w + s]
+        out = out + k[q] * src
+    return out
+
+
+def _bake_blur(a, k):
+    nat = _track_native()
+    if nat is not None:
+        r = nat.bake_blur(a, k)
+        if r is not None:
+            if nat.CHECK:
+                nat.check("bake_blur", r, _bake_blur_py(a, k))
+            return r
+    return _bake_blur_py(a, k)
+
+
+def _is_bake(l):
+    return isinstance(l, tuple) and len(l) > 0 and l[0] == "roadbake"
+
+
+def _bake_page(lo, hi, tris, texel, kern, occ, sun, roof=None, low=False):
+    """One baked page over the box lo..hi (x, z): (x0, z0, side, texel, the sun seen from each texel blurred, street texels, the
+    sun's share, the roof's ramp). Its texels sit on the world's lattice of `texel`, and its sums run over a margin of the kernel's
+    reach from every baked triangle there, so two pages give the same value at the same place (no seam where they meet).
+    `roof` (cfg "tunnel_ramp", road_bake_pieces): {"roofed" the street under a roof, "street" the street's triangles with a light of
+    their own, both also with their heights negated ("_neg"), "ramp" m, "light" (triangle numbers, u, v) -> the roof's level}; the
+    ramp is None without it, else (s, level): per texel under a roof how far (0..1, smoothstep) its light has gone from the bake to
+    the roof's own (the depth under the roof over "ramp", from the nearest street texel in the open), and that level (nan where
+    none). The margin then reaches "ramp" too. A page of the open street (`low` False) is as before but for its texels under a roof's
+    edge; a page of the street under a roof (`low`) takes the lowest street at each texel (a road crossing above a tunnel is not
+    its floor), the open street's texels in its blur as the open street's pages have them, so the two agree at a mouth."""
+    A, B, C, bl, bh = tris
+    t = texel
+    pad = 2
+    while True:
+        # (the corner on a lattice of ROAD_BAKE_ALIGN texels: two pages' DXT blocks and their first mips fall on the same texels)
+        step = ROAD_BAKE_ALIGN * t
+        x0 = np.floor((lo[0] - pad * t) / step) * step
+        z0 = np.floor((lo[1] - pad * t) / step) * step
+        w = int(np.ceil((hi[0] - x0) / t)) + pad
+        h = int(np.ceil((hi[1] - z0) / t)) + pad
+        side = 1 << int(np.ceil(np.log2(max(w, h, 64))))
+        if side <= ROAD_BAKE_MAX_SIDE:
+            break
+        t *= 2.0
+    r = len(kern) // 2
+    reach = 0 if roof is None else int(np.ceil(float(roof["ramp"]) / t))
+    gap = 0 if roof is None else int(np.ceil(ROAD_BAKE_ROOF_GAP / t))
+    m_ = max(r, reach + 2 * gap + 1) if roof is not None else r
+    gx0, gz0, gs = x0 - m_ * t, z0 - m_ * t, side + 2 * m_
+    gx1, gz1 = gx0 + gs * t, gz0 + gs * t
+
+    def near(T5):
+        return (T5[4][:, 0] >= gx0) & (T5[3][:, 0] <= gx1) & (T5[4][:, 1] >= gz0) & (T5[3][:, 1] <= gz1)
+
+    def heights(T5):
+        sel = near(T5)
+        return _bake_heights(np.ascontiguousarray(T5[0][sel]), np.ascontiguousarray(T5[1][sel]), np.ascontiguousarray(T5[2][sel]),
+                             gx0, gz0, t, gs, gs)
+    def negated(T5):
+        sel = near(T5)
+        return -_bake_heights(np.ascontiguousarray(T5[0][sel]), np.ascontiguousarray(T5[1][sel]), np.ascontiguousarray(T5[2][sel]),
+                              gx0, gz0, t, gs, gs)
+    if not low:
+        ys = heights(tris)
+        have = np.isfinite(ys)
+        every = have
+    else:
+        # the lowest street: the open street's and the roof's floor by their heights negated (the highest of those); the open
+        # street's texels (within 0.5 m of the floor's height where both are) count in the blur, as on the open street's pages
+        y_open, y_roof = negated(roof["tris_neg"]), negated(roof["roofed_neg"])
+        ys = np.fmin(y_open, y_roof)
+        every = np.isfinite(ys)
+        have = np.isfinite(y_open) & (y_open <= y_roof + 0.5)
+    jj, ii = np.nonzero(every)
+    lit = np.zeros((gs, gs))
+    cov = np.zeros((gs, gs), bool)
+    if len(jj):
+        pts = np.c_[gx0 + (ii + 0.5) * t, ys[jj, ii], gz0 + (jj + 0.5) * t]
+        to_sun, cover = road_rays(pts, occ, sun)
+        lit[jj, ii] = (~(to_sun | cover)).astype(float)
+        cov[jj, ii] = cover
+    num = _bake_blur(lit * have, kern)
+    den = _bake_blur(have.astype(float), kern)
+    win = (slice(m_, m_ + side), slice(m_, m_ + side))
+    wsun = np.where(den > 1e-6, num / np.maximum(den, 1e-6), 0.0)[win]
+    inner = have[win]
+    share = float(lit[win][inner].mean()) if inner.any() else 0.0
+    ramp = None
+    if roof is not None:
+        want = np.zeros((gs, gs), bool)
+        want[win] = (every & cov)[win]
+        s = np.zeros((side, side))
+        level = np.full((side, side, 3), np.nan)
+        if want.any():
+            # (a way out on the street's own level: the open street above a tunnel's wall is not its mouth; and the open street
+            # "gap" m from any roof: a slot in a roof is not, the depth counted from there less the gap)
+            y_ = np.where(every, ys, 0.0)
+            open_ = every & ~cov
+            if gap:
+                open_ &= _bake_reach(every & cov, open_, y_, gap, ROAD_BAKE_ROOF_DZ) >= gap
+            depth = np.maximum(_bake_reach(open_, want, y_, reach + gap, ROAD_BAKE_ROOF_DZ)[win] - gap, 0.0) * t
+            s = np.clip(depth / float(roof["ramp"]), 0.0, 1.0)
+            s = s * s * (3.0 - 2.0 * s)
+            s[~want[win]] = 0.0
+            St = roof["street_neg" if low else "street"]
+            sel = np.nonzero(near(St))[0]
+            if len(sel) and (s > 0).any():
+                _y, ids, bu, bv = _bake_ids(np.ascontiguousarray(St[0][sel]), np.ascontiguousarray(St[1][sel]),
+                                            np.ascontiguousarray(St[2][sel]), gx0, gz0, t, gs, gs)
+                ids, bu, bv = ids[win], bu[win], bv[win]
+                k = (s > 0) & (ids >= 0)
+                if k.any():
+                    level[k] = roof["light"](sel[ids[k]], bu[k], bv[k])
+        ramp = (s, level)
+    return x0, z0, side, t, wsun, int(inner.sum()), share, ramp
+
+
+def _roof_light(pieces, arc, colq, sc):
+    """cfg "tunnel_ramp": (the street's triangles with a light of their own (A, B, C, low, high), a function (triangle numbers, u,
+    v) -> the bake's level giving each such spot its light of today). Today the street under a roof is "opaque", its light
+    lerp(Dark, Light, its own lightmap) (FM1's, bilinear in linear light; an atlas page's at its edge, a wrapping one wrapped; "white" /
+    "grey" a level of their own); baked, colour x lerp(Dark, Light, level): level = (light / colour - Dark) / (Light - Dark), held
+    under ShadowColor so no car's shadow shows under the roof (the cap only darkens above it)."""
+    dark, light = _ROAD_LIFT["dark"], _ROAD_LIFT["light"]
+    srcs, keys, As, Bs, Cs, Ls, which = [], {}, [], [], [], [], []
+    cache = {}
+    for p in pieces:
+        kind = getattr(p, "lm_kind", None)
+        if kind in ("white", "grey"):
+            src = ("solid", _gamma_read(np.array((255, 255, 255) if kind == "white" else GREY_LIGHTMAP, float) / 255.0))
+        elif p.lm is not None and p.lm_ent is not None and arc is not None:
+            if p.lm_ent not in cache:
+                fmt, w, h, levels = texture_chain(arc.data(p.lm_ent))
+                cache[p.lm_ent] = _gamma_read(decode_dxt_np(levels[0], w, h, fmt)[..., :3].astype(np.float64) / 255.0)
+            src = ("map", p.lm_ent, kind != "atlas")
+        else:
+            continue
+        if src[:2] not in keys:
+            keys[src[:2]] = len(srcs)
+            srcs.append(src)
+        P = np.asarray(p.pos, float)
+        T = np.array(p.tris, int).reshape(-1, 3)
+        As.append(P[T[:, 0]]); Bs.append(P[T[:, 1]]); Cs.append(P[T[:, 2]])
+        Ls.append(np.zeros((len(T), 3, 2)) if p.lm is None else np.asarray(p.lm, float)[T])
+        which.append(np.full(len(T), keys[src[:2]]))
+    if not As:
+        e = np.zeros((0, 3)); e2 = np.zeros((0, 2))
+        return (e, e, e, e2, e2), None
+    A, B, C = (np.ascontiguousarray(np.concatenate(x)) for x in (As, Bs, Cs))
+    Luv, src_of = np.concatenate(Ls), np.concatenate(which)
+
+    def sample(img, uv, wrap):
+        h, w = img.shape[:2]
+        x = uv[:, 0] * w - 0.5
+        y = uv[:, 1] * h - 0.5
+        x0, y0 = np.floor(x).astype(np.int64), np.floor(y).astype(np.int64)
+        fx, fy = (x - x0)[:, None], (y - y0)[:, None]
+
+        def at(xx, yy):
+            if wrap:
+                return img[yy % h, xx % w]
+            return img[np.clip(yy, 0, h - 1), np.clip(xx, 0, w - 1)]
+        return (at(x0, y0) * (1 - fx) * (1 - fy) + at(x0 + 1, y0) * fx * (1 - fy)
+                + at(x0, y0 + 1) * (1 - fx) * fy + at(x0 + 1, y0 + 1) * fx * fy)
+
+    def level(k, u, v):
+        L3 = Luv[k]
+        uv = L3[:, 0] + u[:, None] * (L3[:, 1] - L3[:, 0]) + v[:, None] * (L3[:, 2] - L3[:, 0])
+        lin = np.zeros((len(k), 3))
+        for i, src in enumerate(srcs):
+            m = src_of[k] == i
+            if not m.any():
+                continue
+            lin[m] = src[1][None, :] if src[0] == "solid" else sample(cache[src[1]], uv[m], src[2])
+        lit = dark + (light - dark) * lin
+        return np.clip((lit / colq - dark) / (light - dark), 0.0, sc)
+    lo = np.minimum(np.minimum(A, B), C)[:, [0, 2]]
+    hi = np.maximum(np.maximum(A, B), C)[:, [0, 2]]
+    return (A, B, C, lo, hi), level
+
+
+def road_bake_pieces(groups, rep, arc=None):
+    """cfg "road_bake": a baked page per tile of the street's pieces, and their lightmap uv (the page's x, z) and vertex colours.
+    A texel's light: lerp(ShadowColor, sun, w) in the lerp's units, w the sun seen from the street there (rays to the sun and the
+    straight-up rule, road_rays in C), blurred over "blur" m: the buildings' own shade with a soft edge, at the level a car's shadow
+    is capped at, so the shadow merges into it. The heights and the blur in C (fm4track_bake_heights / _blur), the pages in
+    parallel (bake_jobs; the same pages in any order). With "tunnel_ramp" (m) the street under a roof or deck is baked too: from
+    the mouth its light goes over that depth (smoothstep) from the bake's to the roof's own of today (_roof_light; the depth and
+    the triangle under each texel in C, fm4track_bake_reach / _ids), so the shade deepens into a tunnel instead of meeting its
+    light on a line; a sun edge at a mouth stays as sharp as before (the open street's texels keep their light). Returns
+    {page key: RGBA}."""
+    cfg = _ROAD_BAKE
+    pages = collections.OrderedDict()
+    for (tk, d, l, tile), ps in groups.items():
+        if _is_bake(l):
+            pages.setdefault(l, []).extend(ps)
+    if not pages or _ROAD_COVER is None:
+        return {}
+    texel, blur = float(cfg["texel"]), float(cfg["blur"])
+    sc = _ROAD_LIFT["shadow"]
+    sun_lv = np.asarray(cfg["sun"], float)
+    colour = np.asarray(cfg["colour"], float)
+    col8 = np.clip(np.rint(255.0 * colour / lift_gain()), 1, 255).astype(np.uint8)
+
+    def tri_arrays(pieces):
+        allA, allB, allC = [], [], []
+        for p in pieces:
+            P = np.asarray(p.pos, float)
+            T = np.array(p.tris, int).reshape(-1, 3)
+            allA.append(P[T[:, 0]]); allB.append(P[T[:, 1]]); allC.append(P[T[:, 2]])
+        if not allA:
+            e = np.zeros((0, 3))
+            return e, e, e, np.zeros((0, 2)), np.zeros((0, 2))
+        A, B, C = (np.ascontiguousarray(np.concatenate(x)) for x in (allA, allB, allC))
+        return A, B, C, np.minimum(np.minimum(A, B), C)[:, [0, 2]], np.maximum(np.maximum(A, B), C)[:, [0, 2]]
+    every = [p for ps in pages.values() for p in ps]
+    tris = tri_arrays([p for p in every if not getattr(p, "roofed", False)])
+    roof = None
+    if cfg.get("tunnel_ramp"):
+        street, light_fn = _roof_light([p for p in every if not getattr(p, "paint", False)], arc,
+                                       col8.astype(float) * lift_gain() / 255.0, sc)
+        under_ = tri_arrays([p for p in every if getattr(p, "roofed", False)])
+
+        def neg(T5):
+            return tuple(np.ascontiguousarray(x * [1.0, -1.0, 1.0]) for x in T5[:3]) + tuple(T5[3:])
+        roof = {"roofed": under_, "roofed_neg": neg(under_), "tris_neg": neg(tris), "street": street, "street_neg": neg(street),
+                "ramp": float(cfg["tunnel_ramp"]), "light": light_fn}
+        if light_fn is None:
+            roof = None
+    sig = max(blur / texel, 0.5)
+    kern = np.exp(-0.5 * (np.arange(-int(3 * sig), int(3 * sig) + 1) / sig) ** 2)
+    kern = kern / kern.sum()
+    occ, sun = _ROAD_COVER["occ"], _ROAD_COVER["sun"]
+    boxes = []
+    for l, ps in pages.items():
+        P = np.concatenate([np.asarray(p.pos, float) for p in ps])
+        boxes.append(((P[:, 0].min(), P[:, 2].min()), (P[:, 0].max(), P[:, 2].max())))
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, bake_jobs())) as ex:
+        done = list(ex.map(lambda a: _bake_page(a[0][0], a[0][1], tris, texel, kern, occ, sun, roof, len(a[1]) > 2 and roof is not None),
+                           zip(boxes, pages)))
+    out, texels, sunny, sides, roofed, under_texels = {}, 0, 0.0, Counter(), 0, 0
+    for (l, ps), (x0, z0, side, t, wsun, n, share, ramp) in zip(pages.items(), done):
+        lv = sc[None, None, :] + (sun_lv - sc)[None, None, :] * wsun[..., None]
+        if ramp is not None:
+            s, level = ramp
+            k = (s > 0) & np.isfinite(level[..., 0])
+            lv[k] = lv[k] + (level[k] - lv[k]) * s[k][:, None]
+            roofed += int(k.sum())
+        img = np.full((side, side, 4), 255, np.uint8)
+        img[..., :3] = np.rint(_gamma_inverse_np(np.clip(lv, 0.0, 1.0)) * 255.0).astype(np.uint8)
+        out[l] = img
+        W = side * t
+        for p in ps:
+            P = np.asarray(p.pos, float)
+            p.lm = np.c_[(P[:, 0] - x0) / W, (P[:, 2] - z0) / W]
+            p.colour = np.c_[np.full(len(P), 255, np.uint8), np.tile(col8, (len(P), 1))]
+        if len(l) > 2:
+            under_texels += n       # (a roof's page: its open street's texels are the open pages' too)
+        else:
+            texels += n
+            sunny += share * n
+        sides[(side, t)] += 1
+        if _ROAD_BAKE.get("keep") is not None:
+            _ROAD_BAKE["keep"][l] = (x0, z0, side, t, wsun) + ((lv, ramp[0]) if ramp is not None else ())     # (offline checks)
+    under = "" if roof is None else (f"; under a roof {len(roof['roofed'][0]):,} triangles on {sum(len(l) > 2 for l in out)} pages of "
+                                     f"their own, {roofed:,} texels on a ramp of {float(cfg['tunnel_ramp']):g} m into the roof's own light")
+    log(rep, f"road bake: {len(every)} pieces, {len(tris[0]) + (0 if roof is None else len(roof['roofed'][0])):,} triangles on {len(out)} "
+             f"pages ({', '.join(f'{c} of {s} x {s} at {t:g} m' for (s, t), c in sorted(sides.items()))}), {texels:,} street texels, "
+             f"the sun on {sunny / max(texels, 1):.1%} of them{under}")
+    return out
+
+
+def road_fade_image():
+    """cfg "road_shade_fade": the band's lightmap, a ramp along u from ShadowColor (a car's shadow caps nothing there: none shows) to
+    the lifted street's top (ROAD_LIFT_TOP, the shadow at its full strength), as the gamma fetch reads it, ROAD_FADE_TEXELS wide and
+    smooth (bilinear between texel centres; road_fade_pieces puts a vertex's level at u = (0.5 + w (n - 1)) / n)."""
+    sc, top = _ROAD_LIFT["shadow"], np.asarray(_ROAD_LIFT.get("top", ROAD_LIFT_TOP), float)
+    n = ROAD_FADE_TEXELS
+    w = np.arange(n) / (n - 1)
+    lv = sc[None, :] + (top - sc)[None, :] * w[:, None]
+    img = np.full((4, n, 4), 255, np.uint8)
+    img[:, :, :3] = np.rint(_gamma_inverse_np(np.clip(lv, 0.0, 1.0)) * 255.0).astype(np.uint8)[None]
+    return img
+
+
+def road_fade_level(w):
+    """The level (linear, per channel) the ramp's texel at w (0..1) reads as, as road_fade_image encodes it."""
+    sc, top = _ROAD_LIFT["shadow"], np.asarray(_ROAD_LIFT.get("top", ROAD_LIFT_TOP), float)
+    lv = sc[None, :] + (top - sc)[None, :] * np.asarray(w, float)[:, None]
+    return _gamma_read(np.rint(_gamma_inverse_np(np.clip(lv, 0.0, 1.0)) * 255.0) / 255.0)
 
 
 def tunnel_pool_uv(pos, lamps):
@@ -2835,6 +3478,13 @@ def scene_groups(arc, meshes, ai_xy, rep, proof=None, tri_scene=None, tree_sun=N
 
     name_of = {m.index: m.name for m in meshes}
     mesh_of = {m.index: m for m in meshes}
+    # cfg "road_bake": the line's points of the baked section, in FM4's frame (x, height ignored, z mirrored)
+    bake_pts = None
+    if _ROAD_BAKE and _ROAD_SHADOWS and ai_xy is not None and proof is None:
+        ai = np.asarray(ai_xy, float)
+        s_at = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(ai, axis=0).T))])
+        sel = (s_at >= float(_ROAD_BAKE["from"])) & (s_at <= float(_ROAD_BAKE["to"]))
+        bake_pts = np.c_[ai[sel, 0], -ai[sel, 1]]
 
     def add(key, piece):
         if not hasattr(piece, "src"):
@@ -2965,6 +3615,9 @@ def scene_groups(arc, meshes, ai_xy, rep, proof=None, tri_scene=None, tree_sun=N
         tmpl = "alpha" if (m.alpha_test or cls in (11, 1)) else "opaque"
         road_flat = (_ROAD_SHADOWS and tmpl == "opaque" and not in_pools and tri_scene is not None and re.match(_ROAD_MESH, m.name)
                      and np.abs(np.asarray(nrm)[:, 1]).mean() > 0.8)
+        # (cfg "road_lines_receive", FM1's road paint, class 11, cut as the street is; its sunlit part on "roadline")
+        line_flat = (_ROAD_SHADOWS and _ROAD_LINES and tmpl == "alpha" and cls == 11 and not in_pools and tri_scene is not None
+                     and np.abs(np.asarray(nrm)[:, 1]).mean() > 0.8)
         c = pos.mean(0)
         tile = (int(c[0] // TILE), int(c[2] // TILE))
         if in_pools:
@@ -2987,10 +3640,50 @@ def scene_groups(arc, meshes, ai_xy, rep, proof=None, tri_scene=None, tree_sun=N
         else:
             key = (tmpl, dkey, "white" if cls in BRIGHT_CLASSES else "grey", tile)
             lm = None
-        if road_flat:
-            for tk_, pp_, pn_, pu_, pl_, pt_, ps_ in road_parts(pos, nrm, uv0, lm, tris, strip, m.index):
+        if road_flat or line_flat:
+            rest_tris = tris
+            if bake_pts is not None:
+                # cfg "road_bake": the triangles of the baked stretch, uncut, all on the tile's baked page (road_bake_pieces); not those
+                # under a roof or deck (the straight-up rule at their centre): tunnels and bridges keep today's light
+                T_ = np.array(tris, int).reshape(-1, 3)
+                inside = _bake_mask(pos, T_, bake_pts)
+                roofed = np.zeros(len(T_), bool)
+                if inside.any():
+                    k_ = np.nonzero(inside)[0]
+                    roofed[k_[road_rays(np.asarray(pos, float)[T_[k_]].mean(1), _ROAD_COVER["occ"], None)[1]]] = True
+                    inside &= ~roofed
+                # ("tunnel_ramp": the street under a roof or deck baked too, a piece of its own, so the shade deepens from the
+                # mouth into the roof's own light instead of meeting it on the triangles' edge; the road paint there as before)
+                roofed &= bool(_ROAD_BAKE.get("tunnel_ramp")) and not line_flat
+                for sel_, under in ((inside, False), (roofed, True)):
+                    if not sel_.any():
+                        continue
+                    used, inv = np.unique(T_[sel_], return_inverse=True)
+                    pb = Piece(m.name, np.asarray(pos)[used], np.asarray(nrm)[used], np.asarray(uv0)[used],
+                               None if lm is None else np.asarray(lm)[used], [tuple(x) for x in inv.reshape(-1, 3).tolist()], None)
+                    pb.lm_ent = m.lightmap
+                    if _ROAD_BAKE.get("tunnel_ramp"):
+                        pb.lm_kind, pb.roofed, pb.paint = key[2], under, line_flat
+                    # (under a roof, a page of its own: the back straight crosses above the tunnel, one page can't hold both)
+                    add(("roadline" if line_flat else "road", key[1], ("roadbake", tile) + (("roof",) if under else ()), tile), pb)
+                if inside.any() or roofed.any():
+                    rest_tris = [tuple(x) for x in T_[~(inside | roofed)].tolist()]
+                    strip = None
+            # (cfg "road_shade_fade": the paint keeps the cut at 0.5, the old line: its own light is white or grey, which the fading
+            # lightmap cannot keep under a vertex colour of 1)
+            for part_ in (road_parts(pos, nrm, uv0, lm, rest_tris, strip, m.index, fade=not line_flat) if rest_tris else []):
+                tk_, pp_, pn_, pu_, pl_, pt_, ps_ = part_[:7]
                 p = Piece(m.name, pp_, pn_, pu_, pl_, pt_, ps_)
                 p.lm_ent = m.lightmap
+                if tk_ == "roadfade":
+                    p.fade = part_[7]
+                if tk_ == "roadfade":
+                    # the band on the fading lightmap (road_fade_pieces)
+                    p.lm_kind = key[2]
+                    add(("road",) + key[1:2] + (ROAD_FADE,) + key[3:], p)
+                    continue
+                if line_flat:
+                    tk_ = "roadline" if tk_ == "road" else "alpha"
                 add((tk_,) + key[1:], p)
         else:
             lens = lamp_lens_tris(dname, uv0, tris) if _STREET_LAMPS and cls == 18 else []
@@ -3182,8 +3875,12 @@ def merge_pieces(pieces, limit=0xFFFE, ilimit=0xFFFF):
                             idx += [base + i for t in q.tris for i in t]
                         tri += [(base + a, base + b, base + c) for a, b, c in q.tris]
                         base += len(q.pos)
+                    # (pieces with a vertex colour, cfg "road_sun_lift": theirs as a ninth item, white for the others)
+                    cols = [getattr(q, "colour", None) for q in cur]
+                    colour = () if all(c is None for c in cols) else (np.concatenate(
+                        [np.full((len(q.pos), 4), 255, np.uint8) if c is None else c for q, c in zip(cur, cols)]),)
                     out.append((pos, nrm, uv0, lm, 6 if kind == "strip" else 4, idx, tri,
-                                [SrcName(q.name, getattr(q, "src", -1)) for q in cur]))
+                                [SrcName(q.name, getattr(q, "src", -1)) for q in cur]) + colour)
                 cur, nv, ni = [], 0, 0
                 if p is None:
                     break
@@ -3336,11 +4033,23 @@ def pack_atlas_side(sizes, side):
     return pages, place
 
 
+def packing_order(groups):
+    """The groups as the atlases pack them: a "roadline" group (cfg "road_lines_receive") taken with its "alpha" group, in the order
+    and with the pieces' order (by FM1 mesh) the paint had all on "alpha", so the lightmap and diffuse pages come out as they were."""
+    if not any(k[0] == "roadline" for k in groups):
+        return list(groups.items())
+    out = collections.OrderedDict()
+    for k, pieces in groups.items():
+        out.setdefault(("alpha",) + k[1:] if k[0] == "roadline" else k, []).append(pieces)
+    return [(k, ps[0] if len(ps) == 1 else sorted((p for q in ps for p in q), key=lambda p: getattr(p, "src", -1)))
+            for k, ps in out.items()]
+
+
 def build_atlases(arc, groups, rep):
     """Pack the lightmaps of each tile's atlas groups into pages; remap those pieces' lightmap uv into their page and
     regroup them under (template, diffuse, ('atlas', tile, page), tile). Returns (groups, {page key: RGBA})."""
     by_tile = collections.defaultdict(dict)                 # tile -> {lightmap entry: None}
-    for (tk, d, l, tile), pieces in groups.items():
+    for (tk, d, l, tile), pieces in packing_order(groups):
         if l == "atlas":
             for p in pieces:
                 by_tile[tile][p.lm_ent] = None
@@ -3365,18 +4074,274 @@ def build_atlases(arc, groups, rep):
             where[(tile, e)] = (pg, (x + ATLAS_PAD) / s, (y + ATLAS_PAD) / s, im.shape[1] / s, im.shape[0] / s)
         for pg, cv in enumerate(canvases):
             images[("atlas", tile, pg)] = cv
+    lifted = road_lift_pages(groups, decoded, rep) if _ROAD_LIFT is not None else {}
+    if _ROAD_BAKE:
+        images.update(road_bake_pieces(groups, rep, arc))
     out = collections.OrderedDict()
     for (tk, d, l, tile), pieces in groups.items():
         if l != "atlas":
             out.setdefault((tk, d, l, tile), []).extend(pieces)
             continue
         for p in pieces:
-            pg, ox, oy, sx, sy = where[(tile, p.lm_ent)]
+            # (cfg "road_sun_lift": the sunlit street on its lifted copy, road_lift_pages; the pages above stay as they were)
+            kind, w_ = ("atlas_sun", lifted["where"]) if tk in LIFT_TEMPLATES and lifted else ("atlas", where)
+            pg, ox, oy, sx, sy = w_[(tile, p.lm_ent)]
             p.lm = np.c_[ox + p.lm[:, 0] * sx, oy + p.lm[:, 1] * sy]
-            out.setdefault((tk, d, ("atlas", tile, pg), tile), []).append(p)
+            out.setdefault((tk, d, (kind, tile, pg), tile), []).append(p)
+    if lifted:
+        images.update(lifted["images"])
     log(rep, f"lightmap atlases: {len(decoded)} FM1 lightmaps in {len(images)} pages over {len(by_tile)} tiles of "
              f"{TILE:g} m (sides {sorted(Counter(im.shape[0] for im in images.values()).items())})")
     return out, images
+
+
+def road_lift_plain(groups, rep):
+    """cfg "road_sun_lift": the lifted pieces on a lightmap of no texture of FM1's own ("white" / "grey": FM1's road paint has none) on a
+    solid one at ROAD_LIFT_TOP, as the lifted street reads at its reference, with the vertex colour that keeps their light as it was
+    (lerp(Dark, Light, level) / lerp(Dark, Light, the solid's level as the gamma fetch reads it), over ROAD_LIFT_GAIN, times the sun's
+    brightening, road_sun_gain), so a car's shadow takes them as it takes the street round them."""
+    dark, light = _ROAD_LIFT["dark"], _ROAD_LIFT["light"]
+    top = np.asarray(_ROAD_LIFT.get("top", ROAD_LIFT_TOP), float)
+    rgb = tuple(int(round(float(x))) for x in _gamma_inverse_np(top) * 255.0)
+    key = ("solid",) + rgb
+    lv = decode_dxt_np(solid_levels(MIN_LONG, MIN_SIDE, rgb)[0], MIN_LONG, MIN_SIDE, "DXT1")
+    read = _gamma_read(lv[0, 0, :3].astype(np.float64) / 255.0)
+    out, n = collections.OrderedDict(), 0
+    for (tk, d, l, tile), pieces in groups.items():
+        if tk in LIFT_TEMPLATES and l in ("white", "grey"):
+            level = _gamma_read(np.array((255, 255, 255) if l == "white" else GREY_LIGHTMAP, float) / 255.0)
+            v = (dark + (light - dark) * level) / (dark + (light - dark) * read) / lift_gain()
+            for p in pieces:
+                sun = road_sun_gain(np.asarray(p.pos, float))
+                p.colour = np.c_[np.full(len(p.pos), 255, np.uint8),
+                                 np.clip(np.rint(255.0 * v[None, :] * sun[:, None]), 1, 255).astype(np.uint8)]
+                p.lm = None
+            n += len(pieces)
+            out.setdefault((tk, d, key, tile), []).extend(pieces)
+        else:
+            out.setdefault((tk, d, l, tile), []).extend(pieces)
+    if n:
+        log(rep, f"road sun lift: {n} pieces without a lightmap of their own (road paint) on a solid {rgb} (reads "
+                 f"{np.round(read, 3).tolist()})")
+    return out
+
+
+def road_sun_gain(q):
+    """cfg "road_sun_lift" "sun" (default 1: none): the sunlit street's light times this, so the sun shows on the road and the car's
+    shadow ends where it does; from 1 where the sun map's value crosses 0.5 (road_parts' cut, so the street meets its shaded part as it
+    was) to all of it ROAD_SUN_BAND deeper into the sun (the map's 0..1, averaged over about 6 m: 0.15 is about 1 m)."""
+    gain = float(_ROAD_LIFT.get("sun", 1.0))
+    if gain == 1.0 or _ROAD_COVER is None or not len(q):
+        return np.ones(len(q))
+    return 1.0 + (gain - 1.0) * np.clip((0.5 - road_shade_at(q)) / ROAD_SUN_BAND, 0.0, 1.0)
+
+
+def road_shade_at(q):
+    """The sun map's value (0 sun .. 1 shade) at each point of `q`, from its six nearest points in 3D as road_parts reads it."""
+    cov = _ROAD_COVER
+    pts, shade = cov["pts"], cov["shade"]
+    cell = 30.0
+    key = np.floor(pts[:, [0, 2]] / cell).astype(np.int64)
+    bins = collections.defaultdict(list)
+    for i, k in enumerate(map(tuple, key)):
+        bins[k].append(i)
+    bins = {k: np.array(v) for k, v in bins.items()}
+    out = np.ones(len(q))
+    qk = np.floor(q[:, [0, 2]] / cell).astype(np.int64)
+    for k in set(map(tuple, qk)):
+        sel = np.nonzero((qk[:, 0] == k[0]) & (qk[:, 1] == k[1]))[0]
+        near = np.concatenate([bins.get((k[0] + dx, k[1] + dz), np.zeros(0, int)) for dx in (-1, 0, 1) for dz in (-1, 0, 1)])
+        if len(near) == 0:
+            continue
+        P, S = pts[near], shade[near]
+        for i in range(0, len(sel), 256):
+            s_ = sel[i:i + 256]
+            d = ((q[s_, None, :] - P[None, :, :]) ** 2).sum(2)
+            kk = min(6, d.shape[1])
+            nn = np.argpartition(d, kk - 1, axis=1)[:, :kk]
+            w = 1.0 / (np.take_along_axis(d, nn, 1) + 0.5)
+            out[s_] = (w * S[nn]).sum(1) / w.sum(1)
+    return out
+
+
+def road_lift_pages(groups, decoded, rep):
+    """cfg "road_sun_lift" (_ROAD_LIFT): {"where": {(tile, entry): (page, x, y, w, h)}, "images": {("atlas_sun", tile, page): RGBA}}, the
+    lightmaps of the "road" template's pieces lifted, packed per tile as the atlas packs, and each such piece's vertex colour (`colour`,
+    (n, 4) bytes A, R, G, B). The lift is local, as Tokyo's street light runs from 0.04 (the median at the pieces' vertices) to 0.5: at
+    each vertex a reference level R, the brightest texel near it (3 x 3) within ROAD_LIFT_RADIUS m, that mean within the radius again (a
+    slow field); the vertex colour v = lerp(Dark, Light, R) / lerp(Dark, Light, top) per channel (ROAD_LIFT_TOP; in 1/255 steps); the
+    gain g = 1 / v, laid into the lightmap's texels from the vertices (bake_raster of v, so v x g is 1 across a triangle as at its
+    corners) and lm' = a + g lm with a = Dark (g - 1) / (Light - Dark): lerp(Dark, Light, lm') v = lerp(Dark, Light, lm), and a texel at
+    R reads `top`. Texels above R clip there. (A copy at twice the resolution was not needed: the renderer's filtering before the gamma
+    curve moves the lit road 3 % at the 99th percentile, 2x or 4x the same, by emulation over these lightmaps.)"""
+    dark, light = _ROAD_LIFT["dark"], _ROAD_LIFT["light"]
+    radius = float(_ROAD_LIFT.get("radius", ROAD_LIFT_RADIUS))
+    by_tile = collections.defaultdict(dict)
+    road = []
+    for (tk, d, l, tile), pieces in groups.items():
+        if tk not in LIFT_TEMPLATES or l != "atlas":
+            continue
+        for p in pieces:
+            by_tile[tile][p.lm_ent] = None
+            road.append(p)
+    if not road:
+        return {}
+    lin_of = {e: _gamma_read(decoded[e][..., :3].astype(np.float64) / 255.0) for t_ in by_tile.values() for e in t_}
+    # the brightest texel of the 3 x 3 round each vertex's
+    near_max = {}
+    for e, lin in lin_of.items():
+        p_ = np.pad(lin, ((1, 1), (1, 1), (0, 0)), mode="edge")
+        h, w = lin.shape[:2]
+        near_max[e] = np.max([p_[dy:dy + h, dx:dx + w] for dy in range(3) for dx in range(3)], axis=0)
+    xz, top = [], []
+    for p in road:
+        h, w = lin_of[p.lm_ent].shape[:2]
+        x = np.clip((np.asarray(p.lm[:, 0]) * w).astype(int), 0, w - 1)
+        y = np.clip((np.asarray(p.lm[:, 1]) * h).astype(int), 0, h - 1)
+        top.append(near_max[p.lm_ent][y, x])
+        xz.append(np.asarray(p.pos, float)[:, [0, 2]])
+    xz, top = np.concatenate(xz), np.concatenate(top)
+    cell = np.floor(xz / radius).astype(np.int64)
+    order = collections.defaultdict(list)
+    for i, c in enumerate(map(tuple, cell)):
+        order[c].append(i)
+    order = {k: np.array(v) for k, v in order.items()}
+
+    def around(i):
+        c = cell[i]
+        cand = np.concatenate([order.get((c[0] + dx, c[1] + dz), np.zeros(0, int)) for dx in (-1, 0, 1) for dz in (-1, 0, 1)])
+        return cand[np.hypot(*(xz[cand] - xz[i]).T) <= radius]
+    nbr = [around(i) for i in range(len(xz))]
+    peak = np.array([top[n].max(0) for n in nbr])
+    ref = np.array([peak[n].mean(0) for n in nbr])
+    top = np.asarray(_ROAD_LIFT.get("top", ROAD_LIFT_TOP), float)
+    v = (dark + (light - dark) * ref) / (dark + (light - dark) * top)
+    # (stored over ROAD_LIFT_GAIN, the templates' diffuse factor, so a colour can pass 1: cfg "sun" below)
+    v8 = np.clip(np.rint(255.0 * v / lift_gain()), 1, 255).astype(np.uint8)
+    sun = road_sun_gain(np.concatenate([np.asarray(p.pos, float) for p in road]))
+    k = 0
+    geoms = collections.defaultdict(list)
+    for p in road:
+        n = len(p.pos)
+        # the lift's gain comes from these colours alone (bake_raster, smooth over the texels); the sun's brightening only multiplies
+        # the colours, so it can step at the cells' size (1.5 m at the cut) where the lightmap's texels are larger
+        p.colour = np.c_[np.full(n, 255, np.uint8),
+                         np.clip(np.rint(v8[k:k + n] * sun[k:k + n, None]), 1, 255).astype(np.uint8)]
+        geoms[p.lm_ent].append((np.asarray(p.lm, float), np.array(p.tris, int).reshape(-1, 3),
+                                np.c_[v8[k:k + n] / 255.0 * lift_gain(), np.ones(n)]))
+        k += n
+    lifted, crop, clipped, covered = {}, {}, 0, 0
+    for e, gs in geoms.items():
+        lin = lin_of[e]
+        h, w = lin.shape[:2]
+        field, have = bake_raster(w, h, gs)
+        g = 1.0 / np.maximum(field[..., :3], 1.0 / 255.0)
+        up = dark * (g - 1.0) / (light - dark) + g * lin
+        clipped += int(((up > top).any(-1) & have).sum())
+        covered += int(have.sum())
+        out = decoded[e].copy()
+        out[..., :3] = np.rint(_gamma_inverse_np(np.clip(up, 0.0, top)) * 255.0).astype(np.uint8)
+        # only the part the sunlit cells read (their charts' box and 4 texels, on the DXT blocks): the copies stream in every
+        # section beside the street's own lightmaps (a full copy took a section to the streaming cap)
+        uv = np.concatenate([g_[0] for g_ in gs])
+        x0, y0 = (np.floor(uv.min(0) * [w, h]).astype(int) - 4) // 4 * 4
+        x1, y1 = -(-(np.ceil(uv.max(0) * [w, h]).astype(int) + 4) // 4) * 4
+        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, w), min(y1, h)
+        crop[e] = (x0, y0, w, h)
+        lifted[e] = out[y0:y1, x0:x1]
+        if _ROAD_LIFT.get("keep_lifted") is not None:
+            _ROAD_LIFT["keep_lifted"][e] = (lifted[e], x0, y0)     # (offline previews: the copy and where it sits)
+    images, where = {}, {}
+    for tile, ents in by_tile.items():
+        ents = list(ents)
+        imgs = [lifted[e] for e in ents]
+        sizes = [(im.shape[1] + 2 * ATLAS_PAD, im.shape[0] + 2 * ATLAS_PAD) for im in imgs]
+        pages, place = pack_atlas(sizes)
+        canvases = [np.zeros((s, s, 4), np.uint8) for s in pages]
+        for i, (e, im) in enumerate(zip(ents, imgs)):
+            pg, x, y = place[i]
+            padded = np.pad(im, ((ATLAS_PAD, ATLAS_PAD), (ATLAS_PAD, ATLAS_PAD), (0, 0)), mode="edge")
+            canvases[pg][y:y + padded.shape[0], x:x + padded.shape[1]] = padded
+            s = pages[pg]
+            cx, cy, w, h = crop[e]
+            # (the remap is ox + u w / s: the crop's origin taken off the offset)
+            where[(tile, e)] = (pg, (x + ATLAS_PAD - cx) / s, (y + ATLAS_PAD - cy) / s, w / s, h / s)
+        for pg, cv in enumerate(canvases):
+            images[("atlas_sun", tile, pg)] = cv
+    if _ROAD_FADE:
+        road_fade_pieces(groups, decoded, lin_of, xz, peak, cell, order, radius, rep)
+        images[ROAD_FADE] = road_fade_image()
+    q = np.percentile(ref, [5, 50, 95], axis=0)
+    log(rep, f"road sun lift: {len(road)} pieces, {len(xz):,} vertices; reference level (linear, p5 / p50 / p95 per channel) "
+             f"{np.round(q, 3).tolist()}, vertex colour p50 {np.median(v8, 0).tolist()} / 255; {len(geoms)} FM1 lightmaps lifted in "
+             f"{len(images)} pages (sides {sorted(Counter(im.shape[0] for im in images.values()).items())}); "
+             f"{clipped / max(covered, 1):.2%} of the covered texels clip")
+    return {"where": where, "images": images}
+
+
+def road_fade_pieces(groups, decoded, lin_of, xz, peak, cell, order, radius, rep):
+    """cfg "road_shade_fade": each band piece's lightmap uv on the ramp (road_fade_image) and its vertex colour. At a vertex with
+    fade u (1 on the sunlit side, 0 on the shaded) the ramp's level runs from w_lo, where the street's own light (FM1's lightmap there,
+    lm) sits (no shadow shows under ShadowColor; at least lm, so the colour stays at 1 or under), up to w_hi, the level the lifted
+    copy (road_lift_pages) would give the vertex, so the band meets the lifted street without a step in the shadow's strength. The
+    colour lerp(Dark, Light, lm) / lerp(Dark, Light, ramp) keeps the street's light as it was, texel for texel at the vertices; only how
+    far a car's shadow caps it changes."""
+    dark, light = _ROAD_LIFT["dark"], _ROAD_LIFT["light"]
+    sc, top = _ROAD_LIFT["shadow"], np.asarray(_ROAD_LIFT.get("top", ROAD_LIFT_TOP), float)
+    n_tex = ROAD_FADE_TEXELS
+    band = [p for (tk, d, l, tile), ps in groups.items() if l == ROAD_FADE for p in ps]
+    nv = 0
+    for p in band:
+        P = np.asarray(p.pos, float)
+        n = len(P)
+        lin = lin_of.get(p.lm_ent)
+        if lin is None and p.lm_ent in decoded:
+            lin = _gamma_read(decoded[p.lm_ent][..., :3].astype(np.float64) / 255.0)
+        if p.lm is not None and lin is not None and p.lm_kind == "atlas":
+            h_, w_ = lin.shape[:2]
+            x = np.clip(np.asarray(p.lm[:, 0]) * w_ - 0.5, 0, w_ - 1)
+            y = np.clip(np.asarray(p.lm[:, 1]) * h_ - 0.5, 0, h_ - 1)
+            x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
+            x1, y1 = np.minimum(x0 + 1, w_ - 1), np.minimum(y0 + 1, h_ - 1)
+            fx, fy = (x - x0)[:, None], (y - y0)[:, None]
+            lm = (lin[y0, x0] * (1 - fx) * (1 - fy) + lin[y0, x1] * fx * (1 - fy) + lin[y1, x0] * (1 - fx) * fy + lin[y1, x1] * fx * fy)
+            p_ = np.pad(lin, ((1, 1), (1, 1), (0, 0)), mode="edge")
+            near_max = np.max([p_[dy:dy + h_, dx:dx + w_] for dy in range(3) for dx in range(3)], axis=0)
+            own = near_max[np.clip((np.asarray(p.lm[:, 1]) * h_).astype(int), 0, h_ - 1), np.clip((np.asarray(p.lm[:, 0]) * w_).astype(int), 0, w_ - 1)]
+        else:
+            level = _gamma_read(np.array((255, 255, 255) if p.lm_kind == "white" else GREY_LIGHTMAP, float) / 255.0)
+            lm = np.tile(level, (n, 1))
+            own = lm
+        # the reference level as road_lift_pages makes it: the lifted vertices' peaks within the radius, else the vertex's own (by the
+        # cells of `order`, a cell's band vertices at once)
+        ref = own.astype(np.float64).copy()
+        bc = np.floor(P[:, [0, 2]] / radius).astype(np.int64)
+        for c in {tuple(x) for x in bc.tolist()}:
+            sel = np.nonzero((bc[:, 0] == c[0]) & (bc[:, 1] == c[1]))[0]
+            cand = np.concatenate([order.get((c[0] + dx, c[1] + dz), np.zeros(0, int)) for dx in (-1, 0, 1) for dz in (-1, 0, 1)])
+            if not len(cand):
+                continue
+            d2 = ((P[sel][:, None, [0, 2]] - xz[cand][None, :, :]) ** 2).sum(2) <= radius * radius
+            cnt = d2.sum(1)
+            has = cnt > 0
+            if has.any():
+                ref[sel[has]] = (d2[has].astype(np.float64) @ peak[cand]) / cnt[has, None]
+        v = (dark + (light - dark) * ref) / (dark + (light - dark) * top)
+        v = np.clip(np.rint(255.0 * v / lift_gain()), 1, 255) / 255.0 * lift_gain()
+        g = 1.0 / v
+        lifted = np.clip(dark * (g - 1.0) / (light - dark) + g * lm, 0.0, top)
+        span = np.maximum(top - sc, 1e-6)
+        w_hi = np.clip(((lifted - sc) / span).mean(1), 0.0, 1.0)
+        w_lo = np.clip(((lm - sc) / span).max(1), 0.0, 1.0)
+        w = w_lo + (np.maximum(w_hi, w_lo) - w_lo) * np.asarray(p.fade, float)
+        r = road_fade_level(w)
+        col = (dark + (light - dark) * lm) / (dark + (light - dark) * r) / lift_gain() * road_sun_gain(P)[:, None]
+        p.colour = np.c_[np.full(n, 255, np.uint8), np.clip(np.rint(255.0 * col), 1, 255).astype(np.uint8)]
+        p.lm = np.c_[(0.5 + w * (n_tex - 1)) / n_tex, np.full(n, 0.5)]
+        nv += n
+    if band:
+        log(rep, f"road shade fade: {len(band)} band pieces, {nv:,} vertices, {sum(len(p.tris) for p in band):,} triangles on the fading "
+                 f"lightmap (half-width {_ROAD_FADE:g} of the sun map)")
 
 
 DIFFUSE_ATLAS_MAX_SIDE = 512  # larger FM1 textures are not atlased
@@ -3443,7 +4408,8 @@ def build_diffuse_atlases(arc, groups, rep, sharp=None, sharp_px=None):
     eps = 0.02
     inside = lambda ps: all(p.uv0.min() >= -eps and p.uv0.max() <= 1 + eps for p in ps)
     by = collections.defaultdict(dict)                       # (tile, template) -> {diffuse entry: None}
-    for (tk, d, l, tile), pieces in groups.items():
+    # ("roadline" pieces, cfg "road_lines_receive", on the "alpha" pages: the paint's pictures as they were, once)
+    for (tk, d, l, tile), pieces in packing_order(groups):
         # 1024-pixel textures stay objects of their own: 80 of them hold over a third of the atlased texels, and a page
         # streams whole wherever one of its pieces is listed
         if tile is not None and not isinstance(d, tuple) and inside(pieces) and max(texture_chain(arc.data(d))[1:3]) <= DIFFUSE_ATLAS_MAX_SIDE \
@@ -3456,9 +4422,9 @@ def build_diffuse_atlases(arc, groups, rep, sharp=None, sharp_px=None):
         for e in ents:
             fmt, w, h, levels = texture_chain(arc.data(e))
             im = decode_dxt_np(levels[0], w, h, fmt)
-            if tk != "alpha" or fmt == "DXT1":
+            if tk not in ALPHA_TEMPLATES or fmt == "DXT1":
                 im = im.copy()
-                im[..., 3] = 255 if tk != "alpha" else im[..., 3]
+                im[..., 3] = 255 if tk not in ALPHA_TEMPLATES else im[..., 3]
             imgs.append(im)
         # cfg "sharp_signs": a sign's tile at 2x (1.5x if that is over a page), a pad of twice the texels (the same bleed at the
         # same distance); pages stay as they are, there are more of them. Growing a page instead keeps every object's pieces
@@ -3472,7 +4438,7 @@ def build_diffuse_atlases(arc, groups, rep, sharp=None, sharp_px=None):
         pads = [DIFFUSE_PAD] * len(ents)
         for i, e in enumerate(ents):
             if e in sharp:
-                imgs[i] = sharp_tile(sharp[e], tk == "alpha", sharp_px.get(e, 0.0) >= SHARP_FULL_PX)
+                imgs[i] = sharp_tile(sharp[e], tk in ALPHA_TEMPLATES, sharp_px.get(e, 0.0) >= SHARP_FULL_PX)
                 pads[i] = 2 * DIFFUSE_PAD
         sizes = [((im.shape[1] + 2 * q + 3) // 4 * 4, (im.shape[0] + 2 * q + 3) // 4 * 4) for im, q in zip(imgs, pads)]
         pages, place = pack_atlas(sizes, DIFFUSE_ATLAS_PAGE)
@@ -3491,12 +4457,17 @@ def build_diffuse_atlases(arc, groups, rep, sharp=None, sharp_px=None):
     moved = 0
     mates, mate_box = collections.defaultdict(set), {}
     for (tk, d, l, tile), pieces in groups.items():
-        if (tile, tk, d) not in where:
+        tkb = "alpha" if tk == "roadline" else tk          # (packing_order)
+        # (a texture is packed when one of its groups keeps within 0..1; a group of the same texture whose uv repeats keeps the
+        # texture of its own: squeezed into the page, its uv clipped to the tile's edge drew one row of texels at the edge of the
+        # page's empty black, flat black over the whole surface, the shop block and tower at Tokyo's turn 2, s5_r0_b's v up
+        # to 19; 71 such pieces on 31 textures, 14,677 m2. The pages stay as they were)
+        if (tile, tkb, d) not in where or not inside(pieces):
             out.setdefault((tk, d, l, tile), []).extend(pieces)
             continue
-        pg, ox, oy, sx, sy = where[(tile, tk, d)]
-        if (tile, tk, d) in page1:
-            k = (tile, tk, page1[(tile, tk, d)], l)
+        pg, ox, oy, sx, sy = where[(tile, tkb, d)]
+        if (tile, tkb, d) in page1:
+            k = (tile, tkb, page1[(tile, tkb, d)], l)
             mates[k].update(getattr(p, "src", -1) for p in pieces)
             for p in pieces:
                 pp = np.asarray(p.pos)
@@ -3505,10 +4476,11 @@ def build_diffuse_atlases(arc, groups, rep, sharp=None, sharp_px=None):
         for p in pieces:
             uv = np.clip(p.uv0, 0.0, 1.0)
             p.uv0 = np.c_[ox + uv[:, 0] * sx, oy + uv[:, 1] * sy]
-        out.setdefault((tk, ("datlas", tile, tk, pg), l, tile), []).extend(pieces)
+        out.setdefault((tk, ("datlas", tile, tkb, pg), l, tile), []).extend(pieces)
         moved += 1
-    log(rep, f"diffuse atlases: {moved} groups' textures (never repeated: uv within 0..1) in {len(images)} pages; "
-             f"{len(groups)} -> {len(out)} groups; page sizes "
+    kept = sum(1 for (tk, d, l, tile), ps in groups.items() if (tile, "alpha" if tk == "roadline" else tk, d) in where and not inside(ps))
+    log(rep, f"diffuse atlases: {moved} groups' textures (never repeated: uv within 0..1) in {len(images)} pages, {kept} groups that "
+             f"repeat a packed texture on their own copy; {len(groups)} -> {len(out)} groups; page sizes "
              f"{sorted(Counter(f'{v.shape[1]} x {v.shape[0]}' for v in images.values()).items())}")
     # (cfg "sharp_signs") FM1 mesh -> the meshes it shared an object with at 1x and that object's box: build_pvs goes on listing a
     # piece wherever those were seen, so packing the pages again takes almost no piece out of a section it was listed in (2.1 % of
@@ -4857,6 +5829,20 @@ def build_scene(cfg, src, donor, stage, rep, proof=None):
     _CUBE_MIN = cfg.get("cube_min", 0.0)
     _STREET_LAMPS = cfg.get("street_lamps", 0.0) if proof is None else 0.0
     _ROAD_SHADOWS = bool(cfg.get("road_shadows")) and proof is None
+    global _ROAD_LIFT, _ROAD_LINES, _ROAD_FADE, _ROAD_BAKE
+    _ROAD_LIFT, _ROAD_FADE, _ROAD_BAKE = None, None, None
+    _ROAD_LINES = bool(cfg.get("road_lines_receive")) and _ROAD_SHADOWS
+    if _ROAD_SHADOWS and cfg.get("road_sun_lift"):
+        so = cfg["settings_override"]
+        _ROAD_LIFT = dict(cfg["road_sun_lift"], dark=np.array([float(so["DarkColor"][c]) for c in "rgb"]),
+                          light=np.array([float(so["LightColor"][c]) for c in "rgb"]))
+        if cfg.get("road_shade_fade"):
+            # (the band's lightmap runs from ShadowColor: road_fade_image)
+            _ROAD_FADE = float(cfg["road_shade_fade"])
+            _ROAD_LIFT["shadow"] = np.array([float(so["ShadowColor"][c]) for c in "rgb"])
+        if cfg.get("road_bake"):
+            _ROAD_BAKE = dict(ROAD_BAKE_DEFAULTS, **cfg["road_bake"])
+            _ROAD_LIFT["shadow"] = np.array([float(so["ShadowColor"][c]) for c in "rgb"])
     overhead = []
     if cfg.get("tunnel_light") and proof is None and _AI_PTS is not None:
         roof = roof_triangles(arc, meshes)
@@ -4873,7 +5859,7 @@ def build_scene(cfg, src, donor, stage, rep, proof=None):
         lk.get("lightmaps", {}).get("fm1", {}).get("kind") == "bake" for lk in looks(cfg)) else None
     _progress(0.15, "the scene")
     if _ROAD_SHADOWS and tri_scene is not None and _AI_PTS is not None:
-        occ = road_occluders(tri_scene, {m.index: m.name for m in meshes})
+        occ = road_occluders(tri_scene, {m.index: m.name for m in meshes}, cfg.get("road_sun_ignore", ()))
         # towards the sun in the objects' frame: z = -render z
         sx, sy, sz = sun_vector(cfg)
         sun = np.array([sx, sy, -sz])
@@ -4950,8 +5936,16 @@ def build_scene(cfg, src, donor, stage, rep, proof=None):
     if "no-datlas" not in test:
         groups, datlas_images, peers = build_diffuse_atlases(arc, groups, rep, sharp, sharp_px)
         atlas_images.update(datlas_images)
+    if _ROAD_LIFT is not None:
+        # (after both atlases, which pack the paint with "alpha" as it was: packing_order)
+        groups = road_lift_plain(groups, rep)
     _progress(0.669, "objects")
-    tmpl = {k: donor.template(k) for k, s in TEMPLATES.items() if s["donor"] == donor.env and k != "signalpha" and (k != "road" or cfg.get("road_shadows"))}
+    tmpl = {k: donor.template(k) for k, s in TEMPLATES.items() if s["donor"] == donor.env and k != "signalpha" and template_wanted(k, cfg)}
+    if _ROAD_LIFT is not None and lift_gain() != 1.0:
+        # the lifted templates' diffuse factor (road c0.z, roadline c1.z) at lift_gain(): their vertex colours hold 1 / the lift over it
+        for k_, i_ in (("road", 2), ("roadline", 6)):
+            if k_ in tmpl:
+                tmpl[k_] = template_ps(tmpl[k_], {i_: lift_gain()})
     # FM1's lit signs (SIGN_GLOW): the objects with a sign on the sign lightmap; a mesh's column, the gain on the object
     sign_cols = {}
     if cfg.get("sign_glow") and proof is None:
@@ -4975,7 +5969,7 @@ def build_scene(cfg, src, donor, stage, rep, proof=None):
     else:
         means = donor.slot_means(Path(stage) / f"{donor.env.lower()}_slot_means.json")
     kept = {donor.pvs.slots[k][0] for m in range(DONOR_MODELS) for k in donor.pvs.models[m][0]}
-    kept |= {donor.pvs.slots[k][0] for t in tmpl.values() for k in t.model_rec[0][2:]}
+    kept |= {donor.pvs.slots[k][0] for t in tmpl.values() for k in template_donor_slots(t.spec, t.model_rec[0])}
     tex = TextureSet(arc, donor, means, rep, first_id=max(kept) + 1)
     tex.sign_cfg = cfg
     tex.sharp = sharp
@@ -5018,7 +6012,7 @@ def build_scene(cfg, src, donor, stage, rep, proof=None):
         t = tmpl[tk]
         if "onetex" in test:            # test: every object on the first group's two textures
             dent, lent = first[1], first[2]
-        dinfo = tex.get(dent, "diffuse", keep_alpha=(tk == "alpha"),
+        dinfo = tex.get(dent, "diffuse", keep_alpha=(tk in ALPHA_TEMPLATES),
                         image=atlas_images.get(dent) if isinstance(dent, tuple) else None,
                         cover=covers.get(dent) if tk in ("opaque", "road") else None)
         # (the tree cards' ramp is made last, below, so every other texture keeps its id)
@@ -5038,7 +6032,8 @@ def build_scene(cfg, src, donor, stage, rep, proof=None):
         parts = merge_pieces(pieces)
         if lent == TUNNEL_LIGHT or (_TUNNEL_CENTRE and all(re.match(TUNNEL_LAMP_NAME, p.name) for p in pieces)):
             parts = [part for cell in tunnel_cells(pieces) for part in merge_pieces(cell)]
-        for pos, nrm, uv0, lm, prim, idx, tri, names in parts:
+        for part in parts:
+            pos, nrm, uv0, lm, prim, idx, tri, names = part[:8]
             if not tri:
                 # only animated signs were in it (take_anim_pieces): no object, and its number, serial and share of the
                 # streets' median height (build_pvs) stay, so every other object comes out byte for byte as it was
@@ -5052,7 +6047,7 @@ def build_scene(cfg, src, donor, stage, rep, proof=None):
                 continue
             # a name of its own per object, as FM4's are (FM1 names repeat: one per material of an object)
             name = f"FM1_{names[0][:40]}_{model:05d}"
-            data, (mn, mx) = build_object(t, name, pos, nrm, uv0, lm, prim, idx, tri)
+            data, (mn, mx) = build_object(t, name, pos, nrm, uv0, lm, prim, idx, tri, part[8] if len(part) > 8 else None)
             if sign_ps is not None:
                 if data.count(t.ps) < 2:
                     raise SystemExit(f"{name}: the sign constants are not in its draw blocks")
@@ -5061,6 +6056,10 @@ def build_scene(cfg, src, donor, stage, rep, proof=None):
             objects.append({"model": model, "template": tk, "built_on": t.key, "diffuse": dinfo, "lightmap": linfo,
                             "min": mn, "max": mx, "names": names, "srcs": [getattr(n, "src", -1) for n in names],
                             "tris": len(tri), "verts": len(pos)})
+            if t.spec.get("white_pos"):
+                # (the "roadline" template's t1: white, so lerp(c0, diffuse, t1) is FM1's paint as it is)
+                objects[-1]["white"] = tex.get("white", "diffuse", keep_alpha=False)
+                tex_used.add(objects[-1]["white"]["id"])
             keep_listing(objects[-1], names, peers)
             if _BAKE is not None and lm is not None:
                 # (a look with lightmaps of its own: what each lightmap covers, for look_bake)
@@ -5233,7 +6232,7 @@ def build_pvs(cfg, donor, objects, tex, tmpl, ai_xy, rep, cap_mb=100.0, max_mode
     for m in range(DONOR_MODELS):
         keep += D.models[m][0]
     for t in tmpl.values():
-        keep += t.model_rec[0][2:]
+        keep += template_donor_slots(t.spec, t.model_rec[0])
     keep = list(dict.fromkeys(keep))
     slot_map = {k: i for i, k in enumerate(keep)}
     slots = [D.slots[k] for k in keep]
@@ -5278,7 +6277,14 @@ def build_pvs(cfg, donor, objects, tex, tmpl, ai_xy, rep, cap_mb=100.0, max_mode
         while len(models) < o["model"]:
             models.append(([], [], D.models[3][2], D.models[3][3]))
         lid = lm_map.get(o["lightmap"]["id"], o["lightmap"])["id"]
-        tx = [tex_slot[o["diffuse"]["id"]], tex_slot[lid]] + [slot_map[k] for k in t.model_rec[0][2:]]
+        if not t.spec.get("lightmap_pos"):
+            tx = [tex_slot[o["diffuse"]["id"]], tex_slot[lid]] + [slot_map[k] for k in t.model_rec[0][2:]]
+        else:
+            # (the "roadline" template: diffuse, white, lightmap, then the donor's own, as its samplers read them)
+            tx = [slot_map[k] if j >= t.spec["donor_from"] else None for j, k in enumerate(t.model_rec[0])]
+            tx[0], tx[t.spec["lightmap_pos"]] = tex_slot[o["diffuse"]["id"]], tex_slot[lid]
+            for j in t.spec.get("white_pos", ()):
+                tx[j] = tex_slot[o["white"]["id"]]
         if t.spec.get("pass0_only"):
             tx = [tex_slot[lid]] * 5
         c = (o["min"] + o["max"]) / 2
@@ -5467,7 +6473,8 @@ def build_pvs(cfg, donor, objects, tex, tmpl, ai_xy, rep, cap_mb=100.0, max_mode
     log(rep, f".pvs: {n_sec} sections (50 m of the {lap:,.0f} m AI line), {len(instances)} instances, {len(models)} models, "
              f"{len(slots)} texture slots, {len(shaders)} shaders; per section max {int(st[:, 0].max())} instances / "
              f"{int(st[:, 1].max())} models / {int(st[:, 2].max())} streamed slots, streamed MB max {st[:, 3].max():.1f} "
-             f"mean {st[:, 3].mean():.1f} (cap {cap_mb:g})")
+             f"mean {st[:, 3].mean():.1f} (cap {cap_mb:g}); the busiest: "
+             + ", ".join(f"{int(k) * 50}-{int(k) * 50 + 50} m {st[k, 3]:.1f} MB" for k in np.argsort(-st[:, 3], kind="stable")[:5]))
     return data, shaders
 
 
@@ -8031,8 +9038,8 @@ def donor_archive_files(cfg, donor, shaders, tmpl):
     for m in range(DONOR_MODELS):
         ids |= {donor.pvs.slots[k][0] for k in donor.pvs.models[m][0]}
     for key, t in TEMPLATES.items():
-        if t["donor"] == donor.env and (key != "road" or cfg.get("road_shadows")):
-            ids |= {donor.pvs.slots[k][0] for k in donor.pvs.models[t["model"]][0][2:]}
+        if t["donor"] == donor.env and template_wanted(key, cfg):
+            ids |= {donor.pvs.slots[k][0] for k in template_donor_slots(t, donor.pvs.models[t["model"]][0])}
     for tid in sorted(ids):
         out.update(donor.texture_files(tid))
     for s in shaders:
@@ -8124,6 +9131,12 @@ def build(args):
     xds.use_native()       # the C of the track importers, when the library is there; the same bytes
     check_ids(args.env)
     cfg = ENVS[args.env]
+    for kv in getattr(args, "cfg", None) or []:
+        # --cfg KEY=JSON (iteration on a look: road_shade_fade, road_sun_lift ...): a cfg value for this build only. The memo keys hold
+        # cfg only where a cached step reads it through a module value (_ROAD_FADE, _ROAD_LIFT, the sun); for others add --no-cache
+        k, _, v = kv.partition("=")
+        cfg = dict(cfg, **{k: json.loads(v)})
+        print(f"cfg {k} = {cfg[k]!r} (--cfg)")
     if getattr(args, "no_sharp_signs", False):
         # FM1's own signs, the player's art (cfg "texture_art") kept. A full build: the memo keys do not hold cfg
         cfg = dict(cfg, sharp_signs=False)
@@ -8518,6 +9531,8 @@ def main():
     p.add_argument("--progress", action="store_true", help="@progress lines for FM4ever Setup")
     p.add_argument("--jobs", type=int, help="worker processes for the parallel steps (default: scripts\\data\\jobcount.py)")
     p.add_argument("--stop-file", help="stop (exit 2) when this file appears")
+    p.add_argument("--cfg", action="append", metavar="KEY=JSON",
+                   help="a track cfg value for this build only (a look's iteration, e.g. road_shade_fade=0.25)")
     p = sub.add_parser("stage-art")
     p.add_argument("env", choices=list(ENVS))
     p.add_argument("--source", help="the FM1 disc image (.iso) or a folder holding media\\...")
@@ -8536,6 +9551,13 @@ def main():
         p.add_argument("--allow-player-profile", action="store_true")
     a = ap.parse_args()
     if a.cmd == "build":
+        # the C builder only: no library, no build, never the slow Python by accident
+        try:
+            import track_native
+            track_native.require()
+        except (ImportError, RuntimeError) as e:
+            print(f"fm1env build: {e}", file=sys.stderr)
+            return 3
         return build(a)
     if a.cmd == "stage-art":
         return stage_art(a)

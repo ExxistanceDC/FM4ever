@@ -417,8 +417,8 @@ bool ShadowRenderer::Initialize() {
               [this] {
                 std::string list;
                 if (options_.resolution_scale.scaled()) {
-                  list = fmt::format("resolution {}x{}{}", options_.resolution_scale.x,
-                                     options_.resolution_scale.y,
+                  list = fmt::format("resolution {}x{}{}", options_.resolution_scale.x.ToString(),
+                                     options_.resolution_scale.y.ToString(),
                                      options_.resolution_scale.replicate
                                          ? " (replicate: rasterized at 1x, a test mode)"
                                          : "");
@@ -439,9 +439,13 @@ bool ShadowRenderer::WantsShaderLoads() const {
 bool ShadowRenderer::CreateExecutor() {
   // The pipelines at this scale outlive the executor; a scale not used yet starts precompiling
   // the stored ones in the background now.
-  auto executor = std::make_unique<exec::Executor>(
-      *device_, options_.resolution_scale, &pipeline_cache_->Get(options_.resolution_scale));
+  // Options::resolution_scale.rational_rasters says rational scene rasters are allowed; the executor
+  // gets the EDRAM model's shaders for them only while an upscaler is on (NeedsRationalRasters).
+  exec::ResolutionScale scale = options_.resolution_scale;
+  scale.rational_rasters = NeedsRationalRasters();
+  auto executor = std::make_unique<exec::Executor>(*device_, scale, &pipeline_cache_->Get(scale));
   if (!executor->Initialize()) return false;
+  executor_rational_ = scale.rational_rasters;
   executor->set_deferred_recording(options_.deferred_recording);
   executor->set_render_target_idle_seconds(options_.render_target_idle_seconds);
   executor->set_load_scratch_growth(options_.load_scratch_growth);
@@ -516,9 +520,20 @@ uint64_t ShadowRenderer::FsrVersionId() const {
   return fsr_versions_.empty() ? 0 : fsr_versions_.front().id;
 }
 
+// A whole scale takes the EDRAM model's rational shaders (edram.hlsli FRACTIONAL) only
+// while an upscaler is on: BASE RESOLUTION's steps between whole sizes need them, and
+// with them on for every step a change of BASE RESOLUTION never makes the executor again
+// - which would start the upscaler again too, 2-3 s with DLSS. With the fraction tables
+// they cost 0.04-0.10 ms of GPU time at the same picture; without an upscaler a whole
+// scale keeps the whole-number shaders. A rational scale has them whatever this says.
+bool ShadowRenderer::NeedsRationalRasters() const {
+  const exec::ResolutionScale& scale = options_.resolution_scale;
+  return scale.whole() && scale.rational_rasters && options_.upscaler && !scale.replicate;
+}
+
 void ShadowRenderer::ApplyUpscaleRaster() {
   const exec::ResolutionScale& scale = options_.resolution_scale;
-  const uint32_t raster_x = options_.upscale_raster_x, raster_y = options_.upscale_raster_y;
+  const exec::Ratio raster_x = options_.upscale_raster_x, raster_y = options_.upscale_raster_y;
   // Only below the scale (the pipelines at that raster are precompiled alongside the scale's), and
   // only with an upscaler on: the executor draws at the scene raster only then (upscale_active),
   // and without one a second pipeline set nothing draws would precompile the whole key list
@@ -528,7 +543,7 @@ void ShadowRenderer::ApplyUpscaleRaster() {
       raster_y <= scale.y && (raster_x < scale.x || raster_y < scale.y)) {
     executor_->set_scene_raster(raster_x, raster_y, &pipeline_cache_->Alongside(raster_x, raster_y));
   } else {
-    executor_->set_scene_raster(0, 0, nullptr);
+    executor_->set_scene_raster(exec::Ratio(0), exec::Ratio(0), nullptr);
     pipeline_cache_->NoAlongside();
   }
 }
@@ -584,17 +599,20 @@ void ShadowRenderer::ApplyRequestedSettings() {
     REXLOG_INFO("[shadow] frame {}: upscaler {}", frame_,
                 upscaler == 1 ? "FSR" : upscaler == 2 ? "DLSS" : "off");
   }
-  const uint32_t upscale_raster = requested_upscale_raster_.exchange(kNoRequest);
-  if (upscale_raster != kNoRequest &&
-      upscale_raster != (options_.upscale_raster_x | (options_.upscale_raster_y << 8))) {
-    options_.upscale_raster_x = upscale_raster & 0xFF;
-    options_.upscale_raster_y = upscale_raster >> 8;
+  const uint64_t upscale_raster = requested_upscale_raster_.exchange(kNoRequest64);
+  if (upscale_raster != kNoRequest64 &&
+      upscale_raster != exec::PackScale(options_.upscale_raster_x, options_.upscale_raster_y)) {
+    options_.upscale_raster_x = exec::UnpackScaleX(upscale_raster);
+    options_.upscale_raster_y = exec::UnpackScaleY(upscale_raster);
     ApplyUpscaleRaster();
-    REXLOG_INFO("[shadow] frame {}: upscaling {}", frame_,
-                executor_->scene_raster_x()
-                    ? fmt::format("from {}x{}", 1280 * executor_->scene_raster_x(),
-                                  720 * executor_->scene_raster_y())
-                    : std::string("off (native anti-aliasing)"));
+    // (An executor made below for another reason applies it, and logs.)
+    if (NeedsRationalRasters() == executor_rational_) {
+      REXLOG_INFO("[shadow] frame {}: upscaling {}", frame_,
+                  executor_->scene_raster_x()
+                      ? fmt::format("from {}x{}", executor_->scene_raster_x().Host(1280),
+                                    executor_->scene_raster_y().Host(720))
+                      : std::string("off (native anti-aliasing)"));
+    }
   }
   const uint32_t anisotropy = requested_anisotropy_.exchange(kNoRequest);
   if (anisotropy != kNoRequest && anisotropy != options_.anisotropy) {
@@ -630,15 +648,18 @@ void ShadowRenderer::ApplyRequestedSettings() {
                   vignette_off ? "removed (the pre-race scene)" : "drawn (not the pre-race scene)");
     }
   }
-  const uint32_t requested_scale = requested_scale_.exchange(kNoRequest);
-  if (requested_scale == kNoRequest || options_.resolution_scale.replicate) return;
+  const uint64_t requested_scale = requested_scale_.exchange(kNoRequest64);
   exec::ResolutionScale scale = options_.resolution_scale;
-  scale.x = requested_scale & 0xFF;
-  scale.y = requested_scale >> 8;
-  if (!scale.valid() ||
-      (scale.x == options_.resolution_scale.x && scale.y == options_.resolution_scale.y)) {
-    return;
+  if (requested_scale != kNoRequest64 && !options_.resolution_scale.replicate) {
+    scale.x = exec::UnpackScaleX(requested_scale);
+    scale.y = exec::UnpackScaleY(requested_scale);
+    // A rational scale is drawn on either backend (C).
+    if (!scale.valid()) scale = options_.resolution_scale;
   }
+  // A new scale, or UPSCALING went on or off above (a whole scale has the rational-raster
+  // shaders only while an upscaler is on; BASE RESOLUTION alone never comes here).
+  const bool new_scale = !(scale.x == options_.resolution_scale.x && scale.y == options_.resolution_scale.y);
+  if (!new_scale && NeedsRationalRasters() == executor_rational_) return;
   // Between frames. The scale is part of the EDRAM layout, the scaled resolves and every
   // pipeline, so a new executor replaces the old one (released first: both at once would need
   // twice the memory). Guest-visible results do not depend on the scale (1x bytes in guest
@@ -661,7 +682,7 @@ void ShadowRenderer::ApplyRequestedSettings() {
   options_.resolution_scale = scale;
   if (!CreateExecutor()) {
     REXLOG_ERROR("[shadow] resolution {}x{}: the executor failed to initialize; back to {}x{}",
-                 scale.x, scale.y, previous.x, previous.y);
+                 scale.x.ToString(), scale.y.ToString(), previous.x.ToString(), previous.y.ToString());
     options_.resolution_scale = previous;
     if (!CreateExecutor()) {
       failed_ = true;
@@ -677,9 +698,10 @@ void ShadowRenderer::ApplyRequestedSettings() {
   writeback_totals_.clear();
   writeback_pending_ = false;
   resolve_check_pending_ = false;
-  REXLOG_INFO("[shadow] frame {}: resolution {}x{} ({}x{}) - executor recreated in {:.0f} ms", frame_,
-              options_.resolution_scale.x, options_.resolution_scale.y,
-              1280 * options_.resolution_scale.x, 720 * options_.resolution_scale.y,
+  REXLOG_INFO("[shadow] frame {}: resolution {}x{} ({}x{}){} - executor recreated in {:.0f} ms", frame_,
+              options_.resolution_scale.x.ToString(), options_.resolution_scale.y.ToString(),
+              options_.resolution_scale.x.Host(1280), options_.resolution_scale.y.Host(720),
+              new_scale ? "" : executor_rational_ ? ", upscaling on" : ", upscaling off",
               std::chrono::duration<double, std::milli>(Clock::now() - start).count());
 }
 
@@ -1517,6 +1539,8 @@ void ShadowRenderer::LandLateWritebacks(uint32_t begin, uint32_t end, LandReason
         if (why == LandReason::kTouch) {
           first_touch_stats_.touch_landed.fetch_add(count, std::memory_order_relaxed);
           first_touch_stats_.touch_wait_ns.fetch_add(waited_ns, std::memory_order_relaxed);
+          first_touch_stats_.touches_all.fetch_add(1, std::memory_order_relaxed);
+          first_touch_stats_.touch_wait_all_ns.fetch_add(waited_ns, std::memory_order_relaxed);
           if (split_csv_) split_touch_wait_ns_.fetch_add(waited_ns, std::memory_order_relaxed);
         } else if (why == LandReason::kSlot) {
           first_touch_stats_.slot_landed.fetch_add(count, std::memory_order_relaxed);
@@ -2133,6 +2157,28 @@ void ShadowRenderer::OnSwap(const rex::system::GpuSwapInfo& swap) {
       RequestResolutionScale(scale, scale);
     }
   }
+  // FM4_DEBUG_RASTER_STEPS=<frame>:<raster>,... (test aid): scene raster changes as BASE
+  // RESOLUTION's row makes them, at those swaps (a raster as fpk takes a scale: 1, 3/2, 77/40x3/2; 0 none).
+  static const std::vector<std::pair<uint64_t, exec::ResolutionScale>> raster_steps = [] {
+    std::vector<std::pair<uint64_t, exec::ResolutionScale>> steps;
+    if (const char* v = FM4_TEST_ENV("FM4_DEBUG_RASTER_STEPS")) {
+      for (std::string_view rest = v; !rest.empty();) {
+        const std::string step(rest.substr(0, rest.find(',')));
+        rest.remove_prefix(std::min(rest.size(), step.size() + 1));
+        const size_t colon = step.find(':');
+        exec::ResolutionScale raster;
+        if (colon == std::string::npos || !exec::ParseResolutionScale(step.c_str() + colon + 1, &raster)) break;
+        steps.emplace_back(std::strtoull(step.c_str(), nullptr, 10), raster);
+      }
+    }
+    return steps;
+  }();
+  for (const auto& [frame, raster] : raster_steps) {
+    if (frame == frame_) {
+      REXLOG_INFO("[shadow] frame {}: test aid: scene raster {} requested", frame_, raster.ToString());
+      RequestUpscaleRaster(raster.x, raster.y);
+    }
+  }
   // Frames without draws (a paused loading screen) still pick up settings changes.
   if (draw_index_ == 0) ApplyRequestedSettings();
   if (failed_) return;
@@ -2145,6 +2191,18 @@ void ShadowRenderer::OnSwap(const rex::system::GpuSwapInfo& swap) {
     }
     options_.take_shader_loads(shader_loads_);
     pipeline_cache_->ShaderLoads(shader_loads_);
+  }
+  // A race's hand-over waits on its loading screen for the precompile of what the settings draw
+  // (game\loop_rate.cpp): what is left of it, counted after the shaders the game
+  // created up to this swap were taken; the workers at normal priority while it waits.
+  if (pipeline_cache_) {
+    const bool hold = pipeline_hold_.load(std::memory_order_relaxed);
+    if (hold != pipeline_hold_applied_) {
+      pipeline_cache_->BoostWorkers(hold);
+      pipeline_hold_applied_ = hold;
+    }
+    pending_pipelines_.store((uint64_t(++pending_swaps_) << 32) | pipeline_cache_->LikelyPending(),
+                             std::memory_order_release);
   }
   // Test aids for the failure paths: this renderer stops as on a lost device (Xenos takes over),
   // or the device itself is removed (as a driver reset would; it is the SDK's too when presenting).
@@ -2285,11 +2343,11 @@ void ShadowRenderer::OnSwap(const rex::system::GpuSwapInfo& swap) {
                                 std::string_view(executor_->upscale_name()) != "none";
           const bool below = upscaled && executor_->scene_raster_x();
           std::string render =
-              fmt::format("^{}X{}", 1280 * (below ? executor_->scene_raster_x() : scale.raster_x()),
-                          720 * (below ? executor_->scene_raster_y() : scale.raster_y()));
+              fmt::format("^{}X{}", (below ? executor_->scene_raster_x() : scale.raster_x()).Host(1280),
+                          (below ? executor_->scene_raster_y() : scale.raster_y()).Host(720));
           const uint64_t shown_width = device_->TextureDescOf(shown.resource).width;
           if (scale.x != scale.y &&
-              shown_width != 1280 * (below ? executor_->scene_raster_x() : scale.raster_x())) {
+              shown_width != (below ? executor_->scene_raster_x() : scale.raster_x()).Host(1280)) {
             render += fmt::format(" > ^{}", shown_width);
           }
           if (upscaled) {
@@ -2314,6 +2372,21 @@ void ShadowRenderer::OnSwap(const rex::system::GpuSwapInfo& swap) {
           }
         }
       }
+      // The in-game guide's backdrop: the frame blurred and darkened under the guide, while it shows
+      // and as it fades - the performance read-out with it (nothing sharp of the game's under the guide). Frame
+      // generation then gets no HUD-less copy (it would be the sharp frame).
+      float backdrop_shown = 0.0f;
+      if (options_.backdrop) {
+        const Options::Backdrop backdrop = options_.backdrop();
+        exec::Textures::BoundTextureInfo blurred;
+        if (backdrop.strength > 0.0f &&
+            executor_->BlurBackdrop(shown, backdrop.strength, backdrop.radius, backdrop.dim, &blurred)) {
+          shown = blurred;
+          backdrop_shown = backdrop.strength;
+          has_hudless = false;
+        }
+      }
+      if (options_.on_backdrop) options_.on_backdrop(backdrop_shown);
       // HDR: the picture as the HDR10 signal (else this frame goes out in SDR after all).
       if (hdr10) {
         exec::Textures::BoundTextureInfo encoded;
@@ -2406,6 +2479,7 @@ void ShadowRenderer::OnSwap(const rex::system::GpuSwapInfo& swap) {
         } else {
           ++totals_.ahead_waits;
           totals_.ahead_wait += Clock::now() - wait_start;
+          gpu_wait_all_ += Clock::now() - wait_start;
           if (pass_profiler_) {
             pass_frames_[frame_].ahead_wait_ms +=
                 std::chrono::duration<double, std::milli>(Clock::now() - wait_start).count();
@@ -2958,6 +3032,9 @@ ShadowRenderer::CounterBaseline ShadowRenderer::TakeCounterBaseline() const {
   const auto pipelines = executor_->pipelines().stats();
   b.pipelines_built = pipelines.built_stored + pipelines.built_new;
   b.pipeline_waits = pipelines.waits;
+  b.gpu_wait = gpu_wait_all_;
+  b.touches = first_touch_stats_.touches_all.load(std::memory_order_relaxed);
+  b.touch_wait_ns = first_touch_stats_.touch_wait_all_ns.load(std::memory_order_relaxed);
   return b;
 }
 
@@ -3003,6 +3080,14 @@ void ShadowRenderer::CheckHitch() {
     s.submit_ms = f.submit_ms;
     s.gpu_ms = double(now.executor.gpu_ns - b.executor.gpu_ns) / 1e6;
     s.draws = f.draws;
+    s.gpu_wait_ms = ms(now.gpu_wait - b.gpu_wait);
+    s.pipelines_built = f.pipelines_built;
+    s.pipeline_waits = f.pipeline_waits;
+    s.readback_waits = f.readback_waits;
+    s.touch_waits = double(now.touches - b.touches);
+    s.touch_wait_ms = double(now.touch_wait_ns - b.touch_wait_ns) / 1e6;
+    s.textures_new = f.textures_new;
+    s.texture_create_ms = f.texture_create_ms;
     options_.on_frame_stats(s);
   }
   if (pass_profiler_) {

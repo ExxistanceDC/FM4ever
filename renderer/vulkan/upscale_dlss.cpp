@@ -2,7 +2,8 @@
 // Vulkan API behind the same UpscaleBackend as the D3D12 DLSS (d3d12\upscale_dlss.cpp, the template),
 // with the same requests - the quality mode nearest the render-to-output ratio, DLAA at 1:1 (the
 // quality mode at 1:1 for a DLL without DLAA), HDR colour, motion vectors at render size, auto-exposure,
-// reverse-Z, the reactive mask as the bias-current-colour mask, no preset - and the same startup probe.
+// reverse-Z, the reactive mask as the bias-current-colour mask, the same render preset (exec\dlss_preset.h,
+// K on RTX 20 / 30, else none) - and the same startup probe.
 //
 // The NGX static library (renderer\CMakeLists.txt: Windows' nvsdk_ngx_d.lib, Linux's libnvsdk_ngx.a)
 // loads NGX Core from the driver at run time, and NGX the DLSS model: FM4ever ships none -
@@ -15,6 +16,7 @@
 // The frame's images live in VK_IMAGE_LAYOUT_GENERAL (device.h). NGX takes views of them
 // (NVSDK_NGX_Resource_VK): the inputs sampled, the output a storage image (the guide's 3.4); memory
 // barriers before and after the evaluation cover whatever NGX does inside it.
+#include "exec/dlss_preset.h"
 #include "exec/upscale.h"
 #include "gfx/test_aids.h"  // FM4_TEST_ENV
 #include "vulkan/create_device.h"
@@ -251,6 +253,27 @@ bool IsNvidia(VkInstance instance, VkPhysicalDevice physical_device) {
   return p.vendorID == 0x10DE;
 }
 
+static_assert(NVSDK_NGX_DLSS_Hint_Render_Preset_K == 11, "exec/dlss_preset.h numbers the presets A = 1");
+
+// The render preset for features on this device with this DLSS library (exec\dlss_preset.h): the
+// card's class from its physical device's PCI ids.
+exec::dlss_preset::Choice PresetChoice(Device* device, const std::string& dll_version) {
+  exec::dlss_preset::Inputs in;
+  if (device && device->physical_device() != VK_NULL_HANDLE) {
+    VkPhysicalDeviceProperties p = {};
+    vkGetPhysicalDeviceProperties(device->physical_device(), &p);
+    in.have_ids = true;
+    in.vendor_id = p.vendorID;
+    in.device_id = p.deviceID;
+  }
+  in.dll_version = dll_version;
+  in.debug_class = FM4_TEST_ENV("FM4_DEBUG_DLSS_GPU_CLASS");
+  in.debug_preset = FM4_TEST_ENV("FM4_DEBUG_DLSS_PRESET");
+  in.debug_class_name = FM4_TEST_NOTE("FM4_DEBUG_DLSS_GPU_CLASS");
+  in.debug_preset_name = FM4_TEST_NOTE("FM4_DEBUG_DLSS_PRESET");
+  return exec::dlss_preset::Choose(in);
+}
+
 NVSDK_NGX_Result NgxAcquire(Device* device) {
   const exec::DlssLocation l = exec::CurrentDlssLocation();
   std::lock_guard lock(g_ngx_mutex);
@@ -382,6 +405,9 @@ class DlssBackend final : public exec::UpscaleBackend {
     if (!version.empty()) name_ = "DLSS " + version;
   }
 
+  // The render preset every feature asks for in every quality mode (PresetChoice); 0: none.
+  void set_preset(unsigned value) { preset_ = value; }
+
   bool Evaluate(gfx::CommandSink& sink, const Frame& f) override {
     VkCommandBuffer commands = NativeCommands(sink);
     ++evaluations_;
@@ -490,7 +516,8 @@ class DlssBackend final : public exec::UpscaleBackend {
     return &feature;
   }
 
-  // A DLSS feature for these sizes recorded into `commands` (no preset, unless the debug variable asks).
+  // A DLSS feature for these sizes recorded into `commands` (the preset of set_preset, none unless
+  // exec\dlss_preset.h asks for one).
   bool CreateFeature(VkCommandBuffer commands, const Frame& f, Feature* feature, std::string* why) {
     *feature = {};
     if (NVSDK_NGX_FAILED(NVSDK_NGX_VULKAN_AllocateParameters(&feature->params))) {
@@ -498,16 +525,14 @@ class DlssBackend final : public exec::UpscaleBackend {
       return false;
     }
     NVSDK_NGX_Parameter_SetUI(feature->params, NVSDK_NGX_Parameter_FreeMemOnReleaseFeature, 1);
-    if (const char* preset = FM4_TEST_ENV("FM4_DEBUG_DLSS_PRESET"); preset && *preset >= 'A') {
-      const unsigned value = unsigned(*preset - 'A' + 1);
+    if (preset_) {
       for (const char* mode : {NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_DLAA,
                                NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Quality,
                                NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Balanced,
                                NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Performance,
                                NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_UltraPerformance}) {
-        NVSDK_NGX_Parameter_SetUI(feature->params, mode, value);
+        NVSDK_NGX_Parameter_SetUI(feature->params, mode, preset_);
       }
-      REXLOG_INFO("[upscale] DLSS preset {} asked for" FM4_TEST_NOTE(" (FM4_DEBUG_DLSS_PRESET)"), *preset);
     }
     NVSDK_NGX_DLSS_Create_Params create = {};
     create.Feature.InWidth = f.width;
@@ -549,6 +574,7 @@ class DlssBackend final : public exec::UpscaleBackend {
   std::vector<std::pair<Feature, uint64_t>> retired_features_;
   uint64_t evaluations_ = 0;
   std::string name_ = "DLSS";
+  unsigned preset_ = 0;  // NVSDK_NGX_DLSS_Hint_Render_Preset; 0: the DLL's default
   bool create_failed_ = false, evaluate_failed_logged_ = false, view_failed_logged_ = false;
   std::atomic<bool> failed_{false};  // set on the recording worker, read on the GPU thread
 };
@@ -590,8 +616,10 @@ exec::DlssInfo Availability(gfx::Device& gfx_device) {
               Utf8(file.path), file.version.empty() ? "unreadable" : file.version);
   info.version = file.version;
   if (!HasNgxExtensions(device, &info.why)) return info;
-  // A throwaway NGX session: the capability query needs the device; the backend makes its own.
+  // A throwaway NGX session: the capability query needs the device; the backend makes its own. Its features
+  // ask for the preset the game's will (the file found's version: NGX has not loaded it yet).
   DlssBackend probe(device);
+  probe.set_preset(PresetChoice(device, file.version).value());
   if (!probe.Initialize(&info.why)) return info;
   std::filesystem::path loaded;
   std::string loaded_version;
@@ -650,6 +678,9 @@ std::unique_ptr<exec::UpscaleBackend> Create(gfx::Device& gfx_device, std::strin
     return nullptr;
   }
   backend->set_version(version);
+  const exec::dlss_preset::Choice preset = PresetChoice(device, version);
+  REXLOG_INFO("[upscale] {}", preset.log);
+  backend->set_preset(preset.value());
   return backend;
 }
 

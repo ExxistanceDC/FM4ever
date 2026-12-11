@@ -1,0 +1,90 @@
+{
+ "format": 1,
+ "make": "Gumpert",
+ "about": "Gumpert paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {},
+ "cars": {
+  "GUM_ApolloEnraged_12": {
+   "car_id": 1600,
+   "year": 2012,
+   "make": "Gumpert",
+   "model": "Apollo Enraged",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "GUM_ApolloS_10": {
+   "car_id": 1237,
+   "year": 2010,
+   "make": "Gumpert",
+   "model": "Apollo S",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a dark blue metallic; Gumpert sold custom paint and no colour list could be found"
+    },
+    "2": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a deep solid red; no Gumpert colour list found"
+    },
+    "3": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "an orange metallic (an orange Apollo S existed, but no factory name was found)"
+    },
+    "4": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a solid yellow; no Gumpert colour list found"
+    },
+    "5": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "the solid white"
+    },
+    "6": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a near-white silver metallic; no Gumpert colour list found"
+    },
+    "7": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "the solid black (the original colour of a surviving 2009 Apollo S is listed as black)"
+    }
+   }
+  }
+ }
+}

@@ -1,16 +1,17 @@
 // The paint room's ROOM list; see room_dialog.h.
 //
 // The look is FM4's own pop-up (app\popup_look.h): the window dimmed as the game's
-// pop-ups dim it, a column 560 wide (x 360-920 of the game's 1280x720 frame, centred in the window:
-// narrower than the game's 670, so more of the car shows), the title ROOM, its rule, the rooms in rows
-// 35 apart - the focused one the game's red-edged bar with white text, the others grey - THE SPOTLIGHT
-// marked XBOX 360 (the original room), the line beside the list, the light rule and A SELECT, B CANCEL
-// with the controller style's button pictures (pad_glyphs). The list is centred on the screen (the
-// player kept that place over one above the paint screen's tabs). Up / down (D-pad, left stick, the
-// arrow keys) move the cursor; the room follows once the cursor has rested kPreviewRest on a row, so
-// scrolling past rooms does not load each. A (Enter) keeps the room, B (Escape) goes back to the room
-// shown before the list opened. The game's pad is blocked while the list shows; what is still held
-// when it closes stays hidden from the game until released (host_input).
+// game's pop-ups dim it, a column 560 wide (x 360-920 of the game's 1280x720 frame, centred in
+// the window: narrower than the game's 670, so more of the car shows), the title ROOM, its rule,
+// the rooms in rows 35 apart - the focused one the game's red-edged bar with white text, the
+// others grey - THE SPOTLIGHT marked XBOX 360 (the original room), the line beside the list, the
+// light rule and A SELECT, B CANCEL with the controller style's button pictures (pad_glyphs). The
+// list is centred on the screen (the player kept that place over one above the paint screen's
+// tabs). Up / down (D-pad, left stick, the arrow keys) move the cursor; the room follows once the
+// cursor has rested kPreviewRest on a row, so scrolling past rooms does not load each. A (Enter)
+// keeps the room, B (Escape) goes back to the room shown before the list opened; each sounds as
+// FM4's own lists do (game\ui_sound.h). The game's pad is blocked while the list shows; what is
+// still held when it closes stays hidden from the game until released (host_input).
 #include "app/room_dialog.h"
 
 #include <atomic>
@@ -34,6 +35,7 @@
 #include "app/popup_look.h"
 #include "app/user_settings.h"
 #include "game/paint_room.h"
+#include "game/ui_sound.h"
 
 namespace fm4::room_dialog {
 namespace {
@@ -83,13 +85,20 @@ class RoomList final : public rex::ui::ImGuiDialog {
     const bool up = repeat_up_.Update(pad_.armed() && dy < 0, now);
     const bool down = repeat_down_.Update(pad_.armed() && dy > 0, now);
     const int last = int(rooms_.size()) - 1;
-    if (up && cursor_ > 0) {
-      --cursor_;
-      moved_at_ = now;
+    // FM4's list sounds: a move, or the end sound at the first / last room, every press and repeat.
+    if (up) {
+      ui_sound::Focus(cursor_ > 0);
+      if (cursor_ > 0) {
+        --cursor_;
+        moved_at_ = now;
+      }
     }
-    if (down && cursor_ < last) {
-      ++cursor_;
-      moved_at_ = now;
+    if (down) {
+      ui_sound::Focus(cursor_ < last);
+      if (cursor_ < last) {
+        ++cursor_;
+        moved_at_ = now;
+      }
     }
     const int room = rooms_[size_t(cursor_)].room;
     const bool keep = pad_.Pressed(X_INPUT_GAMEPAD_A) ||
@@ -98,11 +107,13 @@ class RoomList final : public rex::ui::ImGuiDialog {
     const bool back = pad_.Pressed(X_INPUT_GAMEPAD_B) || (keys && ImGui::IsKeyPressed(ImGuiKey_Escape, false));
     if (back) {
       REXLOG_INFO("[paint room] list: back");
+      ui_sound::Back();
       fm4::paint_room::Cancel();
       Close();
       return;
     }
     if (keep) {
+      ui_sound::Accept();
       fm4::paint_room::Keep(room);
       rex::cvar::SetFlagByName("fm4_paint_room", std::to_string(room));
       static constexpr const char* kKeys[] = {"fm4_paint_room"};

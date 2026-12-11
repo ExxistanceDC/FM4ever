@@ -26,6 +26,8 @@ void DrawVectorText(const Capture::VectorText& t, float scale, float ox, float o
   const int x0 = std::max(0, int(std::floor(left))), y0 = std::max(0, int(std::floor(top)));
   const int x1 = std::min(int(width), int(std::ceil(right))), y1 = std::min(int(height), int(std::ceil(bottom)));
   if (x1 <= x0 || y1 <= y0) return;
+  // A clipped text: its pixels outside [clip_x0, clip_x1) left as they are.
+  const float clip0 = (t.clip_x0 - ox) * scale, clip1 = (t.clip_x1 - ox) * scale;
   Image piece;
   piece.width = uint32_t(x1 - x0);
   piece.height = uint32_t(y1 - y0);
@@ -47,6 +49,8 @@ void DrawVectorText(const Capture::VectorText& t, float scale, float ox, float o
   const float cb = float((t.colour >> 16) & 0xFF) / 255.0f, ca = float((t.colour >> 24) & 0xFF) / 255.0f;
   for (uint32_t py = 0; py < piece.height; ++py) {
     for (uint32_t px = 0; px < piece.width; ++px) {
+      const float column = float(x0 + int(px)) + 0.5f;
+      if (column < clip0 || column >= clip1) continue;
       const float a = float(piece.rgba[(size_t(py) * piece.width + px) * 4 + 3]) / 255.0f * ca;
       if (a <= 0.0f) continue;
       uint8_t* d = &(*rgb)[(size_t(y0 + int(py)) * width + size_t(x0 + int(px))) * 3];

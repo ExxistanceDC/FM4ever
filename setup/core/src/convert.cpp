@@ -96,6 +96,7 @@ ConvertPlan PlanConversion(const Inventory& inv, const ContentState& state, cons
     // installed: only with a newer version, and only when its source is here and ticked, as a new car
     const bool update = state.behind_ports.count(Lower(p.media)) > 0;
     if (state.installed_port_media.count(Lower(p.media)) && !update) continue;
+    // (its row found as itself or as one of its other rows, the row's tick decides either way)
     const SourceState* ss = state.Find(p.source);
     if (!ss || ss->found.empty() || unticked.count(p.source)) continue;
     // A car from a pack or a download is converted with its game's disc as well: without the disc it
@@ -197,7 +198,8 @@ std::string ConvertSourcesJson(const Inventory& inv, const ContentState& state, 
   bool first = true;
   for (const SourceState& ss : state.sources) {
     // Every found source of the games being converted: their databases are made from all of them.
-    if (ss.found.empty() || !plan.games.count(ss.src->game)) continue;
+    // (a row found as another row's package, that row names it, as itself)
+    if (ss.found.empty() || !ss.found_as.empty() || !plan.games.count(ss.src->game)) continue;
     j += std::string(first ? "\n" : ",\n") + "    {\"id\": " + Quote(ss.src->id) + ", \"path\": " +
          Quote(PathToUtf8(ss.found)) + ", \"member\": " + Quote(ss.found_member) +
          ", \"in_image\": " + (ss.found_in_image ? "true" : "false") + ", \"offset\": " +
@@ -259,6 +261,21 @@ std::map<std::string, bool> CarSounds(const ConvertPlan& plan, const std::vector
       if (p->own_sound && Lower(p->media) == Lower(m) && !p->package.empty()) {
         out[p->package] = !tracker.DonorSound().count(Lower(m));
       }
+    }
+  }
+  return out;
+}
+
+std::map<std::string, bool> CarTitleUpdates(const Inventory& inv, const ContentState& state, const ConvertPlan& plan,
+                                            const std::vector<std::string>& media) {
+  std::map<std::string, bool> out;
+  for (const std::string& m : media) {
+    for (const InventoryPort* p : plan.cars) {
+      if (Lower(p->media) != Lower(m) || p->package.empty()) continue;
+      const InventorySource* tu = CarsTitleUpdate(inv, p->game);
+      if (!tu) continue;
+      const SourceState* ss = state.Find(tu->id);
+      out[p->package] = ss && !ss->found.empty();
     }
   }
   return out;

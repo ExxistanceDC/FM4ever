@@ -25,8 +25,10 @@
 //      over black; once it is closed,
 //      B shows the replay's HUD bar, B on EXIT unloads the replay (scene 0xEC);
 //      the game goes back to the replay theater (a CPopupLoadSaveReplay, sub_824B3FB0); B leaves it
-//      for PLAY CAREER; A enters My Profile with its focus put back on OPTIONS > PC GRAPHICS; and
-//      PC GRAPHICS (item 0x42) opens again.
+//      for the screen My Profile was opened from; My Profile opens again the way it was opened
+//      (game\benchmark_walk.h: A on the career home's MY PROFILE, or the mode select's
+//      own opening), its focus put back on OPTIONS > PC GRAPHICS; and PC GRAPHICS (item 0x42)
+//      opens again. A screen the walk does not know, or any other scene, stops it at once.
 // The pad's presses make no sound: each one the menus take plays the menu's sound, so
 // the player's one A on RUN BENCHMARK sounded three times (its own and the two As in the theater).
 // From the pad's first press until the game's loading screen for the replay shows, and from leaving
@@ -100,11 +102,17 @@
 
 #include "app/benchmark_results.h"
 #include "app/host_input.h"
+#include "app/next_start_label.h"
 #include "app/user_settings.h"
 #include "game/achievements_menu.h"
+#include "game/benchmark_walk.h"
+#include "game/block_deflate.h"
 #include "game/guest_call.h"
 #include "game/guest_debug.h"
+#include "game/guide_game.h"
 #include "game/loop_rate.h"
+#include "game/mode_select_options.h"
+#include "game/sql_probe.h"
 #include "game/title_skip.h"
 #include "gpu/frame_stats.h"
 #include "gpu/frame_timing.h"
@@ -116,6 +124,7 @@
 
 REXCVAR_DECLARE(int32_t, fm4_frame_rate);     // PC DISPLAY > FRAME RATE (gpu\render_rate.cpp)
 REXCVAR_DECLARE(bool, d3d12_present_vsync);   // PC DISPLAY > VSYNC (SDK)
+REXCVAR_DECLARE(bool, fm4_xbox360_scene_bands);  // the scene in the Xbox 360's bands (game\scene_tiling.cpp)
 
 REXCVAR_DEFINE_STRING(fm4_benchmark_dir, "benchmarks", "FM4",
                       "PC GRAPHICS > RUN BENCHMARK writes its results here: <date> <time>.txt, "
@@ -201,6 +210,11 @@ FM4_DEV_CVAR_STRING(fm4_debug_menu_walk, "", "FM4",
                     "there: 'BUTTON[:seconds after],...' (A B X Y START BACK LB RB UP DOWN LEFT "
                     "RIGHT; 1.5 s after each by default; DUMP writes a frame as F10 does); the scene "
                     "after each press is logged");
+FM4_DEV_CVAR_BOOL(fm4_debug_benchmark_mode_select, false, "FM4",
+                  "Test aid, with fm4_benchmark_autorun: the walk goes from the career menu back to "
+                  "the mode select (B) and opens My Profile with its SELECT shortcut (BACK), so "
+                  "the run starts from the mode select's My Profile; with fm4_debug_benchmark_runs "
+                  "2 the way back between the runs is the mode select's");
 REXCVAR_DEFINE_BOOL(fm4_benchmark_autorun, false, "FM4",
                     "Unattended benchmark: the game skips its movies, walks the opening screens "
                     "and menus with its own pad, runs the benchmark replay, writes the "
@@ -311,6 +325,11 @@ std::atomic<bool> g_watch_cancel{false};  // WatchCancel runs
 std::atomic<bool> g_return_focus{false};  // PC GRAPHICS reopened: RUN BENCHMARK takes the focus
 std::atomic<uint32_t> g_hud{0};            // the replay's CReplayHud (its update, sub_825C8688)
 std::atomic<bool> g_profile_scene{false};  // My Profile's scene (0x7D) came after the replay
+// The way back into My Profile goes the way the run came (game\benchmark_walk.h).
+std::atomic<int> g_route{0};             // Route, by the game mode at the run's start
+std::atomic<int> g_scenes{0};            // scenes the UI went to while a run is under way
+std::atomic<uint32_t> g_scene_now{0};    // the last of them
+std::atomic<int64_t> g_home_input_ms{0};  // the career home's input (CMainMenu) last ran (SteadyMs)
 // The benchmark's pad presses under the cover, the UI's sound events do not start
 // (sub_8299BF28); how many it kept quiet in this run.
 std::atomic<bool> g_quiet{false};
@@ -350,6 +369,12 @@ double AutorunSeconds() {
   auto value = [](const FILETIME& t) { return uint64_t(t.dwHighDateTime) << 32 | t.dwLowDateTime; };
   return double(value(now) - value(creation)) / 1e7;
 }
+int64_t SteadyMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch()).count();
+}
+// The career home's input ran within the last 150 ms: it is the screen that has the controller (as
+// mode_select_options::Up says of the mode select).
+bool CareerHomeUp() { return SteadyMs() - g_home_input_ms.load() < 150; }
 uint32_t g_menu_column = 0, g_menu_item = 0;  // My Profile's focus to come back to (mode +0x888/+0x88C)
 uint8_t* g_base = nullptr;
 fs::path g_profile;  // the signed-in profile's saves (SetProfileFolder)
@@ -1080,10 +1105,17 @@ void Press(uint16_t buttons, double hold, double after) {
 // career's and the camera's; PRE-RACE VIGNETTE, changes nothing in a replay, nor GRID SIZE, in
 // the benchmark's 12-car replay: its look applies to fields over 12 cars only). PC GRAPHICS'
 // SMOOTH MIRROR is left out: it changes nothing in the replay, whose chase camera has no mirror.
+// A row that applies from the next start (GRAPHICS API, the menus' RESTART REQUIRED rows) shows
+// the value the game started with, the one that runs, and the saved one after it when they
+// differ: "OFF (ON AFTER A RESTART)" (the player's run with FAST SCENE switched on in the same
+// session read ON and ran OFF). The scene in the Xbox 360's bands (fm4_xbox360_scene_bands, a
+// config line only) is listed after PC GRAPHICS' rows, only when on.
 std::string SettingsText() {
   std::string text;
   for (fm4::settings::Page page : {fm4::settings::Page::kDisplay, fm4::settings::Page::kGraphics,
                                    fm4::settings::Page::kHud, fm4::settings::Page::kEnhancements}) {
+    if (page == fm4::settings::Page::kHud && REXCVAR_GET(fm4_xbox360_scene_bands)) text += "SCENE: XBOX 360 BANDS\n";
+    const std::vector<fm4::settings::Setting> started = fm4::settings::StartSnapshot(page);
     const std::vector<fm4::settings::Setting> rows = fm4::settings::Snapshot(page);
     std::vector<int> choices;
     for (const auto& row : rows) choices.push_back(row.current);
@@ -1096,11 +1128,16 @@ std::string SettingsText() {
       if (rows[k].label == "PRESET") continue;  // The rows below it say what it set
       // A run always draws the motion blur (gpu\shadow_capture.cpp), whatever the row says.
       if (rows[k].label == "MOTION BLUR") continue;
+      auto value_of = [](const fm4::settings::Setting& row) {
+        return row.current >= 0 && size_t(row.current) < row.choices.size() ? row.choices[size_t(row.current)]
+                                                                             : std::string("?");
+      };
       const auto& row = rows[k];
+      // (Row k of both lists is the same row, a page's rows being fixed; the label only guards that.)
+      const std::string running =
+          k < started.size() && started[k].label == row.label ? value_of(started[k]) : std::string();
       text += fmt::format("{}: {}\n", row.label,
-                          row.current >= 0 && size_t(row.current) < row.choices.size()
-                              ? row.choices[size_t(row.current)]
-                              : std::string("?"));
+                          fm4::settings::ResultValue(value_of(row), running, row.description));
     }
   }
   return text;
@@ -1232,23 +1269,61 @@ std::string Leave(bool to_page = true) {
   if (!WaitFor([theaters] { return g_theater_scenes > theaters; }, 60s)) {
     return "the replay theater did not come back";
   }
-  // 2. The theater is on a black page (still the benchmark's package): B leaves it for PLAY
-  // CAREER, MY PROFILE focused, out of the replay's game mode.
+  // 2. The theater is on a black page (still the benchmark's package): B leaves it, out of the
+  // replay's game mode, for the screen My Profile was opened from - the career home (PLAY CAREER),
+  // MY PROFILE focused, or the mode select (its SELECT shortcut).
   std::this_thread::sleep_for(1500ms);
   if (!PressUntil(X_INPUT_GAMEPAD_B, [] { return Mode() != kReplayMode; }, 2500ms, 60s,
                   "leaving the replay theater")) {
     return "the replay theater was not left";
   }
-  // 3. A enters My Profile (scene 0x7D), whose focus goes back to where it was (OPTIONS > PC
-  // GRAPHICS) and whose input then runs.
+  // 3. Into My Profile (scene 0x7D) the way the run came (game\benchmark_walk.h), its focus
+  // put back where it was (OPTIONS > PC GRAPHICS), and its input then runs. From the career home (its
+  // MY PROFILE still focused) A, as earlier; from the mode select (SELECT's OPTIONS shortcut, the
+  // guide's OPTIONS) the mode select's own opening, no press. Any other screen, or any other scene
+  // after the press: the walk stops at once, and Finish lifts the cover.
   std::this_thread::sleep_for(1500ms);
   if (const uint32_t game = Load32(g_base, kGameObject)) {
     fm4::guest::Store32(g_base, game + kMenuColumnOffset, g_menu_column);
     fm4::guest::Store32(g_base, game + kMenuItemOffset, g_menu_item);
   }
-  if (!PressUntil(X_INPUT_GAMEPAD_A, [] { return g_profile_scene.load(); }, 6000ms, 60s,
-                  "entering My Profile")) {
-    return "My Profile did not come back";
+  {
+    ProfileReturn walk(Route(g_route.load()), SteadyMs());
+    int scenes_at = -1;  // the scene count at the first press or request
+    for (bool arrived = false; !arrived;) {
+      ReturnView view;
+      view.now_ms = SteadyMs();
+      const int scenes = g_scenes.load();  // (before the flag: My Profile's scene sets it first)
+      view.profile_scene = g_profile_scene.load();
+      view.other_scene = scenes_at >= 0 && scenes != scenes_at;
+      view.career_home_up = CareerHomeUp();
+      view.mode_select_up = fm4::mode_select_options::Up();
+      switch (walk.Next(view)) {
+        case ReturnAction::kWait:
+          std::this_thread::sleep_for(5ms);
+          break;
+        case ReturnAction::kPressA:
+          if (scenes_at < 0) scenes_at = scenes;
+          Press(X_INPUT_GAMEPAD_A, 0.15, 0.05);
+          break;
+        case ReturnAction::kAskModeSelect:
+          if (scenes_at < 0) scenes_at = scenes;
+          REXLOG_INFO("[benchmark] back on the mode select: it opens My Profile ({})", walk.Tries());
+          fm4::mode_select_options::RequestProfile();
+          break;
+        case ReturnAction::kArrived:
+          arrived = true;
+          break;
+        case ReturnAction::kStop:
+          return fmt::format("entering My Profile (the run came from {}; on {}, {} tries, scene {:X}): {}",
+                             RouteName(Route(g_route.load())),
+                             view.career_home_up   ? "the career home"
+                             : view.mode_select_up ? "the mode select"
+                                                   : "no screen it knows",
+                             walk.Tries(), g_scene_now.load(), walk.Why());
+      }
+    }
+    if (walk.Tries() > 1) REXLOG_INFO("[benchmark] entering My Profile: {} presses", walk.Tries());
   }
   const int inputs = g_profile_inputs;
   if (!WaitFor([inputs] { return g_profile_inputs > inputs + 10; }, 30s)) {
@@ -1278,6 +1353,8 @@ std::string Leave(bool to_page = true) {
 // if it is still on its way there, and leaves it at once. Edge triggered,
 // so a button held since the SAVE that started the run does not count.
 bool CancelDown() {
+  // A page of FM4ever's owns the controller (the in-game guide's Esc / B): held, not a cancel.
+  if (host_input::GuestBlocked()) return true;
   host_input::PadState pad;
   host_input::ReadPads(&pad);
   if (pad.buttons & rex::input::X_INPUT_GAMEPAD_B) return true;
@@ -1627,32 +1704,65 @@ void AutorunWalk() {
     host_input::GuestReadsAll();
     REXLOG_INFO("[benchmark] menu walk done: {} presses", step);
     return;
-  }  const int nexts = g_menu_nexts, activates = g_menu_activates;
-  int downs = 0;
-  presses = 0;
-  while (g_menu_nexts - nexts < 4) {
-    if (timed_out() || !scene_is(kCareerMenuScene)) return give_up("the career menu took no DOWN");
-    ++presses;
-    const int before = g_menu_nexts;
-    Press(X_INPUT_GAMEPAD_DPAD_DOWN, 0.083, 0.0);
-    // (Long enough for a press taken late, in a hitch of the menu coming in: a second press would
-    // go one item too far.)
-    WaitFor([before] { return g_menu_nexts > before; }, 400ms);
-    std::this_thread::sleep_for(30ms);
   }
-  downs = g_menu_nexts - nexts;
-  int a_presses = 0;
-  while (g_menu_activates == activates) {
-    if (timed_out() || !scene_is(kCareerMenuScene)) return give_up("the career menu took no A");
-    ++a_presses;
-    Press(X_INPUT_GAMEPAD_A, 0.083, 0.0);
-    WaitFor([activates] { return g_menu_activates > activates; }, 400ms);
-  }
-  REXLOG_INFO("[benchmark] autorun {:.1f} s: MY PROFILE ({} presses of DOWN for {}, {} of A)",
-              AutorunSeconds(), presses, downs, a_presses);
-  if (!WaitFor([] { return g_last_scene != kCareerMenuScene; }, 5000ms) ||
-      !scene_is(kMyProfileScene)) {
-    return give_up("MY PROFILE did not open");
+  if (REXCVAR_GET(fm4_debug_benchmark_mode_select)) {
+    // fm4_debug_benchmark_mode_select (test aid): My Profile from the mode select, as the
+    // player's run - B on the career menu back to the mode select, then its SELECT
+    // shortcut (BACK) - so the run, and with fm4_debug_benchmark_runs the way back, start
+    // there. (After a second: the notice's A can pass through the mode select on its way to the
+    // career menu, its input seen 60 ms before the career menu's scene.)
+    std::this_thread::sleep_for(1000ms);
+    presses = 0;
+    while (!fm4::mode_select_options::Up()) {
+      if (timed_out() || presses >= 5) return give_up("B did not bring the mode select back");
+      ++presses;
+      Press(X_INPUT_GAMEPAD_B, 0.083, 0.0);
+      WaitFor([] { return fm4::mode_select_options::Up(); }, 3000ms);
+    }
+    REXLOG_INFO("[benchmark] autorun {:.1f} s: the mode select ({} presses of B)", AutorunSeconds(), presses);
+    std::this_thread::sleep_for(1500ms);  // (its tiles come in; the shortcut is offered at the top list)
+    presses = 0;
+    while (!scene_is(kMyProfileScene)) {
+      if (timed_out() || presses >= 5) return give_up("SELECT on the mode select did not open My Profile");
+      if (!fm4::mode_select_options::Up()) {
+        if (presses == 0) return give_up("the mode select left before its SELECT");
+        std::this_thread::sleep_for(20ms);  // (leaving for My Profile)
+        continue;
+      }
+      ++presses;
+      Press(X_INPUT_GAMEPAD_BACK, 0.083, 0.0);
+      WaitFor([&] { return scene_is(kMyProfileScene); }, 2000ms);
+    }
+    REXLOG_INFO("[benchmark] autorun {:.1f} s: My Profile by SELECT on the mode select ({} presses of BACK)",
+                AutorunSeconds(), presses);
+  } else {
+    const int nexts = g_menu_nexts, activates = g_menu_activates;
+    int downs = 0;
+    presses = 0;
+    while (g_menu_nexts - nexts < 4) {
+      if (timed_out() || !scene_is(kCareerMenuScene)) return give_up("the career menu took no DOWN");
+      ++presses;
+      const int before = g_menu_nexts;
+      Press(X_INPUT_GAMEPAD_DPAD_DOWN, 0.083, 0.0);
+      // (Long enough for a press taken late, in a hitch of the menu coming in: a second press would
+      // go one item too far.)
+      WaitFor([before] { return g_menu_nexts > before; }, 400ms);
+      std::this_thread::sleep_for(30ms);
+    }
+    downs = g_menu_nexts - nexts;
+    int a_presses = 0;
+    while (g_menu_activates == activates) {
+      if (timed_out() || !scene_is(kCareerMenuScene)) return give_up("the career menu took no A");
+      ++a_presses;
+      Press(X_INPUT_GAMEPAD_A, 0.083, 0.0);
+      WaitFor([activates] { return g_menu_activates > activates; }, 400ms);
+    }
+    REXLOG_INFO("[benchmark] autorun {:.1f} s: MY PROFILE ({} presses of DOWN for {}, {} of A)",
+                AutorunSeconds(), presses, downs, a_presses);
+    if (!WaitFor([] { return g_last_scene != kCareerMenuScene; }, 5000ms) ||
+        !scene_is(kMyProfileScene)) {
+      return give_up("MY PROFILE did not open");
+    }
   }
   // 5. My Profile: the run starts from its input (MY REPLAYS), once that has run a few frames.
   if (!WaitFor([&] { return g_my_profile_runs >= 10 || timed_out(); }, 60s) || timed_out()) {
@@ -1786,6 +1896,9 @@ void StartRun(uint8_t* base, uint32_t profile_screen) {
     g_menu_item = Load32(base, game + kMenuItemOffset);
   }
   REXLOG_INFO("[benchmark] My Profile focus: column {} item {}", int32_t(g_menu_column), int32_t(g_menu_item));
+  // The screen My Profile was opened from, by the game mode: the way back goes the same way.
+  g_route = int(RouteOfMode(Mode()));
+  REXLOG_INFO("[benchmark] My Profile opened from {} (game mode {})", RouteName(Route(g_route.load())), Mode());
   g_pending_item = kMyReplaysItem;
   SetPhase(Phase::kOpening);
   std::thread(Run).detach();
@@ -1794,6 +1907,7 @@ void StartRun(uint8_t* base, uint32_t profile_screen) {
 bool AutorunMovies() { return REXCVAR_GET(fm4_benchmark_autorun); }
 
 void OnMainMenuInput(uint8_t* base, uint32_t screen) {
+  g_home_input_ms.store(SteadyMs(), std::memory_order_relaxed);  // the way back
   if (!g_autorun || !screen || g_last_scene != kCareerMenuScene) return;
   if (const uint32_t list = Load32(base, screen + kMainMenuListOffset)) g_menu_list = list + 0x6C;
   ++g_menu_inputs;
@@ -1857,7 +1971,8 @@ using namespace fm4::benchmark;
 
 // CDatabase::Query (out, db, const char* sql): every statement that writes while a run is under
 // way is logged - the profile's tables (Profile0_*) are in the same database - as evidence of what
-// the run did, next to the before / after comparison of the save files.
+// the run did, next to the before / after comparison of the save files. The development build's
+// fm4_debug_sql_timing times every statement (game\sql_probe.h).
 REX_HOOK_RAW(sub_8285E4F0) {
   if (Active()) {
     const std::string sql = fm4::GuestString(base, ctx.r5.u32, 300);
@@ -1865,6 +1980,7 @@ REX_HOOK_RAW(sub_8285E4F0) {
       REXLOG_INFO("[benchmark] sql write: {}", sql);
     }
   }
+  fm4::sql_probe::Statement timed(ctx, base);
   __imp__sub_8285E4F0(ctx, base);
 }
 
@@ -1873,6 +1989,8 @@ REX_HOOK_RAW(sub_8285E4F0) {
 // then the replay's HUD (0xD3, "InGameCommon") mark the replay loading and playing.
 REX_HOOK_RAW(sub_8298E128) {
   fm4::title_skip::OnScene(ctx.r5.u32 & 0xFFFF);  // the session's first scenes
+  fm4::sql_probe::OnScene(ctx.r5.u32 & 0xFFFF);    // the statements since the last scene (development)
+  fm4::block_deflate::LogSummary();                 // the race-time database blocks packed natively
   if (g_autorun) {
     g_base = base;
     g_popup_inputs = 0;
@@ -1891,13 +2009,16 @@ REX_HOOK_RAW(sub_8298E128) {
     if (scene == kUnloadingScene && g_playing) g_unloading = true;
     if (scene == kFrontEndScene && g_unloading) g_front_end = true;
     if (scene == kMyProfileScene && g_unloading) g_profile_scene = true;
+    // (After the flags: the way back reads the count first)
+    g_scene_now = scene;
+    ++g_scenes;
   }
   __imp__sub_8298E128(ctx, base);
 }
 
 // The UI audio's play (sub_8299BF28: r3 the UI audio, r4 the scene, r5 the event name's hash, r6
-// a position or 0; FM4ever's analysis). A scene plays a sound event of ui4audio.xml through
-// its vtable +0x7C, sub_8298A398 (the same slot in CMyProfile's 0x8203EB04, CMainMenu's 0x8203E9C4
+// a position or 0; FM4ever's analysis). A scene plays a sound event of ui4audio.xml through its
+// vtable +0x7C, sub_8298A398 (the same slot in CMyProfile's 0x8203EB04, CMainMenu's 0x8203E9C4
 // and CNotificationPopup's 0x820411B4): from the scene up its parents (+0xB8) to the top one, it
 // calls CUserInterface4 ([0x82DC380C], vtable 0x820078DC) +0xF0, sub_82986BF0, which hands the
 // top scene's +0x2C and the hash to this with the UI audio at +0x54 and no position. The hash is
@@ -1905,14 +2026,15 @@ REX_HOOK_RAW(sub_8298E128) {
 // [0x82E02620] (sub_82D3CE28), "Cancel" at [0x82E02528] (0x82D3CF14). CHudOptions' input
 // (sub_8253D878), PC GRAPHICS' too, plays "Accept" at 0x8253DA9C and then calls its SAVE
 // (sub_82523DA0, which starts a run) at 0x8253DAAC: the player's A has sounded before the run
-// starts, and the first press of the run's own comes 1.5 s after the theater. It looks the event up
-// (sub_8299B680) and starts it (the event's vtable +0x18, +0x1C with a position); r3 0 when there
-// is no such event. The other starts of the UI audio's events (sub_8299BFF0, sub_8299C058) come
-// here too; its stop (sub_8299C0C8, the event's +0x20) is left alone, so no loop is left playing.
-// While the benchmark's pad presses under the cover (g_quiet), the event does not start, as when
-// the event is not there.
+// starts, and the first press of the run's own comes 1.5 s after the theater. It looks the event
+// up (sub_8299B680) and starts it (the event's vtable +0x18, +0x1C with a position); r3 0 when
+// there is no such event. The other starts of the UI audio's events (sub_8299BFF0, sub_8299C058)
+// come here too; its stop (sub_8299C0C8, the event's +0x20) is left alone, so no loop is left
+// playing. While the benchmark's pad presses under the cover (g_quiet), the event does not
+// start, as when the event is not there. The same while the in-game guide's walk runs under its
+// black cover (no clicks from the screens it passes; music is not the UI audio's).
 REX_HOOK_RAW(sub_8299BF28) {
-  const bool quiet = g_quiet;
+  const bool quiet = g_quiet || fm4::guide_game::WalkQuiet();
 #if FM4EVER_DEV_TOOLS
   if (REXCVAR_GET(fm4_debug_ui_sounds)) {
     const uint32_t hash = ctx.r5.u32;

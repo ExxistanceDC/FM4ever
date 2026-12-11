@@ -1,0 +1,1770 @@
+{
+ "format": 1,
+ "make": "Lamborghini",
+ "about": "Lamborghini paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "ll-aventador-cd": {
+   "url": "https://www.carsdirect.com/2012/lamborghini/aventador/colors",
+   "what": "CarsDirect, 2012 Lamborghini Aventador: Arancio Argos Pearl Effect, Arancio Atlas Pearl Effect, Bianco Canopus Matt Finish, Bianco Isis, Blu Hera Metallic, Giallo Evros, Giallo Orion Pearl Effect, Grigio Antares Metallic, Grigio Estoque Metallic, Marrone Apus Matt Finish, Nero Aldebaran, Nero Nemesis Matt Finish, Nero Pegaso Metallic"
+  },
+  "ll-cd-gal05": {
+   "url": "https://www.carsdirect.com/2005/lamborghini/gallardo/colors",
+   "what": "CarsDirect, 2005 Lamborghini Gallardo: 13 exterior colours: Arancio Ymir, Arancio Borealis Tri-Coat, Balloon White, Blu Caelum Metallic, Blu Fontus Metallic, Giallo Halys, Giallo Midas Tri-Coat, Grigio Altair Metallic, Grigio Proteus Metallic, Nero Noctis, Nero Serapis Metallic, Rosso Leto Metallic, Verde Faunus Metallic (colour-database list, spellings as on the page)"
+  },
+  "ll-cd-mur05": {
+   "url": "https://www.carsdirect.com/2005/lamborghini/murcielago/colors",
+   "what": "CarsDirect, 2005 Lamborghini Murcielago (the 2007 page lists the same 16): Arancio Atlas Tri-Coat, Arancio Ishtar, Azzurro Aquarius Metallic, Bianco Isis, Blu Hera Metallic, Blu Nova, Giallo Evros, Giallo Orion Tri-Coat, Grigio Antares, Grigio Avlon Metallic, Nero Aldebaran, Nero Pegaso Metallic, Oro Adonis, Rosso Andromeda, Verde Ithaca Tri-Coat, Viola Ophelia Metallic"
+  },
+  "ll-cd-mur07": {
+   "url": "https://www.carsdirect.com/2007/lamborghini/murcielago/colors",
+   "what": "CarsDirect, 2007 Lamborghini Murcielago: the same 16 colours as 2005; a Japanese LP640 Roadster listing (seen as a search snippet) also gives Nero Aldebaran, Nero Pegaso, Bianco Isis, Giallo Evros, Giallo Orion, Verde Itaca, Arancio Atlas, Viola Ophelia, Grigio Antares, Rosso Andromeda"
+  },
+  "ll-countach-chart": {
+   "url": "https://www.ferrarichat.com/forum/threads/countach-downdraft-1985-to-1988-5.503457/page-320",
+   "what": "FerrariChat Countach Downdraft thread, a poster's 1986 Countach QV PPG colour chart: PPG 2.464.022 Rosso Siviglia, PPG 2.467.026 Nero Tenebre, PPG 2.461.025 Bianco Polo Park, also Blu Tahiti Metallizzato and Blu Acapulco (seen as a search snippet)"
+  },
+  "ll-countach-reg": {
+   "url": "https://countach-register.com/the-register-list/5000-qv-88",
+   "what": "The Countach Register, 5000 QV '88 list (142 cars): exterior colours Bianco 41, Rosso 40, Nero 33, Bianco Perlato 8, Giallo Fly 4, Bleu Acapulco 3, Bleu Tahiti 3, Bleu Mercedes 904 2, Canna di Fucile 2, Rosso Perlato Chiaro 2, and single Giallo Metallizzato, Nero Metallizzato, Argento, Grigio Speciale"
+  },
+  "ll-diablo-atu97": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/lamborghini/1997/diablo",
+   "what": "AutomotiveTouchup, 1997 Lamborghini Diablo: Blu Scuro Mica Metallic, Ballon White Pearl (224009), Arancio Ishtar, Deep Black (231524), Arancio California Mica, Celeste (aftermarket list)"
+  },
+  "ll-diablo-codes": {
+   "url": "https://www.autoencyclopedie.com/coloris-lamborghini-diablo",
+   "what": "Autoencyclopedie, Diablo colour list (no years on the page): Giallo (PPG 21040), Deep Black (231524), Super Fly Yellow, Impact White (231023), Verde Miura and others; and a paint-code database snippet: Blu Le Mans (PPG 62900, 1996-97), Rosso Imola L.D. (PPG 42475), Marrone Antille (0023, 1995-97) (seen as search snippets)"
+  },
+  "ll-diablo-dealer": {
+   "url": "https://www.wearecurated.com/inventory/1997-lamborghini-diablo-sv",
+   "what": "Dealer listing of a 1997 Diablo SV: 'The standard SVs came in six distinct colors (Giallo, Deep Black, Rosso Imola, Blu Le Mans and Verde Ithaca)' (five names, as written)"
+  },
+  "ll-gal570-list": {
+   "url": "https://asset.moto.it/pricelist/auto/15a43fbd6a8c4135c04466caa96328f7/prezzi_lamborghini_gallardo_lp570-4_optional.pdf",
+   "what": "Lamborghini Gallardo LP 570-4 Superleggera / Spyder Performante / Super Trofeo Stradale option price list (Italy, read with pypdf): Nero Noctis A2A2, Bianco Monocerus T9T9, Giallo Midas B8B8, Arancio Borealis C5C5, Verde Ithaca Q0A1, Grigio Telesto 6Z6Z (no charge; Rosso Mars N9N9 Stradale only); matt colours Bianco Canopus Q0C1, Giallo Horus Q0C3, Nero Nemesis Q0B9, Marrone Apus Q0C2"
+  },
+  "ll-huracan15-cd": {
+   "url": "https://www.carsdirect.com/2015/lamborghini/huracan/colors",
+   "what": "CarsDirect, 2015 Lamborghini Huracan (19 colours): Arancio Borealis 4-Layer, Bianco Canopus Matt, Bianco Icarus Metallic, Bianco Monocerus, Blu Achelous Metallic, Blu Caelum Ad Personam Metallic, Giallo Horus Matt, Giallo Midas Pearl Effect, Grigio Admetus Ad Personam Metallic, Grigio Lynx Metallic, Grigio Nimbus Metallic, Grigio Titas Matt, Marrone Alcestis Ad Personam Metallic, Marrone Apus Matt, Nero Nemesis Matt, Nero Noctis, Nero Serapis Metallic, Rosso Mars Metallic, Verde Mantis 4-Layer"
+  },
+  "ll-huracan18-cd": {
+   "url": "https://www.carsdirect.com/2018/lamborghini/huracan/colors",
+   "what": "CarsDirect, 2018 Lamborghini Huracan (18 colours): Arancio Borealis Pearl Effect, Bianco Canopus Matt, Bianco Icarus Metallic, Bianco Monocerus, Giallo Horus Matt, Giallo Inti Pearl Effect, Grigio Lynx Metallic, Grigio Nimbus Metallic, Grigio Titans Matt, Marrone Apus Matt, Nero Helene Metallic, Nero Nemesis Matt, Nero Noctis, Rosso Mars Metallic, Verde Mantis Pearl Effect, Blu Achelous Metallic, Blu Caelum Metallic, Marrone Alcestis Metallic (the Huracan range, not specific to the Performante)"
+  },
+  "ll-lp670-press": {
+   "url": "https://preview.thenewsmarket.com/Previews/lamb/DocumentAssets/267830.pdf",
+   "what": "Lamborghini press release, Murcielago LP 670-4 SuperVeloce (2009): paint finishes Giallo Orion, Arancio Atlas, Bianco Isis, Grigio Telesto, Nero Aldebaran; matt Bianco Canopus and Nero Nemesis as options (seen as search snippets, repeated by Cars UK and Supercar Nostalgia)"
+  },
+  "ll-miura-reg": {
+   "url": "https://miuraregister.com/register.php?model=183&view=1",
+   "what": "The Miura Register, P400 list (pages 1, 2, 3, 5, 7, 8, 11, 13 read): the 'Original Colour' of each delivered car: Rosso Miura (by far the most), Giallo Miura, Verde Miura, Bianco Miura, Bleu Miura, Bleu Notte, Rosso Alfa, Rosso Metallizzato, Giallo Verde, Giallo Verde Acrilico, Arancio Acrilico, Grigio Argento Metallizzato, Argento Indianapolis, Azzurro Chiaro, Giallo Fly, Bianco Opalescente Metallizzato, Verde Acrilico, Bianco / Bleu Acrilico (individual chassis records, not a maker's chart)"
+  },
+  "ll-miura-snip": {
+   "url": "https://www.ferrarichat.com/forum/threads/lambo-colors-from-60s-70s.162596",
+   "what": "Search snippets (Miura forum threads, Kidston's research on chassis 4854): 'Arancio Miura' as an original colour; Rosso Miura matched to Bertone's 1968-73 colour chart, a more orange red than most repaints (seen as search snippets; the page itself returned 403)"
+  },
+  "ll-superleggera": {
+   "url": "https://supercarnostalgia.com/blog/lamborghini-gallardo-superleggera",
+   "what": "Supercar Nostalgia, Gallardo Superleggera guide, and Lamborghini's 2007 launch text: four colours Giallo Midas (Midas Yellow), Arancio Borealis (Borealis Orange), Grigio Telesto (Telesto Gray), Nero Noctis (Noctis Black) (seen as search snippets)"
+  }
+ },
+ "cars": {
+  "LAM_008_Gallardo_11": {
+   "car_id": 1437,
+   "year": 2011,
+   "make": "Lamborghini",
+   "model": "#008 Gallardo race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "LAM_AventadorJ_12": {
+   "car_id": 1583,
+   "year": 2012,
+   "make": "Lamborghini",
+   "model": "Aventador J",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "LAM_Countach_88": {
+   "car_id": 316,
+   "year": 1988,
+   "make": "Lamborghini",
+   "model": "Countach 25th Anniversary",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Bianco Polo Park",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-countach-reg",
+      "ll-countach-chart"
+     ],
+     "note": "the white (Bianco was the second most common QV colour)"
+    },
+    "2": {
+     "name": "Nero Tenebre",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-countach-reg",
+      "ll-countach-chart"
+     ],
+     "note": "the black"
+    },
+    "3": {
+     "name": "Rosso Siviglia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-countach-reg",
+      "ll-countach-chart"
+     ],
+     "note": "an orange-leaning red; the QV's red was Rosso Siviglia",
+     "runner_up": "Rosso Perlato Chiaro"
+    },
+    "4": {
+     "name": "Rosso Siviglia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-countach-reg",
+      "ll-countach-chart"
+     ],
+     "note": "the red, the QV's standard red"
+    },
+    "5": {
+     "name": "Giallo Fly",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-countach-reg",
+      "ll-countach-chart"
+     ],
+     "note": "the yellow; Giallo Fly was the QV's yellow"
+    },
+    "6": {
+     "name": "Blu Tahiti",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-countach-reg",
+      "ll-countach-chart"
+     ],
+     "note": "a bright light blue; the QV's blues were Blu Tahiti and Bleu Acapulco (the swatch is not metallic)",
+     "runner_up": "Bleu Acapulco"
+    }
+   }
+  },
+  "LAM_DiabloGTR_99": {
+   "car_id": 324,
+   "year": 1999,
+   "make": "Lamborghini",
+   "model": "Diablo GTR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "LAM_DiabloSV_97": {
+   "car_id": 325,
+   "year": 1997,
+   "make": "Lamborghini",
+   "model": "Diablo SV",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Giallo",
+     "code": "21040",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-diablo-dealer",
+      "ll-diablo-atu97",
+      "ll-diablo-codes"
+     ],
+     "note": "the SV's standard yellow, listed as plain Giallo (PPG 21040)",
+     "runner_up": "Giallo Spyder"
+    },
+    "2": {
+     "name": "Rosso Imola",
+     "code": "42475",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-diablo-dealer",
+      "ll-diablo-atu97",
+      "ll-diablo-codes"
+     ],
+     "note": "the SV's standard red (PPG Rosso Imola L.D.)",
+     "runner_up": "Rosso Diablo"
+    },
+    "3": {
+     "name": "Rosso Diablo",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-diablo-dealer",
+      "ll-diablo-atu97",
+      "ll-diablo-codes"
+     ],
+     "note": "a darker red; the Diablo's own red, not confirmed for the SV",
+     "runner_up": "Rosso Imola"
+    },
+    "4": {
+     "name": "Cream",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "ll-diablo-dealer",
+      "ll-diablo-atu97",
+      "ll-diablo-codes"
+     ],
+     "note": "a pale peach-cream; may be the SV's Pearl Yellow special, not confirmed",
+     "runner_up": "Pearl Yellow"
+    },
+    "5": {
+     "name": "Bianco",
+     "code": "0060",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-diablo-dealer",
+      "ll-diablo-atu97",
+      "ll-diablo-codes"
+     ],
+     "note": "a plain white; the Diablo's Bianco (code 0060) is listed for 1998",
+     "runner_up": "Impact White"
+    },
+    "6": {
+     "name": "Balloon White",
+     "code": "224009",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-diablo-dealer",
+      "ll-diablo-atu97",
+      "ll-diablo-codes"
+     ],
+     "note": "a slightly warm white; Ballon White Pearl is on the 1997 Diablo page (spelled Ballon there)",
+     "runner_up": "Bianco"
+    },
+    "7": {
+     "name": "Champagne",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "ll-diablo-dealer",
+      "ll-diablo-atu97",
+      "ll-diablo-codes"
+     ],
+     "note": "a pale gold-silver metallic; no matching Diablo factory name found",
+     "runner_up": "Oro Elios"
+    },
+    "8": {
+     "name": "Marrone Antille",
+     "code": "0023",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-diablo-dealer",
+      "ll-diablo-atu97",
+      "ll-diablo-codes"
+     ],
+     "note": "a dark brown metallic; the Diablo's Marrone Antille is dated 1995-97 in a paint-code database",
+     "runner_up": "Marrone Eklipsis"
+    },
+    "9": {
+     "name": "Deep Black",
+     "code": "231524",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-diablo-dealer",
+      "ll-diablo-atu97",
+      "ll-diablo-codes"
+     ],
+     "note": "the SV's standard black"
+    },
+    "10": {
+     "name": "Blu Le Mans",
+     "code": "62900",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-diablo-dealer",
+      "ll-diablo-atu97",
+      "ll-diablo-codes"
+     ],
+     "note": "a mid blue metallic; Blu Le Mans (PPG 62900) was an SV colour in 1996-97",
+     "runner_up": "Blu Scuro Mica"
+    }
+   }
+  },
+  "LAM_GallardoLP570Spyder_12": {
+   "car_id": 1601,
+   "year": 2012,
+   "make": "Lamborghini",
+   "model": "Gallardo LP 570-4 Spyder Performante",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Bianco Monocerus",
+     "code": "T9T9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-gal570-list"
+     ],
+     "note": "the white"
+    },
+    "2": {
+     "name": "Arancio Borealis",
+     "code": "C5C5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-gal570-list"
+     ],
+     "note": "the orange"
+    },
+    "3": {
+     "name": "Giallo Midas",
+     "code": "B8B8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-gal570-list"
+     ],
+     "note": "the yellow",
+     "runner_up": "Giallo Horus"
+    },
+    "4": {
+     "name": "Giallo Horus",
+     "code": "Q0C3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-gal570-list"
+     ],
+     "note": "a second yellow, the matt colour is the other yellow in the range",
+     "runner_up": "Giallo Midas"
+    },
+    "5": {
+     "name": "Nero Noctis",
+     "code": "A2A2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-gal570-list"
+     ],
+     "note": "the black"
+    },
+    "6": {
+     "name": "Nero Nemesis",
+     "code": "Q0B9",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-gal570-list"
+     ],
+     "note": "a dark charcoal solid, the matt black",
+     "runner_up": "Grigio Telesto"
+    },
+    "7": {
+     "name": "Marrone Apus",
+     "code": "Q0C2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-gal570-list"
+     ],
+     "note": "a dark brown-grey; the only brown (matt) in the range",
+     "runner_up": "Grigio Telesto"
+    },
+    "8": {
+     "name": "Grigio Telesto",
+     "code": "6Z6Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-gal570-list"
+     ],
+     "note": "the mid-dark grey metallic"
+    },
+    "9": {
+     "name": "Bianco Canopus",
+     "code": "Q0C1",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-gal570-list"
+     ],
+     "note": "a cool white; the matt white",
+     "runner_up": "Bianco Monocerus"
+    }
+   }
+  },
+  "LAM_GallardoLP570_11": {
+   "car_id": 1322,
+   "year": 2011,
+   "make": "Lamborghini",
+   "model": "Gallardo LP 570-4 Superleggera",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Verde Ithaca",
+     "code": "Q0A1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ll-gal570-list"
+     ],
+     "note": "the green; the only green of the range"
+    },
+    "2": {
+     "name": "Arancio Borealis",
+     "code": "C5C5",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ll-gal570-list"
+     ],
+     "note": "the orange"
+    },
+    "3": {
+     "name": "Giallo Midas",
+     "code": "B8B8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-gal570-list"
+     ],
+     "note": "the yellow; an amber-leaning swatch for the one yellow of the range"
+    },
+    "4": {
+     "name": "Nero Noctis",
+     "code": "A2A2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ll-gal570-list"
+     ],
+     "note": "the black"
+    },
+    "5": {
+     "name": "Grigio Telesto",
+     "code": "6Z6Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-gal570-list"
+     ],
+     "note": "the dark grey with a metallic flag; the only grey of the range"
+    },
+    "6": {
+     "name": "Bianco Monocerus",
+     "code": "T9T9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ll-gal570-list"
+     ],
+     "note": "the white"
+    }
+   }
+  },
+  "LAM_Gallardo_05": {
+   "car_id": 351,
+   "year": 2005,
+   "make": "Lamborghini",
+   "model": "Gallardo",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Giallo Midas",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-gal05"
+     ],
+     "note": "the yellow pearl (Giallo Midas Tri-Coat)",
+     "runner_up": "Giallo Halys"
+    },
+    "2": {
+     "name": "Giallo Halys",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-gal05"
+     ],
+     "note": "the solid yellow",
+     "runner_up": "Giallo Midas"
+    },
+    "3": {
+     "name": "Balloon White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-gal05"
+     ],
+     "note": "the white (the only white on the 2005 list); the swatch is flagged metallic"
+    },
+    "4": {
+     "name": "Blu Caelum",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-gal05"
+     ],
+     "note": "a vivid blue metallic",
+     "runner_up": "Blu Fontus"
+    },
+    "5": {
+     "name": "Grigio Altair",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-cd-gal05"
+     ],
+     "note": "a mid grey metallic; Altair or Proteus",
+     "runner_up": "Grigio Proteus"
+    },
+    "6": {
+     "name": "Nero Serapis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-gal05"
+     ],
+     "note": "the black metallic (Nero Noctis is the solid black)",
+     "runner_up": "Nero Noctis"
+    },
+    "7": {
+     "name": "Rosso Leto",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-gal05"
+     ],
+     "note": "a dark red metallic"
+    },
+    "8": {
+     "name": "Arancio Ymir",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-gal05"
+     ],
+     "note": "the solid orange (the other orange is the tri-coat Borealis)",
+     "runner_up": "Arancio Borealis"
+    },
+    "9": {
+     "name": "Arancio Borealis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-gal05"
+     ],
+     "note": "the orange metallic (Tri-Coat)",
+     "runner_up": "Arancio Ymir"
+    }
+   }
+  },
+  "LAM_HuracanP_18": {
+   "car_id": 1240,
+   "year": 2018,
+   "make": "Lamborghini",
+   "model": "Huracan Performante",
+   "origin": "port from Forza Motorsport 2023 (newer_cars.json, in the launch pack)",
+   "swatches": {
+    "1": {
+     "name": "Arancio Borealis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-huracan18-cd"
+     ],
+     "note": "the orange metallic. FM2023's paint list is not the maker's; named from the Huracan's own 2018 palette by colour"
+    },
+    "2": {
+     "name": "Rosso Mars",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-huracan18-cd"
+     ],
+     "note": "the red; the only red. FM2023's paint list is not the maker's; named from the Huracan's own 2018 palette by colour"
+    },
+    "3": {
+     "name": "Giallo Horus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-huracan18-cd"
+     ],
+     "note": "a bright solid yellow; the matt yellow, an Ad Personam colour",
+     "runner_up": "Giallo Inti"
+    },
+    "4": {
+     "name": "Giallo Inti",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-huracan18-cd"
+     ],
+     "note": "the yellow pearl",
+     "runner_up": "Giallo Horus"
+    },
+    "5": {
+     "name": "Verde Mantis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-huracan18-cd"
+     ],
+     "note": "the yellow-green pearl; the only green"
+    },
+    "6": {
+     "name": "Blu Achelous",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-huracan18-cd"
+     ],
+     "note": "a deep navy metallic",
+     "runner_up": "Blu Caelum"
+    },
+    "7": {
+     "name": "Nero Helene",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-huracan18-cd"
+     ],
+     "note": "the black metallic",
+     "runner_up": "Nero Noctis"
+    },
+    "8": {
+     "name": "Grigio Titans",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-huracan18-cd"
+     ],
+     "note": "a dark grey solid; the matt grey",
+     "runner_up": "Nero Nemesis"
+    },
+    "9": {
+     "name": "Grigio Nimbus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-huracan18-cd"
+     ],
+     "note": "a dark grey metallic"
+    },
+    "10": {
+     "name": "Grigio Lynx",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-huracan18-cd"
+     ],
+     "note": "a blue-grey metallic",
+     "runner_up": "Blu Achelous"
+    },
+    "11": {
+     "name": "Bianco Monocerus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-huracan18-cd"
+     ],
+     "note": "the solid white"
+    },
+    "12": {
+     "name": "Bianco Canopus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-huracan18-cd"
+     ],
+     "note": "a second white; the matt white",
+     "runner_up": "Bianco Icarus"
+    }
+   }
+  },
+  "LAM_Huracan_15": {
+   "car_id": 2164,
+   "year": 2015,
+   "make": "Lamborghini",
+   "model": "Huracan LP 610-4",
+   "origin": "port from Forza Horizon 2 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Verde Mantis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-huracan15-cd"
+     ],
+     "note": "the green metallic; the only green"
+    },
+    "2": {
+     "name": "Giallo Midas",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-huracan15-cd"
+     ],
+     "note": "the yellow (Pearl Effect)",
+     "runner_up": "Giallo Horus"
+    },
+    "3": {
+     "name": "Arancio Borealis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-huracan15-cd"
+     ],
+     "note": "an amber-orange metallic",
+     "runner_up": "Giallo Midas"
+    },
+    "4": {
+     "name": "Arancio Borealis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-huracan15-cd"
+     ],
+     "note": "the solid orange"
+    },
+    "5": {
+     "name": "Rosso Mars",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-huracan15-cd"
+     ],
+     "note": "the red metallic"
+    },
+    "6": {
+     "name": "Blu Achelous",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-huracan15-cd"
+     ],
+     "note": "a deep blue metallic",
+     "runner_up": "Blu Caelum"
+    },
+    "7": {
+     "name": "Nero Noctis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-huracan15-cd"
+     ],
+     "note": "the solid black"
+    },
+    "8": {
+     "name": "Nero Nemesis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-huracan15-cd"
+     ],
+     "note": "a second black, the matt black",
+     "runner_up": "Nero Noctis"
+    },
+    "9": {
+     "name": "Marrone Apus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-huracan15-cd"
+     ],
+     "note": "a warm near-black; the matt brown",
+     "runner_up": "Nero Serapis"
+    },
+    "10": {
+     "name": "Grigio Nimbus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-huracan15-cd"
+     ],
+     "note": "a dark blue-grey metallic",
+     "runner_up": "Grigio Lynx"
+    },
+    "11": {
+     "name": "Grigio Titans",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-huracan15-cd"
+     ],
+     "note": "a dark grey solid; listed as Grigio Titas Matt",
+     "runner_up": "Grigio Nimbus"
+    },
+    "12": {
+     "name": "Grigio Lynx",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-huracan15-cd"
+     ],
+     "note": "a light grey metallic",
+     "runner_up": "Bianco Icarus"
+    },
+    "13": {
+     "name": "Bianco Monocerus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-huracan15-cd"
+     ],
+     "note": "the solid white"
+    },
+    "14": {
+     "name": "Bianco Canopus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-huracan15-cd"
+     ],
+     "note": "a light grey-white; the matt white",
+     "runner_up": "Bianco Monocerus"
+    }
+   }
+  },
+  "LAM_LP6704SV_10": {
+   "car_id": 1173,
+   "year": 2010,
+   "make": "Lamborghini",
+   "model": "Murcielago LP 670-4 SuperVeloce",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Giallo Orion",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ll-lp670-press"
+     ],
+     "note": "the yellow, one of the five factory colours"
+    },
+    "2": {
+     "name": "Arancio Atlas",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ll-lp670-press"
+     ],
+     "note": "the orange, one of the five factory colours"
+    },
+    "3": {
+     "name": "Bianco Isis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ll-lp670-press"
+     ],
+     "note": "the white, one of the five factory colours"
+    },
+    "4": {
+     "name": "Grigio Telesto",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ll-lp670-press"
+     ],
+     "note": "the dark grey, one of the five factory colours"
+    },
+    "5": {
+     "name": "Nero Aldebaran",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ll-lp670-press"
+     ],
+     "note": "the black, one of the five factory colours"
+    }
+   }
+  },
+  "LAM_LP7004_12": {
+   "car_id": 1398,
+   "year": 2012,
+   "make": "Lamborghini",
+   "model": "Aventador LP 700-4",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Arancio Argos",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-aventador-cd"
+     ],
+     "note": "the orange pearl; the swatch is a metallic orange",
+     "runner_up": "Arancio Atlas"
+    },
+    "2": {
+     "name": "Giallo Evros",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-aventador-cd"
+     ],
+     "note": "the solid yellow",
+     "runner_up": "Giallo Orion"
+    },
+    "3": {
+     "name": "Blu Hera",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-aventador-cd"
+     ],
+     "note": "the dark blue metallic; the only blue"
+    },
+    "4": {
+     "name": "Marrone Apus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-aventador-cd"
+     ],
+     "note": "a dark brown solid; the only brown (matt)"
+    },
+    "5": {
+     "name": "Nero Aldebaran",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-aventador-cd"
+     ],
+     "note": "the solid black"
+    },
+    "6": {
+     "name": "Nero Nemesis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-aventador-cd"
+     ],
+     "note": "a second solid black, the matt black; not told apart from Aldebaran by the swatch",
+     "runner_up": "Nero Aldebaran"
+    },
+    "7": {
+     "name": "Nero Pegaso",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-aventador-cd"
+     ],
+     "note": "the black metallic"
+    },
+    "8": {
+     "name": "Grigio Antares",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-aventador-cd"
+     ],
+     "note": "a mid grey metallic",
+     "runner_up": "Grigio Estoque"
+    },
+    "9": {
+     "name": "Grigio Estoque",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-aventador-cd"
+     ],
+     "note": "a pale warm-grey metallic",
+     "runner_up": "Grigio Antares"
+    },
+    "10": {
+     "name": "Bianco Isis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-aventador-cd"
+     ],
+     "note": "the solid white"
+    },
+    "11": {
+     "name": "Bianco Canopus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-aventador-cd"
+     ],
+     "note": "a second white, the matt white",
+     "runner_up": "Bianco Isis"
+    }
+   }
+  },
+  "LAM_MiuraP400_67": {
+   "car_id": 637,
+   "year": 1967,
+   "make": "Lamborghini",
+   "model": "Miura P400",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Verde Miura",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "a mid green; Verde Miura is the green the registry lists most; the swatch is yellower than the real colour",
+     "runner_up": "Giallo Verde",
+     "variant": "grey stripe"
+    },
+    "2": {
+     "name": "Giallo Verde",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "an acid yellow-green; the 1967 cars include Giallo Verde and Giallo Verde Acrilico",
+     "runner_up": "Verde Miura",
+     "variant": "grey stripe"
+    },
+    "3": {
+     "name": "Giallo Verde",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "an acid yellow-green; the 1967 cars include Giallo Verde and Giallo Verde Acrilico",
+     "runner_up": "Verde Miura",
+     "variant": "black stripe"
+    },
+    "4": {
+     "name": "Giallo Miura",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "the yellow",
+     "variant": "grey stripe"
+    },
+    "5": {
+     "name": "Giallo Miura",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "the yellow",
+     "variant": "black stripe"
+    },
+    "6": {
+     "name": "Gold",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "a gold-bronze metallic; no matching Miura factory name found",
+     "runner_up": "Arancio Miura",
+     "variant": "grey stripe"
+    },
+    "7": {
+     "name": "Arancio Miura",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "the orange",
+     "variant": "grey stripe"
+    },
+    "8": {
+     "name": "Arancio Miura",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "the orange",
+     "variant": "orange stripe"
+    },
+    "9": {
+     "name": "Rosso Miura",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "a red-orange; Rosso Miura was a more orange red than most repaints",
+     "runner_up": "Arancio Miura",
+     "variant": "black stripe"
+    },
+    "10": {
+     "name": "Rosso Miura",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "the red, the most common Miura colour",
+     "variant": "grey stripe"
+    },
+    "11": {
+     "name": "Rosso Miura",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "the red, the most common Miura colour",
+     "variant": "orange stripe"
+    },
+    "12": {
+     "name": "Rosso Metallizzato",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "a dark maroon metallic; the registry lists Rosso Metallizzato once, not tied to this shade",
+     "runner_up": "Rosso Alfa",
+     "variant": "grey stripe"
+    },
+    "13": {
+     "name": "Bianco Miura",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "the white",
+     "variant": "grey stripe"
+    },
+    "14": {
+     "name": "Bianco Miura",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "the white",
+     "variant": "black stripe"
+    },
+    "15": {
+     "name": "Argento Indianapolis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "a pale blue-grey metallic; the registry lists Argento Indianapolis and Grigio Argento Metallizzato for 1967",
+     "runner_up": "Grigio Argento Metallizzato",
+     "variant": "grey stripe"
+    },
+    "16": {
+     "name": "Argento Indianapolis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "a pale blue-grey metallic; the registry lists Argento Indianapolis and Grigio Argento Metallizzato for 1967",
+     "runner_up": "Grigio Argento Metallizzato",
+     "variant": "black stripe"
+    },
+    "17": {
+     "name": "Azzurro Chiaro",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "a light teal-blue; Azzurro Chiaro appears once in the registry",
+     "runner_up": "Bleu Miura",
+     "variant": "grey stripe"
+    },
+    "18": {
+     "name": "Bleu Miura",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "the solid blue",
+     "variant": "grey stripe"
+    },
+    "19": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "the solid black; no Miura name for it found in the registry pages read",
+     "runner_up": "Nero",
+     "variant": "grey stripe"
+    },
+    "20": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "ll-miura-reg",
+      "ll-miura-snip"
+     ],
+     "note": "the solid black; no Miura name for it found in the registry pages read",
+     "runner_up": "Nero",
+     "variant": "orange stripe"
+    }
+   }
+  },
+  "LAM_Miura_06": {
+   "car_id": 636,
+   "year": 2006,
+   "make": "Lamborghini",
+   "model": "Miura Concept",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "LAM_MurcielagoLP640_07": {
+   "car_id": 1017,
+   "year": 2007,
+   "make": "Lamborghini",
+   "model": "Murcielago LP 640",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Grigio Antares",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-cd-mur07"
+     ],
+     "note": "a dark warm-grey metallic",
+     "runner_up": "Oro Adonis"
+    },
+    "2": {
+     "name": "Nero Aldebaran",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur07"
+     ],
+     "note": "the solid black"
+    },
+    "3": {
+     "name": "Nero Pegaso",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur07"
+     ],
+     "note": "the black metallic"
+    },
+    "4": {
+     "name": "Bianco Isis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur07"
+     ],
+     "note": "the solid white"
+    },
+    "5": {
+     "name": "Grigio Avlon",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-cd-mur07"
+     ],
+     "note": "a light grey metallic with a green cast",
+     "runner_up": "Azzurro Aquarius"
+    },
+    "6": {
+     "name": "Azzurro Aquarius",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-cd-mur07"
+     ],
+     "note": "a silver with a faint blue cast, metallic",
+     "runner_up": "Grigio Avlon"
+    },
+    "7": {
+     "name": "Blu Nova",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur07"
+     ],
+     "note": "a bright solid blue"
+    },
+    "8": {
+     "name": "Blu Hera",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur07"
+     ],
+     "note": "a dark blue metallic"
+    },
+    "9": {
+     "name": "Giallo Orion",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-cd-mur07"
+     ],
+     "note": "a lighter solid yellow; Orion is a tri-coat, so the swatch is only a stand-in",
+     "runner_up": "Giallo Evros"
+    },
+    "10": {
+     "name": "Giallo Evros",
+     "code": "0055",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur07"
+     ],
+     "note": "the solid yellow"
+    },
+    "11": {
+     "name": "Verde Ithaca",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur07"
+     ],
+     "note": "a light green metallic; the only green"
+    }
+   }
+  },
+  "LAM_Murcielago_05": {
+   "car_id": 403,
+   "year": 2005,
+   "make": "Lamborghini",
+   "model": "Murcielago",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Arancio Ishtar",
+     "code": "0043",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur05",
+      "ll-diablo-atu97"
+     ],
+     "note": "the solid orange",
+     "runner_up": "Arancio Atlas"
+    },
+    "2": {
+     "name": "Arancio Atlas",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur05"
+     ],
+     "note": "the orange tri-coat (metallic flag)",
+     "runner_up": "Arancio Ishtar"
+    },
+    "3": {
+     "name": "Giallo Orion",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-cd-mur05"
+     ],
+     "note": "a pale yellow-gold metallic; Giallo Orion is the tri-coat yellow, Oro Adonis the gold",
+     "runner_up": "Oro Adonis"
+    },
+    "4": {
+     "name": "Giallo Evros",
+     "code": "0055",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur05"
+     ],
+     "note": "the solid yellow"
+    },
+    "5": {
+     "name": "Rosso Andromeda",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur05"
+     ],
+     "note": "the only red on the list"
+    },
+    "6": {
+     "name": "Bianco Isis",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur05"
+     ],
+     "note": "the solid white"
+    },
+    "7": {
+     "name": "Azzurro Aquarius",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-cd-mur05"
+     ],
+     "note": "a silver with a faint blue cast, metallic; Aquarius is the pale blue-silver",
+     "runner_up": "Grigio Avlon"
+    },
+    "8": {
+     "name": "Grigio Avlon",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-cd-mur05"
+     ],
+     "note": "a light grey metallic with a green cast",
+     "runner_up": "Azzurro Aquarius"
+    },
+    "9": {
+     "name": "Grigio Antares",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ll-cd-mur05"
+     ],
+     "note": "a dark warm-grey metallic",
+     "runner_up": "Oro Adonis"
+    },
+    "10": {
+     "name": "Nero Aldebaran",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur05"
+     ],
+     "note": "the solid black",
+     "runner_up": "Nero Pegaso"
+    },
+    "11": {
+     "name": "Viola Ophelia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur05"
+     ],
+     "note": "the purple-magenta metallic"
+    },
+    "12": {
+     "name": "Blu Hera",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur05"
+     ],
+     "note": "a dark blue metallic"
+    },
+    "13": {
+     "name": "Blu Nova",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur05"
+     ],
+     "note": "a bright solid blue"
+    },
+    "14": {
+     "name": "Verde Ithaca",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ll-cd-mur05"
+     ],
+     "note": "a light green metallic (tri-coat); the only green"
+    }
+   }
+  },
+  "LAM_ReventonRoadster_09": {
+   "car_id": 1538,
+   "year": 2009,
+   "make": "Lamborghini",
+   "model": "Reventon Roadster",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "LAM_Reventon_08": {
+   "car_id": 1125,
+   "year": 2008,
+   "make": "Lamborghini",
+   "model": "Reventon",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "LAM_SestoElemento_11": {
+   "car_id": 1392,
+   "year": 2011,
+   "make": "Lamborghini",
+   "model": "Sesto Elemento",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "LAM_Superleggera_07": {
+   "car_id": 1004,
+   "year": 2007,
+   "make": "Lamborghini",
+   "model": "Gallardo Superleggera",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Grigio Telesto",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ll-superleggera"
+     ],
+     "note": "the dark grey, one of the four launch colours"
+    },
+    "2": {
+     "name": "Arancio Borealis",
+     "code": "C5",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ll-superleggera"
+     ],
+     "note": "the orange, one of the four launch colours"
+    },
+    "3": {
+     "name": "Giallo Midas",
+     "code": "B8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ll-superleggera"
+     ],
+     "note": "the yellow, one of the four launch colours"
+    },
+    "4": {
+     "name": "Nero Noctis",
+     "code": "A2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "ll-superleggera"
+     ],
+     "note": "the black, one of the four launch colours (the swatch is flagged metallic)"
+    }
+   }
+  },
+  "LAM_Veneno_13": {
+   "car_id": 2042,
+   "year": 2013,
+   "make": "Lamborghini",
+   "model": "Veneno",
+   "origin": "port from Forza Horizon 2 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  }
+ }
+}

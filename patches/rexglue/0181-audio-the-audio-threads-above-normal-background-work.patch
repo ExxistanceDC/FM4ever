@@ -1,0 +1,370 @@
+From 8bec3bd71eefd03a2c8c664cb8ad31284bbdac0d Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 181/182] audio: the audio threads above normal, background
+ work below it
+
+Two helpers for the calling thread, each returning what it set for the log:
+- rex::audio::RaiseCurrentThreadForAudio (src/audio/thread_priority.cpp): Windows
+  THREAD_PRIORITY_ABOVE_NORMAL, then the MMCSS task "Audio" (avrt.dll loaded at run time): the
+  real-time band while MMCSS's share allows, its Medium category below SDL's device thread ("Pro
+  Audio"), so the consumer stays on top and the producers above the title's threads. Elsewhere
+  SDL's high thread priority: on Linux nice -10 through setpriority where the limits allow it, else
+  RealtimeKit or the desktop portal over D-Bus. No real-time policy: guest code runs on these
+  threads.
+- rex::thread::LowerCurrentThreadPriority (core): Windows THREAD_PRIORITY_BELOW_NORMAL; Linux nice
+  5 for the thread (no privilege needed, never lowered from a higher nice); macOS unchanged.
+
+The Audio Worker and the XMA Decoder raise themselves at their start ("[audio] the Audio Worker
+thread: above normal, MMCSS Audio"). Every guest thread ran at host normal priority
+(ignore_thread_priorities), the audio path included; on a processor filled by a title's loading
+threads, a title mixer that hands over a frame every 5.33 ms is not given the processor in time
+and hands over an old frame (Forza Motorsport 4: FMOD's mixer thread, raised by the title's app
+with the same helper). Unit tests: tests/unit/audio/thread_priority_test.cpp.
+---
+ include/rex/audio/thread_priority.h       | 29 +++++++++
+ include/rex/thread.h                      |  7 +++
+ src/audio/CMakeLists.txt                  |  1 +
+ src/audio/audio_system.cpp                |  5 ++
+ src/audio/thread_priority.cpp             | 72 +++++++++++++++++++++++
+ src/audio/xma_decoder.cpp                 |  4 ++
+ src/core/threading_posix.cpp              | 23 ++++++++
+ src/core/threading_win.cpp                |  7 +++
+ tests/unit/CMakeLists.txt                 |  1 +
+ tests/unit/audio/thread_priority_test.cpp | 64 ++++++++++++++++++++
+ 10 files changed, 213 insertions(+)
+ create mode 100644 include/rex/audio/thread_priority.h
+ create mode 100644 src/audio/thread_priority.cpp
+ create mode 100644 tests/unit/audio/thread_priority_test.cpp
+
+diff --git a/include/rex/audio/thread_priority.h b/include/rex/audio/thread_priority.h
+new file mode 100644
+index 00000000..4dfae2e1
+--- /dev/null
++++ b/include/rex/audio/thread_priority.h
+@@ -0,0 +1,29 @@
++/**
++ * @file        audio/thread_priority.h
++ * @brief       Raising a thread that makes sound above the title's other threads
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#pragma once
++
++#include <string>
++
++namespace rex::audio {
++
++// Raises the calling thread above the process's normal threads, for a thread on the path from
++// the title's mixer to the speakers (the Audio Worker, the XMA decoder, a title's own mixer
++// thread found by the app). On the console these threads ran at a high priority on a hardware
++// thread of their own; on a PC whose processor is busy loading, a normal-priority mixer is not
++// given the processor in time and the title hands over a block it has not refilled.
++// - Windows: THREAD_PRIORITY_ABOVE_NORMAL, then the MMCSS task "Audio" (avrt.dll; its Medium
++//   category runs the thread in the real-time band while it uses less than the share MMCSS keeps
++//   for other threads, below SDL's device thread, which uses "Pro Audio").
++// - Linux: SDL's high thread priority, nice -10 (setpriority where the limits allow it, else
++//   RealtimeKit or the desktop portal over D-Bus). No real-time policy: guest code runs here.
++// - Elsewhere SDL's high thread priority.
++// Returns what was set, or why not, for the log.
++std::string RaiseCurrentThreadForAudio();
++
++}  // namespace rex::audio
+diff --git a/include/rex/thread.h b/include/rex/thread.h
+index 30b207dd..1bca76db 100644
+--- a/include/rex/thread.h
++++ b/include/rex/thread.h
+@@ -105,6 +105,13 @@ void set_current_thread_id(uint32_t id);
+ // Sets the current thread name.
+ void set_current_thread_name(const std::string_view name);
+ 
++// Lowers the calling thread below the process's normal threads, for background work that must
++// give way to the game and its sound when the processor is busy (shader precompiling, loading):
++// Windows THREAD_PRIORITY_BELOW_NORMAL; Linux and macOS nice +5 for this thread, which any
++// process may do. Returns what was set, or why not, for the log. (A thread lowered this way is
++// not raised again: on Linux that would need privileges.)
++std::string LowerCurrentThreadPriority();
++
+ // Yields the current thread to the scheduler. Maybe.
+ void MaybeYield();
+ 
+diff --git a/src/audio/CMakeLists.txt b/src/audio/CMakeLists.txt
+index 868d4d6e..c9eca13f 100644
+--- a/src/audio/CMakeLists.txt
++++ b/src/audio/CMakeLists.txt
+@@ -6,6 +6,7 @@ add_library(rexaudio OBJECT
+     audio_driver.cpp
+     audio_system.cpp
+     downmix.cpp
++    thread_priority.cpp
+     xma_context.cpp
+     xma_decoder.cpp
+     xma_register_file.cpp
+diff --git a/src/audio/audio_system.cpp b/src/audio/audio_system.cpp
+index a016e414..eb0d8532 100644
+--- a/src/audio/audio_system.cpp
++++ b/src/audio/audio_system.cpp
+@@ -13,6 +13,7 @@
+ #include <rex/audio/audio_driver.h>
+ #include <rex/audio/audio_system.h>
+ #include <rex/audio/flags.h>
++#include <rex/audio/thread_priority.h>
+ #include <rex/audio/xma/decoder.h>
+ #include <rex/dbg.h>
+ #include <rex/logging.h>
+@@ -110,6 +111,10 @@ X_STATUS AudioSystem::Setup(system::KernelState* kernel_state) {
+ }
+ 
+ void AudioSystem::WorkerThreadMain() {
++  // Above the title's normal threads (FM4ever): this thread runs the title's
++  // render-driver callback, which hands its mixer's next block to the host queue.
++  REXLOG_INFO("[audio] the Audio Worker thread: {}", RaiseCurrentThreadForAudio());
++
+   // Initialize driver and ringbuffer.
+   Initialize();
+ 
+diff --git a/src/audio/thread_priority.cpp b/src/audio/thread_priority.cpp
+new file mode 100644
+index 00000000..d96e2efb
+--- /dev/null
++++ b/src/audio/thread_priority.cpp
+@@ -0,0 +1,72 @@
++/**
++ * @file        audio/thread_priority.cpp
++ * @brief       Raising a thread that makes sound above the title's other threads
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#include <rex/audio/thread_priority.h>
++
++#include <rex/platform.h>
++
++#if REX_PLATFORM_WIN32
++#include <windows.h>
++#else
++#include <SDL3/SDL_error.h>
++#include <SDL3/SDL_thread.h>
++#endif
++
++namespace rex::audio {
++
++#if REX_PLATFORM_WIN32
++
++namespace {
++
++using AvSetMmThreadCharacteristicsWFn = HANDLE(WINAPI*)(LPCWSTR, LPDWORD);
++
++AvSetMmThreadCharacteristicsWFn LoadAvSetMmThreadCharacteristics() {
++  // avrt.dll ships with every Windows since Vista; loaded here so nothing links it.
++  static const AvSetMmThreadCharacteristicsWFn fn = [] {
++    HMODULE avrt = LoadLibraryExW(L"avrt.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
++    return avrt ? reinterpret_cast<AvSetMmThreadCharacteristicsWFn>(
++                      GetProcAddress(avrt, "AvSetMmThreadCharacteristicsW"))
++                : nullptr;
++  }();
++  return fn;
++}
++
++}  // namespace
++
++std::string RaiseCurrentThreadForAudio() {
++  std::string result = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL)
++                           ? "above normal"
++                           : "above normal failed (error " + std::to_string(GetLastError()) + ")";
++  auto av_set = LoadAvSetMmThreadCharacteristics();
++  if (!av_set) {
++    return result + ", no MMCSS (avrt.dll)";
++  }
++  // The task handle stays with the thread: MMCSS lets go of it when the thread ends.
++  DWORD task_index = 0;
++  if (!av_set(L"Audio", &task_index)) {
++    return result + ", MMCSS Audio failed (error " + std::to_string(GetLastError()) + ")";
++  }
++  return result + ", MMCSS Audio";
++}
++
++#else
++
++std::string RaiseCurrentThreadForAudio() {
++  if (!SDL_SetCurrentThreadPriority(SDL_THREAD_PRIORITY_HIGH)) {
++    return std::string("high priority failed (") + SDL_GetError() + ")";
++  }
++#if REX_PLATFORM_LINUX
++  return "nice -10";
++#else
++  return "high priority";
++#endif
++}
++
++#endif
++
++}  // namespace rex::audio
+diff --git a/src/audio/xma_decoder.cpp b/src/audio/xma_decoder.cpp
+index a0a178df..03e185b2 100644
+--- a/src/audio/xma_decoder.cpp
++++ b/src/audio/xma_decoder.cpp
+@@ -9,6 +9,7 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include <rex/audio/thread_priority.h>
+ #include <rex/audio/xma/context.h>
+ #include <rex/audio/xma/decoder.h>
+ #include <rex/cvar.h>
+@@ -138,6 +139,9 @@ X_STATUS XmaDecoder::Setup(system::KernelState* kernel_state) {
+ }
+ 
+ void XmaDecoder::WorkerThreadMain() {
++  // Above the title's normal threads (FM4ever): the decoded audio feeds the title's
++  // mixer, which must keep its 5.33 ms pace while loading threads fill the processor.
++  REXLOG_INFO("[audio] the XMA Decoder thread: {}", RaiseCurrentThreadForAudio());
+   while (worker_running_) {
+     // Okay, let's loop through XMA contexts to find ones we need to decode!
+     bool did_work = false;
+diff --git a/src/core/threading_posix.cpp b/src/core/threading_posix.cpp
+index 6b55987f..e5045bba 100644
+--- a/src/core/threading_posix.cpp
++++ b/src/core/threading_posix.cpp
+@@ -34,6 +34,7 @@ static_assert(REX_PLATFORM_LINUX || REX_PLATFORM_MAC, "This file is POSIX-only")
+ #if REX_PLATFORM_LINUX
+ #include <linux/futex.h>
+ #endif
++#include <sys/resource.h>
+ #include <sys/time.h>
+ #include <sys/types.h>
+ #include <unistd.h>
+@@ -1568,6 +1569,28 @@ void set_current_thread_name(const std::string_view name) {
+ #endif
+ }
+ 
++std::string LowerCurrentThreadPriority() {
++#if REX_PLATFORM_LINUX
++  // Linux keeps a nice value per thread (setpriority with a thread id); raising it needs no
++  // privilege. Never lower one that is already higher.
++  constexpr int kBackgroundNice = 5;
++  const id_t tid = static_cast<id_t>(syscall(SYS_gettid));
++  errno = 0;
++  const int now = getpriority(PRIO_PROCESS, tid);
++  if (errno == 0 && now >= kBackgroundNice) {
++    return "nice " + std::to_string(now) + " (unchanged)";
++  }
++  if (setpriority(PRIO_PROCESS, tid, kBackgroundNice) != 0) {
++    return "nice " + std::to_string(kBackgroundNice) + " failed (errno " + std::to_string(errno) +
++           ")";
++  }
++  return "nice " + std::to_string(kBackgroundNice);
++#else
++  // macOS: setpriority would change the whole process.
++  return "unchanged (not supported on this platform)";
++#endif
++}
++
+ static void signal_handler(int signal, siginfo_t* /*info*/, void* /*context*/) {
+   switch (GetSystemSignalType(signal)) {
+     case SignalType::kThreadSuspend: {
+diff --git a/src/core/threading_win.cpp b/src/core/threading_win.cpp
+index 284ecc1c..3b05ff7e 100644
+--- a/src/core/threading_win.cpp
++++ b/src/core/threading_win.cpp
+@@ -84,6 +84,13 @@ void set_current_thread_name(const std::string_view name) {
+   set_thread_name_impl(GetCurrentThread(), name);
+ }
+ 
++std::string LowerCurrentThreadPriority() {
++  if (!SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)) {
++    return "below normal failed (error " + std::to_string(GetLastError()) + ")";
++  }
++  return "below normal";
++}
++
+ void MaybeYield() {
+   SwitchToThread();
+   MemoryBarrier();
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index 2e928b81..4a01f580 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -31,6 +31,7 @@ add_executable(unit_tests
+     audio/sdl_audio_driver_test.cpp
+     audio/endpoint_watch_test.cpp
+     audio/xma_loop_test.cpp
++    audio/thread_priority_test.cpp
+     codegen/codegen_writer_test.cpp
+     codegen/output_partition_test.cpp
+     codegen/output_stamp_test.cpp
+diff --git a/tests/unit/audio/thread_priority_test.cpp b/tests/unit/audio/thread_priority_test.cpp
+new file mode 100644
+index 00000000..7c26324b
+--- /dev/null
++++ b/tests/unit/audio/thread_priority_test.cpp
+@@ -0,0 +1,64 @@
++/**
++ * @file        tests/unit/audio/thread_priority_test.cpp
++ * @brief       The audio and background thread priorities (FM4ever)
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#include <string>
++#include <thread>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/audio/thread_priority.h>
++#include <rex/platform.h>
++#include <rex/thread.h>
++
++#if REX_PLATFORM_WIN32
++#include <windows.h>
++#elif REX_PLATFORM_LINUX
++#include <sys/resource.h>
++#include <sys/syscall.h>
++#include <unistd.h>
++#endif
++
++TEST_CASE("LowerCurrentThreadPriority lowers only the calling thread", "[thread][priority]") {
++  std::string result;
++  int priority = 0;
++  std::thread([&] {
++    result = rex::thread::LowerCurrentThreadPriority();
++#if REX_PLATFORM_WIN32
++    priority = GetThreadPriority(GetCurrentThread());
++#elif REX_PLATFORM_LINUX
++    priority = getpriority(PRIO_PROCESS, static_cast<id_t>(syscall(SYS_gettid)));
++#endif
++  }).join();
++#if REX_PLATFORM_WIN32
++  CHECK(result == "below normal");
++  CHECK(priority == THREAD_PRIORITY_BELOW_NORMAL);
++  CHECK(GetThreadPriority(GetCurrentThread()) == THREAD_PRIORITY_NORMAL);
++#elif REX_PLATFORM_LINUX
++  CHECK(result.rfind("nice 5", 0) == 0);
++  CHECK(priority >= 5);
++#endif
++}
++
++TEST_CASE("RaiseCurrentThreadForAudio raises only the calling thread", "[thread][priority]") {
++  std::string result;
++  int priority = 0;
++  std::thread([&] {
++    result = rex::audio::RaiseCurrentThreadForAudio();
++#if REX_PLATFORM_WIN32
++    priority = GetThreadPriority(GetCurrentThread());
++#endif
++  }).join();
++  INFO(result);
++  CHECK(!result.empty());
++#if REX_PLATFORM_WIN32
++  CHECK(result.rfind("above normal", 0) == 0);
++  // MMCSS may move the thread into its own band; never below above normal.
++  CHECK(priority >= THREAD_PRIORITY_ABOVE_NORMAL);
++  CHECK(GetThreadPriority(GetCurrentThread()) == THREAD_PRIORITY_NORMAL);
++#endif
++}
+-- 
+2.56.0.windows.1
+

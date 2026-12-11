@@ -90,6 +90,7 @@
 #include <rex/logging.h>
 #include <rex/ppc/func.h>
 
+#include "game/achievements_menu.h"
 #include "game/guest_call.h"
 #include "game/page_jump_menu.h"
 
@@ -345,6 +346,8 @@ REX_HOOK_RAW(sub_822D0AC8) {
 // A CMenuCtrl's input (My Profile's columns): a jump in the column shown, kept by the menu as its own step's.
 REX_HOOK_RAW(sub_8263EA88) {
   const uint32_t menu = ctx.r3.u32, input = ctx.r4.u32;
+  // My Profile's ACHIEVEMENTS column: up / down taken from the empty column list first.
+  fm4::achievements_menu::OnMenuInput(ctx, base, menu, input);
   const uint32_t list = REXCVAR_GET(fm4_page_jump) ? MenuList(base, menu) : 0;
   if (!list) {
     __imp__sub_8263EA88(ctx, base);

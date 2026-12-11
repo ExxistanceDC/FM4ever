@@ -27,6 +27,7 @@
 #include "fm4setup/inventory.h"
 #include "fm4setup/jobs.h"
 #include "fm4setup/layout.h"
+#include "fm4setup/music_folder.h"
 #include "fm4setup/save360.h"
 #include "fm4setup/scan.h"
 #include "fm4setup/state.h"
@@ -100,7 +101,7 @@ struct StepOverlap {
 
 // One screen for --shots (FM4ever-Setup.exe --shots=<dir>): a page, maybe a dialog over it.
 struct ShotSpec {
-  enum class Page { kInstall, kGame, kProfile, kContent, kSave, kDlss, kOptions, kProgress, kUninstall, kUninstalling, kUninstalled } page = Page::kInstall;
+  enum class Page { kInstall, kGame, kProfile, kContent, kSave, kDlss, kMusic, kOptions, kProgress, kUninstall, kUninstalling, kUninstalled } page = Page::kInstall;
   enum class Dialog { kNone, kFound, kSpace, kReadOnly, kWrongDisc, kInstalled, kImported, kDeleteSaves } dialog = Dialog::kNone;
   int profile_mode = 0;  // Profile with no profile yet: 0 new, 1 360 career, 2 later
   const char* name = "";
@@ -109,6 +110,8 @@ struct ShotSpec {
   // User profile: 5 Japanese picked while the game runs, 6 the language list open.
   // Content: 7 at FM3's group, 8 at Forza Motorsport's, 9 at Forza Motorsport (2023)'s, 10 FM4ever's own homespaces as on a
   // new install (not installed yet).
+  // Custom music: 0 the Music folder with songs, 1 a chosen folder, 2 a chosen folder without songs, 3 a
+  // chosen folder that is gone, 4 a chosen folder while the game runs, 5 still counting.
   int variant = 0;
   // The NVIDIA DLSS page: 0 not set up, 1 NVIDIA DLSS 4.5 added, 2 a picked file
   // refused, 3 no NVIDIA card, 4 added but its certificate unchecked, 5 added, the game running.
@@ -188,9 +191,11 @@ class SetupApp {
   void QueueDlssPick(std::filesystem::path path, bool frame_gen = false);
   // From App options' "Choose a zip file..." (any thread).
   void QueueUpdateZip(std::filesystem::path path);
+  // From Custom music's folder dialog (any thread).
+  void QueueMusicPick(std::filesystem::path path);
 
  private:
-  enum class Page { kInstall, kGame, kProfile, kContent, kSave, kDlss, kOptions, kUninstall };
+  enum class Page { kInstall, kGame, kProfile, kContent, kSave, kDlss, kMusic, kOptions, kUninstall };
   enum class Job { kNone, kScan, kInstall, kImport, kUninstall, kUpdate, kUpdateCheck };
   struct Modal {
     enum class Kind {
@@ -297,6 +302,24 @@ class SetupApp {
   void PageSave();
   void PageDlss();  // NVIDIA DLSS: its own sidebar entry, under Xbox 360 save
   void PageOptions();  // App options: setup's text size and the update check
+  // Custom music (fm4setup/music_folder.h): the folder of the player's own songs, which the game's CUSTOM
+  // MUSIC plays; its own sidebar entry, optional, under NVIDIA DLSS. Written into fm4.user.toml on a pick.
+  void PageMusic();
+  void StartMusicCount();                       // the shown folder's songs, counted on a thread of its own
+  std::string MusicSidebarText(bool* songs);    // the sidebar's line; *songs: the folder has songs
+  struct MusicCount {
+    std::mutex mu;
+    std::filesystem::path folder;  // the folder counted
+    bool done = false;
+    SongCount count;               // under mu
+    std::atomic<bool> cancel{false};
+  };
+  std::string music_folder_;                     // the chosen folder (UTF-8); empty = the system's Music folder
+  std::string music_error_;                      // the last pick couldn't be written
+  std::shared_ptr<MusicCount> music_count_;      // the count of the folder shown
+  std::thread music_worker_;
+  std::vector<std::filesystem::path> music_picked_;  // under mu_: picks from the folder dialog
+  int shot_music_ = -1;                          // --shots: ShotSpec::variant on Custom music; -1 a real count
   std::string DlssSidebarText(bool* added);  // the sidebar's line; *added: a usable file is in place
   void PageProfile();
   // User profile's LANGUAGE (fm4setup/game_language.h): the game's language, as the Xbox 360's own

@@ -74,6 +74,11 @@ class FrameRecorder final : public rex::system::IGpuObserver {
   explicit FrameRecorder(Options options);
   ~FrameRecorder() override;
 
+  // How the game draws its MSAA scene (fm4\src\game\scene_tiling.cpp at its first scene set-up), stamped
+  // on every packet from then on (ir::FramePacket::scene_mode) so fpk renders a capture the way it was drawn. Any
+  // thread; process-wide.
+  static void SetSceneMode(ir::SceneMode mode);
+
   void OnIndirectBufferBegin(uint32_t guest_physical_address, uint32_t dwords,
                              uint32_t depth) override;
   void OnIndirectBufferEnd(uint32_t depth) override;

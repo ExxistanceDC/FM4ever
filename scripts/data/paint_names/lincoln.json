@@ -1,0 +1,285 @@
+{
+ "format": 1,
+ "make": "Lincoln",
+ "about": "Lincoln paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "lrl-aci-lincoln-62": {
+   "url": "https://www.autocolorlibrary.com/pages/1962-lincoln",
+   "what": "Auto Color Library, 1962 Lincoln: twenty colours with chip letter and paint number: Presidential Black A, Royal Red Poly B, Oxford Gray Poly C, Riviera Turquoise Poly D, Bermuda Blue Poly E, Powder Blue F, Silver Mink Poly G, Nocturne Blue Poly H, Castilian Gold Poly I, Teaberry L, Sultana White M, Platinum N, Scotch Green Poly P, Jamaica Yellow R, Highlander Green Poly S, Champagne T, Velvet Turquoise Poly U, Chestnut Poly V, Black Cherry Poly X, Desert Frost Poly Z ('Poly' = metallic)"
+  },
+  "lrl-atu-lincoln-62": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/lincoln/1962",
+   "what": "AutomotiveTouchup 1962 Lincoln (all models, aftermarket list, grouped): Velvet Turquoise Metallic, Riviera Turquoise Metallic, Platinum, Nassau Beige / Champagne, Ermine / Polaris White; search-snippet text listed Presidential Black A, Royal Red Poly B, Castilian Gold Poly I, Teaberry L, Sultana White M, Platinum N, Champagne T, Velvet Turquoise Poly U"
+  },
+  "lrl-cca-lincoln-62": {
+   "url": "https://classiccarsarena.com/lincoln/continental/colors/1962",
+   "what": "Classic Cars Arena, 1962 Lincoln Continental factory colours (thirteen listed): Black Cherry Poly, Castilian Gold Poly, Chestnut Poly, Presidential Black, Sultana White, Platinum, Silver Mink Poly, Nocturne Blue Poly, Bermuda Blue Poly, Riviera Turquoise Poly, Highlander Green Poly, Royal Red Poly, Champagne (a partial list, agrees with the twenty-colour list)"
+  }
+ },
+ "cars": {
+  "LIN_Continental_62": {
+   "car_id": 1586,
+   "year": 1962,
+   "make": "Lincoln",
+   "model": "Continental",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Presidential Black",
+     "code": "A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "the solid black"
+    },
+    "2": {
+     "name": "Black Cherry",
+     "code": "X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "the very dark red metallic (Black Cherry Poly)",
+     "runner_up": "Royal Red"
+    },
+    "3": {
+     "name": "Royal Red",
+     "code": "B",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "the red metallic (Royal Red Poly)",
+     "runner_up": "Black Cherry"
+    },
+    "4": {
+     "name": "Chestnut",
+     "code": "V",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "the brown metallic (Chestnut Poly)",
+     "runner_up": "Silver Mink"
+    },
+    "5": {
+     "name": "Teaberry",
+     "code": "L",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "a dusty brown-pink solid; the chart's only pinkish solid, found by elimination",
+     "runner_up": "Champagne"
+    },
+    "6": {
+     "name": "Platinum",
+     "code": "N",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "a mid grey solid; Platinum is the chart's grey solid, but the swatch has a second near-identical grey (swatch 16)",
+     "runner_up": "Champagne"
+    },
+    "7": {
+     "name": "Castilian Gold",
+     "code": "I",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "a pale olive-gold metallic (Castilian Gold Poly); the gold of the chart, but the game swatch is a pale grey-yellow",
+     "runner_up": "Desert Frost"
+    },
+    "8": {
+     "name": "Jamaica Yellow",
+     "code": "R",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "a pale yellow solid; the chart has two pale solids (this and Champagne) and one other pale cream",
+     "runner_up": "Champagne"
+    },
+    "9": {
+     "name": "Desert Frost",
+     "code": "Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "a light grey-green metallic (Desert Frost Poly); a light metallic by elimination",
+     "runner_up": "Scotch Green"
+    },
+    "10": {
+     "name": "Highlander Green",
+     "code": "S",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "a dark olive green metallic (Highlander Green Poly); Scotch Green Poly is the other dark green",
+     "runner_up": "Scotch Green"
+    },
+    "11": {
+     "name": "Riviera Turquoise",
+     "code": "D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "a mid turquoise metallic (Riviera Turquoise Poly); the lighter of the two turquoises",
+     "runner_up": "Velvet Turquoise"
+    },
+    "12": {
+     "name": "Velvet Turquoise",
+     "code": "U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "a dark teal metallic (Velvet Turquoise Poly); the darker of the two turquoises",
+     "runner_up": "Riviera Turquoise"
+    },
+    "13": {
+     "name": "Nocturne Blue",
+     "code": "H",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "the very dark navy metallic (Nocturne Blue Poly)"
+    },
+    "14": {
+     "name": "Bermuda Blue",
+     "code": "E",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "the bright blue metallic (Bermuda Blue Poly)"
+    },
+    "15": {
+     "name": "Powder Blue",
+     "code": "F",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "the light blue solid; the only light blue solid"
+    },
+    "16": {
+     "name": "Champagne",
+     "code": "T",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "a grey-green solid in the game; Champagne is a pale beige, so this is a leftover by elimination",
+     "runner_up": "Platinum"
+    },
+    "17": {
+     "name": "Oxford Gray",
+     "code": "C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "a blue-grey metallic (Oxford Gray Poly)",
+     "runner_up": "Silver Mink"
+    },
+    "18": {
+     "name": "Silver Mink",
+     "code": "G",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "a pale blue-grey metallic (Silver Mink Poly); the chart's silver",
+     "runner_up": "Oxford Gray"
+    },
+    "19": {
+     "name": "Silver Mink",
+     "code": "G",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "a warm taupe metallic (Silver Mink Poly, mink brown-grey)",
+     "runner_up": "Castilian Gold"
+    },
+    "20": {
+     "name": "Sultana White",
+     "code": "M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-aci-lincoln-62",
+      "lrl-cca-lincoln-62",
+      "lrl-atu-lincoln-62"
+     ],
+     "note": "the cream-white solid"
+    }
+   }
+  }
+ }
+}

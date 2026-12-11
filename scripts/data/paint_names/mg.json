@@ -1,0 +1,181 @@
+{
+ "format": 1,
+ "make": "MG",
+ "about": "MG paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "mmm-mgaguru-1500": {
+   "url": "https://mgaguru.com/mgtech/paint/pt140a.htm",
+   "what": "MGA Guru, factory colours for the MGA 1500 and Twin Cam roadster: Orient Red, Glacier Blue, Ash Green, Tyrolite Green, Old English White, Black (names only, no codes on the page)"
+  },
+  "mmm-mgbstuff-paint": {
+   "url": "https://www.mgb-stuff.org.uk/paint.htm",
+   "what": "MGB Stuff, MGB paint colours with BMC/BL codes and dates: Black BK1 (1962-80), Old English White WT.3 (1962-67), Tartan Red RD.9 (1962-69), Dark British Racing Green GN.29 (Aug 1963-70), Mineral Blue BU.9 (Oct 1965-69), Iris Blue BU.12 (roadster, to Oct 1965), Chelsea Grey GR.15 (to Aug 1965), Sandy Beige BG.15 (1965-69, GT only), Grampian Grey GR.12 (1965-69, GT only), Pale Primrose Yellow YL.12 (from Feb 1967)"
+  },
+  "mmm-mgcc-mga-colours": {
+   "url": "https://www.mgcc.co.uk/mga-register/mga-facts-and-figures/mga-factory-colours/",
+   "what": "MG Car Club MGA Register, MGA factory body colours with BMC codes: Orient Red RD.3 (all 1500 models), Glacier Blue BU.4 (1500 roadsters), Mineral Blue BU.9 (1500 coupes only), Ash Green GN.2 (1500 roadster and coupe from Feb 1958), Tyrolite Green GN.7 (roadsters until Feb 1958), Island Green GN.6 (coupes until Feb 1958), Old English White WT.3 and Black BK1 (all models); Chariot Red, Iris Blue, Dove Grey and Alamo Beige are 1600 colours; Twin Cams used the 1500 or 1600 colours by date"
+  },
+  "mmm-mgexp-mgb-snippet": {
+   "url": "https://www.mgexp.com/forum/mgb-and-gt-forum.1/paint-colour-codes.2407449/",
+   "what": "The MG Experience forum, MGB paint colour codes (seen as a search snippet): Old English White WT3 (MGB 63-67), Tartan Red RD9 (62-69), British Racing Green GN25 (64-70), Iris Blue BU12 (63-65), Mineral Blue BU9 (65-69), Pale Primrose YL12 (65-70; the other list says from February 1967)"
+  }
+ },
+ "cars": {
+  "MG_MGA_58": {
+   "car_id": 1487,
+   "year": 1958,
+   "make": "MG",
+   "model": "MGA 1500",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Orient Red",
+     "code": "RD.3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-mgcc-mga-colours",
+      "mmm-mgaguru-1500"
+     ],
+     "note": "the solid red; the only red on the 1500"
+    },
+    "2": {
+     "name": "Ash Green",
+     "code": "GN.2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-mgcc-mga-colours",
+      "mmm-mgaguru-1500"
+     ],
+     "note": "a pale green; Ash Green (from February 1958) is the 1500's pale green (Tyrolite and Island Green were the earlier greens)",
+     "runner_up": "Tyrolite Green"
+    },
+    "3": {
+     "name": "Glacier Blue",
+     "code": "BU.4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-mgcc-mga-colours",
+      "mmm-mgaguru-1500"
+     ],
+     "note": "a light cyan-blue; Glacier Blue is the 1500 roadster's light blue (Mineral Blue, a coupe colour, is darker)",
+     "runner_up": "Mineral Blue"
+    },
+    "4": {
+     "name": "Black",
+     "code": "BK1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-mgcc-mga-colours",
+      "mmm-mgaguru-1500"
+     ],
+     "note": "the solid black"
+    },
+    "5": {
+     "name": "Old English White",
+     "code": "WT.3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-mgcc-mga-colours",
+      "mmm-mgaguru-1500"
+     ],
+     "note": "the white (Old English White is a creamy white)"
+    }
+   }
+  },
+  "MG_MGB_65": {
+   "car_id": 1589,
+   "year": 1966,
+   "make": "MG",
+   "model": "MGB",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Dark British Racing Green",
+     "code": "GN.29",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-mgbstuff-paint",
+      "mmm-mgexp-mgb-snippet"
+     ],
+     "note": "a very dark green; the 1966 MGB's green"
+    },
+    "2": {
+     "name": "Mineral Blue",
+     "code": "BU.9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-mgbstuff-paint",
+      "mmm-mgexp-mgb-snippet"
+     ],
+     "note": "a mid-dark blue; Mineral Blue (from October 1965) is the 1966 blue (Iris Blue ended in October 1965)",
+     "runner_up": "Iris Blue"
+    },
+    "3": {
+     "name": "Tartan Red",
+     "code": "RD.9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-mgbstuff-paint",
+      "mmm-mgexp-mgb-snippet"
+     ],
+     "note": "the solid red; the only red"
+    },
+    "4": {
+     "name": "Sandy Beige",
+     "code": "BG.15",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-mgbstuff-paint",
+      "mmm-mgexp-mgb-snippet"
+     ],
+     "note": "a warm grey-beige; Sandy Beige (1965-69) is the nearest 1966 colour but the list gives it for the GT only, so for a roadster this is a guess",
+     "runner_up": "Chelsea Grey"
+    },
+    "5": {
+     "name": "Black",
+     "code": "BK1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-mgbstuff-paint",
+      "mmm-mgexp-mgb-snippet"
+     ],
+     "note": "the solid black"
+    },
+    "6": {
+     "name": "Grampian Grey",
+     "code": "GR.12",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-mgbstuff-paint",
+      "mmm-mgexp-mgb-snippet"
+     ],
+     "note": "a mid grey; Grampian Grey (1965-69) is the 1966 grey but the list gives it for the GT only; Chelsea Grey ended in August 1965",
+     "runner_up": "Chelsea Grey"
+    },
+    "7": {
+     "name": "Old English White",
+     "code": "WT.3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-mgbstuff-paint",
+      "mmm-mgexp-mgb-snippet"
+     ],
+     "note": "a cream white; Old English White (1962-67) is the 1966 white (Pale Primrose started only in 1967)",
+     "runner_up": "Pale Primrose Yellow"
+    }
+   }
+  }
+ }
+}

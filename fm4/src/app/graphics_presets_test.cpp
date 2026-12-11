@@ -12,6 +12,7 @@
 #include <string_view>
 #include <vector>
 
+#include "app/base_resolution_steps.h"
 #include "app/graphics_presets.h"
 
 using namespace fm4::presets;
@@ -34,14 +35,14 @@ std::map<Row, int> AsMap(const std::vector<Target>& targets) {
   return out;
 }
 
-// A page whose rows read `rows`; a row not given reads -1 (not on the page).
-int MatchOf(const std::map<Row, int>& rows, bool linux_build) {
+// A page whose rows read `rows`; a row not given reads -1 (not on the page). `prefer`: the PRESET row's choice now.
+int MatchOf(const std::map<Row, int>& rows, bool linux_build, int prefer = -1) {
   return Match(
       [&rows](Row row) {
         const auto it = rows.find(row);
         return it == rows.end() ? -1 : it->second;
       },
-      linux_build);
+      linux_build, false, prefer);
 }
 
 // The tables as they were built: the Windows build keeps them exactly.
@@ -68,8 +69,8 @@ fs::path FakeDmi(const fs::path& root, const char* name, const char* vendor, con
 // The first run's choice as user_settings.cpp makes it: STEAM DECK on a Deck whose fm4.user.toml sets none of the
 // pages' keys, else nothing (fm4.toml's defaults, or the player's own settings).
 const char* kOwned[] = {"fullscreen", "fullscreen_mode", "fm4_aspect_ratio", "fm4_renderer_resolution_scale",
-                        "fm4_scene_one_pass", "fm4_frame_rate", "d3d12_present_vsync", "window_position",
-                        "fm4_60fps_outside_races"};
+                        "fm4_frame_rate", "d3d12_present_vsync", "window_position", "fm4_60fps_outside_races",
+                        "fm4_scene_one_pass"};  // the last two retired (FAST SCENE)
 bool StartsOnSteamDeck(const fs::path& dmi, const std::vector<std::string_view>& file_keys) {
   return IsFirstRun(file_keys, kOwned) && IsSteamDeck(dmi);
 }
@@ -89,15 +90,20 @@ int main(int argc, char** argv) {
     Check(Targets(kSteamDeck, false).empty(), "Windows: STEAM DECK sets nothing");
     Check(Targets(Custom(true), true).empty() && Targets(Custom(false), false).empty(), "CUSTOM sets nothing");
   }
-  // Windows: the tables unchanged.
+  // Windows: the tables, the detail rows only (LOW's FAST SCENE ON, went with the row).
   {
-    Check(AsMap(Targets(kLow, false)) == kLowRows, "Windows LOW");
-    Check(AsMap(Targets(kDefault, false)) == kDefaultRows, "Windows DEFAULT");
-    Check(AsMap(Targets(kUltra, false)) == kUltraRows, "Windows ULTRA");
-    Check(AsMap(Targets(kExtreme, false)) == kExtremeRows, "Windows EXTREME");
+    Check(AsMap(Targets(kLow, false)) == kLowRows, "Windows LOW: the detail rows");
+    Check(AsMap(Targets(kDefault, false)) == kDefaultRows, "Windows DEFAULT: the detail rows");
+    Check(AsMap(Targets(kUltra, false)) == kUltraRows, "Windows ULTRA: the detail rows");
+    Check(AsMap(Targets(kExtreme, false)) == kExtremeRows, "Windows EXTREME: the detail rows");
     Check(SetRows(false) == std::vector<Row>{Row::kAntiAliasing, Row::kTextureFiltering, Row::kCarDetail,
                                              Row::kMotionBlur, Row::kSmoothReflections, Row::kSmoothMirror},
           "Windows: CUSTOM puts back the six detail rows");
+    for (int p = 0; p < Custom(false); ++p) {
+      Check(MatchOf(AsMap(Targets(p, false)), false, p) == p, "Windows: preset " + std::to_string(p) + " preferred");
+      Check(MatchOf(AsMap(Targets(p, false)), false, Custom(false)) == p,
+            "Windows: CUSTOM preferred, preset " + std::to_string(p) + " reads itself");
+    }
     for (int p = 0; p < Custom(false); ++p) {
       Check(MatchOf(AsMap(Targets(p, false)), false) == p, "Windows: preset " + std::to_string(p) + " reads itself");
     }
@@ -110,68 +116,133 @@ int main(int argc, char** argv) {
     rows[Row::kCarDetail] = 1;
     Check(MatchOf(rows, false) == Custom(false), "Windows: a row changed by hand reads CUSTOM");
   }
-  // Linux: ULTRA, EXTREME as on Windows; LOW with FAST SCENE ON; DEFAULT with FAST SCENE OFF; STEAM DECK.
+  // Linux: LOW, DEFAULT, ULTRA, EXTREME as on Windows (no FAST SCENE); STEAM DECK.
   {
-    std::map<Row, int> want = kLowRows;
-    want[Row::kFastScene] = 1;
-    Check(AsMap(Targets(kLow, true)) == want, "Linux LOW: Windows LOW's rows, FAST SCENE ON");
-    Check(AsMap(Targets(kLow, false)).count(Row::kFastScene) == 0, "Windows LOW: no FAST SCENE row");
+    Check(AsMap(Targets(kLow, true)) == kLowRows, "Linux LOW: Windows LOW's rows");
+    Check(AsMap(Targets(kDefault, true)) == kDefaultRows, "Linux DEFAULT: the Xbox 360's rows");
     Check(AsMap(Targets(kUltra, true)) == kUltraRows, "Linux ULTRA");
     Check(AsMap(Targets(kExtreme, true)) == kExtremeRows, "Linux EXTREME");
-    want = kDefaultRows;
-    want[Row::kFastScene] = 0;
-    Check(AsMap(Targets(kDefault, true)) == want, "Linux DEFAULT: the Xbox 360's rows, FAST SCENE OFF");
-    // STEAM DECK: DEFAULT (Xbox 360) but FAST SCENE ON, UPSCALING OFF, INTERNAL RESOLUTION MATCH DISPLAY.
-    want = kDefaultRows;
-    want[Row::kFastScene] = 1;
+    // STEAM DECK: DEFAULT (Xbox 360) with UPSCALING OFF and INTERNAL RESOLUTION MATCH DISPLAY.
+    std::map<Row, int> want = kDefaultRows;
     want[Row::kUpscaling] = 0;
     want[Row::kInternalResolution] = 0;
     Check(AsMap(Targets(kSteamDeck, true)) == want,
           "STEAM DECK: AA (MSAA) DEFAULT, ANISOTROPIC DEFAULT, CAR DETAIL DEFAULT, MOTION BLUR ON, SMOOTH REFLECTIONS "
-          "and MIRROR OFF, FAST SCENE ON, UPSCALING OFF, INTERNAL RESOLUTION MATCH DISPLAY");
+          "and MIRROR OFF, UPSCALING OFF, INTERNAL RESOLUTION MATCH DISPLAY");
     Check(SetRows(true) == std::vector<Row>{Row::kUpscaling, Row::kInternalResolution, Row::kAntiAliasing,
                                             Row::kTextureFiltering, Row::kCarDetail, Row::kMotionBlur,
-                                            Row::kSmoothReflections, Row::kSmoothMirror, Row::kFastScene},
+                                            Row::kSmoothReflections, Row::kSmoothMirror},
           "Linux: CUSTOM puts back every row a preset sets");
+    // Every preset reads itself; DEFAULT's own rows (no resolution or upscaler on the page) read DEFAULT.
     for (int p = 0; p < Custom(true); ++p) {
       Check(MatchOf(AsMap(Targets(p, true)), true) == p, "Linux: preset " + std::to_string(p) + " reads itself");
     }
-    // STEAM DECK's page, then one row changed at a time.
+    // STEAM DECK's page: DEFAULT's rows hold too. With nothing preferred (the page opened) it reads STEAM DECK; with
+    // DEFAULT picked on the row it stays DEFAULT; STEAM DECK picked stays STEAM DECK.
     const std::map<Row, int> deck = AsMap(Targets(kSteamDeck, true));
+    Check(MatchOf(deck, true) == kSteamDeck, "Linux: STEAM DECK's page reads STEAM DECK");
+    Check(MatchOf(deck, true, kDefault) == kDefault, "Linux: DEFAULT picked on STEAM DECK's page reads DEFAULT");
+    Check(MatchOf(deck, true, kSteamDeck) == kSteamDeck, "Linux: STEAM DECK picked reads STEAM DECK");
+    Check(MatchOf(deck, true, Custom(true)) == kSteamDeck, "Linux: CUSTOM shown, STEAM DECK's page reads STEAM DECK");
+    Check(MatchOf(deck, true, kUltra) == kSteamDeck, "Linux: a preset whose rows do not hold is not kept");
+    // Then one row changed at a time.
     std::map<Row, int> rows = deck;
-    rows[Row::kFastScene] = 0;
-    Check(MatchOf(rows, true) == kDefault, "Linux: STEAM DECK with FAST SCENE OFF reads DEFAULT");
-    rows = deck;
     rows[Row::kInternalResolution] = 2;
-    Check(MatchOf(rows, true) == Custom(true), "Linux: STEAM DECK at another INTERNAL RESOLUTION reads CUSTOM");
+    Check(MatchOf(rows, true) == kDefault, "Linux: STEAM DECK at another INTERNAL RESOLUTION reads DEFAULT");
+    Check(MatchOf(rows, true, kSteamDeck) == kDefault, "Linux: ... also while STEAM DECK was shown");
     rows = deck;
     rows[Row::kUpscaling] = 1;
-    Check(MatchOf(rows, true) == Custom(true), "Linux: STEAM DECK with FSR reads CUSTOM");
+    Check(MatchOf(rows, true) == kDefault, "Linux: STEAM DECK with FSR reads DEFAULT");
     rows = deck;
     rows[Row::kAntiAliasing] = 0;
     Check(MatchOf(rows, true) == Custom(true), "Linux: STEAM DECK with AA (MSAA) OFF reads CUSTOM");
-    // LOW's page with FAST SCENE turned OFF by hand.
-    rows = AsMap(Targets(kLow, true));
-    rows[Row::kFastScene] = 0;
-    Check(MatchOf(rows, true) == Custom(true), "Linux: LOW with FAST SCENE OFF reads CUSTOM");
-    // ULTRA and EXTREME read themselves with FAST SCENE either way.
-    for (const int p : {kUltra, kExtreme}) {
-      for (const int fast : {0, 1}) {
-        rows = AsMap(Targets(p, true));
-        rows[Row::kFastScene] = fast;
-        Check(MatchOf(rows, true) == p,
-              "Linux: preset " + std::to_string(p) + " with FAST SCENE " + std::to_string(fast) + " reads itself");
-      }
-    }
-    // DEFAULT keeps its own resolution rule: any INTERNAL RESOLUTION or upscaler with FAST SCENE OFF.
+    Check(MatchOf(rows, true, kSteamDeck) == Custom(true), "Linux: ... also while STEAM DECK was shown");
+    // DEFAULT keeps its own resolution rule: any INTERNAL RESOLUTION or upscaler.
     rows = AsMap(Targets(kDefault, true));
     rows[Row::kInternalResolution] = 3;
     rows[Row::kUpscaling] = 1;
     Check(MatchOf(rows, true) == kDefault, "Linux: DEFAULT at any resolution or upscaler");
   }
+  // The exact scales: STEAM DECK keeps 720 rows by INTERNAL RESOLUTION DEFAULT, where MATCH
+  // DISPLAY would draw the panel's 800; every other preset as without them.
+  {
+    std::map<Row, int> want = AsMap(Targets(kSteamDeck, true));
+    want[Row::kInternalResolution] = 1;
+    Check(AsMap(Targets(kSteamDeck, true, true)) == want, "exact scales: STEAM DECK sets INTERNAL RESOLUTION DEFAULT");
+    for (int p = 0; p < Custom(true); ++p) {
+      if (p != kSteamDeck) Check(Targets(p, true, true).size() == Targets(p, true).size(), "exact: preset unchanged");
+      std::map<Row, int> rows = AsMap(Targets(p, true, true));
+      const int found = Match([&](Row r) { return rows.count(r) ? rows[r] : -1; }, true, true);
+      Check(found == p, "exact scales: preset " + std::to_string(p) + " reads itself");
+    }
+    std::map<Row, int> old_deck = AsMap(Targets(kSteamDeck, true));
+    Check(Match([&](Row r) { return old_deck.count(r) ? old_deck[r] : -1; }, true, true) == kDefault,
+          "exact scales: a Deck page at MATCH DISPLAY (800 rows) reads DEFAULT, the resolution being the player's");
+  }
+  // BASE RESOLUTION's steps for a value saved before them (base_resolution_steps.h): the share per side its menu
+  // showed, to the nearest step below FULL.
+  {
+    using fm4::settings::StepForShare;
+    Check(StepForShare(0.0) == 0, "FULL stays FULL");
+    Check(StepForShare(0.5) == 4, "50 % (1440p and 1080p screens' setting 1): PERFORMANCE");
+    Check(StepForShare(2.0 / 3.0) == 2, "67 % (4K's setting 2): QUALITY");
+    Check(StepForShare(1.0 / 3.0) == 5, "33 % (4K's setting 1): ULTRA PERFORMANCE");
+    Check(StepForShare(0.75) == 1, "75 % (2880 rows' setting 3, ULTRA QUALITY): ULTRA QUALITY");
+    Check(StepForShare(0.82) == 1, "82 % (3440 x 1440's setting 2, ULTRA QUALITY): ULTRA QUALITY");
+    Check(StepForShare(0.87) == 1, "87 % (5120 x 1440's setting 2, ULTRA QUALITY): ULTRA QUALITY");
+    Check(StepForShare(0.25) == 5, "25 % (2880 rows' setting 1): ULTRA PERFORMANCE");
+    Check(StepForShare(0.7071) == 2, "71 % (half the pixels, the player's window): QUALITY");
+    Check(StepForShare(0.58) == 3, "58 %: BALANCED");
+    Check(StepForShare(0.41) == 5, "41 % (3440 x 1440's setting 1): ULTRA PERFORMANCE");
+    Check(StepForShare(0.95) == 1, "a share near FULL stays below it: ULTRA QUALITY");
+  }
+  // INTERNAL RESOLUTION's 1080 and 1800 rows: saved as 5 and 6, so 0-4 keep their meaning.
+  {
+    using namespace fm4::settings;
+    Check(InternalResolutionOrder(true) == std::vector<int>{0, 1, 5, 2, 6, 3, 4},
+          "exact: MATCH DISPLAY, DEFAULT, 1080, 1440, 1800, 2160, 2880 rows");
+    Check(InternalResolutionOrder(false) == std::vector<int>{0, 1, 2, 3, 4}, "whole: as before");
+    Check(InternalResolutionRows(5, true).p == 3 && InternalResolutionRows(5, true).q == 2, "5: 1.5 times (1080 rows)");
+    Check(InternalResolutionRows(6, true).p == 5 && InternalResolutionRows(6, true).q == 2, "6: 2.5 times (1800 rows)");
+    Check(InternalResolutionRows(5, false).p == 2 && InternalResolutionRows(6, false).p == 3,
+          "whole: 5 draws 1440 rows, 6 2160");
+    for (int v = 0; v <= 4; ++v) {
+      Check(InternalResolutionRows(v, true).p == InternalResolutionRows(v, false).p && (v < 2 || InternalResolutionRows(v, true).p == uint32_t(v)),
+            "saved " + std::to_string(v) + " keeps its rows");
+    }
+    Check(InternalResolutionChoice(2, true) == 3 && InternalResolutionChoice(5, true) == 2 &&
+              InternalResolutionChoice(6, true) == 4 && InternalResolutionChoice(4, true) == 6,
+          "exact: the saved values' places in the list");
+    Check(InternalResolutionChoice(0, true) == 0 && InternalResolutionChoice(1, true) == 1 &&
+              InternalResolutionChoice(0, false) == 0 && InternalResolutionChoice(1, false) == 1,
+          "MATCH DISPLAY and DEFAULT at places 0 and 1 in both lists (what the presets set)");
+    Check(InternalResolutionChoice(5, false) == 2 && InternalResolutionChoice(6, false) == 3,
+          "whole: a saved 5 / 6 shows as 1440 / 2160, what it draws");
+  }
+  // A Deck saved on STEAM DECK before the exact scales (its file holding FAST SCENE ON, which
+  // STEAM DECK set earlier) moves to INTERNAL RESOLUTION DEFAULT and still reads STEAM DECK.
+  {
+    std::map<Row, int> saved = AsMap(Targets(kSteamDeck, true));  // MATCH DISPLAY
+    auto of = [](std::map<Row, int>& rows) {
+      return [&rows](Row r) { return rows.count(r) ? rows[r] : -1; };
+    };
+    Check(DeckPresetMovesTo720(of(saved), true), "a Deck on STEAM DECK at MATCH DISPLAY, FAST SCENE ON saved: moves");
+    Check(!DeckPresetMovesTo720(of(saved), false),
+          "the same page without FAST SCENE ON saved (DEFAULT at MATCH DISPLAY, or moved and saved since): left as it is");
+    std::map<Row, int> moved = saved;
+    moved[Row::kInternalResolution] = 1;
+    Check(Match(of(moved), true, true) == kSteamDeck, "moved to DEFAULT: PRESET reads STEAM DECK with the exact scales");
+    Check(!DeckPresetMovesTo720(of(moved), true), "moved once: not again");
+    std::map<Row, int> custom = saved;
+    custom[Row::kAntiAliasing] = 0;
+    Check(!DeckPresetMovesTo720(of(custom), true),
+          "a Deck on CUSTOM at MATCH DISPLAY: left as it is");
+    std::map<Row, int> fsr = saved;
+    fsr[Row::kUpscaling] = 1;
+    Check(!DeckPresetMovesTo720(of(fsr), true), "a Deck with FSR: left as it is");
+  }
   // Config keys.
   {
-    Check(std::string(Key(Row::kFastScene)) == "fm4_scene_one_pass", "FAST SCENE's key");
     Check(std::string(Key(Row::kAntiAliasing)) == "fm4_scene_msaa", "AA (MSAA)'s key");
     Check(std::string(Key(Row::kUpscaling)) == "fm4_renderer_upscaler", "UPSCALING's key");
     Check(std::string(Key(Row::kInternalResolution)) == "fm4_renderer_resolution_scale", "INTERNAL RESOLUTION's key");
@@ -218,6 +289,7 @@ int main(int argc, char** argv) {
     Check(!StartsOnSteamDeck(oled, saved), "a Deck install with saved settings: left as it is");
     Check(!StartsOnSteamDeck(oled, window_only), "a Deck install that has run (the window's place): left as it is");
     Check(!StartsOnSteamDeck(oled, retired), "an old settings file: left as it is");
+    Check(!StartsOnSteamDeck(oled, {"fm4_scene_one_pass"}), "a file with FAST SCENE's retired key: left as it is");
     fs::remove_all(root, ec);
   }
   if (g_failed) {

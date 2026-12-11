@@ -7,7 +7,9 @@
 //
 // One VkPipelineCache per group, each with a file of its own in the store's folder:
 //   group 0          vkpipelines.fm4vkpc        the renderer's own pipelines (passes, copies, ...)
-//   group (x<<8)|y   vkpipelines-XxY.fm4vkpc    the game's pipelines at raster XxY (exec\pipelines.h)
+//   group (1<<8)|1   vkpipelines-1x1.fm4vkpc    the game's pipelines, every raster (exec\pipelines.cpp:
+//                    one group since format 2, - their shaders no longer differ by raster;
+//                    format 1 had a file per raster, deleted at open like any file of another format)
 // A file: header "FM4VKPC\0", u32 format, u32 group, u32 vendor ID, u32 device ID, u32 driver
 // version, u8[16] the device's pipeline cache UUID, u64 data bytes, u64 XXH3 of the data; then the
 // data vkGetPipelineCacheData gave. A file of another device, driver or format, a short one or one
@@ -57,7 +59,7 @@ class DriverCache {
   // Saves what is pending (waiting), then destroys the caches. Before vkDestroyDevice.
   void Close();
 
-  static constexpr uint32_t kFormat = 1;
+  static constexpr uint32_t kFormat = 2;
   // The files together (all groups, all rasters) are kept under this.
   static constexpr uint64_t kBudget = 1024ull << 20;
 

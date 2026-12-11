@@ -1,0 +1,167 @@
+{
+ "format": 1,
+ "make": "Saturn",
+ "about": "Saturn paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8b-ap-ion": {
+   "url": "https://www.autopadre.com/colors/saturn-ion",
+   "what": "AutoPadre, Saturn Ion colours by year (names only, no codes): 2006 (9) Berry Red, Black Onyx, Cypress Green, Golden Cashmere, Laser Blue, Pacific Blue, Polar White, Silver Nickel, Storm Gray; 2007 (8) Berry Red, Black Onyx, Cypress Green, Deep Blue, Golden Cashmere, Polar White, Silver Nickel, Storm Gray. The page does not say which colours the Red Line had"
+  },
+  "m8b-ap-sky": {
+   "url": "https://www.autopadre.com/colors/saturn-sky",
+   "what": "AutoPadre, Saturn Sky colours by year (names only, no codes): 2007 (9) Black Onyx, Bluestone, Chili Pepper Red, Forest Green, Midnight Blue, Polar White, Silver Graphite, Silver Pearl, Sunburst Yellow; 2008 adds Ruby Red and Techno Gray; 2009 adds Evening Blue"
+  },
+  "m8b-atu-ion06": {
+   "url": "https://automotivetouchup.com/touch-up-paint/saturn/2006/ion-sedan",
+   "what": "AutomotiveTouchup, 2006 Saturn Ion Sedan (aftermarket, GM catalogue names, not Saturn's marketing names): Sebring Silver Metallic 13, Black 41, Sport Red Metallic 63, Victory Red 74, Laser Blue Metallic 21 and others; used only to confirm that a solid black and a solid red were GM colours that year"
+  },
+  "m8b-cars-sky-snippet": {
+   "url": "https://www.cars.com/research/saturn-sky-2007/specs/284335",
+   "what": "Cars.com Sky pages (seen as a search snippet): 2007 Red Line listings in Silver Graphite and in Polar White"
+  }
+ },
+ "cars": {
+  "SAT_Ion_06": {
+   "car_id": 371,
+   "year": 2006,
+   "make": "Saturn",
+   "model": "Ion Red Line",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Black Onyx",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ap-ion",
+      "m8b-atu-ion06"
+     ],
+     "note": "the solid black; Black Onyx is the Ion's black in the 2005-2007 lists (the Red Line's own palette was not found)"
+    },
+    "2": {
+     "name": "Silver Nickel",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ap-ion",
+      "m8b-atu-ion06"
+     ],
+     "note": "the light silver metallic; Silver Nickel is the Ion's silver in the 2006 list"
+    },
+    "3": {
+     "name": "Berry Red",
+     "code": "",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8b-ap-ion",
+      "m8b-atu-ion06"
+     ],
+     "note": "the bright solid red; Berry Red is the Ion's only red in the 2006 list (GM's catalogue calls the plain reds Victory Red and Sport Red Metallic)",
+     "runner_up": "Victory Red"
+    }
+   }
+  },
+  "SAT_SkyRedLine_07": {
+   "car_id": 629,
+   "year": 2007,
+   "make": "Saturn",
+   "model": "Sky Red Line",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Silver Pearl",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ap-sky",
+      "m8b-cars-sky-snippet"
+     ],
+     "note": "the light silver metallic; Silver Pearl",
+     "runner_up": "Silver Graphite"
+    },
+    "2": {
+     "name": "Silver Graphite",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ap-sky",
+      "m8b-cars-sky-snippet"
+     ],
+     "note": "the dark grey metallic; Silver Graphite (a Red Line seen in this colour), Bluestone being the bluer grey",
+     "runner_up": "Bluestone"
+    },
+    "3": {
+     "name": "Black Onyx",
+     "code": "",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-sky",
+      "m8b-cars-sky-snippet"
+     ],
+     "note": "the solid black; the only black of the 2007 list"
+    },
+    "4": {
+     "name": "Midnight Blue",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ap-sky",
+      "m8b-cars-sky-snippet"
+     ],
+     "note": "the very dark blue metallic; the only dark blue of the 2007 list"
+    },
+    "5": {
+     "name": "Forest Green",
+     "code": "",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8b-ap-sky",
+      "m8b-cars-sky-snippet"
+     ],
+     "note": "the near-black green metallic; Forest Green is the only green of the 2007 list"
+    },
+    "6": {
+     "name": "Polar White",
+     "code": "",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-sky",
+      "m8b-cars-sky-snippet"
+     ],
+     "note": "the solid white; the only white of the 2007 list"
+    },
+    "7": {
+     "name": "Sunburst Yellow",
+     "code": "",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-sky",
+      "m8b-cars-sky-snippet"
+     ],
+     "note": "the solid yellow; the only yellow of the 2007 list"
+    },
+    "8": {
+     "name": "Chili Pepper Red",
+     "code": "",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8b-ap-sky",
+      "m8b-cars-sky-snippet"
+     ],
+     "note": "the solid red; the only red of the 2007 list (Ruby Red came in 2008)"
+    }
+   }
+  }
+ }
+}

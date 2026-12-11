@@ -88,6 +88,19 @@ void ClassifyPackage(FoundFile& f, const Inventory& inv, const fs::path& name) {
     f.kind = FoundKind::kSave;
   } else if (f.info.content_type == kContentTypeTitleUpdate && IsForzaTitle(f.info.title_id)) {
     f.kind = FoundKind::kTitleUpdate;
+    // An update of a row's game that isn't the row's file: an older one for its disc (the row's media id at
+    // another size: FM3's 1,675,264 bytes against the 3,137,536; Horizon's 4 MB Xbox LIVE package), or one for
+    // another edition (another media id: FM4's European tu00000009 61D62D9F and Japanese tu0000000b 633772A0). Named
+    // so the row and the found window can say why it isn't used; nothing else changes.
+    for (const InventorySource& s : inv.sources) {
+      if (s.kind != "title_update" || s.title_id != f.info.title_id || !s.media_id || !s.same_as.empty()) continue;
+      if (f.info.media_id == s.media_id) {
+        f.update_row = s.id;
+        f.update_older = true;
+        break;
+      }
+      if (f.update_row.empty()) f.update_row = s.id;
+    }
   } else if (IsForzaTitle(f.info.title_id)) {
     f.kind = FoundKind::kForzaPackage;
   } else {
@@ -290,8 +303,11 @@ void ScanZip(const fs::path& zip, const Inventory& inv, ScanResult& out) {
         ScanZippedImage(zip, e, inv, out);
         continue;
       }
-      // Packages carry no extension on the 360 (content ids, tu00000008_00000000, ForzaProfile).
-      if (!ext.empty() && ext != ".con" && ext != ".stfs") continue;
+      // Packages carry no extension on the 360 (content ids, tu00000008_00000000, ForzaProfile). A title update
+      // under Xbox LIVE's name has digits for one (FM3's TU_16L622D_000000G000000.0000000000104), and a renamed
+      // update file anything: any entry named tu... is looked at too (its header says what it is).
+      const bool digits = ext.size() > 1 && std::all_of(ext.begin() + 1, ext.end(), [](char c) { return c >= '0' && c <= '9'; });
+      if (!ext.empty() && ext != ".con" && ext != ".stfs" && !digits && base.rfind("tu", 0) != 0) continue;
       if (e.size < 0x1000 || !ZipEntryReadable(e, nullptr)) continue;
       ZipEntryReader r;
       uint8_t header[0x1000];
@@ -353,11 +369,20 @@ const InventorySource* MatchPackage(const Inventory& inv, const PackageInfo& inf
   const std::string name = Lower(PathToUtf8(file.filename()));
   const std::string display = Lower(info.display_name);
   const InventorySource* by_name = nullptr;
+  const InventorySource* by_header = nullptr;
   const InventorySource* by_display = nullptr;
   for (const InventorySource& s : inv.sources) {
     if (s.title_id != info.title_id) continue;
     if (s.content_type && s.content_type != info.content_type) continue;
     if (s.kind == "disc") continue;
+    // A title update by its header, whatever the file is called (GitHub issue 26: Xbox LIVE's TU_... names, a
+    // renamed copy): content type 0x000B0000 and the media id of the disc it patches (0x354; FM3's update measured:
+    // 0CC8C158, its disc's), at the row's size, which keeps the game's other updates (other sizes) off the row. The
+    // SHA-1 check when it is read (the install's for FM4's, the conversion's for another game's) stays the guard.
+    if (!by_header && s.kind == "title_update" && s.media_id && info.content_type == kContentTypeTitleUpdate &&
+        info.media_id == s.media_id && s.size == size) {
+      by_header = &s;
+    }
     // A downloaded package's 360 file name is the header's content id (0x32C, 40 hex digits)
     // followed by "4D" (content\inventory.json; every package in data\dlc matches).
     if (s.content_id.size() >= 40 && Lower(s.content_id.substr(0, 40)) == Lower(info.content_id)) {
@@ -370,7 +395,13 @@ const InventorySource* MatchPackage(const Inventory& inv, const PackageInfo& inf
       by_display = &s;
     }
   }
-  return by_name ? by_name : by_display;
+  return by_name ? by_name : by_header ? by_header : by_display;
+}
+
+std::string FoundUpdateGame(const Inventory& inv, const FoundFile& f) {
+  if (f.kind != FoundKind::kTitleUpdate) return {};
+  if (const InventorySource* s = f.source_id.empty() ? nullptr : inv.Find(f.source_id)) return s->game;
+  return f.info.title_id == kTitleFm4 ? "fm4" : std::string();
 }
 
 void ScanPaths(const std::vector<fs::path>& roots, const Inventory& inv, ScanResult& out,

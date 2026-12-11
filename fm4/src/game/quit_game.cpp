@@ -196,6 +196,9 @@ std::atomic<bool> g_title{false};  // the title's state, as last seen (set on th
 bool g_cancel_down = true;   // B or Escape held at the last look (a press held in is not one)
 
 bool CancelDown() {
+  // A page of FM4ever's owns the controller (the in-game guide's Esc / B): counted as held, so it is
+  // no press on the title, now or once the page has gone.
+  if (host_input::GuestBlocked()) return true;
   host_input::PadState pad;
   host_input::ReadPads(&pad);
   if (pad.buttons & rex::input::X_INPUT_GAMEPAD_B) return true;

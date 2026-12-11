@@ -1,0 +1,113 @@
+{
+ "format": 1,
+ "make": "Spada",
+ "about": "Spada paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {},
+ "cars": {
+  "SPA_CodatroncaTS_10": {
+   "car_id": 1249,
+   "year": 2010,
+   "make": "Spada",
+   "model": "Codatronca TS",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a solid black; the maker (Spada, not Spania) published no colour names that were found"
+    },
+    "2": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a dark grey metallic"
+    },
+    "3": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a mid grey metallic"
+    },
+    "4": {
+     "name": "Pearl White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a white metallic"
+    },
+    "5": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a solid white"
+    },
+    "6": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a dark blue solid"
+    },
+    "7": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a dark green-teal solid"
+    },
+    "8": {
+     "name": "Bronze",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a brown-bronze metallic"
+    },
+    "9": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a bronze-orange solid"
+    },
+    "10": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a solid red"
+    },
+    "11": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a dark maroon metallic"
+    },
+    "12": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "a dark maroon solid"
+    }
+   }
+  }
+ }
+}

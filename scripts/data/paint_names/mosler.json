@@ -1,0 +1,72 @@
+{
+ "format": 1,
+ "make": "Mosler",
+ "about": "Mosler paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "mm-ecr-mosler": {
+   "url": "https://exclusivecarregistry.com/model/mosler/mt900",
+   "what": "Exclusive Car Registry, Mosler MT900 (whole line, owner-reported, no maker palette): 17 colours recorded, among them Black, Blue, British Racing Green, Candy Apple Red, Green, Grey; a dealer listing calls one 2009 car Lambo Orange Pearl and a 1:18 model came in silver, yellow and orange"
+  }
+ },
+ "cars": {
+  "MOS_MT900S_10": {
+   "car_id": 1246,
+   "year": 2010,
+   "make": "Mosler",
+   "model": "MT900S",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "mm-ecr-mosler"
+     ],
+     "note": "the solid yellow; no Mosler factory palette was found (the maker's colours are mostly special orders), so this is the closest plain name"
+    },
+    "2": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "mm-ecr-mosler"
+     ],
+     "note": "an orange metallic; no Mosler factory palette was found (the maker's colours are mostly special orders), so this is the closest plain name"
+    },
+    "3": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "mm-ecr-mosler"
+     ],
+     "note": "a dark red metallic; no Mosler factory palette was found (the maker's colours are mostly special orders), so this is the closest plain name"
+    },
+    "4": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "mm-ecr-mosler"
+     ],
+     "note": "a dark green metallic; no Mosler factory palette was found (the maker's colours are mostly special orders), so this is the closest plain name"
+    },
+    "5": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "mm-ecr-mosler"
+     ],
+     "note": "a light silver metallic; no Mosler factory palette was found (the maker's colours are mostly special orders), so this is the closest plain name"
+    }
+   }
+  }
+ }
+}

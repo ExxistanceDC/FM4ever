@@ -18,6 +18,7 @@
 #include <rex/graphics/util/draw.h>
 #include <rex/graphics/xenos.h>
 #include <rex/logging.h>
+#include <rex/thread.h>
 #include <rex/ui/graphics_provider.h>
 
 #include "exec/d3d12_codes.h"  // D3D12's state numbers, the pipeline key's codes (pipeline_key.h)
@@ -109,15 +110,19 @@ gfx::Format DepthFormat(xenos::DepthRenderTargetFormat format) {
                                                            : gfx::Format::kD24UnormS8Uint;
 }
 
-Pipelines::Pipelines(gfx::Device& device, uint32_t raster_x, uint32_t raster_y)
+Pipelines::Pipelines(gfx::Device& device, Ratio raster_x, Ratio raster_y)
     : device_(device),
       raster_x_(raster_x),
       raster_y_(raster_y),
       raster_scale_(std::max(raster_x, raster_y)),
       // Host render targets (no ROV), bindful resources, gamma render targets as UNORM16, 2x MSAA
-      // supported, the raster scale.
+      // supported, the raster scale (p / q per axis), read by the shaders from the system constants
+      // (SDK patch 0184): a shader is then the same bytes at every raster, so a
+      // raster new to the driver finds its shaders compiled (written into them as literals, a new
+      // raster's 7,000 pipelines were built cold: a race froze for 6-15 s). The executor fills
+      // SystemConstants::draw_resolution_scale / _inverse per draw (ScaleConstants).
       translator_(rex::ui::GraphicsProvider::GpuVendorID(device.vendor_id()), false, false, false,
-                  true, raster_x, raster_y) {
+                  true, raster_x.p, raster_y.p, false, raster_x.q, raster_y.q, true) {
   log_builds_ = FM4_TEST_ENV("FM4_DEBUG_PIPELINE_LOG") != nullptr;
   ConfigureTranslator(translator_);
 }
@@ -716,9 +721,11 @@ Pipelines::DrawPipeline Pipelines::Prepare(const ShaderSource& vertex_shader,
     } else if (status == kBuilding) {
       // A worker is building it: at most the rest of one build.
       const Clock::time_point start = Clock::now();
+      SetWorkersWaitedFor(true);
       while ((status = entry->status.load(std::memory_order_acquire)) == kBuilding) {
         entry->status.wait(kBuilding, std::memory_order_acquire);
       }
+      SetWorkersWaitedFor(false);
       ++waits_;
       wait_ms_ += Milliseconds(Clock::now() - start);
     }
@@ -842,6 +849,9 @@ int Pipelines::CheckUnits(Entry& entry, DxbcShaderTranslator& translator, uint32
   return -1;
 }
 
+// vulkan\driver_cache.h: the group of the game's pipelines (its file keeps the 1x1 raster's name).
+static constexpr uint32_t kAllRastersCacheGroup = (1u << 8) | 1u;
+
 bool Pipelines::Build(Entry& entry, DxbcShaderTranslator& translator) {
   using Key = PipelineKey;
   const PipelineKey& key = entry.key;
@@ -892,7 +902,7 @@ bool Pipelines::Build(Entry& entry, DxbcShaderTranslator& translator) {
   rs.cull = Key::Field(raster, Key::kRasterCullShift, 2);
   rs.front_counter_clockwise = (raster & Key::kRasterFrontCounterClockwise) ? 1 : 0;
   rs.depth_bias = key.depth_bias;
-  rs.slope_scaled_depth_bias = std::bit_cast<float>(key.slope_scaled_depth_bias) * float(raster_scale_);
+  rs.slope_scaled_depth_bias = std::bit_cast<float>(key.slope_scaled_depth_bias) * raster_scale_.value();
   rs.depth_clip = (raster & Key::kRasterDepthClip) ? 1 : 0;
 
   const uint32_t depth_stencil = key.depth_stencil;
@@ -943,7 +953,9 @@ bool Pipelines::Build(Entry& entry, DxbcShaderTranslator& translator) {
   }
   desc.sample_mask = UINT_MAX;
   desc.samples = 1u << Key::Field(raster, Key::kRasterSamplesLog2Shift, 2);
-  desc.cache_group = (raster_x_ << 8) | raster_y_;  // this raster's cache on disk (Vulkan)
+  // One cache on disk for every raster (Vulkan): the shaders are the same at each,
+  // so a raster new to the PC finds its pipelines in it. (Per raster before: a new one compiled them all.)
+  desc.cache_group = kAllRastersCacheGroup;
 
   gfx::Ref<gfx::Pipeline> state = device_.CreateGraphicsPipeline(desc);
   if (!state) {
@@ -975,7 +987,7 @@ void Pipelines::Finish(Entry& entry, bool built) {
   precompile_seconds_.store(seconds, std::memory_order_relaxed);
   REXLOG_INFO("[pipelines] precompiled {} pipelines in {:.2f} s on {} threads (raster {}x{}; {} "
               "failed; {} built by the draw thread before a worker reached them)",
-              total, seconds, threads_, raster_x_, raster_y_,
+              total, seconds, threads_, raster_x_.ToString(), raster_y_.ToString(),
               counters_.precompile_failed.load(std::memory_order_relaxed),
               built_stored_.load(std::memory_order_relaxed));
   // What the driver compiled kept on disk (Vulkan), in the background.
@@ -1087,7 +1099,7 @@ void Pipelines::TakeShaderLoads() {
   if (log_builds_) {
     REXLOG_INFO("[pipelines] raster {}x{}: {} shaders the game created analyzed, {} listed "
                 "pipelines to precompile (+{} after the others), in {:.2f} ms",
-                raster_x_, raster_y_, analyzed, queued.size(), later.size(),
+                raster_x_.ToString(), raster_y_.ToString(), analyzed, queued.size(), later.size(),
                 Milliseconds(Clock::now() - start));
   }
   stored_ += uint32_t(queued.size() + later.size());
@@ -1128,7 +1140,10 @@ void Pipelines::Sync() {
     }
   }
   analyzed += TakeBaseShaders(arrived);
-  std::vector<Entry*> queued;
+  // Stored keys the settings in effect do not draw (drawn under other settings: another AA (MSAA),
+  // an upscaler) go behind the others, as listed ones do (the hand-over waits only for
+  // the keys the settings draw).
+  std::vector<Entry*> queued, later;
   const std::vector<PipelineKey> no_keys;
   const std::vector<PipelineKey>& keys = store_ ? store_->keys() : no_keys;
   for (; store_keys_taken_ < keys.size(); ++store_keys_taken_) {
@@ -1167,19 +1182,18 @@ void Pipelines::Sync() {
     entry->vs = vs->second.get();
     entry->ps = ps;
     entry->from_store = true;
-    queued.push_back(entry.get());
+    (base_ && !base_->Likely(key) ? later : queued).push_back(entry.get());
     pipelines_.emplace(key, std::move(entry));
   }
-  const size_t from_store = queued.size();
-  std::vector<Entry*> later;
+  const size_t stored_likely = queued.size();
   QueueListed(arrived, queued, later);
   stored_ += uint32_t(queued.size() + later.size());
   if (!queued.empty() || !later.empty() || analyzed) {
     REXLOG_INFO("[pipelines] raster {}x{}: {} stored{} pipelines to precompile on {} threads{}{}{}; "
                 "{} stored shaders analyzed in {:.1f} ms",
-                raster_x_, raster_y_, from_store,
+                raster_x_.ToString(), raster_y_.ToString(), stored_likely,
                 base_ ? fmt::format(" + {} listed (+{} not what the settings draw, after them)",
-                                    queued.size() - from_store, later.size())
+                                    queued.size() - stored_likely, later.size())
                       : std::string(),
                 threads_,
                 stored_missing_shaders_
@@ -1286,7 +1300,7 @@ void Pipelines::LikelyDoneLocked(const Entry* built) {
     REXLOG_INFO("[pipelines] raster {}x{}: likely keys done in {:.2f} s ({} order): {} built by the "
                 "workers, {} of them brought new driver cache units, the last at {:.2f} s; {} put "
                 "behind those ({} units in all)",
-                raster_x_, raster_y_, since(Clock::now()), cover_first_ ? "cover-first" : "queue",
+                raster_x_.ToString(), raster_y_.ToString(), since(Clock::now()), cover_first_ ? "cover-first" : "queue",
                 likely_built_, likely_cover_, likely_cover_ ? since(likely_last_unit_) : 0.0,
                 likely_deferred_, [this] {
                   std::lock_guard lock(units_mutex_);
@@ -1363,11 +1377,47 @@ void Pipelines::StartWorkers() {
   while (workers_.size() < threads_) workers_.emplace_back(&Pipelines::WorkerMain, this);
 }
 
+void Pipelines::SetWorkersWaitedFor(bool waiting) {
+#if defined(_WIN32)
+  const bool normal = waiting || workers_boost_.load(std::memory_order_relaxed);
+  for (std::thread& worker : workers_) {
+    SetThreadPriority(worker.native_handle(),
+                      normal ? THREAD_PRIORITY_NORMAL : THREAD_PRIORITY_BELOW_NORMAL);
+  }
+#else
+  (void)waiting;
+#endif
+}
+
+void Pipelines::SetWorkersBoost(bool on) {
+  if (workers_boost_.exchange(on, std::memory_order_relaxed) == on) return;
+  SetWorkersWaitedFor(false);
+}
+
+uint32_t Pipelines::LikelyPending() {
+  std::lock_guard lock(queue_mutex_);
+  if (paused_ || stop_ || !threads_) return 0;
+  return uint32_t(queues_[0][0].size() + queues_[0][1].size() + queues_[0][2].size()) +
+         likely_in_flight_;
+}
+
 void Pipelines::WorkerMain() {
   SetThreadDescription(GetCurrentThread(), L"fm4 pipeline precompile");
+  // Below the game's threads: on a busy processor the precompile gives way to the
+  // game and its sound. A pipeline a draw needs is built by the draw thread, or waited for with
+  // the workers back at normal for the wait (SetWorkersWaitedFor).
+  // (Not while the hand-over's hold waits for them: SetWorkersBoost.)
+  if (!workers_boost_.load(std::memory_order_relaxed)) {
+    const std::string priority = rex::thread::LowerCurrentThreadPriority();
+    static std::atomic<bool> logged{false};
+    if (!logged.exchange(true)) {
+      REXLOG_INFO("[pipelines] precompile workers: {}", priority);
+    }
+  }
   // A translator of its own (the class keeps its whole working state in members).
   DxbcShaderTranslator translator(rex::ui::GraphicsProvider::GpuVendorID(device_.vendor_id()),
-                                  false, false, false, true, raster_x_, raster_y_);
+                                  false, false, false, true, raster_x_.p, raster_y_.p, false,
+                                  raster_x_.q, raster_y_.q, true);
   ConfigureTranslator(translator);
   for (;;) {
     Entry* entry = nullptr;

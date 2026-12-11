@@ -2,6 +2,7 @@
 // and register lookup through packed blocks.
 #include <array>
 #include <cstdint>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -246,6 +247,32 @@ TEST_CASE("Viz queries survive the round trip", "[ir]") {
   CHECK(!loaded.viz_queries[0].end);
   CHECK(loaded.viz_queries[1].draw == 1);
   CHECK(loaded.viz_queries[1].end);
+}
+
+TEST_CASE("The scene mode survives the round trip; a version 5 packet loads as unknown", "[ir]") {
+  FramePacket p = MakePacket();
+  for (const SceneMode mode : {SceneMode::kUnknown, SceneMode::kBands, SceneMode::kOnePass}) {
+    p.scene_mode = mode;
+    FramePacket loaded;
+    REQUIRE(Deserialize(Serialize(p), &loaded));
+    CHECK(loaded.scene_mode == mode);
+  }
+  // Version 5: the same bytes without the mode's dword after the header (magic, version, frame, frontbuffer,
+  // width, height, the fetch constant: 52 bytes).
+  p.scene_mode = SceneMode::kOnePass;
+  std::vector<uint8_t> bytes = Serialize(p);
+  bytes.erase(bytes.begin() + 52, bytes.begin() + 56);
+  const uint32_t five = 5;
+  std::memcpy(bytes.data() + 4, &five, 4);
+  FramePacket loaded;
+  REQUIRE(Deserialize(bytes, &loaded));
+  CHECK(loaded.scene_mode == SceneMode::kUnknown);
+  CHECK(loaded.draws == p.draws);
+  // A mode past the known ones is refused.
+  bytes = Serialize(p);
+  const uint32_t bad = 3;
+  std::memcpy(bytes.data() + 52, &bad, 4);
+  CHECK_FALSE(Deserialize(bytes, &loaded));
 }
 
 TEST_CASE("Memory references and snapshots survive the round trip", "[ir]") {

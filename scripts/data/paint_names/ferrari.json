@@ -1,0 +1,4452 @@
+{
+ "format": 1,
+ "make": "Ferrari",
+ "about": "Ferrari paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "fa-365-bluemel": {
+   "url": "https://www.ferrarichat.com/forum/threads/365-gtb-4-paint-colors.210086/",
+   "what": "Ferrari Chat thread 365 GTB/4 paint colours, citing Keith Bluemel's Original Ferrari V12: 47 colours for the Daytona, reds Rosso Chiaro, Rosso Cina 'Duce', Rosso Cordoba Met, Rosso Dino, Rosso Ferrari, Rosso Nearco, Rosso Sir Ivor, Rosso Rubino (seen as a search snippet; page itself blocked)"
+  },
+  "fa-365-sales": {
+   "url": "https://simonfurlonger.co.uk/car/365-gtb-4-daytona-classiche-certified/",
+   "what": "Search snippets on 365 GTB/4 cars: Blu Dino Metallizzato (a Classiche car, order form), Grigio Scuro (a 1971 car originally Argento Auteuil), Verde Medio Met 106-G-29 (one of 7 cars), Viola Dino Metallizzato 106-A-71 (one of 7), Bianco Polo Park and Giallo Argento in a game wiki; Wikipedia: 48 factory colours over the 365 GTC/4's run, shared across the range"
+  },
+  "fa-cal-search": {
+   "url": "https://rmsothebys.com/auctions/pa26/lots/r0023-1960-ferrari-250-gt-swb-california-spider-by-scaglietti/",
+   "what": "Search snippets on 250 GT California Spiders: cars originally Bianco over Nero (RM Sotheby's), Bianco MM 10319 (ECR), Bianco Saratoga (Sports Car Market), Grigio Conchiglia, Azzurro Metallizzato (MM 16240), Nocciola; red was the common colour (seen as search snippets; Giallo, Blu Scuro and Nero not found as original)"
+  },
+  "fa-carross-all": {
+   "url": "https://www.carross.eu/en/paint-ferrari-b38",
+   "what": "Carross, Ferrari colour codes: 189 factory colours each with its years of use and codes, e.g. Rosso Chiaro-Corsa 300 (1983-1997), Rosso Corsa 322 (1997 on), Rosso Barchetta 312C (1995-1997) and 320 (1997-2004), Rosso Scuderia 323 (2002 on), Giallo Modena 102 (1997-1998) and 4305 (1998 on), Bianco 100 (1982-1997), Bianco Avus 100 (1997 on), Argento Nurburgring 101C (1994 on), Grigio Titanio 704 (1994 on), Grigio Alloy 750 (1999 on), Grigio Ingrid 720/730 (1998 on), Blu Swaters 513C (1993 on), Blu Le Mans 516C (1993-1998), Azzurro Hyperion 517C (1994-1997), Azzurro California 524 (1997 on), Blu Tour de France 522 (1997 on), Blu Pozzi 520/521 (1997 on), Verde Inglese 606 (1993-1997), Verde British Racing 611 (1997 on), Verde Zeltweg 610 (1997-2008), Bianco Polo 905C (1993-1997), Oro Chiaro 104C (1981-2004), Nero Daytona 508/910 (1997 on), Nero 1240 and 1250, Giallo Fly 102/20-Y-490 (1982-2009); also Vinaccia 390 (1957), Grigio Ferro 790 and Grigio Medio 791 (1966), Grigio Scuro 700 (1981-1999) (a paint supplier's list: codes and years are the supplier's)"
+  },
+  "fa-carross-f40": {
+   "url": "https://www.carross.eu/en/paint-ferrari-f40-m606",
+   "what": "Carross, Ferrari F40 colour page: 23 shades listed for the F40 (Rosso Corsa, Rosso Scuderia, Blu Tour de France, Grigio Titanio, Bianco, Giallo Modena, Nero Daytona, Nero ...; a paint supplier's list, many are later repaints)"
+  },
+  "fa-ccw-dino": {
+   "url": "https://collectorscarworld.com/ferrari-246-gt-dino-any-color-you-like/",
+   "what": "Collectors Car World, Dino 246 GT/GTS factory colours with codes: Bianco Polo Park 20-W-152, Giallo Dino 20-Y-348, Giallo Fly 20-Y-191 (early yellow), Verde Germoglio 20-G-465, Azzurro Dino 20-A-349, Rosso Dino 20-R-350, Rosso Chiaro Ferrari 20-R-190 (Ferrari red), Azzurro metallizzato 106-A-32, Argento Auteuil metallizzato 106-E-1, Nero 106-B-43"
+  },
+  "fa-dino-search": {
+   "url": "https://www.ferrarichat.com/forum/threads/paint-codes-for-246-dino.177743/",
+   "what": "Search snippets on Dino 246 colours: Giallo Fly 20-Y-490 (Nuovo Giallo Fly), Blu Chiaro Metallizzato 106-A-38 (1970 car), Argento Auteuil 106-E-1, Blu Sera Metallizzato 106-A-18, Verde Pino Metallizzato 106-G-30 (forum list around 2007, entries with question marks; page itself blocked)"
+  },
+  "fa-dupont-f40": {
+   "url": "https://news.dupontregistry.com/blogs/features/comparison-ferrari-f40-vs-ferrari-f50",
+   "what": "DuPont Registry, F40 vs F50: says every F40 left the factory in one of five colours, Rosso Corsa, Giallo Modena, Rosso Barchetta, Nero or Argento Nurburgring (seen as a search snippet; other sources say all F40s were Rosso Corsa from the factory)"
+  },
+  "fa-ecr-250gt": {
+   "url": "https://exclusivecarregistry.com/model/ferrari/250-gt",
+   "what": "Exclusive Car Registry, Ferrari 250 GT (all variants): 31 colours incl. Argento, Argento Metallizzato, Azzurro Metallizzato, Bianco, Blu (7 cars), Blu Notte Metallizzato (page lists only part)"
+  },
+  "fa-ecr-250tr": {
+   "url": "https://exclusivecarregistry.com/model/ferrari/250-testa-rossa",
+   "what": "Exclusive Car Registry, Ferrari 250 Testa Rossa: owner-reported colours Bianco (2), Giallo Modena (2), Giallo, Blu, Dark Blue Metallic, Grigio Nurburgring (10 colours; includes repaints)"
+  },
+  "fa-ecr-288": {
+   "url": "https://exclusivecarregistry.com/model/ferrari/288-gto",
+   "what": "Exclusive Car Registry, Ferrari 288 GTO: owner-reported colours Giallo Modena (2), Giallo Fly, Argento Nurburgring, Bianco Avus, Blu Indiana, Dark Grey (not all original; a forum thread says the only yellow car was a pre-production one)"
+  },
+  "fa-ecr-330p4": {
+   "url": "https://exclusivecarregistry.com/model/ferrari/330-p4",
+   "what": "Exclusive Car Registry, Ferrari 330 P4: owner-reported colours Rosso Corsa (2) and Rosso (1)"
+  },
+  "fa-ecr-360search": {
+   "url": "https://www.pistonheads.com/gassing/topic.asp?h=0&f=63&t=126632",
+   "what": "Search snippets on Ferrari 360 colours (PistonHeads thread and colour archives): Rosso Corsa, Giallo Modena, Blu Tour de France, Argento Nurburgring (2001 car), Grigio Titanio and Nero Daytona (2000 car) all seen on 360s; Rosso Scuderia, Nero, Blu Pozzi and Argento in a 10-colour dealer list (seen as a search snippet; the page itself not opened)"
+  },
+  "fa-ecr-365": {
+   "url": "https://exclusivecarregistry.com/model/ferrari/365-gtb4",
+   "what": "Exclusive Car Registry, Ferrari 365 GTB/4: 94 owner-reported colours, the most common Argento (36), Argento Metallizzato (12), Argento Auteuil (10), Amaranto (2), Aqua Blue (1)"
+  },
+  "fa-ecr-512tr": {
+   "url": "https://exclusivecarregistry.com/model/ferrari/512-tr",
+   "what": "Exclusive Car Registry, Ferrari 512 TR: owner-reported colours, Rosso Metallizzato (9 cars); a search snippet on 512 TR sales adds Rosso Corsa over Nero, Blu Sera Metallizzato (two US cars), Nero, Verde Chiaro (one car)"
+  },
+  "fa-ecr-575": {
+   "url": "https://exclusivecarregistry.com/model/ferrari/575m-maranello",
+   "what": "Search snippets on the 575M Maranello: a 2002 car in Blu Pozzi, a 2003 car in Giallo Modena, a 2005 car in Nero Daytona, a French car in Blu Tour de France, German car in Grigio Titanio; paint guide lists Azzurro California and Grigio Alloy for the 575M (seen as search snippets; the registry model page itself returned nothing)"
+  },
+  "fa-ecr-f355": {
+   "url": "https://exclusivecarregistry.com/model/ferrari/f355",
+   "what": "Exclusive Car Registry, Ferrari F355: owner-reported colours Giallo Modena (16), Grigio Titanio Metallizzato (6, code 3238), Blu Tour de France (5), Argento Nurburgring, Blu Pozzi, Giallo (the page lists only part of the 9 colours)"
+  },
+  "fa-ecr-f50": {
+   "url": "https://exclusivecarregistry.com/model/ferrari/f50",
+   "what": "Exclusive Car Registry, Ferrari F50: owner-reported colours Giallo Modena (32), Nero DS (12), Grigio Argento (4), Argento Nurburgring (2), Blu Swaters (1), 8 colours in all"
+  },
+  "fa-ecr-gto": {
+   "url": "https://exclusivecarregistry.com/model/ferrari/250-gto",
+   "what": "Exclusive Car Registry, Ferrari 250 GTO: ten colours incl. Grigio Metallizzato (4 cars), Blu Scuro (2), BP Green (2), Azzurro Dino, Bianco, Blu Genziana (1 each)"
+  },
+  "fa-gtcarlot-f355": {
+   "url": "http://gtcarlot.com/colors/ferrari/All/F355/",
+   "what": "GTCarLot, All Ferrari F355 colours: Blu Swaters Metallic (dark blue, FER 513/C, 1995), Giallo Modena (code 102, 1995), Rosso Corsa (1995, 1998), Fly Yellow (1999), LeMans Blue (1997), plus red, yellow, silver, black and blue cars"
+  },
+  "fa-klassiek-f40": {
+   "url": "https://www.klassiekerweb.nl/en/merken/ferrari/ferrari-f40/",
+   "what": "Klassiekerweb, Ferrari F40: most claim every F40 left Maranello in Rosso Corsa; other colours would be repaints, though at least twelve non-red cars are claimed (seen as a search snippet)"
+  },
+  "fa-lusso-search": {
+   "url": "https://www.otsandco.com/project/1963-ferrari-250-gt-lusso",
+   "what": "Search snippets on 250 GT Lusso cars: Rosso Cina over white (Sports Car Digest), Blu Sera over red leather (OTS), Blu Chiaro (Classic Driver), Celeste (Fantasy Junction), Pino Verde (Hess Classic), Grigio Fumo (DK Engineering), Rosso Cordoba dark red on 1960s Ferraris (colori.info), one dark blue Italver 19391 M (Radical Mag) (seen as search snippets; no complete Lusso palette found)"
+  },
+  "fa-paintref-giallo": {
+   "url": "https://paintref.com/cgi-bin/colorcodedisplay.cgi?color=Giallo+Modena&rows=50",
+   "what": "PaintRef, Giallo Modena cross-reference: code 102 through 1996, 4305 from 1997; Rosso Corsa code 300 in 1995-1996, 322 from 1997 (seen as a search snippet)"
+  },
+  "fa-paulrussell-250tr": {
+   "url": "https://paulrussell.com/1958-ferrari-250-tr-testa-rossa/",
+   "what": "Paul Russell and Company, 1958 Ferrari 250 TR (chassis 0724): painted Belgian yellow with a red stripe nose to tail, a customer team car; the factory cars were red"
+  },
+  "fa-redheaded-colours": {
+   "url": "https://www.red-headed.com/testarossa_colours.html",
+   "what": "Red Headed (Testarossa reference site), Testarossa factory colours: 18 exterior paint codes as Ferrari lists them: FER 100 Bianco, 101/C Argento Metallizzato, 102 Giallo, 104/C Oro Chiaro Metallizzato, 300/6 Rosso Corsa, 305/C Rosso Metallizzato, 306/C Prugna, 503/C Blu Chiaro Metallizzato, 504/C Blu Sera Metallizzato, 505/C Azzurro Metallizzato, 506/C Blu Medio Metallizzato, 602/C Verde Chiaro, 603/C Verde Scuro, 604/C Verde Tenue, 700/C Grigio Metallizzato, 800/C Marrone, 901/C Nero Metallizzato, 1240 Nero (no years on the page; the Testarossa family, so the 512 TR's palette)"
+  },
+  "fa-scratches-f355": {
+   "url": "https://scratcheshappen.com/touch-up-paint/automotive/ferrari/f355/",
+   "what": "Scratches Happen touch-up list, Ferrari F355: 33 colours with codes incl. Argento Metallizzato 101/C, Azzurro Hyperion 517/C, Azzurro California 524, Bianco 100, Blu Le Mans 516/C, Blu Pozzi 521, Blu Swaters 513/C, Blu Tour de France 522, Giallo 102, Grigio Titanio 704, Nero 1250, Nero Daytona 910, Rosso Barchetta 320, Rosso Corsa 322, Verde Inglese 606, Verde Silverstone 607/C (aftermarket; no years)"
+  },
+  "fa-topcar-360": {
+   "url": "https://www.topcarrating.com/ferrari-colors-complete-list-with-paint-codes/",
+   "what": "Top Car Rating, Ferrari colours with codes: 360 / 575M commonly seen in Azzurro California 524 (metallic blue), Grigio Alloy 750 (metallic azure grey), Grigio Titano 3238/703 (metallic grey); F355 Blu Tour de France 522, Blu Swaters 516/513 (deep blue), Giallo Modena 4305 (aftermarket; codes conflict between sources)"
+  },
+  "fa-wiki-288": {
+   "url": "https://en.wikipedia.org/wiki/Ferrari_288_GTO",
+   "what": "Wikipedia, Ferrari 288 GTO: all road cars and Evoluziones painted Rosso Corsa (seen as a search snippet)"
+  },
+  "fa-wiki-gto": {
+   "url": "https://en.wikipedia.org/wiki/Ferrari_250_GTO",
+   "what": "Wikipedia, Ferrari 250 GTO, chassis table with factory colours: Rosso Cina (about 21 of 36 cars, some two-tone), red/blue, silver metallic, grey (Grigio metallic) with or without a stripe, BP green (2), blue metallic with stripe, maroon with white roof, pale green, Blu scuro/Rosso, Bianco (one car, 3729GT)"
+  },
+  "fb-612-snippets": {
+   "url": "https://www.carsdirect.com/ferrari/612-scaglietti/2006/colors",
+   "what": "CarsDirect 2006 612 colours (seen as a search snippet; the page itself was blocked): Argento Nurburgring, Blu Tour de France, Giallo Modena, Grigio Titanio, Nero Daytona, Rosso Scuderia, Rosso Corsa, Blu Nart, Blu Pozzi, Bianco Avus, Verde Zeltweg; another site lists 2005 Blu Mirabeau, Grigio Titanio, Nero Daytona, Silverstone, Tour de France Blue; an Autoblog report of 2006 says Rubino Micalizzato and Blu Mirabeau were added for the 612"
+  },
+  "fb-autoencyclo-599": {
+   "url": "https://www.autoencyclopedie.com/coloris-ferrari-599-gtb-fiorano",
+   "what": "Autoencyclopedie, 599 GTB Fiorano colours: 30 names incl. Argento Nurburgring, Avorio, Bianco Avus, Blu Abu Dhabi, Blu California, Blu Indigo, Blu Mirabeau, Blu Pozzi, Blu Scozia, Blu Tour de France, Celeste, Giallo Modena, Grigio Alloy, Grigio Ferro, Grigio Ingrid, Grigio Medio, Grigio Scuro, Grigio Silverstone, Grigio Titanio, Nero, Nero Daytona, Rosso Burgundy, Rosso Corsa, Rosso Mugello, Rosso Rubino, Rosso Scuderia, Verde, Vinaccia (no years or codes)"
+  },
+  "fb-autogespot-599": {
+   "url": "https://www.autogespot.com/colors-of-the-rainbow-ferrari-599-gtb-fiorano",
+   "what": "Autogespot, colours of the 599 GTB Fiorano: official Argento Nurburgring, Bianco Avus, Blu Abu Dhabi, Blu Mirabeau, Blu Pozzi, Giallo Modena, Grigio Alloy, Grigio Medio, Grigio Silverstone, Grigio Scuro, Grigio Titanio, Rosso Corsa, Rosso Scuderia, Rosso Mugello, Nero Daytona, Vinaccia (names only)"
+  },
+  "fb-autopadre-599": {
+   "url": "https://www.autopadre.com/colors/ferrari-599",
+   "what": "AutoPadre, Ferrari 599 colours by US model year: 2008 and 2009 Black, Black Daytona, Blue Abu Dhabi, Blue California, Blue Indigo, Blue Mirabeau, Blue Pozzi, Blue Tour De France, Gray Alloy, Gray Gun Metal Metallic, Gray Ingrid, Gray Silverstone, Gray Titanium, Red Burgundy, Red Corsa, Red Mugello, Red Scuderia, Ruby Metallic, Silver Nurburgring, White Avus, Yellow Modena; 2010 and 2011 the Italian-named list with Avorio, Avio, Celeste, Azzurro, Blu Scozia, Grigio Ferro, Grigio Medio, Grigio Scuro, Nero, Verde, Vinaccia"
+  },
+  "fb-autopadre-california": {
+   "url": "https://www.autopadre.com/colors/ferrari-california",
+   "what": "AutoPadre, Ferrari California by US model year: 2009 Avio, Avorio, Azzurro Metallic, Black, Black Daytona, Blu Scozia, Blue Abu Dhabi, Blue California, Blue Mirabeau, Blue Pozzi, Blue Tour De France, Celeste, Gray Alloy, Gray Ingrid, Gray Silverstone, Gray Titanium, Grigio Ferro, Grigio Medio, Grigio Scuro, Red Corsa, Red Mugello, Red Scuderia, Silver Nurburgring, Verde, Vinaccia, White Avus, Yellow Modena; 2010 the same in Italian with Azzurro California, Nuovo Blu Pozzi, Nuovo Grigio Ingrid"
+  },
+  "fb-carpaints-gto": {
+   "url": "https://www.carpaints.co/cars/model/variant/ferrari-599-gto",
+   "what": "carpaints.co, 599 GTO paints: standard range Argento Nurburgring, Bianco Avus / Grigio Silverstone Opaco, Blu Scozia / Grigio Silverstone Opaco, Grigio Silverstone; Tailor Made Bianco Avus, Grigio Ingrid / Nero DS, Rubino Micalizzato / Grigio Silverstone Opaco (no codes)"
+  },
+  "fb-chipex-599": {
+   "url": "https://chipex.co.uk/pages/ferrari-599-gtb-fiorano",
+   "what": "Chipex (touch-up paint), Ferrari 599 GTB Fiorano: 19 Ferrari colours with the maker-style codes, e.g. Rosso Corsa 322, Rosso Mugello Lucido 325, Rosso Scuderia, Giallo Modena, Grigio Silverstone, Grigio Titanio, Grigio Ingrid Lucido, Nero Daytona Lucido 508, Argento Nurburgring, Blu Abu Dhabi, Blu Mirabeau, Blu Nart, Blu Pozzi (aftermarket; no years per colour)"
+  },
+  "fb-enzo-snippets": {
+   "url": "https://www.ferrarichat.com/forum/threads/standard-ferrari-enzo-colors.212686/",
+   "what": "FerrariChat Enzo threads and an RM Sotheby's lot (seen as search snippets): the Enzo was announced in three colours, Rosso Corsa, Giallo Modena and Nero, then opened to the full range; owners name Rosso Corsa, Rosso Scuderia, Bianco, Argento Nurburgring, Nero, Giallo Modena, Blu Tour de France, Blu Pozzi, Grigio Titanio; nine Enzos left the factory in Argento Nurburgring"
+  },
+  "fb-ferraricolors-599": {
+   "url": "https://ferraricolors.home.blog/599-gtb/",
+   "what": "Ferrari colours blog, 599 GTB page: Argento Nurburgring, Bianco Avus, Bianco Avorio, Blu Abu Dhabi, Blu Mirabeau, Blu Tour de France, Giallo Modena, Grigio Ingrid, Grigio Medio, Grigio Titanio, Nero Daytona, Rosso Fiorano, Rosso Mugello, Rosso Scuderia and more (names only)"
+  },
+  "fb-ferraricolors-612": {
+   "url": "https://ferraricolors.home.blog/612-2/",
+   "what": "Ferrari colours blog, 612 Scaglietti page: Argento Nurburgring, Azzurro California, Bianco Avorio, Bianco Fuji, Blu Abu Dhabi, Blu Avio, Blu Elettrico, Blu Mirabeau, Blu Scozia, Blu Tour de France, Giallo Modena, Grigio Ferro, Grigio Ingrid, Grigio Silverstone, Nero Daytona, Rosso Barchetta, Rosso Corsa, Rosso Rubino, Verde Abetone (names only)"
+  },
+  "fb-ferraricolors-california": {
+   "url": "https://ferraricolors.home.blog/california/",
+   "what": "Ferrari colours blog, California page: Azzurro California, Bianco Avus, Blu Abu Dhabi, Blu Mirabeau, Blu Pozzi, Blu Tour de France, Grigio Alloy, Grigio Ingrid, Grigio Medio, Nero Daytona, Rosso Mugello, Rosso Scuderia, Giallo Modena, Verde Pino and more (names only)"
+  },
+  "fb-ferraricolors-enzo": {
+   "url": "https://ferraricolors.home.blog/enzo/",
+   "what": "Ferrari colours blog, Enzo page: Argento Nurburgring, Bianco Avus, Blu Tour de France, Grigio Titanio Metallizzato, Rosso Corsa, Rosso Dino, Rosso Monza, Rosso Scuderia, Grigio Carbon, Giallo Modena, Nero Daytona (names only)"
+  },
+  "fb-ferraricolors-gto": {
+   "url": "https://ferraricolors.home.blog/599-gto/",
+   "what": "Ferrari colours blog, 599 GTO page: Argento Nurburgring, Bianco Avus, Blu Abu Dhabi, Blu Scozia, Giallo Modena, Giallo Triplo Strato, Grigio Ferro, Nero Daytona, Rosso Barchetta, Rosso Corsa, Rosso Mugello, Rosso Rubino, Rosso Scuderia, Rosso Fuoco, Rosso Monza, Rosso Vinaccia (names only)"
+  },
+  "fb-topcarrating-codes": {
+   "url": "https://www.topcarrating.com/ferrari-colors-complete-list-with-paint-codes/",
+   "what": "Top Car Rating, Ferrari colours with paint codes (Rosso Corsa 322, Rosso Mugello 325, Nero Daytona 508 agree with Chipex; other codes in that table conflict with Chipex and were not used)"
+  },
+  "fc-atu-458-2011": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ferrari/2011/458-italia/",
+   "what": "AutomotiveTouchup, 2011 Ferrari 458 Italia: Bianco Avus 100, Argento 101/C, Rosso Scuderia 323, Rosso Mugello 325, Blu Pozzi 520, Blu Tour de France Metallic 522, Grigio Titanio 704, Grigio Ingrid 720, Grigio Silverstone 740, Grigio Alloy 750 (aftermarket touch-up list)"
+  },
+  "fc-atu-458spider-2012": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ferrari/2012/458-spider/",
+   "what": "AutomotiveTouchup, 2012 Ferrari 458 Spider: Bianco Avus 100, Argento 101/C, Rosso Fuoco, Rosso F1, Grigio Ferro 790, Rosso Maranello, Rosso Barchetta, Rosso Corsa 322, Rosso Scuderia 323, Rubino Micalizzato 324, Rosso Mugello 325, Vinaccia 390, Giallo Modena 4305, Nero Daytona 508, Blu Swaters, Blu Pozzi 520, Blu Tour de France 522, Blu NART 523, Azzurro California 524, Blu Mirabeau 525, Blu Abu Dhabi 526, Avio 591, Blu Scozia 593, Verde British Racing 611, Grigio Titanio 704, Ingrid 720, Silverstone 740, Alloy 750, Scuro 792 (aftermarket list of the 2012 model's paints)"
+  },
+  "fc-atu-f12-2013": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ferrari/2013/f12-berlinetta/",
+   "what": "AutomotiveTouchup, 2013 Ferrari F12 Berlinetta: Bianco Avus 100, Argento 101/C, Rosso Scuderia 323, Rosso Mugello 325, Blu Pozzi 520, Blu Tour de France 522, Grigio Titanio 704, Grigio Silverstone 740, Grigio Alloy 750"
+  },
+  "fc-atu-f430-2005": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ferrari/2005/f430/",
+   "what": "AutomotiveTouchup, 2005 Ferrari F430: Nero 1250, Bianco Fuji Pearl, Avorio 190, Rosso Barchetta 320, Rosso Corsa 322, Rubino Micalizzato 324, Giallo Modena 4305, Blu Swaters, Blu Pozzi 520, Blu NART, Blu Mirabeau 525, Verde Zeltweg, Grigio Titanio 704, Grigio Silverstone 740, Grigio Alloy 750, Nero Daytona (aftermarket list)"
+  },
+  "fc-atu-ff-2011": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ferrari/2011/ff/",
+   "what": "AutomotiveTouchup, 2011 Ferrari FF: Bianco Avus, Argento, Rosso Barchetta 320, Rosso Fiorano, Rubino Micalizzato, Rosso Scuderia 323, Rosso Mugello 325, Vinaccia, Blu Swaters, Blu Pozzi, Blu Tour de France, Blu NART, Avio, Blu Scozia, Verde British Racing, Canna di Fucile, Grigio Titanio, Ingrid, Silverstone, Alloy, Ferro, Scuro (aftermarket list, mixes years)"
+  },
+  "fc-atu-laferrari-2014": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/ferrari/2014/laferrari/",
+   "what": "AutomotiveTouchup, 2014 Ferrari LaFerrari: Rosso Corsa 322, Giallo Triplo Strato, Nero and many other Ferrari paints (aftermarket list, not the car's own range)"
+  },
+  "fc-autopadre-458": {
+   "url": "https://www.autopadre.com/colors/ferrari-458",
+   "what": "AutoPadre, Ferrari 458 colours (2010-2015): the same 27 names for 2010 and 2011 with colour families"
+  },
+  "fc-autopadre-ff": {
+   "url": "https://www.autopadre.com/colors/ferrari-ff",
+   "what": "AutoPadre, Ferrari FF colours by year (2012 lists 45 body colours incl. Blu Abu Dhabi, Blu Mirabeau, Nero Daytona, Rosso Dino, Verde Zeltweg; the FF ran 2012-2016 in the US)"
+  },
+  "fc-carpaints-f12": {
+   "url": "https://www.carpaints.co/cars/model/variant/ferrari-f12-berlinetta",
+   "what": "carpaints.co, F12 Berlinetta paints: standard Blu Tour de France, Canna di Fucile, Grigio Alloy, Rosso Berlinetta, Rosso Maranello, Rosso Scuderia, Verde British Racing; Tailor Made Bianco Fuji and others (no years)"
+  },
+  "fc-carsdirect-f12": {
+   "url": "https://www.carsdirect.com/ferrari/f12berlinetta/2013/colors",
+   "what": "CarsDirect, 2013 F12berlinetta: 16 body colours incl. Argento Nurburgring, Bianco Avus, Blu Abu Dhabi, Blu Tour de France, Giallo Modena, Grigio Silverstone, Nero Daytona, Nero, Rosso Corsa, Rosso Mugello, Rosso Scuderia (seen as a search snippet; the page itself would not load)"
+  },
+  "fc-carsdirect-f430": {
+   "url": "https://www.carsdirect.com/ferrari/f430/2008/colors",
+   "what": "CarsDirect, 2006-2009 F430 colours: 21 to 23 body colours incl. Rubino Micalizzato (2006, 2007), Blue Indigo, Blue Mirabeau, Blue Pozzi, Blue Tour de France, Gray Alloy, Gray Gun Metal, Gray Ingrid, Gray Silverstone, Gray Titanium, Silver Nurburgring, Black Daytona, Yellow Modena (seen as search snippets; the page itself would not load)"
+  },
+  "fc-carsdirect-laferrari": {
+   "url": "https://www.carsdirect.com/ferrari/laferrari/2014/colors",
+   "what": "CarsDirect, 2014 and 2015 LaFerrari: exterior options Giallo Modena, Nero, Rosso Corsa (seen as a search snippet)"
+  },
+  "fc-carspecs-458": {
+   "url": "https://carspecs.org/colors/ferrari/458-italia/",
+   "what": "CarSpecs, 458 Italia colours by year: 2010 and 2011 both list 27 body colours (Argento Nurburgring, Avio, Avorio, Azzurro, Bianco Avus, Blu Abu Dhabi, Blu Mirabeau, Blu Pozzi, Blu Scozia, Blu Tour de France, Celeste, Giallo Modena, Grigio Alloy, Ferro, Ingrid, Medio, Scuro, Silverstone, Titanio, Nero, Nero Daytona, Rosso Corsa, Rosso Mugello, Rosso Scuderia, Verde, Vinaccia); 2012 adds Rosso Dino, Rosso Fiorano, Rubino Micalizzato, Canna di Fucile, Blu Swaters, Blu NART, Blu Le Mans and others"
+  },
+  "fc-complex-laferrari": {
+   "url": "https://www.complex.com/sports/2013/03/ferrari-flaunts-the-laferrari-in-two-new-colors",
+   "what": "Complex, March 2013: Ferrari's online visualizer shows the LaFerrari in Rosso Corsa, Nero and Giallo Modena (seen as a search snippet)"
+  },
+  "fc-ferrarichat-fuji": {
+   "url": "https://www.ferrarichat.com/forum/threads/bianco-fuji-f430-detail.484058/",
+   "what": "FerrariChat, Bianco Fuji F430 detail: a 2007 F430 in the Bianco Fuji pearl white, a rare paid option (seen as a search snippet; other listings show 2007-2009 F430s and Scuderias in it)"
+  },
+  "fc-ferrarichat-triplo": {
+   "url": "https://www.ferrarichat.com/forum/threads/2011-458-italia-giallo-triplo-strato-triple-pearl-yellow.480462/",
+   "what": "FerrariChat, 2011 458 Italia in Giallo Triplo Strato (triple pearl yellow): the tri-coat yellow came in with the 458 (seen as a search snippet)"
+  },
+  "fc-gtcarlot-f430": {
+   "url": "http://gtcarlot.com/colors/Ferrari/All/F430/",
+   "what": "gtcarlot F430 colours by year, as quoted by a search summary: 2005 cars in Argento Nurburgring, Grigio Titanio, Nero, Nero Daytona, Rosso Corsa, Rosso Scuderia, Silverstone; Pozzi Blue from 2006; Blue Mirabeau 2007 (seen as a search snippet; the page itself would not load)"
+  },
+  "fc-netcarshow-f12": {
+   "url": "https://www.netcarshow.com/ferrari/2013-f12berlinetta/",
+   "what": "Ferrari press release for the F12berlinetta (via NetCarShow): two new paint colours, Rosso Berlinetta and Aluminium, made for the car, beside 16 standard-range colours and 10 historic ones"
+  },
+  "fc-rmsothebys-fxx": {
+   "url": "https://rmsothebys.com/en/auctions/az15/arizona/lots/r236-2005-ferrari-fxx-evoluzione/181414",
+   "what": "RM Sotheby's, 2005 FXX Evoluzione: chassis 145369 in pearl white with red trim, other FXX in Rosso Corsa / Rosso Scuderia (seen as search snippets; no official FXX colour list found)"
+  },
+  "fc-sj-458": {
+   "url": "https://stevenjohnson.me/cars/ferrari-458-exterior-colors/",
+   "what": "StevenJohnson.me, 458 exterior colours: Rosso Mugello a dark non-metallic red, Blu Abu Dhabi a dark blue metallic with a hint of green, Bianco Avus solid white, Rosso Scuderia brighter than Rosso Corsa, Giallo Modena a bright yellow"
+  },
+  "fc-topcarrating": {
+   "url": "https://www.topcarrating.com/ferrari-colors-complete-list-with-paint-codes/",
+   "what": "TopCarRating, Ferrari colours with codes: Rosso Corsa 322, Rosso Scuderia 323 (F430), Giallo Modena 4305, Bianco Avus 100, Argento Nurburgring 101/C, Blu Pozzi 520, Blu Tour de France 522, Blu Abu Dhabi, Canna di Fucile 703 (F430), Grigio Titanio 704, Grigio Silverstone 740, Grigio Alloy 750, Nero Daytona (aftermarket; names and codes only, no years)"
+  },
+  "fc-vernici-f430": {
+   "url": "https://carpaintcode.vernicispray.co.uk/1-en-6804-ferrari-f430.jsp",
+   "what": "VerniciSpray, Ferrari F430 colour codes (2007-2008): Avus White 100, Black 1250, Rosso Scuderia 133345, Silverstone Grey Metallic, Titanium Grey Metallic, California Light Blue Metallic, Blu Tour de France Metallic"
+  }
+ },
+ "cars": {
+  "FER_11_550Maranello_05": {
+   "car_id": 522,
+   "year": 2005,
+   "make": "Ferrari",
+   "model": "#11 Larbre Competition 550 Maranello GTS",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FER_12_333SP_98": {
+   "car_id": 524,
+   "year": 1998,
+   "make": "Ferrari",
+   "model": "#12 333 SP",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FER_250GTLusso_63": {
+   "car_id": 1578,
+   "year": 1962,
+   "make": "Ferrari",
+   "model": "250 GT Berlinetta Lusso",
+   "origin": "port from Forza Horizon 2 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Cina",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-lusso-search",
+      "fa-wiki-gto"
+     ],
+     "note": "the bright red; a Lusso is documented in Rosso Cina; Rosso Chiaro (20-R-190) was Ferrari's other period red",
+     "runner_up": "Rosso Chiaro"
+    },
+    "2": {
+     "name": "Rosso Cordoba",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-lusso-search"
+     ],
+     "note": "a dark red solid; Rosso Cordoba is a dark red of the 1960s Ferraris (the Daytona list has it as a metallic)",
+     "runner_up": "Rosso Rubino"
+    },
+    "3": {
+     "name": "Rosso Cordoba",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-lusso-search",
+      "fa-365-bluemel"
+     ],
+     "note": "a maroon metallic, the metallic dark red of the Daytona-era list",
+     "runner_up": "Rosso Rubino"
+    },
+    "4": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "fa-lusso-search"
+     ],
+     "note": "a very dark red-brown metallic; no Lusso colour could be tied to it",
+     "runner_up": "Amaranto"
+    },
+    "5": {
+     "name": "Verde Pino",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-lusso-search"
+     ],
+     "note": "a dark green; a Lusso is documented in Pino Verde",
+     "runner_up": "Verde Scuro"
+    },
+    "6": {
+     "name": "Blu Chiaro",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-lusso-search"
+     ],
+     "note": "a light solid blue; a Lusso is documented in Blu Chiaro",
+     "runner_up": "Celeste"
+    },
+    "7": {
+     "name": "Blu Sera",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-lusso-search"
+     ],
+     "note": "a dark blue metallic; a 1963 Lusso is documented in Blu Sera",
+     "runner_up": "Blu Notte"
+    },
+    "8": {
+     "name": "Nero",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-lusso-search",
+      "fa-ccw-dino"
+     ],
+     "note": "Ferrari's solid black of the period",
+     "runner_up": "Grigio Fumo"
+    },
+    "9": {
+     "name": "Grigio Fumo",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-lusso-search"
+     ],
+     "note": "a mid grey metallic; a 1964 Lusso is documented in Grigio Fumo",
+     "runner_up": "Grigio Ferro"
+    },
+    "10": {
+     "name": "Light Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "fa-lusso-search"
+     ],
+     "note": "a pale grey-green metallic; no matching Lusso colour found",
+     "runner_up": "Grigio Conchiglia"
+    },
+    "11": {
+     "name": "Grey Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "fa-lusso-search"
+     ],
+     "note": "a teal-grey metallic; no matching Lusso colour found",
+     "runner_up": "Verde Medio"
+    },
+    "12": {
+     "name": "Argento",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-ecr-250gt"
+     ],
+     "note": "a pale grey solid, the silver of the 250 GT registry; Bianco is the other light option",
+     "runner_up": "Bianco"
+    }
+   }
+  },
+  "FER_250GTO_64": {
+   "car_id": 249,
+   "year": 1964,
+   "make": "Ferrari",
+   "model": "250 GTO",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Cina",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-wiki-gto"
+     ],
+     "note": "Ferrari's red on the factory 250 GTOs (about 21 of the 36 cars); the racing red is also called Rosso Corsa",
+     "runner_up": "Rosso Corsa"
+    },
+    "2": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "fa-wiki-gto",
+      "fa-ecr-gto"
+     ],
+     "note": "a solid yellow; no factory 250 GTO is listed in yellow, so no maker name could be tied to it",
+     "runner_up": "Giallo Fly"
+    },
+    "3": {
+     "name": "Grigio Metallizzato",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-wiki-gto",
+      "fa-ecr-gto"
+     ],
+     "note": "the pale silver metallic; the factory list has silver / grey metallic cars (4 in the registry)",
+     "runner_up": "Argento Metallizzato"
+    },
+    "4": {
+     "name": "Azzurro Dino",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-ecr-gto",
+      "fa-wiki-gto"
+     ],
+     "note": "a grey-blue metallic; the GTO list has one Azzurro Dino and one blue metallic car",
+     "runner_up": "Blu Genziana"
+    }
+   }
+  },
+  "FER_250GT_60": {
+   "car_id": 1271,
+   "year": 1957,
+   "make": "Ferrari",
+   "model": "250 GT California",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-cal-search"
+     ],
+     "note": "Ferrari's red; red was the usual colour on California Spiders",
+     "runner_up": "Rosso Cina"
+    },
+    "2": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "fa-cal-search"
+     ],
+     "note": "a solid yellow; no original yellow California was found",
+     "runner_up": "Giallo Modena"
+    },
+    "3": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "fa-ecr-250gt"
+     ],
+     "note": "a navy solid; the 250 GT registry has Blu and Blu Notte Metallizzato cars but nothing tied this one",
+     "runner_up": "Blu Notte"
+    },
+    "4": {
+     "name": "Bianco",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-cal-search"
+     ],
+     "note": "documented original colour of several California Spiders (also Bianco Saratoga)",
+     "runner_up": "Bianco Saratoga"
+    },
+    "5": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "fa-cal-search"
+     ],
+     "note": "a solid black; Nero appears as a repaint or interior colour in the sources, not as a confirmed original body colour",
+     "runner_up": "Nero"
+    }
+   }
+  },
+  "FER_250TestaRossa_57": {
+   "car_id": 1154,
+   "year": 1957,
+   "make": "Ferrari",
+   "model": "250 Testa Rossa",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-paulrussell-250tr",
+      "fa-ecr-250tr"
+     ],
+     "note": "the factory team's racing red",
+     "runner_up": "Rosso Cina"
+    },
+    "2": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "fa-ecr-250tr"
+     ],
+     "note": "a solid black; no black Testa Rossa was found",
+     "runner_up": "Nero"
+    },
+    "3": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "fa-paulrussell-250tr"
+     ],
+     "note": "Belgian racing yellow, as on the customer car 0724 TR (painted yellow with a red stripe); not a named Ferrari colour",
+     "runner_up": "Giallo Modena"
+    },
+    "4": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "fa-ecr-250tr"
+     ],
+     "note": "a navy solid, a customer racing colour; the registry lists Blu and Dark Blue Metallic cars",
+     "runner_up": "Blu Scuro"
+    }
+   }
+  },
+  "FER_2_312PB_72": {
+   "car_id": 1465,
+   "year": 1971,
+   "make": "Ferrari",
+   "model": "#2 312 PB",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FER_30_333SP_98": {
+   "car_id": 1096,
+   "year": 1998,
+   "make": "Ferrari",
+   "model": "#30 MOMO Doran Racing F333 SP",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FER_330P4_67": {
+   "car_id": 252,
+   "year": 1967,
+   "make": "Ferrari",
+   "model": "330 P4",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ecr-330p4"
+     ],
+     "note": "the P4's factory red"
+    },
+    "2": {
+     "name": "Rosso Corsa",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ecr-330p4"
+     ],
+     "note": "the same red with a yellow stripe set",
+     "variant": "yellow stripe"
+    },
+    "3": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "fa-ecr-330p4"
+     ],
+     "note": "a solid black; the registry has only red P4s",
+     "runner_up": "Nero"
+    }
+   }
+  },
+  "FER_355Berlinetta_94": {
+   "car_id": 253,
+   "year": 1994,
+   "make": "Ferrari",
+   "model": "F355 Berlinetta",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-gtcarlot-f355",
+      "fa-scratches-f355",
+      "fa-paintref-giallo"
+     ],
+     "note": "the F355's red (code 300 in 1994-1996, 322 later)",
+     "runner_up": "Rosso Barchetta"
+    },
+    "2": {
+     "name": "Rosso Barchetta",
+     "code": "312C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all",
+      "fa-scratches-f355"
+     ],
+     "note": "the second red; Rosso Barchetta (312C) was in use from 1995",
+     "runner_up": "Rosso Corsa"
+    },
+    "3": {
+     "name": "Giallo Modena",
+     "code": "102",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-gtcarlot-f355",
+      "fa-ecr-f355"
+     ],
+     "note": "the solid yellow; the F355's yellow (code 102 in 1995)"
+    },
+    "4": {
+     "name": "Bianco Avus",
+     "code": "100",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-scratches-f355",
+      "fa-carross-all"
+     ],
+     "note": "the solid white (Bianco, code 100; F355 owners write it Avus White)",
+     "runner_up": "Bianco"
+    },
+    "5": {
+     "name": "Oro Chiaro Metallizzato",
+     "code": "104/C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-redheaded-colours",
+      "fa-carross-all"
+     ],
+     "note": "a pale cream-gold metallic; Oro Chiaro Metallizzato was in use to 2004",
+     "runner_up": "Argento Metallizzato"
+    },
+    "6": {
+     "name": "Argento Nurburgring",
+     "code": "101C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-carross-all",
+      "fa-ecr-f355"
+     ],
+     "note": "a light silver metallic; Argento Nurburgring is on F355s in the registry",
+     "runner_up": "Grigio Titanio"
+    },
+    "7": {
+     "name": "Grigio Titanio",
+     "code": "704",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all",
+      "fa-ecr-f355"
+     ],
+     "note": "the darker silver metallic; Grigio Titanio is on 6 F355s in the registry",
+     "runner_up": "Argento Nurburgring"
+    },
+    "8": {
+     "name": "Bianco Polo",
+     "code": "905C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all"
+     ],
+     "note": "a pale blue-white metallic; Bianco Polo (905C) was in use 1993-1997",
+     "runner_up": "Argento Nurburgring"
+    },
+    "9": {
+     "name": "Azzurro Hyperion",
+     "code": "517C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all",
+      "fa-scratches-f355"
+     ],
+     "note": "a light blue metallic; Azzurro Hyperion was in use 1994-1997 (Azzurro California came in 1997)",
+     "runner_up": "Azzurro California"
+    },
+    "11": {
+     "name": "Blu Swaters",
+     "code": "513C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-gtcarlot-f355",
+      "fa-carross-all"
+     ],
+     "note": "the dark blue metallic; an F355 is documented in Blu Swaters Metallic (FER 513/C, 1995)",
+     "runner_up": "Blu Tour de France"
+    },
+    "12": {
+     "name": "Blu Le Mans",
+     "code": "516C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all",
+      "fa-gtcarlot-f355"
+     ],
+     "note": "a near-black navy; Blu Le Mans was in use 1993-1998 (Blu Pozzi came in 1997)",
+     "runner_up": "Blu Pozzi"
+    },
+    "13": {
+     "name": "Verde Inglese",
+     "code": "606",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all",
+      "fa-scratches-f355"
+     ],
+     "note": "a very dark green shown as a near-black swatch; British racing green, in use 1993-1997",
+     "runner_up": "Verde Silverstone"
+    },
+    "14": {
+     "name": "Nero",
+     "code": "1240",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-redheaded-colours",
+      "fa-scratches-f355"
+     ],
+     "note": "the solid black",
+     "runner_up": "Nero Daytona"
+    }
+   }
+  },
+  "FER_355Challenge_95": {
+   "car_id": 339,
+   "year": 1995,
+   "make": "Ferrari",
+   "model": "F355 Challenge",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-paintref-giallo",
+      "fa-scratches-f355"
+     ],
+     "note": "the usual colour of the one-make Challenge cars; no separate Challenge palette was found"
+    },
+    "2": {
+     "name": "Giallo Modena",
+     "code": "102",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-ecr-f355",
+      "fa-paintref-giallo"
+     ],
+     "note": "a solid yellow; Challenge cars were built in the owner's choice of road colours, no list found",
+     "runner_up": "Giallo"
+    }
+   }
+  },
+  "FER_360Challenge_03": {
+   "car_id": 297,
+   "year": 2003,
+   "make": "Ferrari",
+   "model": "360 Challenge",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ecr-360search",
+      "fa-carross-all"
+     ],
+     "note": "the usual colour of the one-make Challenge cars; no separate Challenge palette was found",
+     "runner_up": "Rosso Scuderia"
+    },
+    "2": {
+     "name": "Rosso Scuderia",
+     "code": "323",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all",
+      "fa-ecr-360search"
+     ],
+     "note": "the second red; Rosso Scuderia was new in 2002 and is the brighter red",
+     "runner_up": "Rosso Barchetta"
+    },
+    "3": {
+     "name": "Giallo Modena",
+     "code": "4305",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ecr-360search",
+      "fa-topcar-360"
+     ],
+     "note": "the solid yellow"
+    },
+    "4": {
+     "name": "Oro Chiaro Metallizzato",
+     "code": "104/C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-redheaded-colours",
+      "fa-carross-all"
+     ],
+     "note": "a pale cream-gold metallic; the closest Ferrari name found",
+     "runner_up": "Argento Nurburgring"
+    },
+    "5": {
+     "name": "Argento Nurburgring",
+     "code": "101C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ecr-360search",
+      "fa-carross-all"
+     ],
+     "note": "the light silver metallic",
+     "runner_up": "Grigio Alloy"
+    },
+    "6": {
+     "name": "Grigio Titanio",
+     "code": "3238",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-topcar-360",
+      "fa-ecr-360search"
+     ],
+     "note": "the darker silver metallic",
+     "runner_up": "Grigio Ingrid"
+    },
+    "7": {
+     "name": "Grigio Alloy",
+     "code": "750",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-topcar-360",
+      "fa-carross-all"
+     ],
+     "note": "a pale blue-white metallic",
+     "runner_up": "Bianco Polo"
+    },
+    "8": {
+     "name": "Blu Swaters",
+     "code": "513C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all",
+      "fa-topcar-360"
+     ],
+     "note": "the dark blue metallic",
+     "runner_up": "Blu Tour de France"
+    },
+    "9": {
+     "name": "Blu Pozzi",
+     "code": "520",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all"
+     ],
+     "note": "a near-black navy solid",
+     "runner_up": "Blu Le Mans"
+    },
+    "10": {
+     "name": "Azzurro California",
+     "code": "524",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-topcar-360",
+      "fa-carross-all"
+     ],
+     "note": "a light blue metallic",
+     "runner_up": "Azzurro Hyperion"
+    },
+    "11": {
+     "name": "Verde British Racing",
+     "code": "611",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all"
+     ],
+     "note": "a very dark green shown as a near-black swatch",
+     "runner_up": "Verde Zeltweg"
+    },
+    "12": {
+     "name": "Nero",
+     "code": "1250",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-carross-all",
+      "fa-ecr-360search"
+     ],
+     "note": "the solid black",
+     "runner_up": "Nero Daytona"
+    }
+   }
+  },
+  "FER_360_99": {
+   "car_id": 254,
+   "year": 1999,
+   "make": "Ferrari",
+   "model": "360 Modena",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ecr-360search",
+      "fa-carross-all"
+     ],
+     "note": "the 360's red (322 from 1997)",
+     "runner_up": "Rosso Scuderia"
+    },
+    "2": {
+     "name": "Rosso Barchetta",
+     "code": "320",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all",
+      "fa-ecr-360search"
+     ],
+     "note": "the second red; Rosso Barchetta (320) was in use 1997-2004 (Rosso Scuderia, 323, came in 2002)",
+     "runner_up": "Rosso Scuderia"
+    },
+    "3": {
+     "name": "Giallo Modena",
+     "code": "4305",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fa-ecr-360search",
+      "fa-topcar-360",
+      "fa-carross-all"
+     ],
+     "note": "the solid yellow, unchanged through the 360's years"
+    },
+    "5": {
+     "name": "Verde British Racing",
+     "code": "611",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all"
+     ],
+     "note": "a very dark green shown as a near-black swatch; British racing green was in use from 1997",
+     "runner_up": "Verde Zeltweg"
+    },
+    "7": {
+     "name": "Blu Swaters",
+     "code": "513C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all",
+      "fa-topcar-360"
+     ],
+     "note": "the dark blue metallic; told from Blu Tour de France by darkness",
+     "runner_up": "Blu Tour de France"
+    },
+    "8": {
+     "name": "Blu Pozzi",
+     "code": "520",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all",
+      "fa-scratches-f355"
+     ],
+     "note": "a near-black navy solid (Blu Pozzi, in use from 1997)",
+     "runner_up": "Blu Le Mans"
+    },
+    "9": {
+     "name": "Azzurro California",
+     "code": "524",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-topcar-360",
+      "fa-carross-all"
+     ],
+     "note": "a light blue metallic; Azzurro California is on the 360 and 575M lists",
+     "runner_up": "Azzurro Hyperion"
+    },
+    "10": {
+     "name": "Bianco Avus",
+     "code": "100",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-carross-all",
+      "fa-scratches-f355"
+     ],
+     "note": "the solid white",
+     "runner_up": "Bianco"
+    },
+    "11": {
+     "name": "Grigio Titanio",
+     "code": "3238",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-topcar-360",
+      "fa-ecr-360search"
+     ],
+     "note": "the darker silver metallic; Grigio Titanio is on 360s (seen on a 2000 car)",
+     "runner_up": "Grigio Ingrid"
+    },
+    "12": {
+     "name": "Oro Chiaro Metallizzato",
+     "code": "104/C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-redheaded-colours",
+      "fa-carross-all"
+     ],
+     "note": "a pale cream-gold metallic; the closest Ferrari name found",
+     "runner_up": "Argento Nurburgring"
+    },
+    "13": {
+     "name": "Argento Nurburgring",
+     "code": "101C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ecr-360search",
+      "fa-carross-all"
+     ],
+     "note": "the light silver metallic (on a 2001 360)",
+     "runner_up": "Grigio Alloy"
+    },
+    "14": {
+     "name": "Grigio Alloy",
+     "code": "750",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-topcar-360",
+      "fa-carross-all"
+     ],
+     "note": "a pale blue-white metallic; Grigio Alloy (750) was in use from 1999",
+     "runner_up": "Bianco Polo"
+    },
+    "15": {
+     "name": "Nero",
+     "code": "1250",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-carross-all",
+      "fa-ecr-360search"
+     ],
+     "note": "the solid black; Nero Daytona is the metallic black",
+     "runner_up": "Nero Daytona"
+    }
+   }
+  },
+  "FER_365GTB4_68": {
+   "car_id": 1318,
+   "year": 1968,
+   "make": "Ferrari",
+   "model": "365 GTB/4 Daytona",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Chiaro",
+     "code": "20-R-190",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-365-bluemel",
+      "fa-ccw-dino"
+     ],
+     "note": "the standard Ferrari red of the era (the Dino list calls 20-R-190 Rosso Chiaro Ferrari)",
+     "runner_up": "Rosso Cina"
+    },
+    "2": {
+     "name": "Rosso Cina",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-365-bluemel",
+      "fa-wiki-gto"
+     ],
+     "note": "the brighter red of the two; Bluemel's Daytona list has Rosso Cina and Rosso Dino",
+     "runner_up": "Rosso Dino"
+    },
+    "3": {
+     "name": "Rosso Rubino",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-365-bluemel"
+     ],
+     "note": "a maroon solid; the Daytona list has Rosso Rubino and a metallic Rosso Cordoba",
+     "runner_up": "Rosso Cordoba"
+    },
+    "4": {
+     "name": "Giallo Fly",
+     "code": "20-Y-490",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-dino-search",
+      "fa-ccw-dino"
+     ],
+     "note": "the golden yellow of the era (Nuovo Giallo Fly)",
+     "runner_up": "Giallo Dino"
+    },
+    "5": {
+     "name": "Verde Germoglio",
+     "code": "20-G-465",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ccw-dino",
+      "fa-dino-search"
+     ],
+     "note": "the pale yellow-green; Verde Germoglio is the light green of the late 1960s and 1970s Ferraris"
+    },
+    "6": {
+     "name": "Verde Pino Metallizzato",
+     "code": "106-G-30",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-dino-search",
+      "fa-365-sales"
+     ],
+     "note": "a dark teal-green metallic; Verde Medio Met 106-G-29 is the other metallic green on the Daytona list",
+     "runner_up": "Verde Medio Metallizzato"
+    },
+    "7": {
+     "name": "Blu Sera Metallizzato",
+     "code": "106-A-18",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-dino-search",
+      "fa-redheaded-colours"
+     ],
+     "note": "a dark blue metallic (Ferrari's Blu Sera); the code is from a forum list with question marks",
+     "runner_up": "Blu Notte"
+    },
+    "8": {
+     "name": "Blu Dino Metallizzato",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-365-sales"
+     ],
+     "note": "a mid blue metallic; a Daytona is documented in Blue Dino Metallizzato",
+     "runner_up": "Azzurro Metallizzato"
+    },
+    "9": {
+     "name": "Azzurro Metallizzato",
+     "code": "106-A-32",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-ccw-dino"
+     ],
+     "note": "a light blue metallic; the other candidate is Blu Chiaro Metallizzato 106-A-38",
+     "runner_up": "Blu Chiaro Metallizzato"
+    },
+    "10": {
+     "name": "Nero",
+     "code": "106-B-43",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-ccw-dino",
+      "fa-redheaded-colours"
+     ],
+     "note": "the black swatch carries the metallic flag; Ferrari had Nero and Nero Metallizzato (the code is the Dino list's Nero)",
+     "runner_up": "Nero Metallizzato"
+    },
+    "11": {
+     "name": "Argento Auteuil Metallizzato",
+     "code": "106-E-1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ecr-365",
+      "fa-ccw-dino"
+     ],
+     "note": "a light silver metallic; Argento (all spellings) is the commonest Daytona colour in the registry (about 60 cars)",
+     "runner_up": "Argento Metallizzato"
+    },
+    "12": {
+     "name": "Grigio Scuro",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-365-sales"
+     ],
+     "note": "a dark grey metallic; a Daytona is documented in Grigio Scuro",
+     "runner_up": "Grigio Ferro"
+    },
+    "13": {
+     "name": "Grigio Ferro",
+     "code": "790",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all"
+     ],
+     "note": "a mid grey metallic; the paint supplier's list dates Grigio Ferro from 1966",
+     "runner_up": "Grigio Medio"
+    },
+    "14": {
+     "name": "Bianco Polo Park",
+     "code": "20-W-152",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ccw-dino",
+      "fa-365-sales"
+     ],
+     "note": "the off-white solid (Bianco Polo Park is on the Dino and Daytona lists)",
+     "runner_up": "Bianco"
+    }
+   }
+  },
+  "FER_458Challenge_11": {
+   "car_id": 1390,
+   "year": 2011,
+   "make": "Ferrari",
+   "model": "458 Challenge",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FER_458Spider_12": {
+   "car_id": 1556,
+   "year": 2011,
+   "make": "Ferrari",
+   "model": "458 Spider",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Mugello",
+     "code": "325",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-sj-458"
+     ],
+     "note": "a deep solid crimson; the Horizon palette is generic",
+     "runner_up": "Rosso Scuderia"
+    },
+    "2": {
+     "name": "Bianco Avus",
+     "code": "100",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "the solid white"
+    },
+    "3": {
+     "name": "Giallo Modena",
+     "code": "4305",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "the solid yellow (this swatch leans orange-yellow)",
+     "runner_up": "Giallo Fly"
+    },
+    "4": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "the bright solid red",
+     "runner_up": "Rosso Scuderia"
+    },
+    "5": {
+     "name": "Vinaccia",
+     "code": "390",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a dark maroon solid; Vinaccia is the wine red",
+     "runner_up": "Rosso Mugello"
+    },
+    "6": {
+     "name": "Blu Scozia",
+     "code": "593",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a very dark solid navy",
+     "runner_up": "Blu Pozzi"
+    },
+    "7": {
+     "name": "Nero",
+     "code": "1250",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "the solid black"
+    },
+    "8": {
+     "name": "Grigio Silverstone",
+     "code": "740",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a mid grey metallic",
+     "runner_up": "Grigio Alloy"
+    },
+    "9": {
+     "name": "Avio",
+     "code": "591",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a pale blue-grey metallic; Avio is Ferrari's air-force blue-grey",
+     "runner_up": "Azzurro California"
+    },
+    "10": {
+     "name": "Grigio Ingrid",
+     "code": "720",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a warm beige-grey metallic",
+     "runner_up": "Grigio Abu Dhabi"
+    },
+    "11": {
+     "name": "Grigio Ferro",
+     "code": "790",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a blue-tinted dark grey metallic",
+     "runner_up": "Grigio Titanio"
+    },
+    "12": {
+     "name": "Dark Blue-Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a very dark slate metallic; no confident match among the 458's blues and greys",
+     "runner_up": "Grigio Scuro"
+    },
+    "13": {
+     "name": "Blu Tour de France",
+     "code": "522",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a clear mid blue metallic",
+     "runner_up": "Blu Pozzi"
+    },
+    "14": {
+     "name": "Blu Abu Dhabi",
+     "code": "526",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-sj-458"
+     ],
+     "note": "a dark teal-blue metallic",
+     "runner_up": "Blu Pozzi"
+    },
+    "15": {
+     "name": "Blu NART",
+     "code": "523",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a dark blue metallic; Blu NART is on the 2012 list",
+     "runner_up": "Blu Mirabeau"
+    },
+    "16": {
+     "name": "Nero Daytona",
+     "code": "508",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "the near-black metallic"
+    },
+    "17": {
+     "name": "Grigio Medio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carspecs-458"
+     ],
+     "note": "a solid greige; Grigio Medio is the 458's mid grey",
+     "runner_up": "Avorio"
+    },
+    "18": {
+     "name": "Grigio Titanio",
+     "code": "704",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a very dark neutral grey metallic",
+     "runner_up": "Grigio Scuro"
+    },
+    "19": {
+     "name": "Azzurro California",
+     "code": "524",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a dull light-blue metallic",
+     "runner_up": "Azzurro Metallic"
+    },
+    "20": {
+     "name": "Blu Swaters",
+     "code": "513C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a dark navy metallic (Blu Swaters is a mica)",
+     "runner_up": "Blu Mirabeau"
+    },
+    "21": {
+     "name": "Blu Mirabeau",
+     "code": "525",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a deep navy metallic",
+     "runner_up": "Blu Swaters"
+    },
+    "22": {
+     "name": "Grigio Alloy",
+     "code": "750",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a mid grey metallic",
+     "runner_up": "Grigio Silverstone"
+    },
+    "23": {
+     "name": "Verde British Racing",
+     "code": "611",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a dark green solid",
+     "runner_up": "Verde Zeltweg"
+    },
+    "24": {
+     "name": "Rosso Dino",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carspecs-458"
+     ],
+     "note": "a bright orange solid; Rosso Dino is on the 2012 458 list",
+     "runner_up": "Rosso Barchetta"
+    },
+    "25": {
+     "name": "Rubino Micalizzato",
+     "code": "324",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a magenta-tinged dark ruby metallic",
+     "runner_up": "Vinaccia"
+    },
+    "26": {
+     "name": "Grigio Scuro",
+     "code": "792",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-458spider-2012",
+      "fc-carspecs-458"
+     ],
+     "note": "a dark charcoal solid",
+     "runner_up": "Grigio Titanio"
+    }
+   }
+  },
+  "FER_512TR_91": {
+   "car_id": 255,
+   "year": 1991,
+   "make": "Ferrari",
+   "model": "512 TR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-redheaded-colours",
+      "fa-carross-all"
+     ],
+     "note": "Ferrari's red on the Testarossa family (FER 300/6; 300 in that period)",
+     "runner_up": "Rosso Metallizzato"
+    },
+    "2": {
+     "name": "Rosso Metallizzato",
+     "code": "305/C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-redheaded-colours",
+      "fa-ecr-512tr"
+     ],
+     "note": "the darker red; the Testarossa list has a metallic red and the registry shows Rosso Metallizzato on 9 cars (the swatch is not flagged metallic)",
+     "runner_up": "Rosso Corsa"
+    },
+    "3": {
+     "name": "Giallo",
+     "code": "102",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-redheaded-colours",
+      "fa-paintref-giallo"
+     ],
+     "note": "Ferrari's list calls the yellow Giallo (the name Giallo Modena is used for the same paint)",
+     "runner_up": "Giallo Modena"
+    },
+    "4": {
+     "name": "Bianco",
+     "code": "100",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-redheaded-colours",
+      "fa-carross-all"
+     ],
+     "note": "the white solid (Bianco 100 through 1997, called Bianco Avus later)",
+     "runner_up": "Bianco Avus"
+    },
+    "5": {
+     "name": "Blu Sera Metallizzato",
+     "code": "504/C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-redheaded-colours",
+      "fa-ecr-512tr"
+     ],
+     "note": "a near-black navy; the Testarossa list's darkest blue, and a US 512 TR is documented in it (the swatch is not flagged metallic)",
+     "runner_up": "Blu Scuro"
+    },
+    "6": {
+     "name": "Nero",
+     "code": "1240",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-redheaded-colours",
+      "fa-ecr-512tr"
+     ],
+     "note": "the solid black; a 512 TR is documented in Nero over beige",
+     "runner_up": "Nero Metallizzato"
+    }
+   }
+  },
+  "FER_575_02": {
+   "car_id": 257,
+   "year": 2002,
+   "make": "Ferrari",
+   "model": "575M Maranello",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-carross-all",
+      "fa-ecr-575"
+     ],
+     "note": "the 575M's red",
+     "runner_up": "Rosso Scuderia"
+    },
+    "2": {
+     "name": "Rosso Scuderia",
+     "code": "323",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all"
+     ],
+     "note": "the second red; Rosso Scuderia was new in 2002 (Rosso Barchetta, 320, is the other candidate)",
+     "runner_up": "Rosso Barchetta"
+    },
+    "3": {
+     "name": "Giallo Modena",
+     "code": "4305",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ecr-575",
+      "fa-carross-all"
+     ],
+     "note": "the solid yellow (a 2003 575M is documented in Giallo Modena)"
+    },
+    "4": {
+     "name": "Bianco Avus",
+     "code": "100",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-carross-all"
+     ],
+     "note": "the solid white",
+     "runner_up": "Bianco"
+    },
+    "5": {
+     "name": "Oro Chiaro Metallizzato",
+     "code": "104/C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-redheaded-colours",
+      "fa-carross-all"
+     ],
+     "note": "a pale cream-gold metallic; the closest Ferrari name found",
+     "runner_up": "Argento Nurburgring"
+    },
+    "6": {
+     "name": "Argento Nurburgring",
+     "code": "101C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-carross-all",
+      "fa-ecr-575"
+     ],
+     "note": "the light silver metallic",
+     "runner_up": "Grigio Alloy"
+    },
+    "7": {
+     "name": "Grigio Titanio",
+     "code": "3238",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-ecr-575",
+      "fa-topcar-360"
+     ],
+     "note": "the darker silver metallic; a 575M is documented in Grigio Titanio",
+     "runner_up": "Grigio Ingrid"
+    },
+    "9": {
+     "name": "Blu Swaters",
+     "code": "513C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all"
+     ],
+     "note": "the dark blue metallic of the two",
+     "runner_up": "Blu Tour de France"
+    },
+    "10": {
+     "name": "Blu Pozzi",
+     "code": "520",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ecr-575",
+      "fa-carross-all"
+     ],
+     "note": "a near-black navy solid; a 2002 575M is documented in Blu Pozzi"
+    },
+    "11": {
+     "name": "Blu Tour de France",
+     "code": "522",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-ecr-575",
+      "fa-carross-all"
+     ],
+     "note": "the lighter blue metallic of the two; a French 575M is documented in Blu Tour de France",
+     "runner_up": "Blu Swaters"
+    },
+    "12": {
+     "name": "Nero Daytona",
+     "code": "508",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ecr-575",
+      "fa-carross-all"
+     ],
+     "note": "the black metallic; a 2005 575M is documented in Nero Daytona",
+     "runner_up": "Nero"
+    }
+   }
+  },
+  "FER_599GTO_11": {
+   "car_id": 1319,
+   "year": 2011,
+   "make": "Ferrari",
+   "model": "599 GTO",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-chipex-599"
+     ],
+     "note": "the GTO's palette is darker than the 599 GTB's, so its plain red reads as Corsa; Scuderia is the other candidate",
+     "runner_up": "Rosso Scuderia",
+     "variant": "black stripe"
+    },
+    "2": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-chipex-599"
+     ],
+     "note": "as swatch 1, without the stripe",
+     "runner_up": "Rosso Scuderia"
+    },
+    "3": {
+     "name": "Rosso Mugello",
+     "code": "325",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-autopadre-599"
+     ],
+     "note": "a deep crimson solid",
+     "runner_up": "Rosso Scuderia",
+     "variant": "black stripe"
+    },
+    "4": {
+     "name": "Rosso Mugello",
+     "code": "325",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-autopadre-599"
+     ],
+     "note": "as swatch 3, without the stripe",
+     "runner_up": "Rosso Scuderia"
+    },
+    "5": {
+     "name": "Rosso Vinaccia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-autopadre-599"
+     ],
+     "note": "a dark wine-red solid; Rubino (a metallic) is the other dark red",
+     "runner_up": "Rosso Rubino",
+     "variant": "black stripe"
+    },
+    "6": {
+     "name": "Rosso Vinaccia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-autopadre-599"
+     ],
+     "note": "as swatch 5, without the stripe",
+     "runner_up": "Rosso Rubino"
+    },
+    "7": {
+     "name": "Giallo Modena",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-chipex-599"
+     ],
+     "note": "the yellow (Giallo Triplo Strato is the tri-coat yellow)",
+     "runner_up": "Giallo Triplo Strato",
+     "variant": "black stripe"
+    },
+    "8": {
+     "name": "Giallo Modena",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-chipex-599"
+     ],
+     "note": "as swatch 7, without the stripe",
+     "runner_up": "Giallo Triplo Strato"
+    },
+    "9": {
+     "name": "Blu Scozia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-carpaints-gto"
+     ],
+     "note": "a very dark navy solid; Blu Scozia is in the GTO's standard range",
+     "runner_up": "Blu Pozzi",
+     "variant": "black stripe"
+    },
+    "10": {
+     "name": "Blu Scozia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-carpaints-gto"
+     ],
+     "note": "as swatch 9, without the stripe",
+     "runner_up": "Blu Pozzi"
+    },
+    "11": {
+     "name": "Bianco Avus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-carpaints-gto"
+     ],
+     "note": "the off-white solid",
+     "variant": "black stripe"
+    },
+    "12": {
+     "name": "Bianco Avus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-carpaints-gto"
+     ],
+     "note": "as swatch 11, without the stripe"
+    },
+    "13": {
+     "name": "Nero Daytona",
+     "code": "508",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-topcarrating-codes"
+     ],
+     "note": "the metallic black",
+     "variant": "black stripe"
+    },
+    "14": {
+     "name": "Nero Daytona",
+     "code": "508",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-topcarrating-codes"
+     ],
+     "note": "as swatch 13, without the stripe"
+    },
+    "15": {
+     "name": "Grigio Silverstone",
+     "code": "740",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-carpaints-gto",
+      "fb-chipex-599"
+     ],
+     "note": "a mid silver-grey metallic; Silverstone and Argento Nurburgring are the GTO's standard greys",
+     "runner_up": "Argento Nurburgring",
+     "variant": "yellow stripe"
+    },
+    "16": {
+     "name": "Bianco Avus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-carpaints-gto",
+      "fb-ferraricolors-gto"
+     ],
+     "note": "the off-white solid; the GTO could be had with a contrasting stripe",
+     "variant": "dark blue stripe"
+    },
+    "17": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-chipex-599"
+     ],
+     "note": "the same red as swatches 1 and 2",
+     "runner_up": "Rosso Scuderia",
+     "variant": "white stripe"
+    },
+    "18": {
+     "name": "Giallo Modena",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-ferraricolors-gto",
+      "fb-chipex-599"
+     ],
+     "note": "the same yellow as swatches 7 and 8",
+     "runner_up": "Giallo Triplo Strato",
+     "variant": "white stripe"
+    }
+   }
+  },
+  "FER_599XXEvolution_12": {
+   "car_id": 1599,
+   "year": 2012,
+   "make": "Ferrari",
+   "model": "599XX Evoluzione",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Scuderia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-chipex-599",
+      "fb-autopadre-599"
+     ],
+     "note": "Forza Horizon's generic Ferrari palette; matched by colour to the 599's reds (the Evoluzione is a track-only car with no palette of its own)",
+     "runner_up": "Rosso Corsa"
+    },
+    "2": {
+     "name": "Rosso Mugello",
+     "code": "325",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-599",
+      "fb-chipex-599"
+     ],
+     "note": "a dark crimson solid, generic palette",
+     "runner_up": "Rosso Vinaccia"
+    },
+    "3": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-chipex-599",
+      "fb-topcarrating-codes"
+     ],
+     "note": "the brightest red, generic palette",
+     "runner_up": "Rosso Scuderia"
+    },
+    "4": {
+     "name": "Giallo Modena",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-chipex-599",
+      "fb-autopadre-599"
+     ],
+     "note": "Ferrari's yellow"
+    },
+    "5": {
+     "name": "Blu Scozia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-599",
+      "fb-ferraricolors-gto"
+     ],
+     "note": "a very dark navy solid",
+     "runner_up": "Blu Pozzi"
+    },
+    "6": {
+     "name": "Grigio Scuro",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-599",
+      "fb-autoencyclo-599"
+     ],
+     "note": "a dark grey solid",
+     "runner_up": "Grigio Medio"
+    },
+    "7": {
+     "name": "Bianco Avus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-chipex-599",
+      "fb-autopadre-599"
+     ],
+     "note": "the off-white solid"
+    }
+   }
+  },
+  "FER_599XX_10": {
+   "car_id": 1171,
+   "year": 2010,
+   "make": "Ferrari",
+   "model": "599XX",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Mugello",
+     "code": "325",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-599",
+      "fb-chipex-599"
+     ],
+     "note": "a darker solid red; the 599XX is a track-only car with no road-car palette, so the 599 GTB's reds are used",
+     "runner_up": "Rosso Fuoco"
+    },
+    "2": {
+     "name": "Rosso Scuderia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-chipex-599",
+      "fb-autopadre-599"
+     ],
+     "note": "the mid solid red",
+     "runner_up": "Rosso Corsa"
+    },
+    "3": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-chipex-599",
+      "fb-topcarrating-codes"
+     ],
+     "note": "the bright racing red",
+     "runner_up": "Rosso Scuderia"
+    },
+    "4": {
+     "name": "Giallo Modena",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-chipex-599",
+      "fb-autopadre-599"
+     ],
+     "note": "Ferrari's yellow"
+    },
+    "5": {
+     "name": "Blu Tour de France",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-599",
+      "fb-autogespot-599"
+     ],
+     "note": "a deep blue metallic",
+     "runner_up": "Blu Pozzi"
+    },
+    "6": {
+     "name": "Nero",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-autoencyclo-599",
+      "fb-autopadre-599"
+     ],
+     "note": "the solid black (Nero Daytona is the metallic)",
+     "runner_up": "Nero Daytona"
+    },
+    "7": {
+     "name": "Grigio Ingrid",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-599",
+      "fb-chipex-599"
+     ],
+     "note": "a very dark warm brown-grey metallic",
+     "runner_up": "Grigio Titanio"
+    },
+    "8": {
+     "name": "Bianco Avus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-chipex-599",
+      "fb-autopadre-599"
+     ],
+     "note": "the solid white"
+    }
+   }
+  },
+  "FER_599_06": {
+   "car_id": 1003,
+   "year": 2006,
+   "make": "Ferrari",
+   "model": "599 GTB Fiorano",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Rubino",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-599",
+      "fb-autoencyclo-599"
+     ],
+     "note": "a dark ruby-red metallic; the 599's list has Rubino (US: Ruby Metallic) and Burgundy",
+     "runner_up": "Rosso Burgundy"
+    },
+    "2": {
+     "name": "Rosso Scuderia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-chipex-599",
+      "fb-autopadre-599",
+      "fb-autogespot-599"
+     ],
+     "note": "the deeper of the two solid reds",
+     "runner_up": "Rosso Mugello"
+    },
+    "3": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-chipex-599",
+      "fb-topcarrating-codes",
+      "fb-autopadre-599"
+     ],
+     "note": "the bright racing red",
+     "runner_up": "Rosso Scuderia"
+    },
+    "4": {
+     "name": "Giallo Modena",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fb-chipex-599",
+      "fb-autopadre-599",
+      "fb-autogespot-599"
+     ],
+     "note": "Ferrari's yellow"
+    },
+    "5": {
+     "name": "Argento Nurburgring",
+     "code": "101/C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-chipex-599",
+      "fb-autopadre-599"
+     ],
+     "note": "a pale silver-white metallic with a cool tint; of the 599's silvers it is the lightest and bluest",
+     "runner_up": "Grigio Alloy"
+    },
+    "6": {
+     "name": "Bianco Avus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fb-chipex-599",
+      "fb-autopadre-599",
+      "fb-autogespot-599"
+     ],
+     "note": "the solid white"
+    },
+    "7": {
+     "name": "Grigio Alloy",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-599",
+      "fb-autogespot-599"
+     ],
+     "note": "a light silver-grey metallic; told from the other two silvers by lightness only",
+     "runner_up": "Argento Nurburgring"
+    },
+    "8": {
+     "name": "Avorio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-599",
+      "fb-autoencyclo-599"
+     ],
+     "note": "a cream metallic; the only cream or beige on the 599's list is Avorio (ivory)",
+     "runner_up": "Bianco Fuji"
+    },
+    "9": {
+     "name": "Grigio Silverstone",
+     "code": "740",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-chipex-599",
+      "fb-autopadre-599",
+      "fb-autogespot-599"
+     ],
+     "note": "a mid silver-grey metallic",
+     "runner_up": "Argento Nurburgring"
+    },
+    "10": {
+     "name": "Grigio Ingrid",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-599",
+      "fb-chipex-599"
+     ],
+     "note": "a very dark warm brown-grey metallic, the look of Ingrid",
+     "runner_up": "Grigio Titanio"
+    },
+    "11": {
+     "name": "Blu Pozzi",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-chipex-599",
+      "fb-autopadre-599"
+     ],
+     "note": "a dark grey-blue metallic; Pozzi, Mirabeau, Tour de France and Abu Dhabi are told apart by lightness and hue only",
+     "runner_up": "Blu Mirabeau"
+    },
+    "12": {
+     "name": "Blu Tour de France",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-599",
+      "fb-autogespot-599"
+     ],
+     "note": "a deep saturated blue metallic",
+     "runner_up": "Blu Indigo"
+    },
+    "13": {
+     "name": "Blu Abu Dhabi",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-chipex-599",
+      "fb-autopadre-599"
+     ],
+     "note": "a blue with a teal lean, the most cyan of the four",
+     "runner_up": "Blu Mirabeau"
+    },
+    "14": {
+     "name": "Blu Mirabeau",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-chipex-599",
+      "fb-autopadre-599"
+     ],
+     "note": "a dark navy metallic",
+     "runner_up": "Blu Pozzi"
+    },
+    "15": {
+     "name": "Nero Daytona",
+     "code": "508",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-chipex-599",
+      "fb-topcarrating-codes",
+      "fb-autopadre-599",
+      "fb-ferraricolors-599"
+     ],
+     "note": "the metallic black",
+     "runner_up": "Black"
+    }
+   }
+  },
+  "FER_612_04": {
+   "car_id": 258,
+   "year": 2004,
+   "make": "Ferrari",
+   "model": "612 Scaglietti",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Blu Tour de France",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-612-snippets",
+      "fb-ferraricolors-612"
+     ],
+     "note": "a deep saturated blue metallic; a 612 colour from the first lists",
+     "runner_up": "Blu Pozzi"
+    },
+    "2": {
+     "name": "Blu Pozzi",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-612-snippets",
+      "fb-chipex-599"
+     ],
+     "note": "a dark grey-blue metallic",
+     "runner_up": "Blu Mirabeau"
+    },
+    "3": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a solid near-black with a faint blue cast; the 612's solid black is Nero (swatch 15), so this one has no name of its own",
+     "runner_up": "Nero"
+    },
+    "4": {
+     "name": "Nero Daytona",
+     "code": "508",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-612-snippets",
+      "fb-ferraricolors-612",
+      "fb-topcarrating-codes"
+     ],
+     "note": "the metallic black"
+    },
+    "5": {
+     "name": "Giallo Modena",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fb-612-snippets",
+      "fb-ferraricolors-612"
+     ],
+     "note": "Ferrari's yellow"
+    },
+    "6": {
+     "name": "Rosso Scuderia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-612-snippets",
+      "fb-chipex-599"
+     ],
+     "note": "the deeper of the two solid reds",
+     "runner_up": "Rosso Corsa"
+    },
+    "7": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-612-snippets",
+      "fb-ferraricolors-612",
+      "fb-chipex-599"
+     ],
+     "note": "the bright racing red",
+     "runner_up": "Rosso Scuderia"
+    },
+    "8": {
+     "name": "Rosso Rubino",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-612-snippets",
+      "fb-ferraricolors-612"
+     ],
+     "note": "a dark ruby-red metallic; the 612 got Rubino Micalizzato around 2006 (an Autoblog report), a few years after this 2004 model",
+     "runner_up": "Rosso Barchetta"
+    },
+    "9": {
+     "name": "Bianco Avus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-612-snippets",
+      "fb-chipex-599"
+     ],
+     "note": "the solid white"
+    },
+    "10": {
+     "name": "Grigio Ingrid",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-ferraricolors-612",
+      "fb-chipex-599"
+     ],
+     "note": "a very dark warm brown-grey metallic",
+     "runner_up": "Grigio Titanio"
+    },
+    "11": {
+     "name": "Argento Nurburgring",
+     "code": "101/C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-612-snippets",
+      "fb-ferraricolors-612"
+     ],
+     "note": "a pale silver-white metallic with a cool tint; the lightest and bluest of the 612's silvers",
+     "runner_up": "Grigio Alloy"
+    },
+    "12": {
+     "name": "Grigio Titanio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-612-snippets",
+      "fb-chipex-599"
+     ],
+     "note": "a light silver-grey metallic; no list sorts the 612's silvers by lightness, so this is a pick among Titanio, Alloy and Silverstone",
+     "runner_up": "Grigio Silverstone"
+    },
+    "13": {
+     "name": "Bianco Avorio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-ferraricolors-612"
+     ],
+     "note": "a warm cream-beige metallic; Avorio (ivory) is the only cream on the 612 list",
+     "runner_up": "Grigio Ingrid"
+    },
+    "14": {
+     "name": "Grigio Silverstone",
+     "code": "740",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-612-snippets",
+      "fb-ferraricolors-612",
+      "fb-chipex-599"
+     ],
+     "note": "a mid silver-grey metallic",
+     "runner_up": "Argento Nurburgring"
+    },
+    "15": {
+     "name": "Nero",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-autoencyclo-599",
+      "fb-autopadre-599"
+     ],
+     "note": "the solid black (Nero Daytona is the metallic)",
+     "runner_up": "Nero Daytona"
+    }
+   }
+  },
+  "FER_62_F430GT_06": {
+   "car_id": 588,
+   "year": 2006,
+   "make": "Ferrari",
+   "model": "#62 F430 GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FER_62_F458_11": {
+   "car_id": 1440,
+   "year": 2011,
+   "make": "Ferrari",
+   "model": "#62 458 GT",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FER_71_F430GT_08": {
+   "car_id": 1088,
+   "year": 2008,
+   "make": "Ferrari",
+   "model": "#71 Tafel Racing F430 GT",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FER_72_550Maranello_03": {
+   "car_id": 521,
+   "year": 2003,
+   "make": "Ferrari",
+   "model": "#72 Team Alphand Aventures 550 Maranello GTS",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FER_83_F430GT_10": {
+   "car_id": 1402,
+   "year": 2010,
+   "make": "Ferrari",
+   "model": "#83 F430 GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FER_88_550Maranello_03": {
+   "car_id": 523,
+   "year": 2003,
+   "make": "Ferrari",
+   "model": "#88 Veloqx / Prodrive Racing 550 Maranello",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FER_89_F430GT_10": {
+   "car_id": 1401,
+   "year": 2010,
+   "make": "Ferrari",
+   "model": "#89 F430 GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FER_90_F430GT_08": {
+   "car_id": 1143,
+   "year": 2008,
+   "make": "Ferrari",
+   "model": "#90 F430 GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "FER_California_09": {
+   "car_id": 1062,
+   "year": 2009,
+   "make": "Ferrari",
+   "model": "California",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Scuderia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-autopadre-california",
+      "fb-ferraricolors-california"
+     ],
+     "note": "the deeper of the two solid reds (the California's list gives Corsa, Scuderia and Mugello)",
+     "runner_up": "Rosso Mugello"
+    },
+    "2": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-autopadre-california",
+      "fb-chipex-599"
+     ],
+     "note": "the bright racing red",
+     "runner_up": "Rosso Scuderia"
+    },
+    "3": {
+     "name": "Giallo Modena",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fb-autopadre-california",
+      "fb-ferraricolors-california"
+     ],
+     "note": "Ferrari's yellow"
+    },
+    "4": {
+     "name": "Bianco Avus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fb-autopadre-california",
+      "fb-ferraricolors-california"
+     ],
+     "note": "the solid white (US list: White Avus)"
+    },
+    "5": {
+     "name": "Argento Nurburgring",
+     "code": "101/C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-autopadre-california"
+     ],
+     "note": "the only light silver metallic; US list name Silver Nurburgring",
+     "runner_up": "Grigio Alloy"
+    },
+    "6": {
+     "name": "Grigio Medio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-autopadre-california",
+      "fb-ferraricolors-california"
+     ],
+     "note": "a mid grey solid; Medio is the California's solid mid grey",
+     "runner_up": "Grigio Alloy"
+    },
+    "7": {
+     "name": "Avorio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-california"
+     ],
+     "note": "a warm cream-beige metallic; the only cream on the California's list is Avorio (ivory)",
+     "runner_up": "Grigio Ingrid"
+    },
+    "8": {
+     "name": "Grigio Silverstone",
+     "code": "740",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-california",
+      "fb-chipex-599"
+     ],
+     "note": "a dark grey metallic; Silverstone, Titanio and Ferro are the candidates",
+     "runner_up": "Grigio Titanio"
+    },
+    "9": {
+     "name": "Grigio Scuro",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-autopadre-california"
+     ],
+     "note": "a dark grey solid",
+     "runner_up": "Grigio Ferro"
+    },
+    "10": {
+     "name": "Nero",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-autopadre-california"
+     ],
+     "note": "the black swatch is solid, so Nero rather than Nero Daytona (metallic)",
+     "runner_up": "Nero Daytona"
+    },
+    "11": {
+     "name": "Grigio Ingrid",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-california",
+      "fb-ferraricolors-california"
+     ],
+     "note": "a very dark warm brown-grey metallic, the California's showpiece grey (US list: Gray Ingrid)",
+     "runner_up": "Grigio Titanio"
+    },
+    "12": {
+     "name": "Vinaccia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-california"
+     ],
+     "note": "a dark wine-red solid; Rosso Mugello is the other dark red on the list",
+     "runner_up": "Rosso Mugello"
+    },
+    "13": {
+     "name": "Blu Tour de France",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-california",
+      "fb-ferraricolors-california"
+     ],
+     "note": "a deep saturated blue metallic",
+     "runner_up": "Blu Abu Dhabi"
+    },
+    "14": {
+     "name": "Blu Pozzi",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-california",
+      "fb-ferraricolors-california"
+     ],
+     "note": "a dark grey-blue metallic; told from Mirabeau by hue only",
+     "runner_up": "Blu Mirabeau"
+    },
+    "15": {
+     "name": "Verde Abetone",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-autopadre-california",
+      "fb-ferraricolors-612"
+     ],
+     "note": "a grey-green metallic; the California's list has only 'Verde' (one green), other sources call Ferrari's grey-green Abetone",
+     "runner_up": "Verde Pino"
+    },
+    "16": {
+     "name": "Azzurro California",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-autopadre-california",
+      "fb-ferraricolors-california"
+     ],
+     "note": "the light sky-blue metallic, the 250 California heritage colour (US 2009 list: Blue California)",
+     "runner_up": "Celeste"
+    }
+   }
+  },
+  "FER_Dino246_69": {
+   "car_id": 326,
+   "year": 1969,
+   "make": "Ferrari",
+   "model": "Dino 246 GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Chiaro",
+     "code": "20-R-190",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ccw-dino"
+     ],
+     "note": "Ferrari's red of the period; Rosso Dino 20-R-350 is the orange-red",
+     "runner_up": "Rosso Dino"
+    },
+    "2": {
+     "name": "Giallo Fly",
+     "code": "20-Y-191",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ccw-dino",
+      "fa-dino-search"
+     ],
+     "note": "the Dino's yellow (the early code 20-Y-191; later 20-Y-490)",
+     "runner_up": "Giallo Dino"
+    },
+    "3": {
+     "name": "Argento Auteuil Metallizzato",
+     "code": "106-E-1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ccw-dino",
+      "fa-dino-search"
+     ],
+     "note": "the light silver metallic; the Dino list has this one silver"
+    }
+   }
+  },
+  "FER_Enzo_02": {
+   "car_id": 333,
+   "year": 2002,
+   "make": "Ferrari",
+   "model": "Enzo",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Scuderia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-ferraricolors-enzo",
+      "fb-enzo-snippets"
+     ],
+     "note": "the deeper of the two solid reds",
+     "runner_up": "Rosso Corsa"
+    },
+    "2": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-ferraricolors-enzo",
+      "fb-enzo-snippets",
+      "fb-chipex-599"
+     ],
+     "note": "the bright racing red, one of the Enzo's three launch colours",
+     "runner_up": "Rosso Scuderia"
+    },
+    "3": {
+     "name": "Giallo Modena",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fb-ferraricolors-enzo",
+      "fb-enzo-snippets"
+     ],
+     "note": "one of the Enzo's three launch colours"
+    },
+    "4": {
+     "name": "Bianco Avus",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-ferraricolors-enzo",
+      "fb-enzo-snippets"
+     ],
+     "note": "the solid white (owners just say Bianco)"
+    },
+    "5": {
+     "name": "Argento Nurburgring",
+     "code": "101/C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-ferraricolors-enzo",
+      "fb-enzo-snippets"
+     ],
+     "note": "the Enzo's silver; nine left the factory in it",
+     "runner_up": "Grigio Titanio"
+    },
+    "6": {
+     "name": "Blu Tour de France",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fb-ferraricolors-enzo",
+      "fb-enzo-snippets"
+     ],
+     "note": "the Enzo's blue metallic (Blu Pozzi is the other blue owners name)",
+     "runner_up": "Blu Pozzi"
+    },
+    "7": {
+     "name": "Grigio Titanio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fb-ferraricolors-enzo",
+      "fb-enzo-snippets"
+     ],
+     "note": "a very dark warm grey metallic; Titanio is the Enzo's dark grey (the shared brown swatch is Ingrid on the other Ferraris)",
+     "runner_up": "Nero Daytona"
+    },
+    "8": {
+     "name": "Nero",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fb-enzo-snippets",
+      "fb-ferraricolors-enzo"
+     ],
+     "note": "the solid black, one of the Enzo's three launch colours",
+     "runner_up": "Nero Daytona"
+    }
+   }
+  },
+  "FER_F12_13": {
+   "car_id": 1608,
+   "year": 2012,
+   "make": "Ferrari",
+   "model": "F12berlinetta",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-carsdirect-f12"
+     ],
+     "note": "the solid red",
+     "runner_up": "Rosso Scuderia"
+    },
+    "2": {
+     "name": "Rosso Mugello",
+     "code": "325",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-f12-2013",
+      "fc-carsdirect-f12"
+     ],
+     "note": "a dark solid wine red",
+     "runner_up": "Rosso Maranello"
+    },
+    "3": {
+     "name": "Rosso Scuderia",
+     "code": "323",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-atu-f12-2013",
+      "fc-carpaints-f12"
+     ],
+     "note": "the brighter solid red",
+     "runner_up": "Rosso Corsa"
+    },
+    "4": {
+     "name": "Giallo Modena",
+     "code": "4305",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-carsdirect-f12"
+     ],
+     "note": "the solid yellow"
+    },
+    "5": {
+     "name": "Blu Abu Dhabi",
+     "code": "526",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carsdirect-f12"
+     ],
+     "note": "a dark teal-blue metallic",
+     "runner_up": "Blu Tour de France"
+    },
+    "6": {
+     "name": "Blu Tour de France",
+     "code": "522",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-f12-2013",
+      "fc-carpaints-f12"
+     ],
+     "note": "a mid blue metallic",
+     "runner_up": "Blu Abu Dhabi"
+    },
+    "7": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a dark blue metallic; the F12's lists show no blue of that depth besides Blu Pozzi",
+     "runner_up": "Blu Mirabeau"
+    },
+    "8": {
+     "name": "Blu Pozzi",
+     "code": "520",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-f12-2013"
+     ],
+     "note": "a very dark solid blue; Blu Pozzi is on the F12's list",
+     "runner_up": "Blu Tour de France"
+    },
+    "9": {
+     "name": "Nero Daytona",
+     "code": "508",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-carsdirect-f12"
+     ],
+     "note": "the metallic black"
+    },
+    "10": {
+     "name": "Grigio Titanio",
+     "code": "704",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-f12-2013"
+     ],
+     "note": "a dark grey metallic",
+     "runner_up": "Grigio Alloy"
+    },
+    "11": {
+     "name": "Grigio Silverstone",
+     "code": "740",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-atu-f12-2013",
+      "fc-carsdirect-f12"
+     ],
+     "note": "a mid grey metallic",
+     "runner_up": "Grigio Alloy"
+    },
+    "12": {
+     "name": "Aluminium",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-netcarshow-f12"
+     ],
+     "note": "a pale blue-silver metallic; Aluminium was new with the F12 (Ferrari's press release)",
+     "runner_up": "Argento Nurburgring"
+    },
+    "13": {
+     "name": "Argento Nurburgring",
+     "code": "101/C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-atu-f12-2013",
+      "fc-carsdirect-f12"
+     ],
+     "note": "the bright silver"
+    },
+    "14": {
+     "name": "Champagne",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a pale warm beige metallic; no F12 colour of that look found",
+     "runner_up": "Grigio Abu Dhabi"
+    },
+    "15": {
+     "name": "Bianco Avus",
+     "code": "100",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-atu-f12-2013",
+      "fc-carsdirect-f12"
+     ],
+     "note": "the solid white"
+    }
+   }
+  },
+  "FER_F142_10": {
+   "car_id": 1131,
+   "year": 2010,
+   "make": "Ferrari",
+   "model": "458 Italia",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-carspecs-458",
+      "fc-autopadre-458",
+      "fc-topcarrating"
+     ],
+     "note": "the 458's classic solid red",
+     "runner_up": "Rosso Scuderia"
+    },
+    "2": {
+     "name": "Vinaccia",
+     "code": "390",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carspecs-458",
+      "fc-atu-458spider-2012"
+     ],
+     "note": "a dark wine-red metallic; Vinaccia is the dark red on the 2010 458 list",
+     "runner_up": "Rosso Mugello"
+    },
+    "3": {
+     "name": "Rosso Mugello",
+     "code": "325",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carspecs-458",
+      "fc-sj-458",
+      "fc-atu-458-2011"
+     ],
+     "note": "a deep solid red; Rosso Mugello is described as dark, non-metallic red",
+     "runner_up": "Rosso Scuderia"
+    },
+    "4": {
+     "name": "Giallo Triplo Strato",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-ferrarichat-triplo"
+     ],
+     "note": "a golden-yellow metallic; Ferrari's tri-coat yellow arrived with the 458, though the 2010 lists do not show it",
+     "runner_up": "Giallo Modena"
+    },
+    "5": {
+     "name": "Giallo Modena",
+     "code": "4305",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-carspecs-458",
+      "fc-sj-458"
+     ],
+     "note": "the solid bright yellow"
+    },
+    "6": {
+     "name": "Blu Abu Dhabi",
+     "code": "526",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carspecs-458",
+      "fc-sj-458"
+     ],
+     "note": "a dark teal-blue metallic; Blu Abu Dhabi is described as dark blue with a hint of green",
+     "runner_up": "Blu Pozzi"
+    },
+    "7": {
+     "name": "Blu Tour de France",
+     "code": "522",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carspecs-458",
+      "fc-atu-458-2011"
+     ],
+     "note": "a dark blue-grey metallic",
+     "runner_up": "Blu Mirabeau"
+    },
+    "8": {
+     "name": "Blu Mirabeau",
+     "code": "525",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carspecs-458"
+     ],
+     "note": "a very dark navy metallic",
+     "runner_up": "Blu Tour de France"
+    },
+    "10": {
+     "name": "Bianco Avus",
+     "code": "100",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carspecs-458",
+      "fc-sj-458"
+     ],
+     "note": "the only white on the 2010 list (a solid in the real car); the swatch is a pale metallic white",
+     "runner_up": "Argento Nurburgring"
+    },
+    "11": {
+     "name": "Argento Nurburgring",
+     "code": "101/C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-carspecs-458",
+      "fc-atu-458-2011"
+     ],
+     "note": "the bright silver"
+    },
+    "12": {
+     "name": "Avorio",
+     "code": "190",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-carspecs-458"
+     ],
+     "note": "a pale cream metallic; Avorio is the 458's ivory"
+    },
+    "13": {
+     "name": "Grigio Silverstone",
+     "code": "740",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carspecs-458",
+      "fc-atu-458-2011"
+     ],
+     "note": "a mid-light grey metallic; told from Grigio Alloy by lightness only",
+     "runner_up": "Grigio Alloy"
+    },
+    "14": {
+     "name": "Grigio Titanio",
+     "code": "704",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carspecs-458",
+      "fc-atu-458-2011"
+     ],
+     "note": "a very dark warm grey-brown metallic; Canna di Fucile (a gunmetal) joined the list only for 2012",
+     "runner_up": "Canna di Fucile"
+    },
+    "15": {
+     "name": "Nero",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-carspecs-458"
+     ],
+     "note": "the solid black (Nero Daytona is the metallic one)",
+     "runner_up": "Nero Daytona"
+    }
+   }
+  },
+  "FER_F151_11": {
+   "car_id": 1389,
+   "year": 2011,
+   "make": "Ferrari",
+   "model": "FF",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-autopadre-ff",
+      "fc-atu-ff-2011"
+     ],
+     "note": "the solid red of the FF's range",
+     "runner_up": "Rosso Scuderia"
+    },
+    "2": {
+     "name": "Rosso Scuderia",
+     "code": "323",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-atu-ff-2011",
+      "fc-sj-458"
+     ],
+     "note": "the brighter solid red",
+     "runner_up": "Rosso Corsa"
+    },
+    "3": {
+     "name": "Rosso Mugello",
+     "code": "325",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-ff-2011",
+      "fc-sj-458"
+     ],
+     "note": "a dark solid wine red; Rosso Mugello is the dark non-metallic red",
+     "runner_up": "Vinaccia"
+    },
+    "4": {
+     "name": "Rosso Barchetta",
+     "code": "320",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-ff-2011"
+     ],
+     "note": "a solid orange-red; Barchetta is on the 2011 FF list, Rosso Dino only from 2012",
+     "runner_up": "Rosso Dino"
+    },
+    "5": {
+     "name": "Giallo Modena",
+     "code": "4305",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-autopadre-ff",
+      "fc-topcarrating"
+     ],
+     "note": "the solid yellow; a deeper gold than the 458's",
+     "runner_up": "Giallo Fly"
+    },
+    "6": {
+     "name": "Verde British Racing",
+     "code": "611",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-ff-2011",
+      "fc-autopadre-ff"
+     ],
+     "note": "a dark green-teal metallic",
+     "runner_up": "Verde Zeltweg"
+    },
+    "7": {
+     "name": "Blu Abu Dhabi",
+     "code": "526",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-autopadre-ff",
+      "fc-sj-458"
+     ],
+     "note": "a dark teal-blue metallic",
+     "runner_up": "Blu Pozzi"
+    },
+    "8": {
+     "name": "Blu Mirabeau",
+     "code": "525",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-autopadre-ff"
+     ],
+     "note": "a deep blue metallic",
+     "runner_up": "Blu Tour de France"
+    },
+    "9": {
+     "name": "Blu Scozia",
+     "code": "593",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-ff-2011",
+      "fc-autopadre-ff"
+     ],
+     "note": "a very dark solid navy",
+     "runner_up": "Blu Swaters"
+    },
+    "10": {
+     "name": "Blu Tour de France",
+     "code": "522",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-ff-2011",
+      "fc-autopadre-ff"
+     ],
+     "note": "a muted mid-blue metallic",
+     "runner_up": "Blu Pozzi"
+    },
+    "11": {
+     "name": "Azzurro California",
+     "code": "524",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-autopadre-ff"
+     ],
+     "note": "a light blue metallic (Azzurro California is a 2012 FF colour)",
+     "runner_up": "Azzurro Metallic"
+    },
+    "12": {
+     "name": "Nero Daytona",
+     "code": "508",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-autopadre-ff",
+      "fc-topcarrating"
+     ],
+     "note": "the metallic black; the swatch carries the metallic flag",
+     "runner_up": "Nero"
+    },
+    "13": {
+     "name": "Argento Nurburgring",
+     "code": "101/C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-ff-2011",
+      "fc-autopadre-ff"
+     ],
+     "note": "a bright silver metallic",
+     "runner_up": "Grigio Silverstone"
+    },
+    "14": {
+     "name": "Grigio Ingrid",
+     "code": "720",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-ff-2011",
+      "fc-autopadre-ff"
+     ],
+     "note": "a warm grey-beige metallic",
+     "runner_up": "Grigio Abu Dhabi"
+    },
+    "15": {
+     "name": "Grigio Silverstone",
+     "code": "740",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-ff-2011",
+      "fc-autopadre-ff"
+     ],
+     "note": "a mid grey metallic",
+     "runner_up": "Grigio Alloy"
+    },
+    "16": {
+     "name": "Grigio Titanio",
+     "code": "704",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-ff-2011",
+      "fc-autopadre-ff"
+     ],
+     "note": "a dark grey metallic",
+     "runner_up": "Grigio Ferro"
+    },
+    "17": {
+     "name": "Bianco Avus",
+     "code": "100",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-atu-ff-2011",
+      "fc-autopadre-ff"
+     ],
+     "note": "the solid white"
+    }
+   }
+  },
+  "FER_F40Competizione_89": {
+   "car_id": 1023,
+   "year": 1989,
+   "make": "Ferrari",
+   "model": "F40 Competizione",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour. The real colour: a race car, no road-car paint"
+    }
+   }
+  },
+  "FER_F40Scud_96": {
+   "car_id": 1430,
+   "year": 1996,
+   "make": "Ferrari",
+   "model": "F40 (Scud Race)",
+   "origin": "arcade car converted from the player's own arcade ROM (arcade_cars.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "an arcade livery car on the F40 Competizione donor's one swatch: no name shown"
+    }
+   }
+  },
+  "FER_F40_87": {
+   "car_id": 340,
+   "year": 1987,
+   "make": "Ferrari",
+   "model": "F40",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-dupont-f40",
+      "fa-klassiek-f40",
+      "fa-carross-all"
+     ],
+     "note": "the F40's colour (Rosso Chiaro-Corsa 300 in 1987); this is the first red of the two",
+     "runner_up": "Rosso Barchetta"
+    },
+    "2": {
+     "name": "Rosso Barchetta",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-dupont-f40"
+     ],
+     "note": "the second red; the five-colour list for the F40 has Rosso Barchetta (the two reds are told apart only by brightness)",
+     "runner_up": "Rosso Corsa"
+    },
+    "3": {
+     "name": "Giallo Modena",
+     "code": "102",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-dupont-f40",
+      "fa-carross-f40",
+      "fa-paintref-giallo"
+     ],
+     "note": "the solid yellow; yellow F40s are claimed from the factory by some sources, repaints by others"
+    },
+    "4": {
+     "name": "Nero",
+     "code": "1240",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-dupont-f40",
+      "fa-redheaded-colours"
+     ],
+     "note": "the solid black; black F40s were few",
+     "runner_up": "Nero Metallizzato"
+    }
+   }
+  },
+  "FER_F430Scuderia_07": {
+   "car_id": 1022,
+   "year": 2007,
+   "make": "Ferrari",
+   "model": "F430 Scuderia",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-carsdirect-f430",
+      "fc-topcarrating"
+     ],
+     "note": "solid red",
+     "runner_up": "Rosso Scuderia"
+    },
+    "2": {
+     "name": "Rosso Scuderia",
+     "code": "323",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-vernici-f430",
+      "fc-topcarrating"
+     ],
+     "note": "the Scuderia's own bright solid red (listed for 2007-2008)",
+     "runner_up": "Rosso Corsa"
+    },
+    "3": {
+     "name": "Rubino Micalizzato",
+     "code": "324",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carsdirect-f430",
+      "fc-atu-f430-2005"
+     ],
+     "note": "a dark ruby-red metallic",
+     "runner_up": "Rosso Fiorano"
+    },
+    "4": {
+     "name": "Giallo Modena",
+     "code": "4305",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-carsdirect-f430",
+      "fc-atu-f430-2005"
+     ],
+     "note": "solid yellow"
+    },
+    "5": {
+     "name": "Bianco Fuji",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-ferrarichat-fuji"
+     ],
+     "note": "a pale pearl-white metallic; Bianco Fuji was ordered on F430 Scuderias",
+     "runner_up": "Argento Nurburgring"
+    },
+    "6": {
+     "name": "Bianco Avus",
+     "code": "100",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-vernici-f430",
+      "fc-carsdirect-f430"
+     ],
+     "note": "solid white"
+    },
+    "7": {
+     "name": "Argento Nurburgring",
+     "code": "101/C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-carsdirect-f430",
+      "fc-gtcarlot-f430"
+     ],
+     "note": "the bright silver"
+    },
+    "8": {
+     "name": "Avorio",
+     "code": "190",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-f430-2005"
+     ],
+     "note": "a pale cream metallic; the F430 range carried Avorio",
+     "runner_up": "Bianco Fuji"
+    },
+    "9": {
+     "name": "Grigio Silverstone",
+     "code": "740",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carsdirect-f430",
+      "fc-vernici-f430"
+     ],
+     "note": "a mid-light grey metallic",
+     "runner_up": "Grigio Alloy"
+    },
+    "10": {
+     "name": "Canna di Fucile",
+     "code": "703",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carsdirect-f430",
+      "fc-topcarrating"
+     ],
+     "note": "a dark warm gunmetal metallic (CarsDirect: Gray Gun Metal on the 2008 F430 list)",
+     "runner_up": "Grigio Titanio"
+    },
+    "11": {
+     "name": "Blu Tour de France",
+     "code": "522",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-vernici-f430",
+      "fc-carsdirect-f430"
+     ],
+     "note": "a dark blue-grey metallic",
+     "runner_up": "Blu Mirabeau"
+    },
+    "12": {
+     "name": "Blu Mirabeau",
+     "code": "525",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carsdirect-f430",
+      "fc-atu-f430-2005"
+     ],
+     "note": "a very dark navy metallic",
+     "runner_up": "Blu Tour de France"
+    },
+    "13": {
+     "name": "Blu Pozzi",
+     "code": "520",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carsdirect-f430"
+     ],
+     "note": "a dark teal-blue",
+     "runner_up": "Blu Abu Dhabi"
+    },
+    "14": {
+     "name": "Blu Indigo",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carsdirect-f430"
+     ],
+     "note": "a dark blue metallic; Blue Indigo is on the 2008 F430 list",
+     "runner_up": "Blu Mirabeau"
+    },
+    "15": {
+     "name": "Nero Daytona",
+     "code": "508",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-carsdirect-f430",
+      "fc-topcarrating"
+     ],
+     "note": "the metallic black (swatch carries the metallic flag)",
+     "runner_up": "Nero"
+    },
+    "16": {
+     "name": "Nero",
+     "code": "1250",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-vernici-f430"
+     ],
+     "note": "the solid black"
+    }
+   }
+  },
+  "FER_F430_04": {
+   "car_id": 341,
+   "year": 2004,
+   "make": "Ferrari",
+   "model": "F430",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-atu-f430-2005",
+      "fc-gtcarlot-f430"
+     ],
+     "note": "the F430's solid red (322 is the 2005 code)",
+     "runner_up": "Rosso Scuderia"
+    },
+    "2": {
+     "name": "Rubino Micalizzato",
+     "code": "324",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-f430-2005",
+      "fc-carsdirect-f430"
+     ],
+     "note": "a dark ruby-red metallic; on the F430 list from 2005",
+     "runner_up": "Rosso Fiorano"
+    },
+    "3": {
+     "name": "Rosso Scuderia",
+     "code": "323",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-gtcarlot-f430",
+      "fc-topcarrating"
+     ],
+     "note": "the brighter solid red",
+     "runner_up": "Rosso Corsa"
+    },
+    "4": {
+     "name": "Giallo Modena",
+     "code": "4305",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-atu-f430-2005",
+      "fc-carsdirect-f430"
+     ],
+     "note": "the solid yellow"
+    },
+    "5": {
+     "name": "Bianco Avus",
+     "code": "100",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-vernici-f430",
+      "fc-carsdirect-f430"
+     ],
+     "note": "the solid white"
+    },
+    "6": {
+     "name": "Argento Nurburgring",
+     "code": "101/C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-gtcarlot-f430",
+      "fc-carsdirect-f430"
+     ],
+     "note": "the bright silver metallic"
+    },
+    "7": {
+     "name": "Grigio Silverstone",
+     "code": "740",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-f430-2005",
+      "fc-gtcarlot-f430"
+     ],
+     "note": "a mid-light grey metallic",
+     "runner_up": "Grigio Alloy"
+    },
+    "8": {
+     "name": "Bianco Fuji",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-ferrarichat-fuji",
+      "fc-atu-f430-2005"
+     ],
+     "note": "a pale pearl-white metallic; the F430's pearl white (a paid option)",
+     "runner_up": "Argento Nurburgring"
+    },
+    "9": {
+     "name": "Blu Tour de France",
+     "code": "522",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-vernici-f430",
+      "fc-carsdirect-f430"
+     ],
+     "note": "a dark blue-grey metallic",
+     "runner_up": "Blu Mirabeau"
+    },
+    "10": {
+     "name": "Blu Pozzi",
+     "code": "520",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-gtcarlot-f430",
+      "fc-atu-f430-2005"
+     ],
+     "note": "a dark teal-blue; Blu Pozzi shows up for the F430 from 2006",
+     "runner_up": "Blu Abu Dhabi"
+    },
+    "11": {
+     "name": "Blu Mirabeau",
+     "code": "525",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-f430-2005",
+      "fc-carsdirect-f430"
+     ],
+     "note": "a very dark navy metallic",
+     "runner_up": "Blu Tour de France"
+    },
+    "12": {
+     "name": "Grigio Titanio",
+     "code": "704",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-gtcarlot-f430",
+      "fc-atu-f430-2005"
+     ],
+     "note": "a very dark warm grey-brown metallic; Titanio is on the 2005 list",
+     "runner_up": "Canna di Fucile"
+    },
+    "13": {
+     "name": "Nero",
+     "code": "1250",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-vernici-f430",
+      "fc-gtcarlot-f430"
+     ],
+     "note": "the solid black",
+     "runner_up": "Nero Daytona"
+    }
+   }
+  },
+  "FER_F50GT_96": {
+   "car_id": 1020,
+   "year": 1996,
+   "make": "Ferrari",
+   "model": "F50 GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour. The real colour: a race car, no road-car paint"
+    }
+   }
+  },
+  "FER_F50_95": {
+   "car_id": 342,
+   "year": 1995,
+   "make": "Ferrari",
+   "model": "F50",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ecr-f50",
+      "fa-paintref-giallo"
+     ],
+     "note": "the F50's red (code 300 until 1997)",
+     "runner_up": "Rosso Barchetta"
+    },
+    "2": {
+     "name": "Rosso Barchetta",
+     "code": "312C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-carross-all",
+      "fa-dupont-f40"
+     ],
+     "note": "the second red; Rosso Barchetta was in use 1995 to 1997",
+     "runner_up": "Rosso Corsa"
+    },
+    "3": {
+     "name": "Giallo Modena",
+     "code": "102",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ecr-f50",
+      "fa-paintref-giallo"
+     ],
+     "note": "the yellow, the commonest F50 colour after red in the registry (32 cars)"
+    },
+    "4": {
+     "name": "Nero Daytona",
+     "code": "508",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fa-ecr-f50"
+     ],
+     "note": "the black (a registry colour on 12 F50s, written Nero DS)",
+     "runner_up": "Nero"
+    }
+   }
+  },
+  "FER_FXX_05": {
+   "car_id": 1006,
+   "year": 2005,
+   "make": "Ferrari",
+   "model": "FXX",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-rmsothebys-fxx"
+     ],
+     "note": "the body colour; the FXX was a customer track car and its colour set is not published, this is the livery's red; weak car",
+     "runner_up": "Rosso Scuderia",
+     "variant": "white stripe"
+    },
+    "2": {
+     "name": "Rosso Scuderia",
+     "code": "323",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-rmsothebys-fxx"
+     ],
+     "note": "a brighter solid red; FXX cars are reported in Rosso Scuderia; weak car",
+     "runner_up": "Rosso Corsa",
+     "variant": "white stripe"
+    },
+    "3": {
+     "name": "Giallo Modena",
+     "code": "4305",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-topcarrating"
+     ],
+     "note": "the solid yellow; no source shows a yellow FXX, so this is the nearest Ferrari yellow; weak car",
+     "variant": "white stripe"
+    },
+    "4": {
+     "name": "Bianco Fuji",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-rmsothebys-fxx",
+      "fc-ferrarichat-fuji"
+     ],
+     "note": "a bright pearl white; the first FXX (chassis 145369) is in pearl white, a Ferrari pearl white would be Bianco Fuji; weak car",
+     "runner_up": "Bianco Avus"
+    },
+    "5": {
+     "name": "Argento Nurburgring",
+     "code": "101/C",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-topcarrating"
+     ],
+     "note": "a bright silver metallic; weak car",
+     "runner_up": "Grigio Silverstone"
+    },
+    "6": {
+     "name": "Light Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a pale blue metallic with a black stripe; no FXX paint of that colour found; weak car",
+     "runner_up": "Azzurro California",
+     "variant": "black stripe"
+    },
+    "7": {
+     "name": "Blu Mirabeau",
+     "code": "525",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-atu-f430-2005"
+     ],
+     "note": "a very dark navy metallic; weak car",
+     "runner_up": "Blu Tour de France",
+     "variant": "white stripe"
+    },
+    "8": {
+     "name": "Nero",
+     "code": "1250",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fc-topcarrating"
+     ],
+     "note": "the solid black; weak car",
+     "runner_up": "Nero Daytona",
+     "variant": "white stripe"
+    }
+   }
+  },
+  "FER_GTO_84": {
+   "car_id": 358,
+   "year": 1984,
+   "make": "Ferrari",
+   "model": "288 GTO",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "fa-wiki-288",
+      "fa-paintref-giallo"
+     ],
+     "note": "every 288 GTO road car left the factory in Rosso Corsa (code 300 in that period)"
+    },
+    "2": {
+     "name": "Giallo Modena",
+     "code": "102",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "fa-ecr-288",
+      "fa-paintref-giallo"
+     ],
+     "note": "a solid yellow; Giallo Modena is Ferrari's yellow, but sources say no 288 GTO was built yellow except a pre-production car",
+     "runner_up": "Giallo Fly"
+    }
+   }
+  },
+  "FER_LaFerrari_13": {
+   "car_id": 2034,
+   "year": 2013,
+   "make": "Ferrari",
+   "model": "LaFerrari",
+   "origin": "port from Forza Horizon 2 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Rosso Corsa",
+     "code": "322",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-complex-laferrari",
+      "fc-carsdirect-laferrari",
+      "fc-atu-laferrari-2014"
+     ],
+     "note": "the car's signature red"
+    },
+    "2": {
+     "name": "Giallo Modena",
+     "code": "4305",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-complex-laferrari",
+      "fc-carsdirect-laferrari"
+     ],
+     "note": "the solid yellow"
+    },
+    "3": {
+     "name": "Nero",
+     "code": "1250",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fc-complex-laferrari",
+      "fc-carsdirect-laferrari"
+     ],
+     "note": "the solid black",
+     "runner_up": "Nero Daytona"
+    }
+   }
+  }
+ }
+}

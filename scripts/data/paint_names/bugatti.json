@@ -1,0 +1,165 @@
+{
+ "format": 1,
+ "make": "Bugatti",
+ "about": "Bugatti paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "autogespot-veyron-limited": {
+   "url": "https://www.autogespot.com/special:-the-limited-bugatti-veyrons",
+   "what": "Autogespot, limited Bugatti Veyrons: the special editions' colour pairs (a hint that two-tone is a Bugatti option; no names for the standard pairs)"
+  },
+  "bugatti-vss-wre": {
+   "url": "https://newsroom.bugatti.com/press-releases/veyron-super-sport-world-record-edition-la-maison-pur-sang",
+   "what": "Bugatti newsroom, Veyron Super Sport World Record Edition: black exposed carbon and 'Bugatti orange' (no paint name)"
+  },
+  "carscoops-eb110blue": {
+   "url": "https://www.carscoops.com/2022/06/bugatti-unveils-very-first-production-centodieci-finished-in-eb110-blue-and-it-looks-fantastic/",
+   "what": "Carscoops, Centodieci in EB110 Blue: the EB110 was first shown in this blue (Fabbrica Blu)"
+  },
+  "classicargarage-eb110": {
+   "url": "https://www.classicargarage.com/archives/bugatti-eb110-ss-1994",
+   "what": "Classic Car Garage, 1994 EB110 SS: the car in Giallo (yellow); the factory known for Bugatti blue"
+  }
+ },
+ "cars": {
+  "BUG_EB110SS_92": {
+   "car_id": 1219,
+   "year": 1992,
+   "make": "Bugatti",
+   "model": "EB110 Super Sport",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Blu Bugatti",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "carscoops-eb110blue",
+      "classicargarage-eb110"
+     ],
+     "note": "the EB110's signature blue (the factory was the 'Fabbrica Blu'); no paint code found"
+    },
+    "2": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "Bugatti's EB110 silver exists ('Sport Silver'); the exact name for this one was not confirmed"
+    },
+    "3": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "classicargarage-eb110"
+     ],
+     "note": "the EB110 SS was built in Giallo (yellow), including Schumacher's; the factory's name was not found"
+    }
+   }
+  },
+  "BUG_Veyron_09": {
+   "car_id": 1119,
+   "year": 2009,
+   "make": "Bugatti",
+   "model": "Veyron 16.4",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "autogespot-veyron-limited"
+     ],
+     "note": "two-tone: black over red; Bugatti's names for the 16.4's standard pairs were not found",
+     "variant": "lower colour red"
+    },
+    "2": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "two-tone: dark red over red",
+     "variant": "lower colour red"
+    },
+    "3": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "two-tone: blue over light blue",
+     "variant": "lower colour light blue"
+    },
+    "4": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "two-tone: pearl white over grey-blue",
+     "variant": "lower colour grey-blue"
+    },
+    "5": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "two-tone: navy over blue",
+     "variant": "lower colour blue"
+    },
+    "6": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "two-tone: silver over white",
+     "variant": "lower colour white"
+    },
+    "7": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "two-tone: black over tan",
+     "variant": "lower colour tan"
+    },
+    "8": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "black over black",
+     "variant": "lower colour black"
+    }
+   }
+  },
+  "BUG_VeyronSS_11": {
+   "car_id": 1328,
+   "year": 2011,
+   "make": "Bugatti",
+   "model": "Veyron Super Sport",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [
+      "bugatti-vss-wre"
+     ],
+     "note": "a car with a single swatch: the picker shows no colour; (was \"Orange\")"
+    }
+   }
+  }
+ }
+}

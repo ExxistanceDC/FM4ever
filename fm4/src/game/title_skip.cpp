@@ -70,6 +70,7 @@
 #include "app/host_input.h"
 #include "game/benchmark.h"
 #include "game/guest_call.h"
+#include "game/stutter_log.h"
 
 REXCVAR_DEFINE_BOOL(fm4_skip_opening_screens, false, "FM4",
                     "ENHANCEMENTS > SKIP LOGOS AND TITLE: no opening logos and no title screen, "
@@ -243,6 +244,7 @@ bool StartFromTitle(PPCContext& ctx, uint8_t* base, uint32_t screen) {
 bool PadFollows() { return g_follows.load(std::memory_order_relaxed); }
 
 void OnScene(uint32_t scene) {
+  fm4::stutter::NoteScene(scene);  // the [slow screen] line's scene
   if (g_scenes.fetch_add(1, std::memory_order_relaxed) >= kScenesLogged) return;
   REXLOG_INFO("[start] {:.1f} s: scene {:X}", Seconds(), scene);
 }

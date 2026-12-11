@@ -1,0 +1,239 @@
+{
+ "format": 1,
+ "make": "Hummer",
+ "about": "Hummer paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "hj-atu-hummer-2006": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/hummer/2006/h1",
+   "what": "AutomotiveTouchup, 2006 Hummer H1 (aftermarket list): Bright White, Pewter Metallic, Black, Competition Yellow, Charcoal / Black Diamond Metallic, Mystic Green Metallic, Flame Red Metallic, Mojave Tan Metallic"
+  },
+  "hj-hummer-brochure-2006": {
+   "url": "https://cache3.pakwheels.com/system/brochures/824/original/Hummer_US_H1_2006.pdf",
+   "what": "Hummer US H1 2006 brochure (the PDF's colour page is an image; its text was read by a search tool): Black, Bright White, Metallic Black, Black Diamond Metallic, Pewter, Competition Yellow, Flame Red Pearl Metallic, Sand, Mystic Green (seen as a search snippet)"
+  },
+  "hj-hummer-cars-2006": {
+   "url": "https://www.cars.com/research/hummer-h1_alpha-2006/specs",
+   "what": "Cars.com 2006 Hummer H1 Alpha colours: Mystic Green, Bright White, Flame Red Pearl, Metallic Pewter, Competition Yellow, Metallic Black, Black, Metallic Sand, Black Diamond (nine colours; the same list for the Open Top)"
+  }
+ },
+ "cars": {
+  "HUM_H1AlphaOpenTop_06": {
+   "car_id": 1624,
+   "year": 2006,
+   "make": "Hummer",
+   "model": "H1 Alpha Open Top",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Flame Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "the red metallic (Flame Red Pearl Metallic)"
+    },
+    "2": {
+     "name": "Competition Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "the solid yellow; the only yellow; the 2006 Alpha's nine colours are Black, Bright White, Metallic Black, Black Diamond, Pewter, Competition Yellow, Flame Red Pearl, Sand and Mystic Green"
+    },
+    "3": {
+     "name": "Sand",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "a light cream-tan metallic (Metallic Sand)",
+     "runner_up": "Pewter"
+    },
+    "4": {
+     "name": "Pewter",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "a warm grey-beige metallic (Metallic Pewter, listed as beige); told from Sand by being darker",
+     "runner_up": "Sand"
+    },
+    "5": {
+     "name": "Mystic Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "the dark olive green; the only green"
+    },
+    "6": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "the solid black",
+     "runner_up": "Metallic Black"
+    },
+    "7": {
+     "name": "Black Diamond",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "a dark blue-grey metallic; Black Diamond is the dark metallic (Metallic Black the near-black one)",
+     "runner_up": "Metallic Black"
+    },
+    "8": {
+     "name": "Bright White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "the solid white"
+    }
+   }
+  },
+  "HUM_H1Alpha_06": {
+   "car_id": 1345,
+   "year": 2006,
+   "make": "Hummer",
+   "model": "H1 Alpha",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Competition Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "the solid yellow; the only yellow; the 2006 Alpha's nine colours are Black, Bright White, Metallic Black, Black Diamond, Pewter, Competition Yellow, Flame Red Pearl, Sand and Mystic Green"
+    },
+    "2": {
+     "name": "Sand",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "a light cream-tan metallic (Metallic Sand)",
+     "runner_up": "Pewter"
+    },
+    "3": {
+     "name": "Bright White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "the solid white"
+    },
+    "4": {
+     "name": "Pewter",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "a warm grey-beige metallic (Metallic Pewter, listed as beige); told from Sand by being darker",
+     "runner_up": "Sand"
+    },
+    "5": {
+     "name": "Mystic Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "the dark olive green; the only green"
+    },
+    "6": {
+     "name": "Black Diamond",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "a dark blue-grey metallic; Black Diamond is the dark metallic (Metallic Black the near-black one)",
+     "runner_up": "Metallic Black"
+    },
+    "7": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "the solid black",
+     "runner_up": "Metallic Black"
+    },
+    "8": {
+     "name": "Flame Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-hummer-cars-2006",
+      "hj-hummer-brochure-2006",
+      "hj-atu-hummer-2006"
+     ],
+     "note": "the red metallic (Flame Red Pearl Metallic)"
+    }
+   }
+  }
+ }
+}

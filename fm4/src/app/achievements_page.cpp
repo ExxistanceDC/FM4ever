@@ -102,7 +102,11 @@
 #include "app/pad_glyphs.h"
 #include "app/pad_style.h"
 #include "app/shot_raster.h"
+#include "app/base_resolution_steps.h"
+#include "app/user_settings.h"
+#include "app/guide.h"
 #include "game/aspect.h"
+#include "game/ui_sound.h"
 #include "gpu/screenshot.h"
 
 #if FM4EVER_DEV_TOOLS
@@ -196,13 +200,7 @@ int64_t TicksOf(Clock::duration d) { return d.count(); }
 // ---------------------------------------------------------------------------------------------
 // The data: the SDK's catalogue (the executable's order) and the player's unlocks.
 
-struct Entry {
-  uint32_t id = 0, image_id = 0, gamerscore = 0;
-  std::string name;  // in the game's upper case
-  std::string description, locked_description;
-  bool unlocked = false;
-  std::string status;  // "UNLOCKED <date>" or "LOCKED"
-};
+using Entry = Achievement;  // (achievements_page.h: the in-game guide reads the same list)
 
 // An unlock time (FILETIME, UTC) as the system's short date in local time; empty when it cannot be
 // written.
@@ -644,7 +642,7 @@ float Width(GdiFace face, std::string_view text, float cap) {
 // The achievements' pictures: the executable's XDBF images, each with a grey copy, in one picture
 // (cells with a 1-texel apron of their border, so a picture drawn scaled does not bleed).
 
-constexpr int kIconSize = 64, kIconCell = kIconSize + 2, kIconColumns = 16;
+constexpr int kIconSize = kPictureSize, kIconCell = kPictureCell, kIconColumns = kPictureColumns;
 
 struct IconPicture {
   Image image;
@@ -840,7 +838,9 @@ class Page final : public rex::ui::ImGuiDialog {
     const float k = std::max(1.0f, fm4::aspect::TitleFactor());
     const float s = std::min(display.y, display.x / (16.0f / 9.0f * k)) / 720.0f;
     MakeTextures(s, k);
-    Render(display, s, k, float(backing), shown_ ? 1.0f : 0.0f, float(content));
+    // Under the in-game guide it fades out with the game behind.
+    const float behind = fm4::guide::BehindVisibility();
+    Render(display, s, k, float(backing) * behind, shown_ ? behind : 0.0f, float(content) * behind);
     first_frame_ = false;
   }
 
@@ -889,19 +889,27 @@ class Page final : public rex::ui::ImGuiDialog {
     if (count == 0 || first_frame_) return;
     int dx = 0, dy = 0;
     PadDirection(pad_.state(), &dx, &dy);
-    int move = 0;
-    if (up_.Update(dy < 0, now)) move -= 1;
-    if (down_.Update(dy > 0, now)) move += 1;
-    if (pad_.Pressed(X_INPUT_GAMEPAD_LEFT_SHOULDER)) move -= kRowsShown;
-    if (pad_.Pressed(X_INPUT_GAMEPAD_RIGHT_SHOULDER)) move += kRowsShown;
-    if (ImGui::IsKeyPressed(ImGuiKey_UpArrow, true)) move -= 1;
-    if (ImGui::IsKeyPressed(ImGuiKey_DownArrow, true)) move += 1;
-    if (ImGui::IsKeyPressed(ImGuiKey_PageUp, true)) move -= kRowsShown;
-    if (ImGui::IsKeyPressed(ImGuiKey_PageDown, true)) move += kRowsShown;
+    int move = 0, step = 0, page = 0;  // step / page: the presses' directions, for the sounds
+    if (up_.Update(dy < 0, now)) move -= 1, step = -1;
+    if (down_.Update(dy > 0, now)) move += 1, step = 1;
+    if (pad_.Pressed(X_INPUT_GAMEPAD_LEFT_SHOULDER)) move -= kRowsShown, page = -1;
+    if (pad_.Pressed(X_INPUT_GAMEPAD_RIGHT_SHOULDER)) move += kRowsShown, page = 1;
+    if (ImGui::IsKeyPressed(ImGuiKey_UpArrow, true)) move -= 1, step = -1;
+    if (ImGui::IsKeyPressed(ImGuiKey_DownArrow, true)) move += 1, step = 1;
+    if (ImGui::IsKeyPressed(ImGuiKey_PageUp, true)) move -= kRowsShown, page = -1;
+    if (ImGui::IsKeyPressed(ImGuiKey_PageDown, true)) move += kRowsShown, page = 1;
     if (io.MouseWheel != 0.0f) move -= int(std::lround(io.MouseWheel));
     int focus = std::clamp(focus_ + move, 0, count - 1);
-    if (ImGui::IsKeyPressed(ImGuiKey_Home, false)) focus = 0;
-    if (ImGui::IsKeyPressed(ImGuiKey_End, false)) focus = count - 1;
+    if (ImGui::IsKeyPressed(ImGuiKey_Home, false)) focus = 0, page = -1;
+    if (ImGui::IsKeyPressed(ImGuiKey_End, false)) focus = count - 1, page = 1;
+    // FM4's list sounds: a row step "Hscroll", a page (LB / RB) its fast scroll's "TabLeft" /
+    // "TabRight", either at the first / last row "GridScroll_end", as the game's own lists; the mouse wheel's
+    // steps sound as a step.
+    if (page) {
+      ui_sound::Page(page, focus != focus_);
+    } else if (step || focus != focus_) {
+      ui_sound::Focus(focus != focus_);
+    }
     if (focus != focus_) {
       focus_ = focus;
       REXLOG_INFO("[achievements] focus {} of {}: '{}'", focus_ + 1, count, entries_[size_t(focus_)].name);
@@ -1067,9 +1075,14 @@ class Page final : public rex::ui::ImGuiDialog {
   // the display's height) over the window's height, 1 to 3.
   static float Supersample(float s) {
     const float display_h = 720.0f * s;
-    int scale = std::atoi(rex::cvar::GetFlagByName("fm4_renderer_resolution_scale").c_str());
-    if (scale <= 0) scale = std::max(1, int(std::lround(display_h / 720.0f)));
-    return std::clamp(720.0f * float(scale) / display_h, 1.0f, 3.0f);
+    const int setting = std::atoi(rex::cvar::GetFlagByName("fm4_renderer_resolution_scale").c_str());
+    float scale = setting <= 0 ? float(std::max(1, int(std::lround(display_h / 720.0f)))) : 1.0f;
+    // 2-6: their rows (5 and 6 1.5 and 2.5 times with the exact scales).
+    if (setting >= 2) {
+      const fm4::settings::Rows rows = fm4::settings::InternalResolutionRows(setting, fm4::settings::ExactScales());
+      scale = float(rows.p) / float(rows.q);
+    }
+    return std::clamp(720.0f * scale / display_h, 1.0f, 3.0f);
   }
 
   ImTextureRef Ref(Picture which) const {
@@ -1370,6 +1383,16 @@ void Initialize(rex::ui::WindowedAppContext* context) {
 void Close() { g_leaving = true; }
 
 bool Showing() { return g_visible && !g_leaving; }
+
+std::vector<Achievement> List() { return Snapshot(); }
+
+bool ListPictures(const std::vector<Achievement>& list, Pictures* out) {
+  IconPicture icons;
+  if (!DrawIcons(list, &icons)) return false;
+  out->image = std::move(icons.image);
+  out->present = std::move(icons.present);
+  return true;
+}
 
 void Alive() {
   g_alive = Ticks();

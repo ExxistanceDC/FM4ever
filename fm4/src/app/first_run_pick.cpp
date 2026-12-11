@@ -1,4 +1,5 @@
 #include "app/first_run_pick.h"
+#include "app/base_resolution_steps.h"
 
 #include <algorithm>
 #include <cctype>
@@ -183,6 +184,24 @@ std::vector<Choice> Choices(int match_scale, const std::function<int(int scale)>
     choices.push_back({scale, scale, 1280 * columns(scale), 720 * scale});
   }
   if (match_scale >= 2) choices.push_back({kMatchDisplay, match_scale, 1280 * columns(match_scale), 720 * match_scale});
+  return choices;
+}
+
+std::vector<Choice> ExactChoices(int match_width, int match_height, const std::function<int(int setting)>& width_at) {
+  std::vector<Choice> choices;
+  choices.push_back({kDefault, 1, 1280, 720});
+  // The sizes in rows' order (1080, 1440, 1800, 2160, 2880: settings 5, 2, 6, 3, 4; base_resolution_steps.h), those
+  // under the screen's rows; 1080 counts as a 1440-class guess, 1800 as a 2160-class one.
+  for (const int setting : settings::InternalResolutionOrder(true)) {
+    if (setting < 2) continue;
+    const settings::Rows rows = settings::InternalResolutionRows(setting, true);
+    const int height = int(720 * rows.p / rows.q);
+    if (height >= match_height) break;
+    choices.push_back({setting, int((rows.p + rows.q - 1) / rows.q), width_at(setting), height});
+  }
+  if (int64_t(match_width) * match_height > int64_t(1280) * 720) {
+    choices.push_back({kMatchDisplay, MatchScale(match_height), match_width, match_height});
+  }
   return choices;
 }
 

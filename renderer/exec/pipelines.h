@@ -44,6 +44,7 @@
 #include <rex/string/buffer.h>
 
 #include "exec/pipeline_key.h"
+#include "exec/scale.h"
 #include "gfx/device.h"
 #include "ir/frame_packet.h"
 
@@ -165,12 +166,12 @@ class Pipelines {
   // raster_x / raster_y: host pixels per guest pixel of the render targets (the resolution scale,
   // 1 in its replicate test mode): the translator's pixel position and texture offset handling
   // and the slope-scaled depth bias follow it.
-  explicit Pipelines(gfx::Device& device, uint32_t raster_x = 1, uint32_t raster_y = 1);
+  explicit Pipelines(gfx::Device& device, Ratio raster_x = Ratio(1), Ratio raster_y = Ratio(1));
   ~Pipelines();  // stops the workers (after the pipeline each is building)
   Pipelines(const Pipelines&) = delete;
   Pipelines& operator=(const Pipelines&) = delete;
-  uint32_t raster_x() const { return raster_x_; }
-  uint32_t raster_y() const { return raster_y_; }
+  Ratio raster_x() const { return raster_x_; }
+  Ratio raster_y() const { return raster_y_; }
 
   struct DrawPipeline {
     // Null when the draw gets no pipeline; `skipped` says why (not all are errors).
@@ -237,6 +238,13 @@ class Pipelines {
   void Pause();
   // Blocks until every stored key taken so far is built (tests, fpk).
   void WaitForPrecompile();
+  // What is left of the precompile of the keys the settings in effect draw (PipelineKeyBase::
+  // Likely): queued, or taken by a worker and not built yet; 0 while paused or without workers. A
+  // race's hand-over waits on its loading screen until it is 0. Any thread.
+  uint32_t LikelyPending();
+  // While on, the workers run at normal priority instead of below it: the hand-over's
+  // hold, when the game only shows its loading screen and waits for them. Draw thread.
+  void SetWorkersBoost(bool on);
   // Dev tool (fpk, FPK_PIPELINE_UNITS=<file>): after WaitForPrecompile, one text line per
   // stored key in store order - its ordinal, the hash of its translated vertex and pixel shader
   // bytes, its root signature's key and its geometry shader's hash (0: none) - so a driver cache
@@ -350,13 +358,20 @@ class Pipelines {
   void RecordUse(Entry& entry);
   void StartWorkers();
   void WorkerMain();
+  // The workers run below normal. While the draw thread waits for one to finish a
+  // pipeline, Windows gets them back to normal (`waiting`), so a busy processor cannot leave the
+  // draw thread waiting on a starved worker; Linux's nice 5 only gives them a smaller share.
+  // Draw thread.
+  void SetWorkersWaitedFor(bool waiting);
+  // SetWorkersBoost's state: workers started meanwhile keep normal priority.
+  std::atomic<bool> workers_boost_{false};
   // Every translator: the clip correction, the motion vector target and FM4's turn lanes
   // (exec::kTurnLanes).
   static void ConfigureTranslator(rex::graphics::DxbcShaderTranslator& translator);
 
   gfx::Device& device_;
-  const uint32_t raster_x_ = 1, raster_y_ = 1;
-  const uint32_t raster_scale_ = 1;  // max(raster_x, raster_y)
+  const Ratio raster_x_ = Ratio(1), raster_y_ = Ratio(1);
+  const Ratio raster_scale_ = Ratio(1);  // max(raster_x, raster_y)
   rex::graphics::DxbcShaderTranslator translator_;  // the draw thread's
   rex::string::StringBuffer disassembly_;
   // Draw thread: shaders by microcode hash and stage (bit 0 of the key: pixel), pipelines by key.

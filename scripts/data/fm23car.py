@@ -12789,12 +12789,14 @@ def paint_rgb(lib, path):
 
 
 def factory_colours(zp, lib, car_id, rows, f, rep, extra=(), own=True, own_rgb=None, stripe=None, schemes=None,
-                    first=None, drop=()):
+                    first=None, drop=(), swatches=None):
     """rows["Combo_Colors"] replaced by the FM2023 car's own factory paints (see PAINT_BASE); the donor's two-tone
     exceptions dropped.  Metallic: the paint's name says so (_met, metallic, pearl, crystal).  ColorClassId: FM4's
     nearest List_ColorClass colour (the colour filter's groups).  Returns the Sequence of each matte colour.
     schemes (registry stripe_schemes): each paint scheme's livery slot (channel STRIPE_SLOT_CHANNEL) as the stripe
-    colour - a scheme with stripes becomes two factory colours, striped then plain - see STRIPE_SCHEMES."""
+    colour - a scheme with stripes becomes two factory colours, striped then plain - see STRIPE_SCHEMES.
+    swatches: a list given gets one dict per colour, in Sequence order (its paint's material name, colour, stripe and
+    registry name: the paint names' input, paint_words.car_names)."""
     from fzip import FZip
     z = FZip(zp)
     info = next((i for i in z.infos() if i.filename.lower() == "manufacturercolors.bin"), None)
@@ -12954,6 +12956,16 @@ def factory_colours(zp, lib, car_id, rows, f, rep, extra=(), own=True, own_rgb=N
                 names[-1] += f" + carbon {e_['carbon_texture']}"
             if e_ is not None and e_.get("name"):
                 names[-1] = f"{r['Sequence']} \"{e_['name']}\" {names[-1]}"
+
+
+
+
+
+
+
+
+
+
     if not out:
         raise ConvError("registry colours fm2023: no paint with a base colour in ManufacturerColors.bin")
     rows["Combo_Colors"] = out
@@ -13487,6 +13499,20 @@ def build(args):
         if n != 1:
             raise SystemExit(f"carattribs.xml: {n} DriverHandsOffset elements, expected 1")
         rep["car attributes"] += f"; DriverHandsOffset {dho[0]:+.4f} {dho[1]:+.4f} {dho[2]:+.4f} (FM4's grip relation)"
+    # registry "hands_offset" (set by from its offline fit): DriverHandsOffset as
+    # given (model space, metres), over the grip relation above; "hands_scale": DriverHandsScale.  Unset, nothing changes.
+    if c.get("hands_offset"):
+        x, y, z = (float(v) for v in c["hands_offset"])
+        ca, n = re.subn(r'<DriverHandsOffset value\.x="[^"]*" value\.y="[^"]*" value\.z="[^"]*"',
+                        f'<DriverHandsOffset value.x="{x:.6f}" value.y="{y:.6f}" value.z="{z:.6f}"', ca)
+        if n != 1:
+            raise SystemExit(f"carattribs.xml: {n} DriverHandsOffset elements, expected 1")
+        rep["car attributes"] += f"; DriverHandsOffset {x:+.4f} {y:+.4f} {z:+.4f} (registry hands_offset)"
+    if c.get("hands_scale") is not None:
+        ca, n = re.subn(r'(<DriverHandsScale value=")[-\d.]+(")', lambda m: f'{m.group(1)}{float(c["hands_scale"]):.6f}{m.group(2)}', ca)
+        if n != 1:
+            raise SystemExit(f"carattribs.xml: {n} DriverHandsScale elements, expected 1")
+        rep["car attributes"] += f"; DriverHandsScale {float(c['hands_scale']):.3f} (registry hands_scale)"
     # The donor's own driver-pose tuning belongs to its cockpit: carattribs <Driver> Left / RightHandOffset, ButtOffset
     # and their LOD0 (cockpit view) variants.  The R8 (the NSX's donor) has none; a donor that lifts its hands 11 / 9
     # cm (+5 / +4 in the cockpit view) for its own wheel held a port's hands off its bigger,
@@ -13660,8 +13686,16 @@ def build(args):
     md = dz["maxdata.xml"].decode("latin-1")
     bb = re.search(r'<BoundingBox[^>]*MinZ="(-?[\d.]+)"[^>]*MaxZ="(-?[\d.]+)"', md)
     (cars_dir / "physics").mkdir(exist_ok=True)
-    (cars_dir / "physics" / "maxdata.xml").write_bytes(model3car.shorten_collision(
-        md, float(bb.group(1)), float(bb.group(2)), -geo["min_z"], -geo["max_z"], rep).encode("latin-1"))
+    # the collision file's z is minus the model's z minus its
+    # <BottomCenterWheelbasePos z> (the donor's, kept in <Misc>); mapped in
+    # that frame, then brought to the refit standard (hzcar.refit_collision)
+    import hzcar
+    fz = hzcar.collision_frame_z(md)
+    md = model3car.shorten_collision(md, float(bb.group(1)), float(bb.group(2)), -geo["min_z"] - fz, -geo["max_z"] - fz, rep)
+    md, line = hzcar.refit_collision(md, hzcar.body_points(
+        carbin.Carbin.parse((cars_dir / f"{media.lower()}_lod0.carbin").read_bytes()), fz))
+    rep["collision"] += f"; frame offset {fz:+.3f}; {line}"
+    (cars_dir / "physics" / "maxdata.xml").write_bytes(md.encode("latin-1"))
     if dash_mode == "analog":
         dash = {}
         rep["digital dash"] = "none: analog dials (needle parts and the cockpit's gauge records, above)"
@@ -13787,16 +13821,25 @@ def build(args):
     if n_make:
         rep["engine / drivetrain make"] = f"ManufacturerID -> make {dc['MakeID']} in {n_make} rows (the donor's before)"
     # the car's own factory paints (registry "colours": "fm2023"), else the donor's
+    paint_swatches = []
+
+
+
+
+
     if c.get("colours") == "fm2023":
         clib = source_lib()
         try:
             for seq in factory_colours(zp, clib, car_id, rows, f, rep, c.get("colours_extra", ()), c.get("colours_own", True),
                                        {k.lower(): v for k, v in (c.get("colour_rgb") or {}).items()},
                                        c.get("stripe_paint"), c.get("stripe_schemes"), c.get("colours_first"),
-                                       c.get("colours_drop", ())):
+                                       c.get("colours_drop", ()), swatches=paint_swatches):
                 (cars_dir / f"colorshadersettings{seq}.xml").write_text(MATTE_COLOUR_SETTINGS, encoding="latin-1")
         finally:
             clib.close()
+
+
+
     # registry "donor_stripes": false - the donor's StripeColors rows left out.  FM4's livery render lays a factory colour's
     # stripe tint over every opaque texel of the paint shader, so badges baked on the paint take the donor's
     # stripe colours: an R8's red (A40001) on colour 1 turned a port's lime-green scripts red.  Without rows the texels show
@@ -14040,6 +14083,158 @@ def pack_dir(args, c):
     return Path(args.out) / c["media"] / "pack" / c["package"]
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 def verify(args):
     import hzcar
     c = entry_of(load_registry(), args.media)
@@ -14064,6 +14259,10 @@ def verify(args):
                 if not (1 <= int(nb) <= 15 and 1 <= int(nk) <= 15):
                     problems.append(f"{i.filename}: burbles={int(nb)} backfires={int(nk)} (FM4 needs 1..15 of each)")
         z.close()
+
+
+
+
     print("\n".join(l for l in text.splitlines() if not l.strip().startswith("PROBLEM ")
                     and not re.match(r"\d+ problem\(s\)$", l.strip())))
     for w in warnings:
@@ -14079,10 +14278,15 @@ def install(args, remove=False):
     c = entry_of(load_registry(), args.media)
     hzcar.guard_profile(args.root, args.allow_player_profile)
     if remove:
-        return hzcar.uninstall(argparse.Namespace(root=args.root, package=c["package"],
-                                                  allow_player_profile=args.allow_player_profile))
-    return hzcar.install(argparse.Namespace(root=args.root, pack=str(pack_dir(args, c)), license=None,
-                                            allow_player_profile=args.allow_player_profile))
+        rc = hzcar.uninstall(argparse.Namespace(root=args.root, package=c["package"],
+                                                allow_player_profile=args.allow_player_profile))
+    else:
+        rc = hzcar.install(argparse.Namespace(root=args.root, pack=str(pack_dir(args, c)), license=None,
+                                              allow_player_profile=args.allow_player_profile))
+
+
+
+    return rc
 
 
 def main():
@@ -14118,6 +14322,15 @@ def main():
         p.add_argument("root")
         p.add_argument("--out", default=str(DATA / "mods" / "newer"))
         p.add_argument("--allow-player-profile", action="store_true")
+
+
+
+
+
+
+
+
+
     args = ap.parse_args()
     try:
         if args.cmd == "allocate":
@@ -14130,6 +14343,10 @@ def main():
             return install(args)
         if args.cmd == "uninstall":
             return install(args, remove=True)
+
+
+
+
     except (ConvError, model3car.RomError) as e:
         raise SystemExit(str(e))
     return 1

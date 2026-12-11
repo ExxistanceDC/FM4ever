@@ -14,6 +14,7 @@
 #include <fmt/format.h>
 #include <rex/graphics/xenos.h>
 #include <rex/logging.h>
+#include <rex/thread.h>
 
 #include "exec/hud.h"
 
@@ -91,6 +92,39 @@ using BYTE = unsigned char;  // the SDK's shader headers' byte type (windows.h's
 #include "scaled_resolve_downscale_box_cs_spv.h"
 #include "scaled_resolve_downscale_cs_spv.h"
 #include "scaled_resolve_seed_cs_spv.h"
+// A rational scale's (FRACTIONAL; DXIL and SPIR-V).
+#include "edram_dump_color_f_cs.h"
+#include "edram_dump_color_ms_f_cs.h"
+#include "edram_dump_depth_f_cs.h"
+#include "edram_dump_depth_ms_f_cs.h"
+#include "edram_load_f_vs.h"
+#include "edram_load_color_f_ps.h"
+#include "edram_load_color_ms_f_ps.h"
+#include "edram_load_depth_f_ps.h"
+#include "edram_load_depth_ms_f_ps.h"
+#include "edram_load_depth_only_f_ps.h"
+#include "edram_load_depth_only_ms_f_ps.h"
+#include "edram_load_stencil_bit_f_ps.h"
+#include "edram_load_stencil_bit_ms_f_ps.h"
+#include "edram_clear_f_cs.h"
+#include "edram_fill_rows_f_cs.h"
+#include "scaled_fraction_downscale_cs.h"
+#include "edram_dump_color_f_cs_spv.h"
+#include "edram_dump_color_ms_f_cs_spv.h"
+#include "edram_dump_depth_f_cs_spv.h"
+#include "edram_dump_depth_ms_f_cs_spv.h"
+#include "edram_load_f_vs_spv.h"
+#include "edram_load_color_f_ps_spv.h"
+#include "edram_load_color_ms_f_ps_spv.h"
+#include "edram_load_depth_f_ps_spv.h"
+#include "edram_load_depth_ms_f_ps_spv.h"
+#include "edram_load_depth_only_f_ps_spv.h"
+#include "edram_load_depth_only_ms_f_ps_spv.h"
+#include "edram_load_stencil_bit_f_ps_spv.h"
+#include "edram_load_stencil_bit_ms_f_ps_spv.h"
+#include "edram_clear_f_cs_spv.h"
+#include "edram_fill_rows_f_cs_spv.h"
+#include "scaled_fraction_downscale_cs_spv.h"
 // Direct resolves, DXIL and SPIR-V, listed in kEdramResolveShaders.
 #include "edram_resolve_shaders.h"
 // Their specialised variants, listed in kEdramResolveSpecialised.
@@ -332,11 +366,14 @@ std::atomic<bool> g_oversized{false};
 }  // namespace
 void Edram::SetOversized(bool on) { g_oversized.store(on, std::memory_order_relaxed); }
 bool Edram::Oversized() {
-  static const bool from_env = [] {
+  // FM4_DEBUG_SCENE_ONE_PASS=1 / =0 (fpk): one pass / the bands whatever SetOversized says - the override
+  // for a capture whose mark is missing or wrong. Unset: SetOversized's (the game's scene_tiling.cpp, or fpk from the
+  // capture's ir::SceneMode, one pass when it has none).
+  static const int from_env = [] {
     const char* v = FM4_TEST_ENV("FM4_DEBUG_SCENE_ONE_PASS");
-    return v && std::atoi(v) != 0;
+    return v && *v ? (std::atoi(v) != 0 ? 1 : 0) : -1;
   }();
-  return from_env || g_oversized.load(std::memory_order_relaxed);
+  return from_env >= 0 ? from_env == 1 : g_oversized.load(std::memory_order_relaxed);
 }
 
 bool Edram::PackConstantColor(const float color[4], uint32_t format, uint32_t* dword) {
@@ -424,7 +461,14 @@ bool Edram::PackConstantDepth(float depth, uint32_t stencil, uint32_t format, ui
 }
 
 bool Edram::Initialize() {
+  // A rational scale takes the FRACTIONAL shaders (and C; DXIL and SPIR-V from one
+  // HLSL source, the SDK's scaled clears through dxbc-spirv on Vulkan as at whole scales).
   if (!scale_.valid()) return false;
+  // A rational raster below a whole scale (stage D, ResolutionScale::rational_rasters) maps by the
+  // same shaders - above 1x1 only: at 1x1 the resolves take the unscaled copies, which have no
+  // FRACTIONAL path (with rational_rasters at 1x1 they found no pipeline: a crash on the first resolve
+  // from the EDRAM buffer). A 1x1 frame keeps whole rasters, as before stage D.
+  fractional_ = !scale_.whole() || (scale_.rational_rasters && scale_.scaled());
   edram_bytes_ = kEdramBytes * scale_.area();
   stencil_reference_output_ = device_.features().stencil_reference_output;
   programmable_sample_positions_ = device_.features().programmable_sample_positions;
@@ -492,23 +536,33 @@ bool Edram::Initialize() {
 
   using gfx::DescriptorRange;
   using gfx::DescriptorRangeType;
+  // A rational scale's FRACTIONAL variants take 5 constants more (edram.hlsli: the ratio, an origin,
+  // a rational raster), and its resolves always the HOST_DEST fields before them.
+  const uint32_t fraction_constants = fractional_ ? 5 : 0;
   // Dumps: b0 constants, table (t0, t1, u0).
-  const DescriptorRange transfer_ranges[2] = {{DescriptorRangeType::kSrv, 2, 0, 0, 0},
-                                              {DescriptorRangeType::kUav, 1, 0, 0, 2}};
-  transfer_root_signature_ = CreateLayout(device_, 8, {{transfer_ranges, 2}});
+  // At a rational scale every table ends with the fraction tables (edram.hlsli FRACTION_TABLES; t2,
+  // the loads' t1): AllocateViews.
+  const uint32_t table_ranges = fractional_ ? 3 : 2;
+  const DescriptorRange transfer_ranges[3] = {{DescriptorRangeType::kSrv, 2, 0, 0, 0},
+                                              {DescriptorRangeType::kUav, 1, 0, 0, 2},
+                                              {DescriptorRangeType::kSrv, 1, 2, 0, 3}};
+  transfer_root_signature_ = CreateLayout(device_, 8 + fraction_constants, {{transfer_ranges, table_ranges}});
   // Direct resolves: the same table, b0 the dump's constants and the resolve's.
   direct_root_signature_ = CreateLayout(
-      device_, 8 + sizeof(draw_util::ResolveCopyShaderConstants) / sizeof(uint32_t),
-      {{transfer_ranges, 2}});
+      device_,
+      8 + sizeof(draw_util::ResolveCopyShaderConstants) / sizeof(uint32_t) +
+          (fractional_ ? 4 + fraction_constants : 0),
+      {{transfer_ranges, table_ranges}});
   // Direct resolves into a host texture too (HOST_DEST): 4 more constants, u1.
-  const DescriptorRange host_ranges[2] = {{DescriptorRangeType::kSrv, 2, 0, 0, 0},
-                                          {DescriptorRangeType::kUav, 2, 0, 0, 2}};
+  const DescriptorRange host_ranges[3] = {{DescriptorRangeType::kSrv, 2, 0, 0, 0},
+                                          {DescriptorRangeType::kUav, 2, 0, 0, 2},
+                                          {DescriptorRangeType::kSrv, 1, 2, 0, 4}};
   host_root_signature_ = CreateLayout(
-      device_, 8 + sizeof(draw_util::ResolveCopyShaderConstants) / sizeof(uint32_t) + 4,
-      {{host_ranges, 2}});
+      device_, 8 + sizeof(draw_util::ResolveCopyShaderConstants) / sizeof(uint32_t) + 4 + fraction_constants,
+      {{host_ranges, table_ranges}});
   // Loads: b0 constants, table (t0); vertex input allowed.
-  const DescriptorRange load_range = {DescriptorRangeType::kSrv, 1, 0, 0, 0};
-  load_root_signature_ = CreateLayout(device_, 8, {{&load_range, 1}}, true);
+  const DescriptorRange load_range = {DescriptorRangeType::kSrv, fractional_ ? 2u : 1u, 0, 0, 0};
+  load_root_signature_ = CreateLayout(device_, 8 + fraction_constants, {{&load_range, 1}}, true);
   // Direct hand-overs' loads: b0 the loaded target's constants and the holder's, table (t0-t2).
   const DescriptorRange direct_load_range = {DescriptorRangeType::kSrv, 3, 0, 0, 0};
   direct_load_root_signature_ = CreateLayout(device_, 16, {{&direct_load_range, 1}}, true);
@@ -534,10 +588,17 @@ bool Edram::Initialize() {
   // FM4ever's own and SDK patch 21's: DXIL, and SPIR-V for the Vulkan backend.
 #define FM4_HLSL(name) \
   gfx::ShaderCode{shaders::name, sizeof(shaders::name), shaders::name##_spv, sizeof(shaders::name##_spv)}
-  dump_pipelines_[0] = compute(transfer_root_signature_.get(), FM4_HLSL(edram_dump_color_cs));
-  dump_pipelines_[1] = compute(transfer_root_signature_.get(), FM4_HLSL(edram_dump_color_ms_cs));
-  dump_pipelines_[2] = compute(transfer_root_signature_.get(), FM4_HLSL(edram_dump_depth_cs));
-  dump_pipelines_[3] = compute(transfer_root_signature_.get(), FM4_HLSL(edram_dump_depth_ms_cs));
+  if (fractional_) {
+    dump_pipelines_[0] = compute(transfer_root_signature_.get(), FM4_HLSL(edram_dump_color_f_cs));
+    dump_pipelines_[1] = compute(transfer_root_signature_.get(), FM4_HLSL(edram_dump_color_ms_f_cs));
+    dump_pipelines_[2] = compute(transfer_root_signature_.get(), FM4_HLSL(edram_dump_depth_f_cs));
+    dump_pipelines_[3] = compute(transfer_root_signature_.get(), FM4_HLSL(edram_dump_depth_ms_f_cs));
+  } else {
+    dump_pipelines_[0] = compute(transfer_root_signature_.get(), FM4_HLSL(edram_dump_color_cs));
+    dump_pipelines_[1] = compute(transfer_root_signature_.get(), FM4_HLSL(edram_dump_color_ms_cs));
+    dump_pipelines_[2] = compute(transfer_root_signature_.get(), FM4_HLSL(edram_dump_depth_cs));
+    dump_pipelines_[3] = compute(transfer_root_signature_.get(), FM4_HLSL(edram_dump_depth_ms_cs));
+  }
   // In draw_util::ResolveCopyShaderIndex order; the scaled variants at a resolution scale.
   const gfx::ShaderCode resolve_code[][2] = {
       {FM4_SHADER(resolve_fast_32bpp_1x2xmsaa_cs), FM4_SHADER(resolve_fast_32bpp_1x2xmsaa_scaled_cs)},
@@ -556,11 +617,36 @@ bool Edram::Initialize() {
   };
   static_assert(std::size(resolve_code) == size_t(draw_util::ResolveCopyShaderIndex::kCount));
   const size_t variant = scale_.scaled() ? 1 : 0;
-  for (const auto& code : resolve_code) {
-    resolve_pipelines_.push_back(compute(resolve_root_signature_.get(), code[variant]));
-  }
-  for (size_t i = 0; i < 2; ++i) {
-    clear_pipelines_[i] = compute(clear_root_signature_.get(), clear_code[i][variant]);
+  if (fractional_) {
+    // The EDRAM buffer's copies (edram_resolve.hlsl BUFFER_SOURCE: rows of unused slots left out),
+    // with the direct copies' layout; its clears (edram_fill.hlsl clear), with the dumps'.
+    for (size_t kind = 0; kind < std::size(buffer_pipelines_); ++kind) {
+      for (const shaders::EdramResolveShader& s : shaders::kEdramResolveShaders) {
+        if (s.kind == kind && s.scaled == 3) {
+          buffer_pipelines_[kind] = compute(
+              direct_root_signature_.get(),
+              gfx::ShaderCode{s.dxil, size_t(s.dxil_size), s.spirv, size_t(s.spirv_size)});
+        }
+      }
+      if (!buffer_pipelines_[kind]) return false;
+    }
+    fraction_clear_pipeline_ = compute(transfer_root_signature_.get(), FM4_HLSL(edram_clear_f_cs));
+    fill_rows_pipeline_ = compute(transfer_root_signature_.get(), FM4_HLSL(edram_fill_rows_f_cs));
+    if (!fraction_clear_pipeline_ || !fill_rows_pipeline_) return false;
+    if (const char* sparse = FM4_TEST_ENV("FM4_DEBUG_SPARSE_ROWS")) sparse_rows_ = std::atoi(sparse) == 1;
+    // Writing every row, a clear is the SDK's scaled one at N (the same dwords as edram_fill.hlsl's
+    // clear then, and faster: it stores 16 bytes a thread).
+    for (size_t i = 0; i < 2; ++i) {
+      clear_pipelines_[i] = compute(clear_root_signature_.get(), clear_code[i][1]);
+      if (!clear_pipelines_[i]) return false;
+    }
+  } else {
+    for (const auto& code : resolve_code) {
+      resolve_pipelines_.push_back(compute(resolve_root_signature_.get(), code[variant]));
+    }
+    for (size_t i = 0; i < 2; ++i) {
+      clear_pipelines_[i] = compute(clear_root_signature_.get(), clear_code[i][variant]);
+    }
   }
   if (scale_.scaled()) {
     // Seed / downscale: 8 constants, table (u0 the scaled extent, u1 shared memory).
@@ -568,10 +654,19 @@ bool Edram::Initialize() {
     scaled_root_signature_ = CreateLayout(device_, 8, {{&scaled_range, 1}});
     if (!scaled_root_signature_) return false;
     seed_pipeline_ = compute(scaled_root_signature_.get(), FM4_HLSL(scaled_resolve_seed_cs));
-    downscale_pipeline_ = compute(scaled_root_signature_.get(), FM4_HLSL(scaled_resolve_downscale_cs));
-    downscale_box_pipeline_ =
-        compute(scaled_root_signature_.get(), FM4_HLSL(scaled_resolve_downscale_box_cs));
-    if (!seed_pipeline_ || !downscale_pipeline_ || !downscale_box_pipeline_) return false;
+    if (fractional_) {
+      // The downscale by the texels of the copy's rectangle (scaled_fraction.hlsl): 16 constants.
+      fraction_downscale_root_signature_ = CreateLayout(device_, 16, {{&scaled_range, 1}});
+      if (!fraction_downscale_root_signature_) return false;
+      fraction_downscale_pipeline_ =
+          compute(fraction_downscale_root_signature_.get(), FM4_HLSL(scaled_fraction_downscale_cs));
+      if (!seed_pipeline_ || !fraction_downscale_pipeline_) return false;
+    } else {
+      downscale_pipeline_ = compute(scaled_root_signature_.get(), FM4_HLSL(scaled_resolve_downscale_cs));
+      downscale_box_pipeline_ =
+          compute(scaled_root_signature_.get(), FM4_HLSL(scaled_resolve_downscale_box_cs));
+      if (!seed_pipeline_ || !downscale_pipeline_ || !downscale_box_pipeline_) return false;
+    }
   }
   unswap_pipeline_ = compute(transfer_root_signature_.get(), FM4_HLSL(edram_unswap_cs));
   if (!unswap_pipeline_) return false;
@@ -650,14 +745,14 @@ bool Edram::UnswapDepthSpan(gfx::CommandList* list, ViewAllocator allocate, void
   draw_util::GetResolveEdramTileSpan(edram_info, info.coordinate_info, info.height_div_8, base,
                                      row_length, rows);
   if (!row_length || !rows) return true;
-  const DescriptorRange views = allocate(context, 3);
+  const DescriptorRange views = AllocateViews(list, allocate, context, 3, nullptr);
   CopyViews(views.cpu, kViewEdramRawSrv, 1);
   CopyViews({views.cpu.ptr + view_size_}, kViewEdramRawSrv, 1);
   CopyViews({views.cpu.ptr + 2 * view_size_}, kViewUnswappedRawUav, 1);
   gfx::Transition(list, edram_.get(), edram_state_, ResourceState::kNonPixelShaderResource);
   gfx::Transition(list, unswapped_.get(), unswapped_state_, ResourceState::kUnorderedAccess);
   const uint32_t constants[8] = {base, edram_info.pitch_tiles, row_length, rows, 0,
-                                 (scale_.x << 12) | (scale_.y << 15), 0, 0};
+                                 (scale_.layout_x() << 12) | (scale_.layout_y() << 15), 0, 0};
   list->SetComputeRootSignature(transfer_root_signature_.get());
   list->SetPipelineState(unswap_pipeline_.get());
   list->SetComputeRoot32BitConstants(0, 8, constants, 0);
@@ -749,8 +844,10 @@ bool Edram::DirectCopy(gfx::CommandList* list, ViewAllocator allocate, void* con
     gfx::Ref<gfx::Pipeline>& general = host ? host_pipelines_[host_kind][rt.depth][rt.samples_log2 != 0]
                                             : direct_pipelines_[kind][rt.depth][rt.samples_log2 != 0];
     if (!general) {
+      // The table's scaled column: 0 none, 1 whole, 2 rational (FRACTIONAL).
+      const uint32_t scaled = fractional_ ? 2u : uint32_t(scale_.scaled());
       for (const shaders::EdramResolveShader& s : shaders::kEdramResolveShaders) {
-        if (s.kind == kind && s.scaled == uint32_t(scale_.scaled()) && s.depth == uint32_t(rt.depth) &&
+        if (s.kind == kind && s.scaled == scaled && s.depth == uint32_t(rt.depth) &&
             s.msaa == uint32_t(rt.samples_log2 != 0) && s.host == uint32_t(host != nullptr)) {
           general = device_.CreateComputePipeline(
               layout, gfx::ShaderCode{s.dxil, size_t(s.dxil_size), s.spirv, size_t(s.spirv_size)});
@@ -761,7 +858,7 @@ bool Edram::DirectCopy(gfx::CommandList* list, ViewAllocator allocate, void* con
     pipeline = general.get();
     if (!pipeline) return false;
   }
-  const DescriptorRange views = allocate(context, host ? 4 : 3);
+  const DescriptorRange views = AllocateViews(list, allocate, context, host ? 4 : 3, &rt);
   CopyViews(views.cpu, kViewRenderTargets + 2 * rt.index, 2);
   if (destination) {
     device_.CreateUnorderedAccessView(destination, destination_desc, {views.cpu.ptr + 2 * view_size_});
@@ -779,9 +876,9 @@ bool Edram::DirectCopy(gfx::CommandList* list, ViewAllocator allocate, void* con
   gfx::Transition(list, rt.resource.get(), rt.state,
                   rt.depth ? ResourceState::kNonPixelShaderResource | ResourceState::kDepthRead
                            : ResourceState::kNonPixelShaderResource);
-  uint32_t values[8 + sizeof(constants) / sizeof(uint32_t) + 4];
+  uint32_t values[8 + sizeof(constants) / sizeof(uint32_t) + 4 + 5] = {};
   const auto transfer = TransferConstants(rt, 0, 0);
-  std::copy(transfer.begin(), transfer.end(), values);
+  std::copy(transfer.begin(), transfer.begin() + 8, values);
   if (rt.oversized) values[5] |= 1u << 5;  // edram_resolve.hlsl: addresses past the EDRAM, no wrap
   std::memcpy(values + 8, &constants, sizeof(constants));
   const size_t host_values = 8 + sizeof(constants) / sizeof(uint32_t);
@@ -791,9 +888,24 @@ bool Edram::DirectCopy(gfx::CommandList* list, ViewAllocator allocate, void* con
     values[host_values + 2] = host->format_bits;
     values[host_values + 3] = 0;
   }
+  uint32_t value_count = uint32_t(host ? host_values + 4 : host_values);
+  if (fractional_) {
+    // edram.hlsli FRACTIONAL: the HOST_DEST fields always, host_origin the destination base's guest
+    // texel on its texture (each slot's host texel is made from it); the ratio; the source
+    // rectangle's origin on its surface; flags bit 7 the destination's unused rows left out.
+    if (DestRowsSparse()) values[5] |= 0x80u;
+    values[host_values] = resolve_dest_origin_;
+    values[host_values + 3] = copy_host_rows_;
+    values[host_values + 4] = FractionRatio();
+    values[host_values + 5] = copy_surface_origin_;
+    values[host_values + 6] = transfer[10];  // the render target's rational raster, if any
+    values[host_values + 7] = transfer[11];
+    values[host_values + 8] = transfer[12];
+    value_count = uint32_t(host_values + 9);
+  }
   list->SetComputeRootSignature(layout);
   list->SetPipelineState(pipeline);
-  list->SetComputeRoot32BitConstants(0, uint32_t(host ? host_values + 4 : host_values), values, 0);
+  list->SetComputeRoot32BitConstants(0, value_count, values, 0);
   list->SetComputeRootDescriptorTable(1, views.gpu);
   list->Dispatch(groups_x, groups_y, 1);
   // The texture is read by the draws after the resolve.
@@ -856,9 +968,31 @@ bool Edram::ScaledCopy(gfx::CommandList* list, ViewAllocator allocate, void* con
       }
     }
   }
-  uint32_t scaled_constants[8] = {0, 0, origin, texel_bytes_log2, scale_.x | (scale_.y << 8),
-                                  (scale_.x >> 1) | ((scale_.y >> 1) << 8), box_format,
+  // scaled_resolve.hlsl's seed copies a guest texel into every slot of its layout's block (at a
+  // rational scale too); its point and box downscales read the middle slot or all of them, whole
+  // scales only (a rational scale's is scaled_fraction.hlsl's, by the rectangle's texels).
+  const uint32_t sx = scale_.layout_x(), sy = scale_.layout_y();
+  uint32_t scaled_constants[8] = {0, 0, origin, texel_bytes_log2, sx | (sy << 8),
+                                  (sx >> 1) | ((sy >> 1) << 8), box_format,
                                   uint32_t(info.copy_dest_info.copy_dest_endian)};
+  // The copy's constants as the FRACTIONAL shaders take them.
+  draw_util::ResolveCopyShaderConstants copy_constants = constants;
+  if (fractional_) {
+    const draw_util::ResolveEdramInfo& edram_info =
+        info.IsCopyingDepth() ? info.depth_edram_info : info.color_edram_info;
+    copy_surface_origin_ = ResolveSurfaceOrigin(
+        info, edram_info, info.IsCopyingDepth() ? info.depth_original_base : info.color_original_base);
+    // The half-pixel fill is the rasterization's gap at the scale; render targets at 1x (replicate)
+    // leave none, and at a rational scale the fill would take the next guest row's pixel.
+    if (scale_.replicate) copy_constants.dest_relative.edram_info.fill_half_pixel_offset = 0;
+    // The destination's unused rows left out: the copy runs over its host rows only (edram_resolve.hlsl).
+    if (DestRowsSparse()) {
+      const uint32_t first = (resolve_dest_origin_ >> 16) +
+                             (uint32_t(info.copy_dest_coordinate_info.offset_y_div_8) << 3);
+      copy_host_rows_ = scale_.y.Host(first + (info.height_div_8 << 3)) - scale_.y.Host(first);
+      groups_y = (copy_host_rows_ + 7) / 8;  // 8 rows a group (every copy kind)
+    }
+  }
   // Guest units [start, end) of the extent, in dispatches of at most 65535 groups of 64 threads.
   auto run = [&](gfx::Pipeline* pipeline, uint32_t start, uint32_t end,
                  uint32_t threads_per_unit) {
@@ -878,8 +1012,11 @@ bool Edram::ScaledCopy(gfx::CommandList* list, ViewAllocator allocate, void* con
   // Pages the copy and the downscale touch that hold no scaled bytes of this texel size: from the
   // guest bytes (the copy writes only its rectangle).
   const auto invalid = scaled_resolves_->InvalidRuns(*extent, extent_start, extent_end, texel_bytes_log2);
-  for (const auto& [start, end] : invalid) run(seed_pipeline_.get(), start, end, area);
-  if (!invalid.empty()) list->ResourceBarrier(1, &uav_barrier);
+  if (!invalid.empty()) {
+    const gfx::GpuPassTagScope seed_tag(list, gfx::GpuTagsOn() ? gfx::GpuTag("resolve seed") : list->pass_tag());
+    for (const auto& [start, end] : invalid) run(seed_pipeline_.get(), start, end, area);
+    list->ResourceBarrier(1, &uav_barrier);
+  }
   scaled_resolves_->MarkValid(*extent, extent_start, extent_end, texel_bytes_log2);
 
   // The copy, into a typed view of the extent starting at the destination base.
@@ -891,10 +1028,32 @@ bool Edram::ScaledCopy(gfx::CommandList* list, ViewAllocator allocate, void* con
                                        uint32_t((extent_bytes >> dest_log2) - first_element));
   device_.CreateUnorderedAccessView(extent->buffer.get(), &uav, views.cpu);
   if (direct) {
-    if (!DirectCopy(list, allocate, context, *direct, shader, constants, 0, extent->buffer.get(), &uav,
+    if (!DirectCopy(list, allocate, context, *direct, shader, copy_constants, 0, extent->buffer.get(), &uav,
                     groups_x, groups_y, host)) {
       return false;
     }
+  } else if (fractional_) {
+    // From the EDRAM buffer by edram_resolve.hlsl BUFFER_SOURCE: the direct copies' layout and
+    // constants with no render target (t0 the buffer, raw; t1 unused), rows of unused slots left out.
+    const DescriptorRange buffer_views = AllocateViews(list, allocate, context, 3, nullptr);
+    const uint32_t source = unswapped_source ? kViewUnswappedRawSrv : kViewEdramRawSrv;
+    CopyViews(buffer_views.cpu, source, 1);
+    CopyViews({buffer_views.cpu.ptr + view_size_}, source, 1);
+    device_.CreateUnorderedAccessView(extent->buffer.get(), &uav, {buffer_views.cpu.ptr + 2 * view_size_});
+    uint32_t values[8 + sizeof(constants) / sizeof(uint32_t) + 4 + 5] = {};
+    values[5] = (scale_.layout_x() << 12) | (scale_.layout_y() << 15) | (DestRowsSparse() ? 0x80u : 0u);
+    std::memcpy(values + 8, &copy_constants, sizeof(copy_constants));
+    const size_t host_values = 8 + sizeof(constants) / sizeof(uint32_t);
+    values[host_values] = resolve_dest_origin_;
+    values[host_values + 3] = copy_host_rows_;
+    values[host_values + 4] = FractionRatio();
+    values[host_values + 5] = copy_surface_origin_;
+    list->SetComputeRootSignature(direct_root_signature_.get());
+    list->SetPipelineState(buffer_pipelines_[size_t(shader)].get());
+    list->SetComputeRoot32BitConstants(0, uint32_t(host_values + 9), values, 0);
+    list->SetComputeRootDescriptorTable(1, buffer_views.gpu);
+    list->Dispatch(groups_x, groups_y, 1);
+    ++stats_.buffer_resolves;
   } else {
     CopyViews({views.cpu.ptr + view_size_}, SourceView(shader_info, unswapped_source), 1);
     list->SetComputeRootSignature(resolve_root_signature_.get());
@@ -929,11 +1088,97 @@ bool Edram::ScaledCopy(gfx::CommandList* list, ViewAllocator allocate, void* con
     list->ResourceBarrier(1, &uav_barrier);
   }
 
-  // Back to guest bytes.
-  run(box_format ? downscale_box_pipeline_.get() : downscale_pipeline_.get(), extent_start,
-      extent_end, 1);
+  // Back to guest bytes. FM4_DEBUG_GPU_TAGS: its time apart from the copy's.
+  const gfx::GpuPassTagScope downscale_tag(list, gfx::GpuTagsOn() ? gfx::GpuTag("resolve 1x copy") : list->pass_tag());
+  if (fractional_) {
+    // scaled_fraction.hlsl downscale: the rectangle's texels, from their used slots (the rest of
+    // the extent holds what the guest bytes there already are).
+    const uint32_t width = uint32_t(info.coordinate_info.width_div_8) << 3, height = info.height_div_8 << 3;
+    const uint32_t run_log2 = std::min(4u - texel_bytes_log2, 3u);
+    const uint32_t downscale_constants[16] = {
+        FractionRatio(),
+        scale_.layout_x() | (scale_.layout_y() << 8),
+        texel_bytes_log2,
+        base - origin,
+        info.copy_dest_info.value,
+        info.copy_dest_coordinate_info.packed,
+        width | (height << 16),
+        resolve_dest_origin_,
+        base,
+        box_format,
+        0, 0, 0, 0, 0, 0};
+    list->SetComputeRootSignature(fraction_downscale_root_signature_.get());
+    list->SetPipelineState(fraction_downscale_pipeline_.get());
+    list->SetComputeRootDescriptorTable(1, raw_views.gpu);
+    list->SetComputeRoot32BitConstants(0, 16, downscale_constants, 0);
+    list->Dispatch((((width + (1u << run_log2) - 1) >> run_log2) + 7) / 8, (height + 7) / 8, 1);
+  } else {
+    run(box_format ? downscale_box_pipeline_.get() : downscale_pipeline_.get(), extent_start,
+        extent_end, 1);
+  }
   list->ResourceBarrier(1, &uav_barrier);
   return true;
+}
+
+void Edram::PrepareRows(gfx::CommandList* list, ViewAllocator allocate, void* context, uint32_t base,
+                        uint32_t row_length, uint32_t rows, uint32_t pitch, uint32_t samples_log2,
+                        uint32_t surface_base, uint32_t surface_pitch) {
+  if (!fractional_ || !sparse_rows_) return;  // no tile is left sparse then
+  bool wrote = false;
+  for (uint32_t r = 0; r < rows; ++r) {
+    for (uint32_t t = 0; t < row_length;) {
+      const uint32_t tile = (base + r * pitch + t) & (kTileCount - 1);
+      const uint8_t writer = sparse_[tile];
+      if (!writer || writer == RowKey(samples_log2, surface_base, surface_pitch, tile)) {
+        ++t;
+        continue;
+      }
+      // A run along the row of tiles left sparse by the same layout, read in another.
+      uint32_t run = 1;
+      while (t + run < row_length) {
+        const uint32_t next = (tile + run) & (kTileCount - 1);
+        if (sparse_[next] != writer || writer == RowKey(samples_log2, surface_base, surface_pitch, next)) break;
+        ++run;
+      }
+      const GpuPassScope pass_scope(list, GpuPass::kEdramStore);
+      if (!wrote) {
+        ++state_epoch_;
+        gfx::Transition(list, edram_.get(), edram_state_, ResourceState::kUnorderedAccess);
+      }
+      const DescriptorRange views = AllocateViews(list, allocate, context, 3, nullptr);
+      CopyViews(views.cpu, kViewEdramRawSrv, 1);
+      CopyViews({views.cpu.ptr + view_size_}, kViewEdramRawSrv, 1);
+      CopyViews({views.cpu.ptr + 2 * view_size_}, kViewEdramRawUav, 1);
+      const uint32_t constants[10] = {tile, run, run, 1, uint32_t(writer - 1),
+                                      (scale_.layout_x() << 12) | (scale_.layout_y() << 15), 0, 0,
+                                      FractionRatio(), 0};
+      list->SetComputeRootSignature(transfer_root_signature_.get());
+      list->SetPipelineState(fill_rows_pipeline_.get());
+      list->SetComputeRoot32BitConstants(0, 10, constants, 0);
+      list->SetComputeRootDescriptorTable(1, views.gpu);
+      list->Dispatch(run, 20 * scale_.area(), 1);
+      for (uint32_t k = 0; k < run; ++k) sparse_[(tile + k) & (kTileCount - 1)] = 0;
+      if (trace_) std::printf("  edram rows filled: tiles %u+%u (layout %u)\n", tile, run, uint32_t(writer - 1));
+      stats_.sparse_filled_tiles += run;
+      wrote = true;
+      t += run;
+    }
+  }
+  if (wrote) UavBarrier(list);
+}
+
+uint32_t Edram::ResolveSurfaceOrigin(const draw_util::ResolveInfo& info,
+                                     const draw_util::ResolveEdramInfo& edram_info, uint32_t original_base) {
+  // draw_util::GetResolveInfo: the resolve's base is the surface's moved by whole tiles of 80 x 16
+  // 32bpp samples (twice the tiles at 64bpp), its offset within that tile in pixels.
+  const uint32_t is_64bpp = edram_info.format_is_64bpp;
+  const uint32_t offset = ((uint32_t(edram_info.base_tiles) - original_base) & (kTileCount - 1)) >> is_64bpp;
+  const uint32_t pitch = std::max(uint32_t(edram_info.pitch_tiles) >> is_64bpp, 1u);
+  const uint32_t samples = uint32_t(edram_info.msaa_samples);
+  const uint32_t tile_width = 80u >> (samples >= 2 ? 1 : 0), tile_height = 16u >> (samples >= 1 ? 1 : 0);
+  const uint32_t x = (offset % pitch) * tile_width + (uint32_t(info.coordinate_info.edram_offset_x_div_8) << 3);
+  const uint32_t y = (offset / pitch) * tile_height + (uint32_t(info.coordinate_info.edram_offset_y_div_8) << 3);
+  return (x & 0xFFFF) | (y << 16);
 }
 void Edram::UavBarrier(gfx::CommandList* list) {
   const gfx::Barrier barrier = gfx::Barrier::Uav(edram_.get());
@@ -1046,7 +1291,7 @@ bool Edram::Fit(gfx::CommandList* list, ViewAllocator allocate, void* context, R
   const uint32_t height = FitHeight(rt, rows);
   if (rt.released || !rt.resource) {  // made at the new size when next looked up
     rt.height = height;
-    rt.host_height = height * rt.raster_y;
+    rt.host_height = rt.raster_y.Host(height);
     return true;
   }
   bool owns = false;
@@ -1086,7 +1331,7 @@ bool Edram::Fit(gfx::CommandList* list, ViewAllocator allocate, void* context, R
   ResourceState old_state = rt.state;
   const uint32_t old_height = rt.height, old_host_height = rt.host_height;
   rt.height = height;
-  rt.host_height = height * rt.raster_y;
+  rt.host_height = rt.raster_y.Host(height);
   if (!CreateResource(rt, false)) {
     rt.resource = std::move(old);
     rt.state = old_state;
@@ -1166,11 +1411,11 @@ Edram::RenderTarget* Edram::GetRenderTargetSlow(const Binding& binding, uint32_t
       xenos::GetSurfacePitchTiles(binding.pitch_pixels, xenos::MsaaSamples(binding.samples_log2), false),
       1u);
   // The raster scale: the binding's (at most the resolution scale), else the scale's.
-  const uint32_t raster_x = binding.raster_x ? std::min(binding.raster_x, scale_.x) : scale_.raster_x();
-  const uint32_t raster_y = binding.raster_y ? std::min(binding.raster_y, scale_.y) : scale_.raster_y();
+  const Ratio raster_x = binding.raster_x ? Min(binding.raster_x, scale_.x) : scale_.raster_x();
+  const Ratio raster_y = binding.raster_y ? Min(binding.raster_y, scale_.y) : scale_.raster_y();
   const std::array<uint32_t, 6> key = {uint32_t(binding.depth), binding.base, storage,
                                        binding.samples_log2, pitch_tiles_32,
-                                       raster_x | (raster_y << 8)};
+                                       RasterGroup(raster_x, raster_y)};
   if (auto it = render_target_map_.find(key); it != render_target_map_.end()) {
     RenderTarget& rt = *it->second;
     rt.last_used = seconds_;
@@ -1196,10 +1441,10 @@ Edram::RenderTarget* Edram::GetRenderTargetSlow(const Binding& binding, uint32_t
   // host resource at the raster scale, within Direct3D 12's 16384), made for the rows asked for.
   rt->width = (pitch_tiles_32 * 80) >> sx;
   rt->max_height = std::min({((kTileCount + pitch_tiles_32 - 1) / pitch_tiles_32) * (16u >> sy),
-                             kMaxHeight, 16384u / raster_y});
+                             kMaxHeight, raster_y.Guest(16384u)});  // Host(rows) <= 16384
   rt->height = FitHeight(*rt, rows);
-  rt->host_width = rt->width * raster_x;
-  rt->host_height = rt->height * raster_y;
+  rt->host_width = raster_x.Host(rt->width);
+  rt->host_height = raster_y.Host(rt->height);
   rt->index = uint32_t(render_targets_.size());
   Format resource_format;
   if (binding.depth) {
@@ -1221,19 +1466,129 @@ Edram::RenderTarget* Edram::GetRenderTargetSlow(const Binding& binding, uint32_t
   return result;
 }
 
-std::array<uint32_t, 8> Edram::TransferConstants(const RenderTarget& rt, uint32_t first_tile,
-                                                 uint32_t tile_count) const {
+// edram.hlsli FRACTION_TABLES: the layout's dwords.
+static constexpr uint32_t kFractionSlots = 65536, kFractionPixels = 32768;
+static constexpr uint32_t kFractionTableDwords = 4 * kFractionSlots + 4 * kFractionPixels;
+
+void Edram::BuildFractionTables(const ResolutionScale& scale, Ratio raster_x, Ratio raster_y, uint32_t* out) {
+  // As TransferConstants says a render target's raster: the scale itself, a whole one (the block's pixels
+  // spread over its host pixels), or - a rational one on either axis - both axes by position.
+  const bool rational = (raster_x != scale.x || raster_y != scale.y) && (!raster_x.whole() || !raster_y.whole());
+  for (uint32_t axis = 0; axis < 2; ++axis) {
+    const Ratio s = axis ? scale.y : scale.x, r = axis ? raster_y : raster_x;
+    const uint64_t n = axis ? scale.layout_y() : scale.layout_x();
+    const Ratio t = r / s;
+    const uint64_t whole = !rational && r != s ? r.WholeOnly() : 0;
+    uint32_t* slot_pixel = out + axis * kFractionSlots;
+    uint32_t* pixel_slot = out + 2 * kFractionSlots + axis * kFractionPixels;
+    uint32_t* scale_slot = out + 2 * kFractionSlots + 2 * kFractionPixels + axis * kFractionSlots;
+    uint32_t* scale_pixel_slot = out + 4 * kFractionSlots + 2 * kFractionPixels + axis * kFractionPixels;
+    for (uint64_t slot = 0; slot < kFractionSlots; ++slot) {
+      // The slot's host pixel: its own, or for an unused slot its block's last (RasterPixelOfSlot).
+      const uint64_t g = slot / n, first = s.Host(uint32_t(g)), b = s.Host(uint32_t(g) + 1) - first;
+      const uint64_t o = std::min(slot - g * n, b - 1), own = first + o;
+      scale_slot[slot] = uint32_t(own) | (slot - g * n >= b ? 0x80000000u : 0u);
+      slot_pixel[slot] = uint32_t(rational ? ((2 * own + 1) * t.p) / (2 * uint64_t(t.q))
+                                           : whole ? g * whole + (o * whole) / b : own);
+    }
+    auto slot_of_host = [&](uint64_t h) {
+      const uint64_t g = s.Guest(uint32_t(h));
+      return g * n + (h - s.Host(uint32_t(g)));
+    };
+    for (uint64_t pixel = 0; pixel < kFractionPixels; ++pixel) {
+      scale_pixel_slot[pixel] = uint32_t(slot_of_host(pixel));
+      uint64_t slot;
+      if (rational) {
+        // The first host pixel whose centre lies in this pixel (SlotOfRasterPixel).
+        const uint64_t twice = 2 * pixel * t.q;
+        slot = slot_of_host(twice >= t.p ? (twice + t.p - 1) / (2 * uint64_t(t.p)) : 0);
+      } else if (whole) {
+        const uint64_t g = pixel / whole, first = s.Host(uint32_t(g)), b = s.Host(uint32_t(g) + 1) - first;
+        slot = g * n + ((pixel - g * whole) * b + whole - 1) / whole;
+      } else {
+        slot = slot_of_host(pixel);
+      }
+      pixel_slot[pixel] = uint32_t(slot);
+    }
+  }
+}
+
+gfx::Resource* Edram::FractionTablesFor(gfx::CommandList* list, Ratio raster_x, Ratio raster_y) {
+  const uint64_t key = PackScale(raster_x, raster_y);
+  auto it = fraction_tables_.find(key);
+  if (it == fraction_tables_.end()) {
+    // Built on the CPU, copied into video memory by this list (the copy's source lives as long).
+    FractionTables tables;
+    const uint64_t bytes = uint64_t(kFractionTableDwords) * 4;
+    tables.upload = device_.CreateBuffer({bytes, gfx::HeapType::kUpload, false, ResourceState::kGenericRead});
+    tables.buffer = device_.CreateBuffer({bytes, gfx::HeapType::kDefault, false, ResourceState::kCopyDest});
+    uint8_t* mapped = tables.upload && tables.buffer ? device_.Map(tables.upload.get(), false) : nullptr;
+    if (!mapped) {
+      // No tables: the scale's own stand in (wrong pixels for another raster; said once).
+      REXLOG_ERROR("[edram] the fraction tables for raster {}x{} could not be made", raster_x.ToString(),
+                   raster_y.ToString());
+      return fraction_tables_.empty() ? nullptr : fraction_tables_.begin()->second.buffer.get();
+    }
+    std::vector<uint32_t> dwords(kFractionTableDwords);
+    BuildFractionTables(scale_, raster_x, raster_y, dwords.data());
+    std::memcpy(mapped, dwords.data(), size_t(bytes));
+    device_.Unmap(tables.upload.get());
+    list->CopyBufferRegion(tables.buffer.get(), 0, tables.upload.get(), 0, bytes);
+    gfx::ResourceState state = ResourceState::kCopyDest;
+    gfx::Transition(list, tables.buffer.get(), state, ResourceState::kAllShaderResource);
+    it = fraction_tables_.emplace(key, std::move(tables)).first;
+  }
+  return it->second.buffer.get();
+}
+
+DescriptorRange Edram::AllocateViews(gfx::CommandList* list, ViewAllocator allocate, void* context, uint32_t count,
+                                     const RenderTarget* rt) {
+  if (!fractional_) return allocate(context, count);
+  gfx::Resource* tables =
+      FractionTablesFor(list, rt ? rt->raster_x : scale_.raster_x(), rt ? rt->raster_y : scale_.raster_y());
+  const DescriptorRange views = allocate(context, count + 1);
+  if (tables) {
+    const gfx::ViewDesc raw = RawView(kFractionTableDwords);
+    device_.CreateShaderResourceView(tables, &raw, {views.cpu.ptr + count * view_size_});
+  }
+  return views;
+}
+
+std::array<uint32_t, 13> Edram::TransferConstants(const RenderTarget& rt, uint32_t first_tile,
+                                                  uint32_t tile_count) const {
   const uint32_t host_sample_of_guest_0 = draw_util::GetD3D10SampleIndexForGuest2xMSAA(0, true);
+  // The raster: a whole one in the 3-bit fields; at a rational scale (FRACTIONAL, edram.hlsli) 0
+  // stands for the scale itself, and a raster neither the scale nor whole (stage D) goes in the
+  // fraction_raster constants (both axes then mapped by position; R / S is 1 on an axis at the scale).
+  const bool rational = fractional_ && (rt.raster_x != scale_.x || rt.raster_y != scale_.y) &&
+                        (!rt.raster_x.whole() || !rt.raster_y.whole());
+  auto raster = [this, rational](Ratio raster, Ratio scale) -> uint32_t {
+    if (fractional_ && (raster == scale || rational)) return 0;
+    return raster.WholeOnly();
+  };
+  uint32_t raster_packed = 0, raster_x = 0, raster_y = 0;
+  if (rational) {
+    const Ratio tx = rt.raster_x / scale_.x, ty = rt.raster_y / scale_.y;
+    raster_packed = (rt.raster_x.p & 0x1FF) | (((rt.raster_x.q - 1) & 0x3F) << 9) | ((rt.raster_y.p & 0x1FF) << 15) |
+                    (((rt.raster_y.q - 1) & 0x3F) << 24);
+    raster_x = (tx.p & 0xFFFF) | (tx.q << 16);
+    raster_y = (ty.p & 0xFFFF) | (ty.q << 16);
+  }
   return {rt.base,
           rt.pitch_tiles,
           first_tile,
           tile_count,
           rt.format,
           uint32_t(rt.depth) | (uint32_t(rt.is_64bpp) << 1) | (rt.samples_log2 << 2) |
-              (host_sample_of_guest_0 << 4) | (scale_.x << 12) | (scale_.y << 15) |
-              (rt.raster_x << 18) | (rt.raster_y << 21),
+              (host_sample_of_guest_0 << 4) | (scale_.layout_x() << 12) | (scale_.layout_y() << 15) |
+              (raster(rt.raster_x, scale_.x) << 18) | (raster(rt.raster_y, scale_.y) << 21),
           rt.host_width,
-          rt.host_height};
+          rt.host_height,
+          fractional_ ? FractionRatio() : 0u,
+          0u,
+          raster_packed,
+          raster_x,
+          raster_y};
 }
 
 void Edram::Dump(gfx::CommandList* list, ViewAllocator allocate, void* context, RenderTarget& rt,
@@ -1252,7 +1607,7 @@ void Edram::Dump(gfx::CommandList* list, ViewAllocator allocate, void* context, 
       Materialize(list, allocate, context, tile, 1, 1, 1);
     }
   }
-  const DescriptorRange views = allocate(context, 3);
+  const DescriptorRange views = AllocateViews(list, allocate, context, 3, &rt);
   const bool msaa = rt.samples_log2 != 0;
   CopyViews(views.cpu, kViewRenderTargets + 2 * rt.index, 2);
   CopyViews({views.cpu.ptr + 2 * view_size_}, kViewEdramRawUav, 1);
@@ -1264,9 +1619,10 @@ void Edram::Dump(gfx::CommandList* list, ViewAllocator allocate, void* context, 
   gfx::Transition(list, edram_.get(), edram_state_, ResourceState::kUnorderedAccess);
   auto constants = TransferConstants(rt, first_tile, tile_count);
   constants[5] |= std::min(run_length, 255u) << 24;  // edram_dump.hlsl: tiles a row
+  if (fractional_ && sparse_rows_) constants[5] |= 0x80u;  // rows of unused slots left out (sparse_)
   list->SetComputeRootSignature(transfer_root_signature_.get());
   list->SetPipelineState(dump_pipelines_[(rt.depth ? 2 : 0) + (msaa ? 1 : 0)].get());
-  list->SetComputeRoot32BitConstants(0, 8, constants.data(), 0);
+  list->SetComputeRoot32BitConstants(0, TransferCount(), constants.data(), 0);
   list->SetComputeRootDescriptorTable(1, views.gpu);
   // 40x16-sample blocks per (scaled) tile.
   list->Dispatch(tile_count, (rt.is_64bpp ? 1 : 2) * scale_.area(), 1);
@@ -1279,12 +1635,15 @@ void Edram::Dump(gfx::CommandList* list, ViewAllocator allocate, void* context, 
   for (uint32_t k = 0; k < tile_count; ++k) {
     const uint32_t relative =
         run_length ? first_tile + (k / run_length) * rt.pitch_tiles + k % run_length : first_tile + k;
-    uniform_[(rt.base + relative) & (kTileCount - 1)] = false;
-    virtual_[(rt.base + relative) & (kTileCount - 1)] = false;
+    const uint32_t tile = (rt.base + relative) & (kTileCount - 1);
+    uniform_[tile] = false;
+    virtual_[tile] = false;
+    if (fractional_) sparse_[tile] = sparse_rows_ ? RowKey(rt.samples_log2, rt.base, rt.pitch_tiles, tile) : 0;
   }
   if (trace_) {
-    std::printf("  edram dump rt%u %s base %u fmt %u s%u raster %u pitch %u: tiles %u+%u%s\n", rt.index,
-                rt.depth ? "depth" : "color", rt.base, rt.format, 1u << rt.samples_log2, rt.raster_x,
+    std::printf("  edram dump rt%u %s base %u fmt %u s%u raster %s pitch %u: tiles %u+%u%s\n", rt.index,
+                rt.depth ? "depth" : "color", rt.base, rt.format, 1u << rt.samples_log2,
+                rt.raster_x.ToString().c_str(),
                 rt.pitch_tiles, first_tile, tile_count,
                 run_length ? fmt::format(" in rows of {}", run_length).c_str() : "");
   }
@@ -1312,6 +1671,8 @@ gfx::Pipeline* Edram::GetLoadPipeline(const RenderTarget& rt, uint32_t pass) {
 }
 
 void Edram::PrebuildLoadPipelines() {
+  // Below the game's threads: the draw thread never waits for this one.
+  rex::thread::LowerCurrentThreadPriority();
   const auto start = std::chrono::steady_clock::now();
   std::vector<std::array<uint32_t, 4>> keys;
   using C = xenos::ColorRenderTargetFormat;
@@ -1354,16 +1715,16 @@ void Edram::PrebuildLoadPipelines() {
 gfx::Ref<gfx::Pipeline> Edram::CreateLoadPipeline(bool depth, Format format, uint32_t samples_log2,
                                                   uint32_t pass) const {
   const bool msaa = samples_log2 != 0;
-  // FM4ever's HLSL: DXIL, and SPIR-V for the Vulkan backend.
-#define FM4_LOAD_HLSL(single, multi)                                                    \
-  (msaa ? gfx::ShaderCode{shaders::multi, sizeof(shaders::multi), shaders::multi##_spv,   \
-                          sizeof(shaders::multi##_spv)}                                  \
-        : gfx::ShaderCode{shaders::single, sizeof(shaders::single), shaders::single##_spv, \
-                          sizeof(shaders::single##_spv)})
+  // FM4ever's HLSL: DXIL, and SPIR-V for the Vulkan backend; at a rational scale the FRACTIONAL
+  // variants (_f).
+#define FM4_LOAD_CODE(name) \
+  gfx::ShaderCode { shaders::name, sizeof(shaders::name), shaders::name##_spv, sizeof(shaders::name##_spv) }
+#define FM4_LOAD_HLSL(single, multi)                                                     \
+  (fractional_ ? (msaa ? FM4_LOAD_CODE(multi##_f_ps) : FM4_LOAD_CODE(single##_f_ps))     \
+               : (msaa ? FM4_LOAD_CODE(multi##_ps) : FM4_LOAD_CODE(single##_ps)))
   gfx::GraphicsPipelineDesc desc;
   desc.layout = load_root_signature_.get();
-  desc.vs = {shaders::edram_load_vs, sizeof(shaders::edram_load_vs), shaders::edram_load_vs_spv,
-             sizeof(shaders::edram_load_vs_spv)};
+  desc.vs = fractional_ ? FM4_LOAD_CODE(edram_load_f_vs) : FM4_LOAD_CODE(edram_load_vs);
   if (depth) {
     desc.depth_format = format;
     gfx::DepthStencilDesc& ds = desc.depth_stencil;
@@ -1377,15 +1738,16 @@ gfx::Ref<gfx::Pipeline> Edram::CreateLoadPipeline(bool depth, Format format, uin
       ds.depth_func = gfx::kCompareAlways;
       ds.stencil_write_mask = 0xFF;
       desc.ps = stencil_reference_output_
-                    ? FM4_LOAD_HLSL(edram_load_depth_ps, edram_load_depth_ms_ps)
-                    : FM4_LOAD_HLSL(edram_load_depth_only_ps, edram_load_depth_only_ms_ps);
+                    ? FM4_LOAD_HLSL(edram_load_depth, edram_load_depth_ms)
+                    : FM4_LOAD_HLSL(edram_load_depth_only, edram_load_depth_only_ms);
     } else {
       ds.stencil_write_mask = uint8_t(1u << (pass - 1));
-      desc.ps = FM4_LOAD_HLSL(edram_load_stencil_bit_ps, edram_load_stencil_bit_ms_ps);
+      desc.ps = FM4_LOAD_HLSL(edram_load_stencil_bit, edram_load_stencil_bit_ms);
     }
   } else {
-    desc.ps = FM4_LOAD_HLSL(edram_load_color_ps, edram_load_color_ms_ps);
+    desc.ps = FM4_LOAD_HLSL(edram_load_color, edram_load_color_ms);
 #undef FM4_LOAD_HLSL
+#undef FM4_LOAD_CODE
     desc.render_target_count = 1;
     desc.render_target_formats[0] = format;
     desc.blend.targets[0].write_mask = gfx::kWriteAll;
@@ -1530,16 +1892,18 @@ bool Edram::ClearTiles(gfx::CommandList* list, RenderTarget& rt, uint32_t first_
   }
   // The tiles' host pixels (load_vs's quads), a rectangle per run along a row of tiles.
   const uint32_t sx = rt.samples_log2 >= 2 ? 1 : 0, sy = rt.samples_log2 >= 1 ? 1 : 0;
-  const uint32_t tile_width = (80u * rt.raster_x) >> sx, tile_height = (16u * rt.raster_y) >> sy;
+  // Tile edges in guest pixels, then host edges through the raster (column * 80 * N when whole).
+  const uint32_t tile_width = 80u >> sx, tile_height = 16u >> sy;
+  const Ratio rx = rt.raster_x, ry = rt.raster_y;
   std::vector<gfx::Rect>& rects = uniform_rects_;
   rects.clear();
   if (run_length) {
     // Rows of run_length tiles a pitch apart: one rectangle.
     const uint32_t column = first_tile % rt.pitch_tiles, row = first_tile / rt.pitch_tiles;
     const uint32_t rows = tile_count / run_length;
-    const gfx::Rect r = {int32_t(column * tile_width), int32_t(row * tile_height),
-                         int32_t(std::min((column + run_length) * tile_width, rt.host_width)),
-                         int32_t(std::min((row + rows) * tile_height, rt.host_height))};
+    const gfx::Rect r = {int32_t(rx.Host(column * tile_width)), int32_t(ry.Host(row * tile_height)),
+                         int32_t(std::min(rx.Host((column + run_length) * tile_width), rt.host_width)),
+                         int32_t(std::min(ry.Host((row + rows) * tile_height), rt.host_height))};
     if (r.right > r.left && r.bottom > r.top) rects.push_back(r);
     tile_count = 0;
   }
@@ -1552,9 +1916,9 @@ bool Edram::ClearTiles(gfx::CommandList* list, RenderTarget& rt, uint32_t first_
       rows = (tile_count - k) / rt.pitch_tiles;
       columns = rt.pitch_tiles;
     }
-    const gfx::Rect r = {int32_t(column * tile_width), int32_t(row * tile_height),
-                         int32_t(std::min((column + columns) * tile_width, rt.host_width)),
-                         int32_t(std::min((row + rows) * tile_height, rt.host_height))};
+    const gfx::Rect r = {int32_t(rx.Host(column * tile_width)), int32_t(ry.Host(row * tile_height)),
+                         int32_t(std::min(rx.Host((column + columns) * tile_width), rt.host_width)),
+                         int32_t(std::min(ry.Host((row + rows) * tile_height), rt.host_height))};
     if (r.right > r.left && r.bottom > r.top) rects.push_back(r);
     k += columns * rows;
   }
@@ -1588,12 +1952,16 @@ void Edram::Load(gfx::CommandList* list, ViewAllocator allocate, void* context,
   if (run_length) {
     Materialize(list, allocate, context, rt.base + first_tile, run_length, tile_count / run_length,
                 rt.pitch_tiles);
+    PrepareRows(list, allocate, context, rt.base + first_tile, run_length, tile_count / run_length,
+                rt.pitch_tiles, rt.samples_log2, rt.base, rt.pitch_tiles);
   } else {
     Materialize(list, allocate, context, rt.base + first_tile, tile_count, 1, tile_count);
+    PrepareRows(list, allocate, context, rt.base + first_tile, tile_count, 1, tile_count, rt.samples_log2,
+                rt.base, rt.pitch_tiles);
   }
   const GpuPassScope pass_scope(list, GpuPass::kEdramLoad);
   ++state_epoch_;
-  const DescriptorRange views = allocate(context, 1);
+  const DescriptorRange views = AllocateViews(list, allocate, context, 1, &rt);
   CopyViews(views.cpu, kViewEdramRawSrv, 1);
 
   SetSamplePositions(list, rt.samples_log2);
@@ -1620,14 +1988,14 @@ void Edram::Load(gfx::CommandList* list, ViewAllocator allocate, void* context,
     if (!pipeline) return;
     constants[5] = (constants[5] & ~(7u << 8)) | ((pass ? pass - 1 : 0) << 8);  // stencil bit
     list->SetPipelineState(pipeline);
-    list->SetGraphicsRoot32BitConstants(0, 8, constants.data(), 0);
+    list->SetGraphicsRoot32BitConstants(0, TransferCount(), constants.data(), 0);
     if (rt.depth) list->OMSetStencilRef(pass ? 0xFF : 0);
     list->DrawInstanced(6, tile_count, 0, 0);
   }
   if (trace_) {
-    std::printf("  edram load rt%u %s base %u fmt %u s%u raster %u pitch %u: tiles %u+%u (%u passes)%s\n",
+    std::printf("  edram load rt%u %s base %u fmt %u s%u raster %s pitch %u: tiles %u+%u (%u passes)%s\n",
                 rt.index, rt.depth ? "depth" : "color", rt.base, rt.format, 1u << rt.samples_log2,
-                rt.raster_x, rt.pitch_tiles, first_tile, tile_count, passes,
+                rt.raster_x.ToString().c_str(), rt.pitch_tiles, first_tile, tile_count, passes,
                 run_length ? fmt::format(" in rows of {}", run_length).c_str() : "");
   }
   ++stats_.loads;
@@ -1765,8 +2133,8 @@ bool Edram::DirectHandover(gfx::CommandList* list, ViewAllocator allocate, void*
   const auto target = TransferConstants(rt, first_tile, tile_count);
   const auto held = TransferConstants(source, 0, 0);
   uint32_t constants[16];
-  std::copy(target.begin(), target.end(), constants);
-  std::copy(held.begin(), held.end(), constants + 8);
+  std::copy(target.begin(), target.begin() + 8, constants);  // scale 1: no fraction constants
+  std::copy(held.begin(), held.begin() + 8, constants + 8);
   constants[5] |= std::min(run_length, 255u) << 24;  // edram_load.hlsl: tiles a row
   list->SetGraphicsRootSignature(direct_load_root_signature_.get());
   list->SetGraphicsRootDescriptorTable(1, views.gpu);
@@ -2005,18 +2373,21 @@ void Edram::Materialize(gfx::CommandList* list, ViewAllocator allocate, void* co
         ++state_epoch_;
         gfx::Transition(list, edram_.get(), edram_state_, ResourceState::kUnorderedAccess);
       }
-      const DescriptorRange views = allocate(context, 3);
+      const DescriptorRange views = AllocateViews(list, allocate, context, 3, nullptr);
       CopyViews(views.cpu, kViewEdramRawSrv, 1);
       CopyViews({views.cpu.ptr + view_size_}, kViewEdramRawSrv, 1);
       CopyViews({views.cpu.ptr + 2 * view_size_}, kViewEdramRawUav, 1);
-      const uint32_t constants[8] = {tile, pitch, run, rows, value, (scale_.x << 12) | (scale_.y << 15), 0, 0};
+      const uint32_t constants[8] = {tile, pitch, run, rows, value, (scale_.layout_x() << 12) | (scale_.layout_y() << 15), 0, 0};
       list->SetComputeRootSignature(transfer_root_signature_.get());
       list->SetPipelineState(fill_pipeline_.get());
       list->SetComputeRoot32BitConstants(0, 8, constants, 0);
       list->SetComputeRootDescriptorTable(1, views.gpu);
       list->Dispatch(rows * run, 20 * scale_.area(), 1);
       for (uint32_t r = 0; r < rows; ++r) {
-        for (uint32_t k = 0; k < run; ++k) virtual_[(tile + r * pitch + k) & (kTileCount - 1)] = false;
+        for (uint32_t k = 0; k < run; ++k) {
+          virtual_[(tile + r * pitch + k) & (kTileCount - 1)] = false;
+          sparse_[(tile + r * pitch + k) & (kTileCount - 1)] = 0;  // every slot written
+        }
       }
       if (trace_) std::printf("  edram materialize tiles %u+%u in rows of %u = %08X\n", tile, rows * run, run, value);
       stats_.materialized_tiles += rows * run;
@@ -2045,18 +2416,21 @@ void Edram::Materialize(gfx::CommandList* list, ViewAllocator allocate, void* co
         ++state_epoch_;
         gfx::Transition(list, edram_.get(), edram_state_, ResourceState::kUnorderedAccess);
       }
-      const DescriptorRange views = allocate(context, 3);
+      const DescriptorRange views = AllocateViews(list, allocate, context, 3, nullptr);
       CopyViews(views.cpu, kViewEdramRawSrv, 1);
       CopyViews({views.cpu.ptr + view_size_}, kViewEdramRawSrv, 1);
       CopyViews({views.cpu.ptr + 2 * view_size_}, kViewEdramRawUav, 1);
-      const uint32_t constants[8] = {tile, run, run, 1, value, (scale_.x << 12) | (scale_.y << 15), 0, 0};
+      const uint32_t constants[8] = {tile, run, run, 1, value, (scale_.layout_x() << 12) | (scale_.layout_y() << 15), 0, 0};
       list->SetComputeRootSignature(transfer_root_signature_.get());
       list->SetPipelineState(fill_pipeline_.get());
       list->SetComputeRoot32BitConstants(0, 8, constants, 0);
       list->SetComputeRootDescriptorTable(1, views.gpu);
       // 1280 * scale area dwords per tile, 64 per group.
       list->Dispatch(run, 20 * scale_.area(), 1);
-      for (uint32_t k = 0; k < run; ++k) virtual_[(tile + k) & (kTileCount - 1)] = false;
+      for (uint32_t k = 0; k < run; ++k) {
+        virtual_[(tile + k) & (kTileCount - 1)] = false;
+        sparse_[(tile + k) & (kTileCount - 1)] = 0;  // every slot written
+      }
       if (trace_) std::printf("  edram materialize tiles %u+%u = %08X\n", tile, run, value);
       stats_.materialized_tiles += run;
       wrote = true;
@@ -2078,7 +2452,7 @@ bool Edram::BindForDraw(gfx::CommandList* list, ViewAllocator allocate, void* co
     out[i] = GetRenderTarget(bindings[i], rows);
     // The one-pass scene (SetOversized): a target may be drawn taller than the EDRAM holds it.
     if (out[i] && rows > out[i]->max_height && Oversized()) {
-      out[i]->max_height = std::min({rows, kMaxHeight, 16384u / out[i]->raster_y});
+      out[i]->max_height = std::min({rows, kMaxHeight, out[i]->raster_y.Guest(16384u)});
     }
     if (!out[i] || !Fit(list, allocate, context, *out[i], rows)) return false;
     // FM4_DEBUG_RT_GROW_STRESS=<n> (test aid): every n-th binding grows its target a step. A
@@ -2104,13 +2478,13 @@ bool Edram::BindForDraw(gfx::CommandList* list, ViewAllocator allocate, void* co
     if (RenderTarget& rt = *out[i]; rt.pending_clear) {
       gfx::Rect covered = {};
       if (overwrite && bindings[i].writes && overwrite->x1 > overwrite->x0 && overwrite->y1 > overwrite->y0) {
-        covered = {int32_t(overwrite->x0 * rt.raster_x), int32_t(overwrite->y0 * rt.raster_y),
-                   int32_t(std::min(overwrite->x1 * rt.raster_x, rt.host_width)),
-                   int32_t(std::min(overwrite->y1 * rt.raster_y, rt.host_height))};
+        covered = {int32_t(rt.raster_x.Host(overwrite->x0)), int32_t(rt.raster_y.Host(overwrite->y0)),
+                   int32_t(std::min(rt.raster_x.Host(overwrite->x1), rt.host_width)),
+                   int32_t(std::min(rt.raster_y.Host(overwrite->y1), rt.host_height))};
       }
       // Rows past those the draw can reach stay pending (the scene's resource rows 720-767: nothing
       // draws or resolves there, so their clear is done only if something ever does).
-      Settle(list, rt, &covered, std::min(rows, rt.height) * rt.raster_y);
+      Settle(list, rt, &covered, rt.raster_y.Host(std::min(rows, rt.height)));
     }
   }
   for (size_t i = 0; i < count; ++i) {
@@ -2496,8 +2870,11 @@ bool Edram::Resolve(gfx::CommandList* list, ViewAllocator allocate, void* contex
         is_depth ? info.depth_edram_info : info.color_edram_info;
     draw_util::ResolveCopyShaderConstants constants;
     uint32_t groups_x, groups_y;
+    // The copies work on the slots of the N layout (re-scope 1.1); at a
+    // rational scale by edram_resolve.hlsl's FRACTIONAL variants, from the render target or the
+    // EDRAM buffer (ScaledCopy), never the SDK's.
     const draw_util::ResolveCopyShaderIndex shader =
-        info.GetCopyShader(scale_.x, scale_.y, constants, groups_x, groups_y);
+        info.GetCopyShader(scale_.layout_x(), scale_.layout_y(), constants, groups_x, groups_y);
     // Straight from the render target that holds every tile of the span: its
     // tiles are not dumped and stay its own; the EDRAM buffer gets them only if something reads
     // them there later.
@@ -2528,11 +2905,17 @@ bool Edram::Resolve(gfx::CommandList* list, ViewAllocator allocate, void* contex
         }
       }
     }
-    if (!direct) make_span_current(copy_edram_info);
+    if (!direct) {
+      const auto span = make_span_current(copy_edram_info);
+      // Read from the EDRAM buffer in the resolve's surface's row layout (fractional scales).
+      PrepareRows(list, allocate, context, span[0], span[1], span[2], copy_edram_info.pitch_tiles,
+                  uint32_t(copy_edram_info.msaa_samples),
+                  is_depth ? info.depth_original_base : info.color_original_base, copy_edram_info.pitch_tiles);
+    }
     // It reads the span's rows of the resource (a pending clear's rows past them stay pending).
     if (direct) {
       const uint32_t tile_rows = 16u >> (direct->samples_log2 >= 1 ? 1 : 0);
-      Settle(list, *direct, nullptr, copy_span[2] * tile_rows * direct->raster_y);
+      Settle(list, *direct, nullptr, direct->raster_y.Host(copy_span[2] * tile_rows));
     }
     if (trace_) {
       std::printf("  edram resolve copy %s base %u span %u x %u rows, %ux%u to %08X+%X fmt %u%s\n",
@@ -2658,7 +3041,7 @@ bool Edram::Resolve(gfx::CommandList* list, ViewAllocator allocate, void* contex
   // Clears, on the EDRAM buffer; the cleared tiles then belong to it.
   const bool clear_depth = info.IsClearingDepth(), clear_color = info.IsClearingColor();
   if (clear_depth || clear_color) {
-    const auto [clear_x, clear_y] = info.GetClearShaderGroupCount(scale_.x, scale_.y);
+    const auto [clear_x, clear_y] = info.GetClearShaderGroupCount(scale_.layout_x(), scale_.layout_y());
     auto clear = [&](const draw_util::ResolveClearShaderConstants& constants, bool is_64bpp,
                      const draw_util::ResolveEdramInfo& edram_info) {
       const GpuPassScope pass_scope(list, GpuPass::kClear);
@@ -2713,7 +3096,50 @@ bool Edram::Resolve(gfx::CommandList* list, ViewAllocator allocate, void* contex
       // only if something reads it there; the next draw's load of them is a
       // host clear anyway.
       const bool noted = direct_ && !is_64bpp && r0 == 0 && r1 == span[2] && c0 == 0 && c1 == span[1];
-      if (!noted) {
+      if (!noted && fractional_ && sparse_rows_) {
+        // edram_fill.hlsl clear: the rectangle's samples in its rows of used slots (sparse_rows_), the
+        // span's tiles made whole first where another row layout left them sparse; they are then the
+        // clear's sparse layout.
+        const bool depth = &edram_info == &info.depth_edram_info;
+        const uint32_t surface_base = depth ? info.depth_original_base : info.color_original_base;
+        PrepareRows(list, allocate, context, span[0], span[1], span[2], pitch, uint32_t(edram_info.msaa_samples),
+                    surface_base, pitch);
+        const uint32_t samples = uint32_t(edram_info.msaa_samples);
+        const uint32_t width = ((uint32_t(info.coordinate_info.width_div_8) << 3) << (samples >= 2 ? 1 : 0)) *
+                               scale_.layout_x();
+        const uint32_t height = ((info.height_div_8 << 3) << (samples >= 1 ? 1 : 0)) * scale_.layout_y();
+        const uint32_t values[10] = {edram_info.packed,
+                                     constants.coordinate_info.packed,
+                                     info.height_div_8,
+                                     constants.rt_specific.clear_value[0],
+                                     constants.rt_specific.clear_value[1],
+                                     (scale_.layout_x() << 12) | (scale_.layout_y() << 15) |
+                                         (sparse_rows_ ? 0x80u : 0u),
+                                     0,
+                                     0,
+                                     FractionRatio(),
+                                     ResolveSurfaceOrigin(info, edram_info, surface_base)};
+        const DescriptorRange views = AllocateViews(list, allocate, context, 3, nullptr);
+        CopyViews(views.cpu, kViewEdramRawSrv, 1);
+        CopyViews({views.cpu.ptr + view_size_}, kViewEdramRawSrv, 1);
+        CopyViews({views.cpu.ptr + 2 * view_size_}, kViewEdramRawUav, 1);
+        gfx::Transition(list, edram_.get(), edram_state_, ResourceState::kUnorderedAccess);
+        list->SetComputeRootSignature(transfer_root_signature_.get());
+        list->SetPipelineState(fraction_clear_pipeline_.get());
+        list->SetComputeRoot32BitConstants(0, 10, values, 0);
+        list->SetComputeRootDescriptorTable(1, views.gpu);
+        list->Dispatch((width + 7) / 8, (height + 7) / 8, 1);
+        UavBarrier(list);
+        ++stats_.fraction_clears;
+        if (sparse_rows_) {
+          for (uint32_t r = 0; r < span[2]; ++r) {
+            for (uint32_t t = 0; t < span[1]; ++t) {
+              const uint32_t tile = (span[0] + r * pitch + t) & (kTileCount - 1);
+              sparse_[tile] = RowKey(uint32_t(edram_info.msaa_samples), surface_base, pitch, tile);
+            }
+          }
+        }
+      } else if (!noted) {
         const DescriptorRange views = allocate(context, 1);
         CopyViews(views.cpu, kViewEdramClearUav, 1);
         gfx::Transition(list, edram_.get(), edram_state_, ResourceState::kUnorderedAccess);
@@ -2765,6 +3191,7 @@ uint32_t Edram::DebugRoundTrip(gfx::CommandList* list, ViewAllocator allocate,
   list->CopyBufferRegion(edram_.get(), 0, pattern, 0, edram_bytes_);
   uniform_.fill(false);
   virtual_.fill(false);
+  sparse_.fill(0);
   gfx::Transition(list, edram_.get(), edram_state_, ResourceState::kUnorderedAccess);
   owner_.fill(kOwnerEdram);
   edram_current_.fill(true);

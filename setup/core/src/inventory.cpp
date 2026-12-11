@@ -44,6 +44,16 @@ const InventorySource* Inventory::SameAsByMedia(std::string_view id, uint32_t me
   return nullptr;
 }
 
+std::string Inventory::RowName(const InventorySource& s) const {
+  if (s.other_rows.empty()) return s.display_name;
+  std::string name;
+  for (const InventorySource& o : sources) {
+    if (&o != &s && std::find(s.other_rows.begin(), s.other_rows.end(), o.id) == s.other_rows.end()) continue;
+    name += (name.empty() ? "" : " or ") + o.display_name;
+  }
+  return name;
+}
+
 bool InventorySource::KnownPackageSha1(std::string_view hash) const {
   if (hash.empty()) return false;
   if (hash == sha1) return true;
@@ -97,6 +107,11 @@ InventoryPort ReadPort(const JsonValue& p) {
   port.name = p.Str("name", port.media);
   port.game = p.Str("game");
   port.source = p.Str("source");
+  if (const JsonValue* other = p.Find("other_sources"); other && other->IsArray()) {
+    for (const JsonValue& id : other->array) {
+      if (!id.string.empty() && id.string != port.source) port.other_sources.push_back(id.string);
+    }
+  }
   port.install_default = p.Bool("install_default", true);
   port.package = Lower(p.Str("package"));
   port.rev = Rev(p);
@@ -264,6 +279,24 @@ bool LoadInventory(const std::filesystem::path& path, Inventory& out, std::strin
     }
     if (const JsonValue* ports = root.Find("ports"); ports && ports->IsArray()) {
       for (const JsonValue& p : ports->array) out.ports.push_back(ReadPort(p));
+    }
+    // A row's other rows: its ports' other_sources, each once, the ones the inventory has. A row with ports of
+    // its own is never one (it shows its own cars); nor is the row itself.
+    std::set<std::string> port_rows;
+    for (const InventoryPort& p : out.ports) port_rows.insert(p.source);
+    for (const InventoryPort& p : out.ports) {
+      InventorySource* row = nullptr;
+      for (InventorySource& s : out.sources) {
+        if (s.id == p.source) row = &s;
+      }
+      if (!row) continue;
+      for (const std::string& id : p.other_sources) {
+        if (!out.Find(id) || port_rows.count(id) ||
+            std::find(row->other_rows.begin(), row->other_rows.end(), id) != row->other_rows.end()) {
+          continue;
+        }
+        row->other_rows.push_back(id);
+      }
     }
     if (const JsonValue* pending = root.Find("pending_ports"); pending && pending->IsArray()) {
       for (const JsonValue& p : pending->array) out.pending.push_back(ReadPort(p));

@@ -339,7 +339,7 @@ class PadReader {
     previous_ = pad_.buttons;
     previous_lt_ = lt_;
     previous_rt_ = rt_;
-    host_input::ReadPads(&pad_);
+    host_input::ReadPadsForUI(&pad_);
     bool typing = false;
     if (mute_while_typing_ && REXCVAR_GET(mnk_mode)) {
       for (int key = ImGuiKey_NamedKey_BEGIN; key < ImGuiKey_NamedKey_END && !typing; ++key) {

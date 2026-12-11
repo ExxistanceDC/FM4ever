@@ -30,6 +30,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <initializer_list>
 #include <mutex>
@@ -48,6 +49,8 @@
 #include <rex/system/xmemory.h>
 #include "app/dev_tools.h"
 #include "game/garage.h"
+#include "game/save_timing.h"
+#include "game/stutter_log.h"
 
 REXCVAR_DEFINE_INT32(fm4_garage_limit, 550, "FM4",
                      "Enhancement: the most cars the garage holds (550-2000; 550 = the Xbox 360). "
@@ -62,6 +65,16 @@ FM4_DEV_CVAR_INT32(fm4_debug_garage_fill, 0, "FM4",
 FM4_DEV_CVAR_BOOL(fm4_debug_garage_fill_heavy, false, "FM4",
                   "Debug: cars added by fm4_debug_garage_fill also get 100 purchased parts each "
                   "(within the parts budget) and random tuning: the save-size model's worst case")
+    .debug_only();
+FM4_DEV_CVAR_BOOL(fm4_debug_save_check, false, "FM4",
+                  "Test aid: every PlayerDatabase save is logged with a digest of the bytes "
+                  "written ([save check] save N), and fm4_debug_garage_fill's save is made "
+                  "three times; with fm4_debug_save_timing_off in a second run from the "
+                  "same profile, the digests compare the saves with and without the timing hooks")
+    .debug_only();
+FM4_DEV_CVAR_STRING(fm4_debug_save_check_dir, "", "FM4",
+                    "Test aid: with fm4_debug_save_check, each PlayerDatabase save's "
+                    "written bytes are kept in this folder as save-<n>.bin (scratch only)")
     .debug_only();
 
 REX_EXTERN(__imp__sub_823F2A70);  // garage full?
@@ -249,7 +262,10 @@ bool IsTestUserData() {
   std::string root = rex::cvar::GetFlagByName("user_data_root");
   for (char& c : root) c = c == '\\' ? '/' : char(std::tolower(static_cast<unsigned char>(c)));
   while (!root.empty() && root.back() == '/') root.pop_back();
-  return root.ends_with("/data/user-test");
+  // data\user-test or a scratch copy of it, data\user-test-<name> (the re-rate proof); never data\user.
+  const size_t at = root.rfind("/data/user-test");
+  return at != std::string::npos &&
+         (at + 15 == root.size() || (root[at + 15] == '-' && root.find('/', at + 15) == std::string::npos));
 }
 
 // The Tuning_* columns of Career_Garage (the game's untuned value is -1.0).
@@ -345,14 +361,61 @@ bool DebugFill(Guest& g, uint32_t profile, uint32_t garage, int32_t target) {
   return added > 0;
 }
 
+// fm4_debug_save_check: the debug fill's save made three times, and every PlayerDatabase
+// save of the session logged with a digest of the bytes written to its stream ([save check] save N),
+// its image kept in fm4_debug_save_check_dir when that is set. Two runs from copies of the same profile,
+// one with fm4_debug_save_timing_off, compare save by save: equal digests = the timing hooks leave the
+// saved bytes as they are.
+void SaveCheck(Guest& g, uint32_t profile) {
+  uint32_t saved[3] = {};
+  for (uint32_t& s : saved) s = g.Call(sub_8242CBA8, {profile});
+  REXLOG_INFO("[save check] the fill's three saves: {} {} {} (timing hooks {})", saved[0], saved[1], saved[2],
+              fm4::save_timing::TimingOff() ? "passing through" : "timing");
+}
+
 // Profile save streams, per open CConstantMaxSizeStream written to: the furthest byte written
 // (payload offset; the file's own length field only ever grows, see the destructor hook) and the
-// bytes the slot refused.
+// bytes the slot refused. With fm4_debug_save_check: the digest (FNV-1a 64 over each write's file
+// offset and bytes) and the image of what was written.
 struct StreamStats {
   uint64_t end = 0;
   uint64_t refused = 0;
   uint32_t truncations_logged = 0;
+  uint64_t digest = 0xCBF29CE484222325ull;
+  uint64_t digested = 0;
+  std::vector<uint8_t> image;
 };
+
+void Digest(StreamStats& stats, uint32_t position, const uint8_t* data, uint32_t bytes) {
+  constexpr uint64_t kPrime = 0x100000001B3ull;
+  uint64_t h = stats.digest;
+  for (int i = 0; i < 4; ++i) h = (h ^ ((position >> (8 * i)) & 0xFF)) * kPrime;
+  for (uint32_t i = 0; i < bytes; ++i) h = (h ^ data[i]) * kPrime;
+  stats.digest = h;
+  stats.digested += bytes;
+  if (!REXCVAR_GET(fm4_debug_save_check_dir).empty()) {
+    if (stats.image.size() < size_t(position) + bytes) stats.image.resize(size_t(position) + bytes);
+    std::memcpy(stats.image.data() + position, data, bytes);
+  }
+}
+
+// The development build's [save check] line of a PlayerDatabase save, and its image file.
+void LogSaveCheck(const StreamStats& stats) {
+  static std::atomic<uint32_t> saves{0};
+  const uint32_t n = saves.fetch_add(1) + 1;
+  std::string kept;
+  if (const std::string dir = REXCVAR_GET(fm4_debug_save_check_dir); !dir.empty() && !stats.image.empty()) {
+    const std::string path = fmt::format("{}/save-{}.bin", dir, n);
+    if (FILE* f = std::fopen(path.c_str(), "wb")) {
+      std::fwrite(stats.image.data(), 1, stats.image.size(), f);
+      std::fclose(f);
+      kept = ", kept as " + path;
+    }
+  }
+  REXLOG_INFO("[save check] save {}: digest {:016X} over {} bytes written (payload end {}), timing hooks {}{}", n,
+              stats.digest, stats.digested, stats.end,
+              fm4::save_timing::TimingOff() ? "passing through" : "timing", kept);
+}
 std::mutex g_streams_mutex;
 std::unordered_map<uint32_t, StreamStats> g_streams;
 
@@ -363,6 +426,15 @@ std::atomic<int32_t> g_cars{-1};  // fm4::garage::CarsInGarage
 }  // namespace
 
 int32_t fm4::garage::CarsInGarage() { return g_cars.load(std::memory_order_relaxed); }
+
+void fm4::garage::CountRows(PPCContext& ctx, uint8_t* base, uint32_t profile, int64_t* cars,
+                            int64_t* parts, int64_t* changes) {
+  Guest g(ctx, base);
+  const Counts counts = Count(g, Prefix(g, profile));
+  *cars = counts.cars;
+  *parts = counts.parts;
+  *changes = counts.changes;
+}
 
 // Garage full? (r3 = garage) -> r3 = 0/1. At the Xbox 360 limit the game's own answer stands;
 // above it, a garage the game calls full is recounted against fm4_garage_limit.
@@ -459,6 +531,10 @@ REX_HOOK_RAW(sub_82436328) {
   // Saving is enabled once the player's storage is confirmed (sub_823EAC98, from the front-end
   // flow), which a scripted test run may not reach.
   g.Call(sub_823EAC98, {profile});
+  if (REXCVAR_GET(fm4_debug_save_check)) {
+    SaveCheck(g, profile);
+    return;
+  }
   const uint32_t saved = g.Call(sub_8242CBA8, {profile});
   REXLOG_INFO("[garage] debug fill: profile save {}", saved ? "done" : "refused");
 }
@@ -468,7 +544,9 @@ REX_HOOK_RAW(sub_82436328) {
 // The room left is the stream's vtable slot 10 (sub_82968ED8: capacity + 8 - file position), which
 // Write itself asks first; asked here too, it gives the position the bytes go to.
 REX_HOOK_RAW(sub_8296A2C8) {
+  fm4::save_timing::Scope timing(fm4::save_timing::kWrite);  // the save's file write
   const uint32_t stream = ctx.r3.u32;
+  const uint32_t buffer = ctx.r4.u32;
   const bool open = base[stream + 0x30] != 0;
   uint32_t position = 0;
   if (open) {
@@ -483,9 +561,13 @@ REX_HOOK_RAW(sub_8296A2C8) {
   const int32_t requested = ctx.r5.s32;
   __imp__sub_8296A2C8(ctx, base);
   if (!open) return;
+  fm4::stutter::NoteSaveWrite();  // counted for the [stutter] line
   const int32_t written = std::max(ctx.r3.s32, 0);
   std::lock_guard lock(g_streams_mutex);
   StreamStats& stats = g_streams[stream];
+  if (REXCVAR_GET(fm4_debug_save_check) && written > 0) {  // development build
+    Digest(stats, position, base + buffer, uint32_t(written));
+  }
   const uint64_t end = uint64_t(position) + uint32_t(written);  // file offset; payload from 8
   if (end > 8) stats.end = std::max<uint64_t>(stats.end, end - 8);
   if (written < requested) {
@@ -502,6 +584,7 @@ REX_HOOK_RAW(sub_8296A2C8) {
 // (this+0x2C) is not that size: opening an existing file adopts its length, and writes only raise
 // it (sub_829691B0), so it is the largest save the file has held.
 REX_HOOK_RAW(sub_8296B2A0) {
+  fm4::save_timing::Scope timing(fm4::save_timing::kWrite);  // the save's file close
   const uint32_t stream = ctx.r3.u32;
   const bool cmss = Load32(base, stream + 0x28) == kCmssMagic;
   const uint32_t capacity = Load32(base, stream + 0x24);
@@ -534,6 +617,10 @@ REX_HOOK_RAW(sub_8296B2A0) {
       REXLOG_INFO("[garage] profile database saved: {} bytes = {:.2f}% of the 6 MiB slot (largest "
                   "save in the file: {} bytes)",
                   stats.end, percent, length);
+    }
+    if (capacity == kPlayerDatabaseSlot) {
+      fm4::save_timing::NoteDatabaseBytes(stats.end);
+      if (REXCVAR_GET(fm4_debug_save_check)) LogSaveCheck(stats);
     }
   } else if (capacity == kPlayerDatabaseSlot) {
     // A profile load opens the file several times: one line per length seen.

@@ -1,0 +1,139 @@
+{
+ "format": 1,
+ "make": "Eagle",
+ "about": "Eagle paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "ea-atu-talon-1998": {
+   "url": "https://automotivetouchup.com/touch-up-paint/eagle/1998/talon",
+   "what": "AutomotiveTouchup, 1998 Eagle Talon: Moonshine Pearl Metallic A25, Silver Mist Pearl A52, Pewter Blue Pearl A87, Polo Green Pearl G56, Bright White, Radiant Fire Red KRB, Dark Plum Pearl P51, Paprika Red Pearl P88, Radiant Red R87, Black X13 (aftermarket)"
+  },
+  "ea-dsm-years": {
+   "url": "https://www.dsmtuners.com/threads/comparison-1995-98-eagle-talon-base-esi.532855/",
+   "what": "DSMtuners, 1995-98 Talon comparison (seen as a search summary; the page returned 403): Polo Green 1996-1998, Paprika 1997-1998, Pewter Blue 1997-1998, Silver Mist 1997-1998, plus Black, Bright White and the Radiant Red family; the thread says its 1998 data came from a Canadian brochure"
+  },
+  "ea-paintref-talon": {
+   "url": "https://paintref.com/cgi-bin/colorcodedisplaym.cgi?style=print&make=Eagle&model=Talon&con=ko",
+   "what": "PaintRef, Eagle Talon colour codes (seen as a search summary): Polo Green, Pewter Blue, Radiant Red, white, black, and a 1998 Dark Plum"
+  }
+ },
+ "cars": {
+  "EAE_Speedster_12": {
+   "car_id": 1519,
+   "year": 2012,
+   "make": "Eagle",
+   "model": "Speedster",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour. The real colour: none standard. Eagle paints each Speedster to order, so it has no factory palette; the game's one swatch is a very dark purple-black metallic."
+    }
+   }
+  },
+  "EAG_Talon_98": {
+   "car_id": 462,
+   "year": 1998,
+   "make": "Eagle",
+   "model": "Talon TSi AWD",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Paprika Red Pearl",
+     "code": "P88",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ea-atu-talon-1998",
+      "ea-dsm-years"
+     ],
+     "note": "the dark red metallic; Paprika was a 1997-1998 colour",
+     "runner_up": "Dark Plum Pearl"
+    },
+    "2": {
+     "name": "Radiant Fire Red",
+     "code": "KRB",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ea-atu-talon-1998",
+      "ea-dsm-years"
+     ],
+     "note": "the solid red; touch-up lists also give Radiant Red R87",
+     "runner_up": "Radiant Red"
+    },
+    "3": {
+     "name": "Dark Plum Pearl",
+     "code": "P51",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ea-atu-talon-1998",
+      "ea-paintref-talon"
+     ],
+     "note": "a dark maroon solid; Dark Plum is the only dark purple-red of the 1998 list and is shown there as a pearl",
+     "runner_up": "Paprika Red Pearl"
+    },
+    "4": {
+     "name": "Bright White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ea-atu-talon-1998",
+      "ea-dsm-years"
+     ],
+     "note": "the solid white"
+    },
+    "5": {
+     "name": "Moonshine Pearl Metallic",
+     "code": "A25",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ea-atu-talon-1998"
+     ],
+     "note": "a khaki-beige metallic; the touch-up list gives it for 1998 but the model-year chart does not mention it",
+     "runner_up": "Silver Mist Pearl"
+    },
+    "6": {
+     "name": "Black",
+     "code": "X13",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ea-atu-talon-1998",
+      "ea-dsm-years"
+     ],
+     "note": "the black"
+    },
+    "7": {
+     "name": "Pewter Blue Pearl",
+     "code": "A87",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ea-atu-talon-1998",
+      "ea-dsm-years"
+     ],
+     "note": "a dark blue-grey metallic; Pewter Blue was a 1997-1998 colour",
+     "runner_up": "Silver Mist Pearl"
+    },
+    "8": {
+     "name": "Polo Green Pearl",
+     "code": "G56",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ea-atu-talon-1998",
+      "ea-dsm-years"
+     ],
+     "note": "the dark green; Polo Green ran 1996-1998"
+    }
+   }
+  }
+ }
+}

@@ -27,6 +27,7 @@
 #include "app/popup_look.h"
 #include "app/options_prompt_layout.h"
 #include "app/version_text.h"
+#include "app/guide.h"
 #include "exec/wide_art.h"
 #include "game/mode_select_options.h"
 
@@ -96,8 +97,12 @@ class Prompt final : public rex::ui::ImGuiDialog {
                      ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus);
     ImGui::PopStyleVar(2);
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    if (layout.ok) Render(draw, display, layout, long_key);
-    art_.Capture(draw, display);
+    // Under the in-game guide it fades out with the game behind.
+    const float behind = fm4::guide::BehindVisibility();
+    const int first_vertex = draw->VtxBuffer.Size;
+    if (layout.ok && behind > 0.0f) Render(draw, display, layout, long_key);
+    fm4::guide::FadeBehind(draw, first_vertex);
+    if (behind > 0.0f) art_.Capture(draw, display);
     ImGui::End();
   }
 

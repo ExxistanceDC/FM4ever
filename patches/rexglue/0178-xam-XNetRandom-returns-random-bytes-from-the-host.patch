@@ -1,0 +1,167 @@
+From c38aa30c2ecfcbef1827daa3c035c4b751de455d Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] xam: XNetRandom returns random bytes from the host
+
+NetDll_XNetRandom filled the caller's buffer with the constant 0xBB, so every title's
+"random" pick from it came out the same on each launch: a music playlist's first song,
+save IVs, ids. It now fills the buffer from std::random_device (the OS's entropy source
+on Windows and Linux), 4 bytes per draw, the tail from one more; the same return value.
+A null buffer or zero length writes nothing. If the host has no random source the old
+fill is kept and an error logged. No clock or guest timing is read or changed.
+
+Tests: tests/unit/kernel/xnet_random_test.cpp (two calls differ, every byte of odd
+lengths written, nothing past the end, an empty or null request writes nothing).
+---
+ src/kernel/xam/xam_net.cpp             | 24 ++++++--
+ tests/unit/CMakeLists.txt              |  1 +
+ tests/unit/kernel/xnet_random_test.cpp | 84 ++++++++++++++++++++++++++
+ 3 files changed, 105 insertions(+), 4 deletions(-)
+ create mode 100644 tests/unit/kernel/xnet_random_test.cpp
+
+diff --git a/src/kernel/xam/xam_net.cpp b/src/kernel/xam/xam_net.cpp
+index 2376738b..61157c81 100644
+--- a/src/kernel/xam/xam_net.cpp
++++ b/src/kernel/xam/xam_net.cpp
+@@ -14,6 +14,8 @@
+ 
+ #include <cerrno>
+ #include <cstring>
++#include <exception>
++#include <random>
+ 
+ #if REX_PLATFORM_MAC
+ #include <sys/select.h>
+@@ -233,10 +235,24 @@ u32 NetDll_XNetGetOpt_entry(u32 one, u32 option_id, mapped_void buffer_ptr,
+ }
+ 
+ u32 NetDll_XNetRandom_entry(u32 caller, mapped_void buffer_ptr, u32 length) {
+-  // For now, constant values.
+-  // This makes replicating things easier.
+-  std::memset(buffer_ptr, 0xBB, length);
+-
++  // Random bytes from the host OS's entropy source, as the console returns: titles take their
++  // shuffles, save IVs and ids from this call, so a constant fill made them the same every launch.
++  if (!buffer_ptr || !length) {
++    return 0;
++  }
++  auto* out = static_cast<uint8_t*>(buffer_ptr.host_address());
++  try {
++    std::random_device source;
++    for (u32 i = 0; i < length; i += 4) {
++      const uint32_t word = static_cast<uint32_t>(source());
++      const u32 count = length - i < 4 ? length - i : 4;
++      std::memcpy(out + i, &word, count);
++    }
++  } catch (const std::exception& e) {
++    // No entropy source on the host: the old constant fill, so the guest still gets its bytes.
++    REXKRNL_ERROR("NetDll_XNetRandom: no host random source ({})", e.what());
++    std::memset(out, 0xBB, length);
++  }
+   return 0;
+ }
+ 
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index fe0f2e45..2e928b81 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -5,6 +5,7 @@ add_executable(unit_tests
+     memory/heap_allocation_test.cpp
+     kernel/object_table_test.cpp
+     kernel/xekeys_test.cpp
++    kernel/xnet_random_test.cpp
+     core/cvar_test.cpp
+     core/fiber_test.cpp
+     core/filesystem_test.cpp
+diff --git a/tests/unit/kernel/xnet_random_test.cpp b/tests/unit/kernel/xnet_random_test.cpp
+new file mode 100644
+index 00000000..f658c21d
+--- /dev/null
++++ b/tests/unit/kernel/xnet_random_test.cpp
+@@ -0,0 +1,84 @@
++/**
++ * @file        tests/unit/kernel/xnet_random_test.cpp
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#include <cstdint>
++#include <cstring>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/ppc/context.h>
++#include <rex/ppc/func.h>
++
++// The export as the generated code calls it: (caller, buffer, length) in r3..r5, the result in r3.
++REX_EXTERN(__imp__NetDll_XNetRandom);
++
++namespace {
++
++constexpr uint32_t kBuffer = 0x1001;  // odd on purpose: titles pass unaligned buffers
++constexpr uint8_t kFill = 0xBB;       // the old constant fill, and the guard past the end
++
++// Guest memory for the calls; guest addresses below 0xE0000000 are base + address.
++alignas(64) uint8_t g_guest[0x4000] = {};
++
++uint64_t Call(uint32_t buffer, uint32_t length) {
++  PPCContext ctx{};
++  ctx.r1.u32 = 0x3F00;
++  ctx.r3.u64 = 1;
++  ctx.r4.u64 = buffer;
++  ctx.r5.u64 = length;
++  __imp__NetDll_XNetRandom(ctx, g_guest);
++  return ctx.r3.u64;
++}
++
++}  // namespace
++
++TEST_CASE("XNetRandom: two calls give different bytes", "[kernel][xam]") {
++  constexpr uint32_t kLength = 16;
++  uint8_t first[kLength];
++  std::memset(g_guest + kBuffer, kFill, kLength);
++  CHECK(Call(kBuffer, kLength) == 0);
++  std::memcpy(first, g_guest + kBuffer, kLength);
++  std::memset(g_guest + kBuffer, kFill, kLength);
++  CHECK(Call(kBuffer, kLength) == 0);
++  CHECK(std::memcmp(first, g_guest + kBuffer, kLength) != 0);
++  // Not the old constant fill either.
++  uint8_t constant[kLength];
++  std::memset(constant, kFill, kLength);
++  CHECK(std::memcmp(first, constant, kLength) != 0);
++}
++
++TEST_CASE("XNetRandom: every byte is written, nothing past the end", "[kernel][xam]") {
++  // Lengths around the 4-byte step, the tail included. Over 16 calls a written byte keeps the
++  // fill value every time with odds of 256^-16; a byte never written always does.
++  for (uint32_t length : {1u, 2u, 3u, 4u, 5u, 7u, 16u, 17u, 31u, 64u}) {
++    CAPTURE(length);
++    bool changed[64] = {};
++    for (int call = 0; call < 16; ++call) {
++      std::memset(g_guest + kBuffer, kFill, length + 8);
++      REQUIRE(Call(kBuffer, length) == 0);
++      for (uint32_t i = 0; i < length; ++i) {
++        changed[i] = changed[i] || g_guest[kBuffer + i] != kFill;
++      }
++      for (uint32_t i = length; i < length + 8; ++i) {
++        REQUIRE(g_guest[kBuffer + i] == kFill);
++      }
++    }
++    for (uint32_t i = 0; i < length; ++i) {
++      CAPTURE(i);
++      CHECK(changed[i]);
++    }
++  }
++}
++
++TEST_CASE("XNetRandom: an empty or null request writes nothing", "[kernel][xam]") {
++  std::memset(g_guest, kFill, 0x2000);
++  CHECK(Call(kBuffer, 0) == 0);
++  CHECK(Call(0, 16) == 0);
++  for (uint32_t i = 0; i < 0x2000; ++i) {
++    REQUIRE(g_guest[i] == kFill);
++  }
++}
+-- 
+2.56.0.windows.1
+

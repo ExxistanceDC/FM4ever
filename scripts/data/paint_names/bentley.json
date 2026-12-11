@@ -1,0 +1,694 @@
+{
+ "format": 1,
+ "make": "Bentley",
+ "about": "Bentley paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "c-atu-bentley04": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/bentley/2004/all-models",
+   "what": "AutomotiveTouchup, 2004 Bentley (all models): Beluga Black, Glacier White, Dark Sapphire Pearl, Moonbeam Silver, Cypress Metallic and others with codes (aftermarket, all Bentley models mixed)"
+  },
+  "c-bentleymedia-2004": {
+   "url": "https://www.bentleymedia.com/en/heritage-collection/2004-continental-gt-by04-bml",
+   "what": "Bentley Media heritage collection, 2004 Continental GT: the car shown is Spruce Green; Cumbrian Green and Magnolia hide"
+  },
+  "c-carsdirect-gt12": {
+   "url": "https://www.carsdirect.com/bentley/continental-gt/2012/colors",
+   "what": "CarsDirect, 2012 Bentley Continental GT: 123 exterior names (the whole standard plus Mulliner catalogue; many names, no split between standard and special)"
+  },
+  "c-dealer-moonbeam": {
+   "url": "https://pictures.dealer.com/b/bentleysantabarbaraca/857f236f79674a05a40e6f4b98253d34.pdf",
+   "what": "Bentley dealer brochure: Moonbeam is a light silver metallic that first appeared on the Continental GT coupe (seen as a search snippet)"
+  },
+  "c-fandom-pm": {
+   "url": "https://forza.fandom.com/wiki/Bentley_Platinum_Motorsports_Continental_GT",
+   "what": "Forza wiki, Bentley Platinum Motorsports Continental GT: a widebody one-off by the Los Angeles tuner Platinum Motorsports, E3 2011 car of show (seen as a search snippet, the page would not load)"
+  },
+  "c-gtcarlot-gt": {
+   "url": "http://gtcarlot.com/colors/Bentley/Continental+GT/",
+   "what": "GTCarLot, Bentley Continental GT colours by year: 2004 list (Barnato Green, Chestnut, Cypress, Dark Sapphire, Diamond Black, Glacier White, Midnight Emerald, Moonbeam, Neptune, Silver Lake, Silver Tempest, Spruce, St. James Red, Umbrian Red) and a 2012 list (Anthracite, Beluga, Blue Crystal, Brewster Green, Cypress, Dark Sapphire, Extreme Silver, Ghost White, Glacier White, Granite, Midnight Emerald, Moonbeam, Moroccan Blue, Onyx, Silver Tempest); a hobby aggregator, seen as a search snippet, the page itself would not load"
+  },
+  "c-paintcolourchart-gt": {
+   "url": "https://www.paintcolourchart.com/cars/107/continental-gt.html",
+   "what": "paintcolourchart.com, Bentley Continental GT: paint list with VAG-style codes and year ranges (Glacier White, Diamond Black, Schwarz, Silverlake, Neptune, Cypress, Barnato Green, St. James Red, Umbrian Red 2003-07, Silver Tempest 2003-07, Moonbeam 2004+, Chestnut 2004-07, Midnight Emerald 2004-07, Spruce 2005+, Ceramic White 2012+, Havana 2009+)"
+  },
+  "c-supersports-press": {
+   "url": "https://www.goauto.com.au/new-models/bentley/continental/supersports-coupe/2009-12-15/711.html",
+   "what": "Press coverage of the 2009-10 Continental Supersports: four exclusive paints, pearlescent Ice and Quartzite and the matt Light Grey Satin and Dark Grey Satin; 2011 model year adds Citric, White Satin, Kingfisher, Magenta, Orange Flame and St James Red Pearl (seen as a search snippet)"
+  },
+  "c-wp-contgt": {
+   "url": "https://en.wikipedia.org/wiki/Bentley_Continental_GT",
+   "what": "Wikipedia, Bentley Continental GT: launch body colours (Diamond Black, Burnt Oak, Cypress, Neptune, Spruce, Umbrian Red); later additions (2008 Cumbrian Green and Granite; 2009 Aquamarine and Blue Crystal; 2007 Diamond Series Moroccan Blue, Anthracite, Meteor)"
+  }
+ },
+ "cars": {
+  "BEN_7_Speed8_03": {
+   "car_id": 498,
+   "year": 2003,
+   "make": "Bentley",
+   "model": "#7 Team Bentley Speed 8",
+   "origin": "FM4 base game (disc 1 / car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "BEN_8Litre_31": {
+   "car_id": 1372,
+   "year": 1931,
+   "make": "Bentley",
+   "model": "8 Litre",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "no maker palette: the chassis was sold bare and the coachbuilder painted it; plain colour name"
+    },
+    "2": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    },
+    "3": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    },
+    "4": {
+     "name": "Light Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    },
+    "5": {
+     "name": "Cream",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    },
+    "6": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    },
+    "7": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    }
+   }
+  },
+  "BEN_Continental_04": {
+   "car_id": 307,
+   "year": 2004,
+   "make": "Bentley",
+   "model": "Continental GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Glacier White",
+     "code": "6906",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "c-paintcolourchart-gt",
+      "c-gtcarlot-gt"
+     ],
+     "note": "the only white of the 2004 palette"
+    },
+    "2": {
+     "name": "Moonbeam",
+     "code": "6714",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt",
+      "c-gtcarlot-gt",
+      "c-dealer-moonbeam"
+     ],
+     "runner_up": "Silver Tempest",
+     "note": "Moonbeam is the light silver; Silver Tempest is the darker one (chip 3)"
+    },
+    "3": {
+     "name": "Silver Tempest",
+     "code": "6702",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt",
+      "c-gtcarlot-gt"
+     ],
+     "runner_up": "Moonbeam"
+    },
+    "4": {
+     "name": "Cypress",
+     "code": "6604",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt",
+      "c-gtcarlot-gt",
+      "c-wp-contgt"
+     ],
+     "note": "listed as Cypress/Grey: a grey-green metallic"
+    },
+    "5": {
+     "name": "Beluga",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-atu-bentley04",
+      "c-paintcolourchart-gt"
+     ],
+     "runner_up": "Schwarz 6901",
+     "note": "the solid black; a paint list files it under the group code Schwarz"
+    },
+    "6": {
+     "name": "Diamond Black",
+     "code": "6902",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt",
+      "c-gtcarlot-gt",
+      "c-wp-contgt"
+     ],
+     "note": "the metallic black, a launch colour"
+    },
+    "7": {
+     "name": "Chestnut",
+     "code": "6801",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt",
+      "c-gtcarlot-gt"
+     ],
+     "runner_up": "Burnt Oak",
+     "note": "the one brown of the 2004 list; Burnt Oak is a launch colour on one Wikipedia list"
+    },
+    "8": {
+     "name": "St. James' Red",
+     "code": "6301",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt",
+      "c-gtcarlot-gt"
+     ],
+     "note": "the solid red"
+    },
+    "9": {
+     "name": "Umbrian Red",
+     "code": "6302",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt",
+      "c-gtcarlot-gt",
+      "c-wp-contgt"
+     ],
+     "note": "the dark red metallic, 2003-07"
+    },
+    "10": {
+     "name": "Burnt Oak",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-wp-contgt"
+     ],
+     "runner_up": "Moonbeam",
+     "note": "an olive-gold metallic that matches no name in the 2004 lists; Burnt Oak (a launch colour on one list) is the best fit"
+    },
+    "11": {
+     "name": "Spruce",
+     "code": "4Q",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt",
+      "c-gtcarlot-gt",
+      "c-bentleymedia-2004"
+     ],
+     "runner_up": "Midnight Emerald",
+     "note": "Spruce Green is the 2004 car on Bentley's own heritage page; the paint list dates the colour 2005 on"
+    },
+    "12": {
+     "name": "Midnight Emerald",
+     "code": "2M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt",
+      "c-gtcarlot-gt"
+     ],
+     "runner_up": "Spruce",
+     "note": "the very dark green metallic, 2004-07"
+    },
+    "13": {
+     "name": "Barnato Green",
+     "code": "6602",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt",
+      "c-gtcarlot-gt"
+     ],
+     "note": "the solid British racing green"
+    },
+    "14": {
+     "name": "Dark Sapphire",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt",
+      "c-gtcarlot-gt",
+      "c-atu-bentley04"
+     ],
+     "runner_up": "Neptune",
+     "note": "the dark blue; Neptune is the lighter one (chip 15)"
+    },
+    "15": {
+     "name": "Neptune",
+     "code": "5X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt",
+      "c-gtcarlot-gt",
+      "c-wp-contgt"
+     ],
+     "runner_up": "Dark Sapphire"
+    },
+    "16": {
+     "name": "Silverlake",
+     "code": "5E",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt",
+      "c-gtcarlot-gt"
+     ],
+     "note": "listed as Silverlake/Blue: a pale blue-silver metallic"
+    }
+   }
+  },
+  "BEN_CONTINENTALGT_11": {
+   "car_id": 1577,
+   "year": 2012,
+   "make": "Bentley",
+   "model": "Continental GT",
+   "origin": "port from Forza Horizon (fh1)",
+   "swatches": {
+    "1": {
+     "name": "Moonbeam",
+     "code": "6714",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-carsdirect-gt12",
+      "c-gtcarlot-gt",
+      "c-paintcolourchart-gt",
+      "c-dealer-moonbeam"
+     ],
+     "runner_up": "Extreme Silver",
+     "note": "the light silver metallic"
+    },
+    "2": {
+     "name": "Anthracite",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-carsdirect-gt12",
+      "c-gtcarlot-gt",
+      "c-paintcolourchart-gt"
+     ],
+     "runner_up": "Meteor",
+     "note": "a dark grey metallic"
+    },
+    "3": {
+     "name": "Blue Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a blue-grey metallic; no confident Bentley name (Silver Frost, Storm Grey and Titan Grey are candidates)"
+    },
+    "4": {
+     "name": "Cypress",
+     "code": "6604",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-carsdirect-gt12",
+      "c-gtcarlot-gt",
+      "c-paintcolourchart-gt"
+     ],
+     "note": "listed as Cypress/Grey: a grey-green metallic"
+    },
+    "5": {
+     "name": "Midnight Emerald",
+     "code": "2M",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-carsdirect-gt12",
+      "c-gtcarlot-gt",
+      "c-paintcolourchart-gt"
+     ],
+     "runner_up": "Brewster Green",
+     "note": "a very dark green metallic"
+    },
+    "6": {
+     "name": "St. James' Red",
+     "code": "6301",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-carsdirect-gt12",
+      "c-gtcarlot-gt",
+      "c-paintcolourchart-gt"
+     ],
+     "runner_up": "Dragon Red",
+     "note": "the solid red"
+    },
+    "7": {
+     "name": "Silver Tempest",
+     "code": "6702",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-carsdirect-gt12",
+      "c-gtcarlot-gt",
+      "c-paintcolourchart-gt"
+     ],
+     "runner_up": "Granite",
+     "note": "a mid grey metallic"
+    },
+    "8": {
+     "name": "White Sand",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-wp-contgt"
+     ],
+     "runner_up": "Havana",
+     "note": "a champagne metallic; White Sand is a standard colour from 2009"
+    },
+    "9": {
+     "name": "Moroccan Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-gtcarlot-gt",
+      "c-wp-contgt"
+     ],
+     "note": "the vivid blue metallic"
+    },
+    "10": {
+     "name": "Meteor",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-wp-contgt"
+     ],
+     "runner_up": "Granite",
+     "note": "a dark slate metallic"
+    },
+    "11": {
+     "name": "Taupe",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a light warm grey metallic; no confident Bentley name"
+    },
+    "12": {
+     "name": "Granite",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-wp-contgt"
+     ],
+     "runner_up": "Meteor",
+     "note": "a purple-grey metallic"
+    },
+    "13": {
+     "name": "Silverlake",
+     "code": "5E",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-carsdirect-gt12",
+      "c-gtcarlot-gt",
+      "c-paintcolourchart-gt"
+     ],
+     "note": "listed as Silverlake/Blue: a pale blue-silver metallic"
+    },
+    "14": {
+     "name": "Dragon Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-carsdirect-gt12"
+     ],
+     "runner_up": "St. James' Red",
+     "note": "a second solid red; Dragon Red appears in the 2012 Bentley material"
+    },
+    "15": {
+     "name": "Diamond Black",
+     "code": "6902",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-carsdirect-gt12",
+      "c-gtcarlot-gt",
+      "c-paintcolourchart-gt"
+     ],
+     "runner_up": "Onyx",
+     "note": "a near-black metallic"
+    },
+    "16": {
+     "name": "Glacier White",
+     "code": "6906",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-carsdirect-gt12",
+      "c-gtcarlot-gt",
+      "c-paintcolourchart-gt"
+     ],
+     "runner_up": "Ceramic White (a metallic, 2012 on)",
+     "note": "the solid white"
+    },
+    "17": {
+     "name": "Havana",
+     "code": "6929",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-carsdirect-gt12",
+      "c-gtcarlot-gt",
+      "c-paintcolourchart-gt"
+     ],
+     "note": "listed as Havana/Brown: a brown metallic, 2009 on"
+    },
+    "18": {
+     "name": "Orange Flame",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-supersports-press",
+      "c-carsdirect-gt12"
+     ],
+     "note": "the vivid orange metallic added for the 2011 model year"
+    }
+   }
+  },
+  "BEN_ContinentalSS_10": {
+   "car_id": 1232,
+   "year": 2010,
+   "make": "Bentley",
+   "model": "Continental Supersports",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Glacier White",
+     "code": "6906",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt"
+     ],
+     "runner_up": "Ice (a Supersports pearl white)",
+     "note": "the solid white"
+    },
+    "2": {
+     "name": "Moonbeam",
+     "code": "6714",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt",
+      "c-dealer-moonbeam"
+     ],
+     "runner_up": "Silver Tempest"
+    },
+    "3": {
+     "name": "Anthracite",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-wp-contgt"
+     ],
+     "runner_up": "Meteor",
+     "note": "a dark grey metallic: Anthracite and Meteor both fit"
+    },
+    "4": {
+     "name": "Dark Grey Satin",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-supersports-press"
+     ],
+     "note": "the only non-metallic grey: the Supersports' matt Dark Grey Satin"
+    },
+    "5": {
+     "name": "Onyx",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-gtcarlot-gt"
+     ],
+     "runner_up": "Diamond Black",
+     "note": "a near-black metallic"
+    },
+    "6": {
+     "name": "Dark Sapphire",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-gtcarlot-gt"
+     ],
+     "runner_up": "Moroccan Blue"
+    },
+    "7": {
+     "name": "Aquamarine",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-wp-contgt"
+     ],
+     "note": "a teal metallic; Aquamarine is the 2009 turquoise"
+    },
+    "8": {
+     "name": "Pale Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "runner_up": "Special Ivory",
+     "note": "a pale cream-yellow solid; no Bentley name of that colour was found (Special Ivory and Magnolia are creams)"
+    },
+    "9": {
+     "name": "Citric",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-supersports-press"
+     ],
+     "runner_up": "Continental Yellow",
+     "note": "the yellow solid added for the 2011 model year; the chip is more orange than the press pictures"
+    },
+    "10": {
+     "name": "Burnt Orange",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-carsdirect-gt12"
+     ],
+     "runner_up": "Orange Flame",
+     "note": "a dark orange metallic; Orange Flame (2011 model year) is the vivid one"
+    },
+    "11": {
+     "name": "St. James' Red",
+     "code": "6301",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-paintcolourchart-gt"
+     ],
+     "runner_up": "Dragon Red",
+     "note": "the solid red"
+    },
+    "12": {
+     "name": "Umbrian Red",
+     "code": "6302",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "c-paintcolourchart-gt"
+     ],
+     "runner_up": "Rubino Red",
+     "note": "a dark red metallic"
+    }
+   }
+  },
+  "BEN_PMContinental_11": {
+   "car_id": 1492,
+   "year": 2011,
+   "make": "Bentley",
+   "model": "Platinum Motorsports Continental GT",
+   "origin": "FM4 DLC (car pack)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [
+      "c-fandom-pm"
+     ],
+     "runner_up": "livery-none",
+     "note": "a car with a single swatch: the picker shows no colour; (was \"White\")"
+    }
+   }
+  }
+ }
+}

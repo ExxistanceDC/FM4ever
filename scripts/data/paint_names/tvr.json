@@ -1,0 +1,473 @@
+{
+ "format": 1,
+ "make": "TVR",
+ "about": "TVR paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8c-tvr-club": {
+   "url": "https://www.tvr-car-club.co.uk/tvr-colours.html",
+   "what": "TVR Car Club colour gallery: TVR painted a new car 'any' colour wanted; the gallery lists hundreds of names (e.g. Nebula Blue TVR-112, Cosmos Blue TVR 011, Macau Yellow, Cascade Violet, Red Glow Pearl, Mystic Black, Reflex Charcoal) without tying them to a model or year; no per-model palette exists on it"
+  },
+  "m8c-tvr-sagaris-listings": {
+   "url": "https://www.carandclassic.com/car/C1639198",
+   "what": "Car & Classic / PistonHeads Sagaris sale listings (seen as search snippets): a car in Cascade Violet described as an original factory colour (3 made), F1 Racing Green, Mystic Black Pearl, Red Glow Pearl and Chameleon Orange cars; owner-supplied text, not a palette"
+  },
+  "m8c-tvr-sagaris-pr": {
+   "url": "https://www.tvr-car-club.co.uk/uploads/9/5/1/5/95156928/2005_-_sagaris_press_release.pdf",
+   "what": "TVR Sagaris 2005 press release and price list, read with pypdf: optional paint finishes Cascade, Chameleon, Metallic, Pearlescent, Red Glow Pearlescent, Reflex and Starmist; no colour names"
+  }
+ },
+ "cars": {
+  "TVR_Cerbera_98": {
+   "car_id": 296,
+   "year": 1998,
+   "make": "TVR",
+   "model": "Cerbera Speed 12",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a deep red metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "2": {
+     "name": "Purple",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a strong violet metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "3": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a bright red metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "4": {
+     "name": "Dark Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a burnt orange metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "5": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a bright orange metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "6": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a bright yellow metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "7": {
+     "name": "Very Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a near-black green metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "8": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a dark green metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "9": {
+     "name": "Olive Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a muted yellow-green metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "10": {
+     "name": "Teal",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a light teal metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "11": {
+     "name": "Sky Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a light blue metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "12": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a deep blue metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "13": {
+     "name": "Navy Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a very dark blue metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "14": {
+     "name": "Plum",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a dark magenta-purple metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "15": {
+     "name": "Raspberry",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a pink-red metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "16": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a bright white metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "17": {
+     "name": "Off White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a warm white metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "18": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a mid silver metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "19": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a dark grey metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "20": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a black metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    }
+   }
+  },
+  "TVR_Sagaris_05": {
+   "car_id": 433,
+   "year": 2005,
+   "make": "TVR",
+   "model": "Sagaris",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Dark Teal",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a dark teal metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "2": {
+     "name": "Midnight Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a near-black blue metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "3": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a bright red solid. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "4": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a bright orange solid. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "5": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a bright yellow solid. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "6": {
+     "name": "Light Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a mid green metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "7": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a dark green metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name. The sale listings name an F1 Racing Green on a Sagaris, a possible match; no source ties it to this swatch.",
+     "runner_up": "F1 Racing Green"
+    },
+    "8": {
+     "name": "Light Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a coral-orange metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "9": {
+     "name": "Light Teal",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a pale teal metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "10": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a dark slate-blue metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "11": {
+     "name": "Red Glow Pearlescent",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8c-tvr-club",
+      "m8c-tvr-sagaris-pr"
+     ],
+     "note": "a dark red metallic. TVR's price list names 'Red Glow Pearlescent' as its own red pearl paint for the Sagaris; the swatch is a dark red pearl-like colour, so this is a candidate, not a match",
+     "runner_up": "Dark Red"
+    },
+    "12": {
+     "name": "Cascade Violet",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8c-tvr-club",
+      "m8c-tvr-sagaris-listings"
+     ],
+     "note": "a strong violet metallic. A sale listing calls Cascade Violet an original Sagaris factory colour (3 made); Cascade was TVR's flip-flop paint, so this swatch may just be a violet metallic",
+     "runner_up": "Violet"
+    },
+    "13": {
+     "name": "Navy Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a deep navy metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "14": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a dark grey metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "15": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a plain white solid. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "16": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a mid silver metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "17": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a plain black solid. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    }
+   }
+  },
+  "TVR_TuscanS_01": {
+   "car_id": 477,
+   "year": 2001,
+   "make": "TVR",
+   "model": "Tuscan S",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Dark Violet",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a dark violet metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "2": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a mid blue metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "3": {
+     "name": "Teal",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a teal metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "4": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a bright yellow metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    },
+    "5": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8c-tvr-club"
+     ],
+     "note": "a crimson red metallic. TVR painted any colour a buyer asked for and published no per-model palette, so the swatch gets a plain name."
+    }
+   }
+  }
+ }
+}

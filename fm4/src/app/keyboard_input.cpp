@@ -21,6 +21,7 @@
 #include <rex/input/mnk/mnk_input_driver.h>
 #include <rex/logging.h>
 
+#include "app/guide.h"
 #include "app/keyboard_pad.h"
 #include "game/extreme_camera.h"
 #include "game/pad_effects.h"
@@ -111,6 +112,8 @@ const char* NameOf(kp::Context c) {
 }
 
 kp::Context CurrentContext(float* speed_kmh) {
+  // The in-game guide is a menu over whatever is under it: Esc closes it, also in a race.
+  if (fm4::guide::Showing()) return kp::Context::kMenu;
   if (fm4::extreme_camera::CarViewFreeLook()) return kp::Context::kCarLook;
   const int32_t mode = fm4::gpu::GameWorldMode();
   if (mode == 5 || fm4::gpu::GaragePhotoCameraRan(250) || fm4::extreme_camera::On() ||

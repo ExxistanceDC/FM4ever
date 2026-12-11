@@ -86,13 +86,18 @@
 #include "game/lt_gate.h"
 #include "game/paint_room_rooms.h"
 
+
+
+
+#define FM4_PAINT_ROOM_OWN_ROOMS "7 The Photo Studio"
+
 REXCVAR_DEFINE_INT32(fm4_paint_room, 0, "FM4",
-                     "The paint room's room, chosen with LT in the paint room: 0 The Spotlight (as on the Xbox "
-                     "360), 1 The Hangar, 2 The Warehouse, 3 TopGear Test Track, 4 TopGear Studio, 5 "
-                     "Mountain Pass, 6 the player's own homespace, 7 The Photo Studio (when installed)");
+                     "The paint room's room, chosen with LT in the paint room: 0 The Spotlight (as on the "
+                     "Xbox 360), 1 The Hangar, 2 The Warehouse, 3 TopGear Test Track, 4 TopGear Studio, 5 "
+                     "Mountain Pass, 6 the player's own homespace," FM4_PAINT_ROOM_OWN_ROOMS " (each when installed)");
 REXCVAR_DEFINE_INT32(fm4_paint_room_rooms, fm4::paint_room::kAllRooms, "FM4",
                      "The rooms the paint room's list offers, one bit per fm4_paint_room value; The "
-                     "Spotlight is always offered, The Photo Studio only when its package is installed");
+                     "Spotlight is always offered, FM4ever's own rooms only when their packages are installed");
 
 REX_EXTERN(__imp__sub_824FFA48);
 REX_EXTERN(__imp__sub_82541110);
@@ -129,21 +134,21 @@ constexpr uint32_t kKindLT = 6;
 constexpr uint32_t kBarPlaces = 7;
 constexpr uint32_t kSceneTypeCanvas = 11;  // the 2D vinyl group canvas: no car, no room
 
-using fm4::paint_room::kPhotoStudioPackage;
 using fm4::paint_room::kRoomCount;
 using fm4::paint_room::kRooms;
 using fm4::paint_room::kSpotlightFolder;
 
 bool Plausible(uint32_t p) { return p >= 0x00100000u && p < 0xE0000000u && !(p & 3); }
 
-// Whether the Photo Studio's package is installed: its folder in the content store's packages (any case), looked at
-// again at most every 2 s (the list opening, each paint entry), so an install or removal while the game runs counts.
+// Which of FM4ever's own rooms are installed (one bit per room index, paint_room_rooms.h): each one's package folder in
+// the content store's packages (any case), looked at again at most every 2 s (the list opening, each paint entry), so
+// an install or removal while the game runs counts. The same code on every platform (std::filesystem).
 std::mutex g_installed_mutex;
 std::filesystem::path g_content;
 std::chrono::steady_clock::time_point g_installed_checked{};
-bool g_installed = false;
+uint32_t g_installed = 0;
 
-bool PhotoStudioInstalled() {
+uint32_t InstalledRooms() {
   std::lock_guard lock(g_installed_mutex);
   const auto now = std::chrono::steady_clock::now();
   if (g_installed_checked != std::chrono::steady_clock::time_point{} &&
@@ -151,15 +156,14 @@ bool PhotoStudioInstalled() {
     return g_installed;
   }
   g_installed_checked = now;
-  g_installed = false;
+  g_installed = 0;
   std::error_code ec;
-  if (g_content.empty()) return false;
+  if (g_content.empty()) return 0;
   for (std::filesystem::directory_iterator it(g_content, ec), end; !ec && it != end; it.increment(ec)) {
     std::string name = fm4::PathText(it->path().filename());
     for (char& c : name) c = char(std::tolower(static_cast<unsigned char>(c)));
-    if (name == kPhotoStudioPackage && it->is_directory(ec)) {
-      g_installed = true;
-      break;
+    for (int room = 0; room < kRoomCount; ++room) {
+      if (kRooms[room].package && name == kRooms[room].package && it->is_directory(ec)) g_installed |= 1u << room;
     }
   }
   return g_installed;
@@ -167,7 +171,7 @@ bool PhotoStudioInstalled() {
 
 bool Offers(int room) {
   return fm4::paint_room::OfferedRoom(room, REXCVAR_GET(fm4_paint_room_rooms),
-                                      room == fm4::paint_room::kPhotoStudio && PhotoStudioInstalled());
+                                      fm4::paint_room::Packaged(room) ? InstalledRooms() : 0u);
 }
 
 // The list's requests, carried out on the game's thread.
@@ -673,14 +677,18 @@ void Initialize(const std::filesystem::path& content_packages) {
     g_content = content_packages;
     g_installed_checked = {};
   }
-  REXLOG_INFO("[paint room] THE PHOTO STUDIO {}", PhotoStudioInstalled() ? "offered: its package is installed"
-                                                                          : "not offered: its package is not installed");
+  const uint32_t installed = InstalledRooms();
+  for (int room = 0; room < kRoomCount; ++room) {
+    if (!kRooms[room].package) continue;
+    REXLOG_INFO("[paint room] {} {}", kRooms[room].label,
+                (installed >> room) & 1u ? "offered: its package is installed" : "not offered: its package is not installed");
+  }
 }
 
 std::vector<Entry> Offered() {
   std::vector<Entry> out;
   // MY HOMESPACE last (kDisplayOrder); each row keeps its saved index, which the list previews and keeps.
-  const Rows rows = OfferedRows(REXCVAR_GET(fm4_paint_room_rooms), PhotoStudioInstalled());
+  const Rows rows = OfferedRows(REXCVAR_GET(fm4_paint_room_rooms), InstalledRooms());
   for (int i = 0; i < rows.count; ++i) out.push_back({rows.room[i], kRooms[rows.room[i]].label});
   return out;
 }

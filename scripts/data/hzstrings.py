@@ -708,6 +708,7 @@ def build(args):
         # what this pack holds, for the next build (load_names_cache); and the FM4 zips it is built on
         new_cache["fm4_base"] = fm4_base_stamp(args.fm4_dlc, store)
         new_cache["track_packs"] = track_packs_stamp(store)
+        new_cache["track_names_rev"] = TRACK_NAMES_REV
         p = Path(args.names_cache)
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_name(p.name + ".tmp")
@@ -724,6 +725,12 @@ def installed_packages(store):
     if not store or not Path(store).is_dir():
         return None
     return {d.name.lower() for d in Path(store).iterdir() if d.is_dir()}
+
+
+# The revision of the text the track ports give their layouts: raised in the commit that changes any (Sidewinder's
+# snake names, started it at 1; a cache without it counts as 0), so FM4ever Setup's hzbatch.py strings
+# --if-changed rebuilds a pack built with the old text.
+TRACK_NAMES_REV = 1
 
 
 def track_packs_stamp(store):

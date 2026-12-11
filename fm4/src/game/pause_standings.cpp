@@ -45,6 +45,7 @@
 #include "app/host_input.h"
 #include "game/grid_size_rules.h"
 #include "game/guest_call.h"
+#include "game/guide_game.h"
 
 REX_EXTERN(__imp__sub_825B3288);  // CPauseMenu: its OPTION and STANDING lists made (screen)
 REX_EXTERN(__imp__sub_825A4B40);  // CPauseMenu: the screen's input (screen, input)
@@ -195,6 +196,7 @@ class WheelListener final : public rex::ui::WindowInputListener {
  public:
   void OnMouseWheel(rex::ui::MouseEvent& e) override {
     if (NowMs() - g_input_ms.load() > 250) return;
+    if (host_input::GuestBlocked()) return;  // a page of FM4ever's over it (the in-game guide)
     remainder_ += e.scroll_y();
     const int notches = remainder_ / rex::ui::MouseEvent::kScrollPerDetent;
     remainder_ -= notches * rex::ui::MouseEvent::kScrollPerDetent;
@@ -300,6 +302,7 @@ REX_HOOK_RAW(sub_825B3288) {
 REX_HOOK_RAW(sub_825A4B40) {
   const uint32_t screen = ctx.r3.u32;
   fm4::pause_standings::OnInput(ctx, base, screen);
+  fm4::guide_game::OnPauseMenuInput(ctx, base, screen);  // the in-game guide's MAIN MENU
   __imp__sub_825A4B40(ctx, base);
 }
 

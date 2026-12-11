@@ -1,0 +1,620 @@
+{
+ "format": 1,
+ "make": "Jeep",
+ "about": "Jeep paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "jeep-atu-gc-2009": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/jeep/2009/grand-cherokee",
+   "what": "AutomotiveTouchup, 2009 Jeep Grand Cherokee (aftermarket): Red Rock Crystal Pearl EEM, Brilliant Black Crystal Pearl AXR, Bright Silver Metallic PS2, Midnight Blue Pearl BB8, Modern Blue Pearl EBL, Mineral Gray Metallic CDM and more"
+  },
+  "jeep-atu-wrangler-2012": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/jeep/2012/wrangler",
+   "what": "AutomotiveTouchup, 2012 Jeep Wrangler (aftermarket; lists more colours than one year offered): codes Flame Red PR4, Deep Cherry Red Crystal Pearl JRP, Gecko KFM, Black Forest Green Pearl KGZ, Mango Tango Pearl HVG, Crush / Header Orange KL4, Black DX8, Bright Silver Metallic PS2, Bright White PW7"
+  },
+  "jeep-atu-wrangler-2013": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/jeep/2013/wrangler",
+   "what": "AutomotiveTouchup, 2013 Jeep Wrangler (aftermarket): adds Rock Lobster LKT, Commando LGH, Dune LTT, Anvil LDS, Billet Silver JSC; Black Forest Green Pearl KGZ is still listed; Mango Tango Pearl is no longer listed"
+  },
+  "jeep-autopadre-wrangler": {
+   "url": "https://www.autopadre.com/colors/jeep-wrangler",
+   "what": "AutoPadre, Jeep Wrangler colours by year: 2012 (14): Black, Black Forest Green Pearl, Bright Silver Metallic, Bright White, Cosmos Blue, Crush (orange), Deep Cherry Red Crystal Pearl, Dozer (yellow), Flame Red, Gecko (green), Natural Green Pearl, Sahara Tan, True Blue Pearl, Winter Chill Pearl (blue); 2013 (13): Billet Metallic (silver), Black, Bright White, Commando Green, Crush (orange), Deep Cherry Red Crystal Pearl, Dozer (yellow), Dune (tan), Flame Red, Gecko (green), Rock Lobster (red), Rugged Brown Pearl, True Blue Pearl"
+  },
+  "jeep-cargurus-wrangler-2012": {
+   "url": "https://cargurus.com/research/2012-Jeep-Wrangler-c23036",
+   "what": "CarGurus, 2012 Jeep Wrangler (seen as a search snippet): Black, Bright White, Natural Green Pearl, Mango Tango Pearl, Cosmos Blue, Deep Cherry Red Crystal Pearl, Bright Silver Metallic, Flame Red, Sahara Tan"
+  },
+  "jeep-carscom-srt8-2009": {
+   "url": "https://www.cars.com/research/jeep-grand_cherokee-2009/specs/303071",
+   "what": "Cars.com, 2009 Jeep Grand Cherokee SRT-8 colours: Deep Blue Pearl, Blaze Red Crystal Pearl, Red Rock Crystal Pearl, Bright Silver Metallic, Brilliant Black Crystal Pearl"
+  },
+  "jeep-jeepfan-crush": {
+   "url": "https://www.jeepfan.com/tech/2012-jeep-wrangler-new-color-crush",
+   "what": "JeepFan, 2012 Wrangler new colours: Crush (a very orange solid), Dozer and Winter Chill"
+  },
+  "jeep-srt8-2012-search": {
+   "url": "https://wk2jeeps.knoxgeex.com/wk2_colors.htm",
+   "what": "WK2 Jeeps colour table and the JeepSpecs / gtcarlot 2012 SRT8 colour-code listings (seen as search snippets): 2012 Grand Cherokee SRT8 colours Brilliant Black Crystal Pearl PXR, Bright Silver Metallic PS2, Mineral Gray Metallic CDM, Deep Cherry Red Crystal Pearl JRP (late in the year), Maximum Steel and Winter Chill also appear"
+  }
+ },
+ "cars": {
+  "CHR_JeepGCSRT8_09": {
+   "car_id": 1256,
+   "year": 2009,
+   "make": "Jeep",
+   "model": "Grand Cherokee SRT8",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Red Rock Crystal Pearl",
+     "code": "EEM",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-carscom-srt8-2009",
+      "jeep-atu-gc-2009"
+     ],
+     "note": "the dark red metallic; Blaze Red Crystal Pearl is the brighter red of the same list",
+     "runner_up": "Blaze Red Crystal Pearl"
+    },
+    "2": {
+     "name": "Deep Blue Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-carscom-srt8-2009"
+     ],
+     "note": "the near-black navy metallic; the SRT8's only blue",
+     "runner_up": "Midnight Blue Pearl"
+    },
+    "3": {
+     "name": "Bright Silver Metallic",
+     "code": "PS2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-carscom-srt8-2009",
+      "jeep-atu-gc-2009"
+     ],
+     "note": "the light silver metallic"
+    },
+    "4": {
+     "name": "Brilliant Black Crystal Pearl",
+     "code": "AXR",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-carscom-srt8-2009",
+      "jeep-atu-gc-2009"
+     ],
+     "note": "the black"
+    }
+   }
+  },
+  "CHR_JeepGCSRT8_12": {
+   "car_id": 1554,
+   "year": 2012,
+   "make": "Jeep",
+   "model": "Grand Cherokee SRT8",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Bright Silver Metallic",
+     "code": "PS2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-srt8-2012-search"
+     ],
+     "note": "the light silver metallic",
+     "runner_up": "Mineral Gray Metallic"
+    },
+    "2": {
+     "name": "Brilliant Black Crystal Pearl",
+     "code": "PXR",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-srt8-2012-search"
+     ],
+     "note": "the black"
+    },
+    "3": {
+     "name": "Deep Cherry Red Crystal Pearl",
+     "code": "JRP",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-srt8-2012-search"
+     ],
+     "note": "the dark maroon metallic",
+     "runner_up": "Paprika Red Pearl"
+    },
+    "4": {
+     "name": "Mineral Gray Metallic",
+     "code": "CDM",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-srt8-2012-search"
+     ],
+     "note": "the dark grey metallic (one of the launch colours with black and silver)",
+     "runner_up": "Maximum Steel Metallic"
+    }
+   }
+  },
+  "JEE_WillysMB_45": {
+   "car_id": 2049,
+   "year": 1945,
+   "make": "Jeep",
+   "model": "Willys MB",
+   "origin": "port from Forza Horizon 2 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour. The real colour: not researched"
+    }
+   }
+  },
+  "JEE_WranglerFast7_13": {
+   "car_id": 2277,
+   "year": 2013,
+   "make": "Jeep",
+   "model": "Wrangler",
+   "origin": "port from Forza Horizon 2 Presents Fast & Furious (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": "DX8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the solid black (Black Clearcoat)"
+    },
+    "2": {
+     "name": "Crush",
+     "code": "KL4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the lighter orange of the palette; Mango Tango Pearl (2012) is gone in 2013, Crush is the 2013 orange",
+     "runner_up": "Rock Lobster"
+    },
+    "3": {
+     "name": "Rock Lobster",
+     "code": "LKT",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the deeper, redder orange; Rock Lobster is new in 2013 (listed as a red) - the swatch may stand for Crush instead",
+     "runner_up": "Crush"
+    },
+    "4": {
+     "name": "Rock Lobster",
+     "code": "LKT",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the deeper, redder orange; Rock Lobster is new in 2013 (listed as a red) - the swatch may stand for Crush instead",
+     "runner_up": "Crush"
+    },
+    "5": {
+     "name": "Flame Red",
+     "code": "PR4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the solid red"
+    },
+    "6": {
+     "name": "Flame Red",
+     "code": "PR4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the solid red"
+    },
+    "7": {
+     "name": "Deep Cherry Red Crystal Pearl",
+     "code": "JRP",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the dark red metallic"
+    },
+    "8": {
+     "name": "Deep Cherry Red Crystal Pearl",
+     "code": "JRP",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the dark red metallic"
+    },
+    "9": {
+     "name": "Gecko",
+     "code": "KFM",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the bright lime green metallic (Gecko Pearlcoat)"
+    },
+    "10": {
+     "name": "Gecko",
+     "code": "KFM",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the bright lime green metallic (Gecko Pearlcoat)"
+    },
+    "11": {
+     "name": "Black Forest Green Pearl",
+     "code": "KGZ",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the near-black green metallic; AutoPadre's 2013 list has no such green (the touch-up list still has it); the 2013 greens are Commando and Gecko",
+     "runner_up": "Commando Green"
+    },
+    "12": {
+     "name": "Black Forest Green Pearl",
+     "code": "KGZ",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the near-black green metallic; AutoPadre's 2013 list has no such green (the touch-up list still has it); the 2013 greens are Commando and Gecko",
+     "runner_up": "Commando Green"
+    },
+    "13": {
+     "name": "Crush",
+     "code": "KL4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the lighter orange of the palette; Mango Tango Pearl (2012) is gone in 2013, Crush is the 2013 orange",
+     "runner_up": "Rock Lobster"
+    },
+    "14": {
+     "name": "Black",
+     "code": "DX8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the solid black (Black Clearcoat)"
+    },
+    "15": {
+     "name": "Bright Silver Metallic",
+     "code": "PS2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the light silver metallic; Billet Metallic is 2013's other silver",
+     "runner_up": "Billet Metallic"
+    },
+    "16": {
+     "name": "Bright Silver Metallic",
+     "code": "PS2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the light silver metallic; Billet Metallic is 2013's other silver",
+     "runner_up": "Billet Metallic"
+    },
+    "17": {
+     "name": "Bright White",
+     "code": "PW7",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the white"
+    },
+    "18": {
+     "name": "Bright White",
+     "code": "PW7",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2013"
+     ],
+     "note": "the white"
+    }
+   }
+  },
+  "JEE_Wrangler_12": {
+   "car_id": 1522,
+   "year": 2012,
+   "make": "Jeep",
+   "model": "Wrangler",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Mango Tango Pearl",
+     "code": "HVG",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-cargurus-wrangler-2012",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the lighter, yellower orange (a pearl, not flagged here)",
+     "runner_up": "Crush",
+     "variant": "black top"
+    },
+    "2": {
+     "name": "Mango Tango Pearl",
+     "code": "HVG",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-cargurus-wrangler-2012",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the lighter, yellower orange (a pearl, not flagged here)",
+     "runner_up": "Crush",
+     "variant": "body-colour top"
+    },
+    "3": {
+     "name": "Crush",
+     "code": "KL4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-jeepfan-crush",
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the deeper, redder orange: Crush, new for 2012, 'very orange and solid'",
+     "runner_up": "Mango Tango Pearl",
+     "variant": "black top"
+    },
+    "4": {
+     "name": "Crush",
+     "code": "KL4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-jeepfan-crush",
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the deeper, redder orange: Crush, new for 2012, 'very orange and solid'",
+     "runner_up": "Mango Tango Pearl",
+     "variant": "body-colour top"
+    },
+    "5": {
+     "name": "Flame Red",
+     "code": "PR4",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-cargurus-wrangler-2012",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the solid red",
+     "variant": "black top"
+    },
+    "6": {
+     "name": "Flame Red",
+     "code": "PR4",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-cargurus-wrangler-2012",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the solid red",
+     "variant": "body-colour top"
+    },
+    "7": {
+     "name": "Deep Cherry Red Crystal Pearl",
+     "code": "JRP",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-cargurus-wrangler-2012",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the dark red metallic",
+     "variant": "black top"
+    },
+    "8": {
+     "name": "Deep Cherry Red Crystal Pearl",
+     "code": "JRP",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-cargurus-wrangler-2012",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the dark red metallic",
+     "variant": "body-colour top"
+    },
+    "9": {
+     "name": "Gecko",
+     "code": "KFM",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the bright lime green metallic (Gecko Pearlcoat)",
+     "variant": "black top"
+    },
+    "10": {
+     "name": "Gecko",
+     "code": "KFM",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the bright lime green metallic (Gecko Pearlcoat)",
+     "variant": "body-colour top"
+    },
+    "11": {
+     "name": "Black Forest Green Pearl",
+     "code": "KGZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the near-black green metallic",
+     "runner_up": "Natural Green Pearl",
+     "variant": "black top"
+    },
+    "12": {
+     "name": "Black Forest Green Pearl",
+     "code": "KGZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the near-black green metallic",
+     "runner_up": "Natural Green Pearl",
+     "variant": "body-colour top"
+    },
+    "13": {
+     "name": "Black",
+     "code": "DX8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-cargurus-wrangler-2012",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the solid black (Black Clearcoat)",
+     "variant": "black top"
+    },
+    "14": {
+     "name": "Black",
+     "code": "DX8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-cargurus-wrangler-2012",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the solid black (Black Clearcoat)",
+     "variant": "body-colour top"
+    },
+    "15": {
+     "name": "Bright Silver Metallic",
+     "code": "PS2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-cargurus-wrangler-2012",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the light silver metallic",
+     "variant": "black top"
+    },
+    "16": {
+     "name": "Bright Silver Metallic",
+     "code": "PS2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-cargurus-wrangler-2012",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the light silver metallic",
+     "variant": "body-colour top"
+    },
+    "17": {
+     "name": "Bright White",
+     "code": "PW7",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-cargurus-wrangler-2012",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the white",
+     "variant": "black top"
+    },
+    "18": {
+     "name": "Bright White",
+     "code": "PW7",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "jeep-autopadre-wrangler",
+      "jeep-cargurus-wrangler-2012",
+      "jeep-atu-wrangler-2012"
+     ],
+     "note": "the white",
+     "variant": "body-colour top"
+    }
+   }
+  }
+ }
+}

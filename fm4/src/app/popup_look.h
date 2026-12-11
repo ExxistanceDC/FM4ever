@@ -1,5 +1,5 @@
 // FM4's pop-up look for FM4ever's own dialogs: QUIT GAME? (quit_dialog.cpp), the paint room's
-// ROOM list (room_dialog.cpp) and Quick Race / Hot Lap's RACE OPTIONS (laps_dialog.cpp).
+// ROOM list (room_dialog.cpp) and Quick Race / Hot Lap's RACE SETTINGS (laps_dialog.cpp).
 // Measured on the game's own pop-ups (the player's F12 of SETUP MANAGER at 4183x2160, BUY CAR?
 // at 2560x1440), in the game's 1280x720 frame (16:9, as large as the window holds, centred):
 //   - the window dimmed to about a fifth (the game also blurs it; these dialogs are drawn over the finished frame);
@@ -88,6 +88,23 @@ class Art {
   float Text(ImDrawList* draw, Face face, std::string_view text, float x, float cap_top, ImU32 colour,
              float align = 0.0f);
   float Width(Face face, std::string_view text);
+  // Text in one of FM4's faces at any size (the in-game guide): `cap` its capitals' height in the units
+  // of BeginFrame's scale, `text` UTF-8 (a character the face lacks is left out). As Text otherwise.
+  float TextAt(ImDrawList* draw, game_font::Face font, float cap, std::string_view text, float x, float cap_top,
+               ImU32 colour, float align = 0.0f);
+  float WidthAt(game_font::Face font, float cap, std::string_view text);
+  // While set, TextAt draws only between these display x, on screen and in screenshots (a text scrolling in its
+  // box: the guide's song names). NoClipX clears it.
+  void ClipX(float x0, float x1);
+  void NoClipX();
+  // A button's picture with its round button `ball` pixels across, its ball's top-left at (left, ball_top), in its
+  // own shape (a keyboard key or a shoulder button wider); returns the width it takes from left.
+  float Ball(ImDrawList* draw, pad_glyphs::Button button, float left, float ball_top, float ball);
+  float BallWidth(pad_glyphs::Button button, float ball);
+  // A picture of the dialog's own (made with the drawer: a logo, a cover) that screenshots show too; kept until
+  // Release or Forget.
+  void Keep(const rex::ui::ImmediateTexture* texture, std::shared_ptr<const game_ui_art::Image> image);
+  void Forget(const rex::ui::ImmediateTexture* texture);
   // The button bar right-aligned to `right`, the balls' top at ball_top, labels' capitals at label_top (pixels).
   struct Prompt {
     pad_glyphs::Button button;
@@ -112,13 +129,20 @@ class Art {
     const game_font::Font* font = nullptr;
     std::u16string chars;
     float origin_x = 0.0f, baseline = 0.0f, cap = 0.0f;
+    uint64_t used = 0;  // the frame (frame_) that last drew it
   };
   const Piece* Get(Face face, std::string_view text);
+  // `key` the face's (Face, or 100 + a game_font face), `cap` its capitals in pixels, `utf8` whether the text is
+  // UTF-8 (else Latin-1).
+  const Piece* Get(int key, const game_font::Font* font, float cap, std::string_view text, bool utf8);
   rex::ui::ImGuiDrawer* drawer_;
   float s_ = 0.0f;
   uint32_t generation_ = 0;
   bool first_ = true;
-  std::map<std::tuple<int, std::string>, Piece> pieces_;
+  std::map<std::tuple<int, int, std::string>, Piece> pieces_;
+  uint64_t frame_ = 0;  // BeginFrame's count
+  static constexpr size_t kPieceCache = 256;  // texts kept past it only while the last frame drew them
+  std::map<const rex::ui::ImmediateTexture*, std::shared_ptr<const game_ui_art::Image>> kept_;
   // The buttons' pictures, made at the first use of each in the style in use (A and B at every BeginFrame).
   struct ButtonArt {
     std::unique_ptr<rex::ui::ImmediateTexture> texture;
@@ -132,7 +156,10 @@ class Art {
     const Piece* piece;
     float x, baseline;
     ImU32 colour;
+    float clip_x0 = -1.0e9f, clip_x1 = 1.0e9f;
   };
+  bool clip_ = false;
+  float clip_x0_ = 0.0f, clip_x1_ = 0.0f;
   std::vector<TextCall> frame_texts_;
 };
 

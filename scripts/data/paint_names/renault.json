@@ -1,0 +1,550 @@
+{
+ "format": 1,
+ "make": "Renault",
+ "about": "Renault paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8a-ren-clio3-50n": {
+   "url": "https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/citadines/clio-iii-2005-2014/",
+   "what": "50 nuances de teintes Renault, Clio III (2005-2014): phase 1 and phase 2 tables with the same codes (J37 Jaune Sirius and DNR Vert Alien on phase 2, 2009-2013; F60, GNA, RNC, J45, NNF on both phases)"
+  },
+  "m8a-ren-clio3-ph2": {
+   "url": "https://www.teintes.fr/2014/12/renault-clio-2009-couleurs.html",
+   "what": "teintes.fr, Renault Clio 3 phase 2 (2009-2010): RS-only colours Jaune Sirius J37, Vert Alien DNR, Rouge Toro NNF, Bleu Dynamo J45, Bleu Monaco RNC, Gris Makaha F60, Noir Profond GNA; shared colours include Blanc Glacier 369, Gris Platine D69, Gris Cassiopee KNG, Noir Nacre 676"
+  },
+  "m8a-ren-clio3-teintes": {
+   "url": "https://www.teintes.fr/2021/06/renault-clio-3-2008-couleurs.html",
+   "what": "teintes.fr, Renault Clio 3 phase 1 (2005-2009): Bleu Dynamo J45 (opaque), Bleu Monako RNC (pearl), Noir Profond GNA (metallic), Gris Makaha F60 (metallic), Rouge Toro NNF (opaque) are RS-only; Jaune Sirius J37 on the RS from mid-2007"
+  },
+  "m8a-ren-megane-50n": {
+   "url": "https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/compactes/m%C3%A9gane-iii-2008-2015/",
+   "what": "50 nuances de teintes Renault, Megane III (2008-2015): codes ENP Jaune Sport, 727 Rouge Vif, RNA Bleu Extreme, 369 Blanc Glacier, D69 Gris Platine, KNG Gris Cassiopee, 676 Noir Nacre (the RS column of the page mixes in limited series, so it was not used for which colours the RS had)"
+  },
+  "m8a-ren-megane-rs": {
+   "url": "http://www.meganers.fr/phpBB3/viewtopic.php?t=9352",
+   "what": "Megane RS forum / buyer guides (seen as search snippets): the Megane III RS launched in seven body colours, opaque Jaune Sport, Blanc Glacier and Rouge Vif; metallic Noir Nacre, Gris Cassiopee, Gris Platine and Bleu Extreme"
+  },
+  "m8a-ren-r5t-50n": {
+   "url": "https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/sportives/r5-turbo-1980-1985/",
+   "what": "50 nuances de teintes Renault, R5 Turbo (1980-1985): one table for Turbo and Turbo 2, 1980-1982 colours Bleu Olympe 405, Grenade 759, Blanc Nacre 158 (1981 on), Noir 622 (1981 on), Gris Galaxie 625 (1981), Gris Argent 631 (1982), Marine 403, Brun 769 (1982 on); all marked metallic; the 1980 column lists only Olympe and Grenade"
+  },
+  "m8a-ren-r5t-alpforum": {
+   "url": "https://forum.alpinerenault.com/viewtopic.php?t=10456",
+   "what": "Alpine Renault forum thread on R5 Turbo 1 colours (one member's list, 2007): 1981 Olympic blue 405, Grenade red 759, pearl white 158, Galaxy grey 625, Black 622; 1982 adds Silver grey 631, Brown 769, Navy blue 403 and drops Galaxy grey; the 1980 year is not covered"
+  },
+  "m8a-ren-twingo-50n": {
+   "url": "https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/citadines/twingo-ii-2007-2014/",
+   "what": "50 nuances de teintes Renault, Twingo II (2007-2014): RS column for phase 1: Blanc Glacier 369, Noir Nacre 676, Rouge Vif 727, Gris Platine D69, Bleu Extreme RNA, Gris Altica KNK; the same page lists Bleu Gris J47 (2007-2011), Bleu Malte RNT (Gordini)"
+  },
+  "m8a-ren-twingo-altica": {
+   "url": "https://codepeinture.vernicispray.fr/1-fr-2474-renault-twingo-rs.jsp",
+   "what": "Paint supplier page for the Twingo RS (seen as a search snippet): KNK Gris Altica Metallise, 2008-2011, a grey"
+  },
+  "m8a-ren-v6-50n": {
+   "url": "https://www.50nuancesdeteintesrenault.fr/teintes-par-mod%C3%A8les/sportives/clio-ii-v6-2000-2005/",
+   "what": "50 nuances de teintes Renault, Clio II V6 (2000-2005): phase 2 (06/2003-07/2005) Noir Dore Nacre 267, Noir Nocturne 268, Rouge de Mars 274, Bleu Iliade 549, Gris Titane 647, Marron Calisto B14, Orange Sanguine D38, Gris Lune D60, Gris Technique D61, Vert Orion F94, Bleu Profond I49, Jaune Saturne J36, Jaune Sirius J37; phase 1 Rouge de Mars, Bleu Iliade, Gris Iceberg 640; the page does not say which are metallic"
+  },
+  "m8a-ren-v6-forum": {
+   "url": "https://www.cliov6passion.fr/forum/viewtopic.php?t=951",
+   "what": "Clio V6 Passion forum thread on the V6 colours (seen as a search snippet): phase 2 popularity, Bleu Iliade more than half of cars, then Noir Dore and Titane; Jaune Sirius, Rouge de Mars, Bleu Profond and others"
+  }
+ },
+ "cars": {
+  "REN_5Turbo_80": {
+   "car_id": 634,
+   "year": 1980,
+   "make": "Renault",
+   "model": "5 Turbo",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Grenade",
+     "code": "759",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-r5t-50n",
+      "m8a-ren-r5t-alpforum"
+     ],
+     "note": "a solid red (Renault's Grenade red is listed as 759 for 1980 to 1982); the bumper and trim of this swatch is red too. The 1980 car's own palette was not found: the colour lists found start at 1981 (and 1980 shows only Olympe blue and Grenade red), so this is a match to the 1981 and 1982 Turbo palette.",
+     "runner_up": "Rouge 705"
+    },
+    "2": {
+     "name": "Bleu Olympe",
+     "code": "405",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-r5t-50n",
+      "m8a-ren-r5t-alpforum"
+     ],
+     "note": "a strong blue; Bleu Olympe (Olympic blue) 405 is the Turbo's blue from 1980. The 1980 car's own palette was not found: the colour lists found start at 1981 (and 1980 shows only Olympe blue and Grenade red), so this is a match to the 1981 and 1982 Turbo palette.",
+     "runner_up": "Marine 403"
+    },
+    "3": {
+     "name": "Gris Galaxie",
+     "code": "625",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-ren-r5t-50n",
+      "m8a-ren-r5t-alpforum"
+     ],
+     "note": "a pale grey-blue metallic; the Turbo's greys are Gris Galaxie 625 (1981) and Gris Argent 631 (1982), and the swatch is too bluish for silver. The 1980 car's own palette was not found: the colour lists found start at 1981 (and 1980 shows only Olympe blue and Grenade red), so this is a match to the 1981 and 1982 Turbo palette.",
+     "runner_up": "Gris Argent"
+    },
+    "4": {
+     "name": "Blanc Nacre",
+     "code": "158",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-ren-r5t-50n",
+      "m8a-ren-r5t-alpforum"
+     ],
+     "note": "white with black trim; the Turbo's white is Blanc Nacre 158 (a pearl metallic, from 1981), so this is not certain for a 1980 car. The 1980 car's own palette was not found: the colour lists found start at 1981 (and 1980 shows only Olympe blue and Grenade red), so this is a match to the 1981 and 1982 Turbo palette."
+    },
+    "5": {
+     "name": "Noir",
+     "code": "622",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-ren-r5t-50n",
+      "m8a-ren-r5t-alpforum"
+     ],
+     "note": "black with black trim; the Turbo's black is Noir 622 (from 1981). The 1980 car's own palette was not found: the colour lists found start at 1981 (and 1980 shows only Olympe blue and Grenade red), so this is a match to the 1981 and 1982 Turbo palette."
+    }
+   }
+  },
+  "REN_Clio197_07": {
+   "car_id": 635,
+   "year": 2007,
+   "make": "Renault",
+   "model": "Clio R.S. 197",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Gris Makaha",
+     "code": "F60",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-clio3-teintes",
+      "m8a-ren-clio3-50n"
+     ],
+     "note": "a mid grey metallic; the RS's grey. Clio III RS-only colour (teintes.fr).",
+     "runner_up": "Gris Platine"
+    },
+    "2": {
+     "name": "Noir Profond",
+     "code": "GNA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-clio3-teintes",
+      "m8a-ren-clio3-50n"
+     ],
+     "note": "a deep black metallic. Clio III RS-only colour (teintes.fr).",
+     "runner_up": "Noir Nacre"
+    },
+    "3": {
+     "name": "Bleu Dynamo",
+     "code": "J45",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-clio3-teintes",
+      "m8a-ren-clio3-50n"
+     ],
+     "note": "the solid blue, the RS's racing blue. Clio III RS-only colour (teintes.fr).",
+     "runner_up": "Bleu Roy"
+    },
+    "4": {
+     "name": "Bleu Monaco",
+     "code": "RNC",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-clio3-teintes",
+      "m8a-ren-clio3-50n"
+     ],
+     "note": "a dark blue pearl metallic. Clio III RS-only colour (teintes.fr).",
+     "runner_up": "Bleu Extreme"
+    },
+    "5": {
+     "name": "Rouge Toro",
+     "code": "NNF",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-clio3-teintes",
+      "m8a-ren-clio3-50n"
+     ],
+     "note": "the solid red. Clio III RS-only colour (teintes.fr).",
+     "runner_up": "Rouge Vif"
+    }
+   }
+  },
+  "REN_Clio200Cup_10": {
+   "car_id": 1264,
+   "year": 2010,
+   "make": "Renault",
+   "model": "Clio R.S.",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Vert Alien",
+     "code": "DNR",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8a-ren-clio3-ph2",
+      "m8a-ren-clio3-50n"
+     ],
+     "note": "the bright green metallic; an RS-only colour of phase 2. Clio III phase 2 (2009 on) colour list, teintes.fr."
+    },
+    "2": {
+     "name": "Rouge Toro",
+     "code": "NNF",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-clio3-ph2",
+      "m8a-ren-clio3-50n"
+     ],
+     "note": "the solid red; RS-only. Clio III phase 2 (2009 on) colour list, teintes.fr.",
+     "runner_up": "Rouge Vif"
+    },
+    "3": {
+     "name": "Jaune Sirius",
+     "code": "J37",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-clio3-ph2",
+      "m8a-ren-clio3-50n"
+     ],
+     "note": "the yellow metallic; RS-only. Clio III phase 2 (2009 on) colour list, teintes.fr."
+    },
+    "4": {
+     "name": "Bleu Dynamo",
+     "code": "J45",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-clio3-ph2",
+      "m8a-ren-clio3-50n"
+     ],
+     "note": "the solid blue; RS-only. Clio III phase 2 (2009 on) colour list, teintes.fr."
+    },
+    "5": {
+     "name": "Noir Profond",
+     "code": "GNA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-clio3-ph2",
+      "m8a-ren-clio3-50n"
+     ],
+     "note": "a black metallic; RS-only. Clio III phase 2 (2009 on) colour list, teintes.fr.",
+     "runner_up": "Noir Nacre"
+    },
+    "6": {
+     "name": "Gris Makaha",
+     "code": "F60",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-clio3-ph2",
+      "m8a-ren-clio3-50n"
+     ],
+     "note": "a mid grey metallic; RS-only. Clio III phase 2 (2009 on) colour list, teintes.fr.",
+     "runner_up": "Gris Cassiopee"
+    },
+    "7": {
+     "name": "Gris Platine",
+     "code": "D69",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-clio3-ph2",
+      "m8a-ren-clio3-50n"
+     ],
+     "note": "a light grey metallic; Platine (Mercury) is the light silver of the range. Clio III phase 2 (2009 on) colour list, teintes.fr.",
+     "runner_up": "Gris Cassiopee"
+    },
+    "8": {
+     "name": "Blanc Glacier",
+     "code": "369",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-clio3-ph2",
+      "m8a-ren-clio3-50n"
+     ],
+     "note": "the solid white. Clio III phase 2 (2009 on) colour list, teintes.fr."
+    }
+   }
+  },
+  "REN_Clio_03": {
+   "car_id": 453,
+   "year": 2003,
+   "make": "Renault",
+   "model": "Sport Clio V6",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Bleu Iliade",
+     "code": "549",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-v6-50n",
+      "m8a-ren-v6-forum"
+     ],
+     "note": "a strong blue metallic; Iliade blue is the V6's signature colour (more than half of phase 2 cars). Clio V6 phase 2 (from June 2003) colour list; the sources do not say which are metallic.",
+     "runner_up": "Bleu Profond"
+    },
+    "2": {
+     "name": "Gris Titane",
+     "code": "647",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-ren-v6-50n",
+      "m8a-ren-v6-forum"
+     ],
+     "note": "a light blue-grey metallic; the V6's lighter greys are Gris Titane 647, Gris Lune D60 and Gris Technique D61, and Titane was the popular one. Clio V6 phase 2 (from June 2003) colour list; the sources do not say which are metallic.",
+     "runner_up": "Gris Lune"
+    },
+    "3": {
+     "name": "Rouge de Mars",
+     "code": "274",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-v6-50n",
+      "m8a-ren-v6-forum"
+     ],
+     "note": "a dark red metallic; Rouge de Mars is the V6's red. Clio V6 phase 2 (from June 2003) colour list; the sources do not say which are metallic."
+    }
+   }
+  },
+  "REN_MeganeRS250_10": {
+   "car_id": 1204,
+   "year": 2010,
+   "make": "Renault",
+   "model": "Megane R.S. 250",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Jaune Sport",
+     "code": "ENP",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8a-ren-megane-rs",
+      "m8a-ren-megane-50n"
+     ],
+     "note": "the solid yellow, the Megane RS's launch colour. The Megane III RS launched in seven body colours, which are these seven (codes from 50 nuances de teintes)."
+    },
+    "2": {
+     "name": "Rouge Vif",
+     "code": "727",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-megane-rs",
+      "m8a-ren-megane-50n"
+     ],
+     "note": "the solid red. The Megane III RS launched in seven body colours, which are these seven (codes from 50 nuances de teintes)."
+    },
+    "3": {
+     "name": "Bleu Extreme",
+     "code": "RNA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-megane-rs",
+      "m8a-ren-megane-50n"
+     ],
+     "note": "a dark blue metallic. The Megane III RS launched in seven body colours, which are these seven (codes from 50 nuances de teintes)."
+    },
+    "4": {
+     "name": "Blanc Glacier",
+     "code": "369",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-megane-rs",
+      "m8a-ren-megane-50n"
+     ],
+     "note": "the solid white. The Megane III RS launched in seven body colours, which are these seven (codes from 50 nuances de teintes)."
+    },
+    "5": {
+     "name": "Gris Platine",
+     "code": "D69",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-megane-rs",
+      "m8a-ren-megane-50n"
+     ],
+     "note": "a mid grey metallic. The Megane III RS launched in seven body colours, which are these seven (codes from 50 nuances de teintes).",
+     "runner_up": "Gris Cassiopee"
+    },
+    "6": {
+     "name": "Gris Cassiopee",
+     "code": "KNG",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-megane-rs",
+      "m8a-ren-megane-50n"
+     ],
+     "note": "a dark warm grey metallic; the page says Cassiopee is darker and greyer in person than in its picture. The Megane III RS launched in seven body colours, which are these seven (codes from 50 nuances de teintes).",
+     "runner_up": "Gris Platine"
+    },
+    "7": {
+     "name": "Noir Nacre",
+     "code": "676",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-megane-rs",
+      "m8a-ren-megane-50n"
+     ],
+     "note": "a black metallic. The Megane III RS launched in seven body colours, which are these seven (codes from 50 nuances de teintes)."
+    }
+   }
+  },
+  "REN_Twingo_09": {
+   "car_id": 1085,
+   "year": 2009,
+   "make": "Renault",
+   "model": "Twingo RS",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rouge Vif",
+     "code": "727",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-twingo-50n",
+      "m8a-ren-twingo-altica"
+     ],
+     "note": "the solid red, with stripes. Twingo II RS colour list (50 nuances de teintes); swatches 1 to 5 have blue-grey stripes on the body.",
+     "variant": "with blue-grey stripes"
+    },
+    "2": {
+     "name": "Bleu Extreme",
+     "code": "RNA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-twingo-50n",
+      "m8a-ren-twingo-altica"
+     ],
+     "note": "a dark blue metallic, with stripes. Twingo II RS colour list (50 nuances de teintes); swatches 1 to 5 have blue-grey stripes on the body.",
+     "variant": "with blue-grey stripes"
+    },
+    "3": {
+     "name": "Bleu Gris",
+     "code": "J47",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8a-ren-twingo-50n",
+      "m8a-ren-twingo-altica"
+     ],
+     "note": "a light blue-grey metallic, with stripes; the Twingo II has Bleu Gris J47 (2007-2011), which is not marked for the RS on the page. Twingo II RS colour list (50 nuances de teintes); swatches 1 to 5 have blue-grey stripes on the body.",
+     "runner_up": "Gris Altica",
+     "variant": "with blue-grey stripes"
+    },
+    "4": {
+     "name": "Gris Altica",
+     "code": "KNK",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-twingo-50n",
+      "m8a-ren-twingo-altica"
+     ],
+     "note": "a mid grey metallic, with stripes; Altica is the RS's grey. Twingo II RS colour list (50 nuances de teintes); swatches 1 to 5 have blue-grey stripes on the body.",
+     "runner_up": "Gris Platine",
+     "variant": "with blue-grey stripes"
+    },
+    "5": {
+     "name": "Noir Nacre",
+     "code": "676",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-twingo-50n",
+      "m8a-ren-twingo-altica"
+     ],
+     "note": "a black metallic, with stripes. Twingo II RS colour list (50 nuances de teintes); swatches 1 to 5 have blue-grey stripes on the body.",
+     "variant": "with blue-grey stripes"
+    },
+    "6": {
+     "name": "Rouge Vif",
+     "code": "727",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-twingo-50n",
+      "m8a-ren-twingo-altica"
+     ],
+     "note": "the solid red. Twingo II RS colour list (50 nuances de teintes); swatches 1 to 5 have blue-grey stripes on the body."
+    },
+    "7": {
+     "name": "Bleu Extreme",
+     "code": "RNA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-twingo-50n",
+      "m8a-ren-twingo-altica"
+     ],
+     "note": "a dark blue metallic. Twingo II RS colour list (50 nuances de teintes); swatches 1 to 5 have blue-grey stripes on the body."
+    },
+    "8": {
+     "name": "Gris Platine",
+     "code": "D69",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-twingo-50n",
+      "m8a-ren-twingo-altica"
+     ],
+     "note": "a light grey metallic. Twingo II RS colour list (50 nuances de teintes); swatches 1 to 5 have blue-grey stripes on the body.",
+     "runner_up": "Gris Altica"
+    },
+    "9": {
+     "name": "Gris Altica",
+     "code": "KNK",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-twingo-50n",
+      "m8a-ren-twingo-altica"
+     ],
+     "note": "a mid grey metallic; Altica is the RS's grey. Twingo II RS colour list (50 nuances de teintes); swatches 1 to 5 have blue-grey stripes on the body.",
+     "runner_up": "Gris Platine"
+    },
+    "10": {
+     "name": "Noir Nacre",
+     "code": "676",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8a-ren-twingo-50n",
+      "m8a-ren-twingo-altica"
+     ],
+     "note": "a black metallic. Twingo II RS colour list (50 nuances de teintes); swatches 1 to 5 have blue-grey stripes on the body."
+    }
+   }
+  }
+ }
+}

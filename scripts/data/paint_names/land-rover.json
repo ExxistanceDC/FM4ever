@@ -1,0 +1,213 @@
+{
+ "format": 1,
+ "make": "Land Rover",
+ "about": "Land Rover paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "lrl-aca-rr-08-au": {
+   "url": "https://autocatalogarchive.com/wp-content/uploads/2018/03/Range-Rover-Vogue-2008-AU.pdf",
+   "what": "Land Rover Australia Range Rover Vogue 08MY brochure (seen as a search snippet; the file would not download): Alaska White (solid), Atacama Sand, Buckingham Blue, Cairns Blue, Java Black, Lucerne Green, Rimini Red, Stornoway Grey, Tonga Green, Zermatt Silver; Buckingham Blue, Java Black and Stornoway Grey metallic"
+  },
+  "lrl-cd-rr-08": {
+   "url": "https://www.carsdirect.com/2008/land-rover/range-rover/colors",
+   "what": "CarsDirect 2008 Land Rover Range Rover colours: Alaska White, Buckingham Blue, Chawton White, Java Black, Lucerne Green, Rimini Red, Stornoway Gray, Tonga Green, Zermatt Silver (nine colours)"
+  },
+  "lrl-rr-bro-12": {
+   "url": "https://xr793.com/wp-content/uploads/2019/02/2012-Range-Rover.pdf",
+   "what": "Land Rover USA 2012 Range Rover brochure (scan archive), read with pypdf, 'Exterior color choices': Bournville (metallic), Buckingham Blue (metallic), Fuji White (solid), Galway Green (metallic), Indus Silver, Ipanema Sand, Orkney Grey, Sumatra Black; Indus Silver, Orkney Grey and Sumatra Black new for 2012 (eight colours)"
+  }
+ },
+ "cars": {
+  "LR_RangeRover_08": {
+   "car_id": 1048,
+   "year": 2008,
+   "make": "Land Rover",
+   "model": "Range Rover",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Alaska White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-cd-rr-08",
+      "lrl-aca-rr-08-au"
+     ],
+     "note": "the solid white; Chawton White was the other white"
+    },
+    "2": {
+     "name": "Zermatt Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-cd-rr-08",
+      "lrl-aca-rr-08-au"
+     ],
+     "note": "the light silver metallic"
+    },
+    "3": {
+     "name": "Stornoway Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-cd-rr-08",
+      "lrl-aca-rr-08-au"
+     ],
+     "note": "the dark warm grey metallic (listed as Stornoway Gray)",
+     "runner_up": "Java Black"
+    },
+    "4": {
+     "name": "Lucerne Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-cd-rr-08",
+      "lrl-aca-rr-08-au"
+     ],
+     "note": "a very dark green metallic; Tonga Green is the other dark green",
+     "runner_up": "Tonga Green"
+    },
+    "5": {
+     "name": "Tonga Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-cd-rr-08",
+      "lrl-aca-rr-08-au"
+     ],
+     "note": "a near-black teal-green (solid in the game); Lucerne Green is the other",
+     "runner_up": "Lucerne Green"
+    },
+    "6": {
+     "name": "Buckingham Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-cd-rr-08",
+      "lrl-aca-rr-08-au"
+     ],
+     "note": "the dark blue metallic"
+    },
+    "7": {
+     "name": "Java Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-cd-rr-08",
+      "lrl-aca-rr-08-au"
+     ],
+     "note": "the black (Java Black Mica; the swatch is solid)"
+    },
+    "8": {
+     "name": "Rimini Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-cd-rr-08",
+      "lrl-aca-rr-08-au"
+     ],
+     "note": "the dark red metallic"
+    }
+   }
+  },
+  "LR_RangeRover_12": {
+   "car_id": 1525,
+   "year": 2012,
+   "make": "Land Rover",
+   "model": "Range Rover",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Buckingham Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-rr-bro-12"
+     ],
+     "note": "the dark blue metallic; the 2012 US car's only blue"
+    },
+    "2": {
+     "name": "Bournville",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-rr-bro-12"
+     ],
+     "note": "a very dark brown-burgundy metallic (Bournville, chocolate)",
+     "runner_up": "Orkney Grey"
+    },
+    "3": {
+     "name": "Fuji White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lrl-rr-bro-12"
+     ],
+     "note": "the solid white; the 2012 car's only solid"
+    },
+    "4": {
+     "name": "Indus Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-rr-bro-12"
+     ],
+     "note": "the light silver metallic"
+    },
+    "5": {
+     "name": "Ipanema Sand",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-rr-bro-12"
+     ],
+     "note": "the pale sand-grey metallic"
+    },
+    "6": {
+     "name": "Orkney Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-rr-bro-12"
+     ],
+     "note": "a dark warm grey-brown metallic; Orkney Grey is a dark grey, the swatch is browner than it",
+     "runner_up": "Bournville"
+    },
+    "7": {
+     "name": "Orkney Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-rr-bro-12"
+     ],
+     "note": "a mid blue-grey metallic; no colour of the US 2012 list is blue-grey, so the nearest grey metallic",
+     "runner_up": "Indus Silver"
+    },
+    "8": {
+     "name": "Sumatra Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-rr-bro-12"
+     ],
+     "note": "the black metallic; the 2012 car's only black"
+    }
+   }
+  }
+ }
+}

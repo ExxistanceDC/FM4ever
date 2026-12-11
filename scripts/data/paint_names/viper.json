@@ -1,0 +1,275 @@
+{
+ "format": 1,
+ "make": "Viper",
+ "about": "Viper paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8e-viper-press-kit": {
+   "url": "https://media.stellantisnorthamerica.com/newsrelease.do?fIId=12197&id=12204&mid=",
+   "what": "SRT Viper / Viper GTS press kit (Stellantis media; the page refused the fetch, seen as a web-search snippet): same six colours plus GTS-only Stryker Red Tri-Coat Pearl and Viper GTS Blue Pearl; the launch scheme is GTS Blue with Bright White stripes"
+  },
+  "m8e-viper-prnewswire": {
+   "url": "https://www.prnewswire.com/news-releases/new-2013-srt-viper-models-feature-most-option-choices-ever-171815271.html",
+   "what": "SRT press release (PR Newswire), 'New 2013 SRT Viper models feature most option choices ever': six colours on the SRT Viper, Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow and Shadow Blue Pearl; the GTS adds Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl (stripes applied in the paint booth before the body colour); white stripes only on the GTS Launch Edition"
+  }
+ },
+ "cars": {
+  "VIP_91_Viper_13": {
+   "car_id": 1606,
+   "year": 2013,
+   "make": "Viper",
+   "model": "#91 SRT Viper GTS-R race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "VIP_93_Viper_13": {
+   "car_id": 1637,
+   "year": 2013,
+   "make": "Viper",
+   "model": "#93 SRT Viper GTS-R race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "VIP_Viper_13": {
+   "car_id": 1562,
+   "year": 2013,
+   "make": "Viper",
+   "model": "SRT Viper",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Stryker Red Tinted Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "the red metallic; the GTS's Stryker Red (a tri-coat pearl) is the metallic red, the plain red below being Adrenaline Red. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl.",
+     "runner_up": "Adrenaline Red"
+    },
+    "2": {
+     "name": "Stryker Red Tinted Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "the same red metallic with a black stripe pair. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl.",
+     "runner_up": "Adrenaline Red",
+     "variant": "Black Venom stripes"
+    },
+    "3": {
+     "name": "Stryker Red Tinted Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "the same red metallic with a dark grey stripe pair. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl.",
+     "runner_up": "Adrenaline Red",
+     "variant": "Gunmetal Pearl stripes"
+    },
+    "4": {
+     "name": "Stryker Red Tinted Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "the same red metallic with a silver-blue grey stripe pair. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl.",
+     "runner_up": "Adrenaline Red",
+     "variant": "Billet Silver Metallic stripes"
+    },
+    "5": {
+     "name": "Adrenaline Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "the red solid; Adrenaline Red is the base car's solid red. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl.",
+     "runner_up": "Stryker Red Tinted Pearl"
+    },
+    "6": {
+     "name": "Race Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "the yellow solid; Race Yellow is the only yellow. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl."
+    },
+    "7": {
+     "name": "Race Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "Race Yellow with a black stripe pair. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl.",
+     "variant": "Black Venom stripes"
+    },
+    "8": {
+     "name": "Race Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "Race Yellow with a dark grey stripe pair. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl.",
+     "variant": "Gunmetal Pearl stripes"
+    },
+    "9": {
+     "name": "GTS Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "the mid blue metallic; GTS Blue (Viper GTS Blue Pearl) is the brighter of the two blues, Shadow Blue Pearl the darker. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl.",
+     "runner_up": "Shadow Blue Pearl"
+    },
+    "10": {
+     "name": "Shadow Blue Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "the very dark blue metallic; Shadow Blue Pearl is the darker blue. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl.",
+     "runner_up": "GTS Blue"
+    },
+    "11": {
+     "name": "Black Venom",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "the black solid; Black Venom (also called Venom Black) is the only black. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl."
+    },
+    "12": {
+     "name": "Black Venom",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "Black Venom with a dark grey stripe pair. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl.",
+     "variant": "Gunmetal Pearl stripes"
+    },
+    "13": {
+     "name": "Black Venom",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "Black Venom with a silver-blue grey stripe pair. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl.",
+     "variant": "Billet Silver Metallic stripes"
+    },
+    "14": {
+     "name": "Gunmetal Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "the dark grey metallic; Gunmetal Pearl is the only dark grey. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl."
+    },
+    "15": {
+     "name": "Gunmetal Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "Gunmetal Pearl with a black stripe pair. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl.",
+     "variant": "Black Venom stripes"
+    },
+    "16": {
+     "name": "Gunmetal Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "Gunmetal Pearl with a silver-blue grey stripe pair. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl.",
+     "variant": "Billet Silver Metallic stripes"
+    },
+    "17": {
+     "name": "Bright White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "the white; Bright White (Viper White) is the only white. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl."
+    },
+    "18": {
+     "name": "Bright White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "m8e-viper-prnewswire",
+      "m8e-viper-press-kit"
+     ],
+     "note": "Bright White with a black stripe pair. 2013 SRT Viper palette (Dodge's press release): body colours Adrenaline Red, Black Venom, Bright White, Gunmetal Pearl, Race Yellow, Shadow Blue Pearl, and on the GTS also Stryker Red Tinted Pearl and GTS Blue; stripe packages Black Venom, Billet Silver Metallic and Gunmetal Pearl.",
+     "variant": "Black Venom stripes"
+    }
+   }
+  }
+ }
+}

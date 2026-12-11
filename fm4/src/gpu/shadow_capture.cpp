@@ -52,6 +52,7 @@
 #include "game/paint_room.h"
 #include "game/panorama.h"
 #include "game/scene_tiling.h"
+#include "game/stutter_log.h"
 #include "gpu/cpu_read_trace.h"
 #if FM4_HAS_STREAMLINE
 #include "gpu/framegen.h"
@@ -64,6 +65,7 @@
 #include "gpu/thread_profiler.h"
 #include "gpu/wide_art.h"
 #include "live/shadow_renderer.h"
+#include "app/guide.h"
 #include "app/path_text.h"
 
 FM4_DEV_CVAR_BOOL(fm4_renderer_capture, false, "FM4",
@@ -87,13 +89,10 @@ REXCVAR_DEFINE_INT32(fm4_hitch_report_ms, FM4EVER_LOGGING_BUILD ? 50 : 0, "FM4",
                      "before (0 = off)");
 #endif
 // The command thread split in two (renderer\live\split_recording.h): the draws recorded on a thread of
-// their own, the same picture. On by default on Linux (the Steam Deck, where crowded races were limited by the command
-// thread), off on Windows. In every build, no menu row: a switch for diagnosis.
-#if defined(__linux__)
+// their own, the same picture. On by default everywhere: on Linux since the Steam Deck, where crowded races were limited
+// by the command thread; on Windows (the command thread limited 1080p and 1440p there too). In every
+// build, no menu row: a switch for diagnosis (false: one thread, as before).
 #define FM4_SPLIT_COMMAND_THREAD_DEFAULT true
-#else
-#define FM4_SPLIT_COMMAND_THREAD_DEFAULT false
-#endif
 REXCVAR_DEFINE_BOOL(fm4_split_command_thread, FM4_SPLIT_COMMAND_THREAD_DEFAULT, "FM4",
                     "Record the native renderer's draws on a thread of their own, beside the GPU command "
                     "thread (the same picture; false: one thread, as before)")
@@ -210,16 +209,18 @@ REXCVAR_DEFINE_BOOL(fm4_prerace_vignette, true, "FM4",
                     "keep theirs either way. Applies at once");
 REXCVAR_DEFINE_INT32(fm4_renderer_resolution_scale, 1, "FM4",
                      "Native renderer enhancement (PC GRAPHICS > INTERNAL RESOLUTION): render at "
-                     "this many times the Xbox 360's rows (1 = 1280x720 as on the console, 2 = 1440 "
-                     "rows, 3 = 2160 rows; 0 = match the display: the scale nearest its height), "
-                     "and as many times its columns as covers fm4_aspect_ratio's width in whole "
-                     "numbers (the same at 16:9; 2 is 3840x1440 at 3440x1440 and 5120x1440 at "
-                     "32:9; 1 stays 1280x720), the frame then resampled to its shape. "
-                     "With fm4_renderer_upscaler on the display's scale is used; this value "
-                     "applies again with it off. From 3840x2160's pixels up the 3D scene is "
-                     "drawn without the game's MSAA, from the next race or menu "
-                     "scene (game\\scene_tiling.cpp)")
-    .range(0, 4);
+                     "this many times the Xbox 360's rows (1 = 1280x720 as on the console, 2 = "
+                     "1440 rows, 3 = 2160 rows; 0 = match the display: the scale nearest its "
+                     "height), and as many times its columns as covers fm4_aspect_ratio's "
+                     "width in whole numbers (the same at 16:9; 2 is 3840x1440 at 3440x1440 and "
+                     "5120x1440 at 32:9; 1 stays 1280x720), the frame then resampled to "
+                     "its shape. With fm4_renderer_upscaler on the display's scale is used; "
+                     "this value applies again with it off. From 3840x2160's pixels up the 3D "
+                     "scene is drawn without the game's MSAA, from the next race "
+                     "or menu scene (game\\scene_tiling.cpp). With the exact scales the columns "
+                     "follow the screen's shape exactly, and 5 = 1080 rows, 6 = 1800 rows "
+                     "(without them: 1440 and 2160)")
+    .range(0, 6);
 REXCVAR_DEFINE_BOOL(fm4_renderer_resolution_scale_replicate, false, "FM4",
                     "Test mode of fm4_renderer_resolution_scale: rasterize at 1x and run the "
                     "scaled EDRAM, resolve and texture paths (the image must look as at 1x)");
@@ -341,6 +342,10 @@ FM4_DEV_CVAR_INT32(fm4_debug_renderer_fail_frame, 0, "FM4",
                    "Test aid: at this frame the native renderer stops as on a lost device, and "
                    "Xenos renders and presents again (0 = off)")
     .debug_only();
+FM4_DEV_CVAR_BOOL(fm4_debug_exact_scale_log, false, "FM4",
+                  "Test aid: log what the fractional shape rule would pick for the output "
+                  "(frame size, scale per axis) next to the scale in use; nothing changes")
+    .debug_only();
 FM4_DEV_CVAR_INT32(fm4_debug_remove_device_frame, 0, "FM4",
                    "Test aid: at this frame the D3D12 device is removed, as a driver reset would "
                    "(the SDK's device too when presenting; 0 = off)")
@@ -366,6 +371,7 @@ REXCVAR_DEFINE_STRING(fm4_profile_gpu_thread_focus, "", "FM4",
 REXCVAR_DECLARE(std::string, log_file);
 REXCVAR_DECLARE(std::string, cache_root);
 REXCVAR_DECLARE(bool, present_letterbox);  // the SDK presenter's
+REXCVAR_DECLARE(int32_t, fm4_renderer_base_resolution);  // app\user_settings.cpp
 
 namespace fm4::gpu {
 
@@ -380,16 +386,38 @@ float FsrSharpness(int level) {
   static constexpr float kSharpness[] = {0.0f, 0.25f, 0.5f, 0.8f};
   return kSharpness[std::clamp(level, 0, 3)];
 }
-// The scale last handed to the renderer (x | y << 8, 0 none yet), and the renderer (for the display
-// check).
-std::atomic<uint32_t> g_requested_scale{0};
-std::atomic<uint32_t> g_requested_scene_raster{0};  // BASE RESOLUTION's, the same way (0 FULL)
+// The scale last handed to the renderer (renderer::exec::PackScale, 0 none yet), and the renderer
+// (for the display check).
+std::atomic<uint64_t> g_requested_scale{0};
+std::atomic<uint64_t> g_requested_scene_raster{0};  // BASE RESOLUTION's, the same way (0 / 0 FULL)
 // (Set on the UI thread once the renderer is made, read on the GPU thread.)
 std::atomic<renderer::live::ShadowRenderer*> g_live{nullptr};
-uint32_t PackedScale(fm4::settings::RenderScale scale) { return scale.x | (scale.y << 8); }
+// Whether the native renderer draws on the SDK's Vulkan device (its lost-device message says so).
+std::atomic<bool> g_renderer_on_vulkan{false};
+uint64_t PackedScale(fm4::settings::RenderScale scale) { return renderer::exec::PackScale(scale.x, scale.y); }
+fm4::settings::RenderScale UnpackedScale(uint64_t packed) {
+  return {renderer::exec::UnpackScaleX(packed), renderer::exec::UnpackScaleY(packed)};
+}
 fm4::settings::RenderScale RequestedScale() {
-  const uint32_t packed = g_requested_scale.load(std::memory_order_relaxed);
-  return {packed & 0xFF, packed >> 8};
+  return UnpackedScale(g_requested_scale.load(std::memory_order_relaxed));
+}
+
+// The dev build's fm4_debug_exact_scale_log: what the shape rule would pick for
+// the output now, logged when it changes; drawn at only with fm4_debug_exact_scale (stages B-D).
+void LogExactScale(fm4::settings::RenderScale in_use) {
+  if (!REXCVAR_GET(fm4_debug_exact_scale_log)) return;
+  static uint64_t logged = 0;
+  uint32_t width = 0, height = 0;
+  const fm4::settings::RenderScale would = fm4::settings::ExactRenderScale(&width, &height);
+  const uint64_t key = PackedScale(would) ^ (uint64_t(width) << 13) ^ (uint64_t(height) << 41) ^
+                       (PackedScale(in_use) * 0x9E3779B97F4A7C15ull);
+  if (key == logged) return;
+  logged = key;
+  REXLOG_INFO("[fm4] exact scale: the frame {}x{} by the shape rule {}x{} ({}x{} pixels); "
+              "in use {}x{} ({}x{})",
+              width, height, would.x.ToString(), would.y.ToString(), would.x.Host(1280),
+              would.y.Host(720), in_use.x.ToString(), in_use.y.ToString(), in_use.x.Host(1280),
+              in_use.y.Host(720));
 }
 
 // Following the output: once a second (GPU thread, at a swap), the scale for the output and the
@@ -399,18 +427,37 @@ void CheckDisplayScale() {
   static uint32_t frames = 0;
   renderer::live::ShadowRenderer* const live = g_live.load(std::memory_order_acquire);
   if (++frames % 60 || !live) return;
-  const fm4::settings::RenderScale scale =
-      fm4::settings::RenderScaleFor(ScaleSetting(REXCVAR_GET(fm4_renderer_upscaler) != 0));
-  const uint32_t packed = PackedScale(scale);
+  const bool upscaler = REXCVAR_GET(fm4_renderer_upscaler) != 0;
+  // (With ExactScales, the dev build's fm4_debug_exact_scale: the output's exact scale)
+  const fm4::settings::RenderScale scale = fm4::settings::RenderScaleFor(ScaleSetting(upscaler));
+  const uint64_t packed = PackedScale(scale);
+  // A window being sized with the exact scales: a new size
+  // goes to the renderer once it has held for a second, so a drag does not make the renderer again at
+  // every check. Fullscreen and borderless take theirs at once.
+  static uint64_t pending = 0;
+  static std::chrono::steady_clock::time_point pending_since;
+  if (fm4::settings::ExactScales() && rex::cvar::GetFlagByName("fullscreen") != "true" &&
+      packed != g_requested_scale.load(std::memory_order_relaxed)) {
+    const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+    if (packed != pending) {
+      pending = packed;
+      pending_since = now;
+      return;
+    }
+    if (now - pending_since < std::chrono::milliseconds(900)) return;  // (checks come about a second apart)
+  }
   if (g_requested_scale.exchange(packed, std::memory_order_relaxed) != packed) {
-    REXLOG_INFO("[fm4] internal resolution follows the display: scale {}x{}", scale.x, scale.y);
+    REXLOG_INFO("[fm4] internal resolution follows the display: scale {}x{}", scale.x.ToString(),
+                scale.y.ToString());
     live->RequestResolutionScale(scale.x, scale.y);
   }
+  LogExactScale(scale);
   // BASE RESOLUTION's raster goes with the scale and the width.
-  const uint32_t raster = PackedScale(fm4::settings::SceneRasterFor(
-      std::clamp(REXCVAR_GET(fm4_renderer_fsr_scene_scale), 0, 3), scale));
+  const fm4::settings::RenderScale scene_raster = fm4::settings::SceneRasterFor(
+      fm4::settings::SceneSetting(), scale);
+  const uint64_t raster = PackedScale(scene_raster);
   if (g_requested_scene_raster.exchange(raster, std::memory_order_relaxed) != raster) {
-    live->RequestUpscaleRaster(raster & 0xFF, raster >> 8);
+    live->RequestUpscaleRaster(scene_raster.x, scene_raster.y);
   }
 }
 
@@ -430,8 +477,6 @@ void CheckGameMotionBlur() {
 }
 
 // The presenter's current image (after the gamma ramp) as 8-bit R, G, B rows.
-// Whether the native renderer draws on the SDK's Vulkan device (its lost-device message says so).
-std::atomic<bool> g_renderer_on_vulkan{false};
 
 CapturePresented PresenterCapture(rex::system::IGraphicsSystem* graphics) {
   return [graphics](uint32_t* width, uint32_t* height, std::vector<uint8_t>* rgb) {
@@ -599,15 +644,19 @@ std::string SequenceInfo(const std::string& request, int32_t images_every) {
   info += fmt::format("scene={}\n", upscaler || fm4::game::SceneSingleSample() ? "single" : "msaa");
   info += fmt::format("upscaler={}\n", REXCVAR_GET(fm4_renderer_upscaler));
   info += fmt::format("fsr_scene_scale={}\n", REXCVAR_GET(fm4_renderer_fsr_scene_scale));
-  const uint32_t scene_raster = g_requested_scene_raster.load(std::memory_order_relaxed);
-  info += fmt::format("scene_raster_x={}\n", scene_raster & 0xFF);
-  info += fmt::format("scene_raster_y={}\n", scene_raster >> 8);
+  // (Whole numbers, as fpk bench reads them; "p/q" for a fractional raster.)
+  const fm4::settings::RenderScale scene_raster =
+      UnpackedScale(g_requested_scene_raster.load(std::memory_order_relaxed));
+  info += fmt::format("scene_raster_x={}\n", scene_raster.x.ToString());
+  info += fmt::format("scene_raster_y={}\n", scene_raster.y.ToString());
   info += fmt::format("fsr_sharpness={}\n", REXCVAR_GET(fm4_renderer_fsr_sharpness));
   info += fmt::format("fsr_version={}\n", REXCVAR_GET(fm4_renderer_fsr_version));
-  const uint32_t requested_scale = g_requested_scale.load(std::memory_order_relaxed);
-  info += fmt::format("resolution_scale={}\n", requested_scale >> 8);
-  info += fmt::format("resolution_scale_x={}\n", requested_scale & 0xFF);
-  info += fmt::format("resolution_scale_y={}\n", requested_scale >> 8);
+  const uint64_t requested_packed = g_requested_scale.load(std::memory_order_relaxed);
+  const fm4::settings::RenderScale requested_scale =
+      requested_packed ? UnpackedScale(requested_packed) : fm4::settings::RenderScale{0u, 0u};
+  info += fmt::format("resolution_scale={}\n", requested_scale.y.ToString());
+  info += fmt::format("resolution_scale_x={}\n", requested_scale.x.ToString());
+  info += fmt::format("resolution_scale_y={}\n", requested_scale.y.ToString());
   info += fmt::format("anisotropy={}\n", REXCVAR_GET(fm4_renderer_anisotropic_filtering));
   info += fmt::format("motion_blur={}\n", GameMotionBlurWanted() ? 1 : 0);
   // PRE-RACE VIGNETTE OFF removes it in the pre-race scene only.
@@ -753,7 +802,7 @@ renderer::live::ShadowRenderer* InstallShadowRenderer(rex::system::IGraphicsSyst
   options.compare_every_frames = uint32_t(std::max(0, REXCVAR_GET(fm4_renderer_shadow_compare_frames)));
   options.report_every_frames = uint32_t(std::max(0, REXCVAR_GET(fm4_renderer_report_frames)));
   // The split command thread: on Linux the recording thread alone on a core of its own (on the Steam
-  // Deck the faster placement); elsewhere placed by the system.
+  // Deck the faster placement); on Windows placed by the system.
 #if defined(__linux__)
   options.split_recording = REXCVAR_GET(fm4_split_command_thread) ? 2 : 0;
 #else
@@ -813,6 +862,8 @@ renderer::live::ShadowRenderer* InstallShadowRenderer(rex::system::IGraphicsSyst
   options.resolution_scale.y = render_scale.y;
   g_requested_scale.store(PackedScale(render_scale), std::memory_order_relaxed);
   options.resolution_scale.replicate = REXCVAR_GET(fm4_renderer_resolution_scale_replicate);
+  // BASE RESOLUTION's steps at the screen's shape are rational rasters.
+  options.resolution_scale.rational_rasters = fm4::settings::ExactScales();
   // The end-user build makes no folder for them (DIAGNOSTIC LOG OFF writes nothing).
   options.image_directory = fm4::install_paths::LogsDir(REXCVAR_GET(log_file), FM4EVER_DEV_TOOLS);
   // The pipeline store lives under the install's cache folder as Fm4App resolved it (cache_root when
@@ -871,7 +922,7 @@ renderer::live::ShadowRenderer* InstallShadowRenderer(rex::system::IGraphicsSyst
   options.fsr_version = REXCVAR_GET(fm4_renderer_fsr_version);
   options.fsr_sharpness = FsrSharpness(REXCVAR_GET(fm4_renderer_fsr_sharpness));
   const fm4::settings::RenderScale scene_raster = fm4::settings::SceneRasterFor(
-      std::clamp(REXCVAR_GET(fm4_renderer_fsr_scene_scale), 0, 3), render_scale);
+      fm4::settings::SceneSetting(), render_scale);
   options.upscale_raster_x = scene_raster.x;
   options.upscale_raster_y = scene_raster.y;
   g_requested_scene_raster.store(PackedScale(scene_raster), std::memory_order_relaxed);
@@ -907,6 +958,21 @@ renderer::live::ShadowRenderer* InstallShadowRenderer(rex::system::IGraphicsSyst
     NotePerfOverlayFrameCost(s.gpu_ms, s.cpu_ms);
     fm4::first_run::OnFrame(s.gpu_ms);  // A new install's opening race measured
     fm4::game::probe::GpuFrame(s.frame);  // The game's threads per frame (dev build)
+    // The [stutter] line for a late frame, every build.
+    fm4::stutter::Frame frame;
+    frame.frame = s.frame;
+    frame.wall_ms = s.wall_ms;
+    frame.cpu_ms = s.cpu_ms;
+    frame.gpu_wait_ms = s.gpu_wait_ms;
+    frame.pipelines_built = s.pipelines_built;
+    frame.pipeline_waits = s.pipeline_waits;
+    frame.readback_waits = s.readback_waits;
+    frame.touch_waits = s.touch_waits;
+    frame.touch_wait_ms = s.touch_wait_ms;
+    frame.textures_new = s.textures_new;
+    frame.texture_create_ms = s.texture_create_ms;
+    frame.gpu_ms = s.gpu_ms;
+    fm4::stutter::OnFrame(frame);
     if (!fm4::benchmark::Recording()) return;
     fm4::benchmark::OnFrameCost(
         {s.wall_ms, s.cpu_ms, s.record_ms, s.submit_ms, s.gpu_ms, s.draws});
@@ -966,6 +1032,16 @@ renderer::live::ShadowRenderer* InstallShadowRenderer(rex::system::IGraphicsSyst
   };
   // The performance overlay (fm4_perf_overlay; frame_timing.cpp counted this swap already).
   options.overlay_text = [](std::vector<std::string>* lines) { return PerfOverlayLines(lines); };
+  // The in-game guide's blurred backdrop (app\guide.h).
+  options.backdrop = [] {
+    const fm4::guide::Backdrop b = fm4::guide::BackdropNow();
+    renderer::live::ShadowRenderer::Options::Backdrop r;
+    r.strength = b.strength;
+    r.radius = b.radius;
+    r.dim = b.dim;
+    return r;
+  };
+  options.on_backdrop = [](float strength) { fm4::guide::BackdropShown(strength); };
   // It keeps to the window's corner in 16:9 scenes too; stretched frames (no bars)
   // have it there already.
   options.output_aspect = [] {
@@ -1199,8 +1275,21 @@ renderer::live::ShadowRenderer* InstallShadowRenderer(rex::system::IGraphicsSyst
       });
   rex::cvar::RegisterChangeCallback(
       "fm4_renderer_fsr_scene_scale", [live, to_int](std::string_view, std::string_view value) {
-        const fm4::settings::RenderScale raster =
-            fm4::settings::SceneRasterFor(std::clamp(to_int(value), 0, 3), RequestedScale());
+        // (With the exact scales it counts only while fm4_renderer_base_resolution was never chosen.)
+        if (fm4::settings::ExactScales() && REXCVAR_GET(fm4_renderer_base_resolution) >= 0) return;
+        const fm4::settings::RenderScale raster = fm4::settings::SceneRasterFor(
+            fm4::settings::ExactScales() ? fm4::settings::SceneSetting() : std::clamp(to_int(value), 0, 3),
+            RequestedScale());
+        g_requested_scene_raster.store(PackedScale(raster), std::memory_order_relaxed);
+        live->RequestUpscaleRaster(raster.x, raster.y);
+      });
+  rex::cvar::RegisterChangeCallback(
+      "fm4_renderer_base_resolution", [live, to_int](std::string_view, std::string_view value) {
+        // BASE RESOLUTION with the exact scales; without them it waits.
+        if (!fm4::settings::ExactScales()) return;
+        const int step = to_int(value);
+        const fm4::settings::RenderScale raster = fm4::settings::SceneRasterFor(
+            step >= 0 ? std::min(step, 5) : fm4::settings::SceneSetting(), RequestedScale());
         g_requested_scene_raster.store(PackedScale(raster), std::memory_order_relaxed);
         live->RequestUpscaleRaster(raster.x, raster.y);
       });
@@ -1372,11 +1461,20 @@ void InstallShadowCapture(rex::system::IGraphicsSystem* graphics, rex::memory::M
 }
 
 uint32_t InternalResolutionArea() {
-  const uint32_t requested = g_requested_scale.load(std::memory_order_relaxed);
-  if (requested) return (requested & 0xFF) * (requested >> 8);
+  const uint64_t requested = g_requested_scale.load(std::memory_order_relaxed);
   const fm4::settings::RenderScale scale =
-      fm4::settings::RenderScaleFor(ScaleSetting(REXCVAR_GET(fm4_renderer_upscaler) != 0));
-  return scale.x * scale.y;
+      requested ? UnpackedScale(requested)
+                : fm4::settings::RenderScaleFor(ScaleSetting(REXCVAR_GET(fm4_renderer_upscaler) != 0));
+  // Whole multiples of 1280x720's pixels, rounded down at a fractional scale.
+  return (scale.x * scale.y).floor();
+}
+
+int64_t InternalResolutionPixels() {
+  const uint64_t requested = g_requested_scale.load(std::memory_order_relaxed);
+  const fm4::settings::RenderScale scale =
+      requested ? UnpackedScale(requested)
+                : fm4::settings::RenderScaleFor(ScaleSetting(REXCVAR_GET(fm4_renderer_upscaler) != 0));
+  return int64_t(scale.x.Host(1280)) * scale.y.Host(720);
 }
 
 bool NativeRendererPresenting() {
@@ -1386,6 +1484,19 @@ bool NativeRendererPresenting() {
 
 void SavePipelineCaches() {
   if (renderer::live::ShadowRenderer* const live = g_live.load(std::memory_order_acquire)) live->SavePipelineCaches();
+}
+
+PendingPipelines PipelinesPending() {
+  renderer::live::ShadowRenderer* const live = g_live.load(std::memory_order_acquire);
+  if (!live || !live->Presenting()) return {};
+  const renderer::live::ShadowRenderer::PendingPipelines pending = live->PipelinesPending();
+  return {pending.keys, pending.swap};
+}
+
+void HoldForPipelines(bool on) {
+  if (renderer::live::ShadowRenderer* const live = g_live.load(std::memory_order_acquire)) {
+    live->RequestPipelineHold(on);
+  }
 }
 
 void ExactWritebacks(bool on) {

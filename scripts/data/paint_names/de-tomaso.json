@@ -1,0 +1,85 @@
+{
+ "format": 1,
+ "make": "De Tomaso",
+ "about": "De Tomaso paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "dt-paintref-1971": {
+   "url": "https://paintref.com/cgi-bin/colorcodedisplay.cgi?model=Pantera&year=1971&con=oy",
+   "what": "PaintRef, 1971 Pantera colour codes (seen as a search snippet, the page itself showed a bot check): Black, Yellow, Red V108, White V204, Medium Green V305, Medium Blue V406, Silver V613"
+  },
+  "dt-paintscratch-pantera": {
+   "url": "https://www.paintscratch.com/touch_up_paint/Pantera/All-Models.html",
+   "what": "PaintScratch, Pantera touch-up paint: Red (Rosso), Yellow (Giallo), Silver Metallic (aftermarket, no years or codes on the page)"
+  },
+  "dt-pantera-forum": {
+   "url": "https://pantera.infopop.cc/topic/71-color-considerations",
+   "what": "Pantera owners' forum, '71 colour considerations: 1971 cars also came in V503 beige, V306 Aqua Green Poly, V305 medium green (non-metallic) and V307 lime green (1971 only)"
+  }
+ },
+ "cars": {
+  "DET_Pantera_71": {
+   "car_id": 1279,
+   "year": 1971,
+   "make": "De Tomaso",
+   "model": "Pantera",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Red",
+     "code": "V108",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "dt-paintref-1971",
+      "dt-paintscratch-pantera"
+     ],
+     "note": "the solid red; Rosso on the Italian paperwork"
+    },
+    "2": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "dt-paintref-1971",
+      "dt-paintscratch-pantera"
+     ],
+     "note": "the solid yellow; Giallo in Italian",
+     "runner_up": "Yellow Gold"
+    },
+    "3": {
+     "name": "Medium Blue",
+     "code": "V406",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "dt-paintref-1971",
+      "dt-pantera-forum"
+     ],
+     "note": "a light solid blue; Medium Blue is the only blue on the 1971 list, so this is by elimination",
+     "runner_up": "Aqua Green Poly"
+    },
+    "4": {
+     "name": "White",
+     "code": "V204",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "dt-paintref-1971"
+     ],
+     "note": "the solid white"
+    },
+    "5": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "dt-paintref-1971"
+     ],
+     "note": "the black; the paint list gives Black without a code"
+    }
+   }
+  }
+ }
+}

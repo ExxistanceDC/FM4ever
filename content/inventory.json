@@ -6152,7 +6152,7 @@
    "title_id": "4D5309C9",
    "media_id": "4000D145",
    "required": false,
-   "file_name": "tu00000001_00000000",
+   "file_name": "tu0000000c_00000000",
    "note": "optional: the effective Horizon database (5 upgrade prices differ)"
   },
   {
@@ -6279,7 +6279,8 @@
    "free": false,
    "adds": {
     "ports": 0
-   }
+   },
+   "note": "the same cars as the LCE: Day1 DLC Pack (offer 1200): its ports convert from either package"
   },
   {
    "id": "fh1.dlc.38776c61",
@@ -6585,7 +6586,7 @@
    "game": "fm2023",
    "kind": "car_pack",
    "display_name": "Mid-engine Madness Launch Pack",
-   "size": 167664648,
+   "size": 167664873,
    "required": false,
    "made_from": "fm2023.steam",
    "adds": {
@@ -6784,8 +6785,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000611",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera and gauge needles.",
+   "rev": 3,
+   "rev_note": "The body now collides with walls and other cars.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_GT500_EngAmb.fsb",
@@ -6811,7 +6812,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005e7",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "The body now collides with walls and other cars.",
    "fm4_bank_needs": [
     {
      "bank": "12N2_VanWallV12_Exh.fsb",
@@ -6828,7 +6830,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005f0",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The body now collides with walls and other cars."
   },
   {
    "media": "KOE_CCXR_09",
@@ -6837,8 +6840,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005f1",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The body now collides with walls and other cars."
   },
   {
    "media": "MIN_Coopers_11",
@@ -6847,8 +6850,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005ee",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The body now collides with walls and other cars."
   },
   {
    "media": "VW_BEETLE_68",
@@ -6857,8 +6860,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005f3",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "The body now collides with walls and other cars.",
    "fm4_bank_needs": [
     {
      "bank": "4N0_VWBug_EngAmb.fsb",
@@ -6897,8 +6900,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005f4",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The body now collides with walls and other cars."
   },
   {
    "media": "LOT_EVORAS_11",
@@ -6907,7 +6910,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005f6",
-   "rev": 1
+   "rev": 3,
+   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them."
   },
   {
    "media": "CHE_CORVETTEGSC_10",
@@ -6916,7 +6920,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000622",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The body now collides with walls and other cars."
   },
   {
    "media": "BEN_CONTINENTALGT_11",
@@ -6925,8 +6930,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000629",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "The body now collides with walls and other cars.",
    "fm4_bank_needs": [
     {
      "bank": "5T3_TurboHeavyAmb.fsb",
@@ -6944,8 +6949,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005fe",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The body now collides with walls and other cars."
   },
   {
    "media": "BMW_Z4sDrive28i_12",
@@ -6954,7 +6959,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d5309104800062a",
-   "rev": 1,
+   "rev": 3,
+   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
    "fm4_bank_needs": [
     {
      "bank": "4T2_S15_EngAmb.fsb",
@@ -6971,8 +6977,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000600",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 4,
+   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
    "fm4_bank_needs": [
     {
      "bank": "5T3_TurboHeavyInt.fsb",
@@ -6993,8 +6999,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000601",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 4,
+   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
    "fm4_bank_needs": [
     {
      "bank": "5T3_TurboHeavyInt.fsb",
@@ -7015,7 +7021,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d5309104800062b",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The body now collides with walls and other cars."
   },
   {
    "media": "MAS_MC12Corsa_08",
@@ -7024,8 +7031,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d5309104800062c",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The body now collides with walls and other cars."
   },
   {
    "media": "MER_S65AMG_12",
@@ -7034,8 +7041,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000604",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The body now collides with walls and other cars."
   },
   {
    "media": "FIA_595_68",
@@ -7044,7 +7051,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000609",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "The body now collides with walls and other cars.",
    "fm4_bank_needs": [
     {
      "bank": "2N1_Ducati998_EngAmb.fsb",
@@ -7073,7 +7081,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d5309104800060f",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The body now collides with walls and other cars."
   },
   {
    "media": "AUD_R8GTSpyder_12",
@@ -7082,7 +7091,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000610",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The body now collides with walls and other cars."
   },
   {
    "media": "CHR_JeepGCSRT8_12",
@@ -7091,8 +7101,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000612",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 4,
+   "rev_note": "The body now collides with walls and other cars. The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "DOD_ViperSRT10ACRX_12",
@@ -7101,7 +7111,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000613",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "The body now collides with walls and other cars.",
    "fm4_bank_needs": [
     {
      "make": 104,
@@ -7143,7 +7154,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d5309104800062d",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The body now collides with walls and other cars."
   },
   {
    "media": "INF_IPLGCoupe_12",
@@ -7152,7 +7164,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d5309104800062e",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The body now collides with walls and other cars."
   },
   {
    "media": "BMW_M6_13",
@@ -7161,7 +7174,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000630",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "The body now collides with walls and other cars.",
    "fm4_bank_needs": [
     {
      "bank": "5T3_TurboHeavyAmb.fsb",
@@ -7234,6 +7248,9 @@
    "source": "fh1.dlc.38776c61",
    "install_default": false,
    "package": "4d53091048000624",
+   "other_sources": [
+    "fh1.dlc.b75175be"
+   ],
    "rev": 1
   },
   {
@@ -7243,6 +7260,9 @@
    "source": "fh1.dlc.38776c61",
    "install_default": false,
    "package": "4d53091048000625",
+   "other_sources": [
+    "fh1.dlc.b75175be"
+   ],
    "rev": 2,
    "rev_note": "FM4's own chase camera.",
    "fm4_bank_needs": [
@@ -7261,6 +7281,9 @@
    "source": "fh1.dlc.38776c61",
    "install_default": false,
    "package": "4d53091048000631",
+   "other_sources": [
+    "fh1.dlc.b75175be"
+   ],
    "rev": 2,
    "rev_note": "FM4's own chase camera.",
    "fm4_bank_needs": [
@@ -7287,8 +7310,11 @@
    "source": "fh1.dlc.38776c61",
    "install_default": false,
    "package": "4d53091048000627",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "other_sources": [
+    "fh1.dlc.b75175be"
+   ],
+   "rev": 3,
+   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them."
   },
   {
    "media": "DOD_LCEChargerSRT8_12",
@@ -7297,6 +7323,9 @@
    "source": "fh1.dlc.38776c61",
    "install_default": false,
    "package": "4d53091048000628",
+   "other_sources": [
+    "fh1.dlc.b75175be"
+   ],
    "rev": 2,
    "rev_note": "FM4's own chase camera.",
    "fm4_bank_needs": [
@@ -7315,6 +7344,9 @@
    "source": "fh1.dlc.38776c61",
    "install_default": true,
    "package": "4d5309104800062f",
+   "other_sources": [
+    "fh1.dlc.b75175be"
+   ],
    "rev": 1,
    "fm4_bank_needs": [
     {
@@ -7345,6 +7377,9 @@
    "source": "fh1.dlc.38776c61",
    "install_default": true,
    "package": "4d5309104800063d",
+   "other_sources": [
+    "fh1.dlc.b75175be"
+   ],
    "rev": 1
   },
   {
@@ -7363,6 +7398,9 @@
    "source": "fh1.dlc.38776c61",
    "install_default": true,
    "package": "4d5309104800063f",
+   "other_sources": [
+    "fh1.dlc.b75175be"
+   ],
    "rev": 1
   },
   {
@@ -7372,7 +7410,11 @@
    "source": "fh1.dlc.38776c61",
    "install_default": true,
    "package": "4d53091048000640",
-   "rev": 1
+   "other_sources": [
+    "fh1.dlc.b75175be"
+   ],
+   "rev": 3,
+   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them, and the mirror arms now cast their shadow in races."
   },
   {
    "media": "LAM_GallardoLP570Spyder_12",
@@ -7417,8 +7459,8 @@
    "source": "fh1.dlc.aa8f5079",
    "install_default": true,
    "package": "4d53091048000633",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "The body now collides with walls and other cars.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_GT500_EngAmb.fsb",
@@ -7435,7 +7477,8 @@
    "source": "fh1.dlc.dfca0f24",
    "install_default": true,
    "package": "4d53091048000647",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them."
   },
   {
    "media": "FER_F12_13",
@@ -7552,7 +7595,8 @@
    "source": "fh1.dlc.da1027d3",
    "install_default": true,
    "package": "4d53091048000639",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The temperature and fuel gauges in the cockpit show as dials again."
   },
   {
    "media": "TOY_FJCruiser_12",
@@ -7561,8 +7605,8 @@
    "source": "fh1.dlc.3691de1d",
    "install_default": true,
    "package": "4d5309104800063a",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
    "fm4_bank_needs": [
     {
      "sibling": "JEE_Wrangler_12",
@@ -7579,7 +7623,8 @@
    "source": "fh1.dlc.3691de1d",
    "install_default": true,
    "package": "4d5309104800063b",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
    "fm4_bank_needs": [
     {
      "sibling": "SCI_FRS_13",
@@ -7651,7 +7696,8 @@
    "source": "fh1.dlc.64a1e7aa",
    "install_default": true,
    "package": "4d53091048000649",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
    "fm4_bank_needs": [
     {
      "sibling": "AST_Virage_12",
@@ -7668,8 +7714,8 @@
    "source": "fh1.dlc.4e78f922",
    "install_default": true,
    "package": "4d5309104800064a",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them."
   },
   {
    "media": "LAM_Huracan_15",
@@ -7678,8 +7724,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d5309104800064b",
-   "rev": 2,
-   "rev_note": "Road tyres as standard, as on the real car.",
+   "rev": 3,
+   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
    "fm4_bank_needs": [
     {
      "sibling": "LAM_GallardoLP570_11",
@@ -7714,7 +7760,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d5309104800064e",
-   "rev": 1
+   "rev": 3,
+   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them."
   },
   {
    "media": "LAM_Veneno_13",
@@ -7928,7 +7975,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d530910480003f7",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "FER_11_550Maranello_05",
@@ -7946,8 +7994,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800011d",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
    "fm4_bank_needs": [
     {
      "sibling": "POR_BoxsterS_10",
@@ -7970,8 +8018,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000125",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
    "fm4_bank_needs": [
     {
      "sibling": "POR_CaymanR_12",
@@ -7994,7 +8042,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000131",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "PON_GTO_04",
@@ -8003,7 +8052,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d53091048000164",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "PON_GTO_68",
@@ -8012,7 +8062,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d53091048000167",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "HON_16_NSX_03",
@@ -8021,8 +8072,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d53091048000199",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "ACU_42_NSX_02",
@@ -8031,8 +8082,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800019a",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "AUD_1_RS6_03",
@@ -8041,7 +8092,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d530910480001a5",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "VOL_24_S60R_04",
@@ -8050,7 +8102,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d530910480001af",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "PON_Solstice_06",
@@ -8059,7 +8112,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d530910480001c1",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "DOD_SRT4_03",
@@ -8068,7 +8122,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d530910480001c8",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "TOY_MR2TomsT020_95",
@@ -8077,8 +8132,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d530910480001d2",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "TOY_MRSTomsW123_02",
@@ -8117,7 +8172,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d530910480001f1",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "MCL_41_McLarenF1GTR_97",
@@ -8126,8 +8182,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d530910480001f4",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "CAD_16_CTSV_04",
@@ -8145,8 +8201,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d530910480001fe",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "CHE_99_CorvetteZ06_05",
@@ -8155,7 +8211,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d530910480001ff",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "CHE_73_CorvetteZ06_03",
@@ -8164,8 +8221,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000200",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "DOD_1_ViperGTSR_02",
@@ -8174,7 +8231,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000202",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "DOD_22_ViperCC_04",
@@ -8201,7 +8259,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d53091048000208",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "FER_72_550Maranello_03",
@@ -8228,7 +8287,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800020d",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "HON_8_NSX_05",
@@ -8237,8 +8297,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800020f",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "MAS_35_MC12_05",
@@ -8247,8 +8307,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d53091048000210",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "MAS_9_MC12_05",
@@ -8257,8 +8317,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d53091048000211",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "POR_55_911GT3Cup_05",
@@ -8267,8 +8327,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000215",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
    "fm4_bank_needs": [
     {
      "bank": "6N3_GT3R_EngAmb.fsb",
@@ -8304,7 +8364,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d5309104800021f",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "SAL_26_S7R_01",
@@ -8313,7 +8374,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d53091048000228",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_Ronart_Exh.fsb",
@@ -8330,8 +8392,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d5309104800022c",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "TOY_36_Supra_05",
@@ -8340,8 +8402,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d5309104800022d",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "POR_3_911GT3Cup_05",
@@ -8350,8 +8412,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d53091048000236",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
    "fm4_bank_needs": [
     {
      "bank": "6N3_GT3R_EngAmb.fsb",
@@ -8387,8 +8449,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000247",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
    "fm4_bank_needs": [
     {
      "bank": "6N3_GT3R_EngAmb.fsb",
@@ -8424,7 +8486,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d53091048000249",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "POR_5_911GT3RSR_05",
@@ -8433,7 +8496,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800024b",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
    "fm4_bank_needs": [
     {
      "bank": "6N3_GT3R_EngAmb.fsb",
@@ -8469,8 +8533,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800024e",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_Ronart_Exh.fsb",
@@ -8487,7 +8551,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d53091048000259",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "PEU_8_908_07",
@@ -8547,8 +8612,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d530910480003f6",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
    "fm4_bank_needs": [
     {
      "bank": "6N1_996GT3_EngAmb.fsb",
@@ -8578,7 +8643,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d53091048000400",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "POR_45_GT3RSR_08",
@@ -8587,8 +8653,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000405",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
    "fm4_bank_needs": [
     {
      "bank": "6N3_GT3R_EngAmb.fsb",
@@ -8624,7 +8690,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800041a",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
    "fm4_bank_needs": [
     {
      "bank": "8N3_StangGTR_Exh.fsb",
@@ -8654,7 +8721,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000421",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "CHE_50_CorvetteC5R_03",
@@ -8663,8 +8731,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800042b",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "POR_5_GT1_98",
@@ -8738,7 +8806,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000437",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "NIS_12_GTR_08",
@@ -8747,8 +8816,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800043b",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "TOY_36_SC430_08",
@@ -8757,8 +8826,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800043f",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "FER_71_F430GT_08",
@@ -8777,8 +8846,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000448",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "CHE_MonteCarloSSStockCar_07",
@@ -8787,7 +8856,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000460",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "FOR_FusionStockCar_07",
@@ -8796,7 +8866,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000461",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "DOD_ChargerStockCar_07",
@@ -8805,7 +8876,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000463",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "FOR_01_Falcon_09",
@@ -8814,7 +8886,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000469",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "HOL_33_CommodoreVE_09",
@@ -8823,7 +8896,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800046c",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "PAN_50_LMP01_02",
@@ -8850,8 +8924,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d53091048000476",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "CHE_4_CorvetteC6R_07",
@@ -8870,7 +8944,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800047f",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "HOL_2_CommodoreVE_09",
@@ -8879,7 +8954,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000480",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "HOL_51_CommodoreVE_09",
@@ -8888,7 +8964,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000481",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "FOR_5_FGFalcon_09",
@@ -8897,7 +8974,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000485",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "FOR_9_FGFalcon_09",
@@ -8906,7 +8984,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000486",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "AST_008_DBR9_08",
@@ -8915,8 +8994,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000487",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "FOR_25_FGFalcon_09",
@@ -8925,7 +9004,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800048a",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "HYU_GenesisCoupeHKS_10",
@@ -8934,7 +9014,8 @@
    "source": "fm3.dl.Hyundai",
    "install_default": true,
    "package": "4d5309104800049a",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "BMW_M5GameStop_09",
@@ -8943,7 +9024,8 @@
    "source": "fm3.dl.PreOrder",
    "install_default": true,
    "package": "4d530910480004a8",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "BMW_M5MicroMania_09",
@@ -8952,7 +9034,8 @@
    "source": "fm3.dl.PreOrder",
    "install_default": true,
    "package": "4d530910480004a9",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "BMW_M3GAME_09",
@@ -8961,7 +9044,8 @@
    "source": "fm3.dl.PreOrder",
    "install_default": true,
    "package": "4d530910480004aa",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "BMW_M5Walmart_09",
@@ -8970,7 +9054,8 @@
    "source": "fm3.dl.PreOrder",
    "install_default": true,
    "package": "4d530910480004ab",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "MIT_LancerEvoXGSRGameStation_08",
@@ -8979,7 +9064,8 @@
    "source": "fm3.dl.PreOrder",
    "install_default": true,
    "package": "4d530910480004ac",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "AUD_R8Community_10",
@@ -8988,7 +9074,8 @@
    "source": "fm3.dl.PreOrder",
    "install_default": true,
    "package": "4d530910480004b6",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "ACU_ForzaNSX_05",
@@ -8997,8 +9084,8 @@
    "source": "fm3.pack.0030",
    "install_default": true,
    "package": "4d5309104800048b",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "AST_ForzaDB9_05",
@@ -9007,7 +9094,8 @@
    "source": "fm3.pack.0030",
    "install_default": true,
    "package": "4d5309104800048c",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "NIS_ForzaFairladyZ_03",
@@ -9016,7 +9104,8 @@
    "source": "fm3.pack.0030",
    "install_default": true,
    "package": "4d5309104800048d",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "DOD_Xbox360Charger_08",
@@ -9025,7 +9114,8 @@
    "source": "fm3.pack.0030",
    "install_default": true,
    "package": "4d5309104800048e",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "AUD_ForzaR8V10_10",
@@ -9034,7 +9124,8 @@
    "source": "fm3.pack.0030",
    "install_default": true,
    "package": "4d5309104800048f",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "MIN_CoupeConcept_10",
@@ -9043,7 +9134,8 @@
    "source": "fm3.pack.0035",
    "install_default": true,
    "package": "4d530910480004ca",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "AUD_R8Ultimate_10",
@@ -9052,7 +9144,8 @@
    "source": "fm3.pack.0040",
    "install_default": true,
    "package": "4d5309104800051e",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "AUD_TTUltimate_10",
@@ -9061,7 +9154,8 @@
    "source": "fm3.pack.0040",
    "install_default": true,
    "package": "4d5309104800051f",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
    "fm4_bank_needs": [
     {
      "bank": "10N1_Gallardo_Int.fsb",
@@ -9087,8 +9181,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d5309104800053f",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The body now collides with walls and other cars all round."
   },
   {
    "media": "DOD_ChargerFast7_15",
@@ -9097,8 +9191,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d5309104800053d",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 4,
+   "rev_note": "The paint shop (Paint Car, Apply Decals, Tint Windows) no longer gets stuck loading. Vinyls: the car now has its own vinyl sides.",
    "fm4_bank_needs": [
     {
      "sibling": "DOD_ChargerSRT8_12",
@@ -9115,8 +9209,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d5309104800052c",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
    "fm4_bank_needs": [
     {
      "bank": "8N3_PanozB_Exh.fsb",
@@ -9140,8 +9234,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d53091048000529",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 5,
+   "rev_note": "The paint shop (Paint Car, Apply Decals, Tint Windows) no longer gets stuck loading. The in-car shot of the race countdown now looks over the steering wheel. Vinyls: the car now has its own vinyl sides."
   },
   {
    "media": "PLY_CudaFast7_70",
@@ -9150,8 +9244,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d53091048000523",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 5,
+   "rev_note": "The paint shop (Paint Car, Apply Decals, Tint Windows) no longer gets stuck loading. The in-car shot of the race countdown now looks over the steering wheel. Vinyls: the car now has its own vinyl sides."
   },
   {
    "media": "JEE_WranglerFast7_13",
@@ -9160,8 +9254,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d53091048000517",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 4,
+   "rev_note": "The body now collides with walls and other cars all round. The in-car shot of the race countdown now looks over the steering wheel.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_69Z28_Int.fsb",
@@ -9186,8 +9280,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d53091048000508",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 4,
+   "rev_note": "The body now collides with walls and other cars all round. The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "TOY_SupraFast7_98",
@@ -9196,7 +9290,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d53091048000507",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
   },
   {
    "media": "MAS_GhibliFast7_14",
@@ -9205,8 +9300,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d53091048000506",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 4,
+   "rev_note": "The paint shop (Paint Car, Apply Decals, Tint Windows) no longer gets stuck loading. Vinyls: the car now has its own vinyl sides.",
    "fm4_bank_needs": [
     {
      "bank": "6T2_335i_Int.fsb",
@@ -9232,8 +9327,8 @@
    "source_files": [
     "media/pcfamily/cars/por_caymangts_15.zip"
    ],
-   "rev": 7,
-   "rev_note": "Its reversing lamps light white when reversing, and the rear fog lamp stays dark; neither glows red with the brakes any more.",
+   "rev": 8,
+   "rev_note": "The body now collides with walls and other cars more closely, nose and tail.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9269,8 +9364,8 @@
    "source_files": [
     "media/pcfamily/cars/acu_nsx_16.zip"
    ],
-   "rev": 9,
-   "rev_note": "Its reversing lamps light white when reversing; they no longer glow red with the brakes.",
+   "rev": 10,
+   "rev_note": "The body now collides with walls and other cars more closely, nose and tail.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9306,8 +9401,8 @@
    "source_files": [
     "media/pcfamily/cars/ren_alpinea110_17.zip"
    ],
-   "rev": 9,
-   "rev_note": "Its reversing lamps light white when reversing; they no longer glow red with the brakes.",
+   "rev": 10,
+   "rev_note": "The body now collides with walls and other cars more closely, nose and tail.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9343,8 +9438,8 @@
    "source_files": [
     "media/pcfamily/cars/lam_huracanp_18.zip"
    ],
-   "rev": 4,
-   "rev_note": "Its intakes and vents are black inside, like Forza 4's own cars: no more ground showing through them.",
+   "rev": 5,
+   "rev_note": "The body now collides with walls and other cars more closely, nose and tail.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9380,8 +9475,8 @@
    "source_files": [
     "media/pcfamily/cars/che_corvette_20.zip"
    ],
-   "rev": 4,
-   "rev_note": "It can now take the Corvette's high GT wing as a sport rear wing, and its stock ducktail comes off under either rear wing.",
+   "rev": 5,
+   "rev_note": "The body now collides with walls and other cars more closely, nose and tail.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9417,8 +9512,8 @@
    "source_files": [
     "media/pcfamily/cars/mer_amgone_21.zip"
    ],
-   "rev": 8,
-   "rev_note": "Its reversing lamps light white when reversing; they no longer glow red with the brakes.",
+   "rev": 9,
+   "rev_note": "The body now collides with walls and other cars more closely, nose and tail.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9454,8 +9549,8 @@
    "source_files": [
     "media/pcfamily/cars/lot_emira_23.zip"
    ],
-   "rev": 8,
-   "rev_note": "Its intakes and vents are black inside, like Forza 4's own cars: no more ground showing through them.",
+   "rev": 9,
+   "rev_note": "The body now collides with walls and other cars more closely, nose and tail.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9546,8 +9641,8 @@
     "fm3.dl.MotorsportLegends"
    ],
    "size": 180546665,
-   "rev": 4,
-   "rev_note": "Fixed the starting grid on two layouts."
+   "rev": 5,
+   "rev_note": "The layouts are named after their Forza Motorsport 2 snakes."
   },
   {
    "key": "crownjewel",
@@ -9571,10 +9666,10 @@
     "fm1.disc"
    ],
    "builder": "fm1env",
-   "size": 84842328,
+   "size": 84852184,
    "note": "takes about 3 minutes and 4 GB of memory to build",
-   "rev": 6,
-   "rev_note": "The signs use Forza Motorsport's original pictures, and railings, fences and windows are see-through."
+   "rev": 7,
+   "rev_note": "Building shadows are baked onto the road with soft edges, the road fades smoothly into the tunnels, and the black building at turn 2 is fixed."
   }
  ],
  "homespaces": [

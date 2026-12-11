@@ -52,7 +52,7 @@ class PipelineCache {
   // The pipelines at that raster, used alongside the current scale's (the scene
   // drawn smaller for FSR upscaling): made on first use and precompiling the stored keys too; the
   // current scale's keep running. Draw thread.
-  Pipelines& Alongside(uint32_t raster_x, uint32_t raster_y);
+  Pipelines& Alongside(Ratio raster_x, Ratio raster_y);
   // No raster is used alongside the current scale's any more (the shaders the game creates then
   // go to the current scale's pipelines only, and the alongside set's workers stop until it is
   // used again).
@@ -72,6 +72,12 @@ class PipelineCache {
     base_.likely_motion = motion;
   }
 
+  // What is left of the precompile the settings draw, at the current scale and the one used
+  // alongside it (Pipelines::LikelyPending). Draw thread.
+  uint32_t LikelyPending() const;
+  // Their workers at normal priority while on (Pipelines::SetWorkersBoost). Draw thread.
+  void BoostWorkers(bool on);
+
   // One line for the renderer's periodic report: what the current scale's pipelines hold, the
   // precompile, and what the draw thread had to build or wait for.
   std::string Report() const;
@@ -90,6 +96,7 @@ class PipelineCache {
   std::unique_ptr<PipelineGuard> guard_;
   PipelineKeyBase base_;
   uint32_t shader_loads_ = 0;  // the game's shader creations seen
+  bool boosted_ = false;       // BoostWorkers
   Pipelines* alongside_ = nullptr;
   // Declared after the store: destroyed (workers stopped) before it.
   std::map<std::pair<uint32_t, uint32_t>, std::unique_ptr<Pipelines>> pipelines_;

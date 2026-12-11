@@ -1,0 +1,526 @@
+{
+ "format": 1,
+ "make": "AMC",
+ "about": "AMC paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "atu-amc-1971": {
+   "url": "https://automotivetouchup.com/touch-up-paint/amc/1971",
+   "what": "AutomotiveTouchup, 1971 AMC colours: Snow White A1, Skyline Blue A4, Midway Blue Metallic A5, Midnight Blue Metallic A6, Limelight Green A7, Meadow Green Metallic A8, Raven Green Metallic A9, Electric Blue Metallic B6 and more (aftermarket)"
+  },
+  "atu-amc-1973": {
+   "url": "https://automotivetouchup.com/touch-up-paint/amc/1973",
+   "what": "AutomotiveTouchup, 1973 AMC colours: Diamond Blue Metallic E1, Olympic Blue Metallic E2, Fairway Green E3, Tallyho Green E4, Pewter Silver Metallic E5, Fawn Beige E6, Fresh Plum Metallic F3, Vineyard Burg Metallic F5 (all models)"
+  },
+  "atu-amc-1977": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/amc/1977/pacer",
+   "what": "AutomotiveTouchup, 1977 AMC Pacer: Silver Frost Metallic 6J, Fire Cracker Red 6P, Brilliant Blue 6R, Midnight Blue Metallic 7K, Loden Green Metallic 7L, Captain Blue Metallic 7W, Alpine White G7 (aftermarket)"
+  },
+  "cca-javelin": {
+   "url": "https://classiccarsarena.com/amc/javelin/colors",
+   "what": "Classic Cars Arena, AMC Javelin 1968-72 factory colours with codes and years (Snow White A1, Classic Black P1A, Matador Red P39, Quicksilver B3, Baja Bronze D3, Limelight Green A7, Midnight Blue A6, Golden Lime P90, Wild Plum D9)"
+  },
+  "cca-javelin-1971": {
+   "url": "https://classiccarsarena.com/amc/javelin/colors/1971",
+   "what": "Classic Cars Arena, 1971 Javelin colours (nine colours with codes)"
+  },
+  "ps-amc-1971": {
+   "url": "https://www.paintscratch.com/touch_up_paint/AMC/1971.html",
+   "what": "PaintScratch, 1971 AMC: Big Bad Blue / Green / Orange, Mustard Yellow, Tijuana Tan, Bittersweet Orange, Mialeah Yellow, Golden Lime (aftermarket; no codes shown)"
+  },
+  "ps-gremlin": {
+   "url": "https://www.paintscratch.com/touch_up_paint/AMC/Gremlin.html",
+   "what": "PaintScratch, AMC Gremlin: 30 OEM colours incl. Quicksilver Metallic, Lime Green, Sun Orange, Midnight Blue Metallic, Sand Tan (aftermarket; seen as a search snippet)"
+  },
+  "ps-pacer-1977": {
+   "url": "https://paintscratch.com/touch_up_paint/AMC/1977-AMC-Pacer.html",
+   "what": "PaintScratch, 1977 AMC Pacer colour pages: Alpine White G7, Powder Blue 7D, Firecracker Red 6P, Sand Tan 6D, Sun Orange 7Z, Tawny Orange 7Y, Golden Ginger Metallic 7M (aftermarket; seen as search results)"
+  }
+ },
+ "cars": {
+  "AMC_Gremlin_73": {
+   "car_id": 1482,
+   "year": 1973,
+   "make": "AMC",
+   "model": "Gremlin X",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a red-orange solid; the 1973 AMC list has no matching named red"
+    },
+    "2": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "3": {
+     "name": "Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a solid green; 1973's greens were Fairway and Tallyho (metallic) and a Lime Green",
+     "runner_up": "Lime Green"
+    },
+    "4": {
+     "name": "Light Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "5": {
+     "name": "Diamond Blue Metallic",
+     "code": "E1",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-amc-1973"
+     ],
+     "note": "a dark blue metallic",
+     "runner_up": "Olympic Blue Metallic E2"
+    },
+    "6": {
+     "name": "Fresh Plum Metallic",
+     "code": "F3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-amc-1973"
+     ],
+     "note": "the plum metallic"
+    },
+    "7": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    },
+    "8": {
+     "name": "Pewter Silver Metallic",
+     "code": "E5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-amc-1973"
+     ],
+     "note": "a mid grey metallic",
+     "runner_up": "Quicksilver Metallic"
+    },
+    "9": {
+     "name": "Snow White",
+     "code": "A1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-amc-1971",
+      "ps-gremlin"
+     ],
+     "note": "AMC's white from 1971-72; the 1973 chart was not readable"
+    }
+   }
+  },
+  "AMC_JavelinAMX_71": {
+   "car_id": 1267,
+   "year": 1971,
+   "make": "AMC",
+   "model": "Javelin AMX",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": "Baja Bronze",
+     "code": "D3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "cca-javelin-1971",
+      "ps-amc-1971"
+     ],
+     "note": "an orange-bronze solid; 1971's oranges were Baja Bronze and Bittersweet Orange",
+     "runner_up": "Bittersweet Orange",
+     "variant": "black stripe"
+    },
+    "2": {
+     "name": "Baja Bronze",
+     "code": "D3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "cca-javelin-1971",
+      "ps-amc-1971"
+     ],
+     "note": "an orange-bronze solid; 1971's oranges were Baja Bronze and Bittersweet Orange",
+     "runner_up": "Bittersweet Orange",
+     "variant": "white stripe"
+    },
+    "3": {
+     "name": "Matador Red",
+     "code": "P39",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cca-javelin",
+      "cca-javelin-1971"
+     ],
+     "variant": "black stripe"
+    },
+    "4": {
+     "name": "Matador Red",
+     "code": "P39",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cca-javelin",
+      "cca-javelin-1971"
+     ],
+     "variant": "white stripe"
+    },
+    "5": {
+     "name": "Classic Black",
+     "code": "P1A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cca-javelin",
+      "cca-javelin-1971"
+     ],
+     "variant": "no stripe"
+    },
+    "6": {
+     "name": "Classic Black",
+     "code": "P1A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cca-javelin",
+      "cca-javelin-1971"
+     ],
+     "variant": "white stripe"
+    },
+    "7": {
+     "name": "Quicksilver",
+     "code": "B3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cca-javelin",
+      "cca-javelin-1971"
+     ],
+     "variant": "black stripe"
+    },
+    "8": {
+     "name": "Quicksilver",
+     "code": "B3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cca-javelin",
+      "cca-javelin-1971"
+     ],
+     "variant": "white stripe"
+    },
+    "9": {
+     "name": "Snow White",
+     "code": "A1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "cca-javelin",
+      "atu-amc-1971"
+     ],
+     "variant": "black stripe"
+    },
+    "10": {
+     "name": "Snow White",
+     "code": "A1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "cca-javelin",
+      "atu-amc-1971"
+     ],
+     "variant": "no stripe"
+    },
+    "11": {
+     "name": "Midway Blue Metallic",
+     "code": "A5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-amc-1971"
+     ],
+     "note": "a mid blue metallic; 1971's blues were Skyline, Midway, Midnight and Electric Blue",
+     "runner_up": "Electric Blue Metallic B6",
+     "variant": "black stripe"
+    },
+    "12": {
+     "name": "Midway Blue Metallic",
+     "code": "A5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-amc-1971"
+     ],
+     "note": "a mid blue metallic; 1971's blues were Skyline, Midway, Midnight and Electric Blue",
+     "runner_up": "Electric Blue Metallic B6",
+     "variant": "white stripe"
+    },
+    "13": {
+     "name": "Skyline Blue",
+     "code": "A4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-amc-1971"
+     ],
+     "note": "a slate-blue solid",
+     "runner_up": "Midway Blue Metallic A5",
+     "variant": "black stripe"
+    },
+    "14": {
+     "name": "Skyline Blue",
+     "code": "A4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-amc-1971"
+     ],
+     "note": "a slate-blue solid",
+     "runner_up": "Midway Blue Metallic A5",
+     "variant": "white stripe"
+    },
+    "15": {
+     "name": "Meadow Green Metallic",
+     "code": "A8",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-amc-1971"
+     ],
+     "note": "a muted green metallic",
+     "runner_up": "Raven Green Metallic A9",
+     "variant": "black stripe"
+    },
+    "16": {
+     "name": "Meadow Green Metallic",
+     "code": "A8",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-amc-1971"
+     ],
+     "note": "a muted green metallic",
+     "runner_up": "Raven Green Metallic A9",
+     "variant": "white stripe"
+    },
+    "17": {
+     "name": "Mustard Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ps-amc-1971"
+     ],
+     "note": "a gold-yellow solid; 1971 also lists Mialeah Yellow",
+     "runner_up": "Hialeah Yellow",
+     "variant": "black stripe"
+    },
+    "18": {
+     "name": "Mustard Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ps-amc-1971"
+     ],
+     "note": "a gold-yellow solid; 1971 also lists Mialeah Yellow",
+     "runner_up": "Hialeah Yellow",
+     "variant": "white stripe"
+    }
+   }
+  },
+  "AMC_Pacer_77": {
+   "car_id": 1463,
+   "year": 1977,
+   "make": "AMC",
+   "model": "Pacer X",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": "Fire Cracker Red",
+     "code": "6P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-amc-1977",
+      "ps-pacer-1977"
+     ],
+     "note": "the solid red-orange",
+     "runner_up": "Sun Orange 7Z"
+    },
+    "2": {
+     "name": "Golden Ginger Metallic",
+     "code": "7M",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ps-pacer-1977"
+     ],
+     "note": "a red-brown metallic",
+     "runner_up": "Tawny Orange 7Y"
+    },
+    "3": {
+     "name": "Maroon",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a dark red metallic; no matching 1977 name found"
+    },
+    "4": {
+     "name": "Dark Brown",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a dark brown metallic; no matching 1977 name found"
+    },
+    "5": {
+     "name": "Sun Orange",
+     "code": "7Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ps-pacer-1977"
+     ],
+     "note": "the solid orange"
+    },
+    "6": {
+     "name": "Tawny Orange",
+     "code": "7Y",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ps-pacer-1977"
+     ],
+     "note": "a burnt-orange solid",
+     "runner_up": "Golden Ginger Metallic 7M"
+    },
+    "7": {
+     "name": "Sand Tan",
+     "code": "6D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ps-pacer-1977"
+     ],
+     "note": "the tan solid"
+    },
+    "8": {
+     "name": "Tan",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a tan-brown metallic; no matching 1977 name found"
+    },
+    "9": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a pale yellow solid; no matching 1977 name found"
+    },
+    "10": {
+     "name": "Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a solid green; no matching 1977 name found"
+    },
+    "11": {
+     "name": "Loden Green Metallic",
+     "code": "7L",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-amc-1977"
+     ],
+     "note": "the dark green metallic"
+    },
+    "12": {
+     "name": "Powder Blue",
+     "code": "7D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ps-pacer-1977"
+     ],
+     "note": "the light blue solid"
+    },
+    "13": {
+     "name": "Captain Blue Metallic",
+     "code": "7W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-amc-1977"
+     ],
+     "note": "a mid blue metallic",
+     "runner_up": "Brilliant Blue 6R"
+    },
+    "14": {
+     "name": "Brilliant Blue",
+     "code": "6R",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-amc-1977"
+     ],
+     "note": "the solid blue",
+     "runner_up": "Captain Blue Metallic 7W"
+    },
+    "15": {
+     "name": "Midnight Blue Metallic",
+     "code": "7K",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-amc-1977"
+     ],
+     "note": "the navy metallic"
+    },
+    "16": {
+     "name": "Silver Frost Metallic",
+     "code": "6J",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-amc-1977"
+     ],
+     "note": "the silver metallic"
+    },
+    "17": {
+     "name": "Alpine White",
+     "code": "G7",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "atu-amc-1977",
+      "ps-pacer-1977"
+     ],
+     "note": "the solid white"
+    }
+   }
+  }
+ }
+}

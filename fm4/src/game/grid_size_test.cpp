@@ -45,6 +45,16 @@ int main() {
   Expect("a Kinect mode", QuickRaceAi(0x22, 7, 16), 7);
   Expect("never lowered", QuickRaceAi(kModeQuickRace, 15, 13), 15);
 
+  // Quick Race's own GRID choice: 12-16 sets the field exactly, DEFAULT leaves it to the setting.
+  Expect("chosen 14, setting 12", QuickRaceAiChosen(kModeQuickRace, 11, 0, 14), 13);
+  Expect("chosen 16, setting 12", QuickRaceAiChosen(kModeQuickRace, 11, 0, 16), 15);
+  Expect("chosen 12 under a setting of 16", QuickRaceAiChosen(kModeQuickRace, 11, 16, 12), 11);
+  Expect("chosen 13 under a setting of 16", QuickRaceAiChosen(kModeQuickRace, 11, 16, 13), 12);
+  Expect("DEFAULT, setting 15", QuickRaceAiChosen(kModeQuickRace, 11, 15, 0), 14);
+  Expect("DEFAULT, setting 12", QuickRaceAiChosen(kModeQuickRace, 11, 0, 0), 11);
+  Expect("chosen past MAX", QuickRaceAiChosen(kModeQuickRace, 11, 0, 20), 15);
+  Expect("chosen in another mode", QuickRaceAiChosen(2, 7, 0, 16), 7);
+
   // The scenario: over 12 cars drawn as 12 with the normal look, never in split screen, never when off.
   Expect("16, normal look", ScenarioCount(16, false, true), 12);
   Expect("13, normal look", ScenarioCount(13, false, true), 12);

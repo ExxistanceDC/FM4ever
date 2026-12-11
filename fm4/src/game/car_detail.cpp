@@ -57,6 +57,20 @@
 //     all zeros): the choice's last step (sub_82353800) gets LOD1, the Xbox 360's race model, in
 //     every view, also where the game's own focus rule or the in-car view would take LOD0.
 //     The whole grid's close-up damage sheets would not fit in guest memory.
+//   - A livery with vinyls (GitHub issue 32) gets no close-up damage sheet. Its set is
+//     not filled by slot 10: the load step sub_828502E0 (job, installed) takes another path when
+//     sub_828407F0 (its layer count, sub_8283DC08(livery, 6), over the six sections) says the
+//     livery is drawn, and makes render targets for the livery renderer instead - for p 4 only
+//     slot 0's ("LivPristine0-%s", 1024); "LivDamage0-%s" (slot 2) for p 5 and 6. The model's latch
+//     (sub_829169D8: the LOD0 livery's slots 0 and 2 into the model's set at +0xD80) then copied
+//     our flag with no resource behind it, and its readiness check read the null resource's +0x24
+//     (the race load's crash, lr 0x82917104). So a flag whose sheet did not load is taken back as
+//     soon as the load step returns (before the livery is queued for its render): such a car is one
+//     "without the close-up damage sheet" above (LOD1 once damaged). Drawing the vinyls into a
+//     close-up damage sheet would need the renderer's p 5 work for that livery. Hot Lap was not
+//     affected, most likely as its 1-car scenario keeps LOD0 (CarKeepLOD0): the race load's state
+//     machine then skips the LOD0 streaming step, and the car's livery loads in mode 4 as
+//     1 1 1 1 (p 5, which makes "LivDamage0" too).
 //
 // Debug: fm4_debug_car_lod logs, every 10 s, how many car LOD choices chose each LOD.
 #include <algorithm>
@@ -96,6 +110,7 @@ REX_EXTERN(__imp__sub_82302658);  // the distance LOD (presentation, view) -> LO
 REX_EXTERN(__imp__sub_82852258);  // a livery's texture load (livery reference, p, ?)
 REX_EXTERN(__imp__sub_8240AA88);  // CLiverySetup slot 9: a texture set's flags (setup, set, mode)
 REX_EXTERN(__imp__sub_82353800);  // the model's LOD (model, LOD)
+REX_EXTERN(__imp__sub_828502E0);  // a livery's load step (job, installed)
 
 namespace {
 
@@ -117,8 +132,9 @@ constexpr uint32_t kPresentationVtable = 0x82007B6C;
 constexpr uint32_t kChoiceSetLodReturn = 0x823353A0;
 
 // The texture set whose flags get the close-up damage sheet (the player's LOD0 livery, being loaded
-// on this thread).
+// on this thread), and whether slot 9 set its flag.
 thread_local uint32_t t_close_damage_set = 0;
+thread_local bool t_close_damage_flagged = false;
 // The model the LOD choice running on this thread keeps off LOD0 (damaged, no close-up damage
 // sheet).
 thread_local uint32_t t_lod1_model = 0;
@@ -343,7 +359,8 @@ REX_HOOK_RAW(sub_82302658) {
 // The race load's LOD0 liveries (sub_826DDD30, one per entry of the load's list at +0x180; the
 // entry is a livery reference, livery at +0x1C, owner at +0x20): sub_82852258(entry, p 4, ?)
 // loads the livery's textures into its set (livery+0x98+0x170) synchronously. For the player's car
-// at PLAYER MAX, HIGH and MAXIMUM the set's flags get the close-up damage sheet too (slot 9, below).
+// at PLAYER MAX, HIGH and MAXIMUM the set's flags get the close-up damage sheet too (slot 9, below);
+// a livery with vinyls gets none, and its flag is taken back (sub_828502E0, below).
 REX_HOOK_RAW(sub_82852258) {
   const uint32_t entry = ctx.r3.u32;
   uint32_t set = 0, presentation = 0;
@@ -358,12 +375,15 @@ REX_HOOK_RAW(sub_82852258) {
     }
   }
   t_close_damage_set = set;
+  t_close_damage_flagged = false;
   __imp__sub_82852258(ctx, base);
   t_close_damage_set = 0;
+  t_close_damage_flagged = false;
   if (set) {
     REXLOG_INFO("[car-detail] the player's car (car {}): close-up damage sheet {}",
                 Load32(base, set - 0x170 + 0x10),
-                Load32(base, set + 0x44 + 0x1C) ? "loaded" : "not loaded");
+                Load32(base, set + 0x44 + 0x1C) ? "loaded"
+                : base[set + 2] ? "not loaded" : "not loaded (left out, e.g. a livery with vinyls)");
   }
 }
 
@@ -374,5 +394,22 @@ REX_HOOK_RAW(sub_82852258) {
 REX_HOOK_RAW(sub_8240AA88) {
   const uint32_t set = ctx.r4.u32, mode = ctx.r5.u32;
   __imp__sub_8240AA88(ctx, base);
-  if (set && set == t_close_damage_set && mode == 3 && base[set]) base[set + 2] = 1;
+  if (set && set == t_close_damage_set && mode == 3 && base[set] && !base[set + 2]) {
+    base[set + 2] = 1;
+    t_close_damage_flagged = true;
+  }
+}
+
+// The livery's load step (job, installed; called by sub_82852258 after slot 9): slot 10 fills the
+// set from the colour's textures, or, for a livery with vinyls, render targets are made for the
+// livery renderer (see the top). If the set marked above came back without its close-up damage
+// sheet, the flag set by slot 9 is taken back here, before the livery is queued for its render or
+// handed to the model, so no reader finds the slot flagged without a resource.
+REX_HOOK_RAW(sub_828502E0) {
+  const uint32_t set = ctx.r3.u32 + 0x170;
+  __imp__sub_828502E0(ctx, base);
+  if (t_close_damage_flagged && set == t_close_damage_set && !Load32(base, set + 0x44 + 0x1C)) {
+    base[set + 2] = 0;
+    t_close_damage_flagged = false;
+  }
 }

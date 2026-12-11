@@ -1,0 +1,197 @@
+{
+ "format": 1,
+ "make": "Noble",
+ "about": "Noble paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "sm-noble-romans": {
+   "url": "https://www.romansinternational.com/blog/the-noble-m600-colour-selector",
+   "what": "Romans International (Noble dealer) blog: the M600 can be ordered through Noble's website colour selector in up to 15 colours (no colour names on the page)"
+  },
+  "sm-noble-savage": {
+   "url": "https://savageonwheels.com/2016/09/16/automodellos-2011-2016-noble-m600/",
+   "what": "Savage on Wheels review of the Automodello 1:43 Noble M600: the Midas Orange Demonstrator (one of 299 pieces), a Carbon Sport black version and a baby blue prototype colour; the only M600 colour names found"
+  },
+  "sm-noble-site": {
+   "url": "https://www.noblecars.com/inspiration",
+   "what": "Noble Automotive inspiration page: 'As our cars are bespoke, therefore we do not offer a colour chart'; colour choice is infinite, some paints carry a surcharge (the page is about the M500; no M600 colour names)"
+  }
+ },
+ "cars": {
+  "NOB_M600_10": {
+   "car_id": 1253,
+   "year": 2010,
+   "make": "Noble",
+   "model": "M600",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Light Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-noble-romans",
+      "sm-noble-site"
+     ],
+     "note": "a muted light blue solid. Noble publishes no M600 colour chart (the colour selector offers 15 and the paint is bespoke), so the name is a plain colour name."
+    },
+    "2": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-noble-romans",
+      "sm-noble-site"
+     ],
+     "note": "a mid blue metallic. Noble publishes no M600 colour chart (the colour selector offers 15 and the paint is bespoke), so the name is a plain colour name."
+    },
+    "3": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-noble-romans",
+      "sm-noble-site"
+     ],
+     "note": "a dark blue metallic. Noble publishes no M600 colour chart (the colour selector offers 15 and the paint is bespoke), so the name is a plain colour name."
+    },
+    "4": {
+     "name": "Navy Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-noble-romans",
+      "sm-noble-site"
+     ],
+     "note": "a very dark blue metallic. Noble publishes no M600 colour chart (the colour selector offers 15 and the paint is bespoke), so the name is a plain colour name."
+    },
+    "5": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-noble-romans",
+      "sm-noble-site"
+     ],
+     "note": "a dark red metallic. Noble publishes no M600 colour chart (the colour selector offers 15 and the paint is bespoke), so the name is a plain colour name."
+    },
+    "6": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-noble-romans",
+      "sm-noble-site"
+     ],
+     "note": "a deep orange metallic. Noble publishes no M600 colour chart (the colour selector offers 15 and the paint is bespoke), so the name is a plain colour name."
+    },
+    "7": {
+     "name": "Midas Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "sm-noble-romans",
+      "sm-noble-site",
+      "sm-noble-savage"
+     ],
+     "note": "a bright amber-orange solid; the only Noble M600 colour name found is Midas Orange, the orange of the 299-piece Demonstrator model, and this is the likeliest swatch for it (a guess)",
+     "runner_up": "Orange"
+    },
+    "8": {
+     "name": "Light Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-noble-romans",
+      "sm-noble-site"
+     ],
+     "note": "a light green metallic. Noble publishes no M600 colour chart (the colour selector offers 15 and the paint is bespoke), so the name is a plain colour name."
+    },
+    "9": {
+     "name": "Olive",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-noble-romans",
+      "sm-noble-site"
+     ],
+     "note": "a dark olive-yellow solid. Noble publishes no M600 colour chart (the colour selector offers 15 and the paint is bespoke), so the name is a plain colour name."
+    },
+    "10": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-noble-romans",
+      "sm-noble-site"
+     ],
+     "note": "a black metallic. Noble publishes no M600 colour chart (the colour selector offers 15 and the paint is bespoke), so the name is a plain colour name."
+    },
+    "11": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-noble-romans",
+      "sm-noble-site"
+     ],
+     "note": "a dark grey metallic. Noble publishes no M600 colour chart (the colour selector offers 15 and the paint is bespoke), so the name is a plain colour name."
+    },
+    "12": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-noble-romans",
+      "sm-noble-site"
+     ],
+     "note": "a mid grey metallic. Noble publishes no M600 colour chart (the colour selector offers 15 and the paint is bespoke), so the name is a plain colour name."
+    },
+    "13": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-noble-romans",
+      "sm-noble-site"
+     ],
+     "note": "a mid-light grey metallic. Noble publishes no M600 colour chart (the colour selector offers 15 and the paint is bespoke), so the name is a plain colour name."
+    },
+    "14": {
+     "name": "Light Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-noble-romans",
+      "sm-noble-site"
+     ],
+     "note": "a light grey metallic. Noble publishes no M600 colour chart (the colour selector offers 15 and the paint is bespoke), so the name is a plain colour name."
+    },
+    "15": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-noble-romans",
+      "sm-noble-site"
+     ],
+     "note": "a white solid. Noble publishes no M600 colour chart (the colour selector offers 15 and the paint is bespoke), so the name is a plain colour name."
+    }
+   }
+  }
+ }
+}

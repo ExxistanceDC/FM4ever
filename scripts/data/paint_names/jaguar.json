@@ -1,0 +1,646 @@
+{
+ "format": 1,
+ "make": "Jaguar",
+ "about": "Jaguar paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "hj-atu-xf-2010": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/jaguar/2010/xf",
+   "what": "AutomotiveTouchup, 2010 Jaguar XF (aftermarket): Ultimate Black Metallic, Stratus Gray, Kyanite Blue Pearl, Salsa Red, Indigo Metallic, Liquid Silver, Lunar Gray, Porcelain White, Polaris White, Spectrum Blue, Botanical Green, Claret and more"
+  },
+  "hj-cars-xk-2012": {
+   "url": "https://www.cars.com/research/jaguar-xk-2012/specs",
+   "what": "Cars.com 2012 Jaguar XK colours (all trims, not the XKR-S alone): Polaris White, Lunar Grey, Phoenix Red, Crystal Blue, Rhodium Silver, Claret, Italian Racing Red, Caviar, Azurite Blue, Ebony, Taiga Green, Ultimate Black, Midnight, Stratus Grey, Kyanite Blue, Indigo Blue"
+  },
+  "hj-classiccarhub-jag": {
+   "url": "https://classiccarhub.co.uk/jaguar-classic-car-paint-codes/",
+   "what": "Classic Car Hub Jaguar paint guide (seen as a search snippet; page would not open): Series 1 E-Types (1961-68) are most associated with the opalescent colours, notably Opalescent Dark Green and Opalescent Silver Blue; Opalescent Gunmetal code JA007 / 7402"
+  },
+  "hj-jaglovers-xk120": {
+   "url": "https://forums.jag-lovers.com/t/xk-original-paint-colors/297340",
+   "what": "Jag-lovers forum thread on original XK120 colours: Ivory until the end of 1952, then Old English White (often called Cream) from late 1952; Birch Grey and Battleship Grey also named for XK120s"
+  },
+  "hj-jaguar-xkrs-2011": {
+   "url": "https://media.jlr.com/jaguar/news/2011/03/jaguar-introduces-xkr-s",
+   "what": "Jaguar press release, XKR-S introduction (March 2011): five paint colours, two of which evoke Jaguar's competition heritage, Italian Racing Red and French Racing Blue; a search result for the car adds Polaris White, British Racing Green and Ultimate Black Metallic from Auto123's list"
+  },
+  "hj-supercarnostalgia-xj220": {
+   "url": "https://supercarnostalgia.com/blog/jaguar-xj220",
+   "what": "Supercar Nostalgia, Jaguar XJ220: BBS wheels and a choice of five exterior colours, Spa Silver, Le Mans Blue, Silverstone Green, Monza Red or Daytona Black (one blog; no paint codes)"
+  },
+  "hj-xfr-2010-snippet": {
+   "url": "https://en.wikipedia.com/wiki/Jaguar_XF_(X250)",
+   "what": "Web search summary for the 2010 XFR (the exact page behind the colour list was not identified):the standard XFR palette was eight colours, Ultimate Black, Indigo, Liquid Silver, Lunar Grey, Porcelain, Botanical Green, Kyanite Blue and Salsa (Salsa and Kyanite Blue unique to the XFR within the XF range); the 2010 Black Pack added Polaris White, Spectrum Blue, Stratus Grey (seen as a search snippet)"
+  },
+  "hj-xkdata-colors": {
+   "url": "https://www.xkdata.com/catalog/colors/",
+   "what": "XK Data registry colour catalogue (XK120 / XK140 / XK150, self-reported by owners, no shade descriptions, paint codes unverified): colours listed for 1952-57 include Arbor Green, Birch Grey, Black, British Racing Green, Carmine Red, Dove Grey, Lavender Grey, Maroon, Pacific Blue, Pastel Blue, Pastel Green, Pearl Grey, Old English White, Red, Suede Green; 1953-61 add Bronze, Silver, Pastel Blue Metallic, Pastel Green Metallic, Cream; 1956-61 add Carmen Red, Cornish Grey, Cotswold Blue, Imperial Maroon, Indigo Blue, Mist Grey, Sherwood Green"
+  },
+  "hj-xkedata-colors": {
+   "url": "https://www.xkedata.com/catalog/colors/",
+   "what": "XKE Data registry colour catalogue (E-Type, owner-reported, paint codes unverified): colours recorded for the early cars (1961-64) include Black, British Racing Green, Bronze, Carmen Red, Claret, Cotswold Blue, Cream, Imperial Maroon, Indigo, Opalescent Dark Green, Opalescent Dark Blue, Opalescent Gunmetal, Opalescent Silver Blue, Opalescent Silver Grey, Pearl, Sherwood Green; comments say 'Opalescent' is often dropped from records"
+  }
+ },
+ "cars": {
+  "JAG_33_XKR_10": {
+   "car_id": 1235,
+   "year": 2010,
+   "make": "Jaguar",
+   "model": "#33 XKR GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "JAG_DType_56": {
+   "car_id": 1301,
+   "year": 1956,
+   "make": "Jaguar",
+   "model": "D-Type",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "JAG_Etype_61": {
+   "car_id": 336,
+   "year": 1961,
+   "make": "Jaguar",
+   "model": "E-Type",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Carmen Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkedata-colors",
+      "hj-classiccarhub-jag"
+     ],
+     "note": "the bright solid red; the E-Type's red; the registry gives no shade descriptions or codes, so the match is by look",
+     "runner_up": "Claret"
+    },
+    "2": {
+     "name": "Claret",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-xkedata-colors",
+      "hj-classiccarhub-jag"
+     ],
+     "note": "a deeper solid red; Claret was a 1961-62 colour; the registry gives no shade descriptions or codes, so the match is by look",
+     "runner_up": "Imperial Maroon"
+    },
+    "3": {
+     "name": "Opalescent Gunmetal",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkedata-colors",
+      "hj-classiccarhub-jag"
+     ],
+     "note": "a dark blue-grey metallic; the registry gives no shade descriptions or codes, so the match is by look",
+     "runner_up": "Opalescent Dark Blue"
+    },
+    "4": {
+     "name": "Opalescent Silver Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkedata-colors",
+      "hj-classiccarhub-jag"
+     ],
+     "note": "a mid grey metallic; the registry gives no shade descriptions or codes, so the match is by look"
+    },
+    "5": {
+     "name": "Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-xkedata-colors",
+      "hj-classiccarhub-jag"
+     ],
+     "note": "a pale grey, solid; the registry's 'Pearl' is the closest light grey; the registry gives no shade descriptions or codes, so the match is by look",
+     "runner_up": "Opalescent Silver Grey"
+    },
+    "6": {
+     "name": "Cream",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkedata-colors",
+      "hj-classiccarhub-jag"
+     ],
+     "note": "the cream-white (the swatch is metallic-flagged); the registry gives no shade descriptions or codes, so the match is by look"
+    },
+    "7": {
+     "name": "Opalescent Silver Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkedata-colors",
+      "hj-classiccarhub-jag"
+     ],
+     "note": "a pale blue metallic; the E-Type's well-known light blue; the registry gives no shade descriptions or codes, so the match is by look"
+    },
+    "8": {
+     "name": "Cotswold Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkedata-colors",
+      "hj-classiccarhub-jag"
+     ],
+     "note": "a mid grey-blue, solid; the registry gives no shade descriptions or codes, so the match is by look",
+     "runner_up": "Opalescent Silver Blue"
+    },
+    "9": {
+     "name": "Indigo",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-xkedata-colors",
+      "hj-classiccarhub-jag"
+     ],
+     "note": "a dark navy, solid; Indigo was a 1961-62 colour; the registry gives no shade descriptions or codes, so the match is by look",
+     "runner_up": "Opalescent Dark Blue"
+    },
+    "10": {
+     "name": "Opalescent Dark Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkedata-colors",
+      "hj-classiccarhub-jag"
+     ],
+     "note": "a deep blue metallic; the registry gives no shade descriptions or codes, so the match is by look"
+    },
+    "11": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hj-xkedata-colors",
+      "hj-classiccarhub-jag"
+     ],
+     "note": "the solid black"
+    },
+    "12": {
+     "name": "Imperial Maroon",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkedata-colors",
+      "hj-classiccarhub-jag"
+     ],
+     "note": "a very dark red-brown, solid; a 1961-62 colour; the registry gives no shade descriptions or codes, so the match is by look",
+     "runner_up": "Claret"
+    },
+    "13": {
+     "name": "Opalescent Dark Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkedata-colors",
+      "hj-classiccarhub-jag"
+     ],
+     "note": "a dark green metallic; the E-Type's 'Opalescent Dark Green'; the registry gives no shade descriptions or codes, so the match is by look",
+     "runner_up": "British Racing Green"
+    },
+    "14": {
+     "name": "British Racing Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkedata-colors",
+      "hj-classiccarhub-jag"
+     ],
+     "note": "a dark green, solid; the registry gives no shade descriptions or codes, so the match is by look",
+     "runner_up": "Sherwood Green"
+    }
+   }
+  },
+  "JAG_XFR_10": {
+   "car_id": 1172,
+   "year": 2010,
+   "make": "Jaguar",
+   "model": "XFR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Ultimate Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xfr-2010-snippet",
+      "hj-atu-xf-2010"
+     ],
+     "note": "the black metallic; matched by look, the XFR palette was read from a search snippet and a touch-up list"
+    },
+    "2": {
+     "name": "Indigo",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xfr-2010-snippet",
+      "hj-atu-xf-2010"
+     ],
+     "note": "a dark blue-grey metallic; Indigo is the XFR's dark blue; matched by look, the XFR palette was read from a search snippet and a touch-up list",
+     "runner_up": "Stratus Grey"
+    },
+    "3": {
+     "name": "Porcelain",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xfr-2010-snippet",
+      "hj-atu-xf-2010"
+     ],
+     "note": "a warm solid white; matched by look, the XFR palette was read from a search snippet and a touch-up list",
+     "runner_up": "Polaris White"
+    },
+    "4": {
+     "name": "Liquid Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xfr-2010-snippet",
+      "hj-atu-xf-2010"
+     ],
+     "note": "the light silver metallic; matched by look, the XFR palette was read from a search snippet and a touch-up list"
+    },
+    "5": {
+     "name": "Lunar Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-xfr-2010-snippet",
+      "hj-atu-xf-2010"
+     ],
+     "note": "a mid blue-grey metallic; matched by look, the XFR palette was read from a search snippet and a touch-up list",
+     "runner_up": "Indigo"
+    },
+    "6": {
+     "name": "Kyanite Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xfr-2010-snippet",
+      "hj-atu-xf-2010"
+     ],
+     "note": "a strong blue metallic; Kyanite Blue is unique to the XFR in the XF range; matched by look, the XFR palette was read from a search snippet and a touch-up list",
+     "runner_up": "Spectrum Blue"
+    },
+    "7": {
+     "name": "Salsa Red",
+     "code": "CHA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xfr-2010-snippet",
+      "hj-atu-xf-2010"
+     ],
+     "note": "the solid red; Salsa Red is unique to the XFR in the XF range; matched by look, the XFR palette was read from a search snippet and a touch-up list"
+    }
+   }
+  },
+  "JAG_XJ220_93": {
+   "car_id": 489,
+   "year": 1993,
+   "make": "Jaguar",
+   "model": "XJ220",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Spa Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-supercarnostalgia-xj220"
+     ],
+     "note": "the mid grey-silver metallic; one blog's list of the five colours, no paint codes, and the match for the green and red is by look"
+    },
+    "2": {
+     "name": "Monza Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-supercarnostalgia-xj220"
+     ],
+     "note": "a dark maroon-red metallic; the swatch is much darker than a normal red; one blog's list of the five colours, no paint codes, and the match for the green and red is by look",
+     "runner_up": "Silverstone Green"
+    },
+    "3": {
+     "name": "Le Mans Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-supercarnostalgia-xj220"
+     ],
+     "note": "a very dark blue metallic; one blog's list of the five colours, no paint codes, and the match for the green and red is by look"
+    },
+    "4": {
+     "name": "Silverstone Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-supercarnostalgia-xj220"
+     ],
+     "note": "a near-black dark green metallic; the only green of the five; one blog's list of the five colours, no paint codes, and the match for the green and red is by look",
+     "runner_up": "Daytona Black"
+    },
+    "5": {
+     "name": "Daytona Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-supercarnostalgia-xj220"
+     ],
+     "note": "the black metallic; one blog's list of the five colours, no paint codes, and the match for the green and red is by look"
+    }
+   }
+  },
+  "JAG_XK120_54": {
+   "car_id": 1485,
+   "year": 1954,
+   "make": "Jaguar",
+   "model": "XK120",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkdata-colors",
+      "hj-jaglovers-xk120"
+     ],
+     "note": "the bright solid red (plain 'Red' on the list; Carmen Red only from 1956); the registry lists colours by year range only, no shade descriptions or codes, so the match is by look",
+     "runner_up": "Carmine Red"
+    },
+    "2": {
+     "name": "Maroon",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkdata-colors",
+      "hj-jaglovers-xk120"
+     ],
+     "note": "the very dark solid red; the registry lists colours by year range only, no shade descriptions or codes, so the match is by look",
+     "runner_up": "Imperial Maroon"
+    },
+    "3": {
+     "name": "Bronze",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkdata-colors",
+      "hj-jaglovers-xk120"
+     ],
+     "note": "a mid brown metallic; the registry lists colours by year range only, no shade descriptions or codes, so the match is by look"
+    },
+    "4": {
+     "name": "Pastel Green Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkdata-colors",
+      "hj-jaglovers-xk120"
+     ],
+     "note": "a pale grey-green metallic; the registry lists colours by year range only, no shade descriptions or codes, so the match is by look",
+     "runner_up": "Pastel Green"
+    },
+    "5": {
+     "name": "Pastel Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkdata-colors",
+      "hj-jaglovers-xk120"
+     ],
+     "note": "a mid grey-green, solid (ICI code 2656 or 2673 on the registry); the registry lists colours by year range only, no shade descriptions or codes, so the match is by look",
+     "runner_up": "Suede Green"
+    },
+    "6": {
+     "name": "British Racing Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkdata-colors",
+      "hj-jaglovers-xk120"
+     ],
+     "note": "a very dark green, solid; the registry lists colours by year range only, no shade descriptions or codes, so the match is by look",
+     "runner_up": "Arbor Green"
+    },
+    "7": {
+     "name": "Pacific Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-xkdata-colors",
+      "hj-jaglovers-xk120"
+     ],
+     "note": "a very dark blue, solid; the registry's dark blues for 1954 are Pacific Blue and (from 1956) Indigo; the registry lists colours by year range only, no shade descriptions or codes, so the match is by look",
+     "runner_up": "Indigo Blue"
+    },
+    "8": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hj-xkdata-colors",
+      "hj-jaglovers-xk120"
+     ],
+     "note": "the solid black"
+    },
+    "9": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hj-xkdata-colors",
+      "hj-jaglovers-xk120"
+     ],
+     "note": "a dark grey, solid; Battleship Grey is the XK120 name the forum gives for a dark grey but it was not tied to 1954",
+     "runner_up": "Battleship Grey"
+    },
+    "10": {
+     "name": "Dove Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-xkdata-colors",
+      "hj-jaglovers-xk120"
+     ],
+     "note": "a mid grey, solid; Dove Grey, Birch Grey, Lavender Grey, Pearl Grey and Mist Grey are all greys on the list and none is described; the registry lists colours by year range only, no shade descriptions or codes, so the match is by look",
+     "runner_up": "Birch Grey"
+    },
+    "11": {
+     "name": "Birch Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-xkdata-colors",
+      "hj-jaglovers-xk120"
+     ],
+     "note": "a mid warm-grey, solid; same limits as the other greys; the registry lists colours by year range only, no shade descriptions or codes, so the match is by look",
+     "runner_up": "Dove Grey"
+    },
+    "12": {
+     "name": "Old English White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-xkdata-colors",
+      "hj-jaglovers-xk120"
+     ],
+     "note": "the cream-white; from late 1952 the XK120's white (Ivory before)"
+    }
+   }
+  },
+  "JAG_XKRS_09": {
+   "car_id": 1070,
+   "year": 2009,
+   "make": "Jaguar",
+   "model": "XKR-S",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "JAG_XKRS_12": {
+   "car_id": 1496,
+   "year": 2012,
+   "make": "Jaguar",
+   "model": "XKR-S",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "French Racing Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-jaguar-xkrs-2011",
+      "hj-cars-xk-2012"
+     ],
+     "note": "the bright solid blue; one of the two heritage colours Jaguar named; the XKR-S had five colours, only two were named in Jaguar's launch release, the rest are matched by look"
+    },
+    "2": {
+     "name": "Italian Racing Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-jaguar-xkrs-2011",
+      "hj-cars-xk-2012"
+     ],
+     "note": "the red metallic; the other heritage colour Jaguar named; the XKR-S had five colours, only two were named in Jaguar's launch release, the rest are matched by look"
+    },
+    "3": {
+     "name": "British Racing Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-jaguar-xkrs-2011",
+      "hj-cars-xk-2012"
+     ],
+     "note": "a very dark teal-green metallic; Auto123 lists British Racing Green for the XKR-S; the XKR-S had five colours, only two were named in Jaguar's launch release, the rest are matched by look",
+     "runner_up": "Taiga Green"
+    },
+    "4": {
+     "name": "Ultimate Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-jaguar-xkrs-2011",
+      "hj-cars-xk-2012"
+     ],
+     "note": "the black metallic; the XKR-S had five colours, only two were named in Jaguar's launch release, the rest are matched by look"
+    },
+    "5": {
+     "name": "Stratus Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-jaguar-xkrs-2011",
+      "hj-cars-xk-2012"
+     ],
+     "note": "a dark grey metallic; Stratus Grey is on the XK list, Lunar Grey the other grey; the XKR-S had five colours, only two were named in Jaguar's launch release, the rest are matched by look",
+     "runner_up": "Lunar Grey"
+    },
+    "6": {
+     "name": "Polaris White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-jaguar-xkrs-2011",
+      "hj-cars-xk-2012"
+     ],
+     "note": "the solid white; the XKR-S had five colours, only two were named in Jaguar's launch release, the rest are matched by look"
+    }
+   }
+  }
+ }
+}

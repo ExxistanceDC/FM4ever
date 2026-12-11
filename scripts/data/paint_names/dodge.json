@@ -1,0 +1,3091 @@
+{
+ "format": 1,
+ "make": "Dodge",
+ "about": "Dodge paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "da-71sb-1969": {
+   "url": "https://71superbee.com/SuperBeeRegistry/1969/1969 Codes.html",
+   "what": "Super Bee Registry, 1969 Dodge codes: A4 Silver Metallic, B3 Light Blue Metallic, B5 Bright Blue Metallic, B7 Medium Blue Metallic, F3 Light Green Metallic, F5 Medium Green Metallic, F6 Bright Green Metallic (mid year), F8 Dark Green Metallic, K2 Go Mango (mid year), L1 Beige, Q5 Bright Turquoise Metallic, R4 Bright Red (mid year), R6 Red, T3 Light Bronze Metallic, T5 Copper Metallic, T7 Dark Bronze Metallic, V2 Hemi Orange (mid year), W1 White, Y2 Yellow, Y3 Cream, Y4 Light Gold Metallic, X9 Black"
+  },
+  "da-atu-1969": {
+   "url": "https://automotivetouchup.com/touch-up-paint/dodge/1969/all-models",
+   "what": "AutomotiveTouchup, 1969 Dodge (all models) touch-up list: Charcoal Metallic A9, Bright Blue Metallic B5, Cordovan Metallic E7, Light Green Metallic F3, Medium Green Metallic F5, Bright Green Metallic F6, Go Mango Metallic K2, Bright Turquoise Metallic Q5, Bright Red R4, Light Bronze Metallic T3, Hemi Orange Metallic V2, White W1, Sunflower Yellow Y2, Gold Metallic Y4 (aftermarket)"
+  },
+  "da-atu-1970": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/dodge/1970/challenger",
+   "what": "AutomotiveTouchup, 1970 Dodge (all models) touch-up list: Charcoal Metallic A9, Bright Blue Metallic B5, Medium Blue B6, Dark Blue Metallic B7, Bright Red E5, Light Green Metallic F4, Dark Green Metallic F8, Green-Go J6, Go Mango Metallic K2, Dark Burnt Orange Metallic K5, Panther Pink M3, Light Turquoise Metallic Q3, Red R6, Hemi Orange Metallic V2, White W1, Top Banana Y1 (aftermarket)"
+  },
+  "da-daytona-snip": {
+   "url": "https://www.autoevolution.com/news/1969-dodge-charger-daytona-flaunts-rare-hemi-even-rarer-spring-color-272367.html",
+   "what": "Search snippets about documented 1969 Charger Daytonas (autoevolution, Mopar Insiders, classic-car listings): cars seen in A4 Silver, R4 Charger Red, F6 Bright Green (a spring colour), Q5 Bright Turquoise, Y2 Yellow; one in special-order Omaha Orange. No complete Daytona colour chart was found (seen as a search snippet)"
+  },
+  "da-lotus-chall70": {
+   "url": "https://dodgechallenger.lotusespritturbo.com/Specification.htm",
+   "what": "Dodge Challenger 1970 specification page: standard colours EB3 Light Blue Metallic, EB5 Bright Blue Metallic, EB7 Dark Blue Metallic, FE5 Bright Red, FF4 Light Green Metallic, EF8 Dark Green Metallic, FK5 Dark Burnt Orange Metallic, BL1 Beige, FT6 Dark Tan Metallic, EW1 White, TX9 Black, DY3 Cream, FY4 Light Gold Metallic; High Impact FC7 Plum Crazy, FJ5 Sublime, EK2 Go-Mango, EV2 Hemi Orange, FY1 Banana; later in the year EA4 Silver Poly, FJ6 Green Go, FM3 Panther Pink; vinyl tops black, white, green, gator grain"
+  },
+  "da-mci-hic": {
+   "url": "https://musclecarsillustrated.com/mopar-high-impact-colors/",
+   "what": "Muscle Cars Illustrated, Mopar High Impact colours: Dodge names and years: EF6 Bright Green (spring 1969), EK2 Go Mango 1969-70, EL5 Butterscotch, EV2 Hemi Orange 1969-72, FC7 Plum Crazy 1970-71, FJ5 Sublime Green 1970, FJ6 Green Go 1970-71, FM3 Panther Pink 1970-71, FY1 Top Banana 1970-73"
+  },
+  "da-od-chall70": {
+   "url": "https://over-drive-magazine.com/2024/04/20/1970-dodge-challenger-fact-sheet/",
+   "what": "Over Drive magazine, 1970 Dodge Challenger fact sheet, body paint codes: A4 Silver, B3 Light Blue, B5 Bright Blue, B7 Dark Blue, C7 Plum Crazy, E5 Bright Red, F4 Light Green, F8 Dark Green, J5 Sublime, J6 Green Go, K2 Go Mango, K5 Dark Burnt Orange, L1 Beige, M3 Panther Pink, T6 Dark Tan, V2 Hemi Orange, W1 White, X9 Black, Y1 Bright Yellow, Y3 Cream, Y4 Light Gold"
+  },
+  "da-od-mid69": {
+   "url": "https://over-drive-magazine.com/2024/05/31/1969-dodge-mid-size-cars-fact-sheet/",
+   "what": "Over Drive magazine, 1969 Dodge mid-size (Coronet / Charger) fact sheet, body paint codes: A4 Silver, B3 Light Blue, B5 Bright Blue, B7 Medium Blue, B9 Dark Blue, E7 Cordovan, F3 Light Green, F5 Medium Green, F6 Bright Green, F8 Dark Green, L1 Beige, Q4 Light Turquoise, Q5 Bright Turquoise, R4 Charger Red, R6 Red, T3 Light Bronze, T5 Copper, T7 Dark Bronze, W1 White, X9 Black, Y2 Yellow, Y3 Cream, Y4 Gold, Y6 Citron Gold, plus special-order Bahama Yellow, Orange, Rallye Green"
+  },
+  "da-od-mid70": {
+   "url": "https://over-drive-magazine.com/2024/02/28/1970-dodge-mid-size-cars-fact-sheet/",
+   "what": "Over Drive magazine, 1970 Dodge mid-size (Coronet / Charger) fact sheet, body paint codes: the Challenger list plus A9 Dark Gray, Q3 Light Turquoise, R6 Red, R8 Burgundy, T3 Tan, Y6 Gold; Charger R/T Bumble Bee stripe or tape stripe"
+  },
+  "db-atu-challenger-2009": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/dodge/2009/challenger",
+   "what": "AutomotiveTouchup, 2009 Dodge Challenger: 17 OEM colours incl. Inferno Red Crystal Pearl ARH, Brilliant Black Pearl AXR, Hemi Orange Pearl FLC, Surf Blue / B5 Blue Pearl FQD, High Performance Red / TorRed ZR3, Bright Silver Metallic MS2, Mineral Gray CDM, Dark Titanium FDT (aftermarket; mixes trims)"
+  },
+  "db-atu-challenger-2012": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/dodge/2012/challenger",
+   "what": "AutomotiveTouchup, 2012 Dodge Challenger: Header Orange KL4, Blue Streak Pearl KCL, Bright Silver Metallic MS2, Black DX8 / PX8, Billet Metallic JSC, Maximum Steel KAR, TorRed ZR3 and more (aftermarket; mixes years)"
+  },
+  "db-atu-challenger-2015": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/dodge/2015/challenger",
+   "what": "AutomotiveTouchup, 2015 Dodge Challenger: Sublime FFB, Billet Metallic JSC, Jazz Blue Pearl KBX, Granite Crystal LAU, Torred ZR3, Black PX8 and more (aftermarket; mixes years and lists colours the 2015 Challenger did not have)"
+  },
+  "db-atu-charger-2006": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/dodge/2006/charger",
+   "what": "AutomotiveTouchup, 2006 Dodge Charger: Inferno Red Crystal Pearl ARH, Brilliant Black Pearl AXR, Bright Silver Metallic MS2 and more (aftermarket; mixes trims)"
+  },
+  "db-atu-stealth-1996": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/dodge/1996/stealth",
+   "what": "AutomotiveTouchup, 1996 Dodge Stealth: Silver Metallic A26, Emerald Green Metallic G84, Selva Olive Pearl L79, Orchid Pearl P82, Firestorm Red R71, Lamp Black X94 / X63, Brilliant White W32, White Pearl / Galaxy White Pearl W75 (aftermarket)"
+  },
+  "db-autopadre-challenger": {
+   "url": "https://www.autopadre.com/colors/dodge-challenger",
+   "what": "AutoPadre, Dodge Challenger colours by model year: 2009 (9) B5 Blue, Bright Silver Metallic, Brilliant Black Crystal Pearl, Dark Titanium Metallic, Deep Water Blue Pearl, Hemi Orange, Inferno Red Crystal Pearl, Stone White, TorRed; 2012 (8) Black, Blackberry Pearl, Blue Streak Pearl, Bright Silver Metallic, Bright White, Header Orange, Redline 3 Coat Pearl, Tungsten Metallic; 2015 (11) B5 Blue, Billet Silver Metallic, Bright White, Granite Crystal Metallic, Ivory White Tri-Coat Pearl, Jazz Blue Pearl, Phantom Black Tri-Coat Pearl, Pitch Black, Redline Red Tricoat Pearl, Sublime Pearl, TorRed"
+  },
+  "db-autopadre-charger": {
+   "url": "https://www.autopadre.com/colors/dodge-charger",
+   "what": "AutoPadre, Dodge Charger colours by model year: 2006 (11) Bright Silver Metallic, Brilliant Black Crystal Pearl, Cool Vanilla, Go Mango!, Inferno Red Crystal Pearl, Magnesium Pearl, Midnight Blue Pearl, Silver Steel Metallic, Stone White, Top Banana, TorRed; 2012 (12) Blackberry Pearl, Blue Streak Pearl, Bright Silver Metallic, Bright White, Electric Blue Pearl, Michigan State Police Blue, Midnight Blue Pearl, Pitch Black, Redline 3 Coat Pearl, Sheriffs Tan, Tungsten Metallic, White Gold; 2015 (8) Billet Silver Metallic, Bright White, Granite Crystal Metallic, Ivory Tri-Coat Pearl, Jazz Blue Pearl, Phantom Black Tri-Coat Pearl, Pitch Black, Redline Red Tricoat Pearl"
+  },
+  "db-autopadre-viper": {
+   "url": "https://www.autopadre.com/colors/dodge-viper",
+   "what": "AutoPadre, Dodge Viper colours by year: 1999 Viper Black, Viper Bright Silver Metallic, Viper Red; 2003 the same three; 2008 Venom Red Metallic, Viper Black, Viper Blue Metallic, Viper GTS Blue, Viper Red, Viper Snakeskin Green Pearl, Viper Very Orange Pearl, Viper Violet Pearl"
+  },
+  "db-autotrader-charger-srt8-2012": {
+   "url": "https://classics.autotrader.com/classic-cars/2012/dodge/charger/102785490",
+   "what": "Autotrader Classics, a 2012 Dodge Charger SRT8 listed in Tungsten Metallic Clear Coat (seen as a search snippet; a dealer listing, not a factory chart)"
+  },
+  "db-cars-challenger-srt8-2009": {
+   "url": "https://www.cars.com/research/dodge-challenger-2009/specs/302862",
+   "what": "Cars.com, 2009 Dodge Challenger SRT8 specs and colours: Hemi Orange Pearl, Surf Blue Pearl, Bright Silver Metallic, TorRed, Brilliant Black Crystal Pearl (the SRT8's five colours)"
+  },
+  "db-cars-challenger-srt8-392-2012": {
+   "url": "https://www.cars.com/research/dodge-challenger-2012/specs/335850",
+   "what": "Cars.com, 2012 Dodge Challenger SRT8 392 specs and colours: Mineral Gray Metallic, Bright White, Blue Streak Pearl, Black, Bright Silver Metallic, Header Orange, Redline 3 Coat Pearl"
+  },
+  "db-cars-srt4-2003": {
+   "url": "https://www.cars.com/research/dodge-neon-2003/specs/103383",
+   "what": "Cars.com, 2003 Dodge Neon SRT-4 specs and colours: Light Almond Pearl Metallic, Atlantic Blue Pearl, Blaze Red Crystal Pearl, Graphite Metallic, Black, Bright Silver Metallic, Stone White, Solar Yellow, Flame Red, Patriot Blue Pearl"
+  },
+  "db-cars-srt4-2005": {
+   "url": "https://www.cars.com/research/dodge-neon-2005/specs/266980",
+   "what": "Cars.com, 2005 Dodge Neon SRT-4 specs and colours: Mineral Gray Metallic, Blaze Red Crystal Pearl, Midnight Blue Pearl, Orange Blast Pearl, Electric Blue Pearl, Black, Bright Silver Metallic, Stone White, Flame Red"
+  },
+  "db-carspecs-stealth-1996": {
+   "url": "https://www.carspecs.us/cars/1996/dodge/stealth/4258",
+   "what": "carspecs.us, 1996 Dodge Stealth R/T colours: Emerald Green Pearl Metallic, Fire Storm Red, Galaxy White Pearl Metallic, Lamp Black, Olive Pearl Metallic, Orchid Pearl Metallic, Silver Metallic, White"
+  },
+  "db-stellantis-challenger-2009": {
+   "url": "https://www.media.stellantisnorthamerica.com/text.do?id=8132",
+   "what": "Dodge press release on the 2009 Challenger SRT8 (seen as a search summary, the page itself returned 403): new colours B5 Blue (late availability) and TorRed in addition to Brilliant Black Crystal Pearlcoat and Bright Silver Metallic"
+  },
+  "db-stellantis-charger-srt8-2006": {
+   "url": "https://www.media.stellantisnorthamerica.com/text.do?id=226",
+   "what": "Dodge launch release for the 2006 Charger SRT8 (seen as a search summary, page not opened): three exterior colours, Bright Silver, Brilliant Black and Inferno Red Crystal Pearlcoat"
+  },
+  "db-torque-challenger-2015": {
+   "url": "https://www.torquenews.com/106/fans-want-more-high-impact-colors-dodge-challenger",
+   "what": "Torque News, Challenger colours: 2015 had 11 colours, Sublime, B5 Blue and TorRed the heritage ones; Plum Crazy and orange were Charger only (seen as a search snippet)"
+  },
+  "db-viperregistry-1999": {
+   "url": "https://www.theviperregistry.com/build.php",
+   "what": "Viper Registry, 1999 GTS ACR builds: Silver with blue ACR stripes, Black with silver ACR stripes (seen as a search snippet; owner-submitted photos)"
+  },
+  "db-wiki-ram-srt10": {
+   "url": "https://en.wikipedia.org/wiki/Dodge_Ram_SRT-10",
+   "what": "Wikipedia, Dodge Ram SRT-10: 2004-2005 Black, Bright Silver Metallic, Flame Red; 2006 Mineral Gray Metallic, Inferno Red Crystal Pearl Coat, Brilliant Black Crystal Clear Coat, Flame Red, Black (Bright Silver is not named for 2006 on the page)"
+  },
+  "db-wiki-srt4": {
+   "url": "https://en.wikipedia.org/wiki/Dodge_SRT4",
+   "what": "Wikipedia, Dodge Neon SRT-4: the 2005 ACR was built in four colours, Flame Red (PR4), Orange Blast (PVK), Stone White (PW1) and Black (PX8)"
+  },
+  "db-wiki-viper-zbii": {
+   "url": "https://en.wikipedia.org/wiki/Dodge_Viper_(ZB_II)",
+   "what": "Wikipedia, Viper ZB II: the 2008 SRT10 ACR came in Viper Red, Viper Black, Viper Violet, Viper Bright Blue Metallic and Viper Very Orange, two-tone with a black centre section"
+  }
+ },
+ "cars": {
+  "DOD_11_ViperCC_08": {
+   "car_id": 1146,
+   "year": 2008,
+   "make": "Dodge",
+   "model": "#11 Viper Competition Coupe",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "DOD_126_ViperGTSR_03": {
+   "car_id": 515,
+   "year": 2003,
+   "make": "Dodge",
+   "model": "#126 Viper GTS-R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "DOD_1_ViperGTSR_02": {
+   "car_id": 514,
+   "year": 2002,
+   "make": "Dodge",
+   "model": "#1 Team Zakspeed Viper GTS-R",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "DOD_22_ViperCC_04": {
+   "car_id": 517,
+   "year": 2004,
+   "make": "Dodge",
+   "model": "#22 3R-Racing Viper Competition Coupe",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "DOD_23_ViperCC_03": {
+   "car_id": 518,
+   "year": 2003,
+   "make": "Dodge",
+   "model": "#23 Magellan Financial Viper Competition Coupe",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "DOD_2_ViperCC_08": {
+   "car_id": 1138,
+   "year": 2008,
+   "make": "Dodge",
+   "model": "#2 Viper Competition Coupe",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "DOD_57_ViperGTSR_00": {
+   "car_id": 520,
+   "year": 2000,
+   "make": "Dodge",
+   "model": "#57 Carsport Holland Viper GTS-R",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "DOD_91_ViperGTSR_00": {
+   "car_id": 1145,
+   "year": 2000,
+   "make": "Dodge",
+   "model": "#91 Viper GTS-R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "DOD_Challenger392_12": {
+   "car_id": 1620,
+   "year": 2012,
+   "make": "Dodge",
+   "model": "Challenger 392",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "DOD_ChallengerFast7_15": {
+   "car_id": 2279,
+   "year": 2015,
+   "make": "Dodge",
+   "model": "Challenger",
+   "origin": "port from Forza Horizon 2 Presents Fast & Furious (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Sublime",
+     "code": "FFB",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015",
+      "db-torque-challenger-2015"
+     ],
+     "note": "the 2015 Challenger's bright green (a 2015 heritage colour; Sublime Pearl in the list)"
+    },
+    "2": {
+     "name": "Bright White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger"
+     ],
+     "note": "the solid white; three identical white swatches in the donor game, the real list has Ivory Tri-Coat Pearl as the other white",
+     "runner_up": "Ivory White Tri-Coat Pearl"
+    },
+    "3": {
+     "name": "Bright White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger"
+     ],
+     "note": "the solid white; three identical white swatches in the donor game, the real list has Ivory Tri-Coat Pearl as the other white",
+     "runner_up": "Ivory White Tri-Coat Pearl"
+    },
+    "4": {
+     "name": "Bright White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger"
+     ],
+     "note": "the solid white; three identical white swatches in the donor game, the real list has Ivory Tri-Coat Pearl as the other white",
+     "runner_up": "Ivory White Tri-Coat Pearl"
+    },
+    "5": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "db-autopadre-challenger",
+      "db-torque-challenger-2015"
+     ],
+     "note": "a solid orange; the 2015 Challenger had no orange (Header Orange and Hemi Orange were not on its list), so no maker name is given",
+     "runner_up": "Hemi Orange"
+    },
+    "6": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "db-autopadre-challenger",
+      "db-torque-challenger-2015"
+     ],
+     "note": "a solid orange; the 2015 Challenger had no orange (Header Orange and Hemi Orange were not on its list), so no maker name is given",
+     "runner_up": "Hemi Orange"
+    },
+    "7": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "db-autopadre-challenger",
+      "db-torque-challenger-2015"
+     ],
+     "note": "a solid orange; the 2015 Challenger had no orange (Header Orange and Hemi Orange were not on its list), so no maker name is given",
+     "runner_up": "Hemi Orange"
+    },
+    "8": {
+     "name": "TorRed",
+     "code": "ZR3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "a solid red; TorRed is the 2015 Challenger's solid red",
+     "runner_up": "Redline Red Tricoat Pearl"
+    },
+    "9": {
+     "name": "TorRed",
+     "code": "ZR3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "a solid red; TorRed is the 2015 Challenger's solid red",
+     "runner_up": "Redline Red Tricoat Pearl"
+    },
+    "10": {
+     "name": "TorRed",
+     "code": "ZR3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "a solid red; TorRed is the 2015 Challenger's solid red",
+     "runner_up": "Redline Red Tricoat Pearl"
+    },
+    "11": {
+     "name": "TorRed",
+     "code": "ZR3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "a solid red; TorRed is the 2015 Challenger's solid red",
+     "runner_up": "Redline Red Tricoat Pearl"
+    },
+    "12": {
+     "name": "Jazz Blue Pearl",
+     "code": "KBX",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "a dark navy metallic; Jazz Blue is the 2015 dark blue, B5 Blue the bright one",
+     "runner_up": "B5 Blue Pearl"
+    },
+    "13": {
+     "name": "Jazz Blue Pearl",
+     "code": "KBX",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "a dark navy metallic; Jazz Blue is the 2015 dark blue, B5 Blue the bright one",
+     "runner_up": "B5 Blue Pearl"
+    },
+    "14": {
+     "name": "Jazz Blue Pearl",
+     "code": "KBX",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "a dark navy metallic; Jazz Blue is the 2015 dark blue, B5 Blue the bright one",
+     "runner_up": "B5 Blue Pearl"
+    },
+    "15": {
+     "name": "Pitch Black",
+     "code": "PX8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "the solid black",
+     "runner_up": "Phantom Black Tri-Coat Pearl"
+    },
+    "16": {
+     "name": "Pitch Black",
+     "code": "PX8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "the solid black",
+     "runner_up": "Phantom Black Tri-Coat Pearl"
+    },
+    "17": {
+     "name": "Pitch Black",
+     "code": "PX8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "the solid black",
+     "runner_up": "Phantom Black Tri-Coat Pearl"
+    },
+    "18": {
+     "name": "Pitch Black",
+     "code": "PX8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "the solid black",
+     "runner_up": "Phantom Black Tri-Coat Pearl"
+    },
+    "19": {
+     "name": "Granite Crystal Metallic",
+     "code": "LAU",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "the dark grey metallic"
+    },
+    "20": {
+     "name": "Granite Crystal Metallic",
+     "code": "LAU",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "the dark grey metallic"
+    },
+    "21": {
+     "name": "Granite Crystal Metallic",
+     "code": "LAU",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "the dark grey metallic"
+    },
+    "22": {
+     "name": "Granite Crystal Metallic",
+     "code": "LAU",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "the dark grey metallic"
+    },
+    "23": {
+     "name": "Billet Silver Metallic",
+     "code": "JSC",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "a mid grey-blue metallic; Billet Silver is the 2015 silver",
+     "runner_up": "Granite Crystal Metallic"
+    },
+    "24": {
+     "name": "Billet Silver Metallic",
+     "code": "JSC",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "a mid grey-blue metallic; Billet Silver is the 2015 silver",
+     "runner_up": "Granite Crystal Metallic"
+    },
+    "25": {
+     "name": "Billet Silver Metallic",
+     "code": "JSC",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "a mid grey-blue metallic; Billet Silver is the 2015 silver",
+     "runner_up": "Granite Crystal Metallic"
+    },
+    "26": {
+     "name": "Billet Silver Metallic",
+     "code": "JSC",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-autopadre-challenger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "a mid grey-blue metallic; Billet Silver is the 2015 silver",
+     "runner_up": "Granite Crystal Metallic"
+    }
+   }
+  },
+  "DOD_ChallengerHemi_70": {
+   "car_id": 639,
+   "year": 1970,
+   "make": "Dodge",
+   "model": "Challenger R/T Hemi",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Sublime",
+     "code": "FJ5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-lotus-chall70",
+      "da-mci-hic"
+     ],
+     "note": "the lighter of the two lime-green solids; told from Green Go by lightness",
+     "runner_up": "Green Go",
+     "variant": "black stripe"
+    },
+    "2": {
+     "name": "Green Go",
+     "code": "FJ6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-lotus-chall70",
+      "da-mci-hic",
+      "da-atu-1970"
+     ],
+     "note": "the stronger green of the two lime-green solids (Green Go came later in the 1970 year)",
+     "runner_up": "Sublime",
+     "variant": "black stripe"
+    },
+    "3": {
+     "name": "Dark Olive",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a dark olive-khaki metallic; no 1970 Dodge colour was tied to it",
+     "runner_up": "Dark Tan Metallic",
+     "variant": "black stripe"
+    },
+    "4": {
+     "name": "Dark Green Metallic",
+     "code": "EF8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-lotus-chall70",
+      "da-od-chall70"
+     ],
+     "note": "the dark green metallic",
+     "variant": "black stripe"
+    },
+    "5": {
+     "name": "Dark Blue Metallic",
+     "code": "EB7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-lotus-chall70",
+      "da-od-chall70"
+     ],
+     "note": "the deepest of the three blue metallics",
+     "runner_up": "Bright Blue Metallic",
+     "variant": "black stripe"
+    },
+    "6": {
+     "name": "Bright Blue Metallic",
+     "code": "EB5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-lotus-chall70",
+      "da-od-chall70"
+     ],
+     "note": "the mid blue metallic",
+     "runner_up": "Dark Blue Metallic",
+     "variant": "black stripe"
+    },
+    "7": {
+     "name": "Light Blue Metallic",
+     "code": "EB3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-lotus-chall70",
+      "da-od-chall70"
+     ],
+     "note": "the pale blue metallic",
+     "variant": "black stripe"
+    },
+    "8": {
+     "name": "Panther Pink",
+     "code": "FM3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-lotus-chall70",
+      "da-mci-hic"
+     ],
+     "note": "the hot pink-magenta solid; High Impact, built after February 1970",
+     "variant": "black stripe"
+    },
+    "9": {
+     "name": "Plum Crazy",
+     "code": "FC7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-lotus-chall70",
+      "da-mci-hic"
+     ],
+     "note": "the only violet in the 1970 palette; the swatch is much darker than the real colour",
+     "runner_up": "Burgundy",
+     "variant": "black stripe"
+    },
+    "10": {
+     "name": "Bright Red",
+     "code": "FE5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-lotus-chall70",
+      "da-od-chall70"
+     ],
+     "note": "the solid red",
+     "variant": "black stripe"
+    },
+    "11": {
+     "name": "Go-Mango",
+     "code": "EK2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-lotus-chall70",
+      "da-mci-hic"
+     ],
+     "note": "the yellower of the two oranges; told from Hemi Orange by hue only",
+     "runner_up": "Hemi Orange",
+     "variant": "black stripe"
+    },
+    "12": {
+     "name": "Dark Burnt Orange Metallic",
+     "code": "FK5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-lotus-chall70",
+      "da-od-chall70",
+      "da-atu-1970"
+     ],
+     "note": "the brick-red metallic; this is the red-brown metallic of the 1970 list",
+     "runner_up": "Burgundy",
+     "variant": "black stripe"
+    },
+    "13": {
+     "name": "Hemi Orange",
+     "code": "EV2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-lotus-chall70",
+      "da-mci-hic",
+      "da-atu-1970"
+     ],
+     "note": "the deeper, redder orange",
+     "runner_up": "Go-Mango",
+     "variant": "black stripe"
+    },
+    "14": {
+     "name": "Banana",
+     "code": "FY1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-lotus-chall70",
+      "da-mci-hic"
+     ],
+     "note": "the bright yellow solid (Top Banana in Dodge's later naming)",
+     "variant": "black stripe"
+    },
+    "15": {
+     "name": "Light Gold Metallic",
+     "code": "FY4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-lotus-chall70",
+      "da-od-chall70"
+     ],
+     "note": "the pale gold-cream metallic",
+     "variant": "black stripe"
+    },
+    "16": {
+     "name": "Beige",
+     "code": "BL1",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-lotus-chall70",
+      "da-od-chall70"
+     ],
+     "note": "a khaki-tan solid; Beige is the only solid of that colour in the list",
+     "runner_up": "Cream",
+     "variant": "black stripe"
+    },
+    "17": {
+     "name": "White",
+     "code": "EW1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "da-lotus-chall70",
+      "da-od-chall70"
+     ],
+     "note": "the white",
+     "variant": "black stripe"
+    },
+    "18": {
+     "name": "Cream",
+     "code": "DY3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-lotus-chall70",
+      "da-od-chall70"
+     ],
+     "note": "the off-white solid",
+     "runner_up": "White",
+     "variant": "black stripe"
+    },
+    "19": {
+     "name": "Dark Tan Metallic",
+     "code": "FT6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-lotus-chall70",
+      "da-od-chall70"
+     ],
+     "note": "a dark brown metallic; Dark Tan Metallic is the only brown in the 1970 list",
+     "runner_up": "Dark Burnt Orange Metallic",
+     "variant": "black stripe"
+    },
+    "20": {
+     "name": "Black",
+     "code": "TX9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "da-lotus-chall70",
+      "da-od-chall70"
+     ],
+     "note": "the black",
+     "variant": "black stripe"
+    }
+   }
+  },
+  "DOD_ChallengerSRT8392_12": {
+   "car_id": 1557,
+   "year": 2012,
+   "make": "Dodge",
+   "model": "Challenger SRT8 392",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Bright White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "the solid white of the 2012 Challenger; the donor game's palette is generic",
+     "variant": "black stripes"
+    },
+    "2": {
+     "name": "Bright White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "the solid white of the 2012 Challenger; the donor game's palette is generic",
+     "variant": "silver stripes"
+    },
+    "3": {
+     "name": "Bright White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "the solid white of the 2012 Challenger; the donor game's palette is generic",
+     "variant": "red stripes"
+    },
+    "4": {
+     "name": "Bright White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "the solid white of the 2012 Challenger; the donor game's palette is generic"
+    },
+    "5": {
+     "name": "Header Orange",
+     "code": "KL4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-cars-challenger-srt8-392-2012",
+      "db-atu-challenger-2012"
+     ],
+     "note": "the 2012 Challenger's orange; the only orange it had",
+     "variant": "black stripes"
+    },
+    "6": {
+     "name": "Header Orange",
+     "code": "KL4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-cars-challenger-srt8-392-2012",
+      "db-atu-challenger-2012"
+     ],
+     "note": "the 2012 Challenger's orange; the only orange it had",
+     "variant": "silver stripes"
+    },
+    "7": {
+     "name": "Header Orange",
+     "code": "KL4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-cars-challenger-srt8-392-2012",
+      "db-atu-challenger-2012"
+     ],
+     "note": "the 2012 Challenger's orange; the only orange it had"
+    },
+    "8": {
+     "name": "Redline 3 Coat Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "a solid red in the donor game; Redline is the 2012 Challenger's red but is a pearl (TorRed was not on the 2012 list)",
+     "runner_up": "TorRed",
+     "variant": "black stripes"
+    },
+    "9": {
+     "name": "Redline 3 Coat Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "a solid red in the donor game; Redline is the 2012 Challenger's red but is a pearl (TorRed was not on the 2012 list)",
+     "runner_up": "TorRed",
+     "variant": "brown stripes"
+    },
+    "10": {
+     "name": "Redline 3 Coat Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "a solid red in the donor game; Redline is the 2012 Challenger's red but is a pearl (TorRed was not on the 2012 list)",
+     "runner_up": "TorRed",
+     "variant": "silver stripes"
+    },
+    "11": {
+     "name": "Redline 3 Coat Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "a solid red in the donor game; Redline is the 2012 Challenger's red but is a pearl (TorRed was not on the 2012 list)",
+     "runner_up": "TorRed"
+    },
+    "12": {
+     "name": "Blue Streak Pearl",
+     "code": "KCL",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-cars-challenger-srt8-392-2012",
+      "db-atu-challenger-2012"
+     ],
+     "note": "a dark navy metallic; Blue Streak is the 2012 Challenger's only blue and is lighter in the real car",
+     "runner_up": "Blackberry Pearl",
+     "variant": "black stripes"
+    },
+    "13": {
+     "name": "Blue Streak Pearl",
+     "code": "KCL",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-cars-challenger-srt8-392-2012",
+      "db-atu-challenger-2012"
+     ],
+     "note": "a dark navy metallic; Blue Streak is the 2012 Challenger's only blue and is lighter in the real car",
+     "runner_up": "Blackberry Pearl",
+     "variant": "silver stripes"
+    },
+    "14": {
+     "name": "Blue Streak Pearl",
+     "code": "KCL",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-cars-challenger-srt8-392-2012",
+      "db-atu-challenger-2012"
+     ],
+     "note": "a dark navy metallic; Blue Streak is the 2012 Challenger's only blue and is lighter in the real car",
+     "runner_up": "Blackberry Pearl"
+    },
+    "15": {
+     "name": "Pitch Black",
+     "code": "PX8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "the solid black",
+     "variant": "brown stripes"
+    },
+    "16": {
+     "name": "Pitch Black",
+     "code": "PX8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "the solid black",
+     "variant": "silver stripes"
+    },
+    "17": {
+     "name": "Pitch Black",
+     "code": "PX8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "the solid black",
+     "variant": "red stripes"
+    },
+    "18": {
+     "name": "Pitch Black",
+     "code": "PX8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "the solid black"
+    },
+    "19": {
+     "name": "Tungsten Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger"
+     ],
+     "note": "the dark grey metallic (Mineral Gray Metallic is the SRT8's alternative)",
+     "runner_up": "Mineral Gray Metallic",
+     "variant": "black stripes"
+    },
+    "20": {
+     "name": "Tungsten Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger"
+     ],
+     "note": "the dark grey metallic (Mineral Gray Metallic is the SRT8's alternative)",
+     "runner_up": "Mineral Gray Metallic",
+     "variant": "silver stripes"
+    },
+    "21": {
+     "name": "Tungsten Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger"
+     ],
+     "note": "the dark grey metallic (Mineral Gray Metallic is the SRT8's alternative)",
+     "runner_up": "Mineral Gray Metallic",
+     "variant": "red stripes"
+    },
+    "22": {
+     "name": "Tungsten Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger"
+     ],
+     "note": "the dark grey metallic (Mineral Gray Metallic is the SRT8's alternative)",
+     "runner_up": "Mineral Gray Metallic"
+    },
+    "23": {
+     "name": "Bright Silver Metallic",
+     "code": "MS2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "a mid grey-blue metallic; the silver of the 2012 list",
+     "runner_up": "Tungsten Metallic",
+     "variant": "black stripes"
+    },
+    "24": {
+     "name": "Bright Silver Metallic",
+     "code": "MS2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "a mid grey-blue metallic; the silver of the 2012 list",
+     "runner_up": "Tungsten Metallic",
+     "variant": "brown stripes"
+    },
+    "25": {
+     "name": "Bright Silver Metallic",
+     "code": "MS2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "a mid grey-blue metallic; the silver of the 2012 list",
+     "runner_up": "Tungsten Metallic",
+     "variant": "red stripes"
+    },
+    "26": {
+     "name": "Bright Silver Metallic",
+     "code": "MS2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-challenger",
+      "db-cars-challenger-srt8-392-2012"
+     ],
+     "note": "a mid grey-blue metallic; the silver of the 2012 list",
+     "runner_up": "Tungsten Metallic"
+    }
+   }
+  },
+  "DOD_ChallengerSRT8_09": {
+   "car_id": 1035,
+   "year": 2009,
+   "make": "Dodge",
+   "model": "Challenger SRT8",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Hemi Orange Pearl",
+     "code": "FLC",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-cars-challenger-srt8-2009",
+      "db-atu-challenger-2009"
+     ],
+     "note": "a red-orange metallic; the SRT8's five colours are Hemi Orange, Surf Blue, Bright Silver, TorRed and Brilliant Black, and this is the only one left for it",
+     "runner_up": "TorRed"
+    },
+    "2": {
+     "name": "TorRed",
+     "code": "ZR3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-cars-challenger-srt8-2009",
+      "db-stellantis-challenger-2009",
+      "db-atu-challenger-2009"
+     ],
+     "note": "the solid bright red; TorRed was new on the 2009 SRT8"
+    },
+    "3": {
+     "name": "Surf Blue Pearl",
+     "code": "FQD",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-cars-challenger-srt8-2009",
+      "db-atu-challenger-2009"
+     ],
+     "note": "the bright blue; Dodge sold it as B5 Blue",
+     "runner_up": "Deep Water Blue Pearl"
+    },
+    "4": {
+     "name": "Bright Silver Metallic",
+     "code": "MS2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-cars-challenger-srt8-2009",
+      "db-stellantis-challenger-2009"
+     ],
+     "note": "the SRT8's silver; the swatch reads as a mid grey metallic",
+     "runner_up": "Dark Titanium Metallic"
+    },
+    "5": {
+     "name": "Brilliant Black Crystal Pearl",
+     "code": "AXR",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "db-cars-challenger-srt8-2009",
+      "db-stellantis-challenger-2009"
+     ],
+     "note": "the SRT8's black"
+    }
+   }
+  },
+  "DOD_ChargerDaytona_69": {
+   "car_id": 1063,
+   "year": 1969,
+   "make": "Dodge",
+   "model": "Charger Daytona",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Light Blue Metallic",
+     "code": "B3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "the pale blue metallic. The real Daytona came in few colours; the game offers the whole Charger palette",
+     "variant": "white stripe"
+    },
+    "2": {
+     "name": "Bright Turquoise Metallic",
+     "code": "Q5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-daytona-snip",
+      "da-atu-1969"
+     ],
+     "note": "the teal metallic; Bright Turquoise is documented on a real Daytona",
+     "runner_up": "Light Turquoise",
+     "variant": "white stripe"
+    },
+    "3": {
+     "name": "Bright Blue Metallic",
+     "code": "B5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "the mid blue metallic",
+     "variant": "white stripe"
+    },
+    "4": {
+     "name": "Medium Blue Metallic",
+     "code": "B7",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "the deeper blue metallic; told from Dark Blue by lightness",
+     "runner_up": "Dark Blue",
+     "variant": "white stripe"
+    },
+    "5": {
+     "name": "Dark Green Metallic",
+     "code": "F8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "the dark green metallic",
+     "variant": "white stripe"
+    },
+    "6": {
+     "name": "Medium Green Metallic",
+     "code": "F5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "a grey-olive green metallic",
+     "runner_up": "Light Green Metallic",
+     "variant": "white stripe"
+    },
+    "7": {
+     "name": "Light Green Metallic",
+     "code": "F3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "the lighter yellow-green metallic",
+     "runner_up": "Bright Green Metallic",
+     "variant": "white stripe"
+    },
+    "8": {
+     "name": "Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a vivid solid green; the 1969 greens are all metallic, so no name fits",
+     "runner_up": "Bright Green Metallic",
+     "variant": "white stripe"
+    },
+    "9": {
+     "name": "Bright Green Metallic",
+     "code": "F6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-daytona-snip",
+      "da-atu-1969"
+     ],
+     "note": "the bright green metallic; a mid-year 1969 colour that is documented on a real Daytona",
+     "runner_up": "Light Green Metallic",
+     "variant": "white stripe"
+    },
+    "10": {
+     "name": "Yellow",
+     "code": "Y2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-daytona-snip"
+     ],
+     "note": "the solid yellow (Sunflower Yellow in touch-up lists); a yellow Daytona is documented",
+     "variant": "black stripe"
+    },
+    "11": {
+     "name": "Cream",
+     "code": "Y3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "the pale yellow solid",
+     "variant": "black stripe"
+    },
+    "12": {
+     "name": "Light Bronze Metallic",
+     "code": "T3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "a pale peach-tan metallic",
+     "runner_up": "Copper Metallic",
+     "variant": "white stripe"
+    },
+    "13": {
+     "name": "Hemi Orange",
+     "code": "V2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "the orange solid; Go Mango was the other orange of 1969",
+     "runner_up": "Go Mango",
+     "variant": "white stripe"
+    },
+    "14": {
+     "name": "Copper Metallic",
+     "code": "T5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "the orange-brown metallic",
+     "runner_up": "Dark Bronze Metallic",
+     "variant": "white stripe"
+    },
+    "15": {
+     "name": "Charger Red",
+     "code": "R4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-daytona-snip",
+      "da-atu-1969"
+     ],
+     "note": "the bright solid red; documented on a real Daytona",
+     "runner_up": "Red",
+     "variant": "white stripe"
+    },
+    "16": {
+     "name": "Citron Gold",
+     "code": "Y6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69"
+     ],
+     "note": "a muted yellow-tan metallic",
+     "runner_up": "Light Gold Metallic",
+     "variant": "black stripe"
+    },
+    "17": {
+     "name": "White",
+     "code": "W1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "the white",
+     "variant": "black stripe"
+    },
+    "18": {
+     "name": "Beige",
+     "code": "L1",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "a khaki-tan solid",
+     "runner_up": "Cream",
+     "variant": "white stripe"
+    },
+    "19": {
+     "name": "Silver Metallic",
+     "code": "A4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-daytona-snip"
+     ],
+     "note": "the mid grey metallic; Silver is documented on a real Daytona",
+     "variant": "black stripe"
+    },
+    "20": {
+     "name": "Black",
+     "code": "X9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "the black",
+     "variant": "white stripe"
+    }
+   }
+  },
+  "DOD_ChargerFast7_15": {
+   "car_id": 2276,
+   "year": 2015,
+   "make": "Dodge",
+   "model": "Charger",
+   "origin": "port from Forza Horizon 2 Presents Fast & Furious (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Redline Red Tricoat Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-charger"
+     ],
+     "note": "the 2015 Charger's red; the donor game's palette is generic",
+     "runner_up": "TorRed"
+    },
+    "2": {
+     "name": "Pitch Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-charger"
+     ],
+     "note": "the solid black",
+     "runner_up": "Phantom Black Tri-Coat Pearl"
+    },
+    "3": {
+     "name": "Billet Silver Metallic",
+     "code": "JSC",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-charger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "the light silver",
+     "runner_up": "Bright Silver Metallic"
+    },
+    "4": {
+     "name": "Granite Crystal Metallic",
+     "code": "LAU",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-charger",
+      "db-atu-challenger-2015"
+     ],
+     "note": "the mid grey metallic"
+    },
+    "5": {
+     "name": "Bright White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-charger"
+     ],
+     "note": "the solid white",
+     "runner_up": "Ivory Tri-Coat Pearl"
+    }
+   }
+  },
+  "DOD_ChargerFast7_70": {
+   "car_id": 2280,
+   "year": 1970,
+   "make": "Dodge",
+   "model": "Charger R/T (Fast & Furious)",
+   "origin": "port from Forza Horizon 2 Presents Fast & Furious (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": "TX9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70"
+     ],
+     "note": "the black"
+    },
+    "2": {
+     "name": "Gold",
+     "code": "Y6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid70"
+     ],
+     "note": "a saturated gold metallic; 1970 lists Y6 Gold and Y4 Light Gold",
+     "runner_up": "Light Gold Metallic"
+    },
+    "3": {
+     "name": "Bright Red",
+     "code": "FE5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70"
+     ],
+     "note": "the solid red"
+    },
+    "4": {
+     "name": "Red",
+     "code": "R6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid70",
+      "da-atu-1970"
+     ],
+     "note": "the deeper crimson solid; told from Bright Red by lightness",
+     "runner_up": "Burgundy"
+    },
+    "5": {
+     "name": "Dark Green Metallic",
+     "code": "EF8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70"
+     ],
+     "note": "the dark green metallic"
+    },
+    "6": {
+     "name": "Hemi Orange",
+     "code": "EV2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70",
+      "da-mci-hic"
+     ],
+     "note": "the orange solid; Go Mango was the other 1970 orange",
+     "runner_up": "Go Mango"
+    },
+    "7": {
+     "name": "Tan",
+     "code": "T3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid70"
+     ],
+     "note": "a pale peach-tan metallic",
+     "runner_up": "Light Gold Metallic"
+    },
+    "8": {
+     "name": "Dark Burnt Orange Metallic",
+     "code": "FK5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70",
+      "da-atu-1970"
+     ],
+     "note": "the orange-brown metallic",
+     "runner_up": "Go Mango"
+    },
+    "9": {
+     "name": "Dark Blue Metallic",
+     "code": "EB7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70"
+     ],
+     "note": "the deeper blue metallic",
+     "runner_up": "Bright Blue Metallic"
+    },
+    "10": {
+     "name": "Bright Blue Metallic",
+     "code": "EB5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70"
+     ],
+     "note": "the mid blue metallic"
+    },
+    "11": {
+     "name": "Light Blue Metallic",
+     "code": "EB3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70"
+     ],
+     "note": "the pale blue metallic"
+    },
+    "12": {
+     "name": "Light Turquoise Metallic",
+     "code": "Q3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-atu-1970"
+     ],
+     "note": "the bright teal metallic; the only turquoise of 1970"
+    },
+    "13": {
+     "name": "Light Green Metallic",
+     "code": "FF4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70"
+     ],
+     "note": "a bright green metallic",
+     "runner_up": "Green Go"
+    },
+    "14": {
+     "name": "White",
+     "code": "EW1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70"
+     ],
+     "note": "the white"
+    },
+    "15": {
+     "name": "Beige",
+     "code": "BL1",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70"
+     ],
+     "note": "a khaki-tan solid",
+     "runner_up": "Cream"
+    },
+    "16": {
+     "name": "Silver Metallic",
+     "code": "EA4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70"
+     ],
+     "note": "the mid grey metallic (Silver Poly)",
+     "runner_up": "Dark Gray"
+    },
+    "17": {
+     "name": "Sublime",
+     "code": "FJ5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70",
+      "da-mci-hic"
+     ],
+     "note": "a yellow-green metallic; Sublime is the lime green of 1970",
+     "runner_up": "Green Go"
+    },
+    "18": {
+     "name": "Olive Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a grey-olive green metallic; no 1970 Dodge colour was tied to it",
+     "runner_up": "Light Green Metallic"
+    },
+    "19": {
+     "name": "Light Gold Metallic",
+     "code": "FY4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70"
+     ],
+     "note": "the pale gold metallic"
+    },
+    "20": {
+     "name": "Cream",
+     "code": "DY3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70"
+     ],
+     "note": "the pale yellow solid"
+    },
+    "21": {
+     "name": "Green Go",
+     "code": "FJ6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70",
+      "da-mci-hic"
+     ],
+     "note": "the vivid solid green; Green Go is the 1970 bright green",
+     "runner_up": "Sublime"
+    },
+    "22": {
+     "name": "Top Banana",
+     "code": "FY1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70",
+      "da-mci-hic"
+     ],
+     "note": "the bright yellow solid (Y1 Bright Yellow in code lists)"
+    },
+    "23": {
+     "name": "Dark Tan Metallic",
+     "code": "FT6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-lotus-chall70"
+     ],
+     "note": "the brown metallic; the only brown in the 1970 list"
+    },
+    "24": {
+     "name": "Teal",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a dull blue-green metallic; Light Turquoise went to the brighter teal",
+     "runner_up": "Light Turquoise Metallic"
+    },
+    "25": {
+     "name": "Burgundy",
+     "code": "R8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70"
+     ],
+     "note": "the dark maroon metallic (Burgundy Metallic)"
+    }
+   }
+  },
+  "DOD_ChargerRT_69": {
+   "car_id": 513,
+   "year": 1969,
+   "make": "Dodge",
+   "model": "Charger R/T",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Hemi Orange",
+     "code": "V2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "the orange solid; Go Mango was the other orange of 1969",
+     "runner_up": "Go Mango",
+     "variant": "white stripe"
+    },
+    "2": {
+     "name": "Light Gold Metallic",
+     "code": "Y4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "a saturated gold metallic",
+     "runner_up": "Citron Gold",
+     "variant": "white stripe"
+    },
+    "3": {
+     "name": "Charger Red",
+     "code": "R4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "the bright solid red",
+     "runner_up": "Red",
+     "variant": "white stripe"
+    },
+    "4": {
+     "name": "Red",
+     "code": "R6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "the deeper crimson solid; told from Charger Red by lightness",
+     "runner_up": "Charger Red",
+     "variant": "white stripe"
+    },
+    "5": {
+     "name": "Dark Green Metallic",
+     "code": "F8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "the dark green metallic",
+     "variant": "white stripe"
+    },
+    "6": {
+     "name": "Black",
+     "code": "X9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "the black",
+     "variant": "white stripe"
+    },
+    "7": {
+     "name": "Light Bronze Metallic",
+     "code": "T3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "a pale peach-tan metallic",
+     "runner_up": "Copper Metallic",
+     "variant": "white stripe"
+    },
+    "8": {
+     "name": "Copper Metallic",
+     "code": "T5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "the orange-brown metallic",
+     "runner_up": "Dark Bronze Metallic",
+     "variant": "white stripe"
+    },
+    "9": {
+     "name": "Medium Blue Metallic",
+     "code": "B7",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "the deeper blue metallic; told from Dark Blue by lightness",
+     "runner_up": "Dark Blue",
+     "variant": "white stripe"
+    },
+    "10": {
+     "name": "Bright Blue Metallic",
+     "code": "B5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "the mid blue metallic",
+     "variant": "white stripe"
+    },
+    "11": {
+     "name": "Light Blue Metallic",
+     "code": "B3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "the pale blue metallic",
+     "variant": "black stripe"
+    },
+    "12": {
+     "name": "Bright Turquoise Metallic",
+     "code": "Q5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "the teal metallic",
+     "runner_up": "Light Turquoise",
+     "variant": "black stripe"
+    },
+    "13": {
+     "name": "Bright Green Metallic",
+     "code": "F6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "the bright green metallic (a mid-year 1969 colour)",
+     "runner_up": "Light Green Metallic",
+     "variant": "black stripe"
+    },
+    "14": {
+     "name": "White",
+     "code": "W1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "the white",
+     "variant": "black stripe"
+    },
+    "15": {
+     "name": "Beige",
+     "code": "L1",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "a khaki-tan solid",
+     "runner_up": "Cream",
+     "variant": "black stripe"
+    },
+    "16": {
+     "name": "Silver Metallic",
+     "code": "A4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "the mid grey metallic",
+     "variant": "black stripe"
+    },
+    "17": {
+     "name": "Light Green Metallic",
+     "code": "F3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "the lighter yellow-green metallic",
+     "runner_up": "Bright Green Metallic",
+     "variant": "black stripe"
+    },
+    "18": {
+     "name": "Medium Green Metallic",
+     "code": "F5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "a grey-olive green metallic",
+     "runner_up": "Light Green Metallic",
+     "variant": "black stripe"
+    },
+    "19": {
+     "name": "Citron Gold",
+     "code": "Y6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid69"
+     ],
+     "note": "a muted yellow-tan metallic",
+     "runner_up": "Light Gold Metallic",
+     "variant": "black stripe"
+    },
+    "20": {
+     "name": "Cream",
+     "code": "Y3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969"
+     ],
+     "note": "the pale yellow solid",
+     "variant": "black stripe"
+    },
+    "21": {
+     "name": "Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a vivid solid green; the 1969 greens are all metallic, so no name fits",
+     "runner_up": "Bright Green Metallic"
+    },
+    "22": {
+     "name": "Yellow",
+     "code": "Y2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid69",
+      "da-71sb-1969",
+      "da-atu-1969"
+     ],
+     "note": "the solid yellow (Sunflower Yellow in touch-up lists)"
+    }
+   }
+  },
+  "DOD_ChargerSRT8_06": {
+   "car_id": 298,
+   "year": 2006,
+   "make": "Dodge",
+   "model": "Charger SRT8",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Inferno Red Crystal Pearl",
+     "code": "ARH",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "db-stellantis-charger-srt8-2006",
+      "db-autopadre-charger",
+      "db-atu-charger-2006"
+     ],
+     "note": "the red metallic"
+    },
+    "2": {
+     "name": "Brilliant Black Crystal Pearl",
+     "code": "AXR",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "db-stellantis-charger-srt8-2006",
+      "db-autopadre-charger",
+      "db-atu-charger-2006"
+     ],
+     "note": "the black"
+    },
+    "3": {
+     "name": "Bright Silver Metallic",
+     "code": "MS2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "db-stellantis-charger-srt8-2006",
+      "db-autopadre-charger",
+      "db-atu-charger-2006"
+     ],
+     "note": "the light silver"
+    }
+   }
+  },
+  "DOD_ChargerSRT8_12": {
+   "car_id": 1422,
+   "year": 2012,
+   "make": "Dodge",
+   "model": "Charger SRT8",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Redline 3 Coat Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-charger"
+     ],
+     "note": "the 2012 Charger's red, a metallic here; no SRT8-only palette page could be opened",
+     "runner_up": "Pitch Black"
+    },
+    "2": {
+     "name": "Pitch Black",
+     "code": "PX8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-charger",
+      "db-atu-challenger-2012"
+     ],
+     "note": "the solid black"
+    },
+    "3": {
+     "name": "Bright Silver Metallic",
+     "code": "MS2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-charger",
+      "db-atu-challenger-2012"
+     ],
+     "note": "the light silver metallic",
+     "runner_up": "Tungsten Metallic"
+    },
+    "4": {
+     "name": "Tungsten Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-charger",
+      "db-autotrader-charger-srt8-2012"
+     ],
+     "note": "the mid grey metallic; a 2012 SRT8 was seen listed in Tungsten",
+     "runner_up": "Bright Silver Metallic"
+    },
+    "5": {
+     "name": "Bright White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-charger"
+     ],
+     "note": "the solid white"
+    }
+   }
+  },
+  "DOD_ChargerStockCar_07": {
+   "car_id": 1123,
+   "year": 2008,
+   "make": "Dodge",
+   "model": "Charger Stock Car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a stock car with a single swatch (a livery base): the picker shows no colour"
+    }
+   }
+  },
+  "DOD_Coronet_67": {
+   "car_id": 1443,
+   "year": 1967,
+   "make": "Dodge",
+   "model": "Coronet",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour. The real colour: the 1967 Coronet came in many Dodge colours; which one the swatch is was not researched"
+    }
+   }
+  },
+  "DOD_Dart_68": {
+   "car_id": 1332,
+   "year": 1968,
+   "make": "Dodge",
+   "model": "Dart",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "DOD_LCEChargerSRT8_12": {
+   "car_id": 1576,
+   "year": 2012,
+   "make": "Dodge",
+   "model": "Charger SRT LCE",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "DOD_RamSRT10_06": {
+   "car_id": 1052,
+   "year": 2006,
+   "make": "Dodge",
+   "model": "Ram SRT-10",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Inferno Red Crystal Pearl",
+     "code": "ARH",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-wiki-ram-srt10"
+     ],
+     "note": "the 2006 truck's red metallic",
+     "runner_up": "Flame Red"
+    },
+    "2": {
+     "name": "Bright Silver Metallic",
+     "code": "MS2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-wiki-ram-srt10"
+     ],
+     "note": "a pale blue-silver metallic; the page names Mineral Gray for 2006 and Bright Silver for 2004-2005, so the silver is probably carried over",
+     "runner_up": "Mineral Gray Metallic"
+    },
+    "3": {
+     "name": "Black",
+     "code": "PX8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-wiki-ram-srt10"
+     ],
+     "note": "the solid black (the page also lists Brilliant Black Crystal for 2006)",
+     "runner_up": "Brilliant Black Crystal Pearl"
+    }
+   }
+  },
+  "DOD_RampageChallenger_11": {
+   "car_id": 1495,
+   "year": 2010,
+   "make": "Dodge",
+   "model": "Rampage Challenger",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "DOD_SRT4ACR_05": {
+   "car_id": 1306,
+   "year": 2005,
+   "make": "Dodge",
+   "model": "SRT-4 ACR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Orange Blast Pearl",
+     "code": "PVK",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "db-wiki-srt4",
+      "db-cars-srt4-2005"
+     ],
+     "note": "one of the ACR's four colours"
+    },
+    "2": {
+     "name": "Flame Red",
+     "code": "PR4",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "db-wiki-srt4",
+      "db-cars-srt4-2005"
+     ],
+     "note": "the solid red"
+    },
+    "3": {
+     "name": "Black",
+     "code": "PX8",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "db-wiki-srt4",
+      "db-cars-srt4-2005"
+     ]
+    },
+    "4": {
+     "name": "Stone White",
+     "code": "PW1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-wiki-srt4",
+      "db-cars-srt4-2005"
+     ],
+     "note": "the swatch is a pale grey-white; Stone White is the ACR's white"
+    }
+   }
+  },
+  "DOD_SRT4_03": {
+   "car_id": 456,
+   "year": 2003,
+   "make": "Dodge",
+   "model": "Neon SRT-4",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Solar Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-cars-srt4-2003"
+     ],
+     "note": "the SRT-4's yellow (the first cars were yellow)"
+    },
+    "2": {
+     "name": "Flame Red",
+     "code": "PR4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-cars-srt4-2003",
+      "db-wiki-srt4"
+     ],
+     "note": "the solid red"
+    },
+    "3": {
+     "name": "Black",
+     "code": "PX8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-cars-srt4-2003"
+     ]
+    },
+    "4": {
+     "name": "Bright Silver Metallic",
+     "code": "MS2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-cars-srt4-2003"
+     ],
+     "note": "the light silver metallic",
+     "runner_up": "Graphite Metallic"
+    }
+   }
+  },
+  "DOD_ShelbyOmniGLHS_86": {
+   "car_id": 1292,
+   "year": 1986,
+   "make": "Dodge",
+   "model": "Shelby Omni GLH-S",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "DOD_StealthTurbo_96": {
+   "car_id": 457,
+   "year": 1996,
+   "make": "Dodge",
+   "model": "Stealth R/T Turbo",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Firestorm Red",
+     "code": "R71",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-atu-stealth-1996",
+      "db-carspecs-stealth-1996"
+     ],
+     "note": "the solid red"
+    },
+    "2": {
+     "name": "Silver Metallic",
+     "code": "A26",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-atu-stealth-1996",
+      "db-carspecs-stealth-1996"
+     ],
+     "note": "the mid grey metallic",
+     "runner_up": "Galaxy White Pearl"
+    },
+    "3": {
+     "name": "Galaxy White Pearl",
+     "code": "W75",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-atu-stealth-1996",
+      "db-carspecs-stealth-1996"
+     ],
+     "note": "a very pale metallic with a green-grey tint; the 1996 white pearl is the closest",
+     "runner_up": "Silver Metallic"
+    },
+    "4": {
+     "name": "Orchid Pearl",
+     "code": "P82",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-atu-stealth-1996",
+      "db-carspecs-stealth-1996"
+     ],
+     "note": "the magenta-purple metallic"
+    },
+    "5": {
+     "name": "Emerald Green Pearl",
+     "code": "G84",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-atu-stealth-1996",
+      "db-carspecs-stealth-1996"
+     ],
+     "note": "the dark green metallic (touch-up lists call it Emerald Green Metallic)"
+    }
+   }
+  },
+  "DOD_SuperBee_70": {
+   "car_id": 1352,
+   "year": 1970,
+   "make": "Dodge",
+   "model": "Coronet Super Bee",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Plum Crazy",
+     "code": "FC7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-mci-hic"
+     ],
+     "note": "the violet metallic; the only violet of 1970",
+     "variant": "white stripe"
+    },
+    "2": {
+     "name": "Bright Red",
+     "code": "FE5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-lotus-chall70"
+     ],
+     "note": "the solid red",
+     "variant": "black stripe"
+    },
+    "3": {
+     "name": "Hemi Orange",
+     "code": "EV2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-mci-hic"
+     ],
+     "note": "the redder orange of the two solids",
+     "runner_up": "Go Mango",
+     "variant": "white stripe"
+    },
+    "4": {
+     "name": "Dark Burnt Orange Metallic",
+     "code": "FK5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-lotus-chall70"
+     ],
+     "note": "the orange-brown metallic",
+     "variant": "black stripe"
+    },
+    "5": {
+     "name": "Go Mango",
+     "code": "EK2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-mci-hic"
+     ],
+     "note": "the yellower of the two orange solids",
+     "runner_up": "Hemi Orange",
+     "variant": "black stripe"
+    },
+    "6": {
+     "name": "Top Banana",
+     "code": "FY1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-mci-hic"
+     ],
+     "note": "the bright yellow solid (Y1 Bright Yellow in code lists)",
+     "variant": "black stripe"
+    },
+    "7": {
+     "name": "Dark Green Metallic",
+     "code": "EF8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-lotus-chall70"
+     ],
+     "note": "the dark green metallic",
+     "variant": "black stripe"
+    },
+    "8": {
+     "name": "Light Green Metallic",
+     "code": "FF4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-lotus-chall70"
+     ],
+     "note": "a grey-olive green metallic",
+     "runner_up": "Dark Green Metallic",
+     "variant": "black stripe"
+    },
+    "9": {
+     "name": "Sublime",
+     "code": "FJ5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-mci-hic"
+     ],
+     "note": "the lime-yellow green solid",
+     "runner_up": "Green Go",
+     "variant": "white stripe"
+    },
+    "10": {
+     "name": "Green Go",
+     "code": "FJ6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-mci-hic"
+     ],
+     "note": "the bright green solid",
+     "runner_up": "Sublime",
+     "variant": "black stripe"
+    },
+    "11": {
+     "name": "Dark Blue Metallic",
+     "code": "EB7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-lotus-chall70"
+     ],
+     "note": "the deepest of the three blue metallics",
+     "runner_up": "Bright Blue Metallic",
+     "variant": "black stripe"
+    },
+    "12": {
+     "name": "Light Blue Metallic",
+     "code": "EB3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-lotus-chall70"
+     ],
+     "note": "the grey-pale blue metallic",
+     "variant": "black stripe"
+    },
+    "13": {
+     "name": "Bright Blue Metallic",
+     "code": "EB5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-lotus-chall70"
+     ],
+     "note": "the mid blue metallic",
+     "variant": "black stripe"
+    },
+    "14": {
+     "name": "Panther Pink",
+     "code": "FM3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-mci-hic"
+     ],
+     "note": "the pink solid; High Impact, built after February 1970",
+     "variant": "black stripe"
+    },
+    "15": {
+     "name": "Light Gold Metallic",
+     "code": "FY4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-lotus-chall70"
+     ],
+     "note": "the pale gold metallic",
+     "variant": "black stripe"
+    },
+    "16": {
+     "name": "Black",
+     "code": "TX9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-lotus-chall70"
+     ],
+     "note": "the black",
+     "variant": "white stripe"
+    },
+    "17": {
+     "name": "Cream",
+     "code": "DY3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-lotus-chall70"
+     ],
+     "note": "the off-white solid",
+     "runner_up": "White",
+     "variant": "black stripe"
+    },
+    "18": {
+     "name": "White",
+     "code": "EW1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "da-od-mid70",
+      "da-od-chall70",
+      "da-lotus-chall70"
+     ],
+     "note": "the white",
+     "variant": "black stripe"
+    }
+   }
+  },
+  "DOD_ViperCC_03": {
+   "car_id": 482,
+   "year": 2003,
+   "make": "Dodge",
+   "model": "Viper Competition Coupe",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour. The real colour: a competition car, no road-car paint"
+    }
+   }
+  },
+  "DOD_ViperGTSACR_99": {
+   "car_id": 483,
+   "year": 1999,
+   "make": "Dodge",
+   "model": "Viper GTS ACR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Viper Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-viper"
+     ],
+     "note": "the black, no stripes"
+    },
+    "2": {
+     "name": "Viper Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-viper",
+      "db-viperregistry-1999"
+     ],
+     "note": "the black with silver ACR stripes",
+     "variant": "silver stripes"
+    },
+    "3": {
+     "name": "Viper Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-viper"
+     ],
+     "note": "the red, no stripes"
+    },
+    "4": {
+     "name": "Viper Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-viper"
+     ],
+     "note": "the red with silver stripes",
+     "variant": "silver stripes"
+    },
+    "5": {
+     "name": "Viper Bright Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-viper"
+     ],
+     "note": "the silver, no stripes"
+    },
+    "6": {
+     "name": "Viper Bright Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-autopadre-viper",
+      "db-viperregistry-1999"
+     ],
+     "note": "the silver with blue ACR stripes",
+     "variant": "blue stripes"
+    }
+   }
+  },
+  "DOD_ViperGTSRScud_96": {
+   "car_id": 1425,
+   "year": 1996,
+   "make": "Dodge",
+   "model": "Viper GTS-R (Scud Race)",
+   "origin": "arcade car converted from the player's own arcade ROM (arcade_cars.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "an arcade livery car on Viper GTS-R donor's one swatch: no name shown"
+    }
+   }
+  },
+  "DOD_ViperSRT10ACRX_12": {
+   "car_id": 1555,
+   "year": 2010,
+   "make": "Dodge",
+   "model": "Viper SRT10 ACR-X",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "DOD_ViperSRT10ACR_08": {
+   "car_id": 1046,
+   "year": 2008,
+   "make": "Dodge",
+   "model": "Viper SRT10 ACR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Viper Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-wiki-viper-zbii",
+      "db-autopadre-viper"
+     ],
+     "note": "the solid red",
+     "variant": "black centre section"
+    },
+    "2": {
+     "name": "Viper Very Orange Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-wiki-viper-zbii",
+      "db-autopadre-viper"
+     ],
+     "note": "a red-orange metallic; Very Orange is the only orange the ACR had",
+     "runner_up": "Venom Red Metallic",
+     "variant": "black centre section"
+    },
+    "3": {
+     "name": "Venom Red Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "db-autopadre-viper"
+     ],
+     "note": "a dark wine red; Venom Red was a 2008 colour but is not on the ACR list I found",
+     "runner_up": "Viper Violet Pearl",
+     "variant": "black centre section"
+    },
+    "4": {
+     "name": "Viper Bright Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-wiki-viper-zbii",
+      "db-autopadre-viper"
+     ],
+     "note": "the bright blue metallic",
+     "variant": "black centre section"
+    },
+    "5": {
+     "name": "Viper Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "db-wiki-viper-zbii",
+      "db-autopadre-viper"
+     ],
+     "note": "the black, here with red stripes",
+     "variant": "red stripes"
+    }
+   }
+  },
+  "DOD_ViperSRT10_03": {
+   "car_id": 484,
+   "year": 2003,
+   "make": "Dodge",
+   "model": "Viper SRT-10",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Viper Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "db-autopadre-viper"
+     ],
+     "note": "the solid red"
+    },
+    "2": {
+     "name": "Viper Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "db-autopadre-viper"
+     ]
+    },
+    "3": {
+     "name": "Viper Bright Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "db-autopadre-viper"
+     ]
+    }
+   }
+  },
+  "DOD_Xbox360Charger_08": {
+   "car_id": 1166,
+   "year": 2008,
+   "make": "Dodge",
+   "model": "Xbox 360 Charger Stock Car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  }
+ }
+}

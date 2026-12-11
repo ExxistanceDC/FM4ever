@@ -1,0 +1,1183 @@
+{
+ "format": 1,
+ "make": "Mazda",
+ "about": "Mazda paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "mm-atu-1973": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mazda/1973/rx-3",
+   "what": "AutomotiveTouchup, 1973 Mazda (all models): Olympia Blue AK, Phoenix Blue AM, Galac Silver Metallic B5, Angel Blue Metallic B8, Espace Blue Metallic C7, Norden Olive Metallic D4, Concorde Silver Metallic D6, Jewel Green Metallic D8, Alexandrite Gold Metallic D9, Nebula Green ER, Andromeda Green EY, Sunrise Red RH, Stanley White WD, Nova White WP"
+  },
+  "mm-atu-mazda2-2011": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mazda/2011/mazda2",
+   "what": "AutomotiveTouchup, 2011 Mazda2 (aftermarket, several markets mixed): Spirited Green Metallic 36A, Crystal White Pearl 34K, Liquid Silver Metallic / Aluminium Metallic 5C / 38P, True Red A4A, Brilliant Black A3F, Sunlight Silver Metallic 22V, Aquatic Blue Mica 40E, Dolphin Gray Mica 39T and more"
+  },
+  "mm-atu-miata-1994": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mazda/1994/miata",
+   "what": "AutomotiveTouchup, 1994 Mazda Miata (aftermarket): Montego Blue Mica M8 / 2A, Silver Stone Metallic 3L, Laguna Blue Metallic 6W, Black Onyx, White PT, Brilliant Black PZ, Classic Red SU"
+  },
+  "mm-atu-miata-2007": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mazda/2007/mx5-miata",
+   "what": "AutomotiveTouchup, 2007 Mazda MX-5 Miata (aftermarket, several markets mixed): Stormy Blue Mica 35J, Copper Red Mica 32V, True Red A4A, Sunlight Silver Metallic 22V, Galaxy Gray Mica 32S, Brilliant Black A3F, Strato Blue Mica 25E, Winning Blue Metallic 27B, Velocity Red Mica 27A, Titanium Gray Metallic 25G, Titanium Gray II Metallic 29Y, Snowflake Whitewater Pearl Mica 25D, Arctic White A4D, Black Mica 16W / 38A, Marble White A5M, Highland Green Mica 35K and more"
+  },
+  "mm-atu-ms3": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mazda/2009/mazdaspeed3",
+   "what": "AutomotiveTouchup, Mazdaspeed3 (2009 and 2010 pages, aftermarket): Black Mica 16W / 38A, Crystal White Pearl 34K, Metropolitan Gray 36C, True Red A4A, Velocity Red Mica 27A, Celestial Blue Mica 38J, Liquid Silver Metallic 5C / 38P, Kiwi Green Metallic 36V"
+  },
+  "mm-atu-rx7-1985": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mazda/1985/rx7",
+   "what": "AutomotiveTouchup, 1985 Mazda RX7 (aftermarket; names with codes): Sunbeam Silver Metallic K3, Tornado Silver Metallic K8, Rhyl Blue Metallic L6, Sunrise Red RH, Advan Silver Metallic S6, Sound Silver Metallic S7, Desert Brown Metallic T9, Misty Blue Metallic U6, Tender Blue Metallic V3, Custom Silver Metallic V9, Light Beige VG, Formula White WT, Dover White WU and more"
+  },
+  "mm-atu-rx7-1990": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mazda/1990/rx-7",
+   "what": "AutomotiveTouchup, 1990 Mazda (all models, aftermarket): Crystal White UC, Brave Blue Mica 5N, Harbor Blue Metallic 5D, Winning Silver Metallic 1F, Blaze Red SQ, Brilliant Black PX / PZ / A2Y, Noble White WY and more (a long mixed list of Mazda colours of the year)"
+  },
+  "mm-axela-listings": {
+   "url": "https://221616.com/catalog/mazda/axelasport/200310_200906/10030748/photo/387671",
+   "what": "Japanese used-car catalogue (221616.com), Axela Sport November 2005 model captions, seen as search snippets: Strato Blue Mica, Winning Blue Metallic, Sunlight Silver Metallic, Velocity Red Mica, Black Mica, Titanium Gray Metallic II, Carbon Gray Mica, Arctic White (not a maker's chart)"
+  },
+  "mm-cars-miata-2007": {
+   "url": "https://www.cars.com/research/mazda-mx_5_miata-2007/specs/286362",
+   "what": "Cars.com, 2007 Mazda MX-5 Miata Grand Touring colours: True Red, Copper Red Mica, Marble White, Stormy Blue Mica, Sunlight Silver, Highland Green, Brilliant Black, Galaxy Gray Mica"
+  },
+  "mm-cd-ms3-2009": {
+   "url": "https://www.carsdirect.com/2009/mazda/mazdaspeed3/colors",
+   "what": "CarsDirect, 2009 Mazda MAZDASPEED3: four exterior colours, Black Mica, Crystal White Pearl Mica, Metropolitan Gray Mica and True Red (Autobytel's colour page and PaintScratch's four-colour count for 2009 agree, per search results)"
+  },
+  "mm-cd-ms3-2010": {
+   "url": "https://www.carsdirect.com/2010/mazda/mazdaspeed3/colors",
+   "what": "CarsDirect, 2010 Mazda MAZDASPEED3: four exterior colours, Black Mica, Celestial Blue Mica, Liquid Silver Metallic and Velocity Red Mica"
+  },
+  "mm-erix7-rx7": {
+   "url": "https://www.erix7.nl/mazda/rx7col.html",
+   "what": "Erix7 RX-7 colour code overview (owner-built, 'probably not complete yet'; Japan and export codes mixed, grouped by generation and years): SA/FB 1984-85: Sunrise Red RH, Tornado Silver K8, Sunbeam Silver K3, Havana Brown T5, Sparkling Black H1, Formula White WT, Light Beige VG, Dover White WU, Tender Blue V3, Canal Blue V4, Rhyl Blue L6, New Trad Brown (a.k.a. Desert Brown) T9, Sophia Red P5, Opal Green W1, Advan Silver S6, Sound Silver S7, Custom Silver V9; FC 1989-91: Crystal White UC, Blaze Red SQ, Brilliant Black PZ, Harbor Blue 5D, Brave Blue mica 5N (1990-91, not on the Convertible or Turbo II), Winning Silver 1F, Shade Green GU and Noble Green mica VQ (Infini IV and Winning Limited only); FD: Brilliant Black PZ / A3F, Silver Stone 3L, Chaste White PT, Vintage Red NU, Competition Yellow mica J9 (1991-93 R-1), Sunburst Yellow HZ (1997 RS-R, 2001 Bathurst R), Montego Blue M8 (not after 1997), Titanium Gray metallic 25G (2002 Spirit R only), Pure White A3D, Innocent Blue mica 20P, Vintage Red II NT"
+  },
+  "mm-gtcarlot-rx7-1990": {
+   "url": "http://gtcarlot.com/colors/Mazda/RX-7/",
+   "what": "GTCarLot RX-7 colour page (seen as a search snippet; the page itself would not open): the 1990 RX-7's colours are Blaze Red, Brilliant Black, Harbor Blue Metallic, White and Winning Silver Metallic"
+  },
+  "mm-importarchive-rx3": {
+   "url": "https://importarchive.com/mazda/rx3",
+   "what": "ImportArchive, Mazda RX-3 (1972-78) paint colours, 'for vehicles built for the U.S. market' (a 1974 brochure-type list; years are not split): Nova White WP, Concorde Silver Metallic D6, Alexandrite Gold Metallic D9, Harschel Orange OA, Sunset Red RH, Flare Yellow YG, Earth Green EU, Jewel Green Metallic D8, Iris Blue Metallic F3, Phoenix Blue AM, Mercury Blue AB"
+  },
+  "mm-miatanet-1994": {
+   "url": "https://miata.net/faq/america/1994.html",
+   "what": "miata.net US model-year page for the 1994 MX-5 (seen as a search snippet; the page refused the fetch, HTTP 403): Classic Red, White, Laguna Blue Metallic, Brilliant Black, Montego Blue Mica (M Edition only)"
+  },
+  "mm-mngg-rx7": {
+   "url": "https://mngaragegeeks.com/forum/threads/mazda-rx-7-factory-paint-colors.1701/",
+   "what": "MN Garage Geeks forum thread 'Mazda RX-7 factory paint colors' (club members, secondhand): FB 1985: Sparkling Black H1, Sunbeam Silver K3, Rhyl Blue L6, Sunrise Red RH, Advan Silver S6, Sound Silver S7, New Trad Brown T9, Tender Blue V3, Custom Silver V9, Light Beige VG, Dover White WU; FC 1990: Winning Silver 1F, Harbor Blue 5D, Brilliant Black PZ, Blaze Red SQ, Noble White WY, Crystal White UC; FD (Japan codes with years): Silver Stone 3L, Brilliant Black A3F / PZ, Chaste White PT, Vintage Red NU, Sunburst Yellow HZ (1997 RS-R only)"
+  },
+  "mm-moss-miata-1994": {
+   "url": "https://mossmiata.com/miata-1994",
+   "what": "Moss Miata, 1994 Miata specifications (parts supplier): exterior colours White PT, Classic Red SU, Brilliant Black PZ, Laguna Blue 6W, Montego Blue Mica M8 (M Edition only)"
+  },
+  "mm-musa-mazda2-2011": {
+   "url": "https://news.mazdausa.com/download/2011-MAZDA2-Overview.pdf",
+   "what": "Mazda USA 2011 MAZDA2 overview, read with pypdf: available in six exterior colours, Brilliant Black Clearcoat, Liquid Silver, True Red, Crystal White Pearl, Aquatic Blue (late availability) and Spirited Green (the featured colour)"
+  },
+  "mm-musa-ms3-2009": {
+   "url": "https://news.mazdausa.com/download/2009-MAZDASPEED3-Spec.pdf",
+   "what": "Mazda USA 2009 MAZDA3 / MAZDASPEED3 spec sheet, colour and trim page read with pypdf: codes 16W Black Mica, 32V Copper Red Mica, 22V Sunlight Silver Metallic, 37A Golden Sand Metallic, A4A True Red, 35J Stormy Blue Mica, 32S Galaxy Gray Mica, 36C Metropolitan Gray Mica, 34K Crystal White Pearl Mica (the page mixes Mazda3 and Mazdaspeed3 columns, which could not be told apart in the text)"
+  },
+  "mm-newsroom-axela-2004": {
+   "url": "https://newsroom.mazda.com/en/publicity/release/2004/200410/1021e.html",
+   "what": "Mazda press release, Oct 2004, Axela (Japan): new body colour Snowflake White Pearl Mica (not on the 15F)"
+  },
+  "mm-newsroom-axela-2005": {
+   "url": "https://newsroom.mazda.com/en/publicity/release/2005/200511/051122.html",
+   "what": "Mazda press release, Nov 2005, upgraded Axela (Japan): new body colours Copper Red Mica and Carbon Gray Mica on the 20C / 20S / 23S; Carbon Gray Mica and Black Mica on the 20H / 23H; Snowflake White Pearl Mica optional on some grades (it was added in Oct 2004)"
+  },
+  "mm-newsroom-rx8ms": {
+   "url": "https://newsroom.mazda.com/en/publicity/release/2003/200312/1224ae.html",
+   "what": "Mazda press release, 24 Dec 2003 (Japan): the RX-8 Mazdaspeed Version is available in two colours, exclusive Strato Blue Mica and Sunlight Silver Metallic"
+  },
+  "mm-newsroom-spiritr": {
+   "url": "https://newsroom.mazda.com/en/publicity/release/2002/200203/0325e.html",
+   "what": "Mazda press release, March 2002, RX-7 Spirit R (Japan only): body colours Titanium Gray Metallic (exclusive to the Spirit R series), Innocent Blue Mica, Pure White, Brilliant Black and Vintage Red"
+  },
+  "mm-rx7club-fc": {
+   "url": "https://www.rx7club.com/2nd-generation-specific-1986-1992-17/what-all-fc-colors-43940/",
+   "what": "RX7Club forum thread 'what are all the FC colors' (a 2002 post, disputed in places): 1989-1992 codes 5N Brave Blue mica, 5D Harbor Blue metallic, 3G Shadow Silver, 1F Winning Silver, WY Noble White, UC Crystal White, SQ Blaze Red, PZ Brilliant Black"
+  }
+ },
+ "cars": {
+  "MAZ_16_B09_09": {
+   "car_id": 1113,
+   "year": 2009,
+   "make": "Mazda",
+   "model": "#16 race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MAZ_16_B09_10": {
+   "car_id": 1403,
+   "year": 2010,
+   "make": "Mazda",
+   "model": "#16 race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MAZ_2_11": {
+   "car_id": 1261,
+   "year": 2011,
+   "make": "Mazda",
+   "model": "Mazda2",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Spirited Green Metallic",
+     "code": "36A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-musa-mazda2-2011",
+      "mm-atu-mazda2-2011"
+     ],
+     "note": "the green metallic; the launch car's featured colour; the 2011 US Mazda2's colours were Brilliant Black, Liquid Silver, True Red, Crystal White Pearl, Aquatic Blue and Spirited Green"
+    },
+    "2": {
+     "name": "True Red",
+     "code": "A4A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-musa-mazda2-2011",
+      "mm-atu-mazda2-2011"
+     ],
+     "note": "the solid red; the 2011 US Mazda2's colours were Brilliant Black, Liquid Silver, True Red, Crystal White Pearl, Aquatic Blue and Spirited Green"
+    },
+    "3": {
+     "name": "Crystal White Pearl Mica",
+     "code": "34K",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-musa-mazda2-2011",
+      "mm-atu-mazda2-2011"
+     ],
+     "note": "the pearl white; the 2011 US Mazda2's colours were Brilliant Black, Liquid Silver, True Red, Crystal White Pearl, Aquatic Blue and Spirited Green"
+    },
+    "4": {
+     "name": "Liquid Silver Metallic",
+     "code": "38P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-musa-mazda2-2011",
+      "mm-atu-mazda2-2011"
+     ],
+     "note": "the mid silver metallic; the 2011 US Mazda2's colours were Brilliant Black, Liquid Silver, True Red, Crystal White Pearl, Aquatic Blue and Spirited Green"
+    },
+    "5": {
+     "name": "Brilliant Black",
+     "code": "A3F",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-musa-mazda2-2011",
+      "mm-atu-mazda2-2011"
+     ],
+     "note": "the black (Brilliant Black Clearcoat); the 2011 US Mazda2's colours were Brilliant Black, Liquid Silver, True Red, Crystal White Pearl, Aquatic Blue and Spirited Green"
+    }
+   }
+  },
+  "MAZ_55_787B_91": {
+   "car_id": 1335,
+   "year": 1991,
+   "make": "Mazda",
+   "model": "#55 787B race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MAZ_AxelaSport_05": {
+   "car_id": 280,
+   "year": 2005,
+   "make": "Mazda",
+   "model": "Axela Sport",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Winning Blue Metallic",
+     "code": "27B",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-newsroom-axela-2005",
+      "mm-newsroom-axela-2004",
+      "mm-axela-listings",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the bright mid blue metallic; Japanese Axela palette, matched by colour (codes from a touch-up list that is not market-specific)",
+     "runner_up": "Strato Blue Mica"
+    },
+    "2": {
+     "name": "Strato Blue Mica",
+     "code": "25E",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-newsroom-axela-2005",
+      "mm-newsroom-axela-2004",
+      "mm-axela-listings",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the dark blue metallic; Japanese Axela palette, matched by colour (codes from a touch-up list that is not market-specific)",
+     "runner_up": "Winning Blue Metallic"
+    },
+    "3": {
+     "name": "Velocity Red Mica",
+     "code": "27A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-newsroom-axela-2005",
+      "mm-newsroom-axela-2004",
+      "mm-axela-listings",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the red metallic; Japanese Axela palette, matched by colour (codes from a touch-up list that is not market-specific)",
+     "runner_up": "Copper Red Mica"
+    },
+    "4": {
+     "name": "Copper Red Mica",
+     "code": "32V",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-newsroom-axela-2005",
+      "mm-newsroom-axela-2004",
+      "mm-axela-listings",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the dark maroon metallic; Copper Red Mica was added in late 2005; Japanese Axela palette, matched by colour (codes from a touch-up list that is not market-specific)",
+     "runner_up": "Black Cherry Mica"
+    },
+    "5": {
+     "name": "Arctic White",
+     "code": "A4D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-newsroom-axela-2005",
+      "mm-newsroom-axela-2004",
+      "mm-axela-listings",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the solid white; Japanese Axela palette, matched by colour (codes from a touch-up list that is not market-specific)"
+    },
+    "6": {
+     "name": "Snowflake White Pearl Mica",
+     "code": "25D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-newsroom-axela-2005",
+      "mm-newsroom-axela-2004",
+      "mm-axela-listings",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the pearl white metallic; added in October 2004; Japanese Axela palette, matched by colour (codes from a touch-up list that is not market-specific)",
+     "runner_up": "Arctic White"
+    },
+    "7": {
+     "name": "Sunlight Silver Metallic",
+     "code": "22V",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-newsroom-axela-2005",
+      "mm-newsroom-axela-2004",
+      "mm-axela-listings",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the light silver metallic; Japanese Axela palette, matched by colour (codes from a touch-up list that is not market-specific)"
+    },
+    "8": {
+     "name": "Titanium Gray Metallic II",
+     "code": "29Y",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-newsroom-axela-2005",
+      "mm-newsroom-axela-2004",
+      "mm-axela-listings",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the mid grey metallic; Japanese Axela palette, matched by colour (codes from a touch-up list that is not market-specific)",
+     "runner_up": "Carbon Gray Mica"
+    },
+    "9": {
+     "name": "Carbon Gray Mica",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-newsroom-axela-2005",
+      "mm-newsroom-axela-2004",
+      "mm-axela-listings",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the very dark blue-grey metallic; Carbon Gray Mica was added in late 2005 (no code found); Japanese Axela palette, matched by colour (codes from a touch-up list that is not market-specific)",
+     "runner_up": "Titanium Gray Metallic II"
+    },
+    "10": {
+     "name": "Black Mica",
+     "code": "16W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-newsroom-axela-2005",
+      "mm-newsroom-axela-2004",
+      "mm-axela-listings",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the black metallic; Japanese Axela palette, matched by colour (codes from a touch-up list that is not market-specific)"
+    }
+   }
+  },
+  "MAZ_FamiliaMazdaspeed_01": {
+   "car_id": 388,
+   "year": 2001,
+   "make": "Mazda",
+   "model": "Familia Mazdaspeed",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "MAZ_Furai_08": {
+   "car_id": 1229,
+   "year": 2008,
+   "make": "Mazda",
+   "model": "Furai",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown (the Furai concept carries a livery flag)"
+    }
+   }
+  },
+  "MAZ_MX5SL_10": {
+   "car_id": 1233,
+   "year": 2010,
+   "make": "Mazda",
+   "model": "MX-5 SL",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "MAZ_Mazdaspeed3_09": {
+   "car_id": 1076,
+   "year": 2009,
+   "make": "Mazda",
+   "model": "Mazdaspeed3",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "True Red",
+     "code": "A4A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-cd-ms3-2009",
+      "mm-musa-ms3-2009",
+      "mm-atu-ms3"
+     ],
+     "note": "the solid red; the 2009 car had four colours: Black Mica, Crystal White Pearl Mica, Metropolitan Gray Mica, True Red"
+    },
+    "2": {
+     "name": "Crystal White Pearl Mica",
+     "code": "34K",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-cd-ms3-2009",
+      "mm-musa-ms3-2009",
+      "mm-atu-ms3"
+     ],
+     "note": "the white; the only white"
+    },
+    "3": {
+     "name": "Metropolitan Gray Mica",
+     "code": "36C",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-cd-ms3-2009",
+      "mm-musa-ms3-2009",
+      "mm-atu-ms3"
+     ],
+     "note": "the dark grey metallic; the only grey"
+    },
+    "4": {
+     "name": "Black Mica",
+     "code": "16W",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-cd-ms3-2009",
+      "mm-musa-ms3-2009",
+      "mm-atu-ms3"
+     ],
+     "note": "the black metallic; the only black"
+    }
+   }
+  },
+  "MAZ_Mazdaspeed3_10": {
+   "car_id": 1221,
+   "year": 2010,
+   "make": "Mazda",
+   "model": "Mazdaspeed3",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Velocity Red Mica",
+     "code": "27A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-cd-ms3-2010",
+      "mm-atu-ms3"
+     ],
+     "note": "the red metallic; the 2010 car had four colours: Black Mica, Celestial Blue Mica, Liquid Silver Metallic, Velocity Red Mica"
+    },
+    "2": {
+     "name": "Celestial Blue Mica",
+     "code": "38J",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-cd-ms3-2010",
+      "mm-atu-ms3"
+     ],
+     "note": "the sky-blue metallic; the only blue"
+    },
+    "3": {
+     "name": "Liquid Silver Metallic",
+     "code": "38P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-cd-ms3-2010",
+      "mm-atu-ms3"
+     ],
+     "note": "the mid silver metallic; the only silver (the touch-up list gives 5C or 38P)"
+    },
+    "4": {
+     "name": "Black Mica",
+     "code": "16W",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-cd-ms3-2010",
+      "mm-atu-ms3"
+     ],
+     "note": "the black metallic; the only black"
+    }
+   }
+  },
+  "MAZ_Miata_94": {
+   "car_id": 1110,
+   "year": 1994,
+   "make": "Mazda",
+   "model": "MX-5 Miata",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Classic Red",
+     "code": "SU",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-moss-miata-1994",
+      "mm-miatanet-1994",
+      "mm-atu-miata-1994"
+     ],
+     "note": "the solid red"
+    },
+    "2": {
+     "name": "Laguna Blue",
+     "code": "6W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-moss-miata-1994",
+      "mm-miatanet-1994",
+      "mm-atu-miata-1994"
+     ],
+     "note": "a bright mid blue metallic (Laguna Blue Metallic, a 1994-95 colour); Montego Blue Mica (M Edition only) is the dark one",
+     "runner_up": "Montego Blue Mica"
+    },
+    "3": {
+     "name": "White",
+     "code": "PT",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-moss-miata-1994",
+      "mm-miatanet-1994",
+      "mm-atu-miata-1994"
+     ],
+     "note": "the solid white; Mazda's name for it on the 1994 car is plain White (called Chaste White on the RX-7)"
+    },
+    "4": {
+     "name": "Brilliant Black",
+     "code": "PZ",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-moss-miata-1994",
+      "mm-miatanet-1994",
+      "mm-atu-miata-1994"
+     ],
+     "note": "the solid black"
+    }
+   }
+  },
+  "MAZ_RX3_73": {
+   "car_id": 1514,
+   "year": 1973,
+   "make": "Mazda",
+   "model": "RX-3",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Sunset Red",
+     "code": "RH",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-importarchive-rx3",
+      "mm-atu-1973"
+     ],
+     "note": "the solid red; FH1's generic palette, matched by colour to the US RX-3 list (the list is not split by year)",
+     "runner_up": "Sunrise Red"
+    },
+    "2": {
+     "name": "Alexandrite Gold",
+     "code": "D9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-importarchive-rx3",
+      "mm-atu-1973"
+     ],
+     "note": "a tan-gold metallic; the RX-3's only gold; FH1's generic palette, matched by colour to the US RX-3 list (the list is not split by year)",
+     "runner_up": "Concorde Silver"
+    },
+    "3": {
+     "name": "Harschel Orange",
+     "code": "OA",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-importarchive-rx3",
+      "mm-atu-1973"
+     ],
+     "note": "the solid orange; the only orange; FH1's generic palette, matched by colour to the US RX-3 list (the list is not split by year)"
+    },
+    "4": {
+     "name": "Flare Yellow",
+     "code": "YG",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-importarchive-rx3",
+      "mm-atu-1973"
+     ],
+     "note": "the solid yellow; the only yellow; FH1's generic palette, matched by colour to the US RX-3 list (the list is not split by year)"
+    },
+    "5": {
+     "name": "Earth Green",
+     "code": "EU",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mm-importarchive-rx3",
+      "mm-atu-1973"
+     ],
+     "note": "a light yellow-green; Earth Green is the lighter of the RX-3's greens; FH1's generic palette, matched by colour to the US RX-3 list (the list is not split by year)",
+     "runner_up": "Jewel Green"
+    },
+    "6": {
+     "name": "Iris Blue",
+     "code": "F3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mm-importarchive-rx3",
+      "mm-atu-1973"
+     ],
+     "note": "a dark blue-teal metallic; Iris Blue Metallic against the green Jewel Green Metallic (the swatch leans blue); FH1's generic palette, matched by colour to the US RX-3 list (the list is not split by year)",
+     "runner_up": "Jewel Green"
+    },
+    "7": {
+     "name": "Phoenix Blue",
+     "code": "AM",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-importarchive-rx3",
+      "mm-atu-1973"
+     ],
+     "note": "the strong solid blue; FH1's generic palette, matched by colour to the US RX-3 list (the list is not split by year)",
+     "runner_up": "Mercury Blue"
+    },
+    "8": {
+     "name": "Mercury Blue",
+     "code": "AB",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mm-importarchive-rx3",
+      "mm-atu-1973"
+     ],
+     "note": "a bright teal-blue; the solid light blue left after Phoenix Blue; FH1's generic palette, matched by colour to the US RX-3 list (the list is not split by year)",
+     "runner_up": "Phoenix Blue"
+    },
+    "9": {
+     "name": "Concorde Silver",
+     "code": "D6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mm-importarchive-rx3",
+      "mm-atu-1973"
+     ],
+     "note": "a pale blue-grey metallic; the RX-3's silver (Concorde Silver Metallic); FH1's generic palette, matched by colour to the US RX-3 list (the list is not split by year)",
+     "runner_up": "Iris Blue"
+    },
+    "10": {
+     "name": "Nova White",
+     "code": "WP",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-importarchive-rx3",
+      "mm-atu-1973"
+     ],
+     "note": "the solid white; FH1's generic palette, matched by colour to the US RX-3 list (the list is not split by year)",
+     "runner_up": "Stanley White"
+    }
+   }
+  },
+  "MAZ_RX7SpiritR_02": {
+   "car_id": 425,
+   "year": 2002,
+   "make": "Mazda",
+   "model": "RX-7 Spirit R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Titanium Gray",
+     "code": "25G",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-newsroom-spiritr",
+      "mm-erix7-rx7"
+     ],
+     "note": "the light grey metallic (Titanium Gray Metallic, the colour exclusive to the Spirit R)"
+    },
+    "2": {
+     "name": "Brilliant Black",
+     "code": "A3F",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-newsroom-spiritr",
+      "mm-erix7-rx7"
+     ],
+     "note": "the solid black"
+    },
+    "3": {
+     "name": "Pure White",
+     "code": "A3D",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-newsroom-spiritr",
+      "mm-erix7-rx7"
+     ],
+     "note": "the solid white"
+    },
+    "4": {
+     "name": "Innocent Blue Mica",
+     "code": "20P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-newsroom-spiritr",
+      "mm-erix7-rx7"
+     ],
+     "note": "the dark blue metallic; the Spirit R's only blue"
+    },
+    "5": {
+     "name": "Vintage Red",
+     "code": "NT",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-newsroom-spiritr",
+      "mm-erix7-rx7"
+     ],
+     "note": "the solid red (Vintage Red II)"
+    }
+   }
+  },
+  "MAZ_RX7_85": {
+   "car_id": 1480,
+   "year": 1985,
+   "make": "Mazda",
+   "model": "RX-7",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Sunrise Red",
+     "code": "RH",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-mngg-rx7",
+      "mm-atu-rx7-1985"
+     ],
+     "note": "the solid orange-red; Sunrise Red is the RX-7's solid red; the 1984-85 RX-7 list (no 1985 US brochure was found), matched by colour",
+     "runner_up": "Sophia Red"
+    },
+    "2": {
+     "name": "Tender Blue",
+     "code": "V3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-mngg-rx7",
+      "mm-atu-rx7-1985"
+     ],
+     "note": "a light sky-blue metallic; Tender Blue Metallic is the light blue (Canal Blue the other); the 1984-85 RX-7 list (no 1985 US brochure was found), matched by colour",
+     "runner_up": "Canal Blue"
+    },
+    "3": {
+     "name": "Rhyl Blue",
+     "code": "L6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-mngg-rx7",
+      "mm-atu-rx7-1985"
+     ],
+     "note": "a grey-teal metallic; Rhyl Blue Metallic, told from the other blues by being greyer; the 1984-85 RX-7 list (no 1985 US brochure was found), matched by colour",
+     "runner_up": "Opal Green"
+    },
+    "4": {
+     "name": "New Trad Brown",
+     "code": "T9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-mngg-rx7",
+      "mm-atu-rx7-1985"
+     ],
+     "note": "a grey-brown metallic (New Trad Brown Metallic, also sold as Desert Brown); the 1984-85 RX-7 list (no 1985 US brochure was found), matched by colour",
+     "runner_up": "Havana Brown"
+    },
+    "5": {
+     "name": "Sparkling Black",
+     "code": "H1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-mngg-rx7",
+      "mm-atu-rx7-1985"
+     ],
+     "note": "the black metallic (Sparkling Black Metallic); the 1984-85 RX-7 list (no 1985 US brochure was found), matched by colour"
+    },
+    "6": {
+     "name": "Advan Silver",
+     "code": "S6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-mngg-rx7",
+      "mm-atu-rx7-1985"
+     ],
+     "note": "a dark grey metallic; one of the RX-7's three darker silvers (Advan, Sound, Custom), told apart by lightness only; the 1984-85 RX-7 list (no 1985 US brochure was found), matched by colour",
+     "runner_up": "Sound Silver"
+    },
+    "7": {
+     "name": "Sunbeam Silver",
+     "code": "K3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-mngg-rx7",
+      "mm-atu-rx7-1985"
+     ],
+     "note": "a light silver metallic; the 1984-85 RX-7 list (no 1985 US brochure was found), matched by colour",
+     "runner_up": "Custom Silver"
+    },
+    "8": {
+     "name": "Light Beige",
+     "code": "VG",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-mngg-rx7",
+      "mm-atu-rx7-1985"
+     ],
+     "note": "the pale cream solid; the only beige on the 1985 list; the 1984-85 RX-7 list (no 1985 US brochure was found), matched by colour"
+    },
+    "9": {
+     "name": "Formula White",
+     "code": "WT",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-mngg-rx7",
+      "mm-atu-rx7-1985"
+     ],
+     "note": "the solid white; the 1984-85 RX-7 list (no 1985 US brochure was found), matched by colour",
+     "runner_up": "Dover White"
+    }
+   }
+  },
+  "MAZ_RX7_90": {
+   "car_id": 423,
+   "year": 1990,
+   "make": "Mazda",
+   "model": "RX-7",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Crystal White",
+     "code": "UC",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-atu-rx7-1990",
+      "mm-rx7club-fc",
+      "mm-gtcarlot-rx7-1990"
+     ],
+     "note": "the solid white; the 1990 US RX-7's colours are Crystal White, Blaze Red, Brilliant Black, Harbor Blue, Brave Blue Mica and Winning Silver (Noble Green only on the Infini IV / Winning Limited)",
+     "runner_up": "Noble White"
+    },
+    "2": {
+     "name": "Harbor Blue",
+     "code": "5D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-atu-rx7-1990",
+      "mm-rx7club-fc",
+      "mm-gtcarlot-rx7-1990"
+     ],
+     "note": "a grey-blue metallic (Harbor Blue Metallic); the lighter of the two 1990 blues, though Winning Silver could also read blue-grey; the 1990 US RX-7's colours are Crystal White, Blaze Red, Brilliant Black, Harbor Blue, Brave Blue Mica and Winning Silver (Noble Green only on the Infini IV / Winning Limited)",
+     "runner_up": "Winning Silver"
+    },
+    "3": {
+     "name": "Brave Blue Mica",
+     "code": "5N",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-atu-rx7-1990",
+      "mm-rx7club-fc",
+      "mm-gtcarlot-rx7-1990"
+     ],
+     "note": "the dark blue metallic; Brave Blue Mica was on the 1990-91 coupes; the 1990 US RX-7's colours are Crystal White, Blaze Red, Brilliant Black, Harbor Blue, Brave Blue Mica and Winning Silver (Noble Green only on the Infini IV / Winning Limited)",
+     "runner_up": "Harbor Blue"
+    },
+    "4": {
+     "name": "Brilliant Black",
+     "code": "PZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-atu-rx7-1990",
+      "mm-rx7club-fc",
+      "mm-gtcarlot-rx7-1990"
+     ],
+     "note": "the near-black solid (it has a faint green tint, so Noble Green Mica is the other candidate); the 1990 US RX-7's colours are Crystal White, Blaze Red, Brilliant Black, Harbor Blue, Brave Blue Mica and Winning Silver (Noble Green only on the Infini IV / Winning Limited)",
+     "runner_up": "Noble Green Mica"
+    },
+    "5": {
+     "name": "Blaze Red",
+     "code": "SQ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-atu-rx7-1990",
+      "mm-rx7club-fc",
+      "mm-gtcarlot-rx7-1990"
+     ],
+     "note": "the solid red; the 1990 US RX-7's colours are Crystal White, Blaze Red, Brilliant Black, Harbor Blue, Brave Blue Mica and Winning Silver (Noble Green only on the Infini IV / Winning Limited)"
+    }
+   }
+  },
+  "MAZ_RX7_97": {
+   "car_id": 424,
+   "year": 1997,
+   "make": "Mazda",
+   "model": "RX-7",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Vintage Red",
+     "code": "NU",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-mngg-rx7"
+     ],
+     "note": "the solid red; Vintage Red is the FD's red from 1991 to 1998; FD palette from the Japanese-code lists (no US 1997 brochure found)"
+    },
+    "2": {
+     "name": "Sunburst Yellow",
+     "code": "HZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-mngg-rx7"
+     ],
+     "note": "the solid yellow; Sunburst Yellow was the 1997 RS-R's yellow (the 1991-93 R-1 had the mica Competition Yellow instead); FD palette from the Japanese-code lists (no US 1997 brochure found)",
+     "runner_up": "Competition Yellow Mica"
+    },
+    "3": {
+     "name": "Chaste White",
+     "code": "PT",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-mngg-rx7"
+     ],
+     "note": "the solid white; FD palette from the Japanese-code lists (no US 1997 brochure found)"
+    },
+    "4": {
+     "name": "Silver Stone",
+     "code": "3L",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-mngg-rx7"
+     ],
+     "note": "the light silver metallic (Silver Stone Metallic); FD palette from the Japanese-code lists (no US 1997 brochure found)"
+    },
+    "5": {
+     "name": "Brilliant Black",
+     "code": "PZ",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-erix7-rx7",
+      "mm-mngg-rx7"
+     ],
+     "note": "the solid black; FD palette from the Japanese-code lists (no US 1997 brochure found)"
+    }
+   }
+  },
+  "MAZ_RX8Mazdaspeed_04": {
+   "car_id": 426,
+   "year": 2004,
+   "make": "Mazda",
+   "model": "RX-8 Mazdaspeed",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Strato Blue Mica",
+     "code": "25E",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-newsroom-rx8ms",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the dark blue metallic; the Mazdaspeed Version's exclusive blue (code from a touch-up list)"
+    },
+    "2": {
+     "name": "Sunlight Silver Metallic",
+     "code": "22V",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mm-newsroom-rx8ms",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the light silver metallic; the Mazdaspeed Version's other colour"
+    }
+   }
+  },
+  "MAZ_RX8R3_11": {
+   "car_id": 1426,
+   "year": 2011,
+   "make": "Mazda",
+   "model": "RX-8 R3",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "MAZ_RoadsterMazdaspeed_01": {
+   "car_id": 389,
+   "year": 2001,
+   "make": "Mazda",
+   "model": "Roadster Mazdaspeed",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "MAZ_Roadster_07": {
+   "car_id": 626,
+   "year": 2007,
+   "make": "Mazda",
+   "model": "MX-5 Miata",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Stormy Blue Mica",
+     "code": "35J",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-cars-miata-2007",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the dark navy metallic; the NC's dark blue; the 2007 US palette also had Marble White and Highland Green (neither is in the game)"
+    },
+    "2": {
+     "name": "Copper Red Mica",
+     "code": "32V",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-cars-miata-2007",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the dark red-brown metallic; the 2007 US palette also had Marble White and Highland Green (neither is in the game)"
+    },
+    "3": {
+     "name": "True Red",
+     "code": "A4A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-cars-miata-2007",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the solid red; the 2007 US palette also had Marble White and Highland Green (neither is in the game)"
+    },
+    "4": {
+     "name": "Sunlight Silver Metallic",
+     "code": "22V",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-cars-miata-2007",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the light silver metallic; the 2007 US palette also had Marble White and Highland Green (neither is in the game)"
+    },
+    "5": {
+     "name": "Galaxy Gray Mica",
+     "code": "32S",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-cars-miata-2007",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the dark grey metallic; the 2007 US palette also had Marble White and Highland Green (neither is in the game)"
+    },
+    "6": {
+     "name": "Brilliant Black",
+     "code": "A3F",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mm-cars-miata-2007",
+      "mm-atu-miata-2007"
+     ],
+     "note": "the solid black; the 2007 US palette also had Marble White and Highland Green (neither is in the game)"
+    }
+   }
+  }
+ }
+}

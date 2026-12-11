@@ -58,6 +58,8 @@
 #include "game/guest_debug.h"
 #include "app/dev_tools.h"
 #include "game/ai_field_probe.h"
+#include "game/stream_log.h"
+#include "game/stream_retry.h"
 #include "game/title_skip.h"
 
 FM4_DEV_CVAR_BOOL(fm4_debug_guest_memory, false, "FM4",
@@ -314,6 +316,8 @@ REX_HOOK_RAW(sub_822B1850) {
   const uint32_t tag = ctx.r4.u32, size = ctx.r5.u32, align = ctx.r6.u32;
   const uint64_t in_lr = ctx.lr, in_r1 = ctx.r1.u64;
   __imp__sub_822B1850(ctx, base);
+  fm4::stream_log::OnAlloc(tag, size, ctx.r3.u32);  // development build
+  fm4::stream_retry::OnAlloc(tag, size, ctx.r3.u32);  // A track texture with no room is asked for again
   if (ctx.r3.u32 != 0) return;
   // XMemAlloc (sub_822B1620) asks the thread's default heap first and falls back by itself (the
   // system heap, then the XDK's own physical allocator): not a lost allocation.
@@ -405,6 +409,8 @@ REX_HOOK_RAW(sub_822D85A0) {
                 (Load32(base, track + 0x924) - Load32(base, track + 0x920)) / 0x54, v);
   }
   __imp__sub_822D85A0(ctx, base);
+  fm4::stream_log::OnVisibility(base, track);  // development build
+  fm4::stream_retry::Update(ctx, base);
 }
 
 // sub_822A74E8(pvs, waypoint r4, reversed r5, waypoint count r6): a view's .pvs section from the

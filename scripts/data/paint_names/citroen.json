@@ -1,0 +1,504 @@
+{
+ "format": 1,
+ "make": "Citroen",
+ "about": "Citroen paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "citroenet-c4-2008": {
+   "url": "https://citroenet.org.uk/passenger-cars/psa/c4/c4-facelift/facelift1.html",
+   "what": "Citroenet, C4 facelift 2008: new colours Recife Blue (dynamic trim), Bourrasque Blue and Thorium Grey (prestige trims) (seen as a search snippet)"
+  },
+  "fandom-c1": {
+   "url": "https://automobile.fandom.com/wiki/File:20-citroen-c1.jpg",
+   "what": "Automobile wiki, C1 colour list: Lipizzan White, Gallium Grey Metallic, Caldera Black Metallic, Carlinite Blue Metallic and two reds (seen as a search snippet)"
+  },
+  "tpf-ds4": {
+   "url": "https://touchuppaintfactory.co.uk/pages/citroen-ds4",
+   "what": "Touch Up Paint Factory, Citroen DS4: Blanc Banquise EWP, Gris Aluminium EZR, Gris Thorium KTH, Gris Shark KTP, Noir Perla Nera KTV, Bleu Encre EKU, Rouge Rubis EPY, Noyer Americain (Hickory) KDK, Blanc Nacre KWE and more (aftermarket; no years on the page)"
+  },
+  "uk-c1-2010": {
+   "url": "https://xr793.com/wp-content/uploads/2022/09/2010-Citroen-C1-UK.pdf",
+   "what": "Citroen UK C1 brochure 2010 (scan archive), colours page: Scarlet Red, Electra Blue (metallic), Mica Green (metallic), Gallium Grey (metallic), Carlinite Grey (metallic), Caldera Black (metallic); the white's name is not in the page text"
+  },
+  "uk-c4-2010": {
+   "url": "https://xr793.com/wp-content/uploads/2022/09/2010-Citroen-C4-UK.pdf",
+   "what": "Citroen UK C4 brochure 2010 (scan archive): Wicked Red (pearlescent), Polar White, Black (pearlescent), Arctic Steel, Thorium Grey, Bourrasque Blue (the 2010 hatchback's range, a hint for the 2009 coupe)"
+  },
+  "uk-ds3-2011": {
+   "url": "https://xr793.com/wp-content/uploads/2022/09/2011-Citroen-DS3-UK.pdf",
+   "what": "Citroen UK DS3 brochure 2011 (scan archive), colours page: the 11 body colours Belle Ile Blue (metallic), Cherry Red (pearlescent), Obsidian Black (pearlescent), Sport Yellow, Arctic Steel (metallic), Polar White, Sport Red, Botticelli Blue, Thorium Grey (metallic), Manitoba Grey (metallic), Hickory Brown (pearlescent); roofs white, black, Carmen Red, Fuchsia Pink"
+  }
+ },
+ "cars": {
+  "CIT_C1_11": {
+   "car_id": 1357,
+   "year": 2011,
+   "make": "Citroen",
+   "model": "C1",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Scarlet Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "uk-c1-2010"
+     ],
+     "note": "the solid red"
+    },
+    "2": {
+     "name": "Electra Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "uk-c1-2010"
+     ],
+     "note": "metallic; from the 2009 Splash edition on, kept in the range"
+    },
+    "3": {
+     "name": "Mica Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "uk-c1-2010"
+     ],
+     "note": "a grey-green metallic; the brochure shows the name, a weak fit on colour",
+     "runner_up": "Carlinite Grey"
+    },
+    "4": {
+     "name": "Lipizan White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "fandom-c1"
+     ],
+     "note": "the C1's solid white (the brochure's page text does not name it)"
+    },
+    "5": {
+     "name": "Carlinite Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "uk-c1-2010",
+      "fandom-c1"
+     ],
+     "note": "a light silver metallic",
+     "runner_up": "Gallium Grey"
+    },
+    "6": {
+     "name": "Gallium Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "uk-c1-2010",
+      "fandom-c1"
+     ],
+     "note": "a dark grey metallic",
+     "runner_up": "Carlinite Grey"
+    },
+    "7": {
+     "name": "Caldera Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "uk-c1-2010",
+      "fandom-c1"
+     ],
+     "note": "the metallic black"
+    }
+   }
+  },
+  "CIT_C4VTS_09": {
+   "car_id": 1102,
+   "year": 2009,
+   "make": "Citroen",
+   "model": "C4 VTS",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Polar White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "uk-c4-2010"
+     ],
+     "note": "the C4's solid white, called Blanc Banquise in France"
+    },
+    "2": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a mid grey metallic; no C4 coupe grey could be tied to it"
+    },
+    "3": {
+     "name": "Thorium Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "citroenet-c4-2008",
+      "uk-c4-2010"
+     ],
+     "note": "a dark blue-grey metallic; Thorium Grey was new on the C4 in 2008",
+     "runner_up": "Dark Grey"
+    },
+    "4": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a black with the metallic flag; the C4's black (Perla Nera, a pearl) would fit but was not confirmed for the coupe",
+     "runner_up": "Perla Nera Black"
+    },
+    "5": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a near-black navy, solid"
+    },
+    "6": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a very dark navy metallic"
+    },
+    "7": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a near-black blue-grey metallic"
+    },
+    "8": {
+     "name": "Bourrasque Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "citroenet-c4-2008",
+      "uk-c4-2010"
+     ],
+     "note": "a vivid mid blue metallic; Bourrasque Blue was new on the C4 in 2008",
+     "runner_up": "Recife Blue"
+    },
+    "9": {
+     "name": "Brown",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a warm taupe-brown metallic; no matching C4 colour found",
+     "runner_up": "Hickory Brown"
+    },
+    "10": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a solid red; Citroen's name for the coupe's solid red was not confirmed"
+    },
+    "11": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a dark red metallic; the pearlescent reds of the era (Wicked Red, Cherry Red) were not matched to it"
+    }
+   }
+  },
+  "CIT_DS3Racing_11": {
+   "car_id": 1537,
+   "year": 2011,
+   "make": "Citroen",
+   "model": "DS3 Racing",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown (the limited-edition DS3 Racing has one swatch)"
+    }
+   }
+  },
+  "CIT_DS3_11": {
+   "car_id": 1223,
+   "year": 2011,
+   "make": "Citroen",
+   "model": "DS3",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Polar White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "uk-ds3-2011"
+     ],
+     "note": "the solid white",
+     "variant": "light blue roof"
+    },
+    "2": {
+     "name": "Arctic Steel",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "uk-ds3-2011"
+     ],
+     "note": "a light silver metallic",
+     "runner_up": "Manitoba Grey",
+     "variant": "light blue roof"
+    },
+    "3": {
+     "name": "Manitoba Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "uk-ds3-2011"
+     ],
+     "note": "a mid grey metallic; told from Thorium Grey by lightness",
+     "runner_up": "Thorium Grey",
+     "variant": "black roof"
+    },
+    "4": {
+     "name": "Manitoba Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "uk-ds3-2011"
+     ],
+     "note": "a mid grey metallic; told from Thorium Grey by lightness",
+     "runner_up": "Thorium Grey",
+     "variant": "black roof"
+    },
+    "5": {
+     "name": "Thorium Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "uk-ds3-2011"
+     ],
+     "note": "a dark grey metallic",
+     "runner_up": "Manitoba Grey",
+     "variant": "white roof"
+    },
+    "6": {
+     "name": "Sport Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "uk-ds3-2011"
+     ],
+     "note": "the solid red",
+     "variant": "white roof"
+    },
+    "7": {
+     "name": "Sport Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "uk-ds3-2011"
+     ],
+     "note": "the solid red",
+     "variant": "black roof"
+    },
+    "8": {
+     "name": "Cherry Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "uk-ds3-2011"
+     ],
+     "note": "a dark red metallic (a pearlescent in the brochure)",
+     "variant": "black roof"
+    },
+    "9": {
+     "name": "Sport Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "uk-ds3-2011"
+     ],
+     "note": "the solid yellow",
+     "variant": "black roof"
+    },
+    "10": {
+     "name": "Belle Ile Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "uk-ds3-2011"
+     ],
+     "note": "a bright blue metallic; Botticelli Blue is the solid blue",
+     "runner_up": "Botticelli Blue",
+     "variant": "white roof"
+    },
+    "11": {
+     "name": "Obsidian Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "uk-ds3-2011"
+     ],
+     "note": "the black (a pearlescent in the brochure; the swatch is not flagged metallic)",
+     "variant": "white roof"
+    },
+    "12": {
+     "name": "Obsidian Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "uk-ds3-2011"
+     ],
+     "note": "the black, no contrast roof",
+     "variant": "body-colour roof"
+    }
+   }
+  },
+  "CIT_DS4_11": {
+   "car_id": 1421,
+   "year": 2011,
+   "make": "Citroen",
+   "model": "DS4",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Polar White",
+     "code": "EWP",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "tpf-ds4"
+     ],
+     "note": "the solid white (Blanc Banquise)",
+     "variant": "white roof"
+    },
+    "2": {
+     "name": "Aluminium Grey",
+     "code": "EZR",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "tpf-ds4"
+     ],
+     "note": "a pale warm silver metallic; no 2011 brochure found, names come from a DS4 paint list without years",
+     "runner_up": "Arctic Steel",
+     "variant": "black roof"
+    },
+    "3": {
+     "name": "Ruby Red",
+     "code": "EPY",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "tpf-ds4"
+     ],
+     "note": "a bright red metallic (Rouge Rubis Nacre)",
+     "runner_up": "Show Red KHR",
+     "variant": "black roof"
+    },
+    "4": {
+     "name": "Hickory Brown",
+     "code": "KDK",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "tpf-ds4"
+     ],
+     "note": "a khaki-brown metallic (Noyer Americain Nacre)",
+     "runner_up": "Makaha ETV",
+     "variant": "body-colour roof"
+    },
+    "5": {
+     "name": "Ink Blue",
+     "code": "EKU",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "tpf-ds4"
+     ],
+     "note": "a dark blue metallic (Bleu Encre Nacre)",
+     "variant": "body-colour roof"
+    },
+    "6": {
+     "name": "Perla Nera Black",
+     "code": "KTV",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "tpf-ds4"
+     ],
+     "note": "the black",
+     "variant": "body-colour roof"
+    },
+    "7": {
+     "name": "Shark Grey",
+     "code": "KTP",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "tpf-ds4"
+     ],
+     "note": "a mid grey metallic",
+     "runner_up": "Thorium Grey KTH",
+     "variant": "body-colour roof"
+    },
+    "8": {
+     "name": "Arctic Steel",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "tpf-ds4"
+     ],
+     "note": "a pale green-grey metallic; the name is the DS3 / C4 pale metallic, not confirmed on the DS4",
+     "runner_up": "Aluminium Grey",
+     "variant": "black roof"
+    },
+    "9": {
+     "name": "Pearl White",
+     "code": "KWE",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "tpf-ds4"
+     ],
+     "note": "a pale blue-white metallic (Blanc Nacre)",
+     "runner_up": "Arctic Steel",
+     "variant": "black roof"
+    }
+   }
+  }
+ }
+}

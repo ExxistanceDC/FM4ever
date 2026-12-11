@@ -89,7 +89,11 @@ SIDEWINDER_PACK = first_pack([("MotorsportLegends", "5005_merge.slt"), ("Ultimat
 # FM4's newest Tracks.str: the July Car Pack's (offer 37, priority 25037); later packs carry none.
 TRACKS_STR_BASE = DATA / "horizon" / "fm4dlc" / "319143B0" / "Media" / "DLCZips" / "StringTables_pri_25037.zip"
 TITLE_ID = 0x4D530910
-OPENING_RACE = 1053          # Races row of the first-run race (event 500, CareerTypeId 40, Alps 240)
+# Sidewinder's layouts under FM2's snake names: (name, (track id, its reverse's id)), FM3's layouts A-I by id
+SIDEWINDER_SNAKES = [("King Cobra", (49, 58)), ("Boomslang", (50, 59)), ("Death Adder", (51, 60)),
+                     ("Russell's Viper", (52, 61)), ("Copperhead", (53, 62)), ("Malayan Krait", (54, 63)),
+                     ("Diamondback", (55, 64)), ("Inland Taipan", (56, 65)), ("Black Mamba", (57, 66))]
+OPENING_RACE = 1053         # Races row of the first-run race (event 500, CareerTypeId 40, Alps 240)
 
 # -- registry -------------------------------------------------------------------------------------
 # One entry per ported layout.  `borrowed` documents what the pack takes from FM4 as a temporary
@@ -245,9 +249,15 @@ ENV_PORTS = OrderedDict({
     # dirtland, dryland") in Motorsport Legends' tables in every language but EN / JP / DEV: EN's "Tuscany, Italy" in
     # all. FM3 has no description: ours, in the tone of FM4's (the same English text in every language, as New
     # York's).
+    # The layouts take FM2's names (FM2's "Test Track Infield" layouts, each matched to ours by length, FM3's
+    # own Chinese strings agree): given, the same in every language, over FM3's
+    # "Layout A" text, so they need nothing of FM3 and a player without FM3's disc gets them too (given_strings).
     "sidewinder": {"env_id": 22, "tracks": list(range(49, 67)), "package": "4d53091054001009",
                    "fm3_db": SIDEWINDER_PACK[1],
                    "fm3_strings": SIDEWINDER_PACK[2],
+                   "track_names": {tid: {"DisplayName": snake + (" Reverse" if tid >= 58 else ""),
+                                         "ShortDisplayName": "Sidewinder " + snake + (" - R" if tid >= 58 else "")}
+                                   for snake, ids in SIDEWINDER_SNAKES for tid in ids},
                    "en_text": {"IDS_Location_22": None},
                    "description": "A manufacturer's proving ground in the Tuscan hills: a web of private test roads, "
                                   "from fast open sweepers to tight technical sections, joined into nine layouts that "
@@ -795,13 +805,17 @@ def given_strings():
     """shared_strings' form with only the ports whose names are all given, so they need nothing of FM3 (a port not from FM3:
     fm1env.py's Tokyo Circuit): the same text in every language of FM4's own tables. For a player without FM3's disc."""
     out = {}
+    langs = fm4_languages()
     for port in ENV_PORTS.values():
-        if "names" not in port or "location" not in port or set(port["tracks"]) - set(port.get("track_names", {})):
+        if set(port["tracks"]) - set(port.get("track_names", {})):
             continue
-        langs = fm4_languages()
         for t, cols in port["track_names"].items():
             for col, text in cols.items():
                 out.setdefault("Tracks", []).append((f"IDS_{col}_{t}", given_text(text, langs)))
+        # a port with given layout names only (Sidewinder's) leaves its environment's text to FM3's, the names
+        # cache or the installed pack
+        if "names" not in port or "location" not in port:
+            continue
         for col, text in list(port["names"].items()) + [("Location", port["location"]), ("Description", port["description"])]:
             out.setdefault("Environments", []).append((f"IDS_{col}_{port['env_id']}", given_text(text, langs)))
     return out
@@ -873,10 +887,13 @@ def shared_strings():
     if want:
         fm3 = {root: fm3_track_strings({n for n, r in want if r == root}, root) for root in {r for _n, r in want}}
         out["Tracks"] = [(n, {lang: t[n] for lang, t in fm3[root].items() if t.get(n)}) for n, root in want]
-    for port in ports:
-        # given layout names (a port not from FM3: fm1env.py's), the same in every language FM3's tables have
+    langs = None
+    for port in ENV_PORTS.values():
+        # given layout names (a port not from FM3: fm1env.py's; Sidewinder's, even without its FM3 pack here:
+        # they need nothing of it), the same in every language FM3's tables have
         for t, cols in port.get("track_names", {}).items():
-            langs = fm3_strings("Tracks.str", set())
+            if langs is None:
+                langs = fm3_strings("Tracks.str", set())
             for col, text in cols.items():
                 out.setdefault("Tracks", []).append((f"IDS_{col}_{t}", given_text(text, langs)))
     env_items = []

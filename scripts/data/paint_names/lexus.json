@@ -1,0 +1,954 @@
+{
+ "format": 1,
+ "make": "Lexus",
+ "about": "Lexus paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "lrl-atu-is300-03": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/lexus/2003/is300",
+   "what": "AutomotiveTouchup 2003 Lexus IS300 (aftermarket list, may mix years): codes 1C0 Millenium Silver, 1C6 Graphite Gray Pearl, 202 Black, 3P0 Absolutely Red, 576 Solar Yellow, 585 Cibola Gold Metallic, 062 Crystal White Pearl, 6R4 Electric Green Mica, 8N6 Greyish Blue Metallic, 8N8 Intense Blue Pearl, 8P4 Dark Blue Mica"
+  },
+  "lrl-atu-is350-06": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/lexus/2006/is350",
+   "what": "AutomotiveTouchup 2006 Lexus IS350 (aftermarket list, spans later years too): 1G0 Smoky Granite Mica, 1G1 Tungsten Pearl, 202 Black, 212 Obsidian, 3R1 Matador Red Mica, 4P7 Mystic Gold Metallic, 62 Crystal White Pearl, 6U3 Desert Sage Mica, 74 Glacier Frost Mica, 8P8 Blue Onyx Pearl, 8R6 Breakwater Blue Metallic and later-year colours"
+  },
+  "lrl-atu-isf-09": {
+   "url": "https://automotivetouchup.com/touch-up-paint/lexus/2009/is-f",
+   "what": "AutomotiveTouchup 2009 Lexus IS-F (aftermarket list): Millenium Silver Metallic 1C0, Mercury Metallic 1F2, Smoky Granite Mica 1G0, Black 202, Obsidian 212, Matador Red Mica 3R1, Starfire Pearl 077, Ultrasonic Blue Mica 8U1 (the same colours were seen in a search result for a VIN-decoder's 2009 list)"
+  },
+  "lrl-clublexus-lfa": {
+   "url": "https://www.clublexus.com/forums/lfa-model-2012/502970-lexus-lfa-paint-codes-and-media-archive.html",
+   "what": "ClubLexus LFA paint codes and media archive: standard colours Black 212, Metallic Silver 1F2, Pearl Blue 8V8, Pearl Brown 4V2, Pearl Gray 1G0, Pearl Red 3S4, Pearl White 077, Pearl Yellow 5B0, Red 3P0, Whitest White 079 (Pearl Blue, Brown, Red, Yellow and Whitest White exclusive to the LFA; ten colours); special colours include Orange 9K5, Matte Black 9K4, Aqua 9K0, Sky Blue 9J5, Passionate Pink 9J4"
+  },
+  "lrl-gs-bro-13": {
+   "url": "https://xr793.com/wp-content/uploads/2018/11/2013-Lexus-GS.pdf",
+   "what": "Lexus 2013 GS brochure (scan archive), read with pypdf, page 9 'Exterior colors': Deep Sea Mica, Nebula Gray Pearl, Satin Cashmere Metallic, Starfire Pearl, Obsidian, Riviera Red, Meteor Blue Mica, Liquid Platinum, Fire Agate Pearl (nine colours)"
+  },
+  "lrl-is-bro-06": {
+   "url": "https://xr793.com/wp-content/uploads/2025/01/2006-Lexus-IS.pdf",
+   "what": "Lexus 2006 IS brochure (scan archive), read with pypdf, page 17 'Colors': Tungsten Pearl, Glacier Frost Mica, Breakwater Blue Metallic, Blue Onyx Pearl, Black Onyx, Matador Red Mica, Mystic Gold Metallic, Crystal White, Desert Sage Metallic; the search summary of the 2006 spec sheet also names Smoky Granite Mica (ten colours in all)"
+  },
+  "lrl-is-bro-09": {
+   "url": "https://xr793.com/wp-content/uploads/2018/11/2009-Lexus-IS.pdf",
+   "what": "Lexus 2009 IS (IS 250/350 and IS F) brochure (scan archive), read with pypdf, 'Exterior colors' page: Tungsten Pearl, Glacier Frost Mica, Breakwater Blue Metallic, Starfire Pearl, Obsidian, Matador Red Mica, Amber Pearl, Truffle Mica, Black Sapphire Pearl, Smoky Granite Mica; the IS F's own colours are not marked in the extracted text"
+  },
+  "lrl-is-spec-03": {
+   "url": "https://xr793.com/wp-content/uploads/2022/01/2003-Lexus-IS-Specs.pdf",
+   "what": "Lexus Knowledge Center 2003 IS spec sheet (scan archive), read with pypdf, 'Exterior colors' page: Absolutely Red 3P0, Solar Yellow 576, Cibola Gold Metallic 585, Intensa Blue Pearl 8N8, Electric Green Mica 6R4, Millennium Silver Metallic 1C0, Graphite Gray Pearl 1C6, Crystal White 062, Black Onyx 202 (nine colours; the page names only nine)"
+  },
+  "lrl-lexus-press-nur": {
+   "url": "https://pressroom.lexus.com/lexus-introduces-2012-lfa-nurburgring-package/",
+   "what": "Lexus USA press release 2012 LFA Nurburgring Package: four exterior colours, whitest white, orange, black and matte black; matte black a $20,000 option"
+  },
+  "lrl-lexusenth-ct": {
+   "url": "https://lexusenthusiast.com/2010/03/30/lexus-ct-200h-color-options/",
+   "what": "Lexus Enthusiast, CT 200h colour options (2010-03-30, before the US launch): Starfire Pearl, Obsidian, Daybreak Yellow Mica, Smoky Granite Mica, Brown Spice Mica, Tungsten Pearl, Matador Red Mica (seven colours, no codes)"
+  },
+  "lrl-sc-spec-02": {
+   "url": "https://xr793.com/wp-content/uploads/2022/01/2002-Lexus-SC-Specs.pdf",
+   "what": "Lexus Knowledge Center 2002 SC 430 spec sheet (scan archive), read with pypdf, 'Exterior colors' page: Absolutely Red 3P0, Twilight Amethyst Pearl 3P6, Egyptian Sand Pearl 4Q8, Indigo Ink Pearl 8P4, Midnight Pine Pearl 6S6, Millennium Silver Metallic 1C0, White Gold Crystal 065, Black Onyx 202 (eight colours)"
+  },
+  "lrl-sc-spec-97": {
+   "url": "https://xr793.com/wp-content/uploads/2022/01/1997-Lexus-SC-Specs.pdf",
+   "what": "Lexus Knowledge Center 1997 SC spec sheet (scan archive), read with pypdf, page 'Exterior colors' (colour information courtesy of BASF): Bordeaux Pearl 3L4, Renaissance Red 3L2, Shadow Rose Quartz 3K7, Royal Sapphire Pearl 8L5, Classic Green Pearl 6P2, Platinum Metallic 1A0, Diamond White Pearl 051, Black Onyx 202 (eight colours)"
+  },
+  "lrl-vincheck-is300-03": {
+   "url": "https://vincheck.info/report/lexus/is/2003",
+   "what": "VIN-check site's 2003 Lexus IS exterior list, seen as a search snippet: names Bluestone Metallic, Graphite Gray Pearl, Millennium Silver Metallic, Intensa Blue Pearl, Solar Yellow, White Gold Crystal Shine among others; AutoPadre was quoted as saying the 2003 IS 300 had ten exterior colours (page itself would not load)"
+  }
+ },
+ "cars": {
+  "LEX_1_SC430_10": {
+   "car_id": 1406,
+   "year": 2010,
+   "make": "Lexus",
+   "model": "#1 SC 430",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "LEX_CT200h_11": {
+   "car_id": 1366,
+   "year": 2011,
+   "make": "Lexus",
+   "model": "CT 200h",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Starfire Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-lexusenth-ct"
+     ],
+     "note": "the white pearl (no code found)"
+    },
+    "2": {
+     "name": "Tungsten Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-lexusenth-ct"
+     ],
+     "note": "the mid grey silver metallic"
+    },
+    "3": {
+     "name": "Smoky Granite Mica",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-lexusenth-ct"
+     ],
+     "note": "the dark blue-grey metallic",
+     "runner_up": "Obsidian"
+    },
+    "4": {
+     "name": "Obsidian",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-lexusenth-ct"
+     ],
+     "note": "the solid black"
+    },
+    "5": {
+     "name": "Brown Spice Mica",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-lexusenth-ct"
+     ],
+     "note": "the very dark red-brown metallic; the only brown on the list"
+    },
+    "6": {
+     "name": "Matador Red Mica",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-lexusenth-ct"
+     ],
+     "note": "the red metallic; the only red on the list"
+    },
+    "7": {
+     "name": "Daybreak Yellow Mica",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-lexusenth-ct"
+     ],
+     "note": "the golden yellow metallic; the only yellow on the list"
+    }
+   }
+  },
+  "LEX_GS350_13": {
+   "car_id": 1535,
+   "year": 2013,
+   "make": "Lexus",
+   "model": "GS 350",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Nebula Gray Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-gs-bro-13"
+     ],
+     "note": "the mid grey metallic; the darker of the two grey metallics",
+     "runner_up": "Liquid Platinum"
+    },
+    "2": {
+     "name": "Riviera Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-gs-bro-13"
+     ],
+     "note": "the red metallic; the only plain red on the 2013 list",
+     "runner_up": "Fire Agate Pearl"
+    },
+    "3": {
+     "name": "Obsidian",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-gs-bro-13"
+     ],
+     "note": "the solid black"
+    },
+    "4": {
+     "name": "Liquid Platinum",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-gs-bro-13"
+     ],
+     "note": "the light silver metallic",
+     "runner_up": "Nebula Gray Pearl"
+    },
+    "5": {
+     "name": "Starfire Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-gs-bro-13"
+     ],
+     "note": "the white pearl"
+    }
+   }
+  },
+  "LEX_IS300_03": {
+   "car_id": 372,
+   "year": 2003,
+   "make": "Lexus",
+   "model": "IS 300",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Millennium Silver Metallic",
+     "code": "1C0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-is-spec-03",
+      "lrl-atu-is300-03"
+     ],
+     "note": "the light silver metallic",
+     "runner_up": "Bluestone Metallic"
+    },
+    "2": {
+     "name": "Bluestone Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-is-spec-03",
+      "lrl-atu-is300-03",
+      "lrl-vincheck-is300-03"
+     ],
+     "note": "a mid grey metallic; the 2003 list has ten colours but the Lexus sheet names nine, and Bluestone Metallic (a snippet of a VIN-check page, greyish blue code 8N6 on a paint list) is the tenth we could find; the swatch is a neutral grey",
+     "runner_up": "Graphite Gray Pearl"
+    },
+    "3": {
+     "name": "Cibola Gold Metallic",
+     "code": "585",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-is-spec-03",
+      "lrl-atu-is300-03"
+     ],
+     "note": "a dark bronze-brown metallic; the only gold on the list",
+     "runner_up": "Graphite Gray Pearl"
+    },
+    "4": {
+     "name": "Graphite Gray Pearl",
+     "code": "1C6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-is-spec-03",
+      "lrl-atu-is300-03"
+     ],
+     "note": "the dark grey metallic",
+     "runner_up": "Bluestone Metallic"
+    },
+    "5": {
+     "name": "Black Onyx",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lrl-is-spec-03",
+      "lrl-atu-is300-03"
+     ],
+     "note": "the solid black"
+    },
+    "6": {
+     "name": "Crystal White",
+     "code": "062",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-is-spec-03",
+      "lrl-atu-is300-03"
+     ],
+     "note": "the solid white (Crystal White Pearl)"
+    },
+    "7": {
+     "name": "Intensa Blue Pearl",
+     "code": "8N8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-is-spec-03",
+      "lrl-atu-is300-03"
+     ],
+     "note": "the dark blue metallic (Lexus's own sheet spells it Intensa; a paint list says Intense)"
+    },
+    "8": {
+     "name": "Electric Green Mica",
+     "code": "6R4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-is-spec-03",
+      "lrl-atu-is300-03"
+     ],
+     "note": "the very dark green metallic; the only green on the Lexus list (the swatch is darker than the real colour)"
+    },
+    "9": {
+     "name": "Solar Yellow",
+     "code": "576",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lrl-is-spec-03",
+      "lrl-atu-is300-03"
+     ],
+     "note": "the solid yellow"
+    },
+    "10": {
+     "name": "Absolutely Red",
+     "code": "3P0",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lrl-is-spec-03",
+      "lrl-atu-is300-03"
+     ],
+     "note": "the solid red"
+    }
+   }
+  },
+  "LEX_IS350_06": {
+   "car_id": 373,
+   "year": 2006,
+   "make": "Lexus",
+   "model": "IS 350",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Desert Sage Mica",
+     "code": "6U3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-is-bro-06",
+      "lrl-atu-is350-06"
+     ],
+     "note": "a grey-green metallic with a warm tint; of the five grey-looking metallics this is the one with a green cast",
+     "runner_up": "Smoky Granite Mica"
+    },
+    "2": {
+     "name": "Mystic Gold Metallic",
+     "code": "4P7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-is-bro-06",
+      "lrl-atu-is350-06"
+     ],
+     "note": "the pale gold-beige metallic; the only gold on the list"
+    },
+    "3": {
+     "name": "Matador Red Mica",
+     "code": "3R1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lrl-is-bro-06",
+      "lrl-atu-is350-06"
+     ],
+     "note": "the dark red metallic; the only red on the list"
+    },
+    "4": {
+     "name": "Breakwater Blue Metallic",
+     "code": "8R6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-is-bro-06",
+      "lrl-atu-is350-06"
+     ],
+     "note": "the mid teal-blue metallic",
+     "runner_up": "Blue Onyx Pearl"
+    },
+    "5": {
+     "name": "Crystal White",
+     "code": "62",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lrl-is-bro-06",
+      "lrl-atu-is350-06"
+     ],
+     "note": "the solid white (Crystal White Pearl)"
+    },
+    "6": {
+     "name": "Glacier Frost Mica",
+     "code": "74",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-is-bro-06",
+      "lrl-atu-is350-06"
+     ],
+     "note": "a very pale cool-white metallic; Glacier Frost is the pale bluish pearl and Tungsten Pearl the silver, told apart by lightness",
+     "runner_up": "Tungsten Pearl"
+    },
+    "7": {
+     "name": "Glacier Frost Mica",
+     "code": "74",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-is-bro-06",
+      "lrl-atu-is350-06"
+     ],
+     "note": "a pale blue-silver metallic; told from Tungsten Pearl by its blue cast",
+     "runner_up": "Tungsten Pearl"
+    },
+    "8": {
+     "name": "Tungsten Pearl",
+     "code": "1G1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-is-bro-06",
+      "lrl-atu-is350-06"
+     ],
+     "note": "the mid silver metallic",
+     "runner_up": "Glacier Frost Mica"
+    },
+    "9": {
+     "name": "Smoky Granite Mica",
+     "code": "1G0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-is-bro-06",
+      "lrl-atu-is350-06"
+     ],
+     "note": "the dark charcoal metallic",
+     "runner_up": "Blue Onyx Pearl"
+    },
+    "10": {
+     "name": "Black Onyx",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-is-bro-06",
+      "lrl-atu-is350-06"
+     ],
+     "note": "the solid black (Black Onyx; Obsidian in later years)",
+     "runner_up": "Obsidian"
+    }
+   }
+  },
+  "LEX_ISF_09": {
+   "car_id": 1071,
+   "year": 2009,
+   "make": "Lexus",
+   "model": "IS F",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Ultrasonic Blue Mica",
+     "code": "8U1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-atu-isf-09",
+      "lrl-is-bro-09"
+     ],
+     "note": "the vivid deep blue metallic; the IS F's own blue (Breakwater Blue is the IS 250/350's)",
+     "runner_up": "Breakwater Blue Metallic"
+    },
+    "2": {
+     "name": "Matador Red Mica",
+     "code": "3R1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lrl-atu-isf-09",
+      "lrl-is-bro-09"
+     ],
+     "note": "the red metallic"
+    },
+    "3": {
+     "name": "Starfire Pearl",
+     "code": "077",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-atu-isf-09",
+      "lrl-is-bro-09"
+     ],
+     "note": "the white pearl"
+    },
+    "4": {
+     "name": "Mercury Metallic",
+     "code": "1F2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-atu-isf-09",
+      "lrl-is-bro-09"
+     ],
+     "note": "the mid grey metallic (the IS F's silver)",
+     "runner_up": "Tungsten Pearl"
+    },
+    "5": {
+     "name": "Smoky Granite Mica",
+     "code": "1G0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-atu-isf-09",
+      "lrl-is-bro-09"
+     ],
+     "note": "the dark charcoal metallic",
+     "runner_up": "Black Sapphire Pearl"
+    },
+    "6": {
+     "name": "Obsidian",
+     "code": "212",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-atu-isf-09",
+      "lrl-is-bro-09"
+     ],
+     "note": "the black (Obsidian on the 2009 car); the swatch carries the metallic flag",
+     "runner_up": "Black Onyx"
+    }
+   }
+  },
+  "LEX_LFANurburgring_12": {
+   "car_id": 1602,
+   "year": 2012,
+   "make": "Lexus",
+   "model": "LFA Nurburgring Package",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Orange",
+     "code": "9K5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-clublexus-lfa",
+      "lrl-lexus-press-nur"
+     ],
+     "note": "the solid orange; Lexus's Nurburgring Package colour (Orange was a Lexus Color Selection special colour)"
+    },
+    "2": {
+     "name": "Aqua",
+     "code": "9K0",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-clublexus-lfa",
+      "lrl-lexus-press-nur"
+     ],
+     "note": "a bright cyan-turquoise solid; no such colour on the Nurburgring Package (white, orange, black, matte black), so the nearest LFA special colour by hue",
+     "runner_up": "Sky Blue"
+    },
+    "3": {
+     "name": "Pearl Red",
+     "code": "3S4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lrl-clublexus-lfa",
+      "lrl-lexus-press-nur"
+     ],
+     "note": "a dark red metallic; the LFA's own red metallic; the Nurburgring Package had no red",
+     "runner_up": "Red"
+    },
+    "4": {
+     "name": "Matte Black",
+     "code": "9K4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-clublexus-lfa",
+      "lrl-lexus-press-nur"
+     ],
+     "note": "a dark grey solid with no shine: the Nurburgring Package's matte black"
+    },
+    "5": {
+     "name": "Black",
+     "code": "212",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-clublexus-lfa",
+      "lrl-lexus-press-nur"
+     ],
+     "note": "the black (metallic flag); the Nurburgring Package's gloss black"
+    },
+    "6": {
+     "name": "Whitest White",
+     "code": "079",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-clublexus-lfa",
+      "lrl-lexus-press-nur"
+     ],
+     "note": "the solid white; the Nurburgring Package's white"
+    }
+   }
+  },
+  "LEX_LFA_10": {
+   "car_id": 1260,
+   "year": 2010,
+   "make": "Lexus",
+   "model": "LFA",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Whitest White",
+     "code": "079",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-clublexus-lfa"
+     ],
+     "note": "the solid white; exclusive to the LFA"
+    },
+    "2": {
+     "name": "Pearl White",
+     "code": "077",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-clublexus-lfa"
+     ],
+     "note": "the pearl white (metallic flag)",
+     "runner_up": "Whitest White"
+    },
+    "3": {
+     "name": "Metallic Silver",
+     "code": "1F2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-clublexus-lfa"
+     ],
+     "note": "the light grey metallic"
+    },
+    "4": {
+     "name": "Pearl Gray",
+     "code": "1G0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-clublexus-lfa"
+     ],
+     "note": "the dark grey metallic",
+     "runner_up": "Black"
+    },
+    "5": {
+     "name": "Black",
+     "code": "212",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-clublexus-lfa"
+     ],
+     "note": "the solid black"
+    },
+    "6": {
+     "name": "Pearl Blue",
+     "code": "8V8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-clublexus-lfa"
+     ],
+     "note": "the dark blue metallic; exclusive to the LFA"
+    },
+    "7": {
+     "name": "Pearl Yellow",
+     "code": "5B0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-clublexus-lfa"
+     ],
+     "note": "the yellow (the game swatch is solid); exclusive to the LFA"
+    },
+    "8": {
+     "name": "Red",
+     "code": "3P0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-clublexus-lfa"
+     ],
+     "note": "the solid red (Absolutely Red)",
+     "runner_up": "Pearl Red"
+    },
+    "9": {
+     "name": "Pearl Red",
+     "code": "3S4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-clublexus-lfa"
+     ],
+     "note": "the red metallic; exclusive to the LFA",
+     "runner_up": "Red"
+    },
+    "10": {
+     "name": "Pearl Brown",
+     "code": "4V2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-clublexus-lfa"
+     ],
+     "note": "the brown metallic; exclusive to the LFA"
+    }
+   }
+  },
+  "LEX_SC300_97": {
+   "car_id": 1351,
+   "year": 1997,
+   "make": "Lexus",
+   "model": "SC300",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Diamond White Pearl",
+     "code": "051",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-sc-spec-97"
+     ],
+     "note": "the white; the one white of 1997"
+    },
+    "2": {
+     "name": "Platinum Metallic",
+     "code": "1A0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-sc-spec-97"
+     ],
+     "note": "a cool mid-grey metallic; the cooler of the two grey metallics",
+     "runner_up": "Shadow Rose Quartz"
+    },
+    "3": {
+     "name": "Shadow Rose Quartz",
+     "code": "3K7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-sc-spec-97"
+     ],
+     "note": "a warm grey metallic (pinkish taupe); the warmer of the two grey metallics, left over after Platinum",
+     "runner_up": "Platinum Metallic"
+    },
+    "4": {
+     "name": "Renaissance Red",
+     "code": "3L2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-sc-spec-97"
+     ],
+     "note": "the solid bright red; the only solid red on the list"
+    },
+    "5": {
+     "name": "Royal Sapphire Pearl",
+     "code": "8L5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-sc-spec-97"
+     ],
+     "note": "the dark blue metallic; the only blue on the list"
+    },
+    "6": {
+     "name": "Classic Green Pearl",
+     "code": "6P2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-sc-spec-97"
+     ],
+     "note": "the very dark teal-green metallic; the only green on the list"
+    },
+    "7": {
+     "name": "Bordeaux Pearl",
+     "code": "3L4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-sc-spec-97"
+     ],
+     "note": "the dark red-purple metallic; the other red on the list"
+    },
+    "8": {
+     "name": "Black Onyx",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lrl-sc-spec-97"
+     ],
+     "note": "the solid black"
+    }
+   }
+  },
+  "LEX_SC430_02": {
+   "car_id": 436,
+   "year": 2002,
+   "make": "Lexus",
+   "model": "SC 430",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Absolutely Red",
+     "code": "3P0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-sc-spec-02"
+     ],
+     "note": "the solid red (a darker red than the real colour)"
+    },
+    "2": {
+     "name": "Egyptian Sand Pearl",
+     "code": "4Q8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-sc-spec-02"
+     ],
+     "note": "a sandy gold-beige metallic; the only beige on the list",
+     "runner_up": "Midnight Pine Pearl"
+    },
+    "3": {
+     "name": "White Gold Crystal",
+     "code": "065",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-sc-spec-02"
+     ],
+     "note": "the pale pearl white (white gold pearl)",
+     "runner_up": "Millennium Silver Metallic"
+    },
+    "4": {
+     "name": "Millennium Silver Metallic",
+     "code": "1C0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-sc-spec-02"
+     ],
+     "note": "the light silver metallic",
+     "runner_up": "White Gold Crystal"
+    },
+    "5": {
+     "name": "Indigo Ink Pearl",
+     "code": "8P4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lrl-sc-spec-02"
+     ],
+     "note": "the very dark navy metallic; the only blue on the list",
+     "runner_up": "Twilight Amethyst Pearl"
+    },
+    "6": {
+     "name": "Black Onyx",
+     "code": "202",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lrl-sc-spec-02"
+     ],
+     "note": "the solid black"
+    }
+   }
+  },
+  "TOY_25_SC430_08": {
+   "car_id": 1148,
+   "year": 2008,
+   "make": "Lexus",
+   "model": "#25 SC 430",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "TOY_6_SC430_08": {
+   "car_id": 1139,
+   "year": 2008,
+   "make": "Lexus",
+   "model": "#6 SC 430",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "TOY_36_SC430_08": {
+   "car_id": 1087,
+   "year": 2008,
+   "make": "Lexus",
+   "model": "#36 PETRONAS TOM'S SC430",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown (as FM4's SC 430)"
+    }
+   }
+  }
+ }
+}

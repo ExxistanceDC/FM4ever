@@ -1,0 +1,1304 @@
+{
+ "format": 1,
+ "make": "MINI",
+ "about": "MINI paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "mmm-atu-mini-2003": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mini/2003/cooper-s",
+   "what": "AutomotiveTouchup, 2003 MINI Cooper S (aftermarket): Jet Black 668, Pepper White 850, Chili Red 851, Indi Blue Metallic 862, Electric Blue Metallic 870, Dark Silver Metallic 871, British Racing Green Metallic 895, Aspen White 899, Pure Silver Metallic 900, Liquid Yellow 902"
+  },
+  "mmm-atu-mini-2009": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mini/2009/cooper",
+   "what": "AutomotiveTouchup, 2009 MINI Cooper (all trims, aftermarket, several years mixed): Jet Black 668, Pepper White 850, Chili Red 851, Nightfire Red Metallic 857, Dark Silver Metallic 871, British Racing Green Metallic 895 / A67, Pure Silver Metallic 900, Liquid Yellow 902, Astro Black Metallic A25, Mellow Yellow A58, Laser Blue Metallic A59, Sparkling Silver Metallic A60, White Silver Metallic A62, Lightning Blue Metallic A63, Oxygen Blue A74, Hot Chocolate Metallic A88, Horizon Blue Metallic A93, Midnight Black Metallic A94, Interchange Yellow Uni A95"
+  },
+  "mmm-atu-mini-2011": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mini/2011/cooper",
+   "what": "AutomotiveTouchup, 2011 MINI Cooper (all trims, aftermarket): Jet Black 668, Pepper White 850, Chili Red 851, Nightfire Red Metallic 857, Dark Silver Metallic 871, Pure Silver Metallic 900, Royal Gray Metallic A48, Mellow Yellow A58, Laser Blue Metallic A59, Sparkling Silver A60, White Silver Metallic A62, Lightning Blue Metallic A63, British Racing Green Metallic A67, Hot Chocolate Metallic A88, Horizon Blue Metallic A93, Midnight Black Metallic A94, Interchange Yellow A95, Absolute Black Metallic B11, Crystal Silver Metallic B12, Cosmic Blue Metallic B13, True Blue Metallic B14, Light White B15, Pure Red B16, Light Coffee B19, British Racing Green II Metallic B22, Spice Orange Metallic B23, Eclipse Gray Metallic B24, Oxford Green Metallic B26, Ice Blue B28, Reef Blue Metallic B30, Velvet Silver Metallic B31, Highclass Gray Metallic B43, Laguna Green Metallic B46, Kite Blue Metallic B48"
+  },
+  "mmm-atu-mini-2012": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mini/2012/cooper-coupe",
+   "what": "AutomotiveTouchup, 2012 MINI Cooper Coupe (aftermarket, many years mixed): the same code table as the 2011 page plus Bright Yellow B17, Surf Blue B18, Iced Chocolate Metallic B49, Pure Silver II B52, Starlight Blue Metallic B62; Absolute Black Metallic B11, Midnight Black A94, Lightning Blue A63, Cosmic Blue B13, True Blue B14, Spice Orange B23, Eclipse Gray B24"
+  },
+  "mmm-auto123-jcw-coupe-2012": {
+   "url": "https://www.auto123.com/en/new-cars/technical-specs/mini/john-cooper-works/2012/coupe/base/",
+   "what": "Auto123, 2012 MINI John Cooper Works Coupe exterior colours: British Racing Green Metallic, Chili Red, Eclipse Grey Metallic, Lightning Blue Metallic, Pepper White, Spice Orange Metallic, White Silver Metallic"
+  },
+  "mmm-autobytel-clubman-2011": {
+   "url": "https://www.autobytel.com/mini/cooper-clubman/2011/color/",
+   "what": "Autobytel, 2011 MINI Cooper Clubman colours (seen as a search snippet; the page later redirected to an empty page): Chili Red, Eclipse Gray Metallic, British Racing Green II Metallic, Pepper White, White Silver Metallic and more"
+  },
+  "mmm-autoweb-coupe-2012": {
+   "url": "https://www.autoweb.com/mini/cooper-coupe/2012",
+   "what": "AutoWeb, 2012 MINI Cooper Coupe exterior colours (all Coupe trims): Midnight Black Metallic, Lightning Blue Metallic, Reef Blue Metallic, Eclipse Gray Metallic, British Racing Green II Metallic, Laguna Green Metallic, Spice Orange Metallic, Chili Red, Pepper White, White Silver Metallic"
+  },
+  "mmm-brochure-mini-us": {
+   "url": "https://www.auto-brochures.com/makes/Mini/Mini_US%202009.pdf",
+   "what": "MINI USA brochure (filed as 2009, the colour page content looks like model year 2008-2009; read with pypdf): available exterior colours Astro Black, British Racing Green, Chili Red, Pepper White (all models), Lightning Blue, Pure Silver, Sparkling Silver, Mellow Yellow, Dark Silver, Hot Chocolate, Nightfire Red, Laser Blue, White Silver, Oxygen Blue (some model-specific); roof choices: hardtops (Cooper, S, John Cooper Works) Roof Black or Roof White, Clubman Roof Black or Roof Silver, convertible roofs blue, green or black"
+  },
+  "mmm-cars-mini-2003": {
+   "url": "https://www.cars.com/research/mini-cooper_s-2003/specs/",
+   "what": "Cars.com 2003 MINI Cooper S colours (seen as a search snippet): Liquid Yellow, Dark Silver, British Racing Green, Pepper White, Chili Red, Electric Blue (a search summary also named Indi Blue and Cosmos Black for 2003)"
+  },
+  "mmm-cars-mini-2009": {
+   "url": "https://www.cars.com/research/mini-cooper-2009/specs/",
+   "what": "Cars.com 2009 MINI Cooper (all trims incl. John Cooper Works) exterior colours: Nightfire Red Metallic, Oxygen Blue, Lightning Blue Metallic, Sparkling Silver Metallic, Pure Silver, Horizon Blue Metallic, British Racing Green Metallic, Mellow Yellow, Astro Black Metallic, Pepper White, Chili Red, Midnight Black Metallic"
+  },
+  "mmm-carsdirect-clubman-2011": {
+   "url": "https://www.carsdirect.com/mini/clubman/2011/colors",
+   "what": "CarsDirect, 2011 MINI Clubman, 14 exterior colours: British Racing Green II Metallic, Chili Red, Eclipse Gray Metallic, Horizon Blue Metallic, Hot Chocolate Metallic, Ice Blue, Laser Blue Metallic, Midnight Black Metallic, Pepper White, White Silver Metallic, Reef Blue Metallic, Pure Silver Metallic, Sparkling Silver Metallic, Velvet Silver Metallic"
+  },
+  "mmm-edmunds-jcw-2009": {
+   "url": "https://www.edmunds.com/mini/cooper/2009/st-101159563/features-specs/",
+   "what": "Edmunds, 2009 MINI John Cooper Works hardtop (seen as a search summary; the page itself refused the fetch): Chili Red, Dark Silver Metallic, Pure Silver Metallic, Pepper White, Horizon Blue Metallic, Midnight Black Metallic, Laser Blue Metallic, Interchange Yellow, Sparkling Silver Metallic, British Racing Green Metallic; the JCW Clubman's page lists Astro Black Metallic and Lightning Blue Metallic as well"
+  },
+  "mmm-lom-colors": {
+   "url": "https://libraryofmotoring.info/facts/colors/",
+   "what": "Library of Motoring, MINI colours table (names, MINI codes, years of production, no model split): 2002-2013 entries used include Jet Black 668 (2002-2005), Cosmos Black Metallic 303 (2002-2004), Pepper White 850, Chili Red 851, Indi Blue Metallic 862 (2002-2004), Electric Blue Metallic 870 (2002-2006), Dark Silver Metallic 871 (2002-2010), British Racing Green Metallic 895 / A67 (2002-2010), Pure Silver Metallic 900, Liquid Yellow 902 (2002-4/2006), Sparkling Silver A60, White Silver A62 (4/2007 on), Hot Chocolate A88 (2008-2012), Horizon Blue A93 (2009-2011), Midnight Black A94 (2009 on), Interchange Yellow A95 (2009-12/2010), Absolute Black B11, Crystal Silver B12, Cosmic Blue B13, True Blue B14, British Racing Green II B22, Spice Orange B23, Eclipse Gray B24, Ice Blue B28 (12/2010-2014), Reef Blue B30, Lightning Blue A63 (2007-2009 and 2012-2015)"
+  },
+  "mn-cch-mini": {
+   "url": "https://classiccarhub.co.uk/?p=1164",
+   "what": "Classic Car Hub, classic Mini colour codes 1959-2000 (seen as a search summary; the page returned 403): Tartan Red RD-9 1959-1965 (a later list to 1969), Old English White WT-3 1959-1967, Almond Green GN-37 1960-1967, Surf Blue BU-35 1961-1964, Island Blue BU-5 1959-1965"
+  },
+  "mn-cr-970": {
+   "url": "https://classicregister.com/guides/info-guide-1964-1965-austin-mini-cooper-s-970cc-mk1",
+   "what": "Classic Register, info guide 1964-1965 Austin Mini Cooper S 970cc (MK1), section 3 Paint Colours (the BMC parts list AKD 3510, from J. Parnell's book): the six factory roof-on-body pairs, Black on Tartan Red (BK-1 on RD-9), Black on Old English White (BK-1 on WT-3), Old English White (WT-3) on Fiesta Yellow YL-11, on Almond Green GN-37, on Surf Blue BU-35, on Tweed Grey GR-4 (from April 1964); the first colour of a pair is the contrasting roof (the page does not say so; an inference)"
+  },
+  "mn-dealer-s65": {
+   "url": "https://www.classicdriver.com/en/car/morris/mini-cooper-s/1965/1099983",
+   "what": "Classic Driver, a 1965 Morris Mini Cooper S Mk1 1275 in Tartan Red with a black roof (seen as a search summary): the red with a black roof is a real Cooper S pairing"
+  }
+ },
+ "cars": {
+  "AUS_MiniCooperS_65": {
+   "car_id": 1520,
+   "year": 1965,
+   "make": "MINI",
+   "model": "Cooper S",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Tartan Red",
+     "code": "RD-9",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mn-cr-970",
+      "mn-cch-mini"
+     ],
+     "note": "The crimson red, the only red on the 1965 Cooper S list; the red with a white roof is a Cooper pairing, not in the Cooper S guide. The swatch's second colour is the roof, as the real Cooper S pairs: the game's palette is Forza Horizon's, not BMC's, so the shade is only close.",
+     "variant": "white roof"
+    },
+    "2": {
+     "name": "Tartan Red",
+     "code": "RD-9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mn-cr-970",
+      "mn-cch-mini",
+      "mn-dealer-s65"
+     ],
+     "note": "The crimson red, the only red; Black on Tartan Red is on the Cooper S list. The swatch's second colour is the roof, as the real Cooper S pairs: the game's palette is Forza Horizon's, not BMC's, so the shade is only close.",
+     "variant": "black roof"
+    },
+    "3": {
+     "name": "Almond Green",
+     "code": "GN-37",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mn-cr-970",
+      "mn-cch-mini"
+     ],
+     "note": "A muted sage-teal green, the only green; Old English White on Almond Green is on the list. The swatch's second colour is the roof, as the real Cooper S pairs: the game's palette is Forza Horizon's, not BMC's, so the shade is only close.",
+     "variant": "white roof"
+    },
+    "4": {
+     "name": "Old English White",
+     "code": "WT-3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mn-cr-970",
+      "mn-cch-mini"
+     ],
+     "note": "The cream, off-white body; Black on Old English White is on the list. The swatch's second colour is the roof, as the real Cooper S pairs: the game's palette is Forza Horizon's, not BMC's, so the shade is only close.",
+     "variant": "black roof"
+    },
+    "5": {
+     "name": "Surf Blue",
+     "code": "BU-35",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mn-cr-970",
+      "mn-cch-mini"
+     ],
+     "note": "A bright light blue; Old English White on Surf Blue is on the list (the colour chart gives Surf Blue 1961-1964, the guide keeps it for the 970 cc car). The swatch's second colour is the roof, as the real Cooper S pairs: the game's palette is Forza Horizon's, not BMC's, so the shade is only close.",
+     "runner_up": "Island Blue",
+     "variant": "white roof"
+    },
+    "6": {
+     "name": "Island Blue",
+     "code": "BU-5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mn-cch-mini"
+     ],
+     "note": "A mid-dark blue; the Cooper S guide has no second blue, the colour chart has Island Blue for 1959-1965, so it is a candidate only. The swatch's second colour is the roof, as the real Cooper S pairs: the game's palette is Forza Horizon's, not BMC's, so the shade is only close.",
+     "runner_up": "Surf Blue",
+     "variant": "white roof"
+    },
+    "7": {
+     "name": "Tweed Grey",
+     "code": "GR-4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mn-cr-970",
+      "mn-cch-mini"
+     ],
+     "note": "The neutral mid grey; Old English White on Tweed Grey is on the list (from April 1964). The swatch's second colour is the roof, as the real Cooper S pairs: the game's palette is Forza Horizon's, not BMC's, so the shade is only close.",
+     "variant": "white roof"
+    },
+    "8": {
+     "name": "Black",
+     "code": "BK-1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mn-cr-970"
+     ],
+     "note": "The black body with a black roof (a plain black Mini); BK-1 is the roof colour of the pairs on the list. The game's palette is Forza Horizon's, not BMC's.",
+     "variant": "black roof"
+    }
+   }
+  },
+  "MIN_Clubman_11": {
+   "car_id": 1349,
+   "year": 2011,
+   "make": "MINI",
+   "model": "Cooper S Clubman",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Chili Red",
+     "code": "851",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-carsdirect-clubman-2011",
+      "mmm-autobytel-clubman-2011",
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors"
+     ],
+     "note": "the solid red. The second colour of the swatch is the roof (the Clubman was offered with a black or a silver roof).",
+     "variant": "black roof"
+    },
+    "2": {
+     "name": "Chili Red",
+     "code": "851",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-carsdirect-clubman-2011",
+      "mmm-autobytel-clubman-2011",
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors"
+     ],
+     "note": "the solid red. The second colour of the swatch is the roof (the Clubman was offered with a black or a silver roof).",
+     "variant": "silver roof"
+    },
+    "3": {
+     "name": "Pepper White",
+     "code": "850",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-carsdirect-clubman-2011",
+      "mmm-autobytel-clubman-2011",
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors"
+     ],
+     "note": "the off-white solid; Pepper White rather than Light White (B15). The second colour of the swatch is the roof (the Clubman was offered with a black or a silver roof).",
+     "runner_up": "Light White",
+     "variant": "black roof"
+    },
+    "4": {
+     "name": "White Silver Metallic",
+     "code": "A62",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-carsdirect-clubman-2011",
+      "mmm-autobytel-clubman-2011",
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors"
+     ],
+     "note": "a very pale silver metallic; White Silver (Pure Silver and Sparkling Silver were the darker silvers). The second colour of the swatch is the roof (the Clubman was offered with a black or a silver roof).",
+     "runner_up": "Pure Silver Metallic",
+     "variant": "black roof"
+    },
+    "5": {
+     "name": "Eclipse Gray Metallic",
+     "code": "B24",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-carsdirect-clubman-2011",
+      "mmm-autobytel-clubman-2011",
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors"
+     ],
+     "note": "a dark grey metallic; Eclipse Gray is the 2011 dark grey. The second colour of the swatch is the roof (the Clubman was offered with a black or a silver roof).",
+     "runner_up": "Dark Silver Metallic",
+     "variant": "silver roof"
+    },
+    "6": {
+     "name": "Laser Blue Metallic",
+     "code": "A59",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-carsdirect-clubman-2011",
+      "mmm-autobytel-clubman-2011",
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors"
+     ],
+     "note": "a bright mid blue metallic; Laser Blue is the bright blue of the 2011 Clubman list. The second colour of the swatch is the roof (the Clubman was offered with a black or a silver roof).",
+     "runner_up": "Horizon Blue Metallic",
+     "variant": "black roof"
+    },
+    "7": {
+     "name": "Laser Blue Metallic",
+     "code": "A59",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-carsdirect-clubman-2011",
+      "mmm-autobytel-clubman-2011",
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors"
+     ],
+     "note": "a bright mid blue metallic. The second colour of the swatch is the roof (the Clubman was offered with a black or a silver roof).",
+     "runner_up": "Horizon Blue Metallic",
+     "variant": "silver roof"
+    },
+    "8": {
+     "name": "British Racing Green II Metallic",
+     "code": "B22",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-carsdirect-clubman-2011",
+      "mmm-autobytel-clubman-2011",
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors"
+     ],
+     "note": "a very dark green metallic; the only green. The second colour of the swatch is the roof (the Clubman was offered with a black or a silver roof).",
+     "variant": "silver roof"
+    },
+    "9": {
+     "name": "Midnight Black Metallic",
+     "code": "A94",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-carsdirect-clubman-2011",
+      "mmm-autobytel-clubman-2011",
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors"
+     ],
+     "note": "the black metallic; Midnight Black is the Clubman's black in the 2011 list. The second colour of the swatch is the roof (the Clubman was offered with a black or a silver roof).",
+     "runner_up": "Absolute Black Metallic",
+     "variant": "silver roof"
+    },
+    "10": {
+     "name": "Midnight Black Metallic",
+     "code": "A94",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-carsdirect-clubman-2011",
+      "mmm-autobytel-clubman-2011",
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors"
+     ],
+     "note": "the black metallic; roof in body colour.",
+     "runner_up": "Absolute Black Metallic"
+    }
+   }
+  },
+  "MIN_CooperS_03": {
+   "car_id": 308,
+   "year": 2003,
+   "make": "MINI",
+   "model": "Cooper S",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Electric Blue Metallic",
+     "code": "870",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2003",
+      "mmm-lom-colors",
+      "mmm-cars-mini-2003"
+     ],
+     "note": "a bright light blue metallic; the 2003 Cooper S's light blue (Indi Blue is the dark one)",
+     "runner_up": "Indi Blue Metallic"
+    },
+    "2": {
+     "name": "Indi Blue Metallic",
+     "code": "862",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2003",
+      "mmm-lom-colors",
+      "mmm-cars-mini-2003"
+     ],
+     "note": "a very dark blue; Indi Blue Metallic (2002-2004) is the deep blue of the 2003 list",
+     "runner_up": "Electric Blue Metallic"
+    },
+    "3": {
+     "name": "British Racing Green Metallic",
+     "code": "895",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2003",
+      "mmm-lom-colors",
+      "mmm-cars-mini-2003"
+     ],
+     "note": "a very dark green; the only green of the 2003 list (Silk Green ended in March 2003)"
+    },
+    "4": {
+     "name": "Liquid Yellow",
+     "code": "902",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-atu-mini-2003",
+      "mmm-lom-colors",
+      "mmm-cars-mini-2003"
+     ],
+     "note": "the solid yellow; the only yellow"
+    },
+    "5": {
+     "name": "Chili Red",
+     "code": "851",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-atu-mini-2003",
+      "mmm-lom-colors",
+      "mmm-cars-mini-2003"
+     ],
+     "note": "the solid red (Velvet Red 903 was the other 2003 red, a metallic)",
+     "runner_up": "Velvet Red"
+    },
+    "6": {
+     "name": "Pepper White",
+     "code": "850",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-atu-mini-2003",
+      "mmm-lom-colors",
+      "mmm-cars-mini-2003"
+     ],
+     "note": "the off-white solid"
+    },
+    "7": {
+     "name": "Dark Silver Metallic",
+     "code": "871",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2003",
+      "mmm-lom-colors",
+      "mmm-cars-mini-2003"
+     ],
+     "note": "a dark grey metallic; Dark Silver (Pure Silver is the light one)",
+     "runner_up": "Pure Silver Metallic"
+    },
+    "8": {
+     "name": "Jet Black",
+     "code": "668",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2003",
+      "mmm-lom-colors",
+      "mmm-cars-mini-2003"
+     ],
+     "note": "the solid black (Cosmos Black Metallic 303 was the metallic black)",
+     "runner_up": "Cosmos Black Metallic"
+    }
+   }
+  },
+  "MIN_Coopers_11": {
+   "car_id": 1522,
+   "year": 2011,
+   "make": "MINI",
+   "model": "Cooper S",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Chili Red",
+     "code": "851",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a deep red solid; Chili Red is the 2011 red (Pure Red B16 is a 2011-2012 alternative). The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Pure Red"
+    },
+    "2": {
+     "name": "Chili Red",
+     "code": "851",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a deep red solid. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Pure Red",
+     "variant": "slightly darker red roof"
+    },
+    "3": {
+     "name": "Ice Blue",
+     "code": "B28",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a pale blue-grey solid; Ice Blue (from December 2010) is the 2011 pale blue. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Horizon Blue Metallic"
+    },
+    "4": {
+     "name": "Ice Blue",
+     "code": "B28",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a pale blue-grey solid. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Horizon Blue Metallic",
+     "variant": "darker blue-grey roof"
+    },
+    "5": {
+     "name": "Ice Blue",
+     "code": "B28",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a pale blue-grey solid; this and the previous swatch carry the same roof colour (the game's difference is not in the roof). The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Horizon Blue Metallic",
+     "variant": "darker blue-grey roof"
+    },
+    "6": {
+     "name": "Pepper White",
+     "code": "850",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "an off-white solid; Pepper White rather than Light White (B15). The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Light White"
+    },
+    "7": {
+     "name": "Pepper White",
+     "code": "850",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "an off-white solid. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Light White",
+     "variant": "off-white roof (same colour)"
+    },
+    "8": {
+     "name": "British Racing Green II Metallic",
+     "code": "B22",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a very dark green metallic; the 2011 green (British Racing Green II replaced the older one in 2011). The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof."
+    },
+    "9": {
+     "name": "British Racing Green II Metallic",
+     "code": "B22",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a very dark green metallic. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "variant": "same-colour roof"
+    },
+    "10": {
+     "name": "Eclipse Gray Metallic",
+     "code": "B24",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a dark grey-blue metallic; Eclipse Gray (2011) rather than Royal Gray A48 or Dark Silver. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Royal Gray Metallic"
+    },
+    "11": {
+     "name": "Eclipse Gray Metallic",
+     "code": "B24",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a dark grey-blue metallic. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Royal Gray Metallic",
+     "variant": "dark grey roof"
+    },
+    "12": {
+     "name": "Eclipse Gray Metallic",
+     "code": "B24",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a dark grey-blue metallic; this and the previous swatch carry the same roof colour. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Royal Gray Metallic",
+     "variant": "dark grey roof"
+    },
+    "13": {
+     "name": "Hot Chocolate Metallic",
+     "code": "A88",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a very dark brown metallic; the only brown of the 2011 list apart from the lighter Light Coffee. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Light Coffee"
+    },
+    "14": {
+     "name": "Hot Chocolate Metallic",
+     "code": "A88",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a very dark brown metallic. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Light Coffee",
+     "variant": "dark brown roof"
+    },
+    "15": {
+     "name": "Hot Chocolate Metallic",
+     "code": "A88",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a very dark brown metallic. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Light Coffee",
+     "variant": "white roof"
+    },
+    "16": {
+     "name": "Laser Blue Metallic",
+     "code": "A59",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a deep royal blue metallic; MINI's 2011 blues were Laser Blue, Horizon Blue, Reef Blue, True Blue and Cosmic Blue and the deep blue could be several of them. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Reef Blue Metallic"
+    },
+    "17": {
+     "name": "Laser Blue Metallic",
+     "code": "A59",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a deep royal blue metallic. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Reef Blue Metallic",
+     "variant": "dark blue roof"
+    },
+    "18": {
+     "name": "Laser Blue Metallic",
+     "code": "A59",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a deep royal blue metallic; same roof colour as the previous swatch. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Reef Blue Metallic",
+     "variant": "dark blue roof"
+    },
+    "19": {
+     "name": "Absolute Black Metallic",
+     "code": "B11",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a black metallic; MINI's 2011 blacks were Absolute Black (B11) and Midnight Black (A94), told apart by tint only (see the other black swatches). The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Midnight Black Metallic"
+    },
+    "20": {
+     "name": "Absolute Black Metallic",
+     "code": "B11",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a black metallic. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Midnight Black Metallic",
+     "variant": "black roof"
+    },
+    "21": {
+     "name": "Spice Orange Metallic",
+     "code": "B23",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a dark rusty red-brown metallic; the nearest of the 2011 list is Spice Orange (Nightfire Red Metallic, a dark red, is the other candidate). The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Nightfire Red Metallic"
+    },
+    "22": {
+     "name": "Spice Orange Metallic",
+     "code": "B23",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a dark rusty red-brown metallic. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Nightfire Red Metallic",
+     "variant": "rust roof (same colour)"
+    },
+    "23": {
+     "name": "Spice Orange Metallic",
+     "code": "B23",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a dark rusty red-brown metallic; same roof colour as the previous swatch. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Nightfire Red Metallic",
+     "variant": "rust roof (same colour)"
+    },
+    "24": {
+     "name": "White Silver Metallic",
+     "code": "A62",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a very pale white metallic; White Silver (Crystal Silver B12 is the other pale silver). The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Crystal Silver Metallic"
+    },
+    "25": {
+     "name": "White Silver Metallic",
+     "code": "A62",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a very pale white metallic. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Crystal Silver Metallic",
+     "variant": "light grey roof"
+    },
+    "26": {
+     "name": "Midnight Black Metallic",
+     "code": "A94",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a very dark navy-black metallic; Midnight Black (see the other black swatches). The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Absolute Black Metallic"
+    },
+    "27": {
+     "name": "Midnight Black Metallic",
+     "code": "A94",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a very dark navy-black metallic. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Absolute Black Metallic",
+     "variant": "black roof"
+    },
+    "28": {
+     "name": "Midnight Black Metallic",
+     "code": "A94",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2011",
+      "mmm-lom-colors",
+      "mmm-carsdirect-clubman-2011"
+     ],
+     "note": "a very dark navy-black metallic; same roof colour as the previous swatch. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Absolute Black Metallic",
+     "variant": "black roof"
+    }
+   }
+  },
+  "MIN_CoupeConcept_10": {
+   "car_id": 1226,
+   "year": 2010,
+   "make": "MINI",
+   "model": "Coupe Concept",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "MIN_CoupeJCW_12": {
+   "car_id": 1488,
+   "year": 2012,
+   "make": "MINI",
+   "model": "John Cooper Works Coupe",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Pepper White",
+     "code": "850",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-auto123-jcw-coupe-2012",
+      "mmm-autoweb-coupe-2012",
+      "mmm-atu-mini-2012",
+      "mmm-lom-colors"
+     ],
+     "note": "an off-white solid. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "variant": "red roof"
+    },
+    "2": {
+     "name": "Pepper White",
+     "code": "850",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-auto123-jcw-coupe-2012",
+      "mmm-autoweb-coupe-2012",
+      "mmm-atu-mini-2012",
+      "mmm-lom-colors"
+     ],
+     "note": "an off-white solid. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "variant": "black roof"
+    },
+    "3": {
+     "name": "Chili Red",
+     "code": "851",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-auto123-jcw-coupe-2012",
+      "mmm-autoweb-coupe-2012",
+      "mmm-atu-mini-2012",
+      "mmm-lom-colors"
+     ],
+     "note": "a deep red solid; Chili Red is the Coupe's red. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "variant": "black roof"
+    },
+    "4": {
+     "name": "Chili Red",
+     "code": "851",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-auto123-jcw-coupe-2012",
+      "mmm-autoweb-coupe-2012",
+      "mmm-atu-mini-2012",
+      "mmm-lom-colors"
+     ],
+     "note": "a deep red solid. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "variant": "grey roof"
+    },
+    "5": {
+     "name": "Spice Orange Metallic",
+     "code": "B23",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-auto123-jcw-coupe-2012",
+      "mmm-autoweb-coupe-2012",
+      "mmm-atu-mini-2012",
+      "mmm-lom-colors"
+     ],
+     "note": "an orange-brown metallic; Spice Orange is the only orange or brown of the 2012 Coupe list. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "variant": "grey roof"
+    },
+    "6": {
+     "name": "British Racing Green II Metallic",
+     "code": "B22",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-auto123-jcw-coupe-2012",
+      "mmm-autoweb-coupe-2012",
+      "mmm-atu-mini-2012",
+      "mmm-lom-colors"
+     ],
+     "note": "a very dark green metallic; the Coupe's green (Auto123 gives it as British Racing Green Metallic). The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "variant": "grey roof"
+    },
+    "7": {
+     "name": "Lightning Blue Metallic",
+     "code": "A63",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-auto123-jcw-coupe-2012",
+      "mmm-autoweb-coupe-2012",
+      "mmm-atu-mini-2012",
+      "mmm-lom-colors"
+     ],
+     "note": "a dark royal blue metallic; Lightning Blue is the blue on the Coupe's list (Reef Blue is the other). The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Reef Blue Metallic",
+     "variant": "grey roof"
+    },
+    "8": {
+     "name": "Midnight Black Metallic",
+     "code": "A94",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-auto123-jcw-coupe-2012",
+      "mmm-autoweb-coupe-2012",
+      "mmm-atu-mini-2012",
+      "mmm-lom-colors"
+     ],
+     "note": "a very dark navy-black metallic; Midnight Black (see the other black swatches). The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Absolute Black Metallic",
+     "variant": "grey roof"
+    },
+    "9": {
+     "name": "Absolute Black Metallic",
+     "code": "B11",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-auto123-jcw-coupe-2012",
+      "mmm-autoweb-coupe-2012",
+      "mmm-atu-mini-2012",
+      "mmm-lom-colors"
+     ],
+     "note": "a black metallic; Absolute Black (B11) against Midnight Black, told apart by tint only (the Coupe lists name Midnight Black, so this one is the weaker of the two). The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Midnight Black Metallic",
+     "variant": "red roof"
+    },
+    "10": {
+     "name": "Absolute Black Metallic",
+     "code": "B11",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-auto123-jcw-coupe-2012",
+      "mmm-autoweb-coupe-2012",
+      "mmm-atu-mini-2012",
+      "mmm-lom-colors"
+     ],
+     "note": "a black metallic. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Midnight Black Metallic",
+     "variant": "grey roof"
+    },
+    "11": {
+     "name": "Eclipse Gray Metallic",
+     "code": "B24",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-auto123-jcw-coupe-2012",
+      "mmm-autoweb-coupe-2012",
+      "mmm-atu-mini-2012",
+      "mmm-lom-colors"
+     ],
+     "note": "a dark grey metallic; Eclipse Gray is the Coupe's grey. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "variant": "grey roof"
+    },
+    "12": {
+     "name": "White Silver Metallic",
+     "code": "A62",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-auto123-jcw-coupe-2012",
+      "mmm-autoweb-coupe-2012",
+      "mmm-atu-mini-2012",
+      "mmm-lom-colors"
+     ],
+     "note": "a very pale silver metallic; White Silver is the Coupe's silver. The game is Forza Horizon's, whose palette is not MINI's, so the match is by colour only. The second colour of the swatch is the roof.",
+     "runner_up": "Crystal Silver Metallic",
+     "variant": "red roof"
+    }
+   }
+  },
+  "MIN_JohnCooperWorks_09": {
+   "car_id": 1098,
+   "year": 2009,
+   "make": "MINI",
+   "model": "John Cooper Works",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Chili Red",
+     "code": "851",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-brochure-mini-us",
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "the solid red. The second colour of the swatch is the roof (the 2009 hardtops were offered with a black or a white roof).",
+     "variant": "white roof"
+    },
+    "2": {
+     "name": "Chili Red",
+     "code": "851",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-brochure-mini-us",
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "the solid red, roof in body colour."
+    },
+    "3": {
+     "name": "Chili Red",
+     "code": "851",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-brochure-mini-us",
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "the solid red. The second colour of the swatch is the roof (the 2009 hardtops were offered with a black or a white roof).",
+     "variant": "black roof"
+    },
+    "4": {
+     "name": "Interchange Yellow",
+     "code": "A95",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "an amber yellow-orange solid; Interchange Yellow (new for 2009) is the yellow of the 2009 John Cooper Works list; Mellow Yellow (pale yellow) is the other The second colour of the swatch is the roof (the 2009 hardtops were offered with a black or a white roof).",
+     "runner_up": "Mellow Yellow",
+     "variant": "white roof"
+    },
+    "5": {
+     "name": "Horizon Blue Metallic",
+     "code": "A93",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "a mid blue metallic with a teal tint; Horizon Blue is the 2009 JCW's blue (Laser Blue, a brighter one, is also listed). The second colour of the swatch is the roof (the 2009 hardtops were offered with a black or a white roof).",
+     "runner_up": "Laser Blue Metallic",
+     "variant": "white roof"
+    },
+    "6": {
+     "name": "Horizon Blue Metallic",
+     "code": "A93",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "a mid blue metallic with a teal tint; roof in body colour.",
+     "runner_up": "Laser Blue Metallic"
+    },
+    "7": {
+     "name": "Midnight Black Metallic",
+     "code": "A94",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "a very dark blue-black metallic; MINI had two near-black metallics in 2009, Midnight Black (new for 2009) and Astro Black, and the two black swatches could be either way round. The second colour of the swatch is the roof (the 2009 hardtops were offered with a black or a white roof).",
+     "runner_up": "Astro Black Metallic",
+     "variant": "white roof"
+    },
+    "8": {
+     "name": "British Racing Green Metallic",
+     "code": "A67",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "the dark green metallic; the only green. The second colour of the swatch is the roof (the 2009 hardtops were offered with a black or a white roof).",
+     "variant": "white roof"
+    },
+    "9": {
+     "name": "British Racing Green Metallic",
+     "code": "A67",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "the dark green metallic; roof in body colour."
+    },
+    "10": {
+     "name": "Sparkling Silver Metallic",
+     "code": "A60",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-brochure-mini-us",
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "a light silver metallic; MINI had two light silvers in 2009, Sparkling Silver and Pure Silver, told apart by lightness only; roof in body colour.",
+     "runner_up": "Pure Silver Metallic"
+    },
+    "11": {
+     "name": "Sparkling Silver Metallic",
+     "code": "A60",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-brochure-mini-us",
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "a light silver metallic (see Pure Silver as the other light silver). The second colour of the swatch is the roof (the 2009 hardtops were offered with a black or a white roof).",
+     "runner_up": "Pure Silver Metallic",
+     "variant": "black roof"
+    },
+    "12": {
+     "name": "Dark Silver Metallic",
+     "code": "871",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-brochure-mini-us",
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "a mid-dark grey metallic; Dark Silver is the darker of the 2009 greys. The second colour of the swatch is the roof (the 2009 hardtops were offered with a black or a white roof).",
+     "variant": "white roof"
+    },
+    "13": {
+     "name": "Dark Silver Metallic",
+     "code": "871",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-brochure-mini-us",
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "a mid-dark grey metallic; roof in body colour."
+    },
+    "14": {
+     "name": "Dark Silver Metallic",
+     "code": "871",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mmm-brochure-mini-us",
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "a mid-dark grey metallic. The second colour of the swatch is the roof (the 2009 hardtops were offered with a black or a white roof).",
+     "variant": "black roof"
+    },
+    "15": {
+     "name": "White Silver Metallic",
+     "code": "A62",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "a warm grey-gold metallic with no close match in the 2009 list; White Silver (a pale champagne silver) is the nearest, Hot Chocolate Metallic (brown) the other candidate. The second colour of the swatch is the roof (the 2009 hardtops were offered with a black or a white roof).",
+     "runner_up": "Hot Chocolate Metallic",
+     "variant": "white roof"
+    },
+    "16": {
+     "name": "Astro Black Metallic",
+     "code": "A25",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "a near-black metallic; Astro Black against Midnight Black, told apart by tint only (see the other black swatch). The second colour of the swatch is the roof (the 2009 hardtops were offered with a black or a white roof).",
+     "runner_up": "Midnight Black Metallic",
+     "variant": "white roof"
+    },
+    "17": {
+     "name": "Astro Black Metallic",
+     "code": "A25",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "a near-black metallic; roof in body colour (see the other black swatch).",
+     "runner_up": "Midnight Black Metallic"
+    },
+    "18": {
+     "name": "Pepper White",
+     "code": "850",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mmm-brochure-mini-us",
+      "mmm-atu-mini-2009",
+      "mmm-cars-mini-2009",
+      "mmm-edmunds-jcw-2009",
+      "mmm-lom-colors"
+     ],
+     "note": "the off-white solid. The second colour of the swatch is the roof (the 2009 hardtops were offered with a black or a white roof).",
+     "variant": "black roof"
+    }
+   }
+  }
+ }
+}

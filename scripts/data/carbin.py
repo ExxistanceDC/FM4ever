@@ -40,9 +40,10 @@ are big-endian. Layout, as walked end to end on every model file of the test cor
                   when flag = 1)
   vertex pool     u32 version (FM4 2, Horizon 3), u32 count, u32 stride; Horizon adds u32 flag
                   (count != 0) and, when the flag is set, a u32 value; then count x stride bytes
-  subsection      u32 3, u8 0/1, 8 floats (UV0 transform first), 36 bytes, u32-length material name,
-                  i32 LOD, u32 primitive type (6 strip, 4 list), 24 bytes, 8 floats,
-                  index buffer, 4 bytes
+  subsection u32 3, u8 RemoveFromShadow (0/1: left out of the
+                  followed car's sun shadow map), 8 floats (UV0 transform first),
+                  36 bytes, u32-length material name, i32 LOD, u32 primitive type
+                  (6 strip, 4 list), 24 bytes, 8 floats, index buffer, 4 bytes
   index buffer    u32 version (FM4 3, Horizon 4), Horizon adds a u32 (always 0), i32 count,
                   i32 index size (2 or 4), count x size bytes (strip restart 0xFFFF, or the
                   24-bit 0x00FFFFFF of the Xenos for 32-bit indices)
@@ -126,7 +127,13 @@ HZ_MATERIAL_MAP = {
     "lights_gls_reverse_light": "detail_glass_clear",  # 29 of 35
     "lights_gls_oldhead": "detail_glass_clear",        # 17 of 17
     "lights_gls_noemit": "reflector",                  # 9 of 15
-    "z_gauge_emissive_alpha": "gauge_emissive",        # [I] no pair (Horizon's new gauge geometry)
+    "z_gauge_emissive_alpha": "gauge_emissive",        # [I] no pair. Horizon draws it cut out by the sheet's
+                                                       # alpha (labels, icons, small dial faces); FM4's
+                                                       # gauge_emissive is opaque, so a quad whose clear texels
+                                                       # are bright shows as a solid shape. Kept for the built
+                                                       # ports; a car that needs the cut takes `badge` by its
+                                                       # registry material_map (the 1986 Civic Si; per car,
+                                                       # as some ports' icons vanish when cut)
     "gauge_emissive_alpha": "gauge_emissive",          # [I]
     "Reserved": None,                         # [I] extra subsection on Horizon's race hoods (GT500 '13);
                                               # FM4's GT500 '10 race hoods have none: dropped.  FH2-360

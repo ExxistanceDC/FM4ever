@@ -4,12 +4,20 @@
 #pragma once
 
 #include <algorithm>
+#include <chrono>
+#include <condition_variable>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
+#include <functional>
+#include <map>
+#include <mutex>
 #include <set>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <thread>
+#include <utility>
 #include <vector>
 
 namespace fm4::offline_achievements {
@@ -75,6 +83,117 @@ inline uint32_t Restore(const LapCount& c, int game_progress) {
   const uint32_t game = game_progress > 0 ? uint32_t(game_progress) : 0;
   return c.progress > game ? c.progress - game : 0;
 }
+
+// A lap counted: one more lap, and the rule's progress the game holds now (-1 when it could not be read: one
+// more than before).
+inline void CountLap(LapCount& c, int game_progress) {
+  ++c.laps;
+  c.progress = game_progress >= 0 ? uint32_t(game_progress) : c.progress + 1;
+}
+
+// A Hot Lap lap's achievement work, in the order the lap line did it earlier: Look Ma, No Controller!
+// (the keyboard or a wheel in use at the line), Time Attacker's count (a clean lap time), and for a lap that
+// beat a ghost on the track Rivals Shootout and Born Competitor's environment; the lap's drift score (the
+// slot 3 offer, right after) adds Drifting Star's count. Each step calls the game's rule engine and its
+// database, so none runs at the line itself (GitHub issue 25: the game stood still there for half a second);
+// the steps wait in this order and run one a frame on the game's thread, each once the game's database is free.
+enum class LapStep : uint8_t { kAwardNoController, kCountTimed, kAwardRivals, kEnvironment, kCountDrift };
+
+inline std::vector<LapStep> LapSteps(bool keyboard_or_wheel, bool clean, double time, bool ghost_beaten) {
+  std::vector<LapStep> steps;
+  if (keyboard_or_wheel) steps.push_back(LapStep::kAwardNoController);
+  if (TimeAttackLap(clean, time)) steps.push_back(LapStep::kCountTimed);
+  if (ghost_beaten) {
+    steps.push_back(LapStep::kAwardRivals);
+    steps.push_back(LapStep::kEnvironment);
+  }
+  return steps;
+}
+
+inline std::vector<LapStep> DriftSteps(double points) {
+  if (!DriftLap(points)) return {};
+  return {LapStep::kCountDrift};
+}
+
+inline const char* LapStepName(LapStep s) {
+  switch (s) {
+    case LapStep::kAwardNoController: return "Look Ma, No Controller! award";
+    case LapStep::kCountTimed: return "Time Attacker count";
+    case LapStep::kAwardRivals: return "Rivals Shootout award";
+    case LapStep::kEnvironment: return "Born Competitor environment";
+    case LapStep::kCountDrift: return "Drifting Star count";
+  }
+  return "?";
+}
+
+// FM4ever's own text files written off the game's thread: Post hands a file's whole new text to a
+// worker and returns at once; the worker writes each file's newest text (texts posted while it is busy with a
+// file replace one another, never reorder). Flush waits until everything posted before it is written: before
+// a file is read back, and at the window's close. The destructor writes what waits and stops the worker.
+class TextFileWriter {
+ public:
+  using Write = std::function<bool(const std::filesystem::path& file, const std::string& text)>;
+
+  explicit TextFileWriter(Write write) : write_(std::move(write)), thread_([this] { Run(); }) {}
+  ~TextFileWriter() {
+    {
+      std::lock_guard lock(mutex_);
+      stop_ = true;
+    }
+    wake_.notify_all();
+    thread_.join();
+  }
+  TextFileWriter(const TextFileWriter&) = delete;
+  TextFileWriter& operator=(const TextFileWriter&) = delete;
+
+  void Post(const std::filesystem::path& file, std::string text) {
+    {
+      std::lock_guard lock(mutex_);
+      waiting_[file] = std::move(text);
+      ++posted_;
+    }
+    wake_.notify_one();
+  }
+
+  // True when everything posted before the call is written (or failed and was logged) within `limit`.
+  bool Flush(std::chrono::milliseconds limit) {
+    std::unique_lock lock(mutex_);
+    const uint64_t target = posted_;
+    return done_.wait_for(lock, limit, [&] { return finished_ >= target; });
+  }
+
+  // Files written so far (a coalesced post is not written on its own).
+  uint64_t Writes() {
+    std::lock_guard lock(mutex_);
+    return writes_;
+  }
+
+ private:
+  void Run() {
+    std::unique_lock lock(mutex_);
+    for (;;) {
+      wake_.wait(lock, [&] { return stop_ || !waiting_.empty(); });
+      if (waiting_.empty()) return;  // stopped, nothing left
+      std::map<std::filesystem::path, std::string> batch;
+      batch.swap(waiting_);
+      const uint64_t covered = posted_;
+      lock.unlock();
+      for (const auto& [file, text] : batch) write_(file, text);
+      lock.lock();
+      writes_ += batch.size();
+      finished_ = covered;
+      done_.notify_all();
+    }
+  }
+
+  Write write_;
+  std::mutex mutex_;
+  std::condition_variable wake_, done_;
+  std::map<std::filesystem::path, std::string> waiting_;
+  uint64_t posted_ = 0, finished_ = 0, writes_ = 0;
+  bool stop_ = false;
+  std::thread thread_;  // last: starts once the rest is made
+};
 
 // What FM4ever keeps per profile (FM4ever-achievements.txt in the profile's saves folder, not in the
 // game's save): the days the game was started on ("day YYYY-MM-DD"), the disc environments where the

@@ -143,6 +143,10 @@ fm4_renderer_fsr_version = ""
 # Xbox 360 (2x in races, 4x in replays), none from a 4K internal resolution up; "off" = none, the
 # fastest; "2x" or "4x" = that at any resolution. Taken from the next race or menu scene.
 fm4_scene_msaa = "default"
+# The 3D scene with the game's MSAA is drawn in one pass at its full size, for a higher frame rate.
+# true = in the Xbox 360's bands, as the console draws it: its exact picture, a lower frame rate.
+# To keep it, write the line fm4_xbox360_scene_bands = true in fm4.user.toml. From the next start.
+fm4_xbox360_scene_bands = false
 # FSR's base resolution (PC GRAPHICS > BASE RESOLUTION): with FSR on, the 3D scene drawn at
 # 1280x720 times this (1-3) and FSR scaling it up to the display's resolution; 0 = FULL (FSR then
 # only anti-aliases). Only below the display's.

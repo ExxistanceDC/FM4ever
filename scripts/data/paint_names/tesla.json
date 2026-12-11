@@ -1,0 +1,169 @@
+{
+ "format": 1,
+ "make": "Tesla",
+ "about": "Tesla paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8c-tesla-tmc": {
+   "url": "https://teslamotorsclub.com/tmc/threads/history-of-options-exterior-paint-colors-seat-patterns-etc.7558/",
+   "what": "Tesla Motors Club thread on Roadster paint history (owners, not Tesla): launch colours solid Fusion Red, Signature Green; metallic ($500) Brilliant Yellow, Radiant Red, Sterling Silver, Glacier Blue, Obsidian Black; premium ($1,000) Very Orange, Electric Blue, Arctic White, Thunder Gray, Jet Black; later Twilight Blue (metallic), Lightning Green (premium), Racing Green; the 2011 range had 2 solid, 6 metallic and 6 premium colours; final five included Ion Blue and Atomic Red"
+  },
+  "m8c-tesla-touchup": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/tesla/2011/roadster",
+   "what": "AutomotiveTouchup 2011 Tesla Roadster paint list with Tesla colour / paint codes: Jet Black B02/3BK00, Racing Green B04/1GN00, Twilight Blue Pearl B105/2BU01, Sterling Silver Metallic B115/2SV00, Electric Blue Metallic B120/3BU00, Thunder Gray Metallic B122/3GY00, Obsidian Black Metallic B93/2BK00, Radiant Red Metallic C117/2RD00, Very Orange C25/3OG00, Fusion Red C94/1RD00"
+  }
+ },
+ "cars": {
+  "TES_RoadsterS_11": {
+   "car_id": 1313,
+   "year": 2011,
+   "make": "Tesla",
+   "model": "Roadster Sport",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Radiant Red",
+     "code": "C117",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-tesla-tmc",
+      "m8c-tesla-touchup"
+     ],
+     "note": "the dark red metallic (touch-up lists it as Radiant Red Metallic or Pearl)"
+    },
+    "2": {
+     "name": "Fusion Red",
+     "code": "C94",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-tesla-tmc",
+      "m8c-tesla-touchup"
+     ],
+     "note": "the solid red (Fusion Red is the solid red of the Roadster list)"
+    },
+    "3": {
+     "name": "Very Orange",
+     "code": "C25",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-tesla-tmc",
+      "m8c-tesla-touchup"
+     ],
+     "note": "the bright orange; Very Orange is Tesla's only orange"
+    },
+    "4": {
+     "name": "Brilliant Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8c-tesla-tmc"
+     ],
+     "note": "a deep yellow-orange; Brilliant Yellow is the only yellow named for the Roadster, but the game swatch is more amber than yellow",
+     "runner_up": "Yellow"
+    },
+    "5": {
+     "name": "Lightning Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8c-tesla-tmc"
+     ],
+     "note": "a mid green metallic; Lightning Green was a late premium colour (the year it appeared was not found)",
+     "runner_up": "Light Green"
+    },
+    "6": {
+     "name": "Racing Green",
+     "code": "B04",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-tesla-tmc",
+      "m8c-tesla-touchup"
+     ],
+     "note": "the dark teal-green solid"
+    },
+    "7": {
+     "name": "Glacier Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-tesla-tmc"
+     ],
+     "note": "the pale blue metallic"
+    },
+    "8": {
+     "name": "Electric Blue",
+     "code": "B120",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-tesla-tmc",
+      "m8c-tesla-touchup"
+     ],
+     "note": "the bright blue"
+    },
+    "9": {
+     "name": "Twilight Blue",
+     "code": "B105",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-tesla-tmc",
+      "m8c-tesla-touchup"
+     ],
+     "note": "the dark blue pearl"
+    },
+    "10": {
+     "name": "Obsidian Black",
+     "code": "B93",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-tesla-tmc",
+      "m8c-tesla-touchup"
+     ],
+     "note": "the black metallic; Jet Black (B02) is the solid black, so the metallic flag decides",
+     "runner_up": "Jet Black"
+    },
+    "11": {
+     "name": "Thunder Gray",
+     "code": "B122",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-tesla-tmc",
+      "m8c-tesla-touchup"
+     ],
+     "note": "the dark grey metallic"
+    },
+    "12": {
+     "name": "Sterling Silver",
+     "code": "B115",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "m8c-tesla-tmc",
+      "m8c-tesla-touchup"
+     ],
+     "note": "the light silver metallic"
+    },
+    "13": {
+     "name": "Arctic White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "m8c-tesla-tmc"
+     ],
+     "note": "a light grey solid; the only white on the Roadster list, and Tesla's white sat in the premium group",
+     "runner_up": "Light Grey"
+    }
+   }
+  }
+ }
+}

@@ -3,8 +3,12 @@
 // groups of 40x16 samples, SV_GroupID.x = tile within the range, .y = 40x16 block of the (scaled)
 // tile, row-major: 2 * sx * sy blocks for 32bpp, sx * sy for 64bpp.
 //
-// Variants: SOURCE_DEPTH (depth + stencil planes), SOURCE_MSAA.
+// Variants: SOURCE_DEPTH (depth + stencil planes), SOURCE_MSAA, FRACTIONAL (a rational scale,
+// edram.hlsli: rows of unused slots skipped).
 
+#if FRACTIONAL
+  #define FRACTION_TABLES t2  // after the source views (edram.hlsli; Edram::AllocateViews)
+#endif
 #include "edram.hlsli"
 
 #if SOURCE_DEPTH
@@ -39,7 +43,16 @@ void main(uint3 group : SV_GroupID, uint3 thread : SV_GroupThreadID) {
   uint2 pixel;
   uint host_sample;
   HostOfGuestSample(sample, pixel, host_sample);
+#if FRACTIONAL
+  // An unused slot takes its block's last pixel (rows and columns): a surface of another sample
+  // count over the same tiles reads rows of slots this one leaves unused (2x / 4x sample rows
+  // interleave with the slots), so every slot holds a pixel of the surface. Flags bit 7: rows of
+  // unused slots left as they are (Edram's sparse rows, filled before such a reader).
+  if ((edram_constants.flags & 0x80u) && !SlotRowUsed(pixel.y)) return;
+  pixel = RasterPixelOfSlot(pixel);
+#else
   pixel = pixel * Raster() / scale;  // the render target pixel covering this scaled pixel
+#endif
   if (pixel.x >= edram_constants.target_width || pixel.y >= edram_constants.target_height) return;
   uint address = EdramSampleDword(sample) * 4;
 #if SOURCE_DEPTH

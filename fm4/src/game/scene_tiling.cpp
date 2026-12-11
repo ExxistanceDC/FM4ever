@@ -75,6 +75,7 @@
 #include <rex/logging.h>
 #include <rex/ppc/func.h>
 
+#include "capture/frame_recorder.h"  // FrameRecorder::SetSceneMode: captures record the scene mode
 #include "exec/edram.h"  // Edram::SetOversized: the one-pass scene's targets
 #include "app/dev_tools.h"
 #include "game/loop_rate.h"  // SessionLoading: one pass from a session's load on
@@ -104,25 +105,20 @@ REXCVAR_DEFINE_STRING(fm4_debug_msaa, "auto", "FM4",
     .debug_only();
 #endif
 
-// One pass for the 3D scene: the game's
-// MSAA rows 0 and 1 given one tile with the whole 1280x720 rectangle, so the scene is drawn once
-// at full size instead of in the Xbox 360's three (two) bands - fewer draws and EDRAM transfers,
-// the picture different from the 360's in the last bits of some pixels (the bands' viewports
-// round differently). A setting of the Linux build only (the Steam Deck's); on Windows a test aid
-// of the development build. Read at the first scene set-up: from the next start.
-#if !defined(_WIN32)
-REXCVAR_DEFINE_BOOL(fm4_scene_one_pass, false, "FM4",
-                    "PC GRAPHICS > FAST SCENE: the 3D scene drawn in one pass at its "
-                    "full size instead of the Xbox 360's bands; from the next start");
+// One pass for the 3D scene: the game's MSAA rows 0 and 1 given one tile with the
+// whole 1280x720 rectangle, so the scene is drawn once at full size instead of in
+// the Xbox 360's three (two) bands - fewer draws and EDRAM transfers, the picture
+// different from the 360's in the last bits of some pixels (the bands' viewports
+// round differently). First PC GRAPHICS > FAST SCENE (the Linux build's, the MSAA
+// bands cost the render thread ~1.5 ms a frame at 3440x1440); always, the row
+// gone. The Xbox 360's bands come back only by a hand-written config line,
+// fm4_xbox360_scene_bands = true; FAST SCENE's saved key, fm4_scene_one_pass, is
+// no longer read (app\user_settings.cpp kRetiredKeys), as most saved OFFs were
+// only the old default. Read at the first scene set-up: from the next start.
+REXCVAR_DEFINE_BOOL(fm4_xbox360_scene_bands, false, "FM4",
+                    "The 3D scene with the game's MSAA drawn in the Xbox 360's bands, its exact picture, "
+                    "instead of in one pass at its full size (a higher frame rate); from the next start");
 #define FM4_SCENE_ONE_PASS 1
-#elif FM4EVER_DEV_TOOLS
-REXCVAR_DEFINE_BOOL(fm4_scene_one_pass, false, "FM4",
-                    "Test aid: the 3D scene drawn in one pass at its full size instead of "
-                    "the Xbox 360's bands (the Linux build's setting); from the next "
-                    "start")
-    .debug_only();
-#define FM4_SCENE_ONE_PASS 1
-#endif
 
 REXCVAR_DECLARE(int32_t, fm4_renderer_upscaler);  // gpu\shadow_capture.cpp: FSR on
 
@@ -276,11 +272,11 @@ uint32_t fm4::game::SceneSampleCounts() {
 
 #if FM4_SCENE_ONE_PASS
 FM4_DEV_CVAR_BOOL(fm4_debug_one_pass_race_only, false, "FM4",
-                  "Test aid: FAST SCENE's one pass for race and replay sessions only, the "
+                  "Test aid: the one-pass scene for race and replay sessions only, the "
                   "menus' 3D scenes (showroom, paint, livery editor) in the Xbox 360's bands, "
                   "as earlier; from the next start");
 
-// Rows 0 and 1 as one tile (fm4_scene_one_pass) for every scene: the front end's MSAA scenes (the
+// Rows 0 and 1 as one tile (unless fm4_xbox360_scene_bands) for every scene: the front end's MSAA scenes (the
 // career menu's and showroom's car, the paint shop, the livery editor; row 0, 4x in three bands on
 // the Xbox 360) as well as the race and replay session.
 // One scene object draws the front end, the loading pages and the race (40054B3C in the Deck's
@@ -337,7 +333,13 @@ static void SetUpOnePass(uint8_t* base) {
   static bool done = false;
   if (done) return;
   done = true;
-  if (!REXCVAR_GET(fm4_scene_one_pass)) return;
+  if (REXCVAR_GET(fm4_xbox360_scene_bands)) {
+    REXLOG_INFO("[tiling] the 3D scene in the Xbox 360's bands (fm4_xbox360_scene_bands): tiling scenarios 0 "
+                "and 1 in {} and {} bands",
+                Load32(base, kRowTable + kRowTileCount), Load32(base, kRowTable + kRowSize + kRowTileCount));
+    renderer::capture::FrameRecorder::SetSceneMode(renderer::ir::SceneMode::kBands);  // F10 captures say so
+    return;
+  }
   for (uint32_t row = 0; row < 2; ++row) {
     const uint32_t a = kRowTable + row * kRowSize;
     g_one_pass_tiles[row] = Load32(base, a + kRowTileCount);
@@ -346,7 +348,8 @@ static void SetUpOnePass(uint8_t* base) {
   g_one_pass = true;
   g_one_pass_race_only = REXCVAR_GET(fm4_debug_one_pass_race_only);
   renderer::exec::Edram::SetOversized(true);  // its targets are taller than the EDRAM
-  REXLOG_INFO("[tiling] the 3D scene in one pass (fm4_scene_one_pass): tiling scenarios 0 and 1 "
+  renderer::capture::FrameRecorder::SetSceneMode(renderer::ir::SceneMode::kOnePass);  // F10 captures say so
+  REXLOG_INFO("[tiling] the 3D scene in one pass: tiling scenarios 0 and 1 "
               "as one {}x{} tile {} ({} and {} bands on the Xbox 360){}",
               Load32(base, kRowTable + 4), Load32(base, kRowTable + 8),
               g_one_pass_race_only ? "in race and replay sessions" : "in every scene, the menus' too",
@@ -423,7 +426,7 @@ REX_HOOK_RAW(sub_8288AC98) {
 // throughout; the replays of the menu keep 4x).
 #if FM4_SCENE_ONE_PASS
 FM4_DEV_CVAR_BOOL(fm4_debug_one_pass_race_2x, false, "FM4",
-                  "Test aid: under FAST SCENE a race session draws its pre-race cameras at 2x like the race "
+                  "Test aid: in one pass a race session draws its pre-race cameras at 2x like the race "
                   "(the earlier fix) instead of redoing the objects' render-target fix-ups at the change");
 
 REX_EXTERN(__imp__sub_82311888);  // the per-pass draw of an instance (view, pass, ?, slot, inst, ...)

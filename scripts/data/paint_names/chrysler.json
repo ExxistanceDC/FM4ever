@@ -1,0 +1,333 @@
+{
+ "format": 1,
+ "make": "Chrysler",
+ "about": "Chrysler paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "atu-300-2012": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/chrysler/2012/300",
+   "what": "AutomotiveTouchup, 2012 Chrysler 300: Deep Cherry Red Crystal Pearl JRY / PRY, Bright Silver Metallic, Black Crystal and more (aftermarket; the page's name and code columns drift apart in places, so only the first rows are used)"
+  },
+  "atu-300c-2008": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/chrysler/2008/300c",
+   "what": "AutomotiveTouchup, 2008 Chrysler 300C: Brilliant Black Crystal Pearl AXR / PXR, Bright Silver Metallic PS2, Midnight Blue Pearl, Magnesium, Blade Silver, Cool Vanilla (aftermarket; lists the 300 family, not the SRT8 alone)"
+  },
+  "atu-crossfire-2006": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/chrysler/2006/crossfire",
+   "what": "AutomotiveTouchup, 2006 Chrysler Crossfire: Sapphire Silver Blue Metallic 368 / BS3, Aero Blue Pearl 959 / PBK, Graphite Slate Gray Metallic PDR / ZDR, Black 040 / P41, Machine Gray Pearl (aftermarket)"
+  },
+  "atu-pt-2004": {
+   "url": "https://automotivetouchup.com/touch-up-paint/chrysler/2004/pt-cruiser",
+   "what": "AutomotiveTouchup, 2004 PT Cruiser: Inferno Red Crystal Pearl 591 / PRH, Electric Blue Pearl, Midnight Blue Pearl, Bright Silver Metallic, Deep Plum Pearl, Light Almond Pearl (aftermarket; the name and code columns drift apart, so only names are used)"
+  },
+  "cars-pt-2004": {
+   "url": "https://www.cars.com/research/chrysler-pt_cruiser-2004/specs",
+   "what": "Cars.com, 2004 PT Cruiser: the 12 exterior colours (Seamist Green, Light Almond Pearl Metallic, Midnight Blue Pearl, Inferno Red Tinted Pearl, Graphite, Electric Blue Pearl, Black, Bright Silver Metallic, Dark Plum Pearl, Cool Vanilla, Patriot Blue Pearl, Onyx Green Pearl)"
+  },
+  "cfforum-srt6-2006": {
+   "url": "https://www.crossfireforum.org/forum/crossfire-srt6/8539-2006-crossfire-srt-6-press-release-information.html",
+   "what": "CrossfireForum, 2006 Crossfire SRT-6 press release: Graphite Metallic, Sapphire Silver Blue Metallic, Black and Aero Blue Pearl Coat (seen as a search snippet; the page refused the fetch)"
+  },
+  "edmunds-300srt8-2012": {
+   "url": "https://www.edmunds.com/chrysler/300/2012/sedan/st-101402349/features-specs/",
+   "what": "Edmunds, 2012 Chrysler 300 SRT8: Tungsten Metallic, Deep Cherry Red Crystal Pearl, Ivory Tri-Coat Pearl, Gloss Black, Bright Silver Metallic, Bright White (page refused the fetch, HTTP 403; read as a search snippet)"
+  },
+  "ps-300-2008": {
+   "url": "https://www.paintscratch.com/touch_up_paint/Chrysler/2008-Chrysler-300-300C-Series.html",
+   "what": "PaintScratch, 2008 Chrysler 300/300C: Bright Silver Metallic PS2, Blaze Red Crystal Pearl PRH, Brilliant Black Crystal Pearl PXR, Jaspis Steel Blue Effect PBM (aftermarket; seen as search results)"
+  },
+  "ps-crossfire-2006-graphite": {
+   "url": "https://www.paintscratch.com/touch_up_paint/Chrysler/2006-Chrysler-Crossfire-Graphite-Grey-Pearl-Metallic-Clearcoat-184-9184-ZDR.html",
+   "what": "PaintScratch, 2006 Crossfire Graphite Grey Pearl Metallic 184 / 9184 / ZDR (aftermarket; seen as a search result)"
+  },
+  "ps-pt-2004-plum": {
+   "url": "https://www.paintscratch.com/touch_up_paint/Chrysler/2004-Chrysler-PT-Cruiser-Deep-Plum-Pearl-Clearcoat-HP-PHP.html",
+   "what": "PaintScratch, 2004 PT Cruiser Deep Plum Pearl, codes HP / PHP (aftermarket; seen as a search result; Chrysler's 2004 notes replace Deep Cranberry with Deep Plum)"
+  },
+  "stellantis-srt8-2008": {
+   "url": "https://media.stellantisnorthamerica.com/pdf.do?id=7310",
+   "what": "Chrysler press release, 2008 300 SRT8 colour availability: Bright Silver Metallic, Brilliant Black Crystal Pearl, Steel Blue Metallic, Inferno Red (page itself refused the fetch, HTTP 403; read as a search snippet)"
+  }
+ },
+ "cars": {
+  "CHR_300C_08": {
+   "car_id": 1031,
+   "year": 2008,
+   "make": "Chrysler",
+   "model": "300C SRT8",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Brilliant Black Crystal Pearl",
+     "code": "PXR",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "stellantis-srt8-2008",
+      "atu-300c-2008"
+     ],
+     "note": "the SRT8's black (also sold as Black Onyx Crystal Pearl)",
+     "runner_up": "Jet Black"
+    },
+    "2": {
+     "name": "Steel Blue Metallic",
+     "code": "PBM",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "stellantis-srt8-2008",
+      "ps-300-2008"
+     ],
+     "note": "a dark blue-grey; the 2008 SRT8's fourth colour (touch-up sites call the PBM paint Jaspis Steel Blue Effect)",
+     "runner_up": "Midnight Blue Pearl"
+    },
+    "3": {
+     "name": "Bright Silver Metallic",
+     "code": "PS2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "stellantis-srt8-2008",
+      "atu-300c-2008",
+      "ps-300-2008"
+     ]
+    },
+    "4": {
+     "name": "Inferno Red Crystal Pearl",
+     "code": "PRH",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "stellantis-srt8-2008",
+      "ps-300-2008"
+     ],
+     "note": "the SRT8's red; touch-up sites list the 300's PRH paint as Blaze Red Crystal Pearl",
+     "runner_up": "Blaze Red Crystal Pearl PRH"
+    }
+   }
+  },
+  "CHR_300_12": {
+   "car_id": 1474,
+   "year": 2012,
+   "make": "Chrysler",
+   "model": "300 SRT8",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Bright White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "edmunds-300srt8-2012"
+     ],
+     "note": "the solid white; no code found"
+    },
+    "2": {
+     "name": "Ivory Tri-Coat Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "edmunds-300srt8-2012"
+     ],
+     "note": "a pearl white; the real Ivory Tri-Coat is a warm cream, the swatch is nearly white",
+     "runner_up": "Bright White"
+    },
+    "3": {
+     "name": "Deep Cherry Red Crystal Pearl",
+     "code": "PRY",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "edmunds-300srt8-2012",
+      "atu-300-2012"
+     ]
+    },
+    "4": {
+     "name": "Gloss Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "edmunds-300srt8-2012"
+     ],
+     "note": "the solid black; no code found"
+    },
+    "5": {
+     "name": "Tungsten Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "edmunds-300srt8-2012"
+     ],
+     "note": "a mid grey; the SRT8's grey (cars.com lists Mineral Gray Metallic instead)",
+     "runner_up": "Mineral Gray Metallic"
+    },
+    "6": {
+     "name": "Bright Silver Metallic",
+     "code": "PS2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "edmunds-300srt8-2012",
+      "atu-300-2012"
+     ],
+     "note": "the light silver; the code is the 2006-2008 Bright Silver code, which the 2012 car kept"
+    }
+   }
+  },
+  "CHR_Crossfire_06": {
+   "car_id": 318,
+   "year": 2006,
+   "make": "Chrysler",
+   "model": "Crossfire SRT6",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Sapphire Silver Blue Metallic",
+     "code": "BS3",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cfforum-srt6-2006",
+      "atu-crossfire-2006"
+     ],
+     "note": "a mid steel blue; also coded 368 / PS3",
+     "runner_up": "Aero Blue Pearl"
+    },
+    "2": {
+     "name": "Aero Blue Pearl",
+     "code": "PBK",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cfforum-srt6-2006",
+      "atu-crossfire-2006"
+     ],
+     "note": "a very dark blue-grey; the SRT-6's fourth colour",
+     "runner_up": "Machine Gray Pearl"
+    },
+    "3": {
+     "name": "Graphite Metallic",
+     "code": "ZDR",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cfforum-srt6-2006",
+      "atu-crossfire-2006",
+      "ps-crossfire-2006-graphite"
+     ],
+     "note": "the SRT-6's dark grey; touch-up sites also call it Graphite Grey Pearl Metallic 184",
+     "runner_up": "Machine Gray Pearl"
+    },
+    "4": {
+     "name": "Black",
+     "code": "P41",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cfforum-srt6-2006",
+      "atu-crossfire-2006"
+     ],
+     "note": "the solid black (040 / P41)"
+    }
+   }
+  },
+  "CHR_PTCruiser_04": {
+   "car_id": 414,
+   "year": 2004,
+   "make": "Chrysler",
+   "model": "PT Cruiser GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Electric Blue Pearl",
+     "code": "PVE",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cars-pt-2004",
+      "atu-pt-2004"
+     ],
+     "note": "a vivid mid blue; the 2004 list also has Patriot Blue Pearl",
+     "runner_up": "Patriot Blue Pearl"
+    },
+    "2": {
+     "name": "Midnight Blue Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cars-pt-2004",
+      "atu-pt-2004"
+     ],
+     "note": "a very dark navy"
+    },
+    "3": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cars-pt-2004"
+     ],
+     "note": "the solid black (Black Clearcoat)"
+    },
+    "4": {
+     "name": "Bright Silver Metallic",
+     "code": "PS2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "cars-pt-2004",
+      "atu-pt-2004"
+     ]
+    },
+    "5": {
+     "name": "Cool Vanilla",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cars-pt-2004"
+     ],
+     "note": "a cream white (Cool Vanilla Clearcoat)"
+    },
+    "6": {
+     "name": "Light Almond Pearl Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cars-pt-2004"
+     ],
+     "note": "a pale beige",
+     "runner_up": "Cool Vanilla"
+    },
+    "7": {
+     "name": "Deep Plum Pearl",
+     "code": "PHP",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cars-pt-2004",
+      "ps-pt-2004-plum"
+     ],
+     "note": "a dark purple; new for 2004 in place of Deep Cranberry"
+    },
+    "8": {
+     "name": "Inferno Red Tinted Pearl",
+     "code": "PRH",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cars-pt-2004",
+      "atu-pt-2004"
+     ],
+     "note": "a dark red; touch-up sites call it Inferno Red Crystal Pearl 591 / PRH"
+    }
+   }
+  }
+ }
+}

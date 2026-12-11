@@ -1,0 +1,1502 @@
+{
+ "format": 1,
+ "make": "Aston Martin",
+ "about": "Aston Martin paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "astonstore-db5": {
+   "url": "https://www.astonstore.co.uk/everything-you-need-to-know-about-the-aston-martin-db5/",
+   "what": "Aston Martin DB5 guide: Silver Birch the usual DB5 colour (AMHT registrar: 127 cars); Dubonnet Rosso popular in period (seen as a search snippet)"
+  },
+  "atu-db9-2005": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/aston-martin/2005/db9",
+   "what": "AutomotiveTouchup, 2005 Aston Martin DB9: Tungsten Silver 1262D, Jet Black 1328, Midnight Blue Pearl 1341, Meteorite Silver 1344, Blue Sapphire 1346, Titanium Silver 1348, Onyx Black Metallic 1353 (aftermarket)"
+  },
+  "atu-dbs-2009": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/aston-martin/2009/dbs",
+   "what": "AutomotiveTouchup, 2009 Aston Martin DBS: Lunar White, Tungsten Silver, Mercury Silver, Jet Black, Onyx Black, Morning Frost White, Sunburst Yellow, Lightning Silver, Mariana Blue, Quantum Silver and more (aftermarket; names and codes do not line up)"
+  },
+  "atu-rapide-2010": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/aston-martin/2010/rapide",
+   "what": "AutomotiveTouchup, 2010 Aston Martin Rapide: Jet Black, Meteorite Silver, Onyx Black, Morning Frost White Pearl, Sunburst Yellow Pearl, Lightning Silver, Mariana Blue Pearl, Amethyst Red, Emerald Green, Hardly Green, Storm Black, Stratus White Pearl, Quantum Silver, Silver Blonde, Hammerhead Silver, Cobalt Blue Pearl (aftermarket)"
+  },
+  "atu-v12v-2010": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/aston-martin/2010/v12-vantage",
+   "what": "AutomotiveTouchup, 2010 Aston Martin V12 Vantage: the same names as the Rapide's list (aftermarket)"
+  },
+  "atu-vanquish-2003": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/aston-martin/2003/vanquish",
+   "what": "AutomotiveTouchup, 2003 Aston Martin Vanquish: Celeste Blue Pearl, California Sage Metallic, Midnight Blue Pearl, Meteorite Silver, Blue Sapphire, Marine Blue Mica, Titanium Silver (aftermarket)"
+  },
+  "atu-virage-2012": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/aston-martin/2012/virage",
+   "what": "AutomotiveTouchup, 2012 Aston Martin Virage: Madagascar Orange Metallic 5127D, the only paint the page lists (aftermarket)"
+  },
+  "classicdriver-db5": {
+   "url": "https://www.classicdriver.com/en/car/aston-martin/db5/1965/1114759",
+   "what": "Classic Driver DB5 listings: Sierra Blue, Caribbean Pearl, California Sage original colours (seen as search snippets)"
+  },
+  "oneshift-cygnet": {
+   "url": "https://www.oneshift.com/articles/news/first-look-aston-martin-cygnet-launch-editions/",
+   "what": "OneShift, Cygnet Launch Editions: Snow White (white edition) and Magic Black (metallic black edition)"
+  }
+ },
+ "cars": {
+  "AST_007_AMRLola_09": {
+   "car_id": 1182,
+   "year": 2009,
+   "make": "Aston Martin",
+   "model": "#007 Aston Martin Lola",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AST_007_DBR9_06": {
+   "car_id": 631,
+   "year": 2006,
+   "make": "Aston Martin",
+   "model": "#007 Aston Martin Racing DBR9",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AST_008_DBR9_08": {
+   "car_id": 1159,
+   "year": 2008,
+   "make": "Aston Martin",
+   "model": "#008 Bell Motorsports DBR9",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AST_009_AMROne_11": {
+   "car_id": 1452,
+   "year": 2011,
+   "make": "Aston Martin",
+   "model": "#009 Aston Martin Racing AMR One",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a race car with three base colours (not a one-livery car); team paints, no maker names"
+    },
+    "2": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    },
+    "3": {
+     "name": "Teal",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    }
+   }
+  },
+  "AST_009_DBR9_08": {
+   "car_id": 1106,
+   "year": 2008,
+   "make": "Aston Martin",
+   "model": "#009 Aston Martin Racing DBR9",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AST_6_AMRLola_11": {
+   "car_id": 1444,
+   "year": 2011,
+   "make": "Aston Martin",
+   "model": "#6 Muscle Milk Aston Martin Lola",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "AST_Cygnet_11": {
+   "car_id": 1475,
+   "year": 2011,
+   "make": "Aston Martin",
+   "model": "Cygnet",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": "Snow White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "oneshift-cygnet"
+     ],
+     "note": "the white Launch Edition's paint"
+    },
+    "2": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "the Cygnet's own palette had 24 colours with pub-style names; none matched by colour"
+    },
+    "3": {
+     "name": "Orange",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "4": {
+     "name": "Gold",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "5": {
+     "name": "Light Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "6": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "7": {
+     "name": "Magic Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "oneshift-cygnet"
+     ],
+     "note": "the black Launch Edition's metallic paint"
+    },
+    "8": {
+     "name": "Dark Brown",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "9": {
+     "name": "Taupe",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "10": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "11": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "12": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "13": {
+     "name": "Cream",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "14": {
+     "name": "Light Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    }
+   }
+  },
+  "AST_DB4GT_60": {
+   "car_id": 1550,
+   "year": 1960,
+   "make": "Aston Martin",
+   "model": "DB4 GT",
+   "origin": "FM4 car pack (DLC)",
+   "swatches": {
+    "1": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "2": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a solid red; the same swatch as the 1977 V8 Vantage's red"
+    },
+    "3": {
+     "name": "Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a muted green metallic; DB4 GT cars are documented in Sea Green",
+     "runner_up": "Sea Green"
+    },
+    "4": {
+     "name": "Light Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a pale blue metallic; DB4 GT cars are documented in Elusive Blue and Wedgwood Blue",
+     "runner_up": "Wedgwood Blue"
+    },
+    "5": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    }
+   }
+  },
+  "AST_DB5Vantage_64": {
+   "car_id": 1105,
+   "year": 1964,
+   "make": "Aston Martin",
+   "model": "DB5",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": "Silver Birch",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "astonstore-db5"
+     ],
+     "note": "a silver metallic; Silver Birch is the DB5's usual colour"
+    },
+    "2": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a warm grey solid"
+    },
+    "3": {
+     "name": "Sierra Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "classicdriver-db5"
+     ],
+     "note": "a dark blue metallic; the DB5's blues were Sierra Blue and others",
+     "runner_up": "Dark Blue"
+    },
+    "4": {
+     "name": "Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a deep green metallic; DB5 greens included Caribbean Pearl and California Sage, which the swatch does not match clearly",
+     "runner_up": "Caribbean Pearl"
+    },
+    "5": {
+     "name": "Dubonnet Rosso",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "astonstore-db5"
+     ],
+     "note": "a dark red solid"
+    }
+   }
+  },
+  "AST_DB7Zagato_03": {
+   "car_id": 1566,
+   "year": 2003,
+   "make": "Aston Martin",
+   "model": "DB7 Zagato",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": "Dark Teal",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "2": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    },
+    "3": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    }
+   }
+  },
+  "AST_DB9_05": {
+   "car_id": 322,
+   "year": 2005,
+   "make": "Aston Martin",
+   "model": "DB9 Coupe",
+   "origin": "FM4 car pack (2001-2005 Model Year Car Pack, disc 2)",
+   "swatches": {
+    "1": {
+     "name": "Titanium Silver Metallic",
+     "code": "1348D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-db9-2005"
+     ],
+     "note": "a cool silver metallic",
+     "runner_up": "Tungsten Silver Metallic 1262D"
+    },
+    "2": {
+     "name": "Tungsten Silver Metallic",
+     "code": "1262D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-db9-2005"
+     ],
+     "note": "a warm taupe-grey metallic",
+     "runner_up": "Titanium Silver Metallic 1348D"
+    },
+    "3": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "an olive-grey solid"
+    },
+    "4": {
+     "name": "Olive",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "5": {
+     "name": "Dark Olive",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "7": {
+     "name": "Onyx Black Metallic",
+     "code": "1353",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-db9-2005"
+     ],
+     "note": "the black metallic",
+     "runner_up": "Jet Black 1328"
+    },
+    "9": {
+     "name": "Midnight Blue Pearl",
+     "code": "1341",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-db9-2005"
+     ],
+     "note": "a very dark indigo; the DB9's dark blues were Midnight Blue and Blue Sapphire",
+     "runner_up": "Blue Sapphire Metallic 1346"
+    },
+    "10": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a deep navy solid",
+     "runner_up": "Blue Sapphire Metallic 1346"
+    },
+    "12": {
+     "name": "Blue-Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "13": {
+     "name": "Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "15": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    }
+   }
+  },
+  "AST_DBR1_58": {
+   "car_id": 1386,
+   "year": 1958,
+   "make": "Aston Martin",
+   "model": "DBR1",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour; (was \"Green\")",
+     "runner_up": "British Racing Green"
+    }
+   }
+  },
+  "AST_DBS_09": {
+   "car_id": 1081,
+   "year": 2008,
+   "make": "Aston Martin",
+   "model": "DBS",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "2": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a greenish grey metallic"
+    },
+    "3": {
+     "name": "Light Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "5": {
+     "name": "Brown",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a brown-grey solid"
+    },
+    "6": {
+     "name": "Gunmetal",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "8": {
+     "name": "Charcoal",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "9": {
+     "name": "Onyx Black Metallic",
+     "code": "1353",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-dbs-2009"
+     ],
+     "note": "a black metallic; the DBS lists name Onyx Black and Carbon Black",
+     "runner_up": "Carbon Black Metallic"
+    },
+    "10": {
+     "name": "Cream",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a cream-white solid"
+    },
+    "11": {
+     "name": "Morning Frost White Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-dbs-2009"
+     ],
+     "note": "a white metallic",
+     "runner_up": "Lunar White"
+    },
+    "13": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "14": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "the DBS lists name Sunburst Yellow Pearl; the swatch is a solid",
+     "runner_up": "Sunburst Yellow Pearl"
+    },
+    "15": {
+     "name": "Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "16": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a very dark teal"
+    },
+    "20": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    }
+   }
+  },
+  "AST_ForzaDB9_05": {
+   "car_id": 1164,
+   "year": 2005,
+   "make": "Aston Martin",
+   "model": "Forza Motorsport DB9 Coupe",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json; an edition car)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "FM3's edition car has one special paint, not a maker colour: a livery"
+    }
+   }
+  },
+  "AST_One77_10": {
+   "car_id": 1181,
+   "year": 2010,
+   "make": "Aston Martin",
+   "model": "One-77",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": "Morning Frost White Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "a white metallic",
+     "runner_up": "Stratus White"
+    },
+    "2": {
+     "name": "Blue-Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "3": {
+     "name": "Lightning Silver Metallic",
+     "code": "1535",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "a light silver metallic",
+     "runner_up": "Quantum Silver Metallic"
+    },
+    "4": {
+     "name": "Stratus White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "the solid white",
+     "runner_up": "Morning Frost White Pearl"
+    },
+    "5": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "6": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "7": {
+     "name": "Silver Blonde Metallic",
+     "code": "5079D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "a warm champagne-silver metallic",
+     "runner_up": "Hammerhead Silver Metallic"
+    },
+    "8": {
+     "name": "Hardly Green",
+     "code": "1649",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "a pale green solid",
+     "runner_up": "Light Green"
+    },
+    "11": {
+     "name": "Steel Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "12": {
+     "name": "Onyx Black Metallic",
+     "code": "1353",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "the black metallic",
+     "runner_up": "Storm Black Metallic"
+    }
+   }
+  },
+  "AST_Rapide_10": {
+   "car_id": 1199,
+   "year": 2010,
+   "make": "Aston Martin",
+   "model": "Rapide",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": "Lightning Silver Metallic",
+     "code": "1535",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "a light silver metallic",
+     "runner_up": "Quantum Silver Metallic"
+    },
+    "2": {
+     "name": "Blue-Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "3": {
+     "name": "Steel Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "4": {
+     "name": "Hardly Green",
+     "code": "1649",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "a pale green solid",
+     "runner_up": "Light Green"
+    },
+    "5": {
+     "name": "Stratus White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "the solid white",
+     "runner_up": "Morning Frost White Pearl"
+    },
+    "6": {
+     "name": "Morning Frost White Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "a white metallic",
+     "runner_up": "Stratus White"
+    },
+    "7": {
+     "name": "Onyx Black Metallic",
+     "code": "1353",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "the black metallic",
+     "runner_up": "Storm Black Metallic"
+    },
+    "8": {
+     "name": "Silver Blonde Metallic",
+     "code": "5079D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "a warm champagne-silver metallic",
+     "runner_up": "Hammerhead Silver Metallic"
+    },
+    "9": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "10": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    }
+   }
+  },
+  "AST_V12Vantage_10": {
+   "car_id": 1205,
+   "year": 2010,
+   "make": "Aston Martin",
+   "model": "V12 Vantage",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": "Lightning Silver Metallic",
+     "code": "1535",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010",
+      "atu-v12v-2010"
+     ],
+     "note": "a light silver metallic",
+     "runner_up": "Quantum Silver Metallic"
+    },
+    "2": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "3": {
+     "name": "Steel Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "4": {
+     "name": "Grey-Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a grey-green metallic"
+    },
+    "5": {
+     "name": "Light Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "6": {
+     "name": "Stratus White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010",
+      "atu-v12v-2010"
+     ],
+     "note": "the solid white",
+     "runner_up": "Morning Frost White Pearl"
+    },
+    "7": {
+     "name": "Morning Frost White Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010",
+      "atu-v12v-2010"
+     ],
+     "note": "a white metallic",
+     "runner_up": "Stratus White"
+    },
+    "8": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "9": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a khaki-silver metallic"
+    },
+    "10": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "11": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    }
+   }
+  },
+  "AST_V12Zagato_12": {
+   "car_id": 1483,
+   "year": 2012,
+   "make": "Aston Martin",
+   "model": "V12 Zagato",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "2": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    },
+    "3": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "4": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    }
+   }
+  },
+  "AST_V8Vantage_77": {
+   "car_id": 1326,
+   "year": 1977,
+   "make": "Aston Martin",
+   "model": "V8 Vantage",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    },
+    "2": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "3": {
+     "name": "Cream",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "4": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a British-racing-green solid"
+    },
+    "5": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "6": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    }
+   }
+  },
+  "AST_Vanquish_01": {
+   "car_id": 479,
+   "year": 2001,
+   "make": "Aston Martin",
+   "model": "V12 Vanquish",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": "California Sage Metallic",
+     "code": "1338",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-vanquish-2003"
+     ],
+     "note": "a muted dark green metallic",
+     "runner_up": "Green"
+    },
+    "2": {
+     "name": "Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "3": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "4": {
+     "name": "Brown",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a rust-brown metallic"
+    },
+    "5": {
+     "name": "Meteorite Silver Metallic",
+     "code": "1344",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-vanquish-2003"
+     ],
+     "note": "a mid silver metallic",
+     "runner_up": "Titanium Silver Metallic 1348"
+    },
+    "6": {
+     "name": "Titanium Silver Metallic",
+     "code": "1348",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-vanquish-2003"
+     ],
+     "note": "a light silver metallic",
+     "runner_up": "Meteorite Silver Metallic 1344"
+    },
+    "7": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "8": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "9": {
+     "name": "Charcoal",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "10": {
+     "name": "Midnight Blue Pearl",
+     "code": "1341",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-vanquish-2003"
+     ],
+     "note": "a dark navy metallic",
+     "runner_up": "Blue Sapphire Metallic 1346"
+    },
+    "11": {
+     "name": "Jet Black",
+     "code": "1328",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-db9-2005"
+     ],
+     "note": "the solid black of Aston's lists",
+     "runner_up": "Onyx Black Metallic"
+    }
+   }
+  },
+  "AST_Vanquish_13": {
+   "car_id": 1683,
+   "year": 2012,
+   "make": "Aston Martin",
+   "model": "Vanquish",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Madagascar Orange",
+     "code": "5127D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-virage-2012"
+     ],
+     "note": "the 2012 Virage's orange metallic"
+    },
+    "2": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "3": {
+     "name": "Deep Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "4": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a bright yellow metallic; the Aston lists name Sunburst Yellow Pearl",
+     "runner_up": "Sunburst Yellow Pearl"
+    },
+    "5": {
+     "name": "Teal",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a deep green-teal metallic; the lists name Emerald Green Metallic",
+     "runner_up": "Emerald Green Metallic"
+    },
+    "6": {
+     "name": "Light Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a pale green-grey metallic; the lists name Hardly Green",
+     "runner_up": "Hardly Green"
+    },
+    "7": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a navy metallic; the lists name Midnight Blue Pearl",
+     "runner_up": "Midnight Blue Pearl"
+    },
+    "8": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a vivid blue metallic; the lists name Cobalt Blue Pearl and Mariana Blue Pearl",
+     "runner_up": "Cobalt Blue Pearl"
+    },
+    "9": {
+     "name": "Jet Black",
+     "code": "1328",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "the solid black",
+     "runner_up": "Onyx Black Metallic"
+    },
+    "10": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "11": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "12": {
+     "name": "Tungsten Silver Metallic",
+     "code": "1300D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-dbs-2009"
+     ],
+     "note": "a warm dark grey metallic",
+     "runner_up": "Hammerhead Silver Metallic"
+    },
+    "13": {
+     "name": "Silver Blonde Metallic",
+     "code": "5079D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "a light champagne metallic",
+     "runner_up": "Hammerhead Silver Metallic"
+    },
+    "14": {
+     "name": "Stratus White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "the solid white",
+     "runner_up": "Morning Frost White Pearl"
+    }
+   }
+  },
+  "AST_VantageV600_98": {
+   "car_id": 1519,
+   "year": 1998,
+   "make": "Aston Martin",
+   "model": "V8 Vantage V600",
+   "origin": "FM4 car pack (DLC)",
+   "swatches": {
+    "1": {
+     "name": "Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a grey-green metallic"
+    },
+    "2": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a solid British-racing-green"
+    },
+    "3": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "4": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": []
+    },
+    "5": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "6": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    }
+   }
+  },
+  "AST_Virage_12": {
+   "car_id": 1416,
+   "year": 2012,
+   "make": "Aston Martin",
+   "model": "Virage",
+   "origin": "FM4",
+   "swatches": {
+    "1": {
+     "name": "Madagascar Orange",
+     "code": "5127D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-virage-2012"
+     ],
+     "note": "the 2012 Virage's orange metallic"
+    },
+    "2": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "3": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "4": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a bright yellow metallic; the Aston lists name Sunburst Yellow Pearl",
+     "runner_up": "Sunburst Yellow Pearl"
+    },
+    "5": {
+     "name": "Teal",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a deep green-teal metallic; the lists name Emerald Green Metallic",
+     "runner_up": "Emerald Green Metallic"
+    },
+    "6": {
+     "name": "Light Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a pale green-grey metallic; the lists name Hardly Green",
+     "runner_up": "Hardly Green"
+    },
+    "7": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a navy metallic; the lists name Midnight Blue Pearl",
+     "runner_up": "Midnight Blue Pearl"
+    },
+    "8": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a vivid blue metallic; the lists name Cobalt Blue Pearl and Mariana Blue Pearl",
+     "runner_up": "Cobalt Blue Pearl"
+    },
+    "9": {
+     "name": "Jet Black",
+     "code": "1328",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "the solid black",
+     "runner_up": "Onyx Black Metallic"
+    },
+    "10": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "11": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": []
+    },
+    "12": {
+     "name": "Tungsten Silver Metallic",
+     "code": "1300D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-dbs-2009"
+     ],
+     "note": "a warm dark grey metallic",
+     "runner_up": "Hammerhead Silver Metallic"
+    },
+    "13": {
+     "name": "Silver Blonde Metallic",
+     "code": "5079D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "a light champagne metallic",
+     "runner_up": "Hammerhead Silver Metallic"
+    },
+    "14": {
+     "name": "Stratus White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-rapide-2010"
+     ],
+     "note": "the solid white",
+     "runner_up": "Morning Frost White Pearl"
+    }
+   }
+  }
+ }
+}

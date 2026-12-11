@@ -1,0 +1,586 @@
+{
+ "format": 1,
+ "make": "Peugeot",
+ "about": "Peugeot paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "sm-peu107-carross": {
+   "url": "https://www.carross.eu/en/paint-peugeot-bleu-electra-met-elx-lx-65352c",
+   "what": "Carross paint supplier (seen as a search snippet): 'Bleu Electra Met.' for the 107 and related models, 2008 to 2016"
+  },
+  "sm-peu107-uk-2011": {
+   "url": "https://xr793.com/wp-content/uploads/2022/12/2011-Peugeot-107-UK.pdf",
+   "what": "Peugeot UK 107 brochure 2011, colours page read with pypdf: Electra Blue, Diamond White, Citrus Yellow, Raven Black, Carbon Grey, Zircon Grey, Forclaz blue, Laser Red (split into solid and metallic in the layout, which the text does not keep)"
+  },
+  "sm-peu107-uk-2012": {
+   "url": "https://xr793.com/wp-content/uploads/2022/12/2012-Peugeot-107-Prices-Specs-UK.pdf",
+   "what": "Peugeot UK 107 prices and specs 2012, colour page read with pypdf: solid colours Laser Red, Citrus Yellow, Diamond White; metallic colours Zircon Grey, Electra Blue, Raven Black, Carbon Grey, Plum (Peugeot colour codes are on the page in the same order)"
+  },
+  "sm-peu205-carscoops": {
+   "url": "https://www.carscoops.com/2021/03/peugeot-205-turbo-16-celebrates-group-b-rallying-halcyon-days/",
+   "what": "Carscoops: the road-going 205 Turbo 16 (219 built per this article) all in Winchester Grey; four cars in the works rally white for Todt, Boillot, Pironi and de Cortanze"
+  },
+  "sm-peu205-scn": {
+   "url": "https://supercarnostalgia.com/blog/peugeot-205-t16",
+   "what": "Supercar Nostalgia, 205 T16 guide: the homologation road cars were nearly all painted Winchester Grey; a few VIP customers specified other colours; no paint codes"
+  },
+  "sm-peu206-fr-2005": {
+   "url": "https://www.forum-peugeot.com/wp-content/uploads/2016/11/cat206octobre2005.pdf",
+   "what": "Peugeot France 206 catalogue, October 2005, 'Les coloris 206' read with pypdf; the range includes the RC: Rouge Aden, Bleu Santorin, Blanc Banquise, Gris Aluminium, Gris Fer, Rouge Lucifer, Jaune Persepolis, Vert Iseo, Gris Cendre, Gris Iceland, Bleu Montebello, Bleu Recife, Noir Obsidien (not split by model)"
+  },
+  "sm-peu206-uk-2003": {
+   "url": "https://xr793.com/wp-content/uploads/2022/12/2003-Peugeot-206-UK.pdf",
+   "what": "Peugeot UK 206 brochure, May 2003, colours page read with pypdf: Solid colours Flamenco Red, Bianca White, Sahara Yellow, Onyx Black among others; metallic Aluminium, Mercury Grey among others; the GTi 180 listed with the range (the page footnotes one colour as GTi 180 only)"
+  },
+  "sm-peu206-uk-2004": {
+   "url": "https://xr793.com/wp-content/uploads/2022/12/2004-Peugeot-206-UK.pdf",
+   "what": "Peugeot UK 206 brochure, May 2004, '206 colours' page read with pypdf (names only, the text loses which are solid / metallic / pearlescent): Flamenco Red, Bianca White, Lunar Mist, Moonstone, Amazon Green, Sahara Yellow, Indigo Blue, Onyx Black, Aluminium, Mercury Grey, China Blue, Diablo Red, Aegean Blue; metallic or pearlescent paint is an option at extra cost; the GTi 180 is the top model of the range"
+  },
+  "sm-peu207rc-ucp": {
+   "url": "https://www.ultimatecarpage.com/car/3103/Peugeot-207-RC.html",
+   "what": "Ultimatecarpage, Peugeot 207 RC (Peugeot press text, Geneva 2007): 'Bianca White, Flamenco Red, Obsidien Black, Metallic Grey, Aegean Blue and a new pearlescent anthracite colour - Shark Grey'"
+  },
+  "sm-peu308-fr-10c": {
+   "url": "https://www.forum-peugeot.com/wp-content/uploads/2016/11/prix308gti10c.pdf",
+   "what": "Peugeot France 308 GTi price list 10C (2010), 'Couleurs et garnissage' read with pypdf: opaque Blanc Banquise P0WP; metallic Gris Aluminium M0ZR, Gris Shark M09P, Noir Perla Nera M09V; vernie (clear-coat) Rouge Babylone M5P9; the price page names the same five"
+  },
+  "sm-peu308-fr-11a": {
+   "url": "https://www.forum-peugeot.com/wp-content/uploads/2016/11/prix308gti11a.pdf",
+   "what": "Peugeot France 308 GTi price list 11A (2011), same colour page and codes as list 10C: Blanc Banquise P0WP, Gris Aluminium M0ZR, Gris Shark M09P, Noir Perla Nera M09V, Rouge Babylone M5P9"
+  },
+  "sm-peu308-uk-blog": {
+   "url": "https://car-popular-review.blogspot.com/2010/07/new-peugeot-308-gti-reaches-uk-as-308.html",
+   "what": "Blog post on the UK 308 GT THP 200 (2010, seen as a search snippet, low quality): six UK body colours, Bianca White, Nera Black, Aluminium, Shark Grey, Ipanema Blue and Babylon Red"
+  },
+  "sm-rcz-au": {
+   "url": "https://autodeadline.com.au/Content/Peugeot/RCZ-archive-releases/Article/New-RCZ-The-Power-of-Pure-Emotion/1040/5678/25359",
+   "what": "Peugeot Australia RCZ press release (seen as a search snippet): the English forms Opal White, Pearlescent White, Black Pearl, Mercury Grey, Haria Grey, Tuanake (Dolphin) Blue, plus Guaranja Brown and Eritrea Red; the market's palette differs from France's"
+  },
+  "sm-rcz-forum": {
+   "url": "https://www.forum-peugeot.com/Forum/threads/gris-haria-ou-bien-shark.29494/latest",
+   "what": "Forum-Peugeot owner thread 'Gris Haria ou bien Shark' (seen as a search snippet; the page refused the fetch): Haria described as very dark, Sidobre as slightly darker than Gris Alu, Shark as a pearlescent grey; owners' opinion, not a maker's text"
+  },
+  "sm-rcz-fr-09d": {
+   "url": "https://www.forum-peugeot.com/wp-content/uploads/2017/04/prixrcz09d.pdf",
+   "what": "Peugeot France RCZ price list 09D (Nov 2009), 'Couleurs et garnissages' read with pypdf: Blanc Opale P0N8 (opaque), Noir Perla Nera M09V, Rouge Tourmaline M0V7, Gris Shark M09P, Gris Sidobre M0ZA, Gris Haria M0F6, Bleu Tuanake M0N6 (metallic); the code order was checked against the 308 GTi list, where M09V and M09P are Perla Nera and Shark"
+  },
+  "sm-rcz-fr-cat": {
+   "url": "https://www.forum-peugeot.com/wp-content/uploads/2018/07/catrczjanvier2010.pdf",
+   "what": "Peugeot France RCZ catalogue, January 2010, 'Coloris' page read with pypdf: the palette of 8 colours, opaque Blanc Opale and metallic or pearlescent Noir Perla Nera, Gris Shark, Gris Haria, Blanc Nacre, Rouge Tourmaline, Gris Sidobre, Bleu Tuanake"
+  },
+  "sm-rcz-parkers": {
+   "url": "https://www.parkers.co.uk/peugeot/rcz/coupe-2010/16-thp-gt-2d/specs",
+   "what": "Parkers, UK RCZ 1.6 THP GT (seen as a search snippet): metallic paints Amber red, Charcoal, Dolphin Blue, Mercury grey, Nera black, Shark grey; the UK palette differs from France's and which is which could not be matched"
+  }
+ },
+ "cars": {
+  "PEU_107_11": {
+   "car_id": 1360,
+   "year": 2011,
+   "make": "Peugeot",
+   "model": "107",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Electra Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "sm-peu107-uk-2011",
+      "sm-peu107-uk-2012",
+      "sm-peu107-carross"
+     ],
+     "note": "a bright mid blue metallic; Electra Blue is a metallic and the main blue of both lists (Forclaz Blue, in the 2011 brochure only, is the other blue). Names are Peugeot UK's (the 107 is a European car); the 2011 brochure lists eight colours, the game has six swatches.",
+     "runner_up": "Forclaz Blue"
+    },
+    "2": {
+     "name": "Citrus Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-peu107-uk-2011",
+      "sm-peu107-uk-2012"
+     ],
+     "note": "a pale yellow solid; the only yellow (a solid colour). Names are Peugeot UK's (the 107 is a European car); the 2011 brochure lists eight colours, the game has six swatches."
+    },
+    "4": {
+     "name": "Laser Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-peu107-uk-2011",
+      "sm-peu107-uk-2012"
+     ],
+     "note": "the red solid; Laser Red (a solid colour) is the only red. Names are Peugeot UK's (the 107 is a European car); the 2011 brochure lists eight colours, the game has six swatches."
+    },
+    "5": {
+     "name": "Raven Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-peu107-uk-2011",
+      "sm-peu107-uk-2012"
+     ],
+     "note": "a black metallic; Raven Black is the black (a metallic on the 2012 sheet). Names are Peugeot UK's (the 107 is a European car); the 2011 brochure lists eight colours, the game has six swatches."
+    },
+    "6": {
+     "name": "Carbon Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-peu107-uk-2011",
+      "sm-peu107-uk-2012"
+     ],
+     "note": "a very dark blue-grey metallic; Carbon Grey is the dark grey. Names are Peugeot UK's (the 107 is a European car); the 2011 brochure lists eight colours, the game has six swatches.",
+     "runner_up": "Zircon Grey"
+    },
+    "7": {
+     "name": "Zircon Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "sm-peu107-uk-2011",
+      "sm-peu107-uk-2012"
+     ],
+     "note": "a light blue-silver metallic; Zircon Grey is the light grey (Forclaz Blue and Electra Blue are the blues). Names are Peugeot UK's (the 107 is a European car); the 2011 brochure lists eight colours, the game has six swatches.",
+     "runner_up": "Forclaz Blue"
+    }
+   }
+  },
+  "PEU_10_908_11": {
+   "car_id": 1445,
+   "year": 2011,
+   "make": "Peugeot",
+   "model": "#10 908 HDi FAP race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "PEU_1_207_DLC": {
+   "car_id": 1024,
+   "year": 2007,
+   "make": "Peugeot",
+   "model": "#1 207 Super 2000 race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "PEU_205T16_84": {
+   "car_id": 1591,
+   "year": 1984,
+   "make": "Peugeot",
+   "model": "205 Turbo 16",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Winchester Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-peu205-carscoops",
+      "sm-peu205-scn"
+     ],
+     "note": "a dark grey metallic; nearly all road-going 205 T16 cars were Winchester Grey, so this is the road car's colour (the sources give no paint code)."
+    },
+    "2": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a black solid; no maker name found, the road cars were Winchester Grey with a few VIP special orders, so this is a plain name."
+    },
+    "3": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "sm-peu205-carscoops"
+     ],
+     "note": "a white solid; four road cars were painted in the works rally white, but no maker name for it was found, so this is a plain name."
+    }
+   }
+  },
+  "PEU_206RC_04": {
+   "car_id": 248,
+   "year": 2004,
+   "make": "Peugeot",
+   "model": "206 RC",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Aegean Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "sm-peu206-uk-2004",
+      "sm-peu206-uk-2003",
+      "sm-peu206-fr-2005",
+      "sm-peu207rc-ucp"
+     ],
+     "note": "a mid-deep blue metallic; Aegean Blue is in the UK 2004 list and is the RC's blue in Peugeot's 2007 207 RC text (the French list has Bleu Recife, Bleu Santorin and Bleu Montebello, which could be the same blue). The 206 RC is the French name of the UK 206 GTi 180; the UK 2004 brochure names are used. The brochures do not split colours by model.",
+     "runner_up": "Bleu Recife"
+    },
+    "2": {
+     "name": "Flamenco Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-peu206-uk-2004",
+      "sm-peu206-uk-2003",
+      "sm-peu206-fr-2005"
+     ],
+     "note": "the red solid; Flamenco Red is the UK solid red (Rouge Aden in France). The 206 RC is the French name of the UK 206 GTi 180; the UK 2004 brochure names are used. The brochures do not split colours by model.",
+     "runner_up": "Rouge Aden"
+    },
+    "3": {
+     "name": "Aluminium",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-peu206-uk-2004",
+      "sm-peu206-uk-2003",
+      "sm-peu206-fr-2005"
+     ],
+     "note": "a light silver metallic; Aluminium (Gris Aluminium in France). The 206 RC is the French name of the UK 206 GTi 180; the UK 2004 brochure names are used. The brochures do not split colours by model."
+    },
+    "4": {
+     "name": "Onyx Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-peu206-uk-2004",
+      "sm-peu206-uk-2003",
+      "sm-peu206-fr-2005"
+     ],
+     "note": "the black solid; Onyx Black in the UK list (Noir Obsidien in France). The 206 RC is the French name of the UK 206 GTi 180; the UK 2004 brochure names are used. The brochures do not split colours by model.",
+     "runner_up": "Obsidien Black"
+    }
+   }
+  },
+  "PEU_207RC_07": {
+   "car_id": 614,
+   "year": 2007,
+   "make": "Peugeot",
+   "model": "207 RC",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Aegean Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-peu207rc-ucp"
+     ],
+     "note": "a deep blue metallic; Aegean Blue is the only blue of the 207 RC. The colour list is Peugeot's 2007 207 RC press text (six colours; the game has five swatches)."
+    },
+    "2": {
+     "name": "Flamenco Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-peu207rc-ucp"
+     ],
+     "note": "the red solid; Flamenco Red is the only red. The colour list is Peugeot's 2007 207 RC press text (six colours; the game has five swatches)."
+    },
+    "3": {
+     "name": "Bianca White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "sm-peu207rc-ucp"
+     ],
+     "note": "the white solid; Bianca White is the only white. The colour list is Peugeot's 2007 207 RC press text (six colours; the game has five swatches)."
+    },
+    "4": {
+     "name": "Shark Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-peu207rc-ucp"
+     ],
+     "note": "a dark anthracite metallic; Shark Grey was the new pearlescent anthracite of the 207 RC (the list's other grey is 'Metallic Grey', a lighter one). The colour list is Peugeot's 2007 207 RC press text (six colours; the game has five swatches).",
+     "runner_up": "Metallic Grey"
+    },
+    "5": {
+     "name": "Obsidien Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-peu207rc-ucp"
+     ],
+     "note": "a black; Obsidien Black is the only black. The colour list is Peugeot's 2007 207 RC press text (six colours; the game has five swatches)."
+    }
+   }
+  },
+  "PEU_207Super2000_07": {
+   "car_id": 615,
+   "year": 2007,
+   "make": "Peugeot",
+   "model": "207 Super 2000 race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "PEU_308GTI_11": {
+   "car_id": 1348,
+   "year": 2011,
+   "make": "Peugeot",
+   "model": "308 GTi",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Bianca White",
+     "code": "P0WP",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "sm-peu308-fr-10c",
+      "sm-peu308-fr-11a",
+      "sm-peu308-uk-blog"
+     ],
+     "note": "the white solid; Blanc Banquise, the only opaque (solid) colour. Peugeot's 308 GTi (THP 200) had five colours; English forms of the French names are used, as in the UK list."
+    },
+    "2": {
+     "name": "Babylon Red",
+     "code": "M5P9",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "sm-peu308-fr-10c",
+      "sm-peu308-fr-11a",
+      "sm-peu308-uk-blog"
+     ],
+     "note": "the red metallic; Rouge Babylone, the only red (a clear-coat paint). Peugeot's 308 GTi (THP 200) had five colours; English forms of the French names are used, as in the UK list."
+    },
+    "3": {
+     "name": "Nera Black",
+     "code": "M09V",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-peu308-fr-10c",
+      "sm-peu308-fr-11a",
+      "sm-peu308-uk-blog"
+     ],
+     "note": "the black; Noir Perla Nera, the only black (a metallic paint). Peugeot's 308 GTi (THP 200) had five colours; English forms of the French names are used, as in the UK list."
+    },
+    "4": {
+     "name": "Shark Grey",
+     "code": "M09P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-peu308-fr-10c",
+      "sm-peu308-fr-11a",
+      "sm-peu308-uk-blog"
+     ],
+     "note": "a dark grey metallic; Gris Shark, the dark grey. Peugeot's 308 GTi (THP 200) had five colours; English forms of the French names are used, as in the UK list.",
+     "runner_up": "Aluminium"
+    },
+    "5": {
+     "name": "Aluminium",
+     "code": "M0ZR",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-peu308-fr-10c",
+      "sm-peu308-fr-11a",
+      "sm-peu308-uk-blog"
+     ],
+     "note": "a light grey metallic; Gris Aluminium, the light grey. Peugeot's 308 GTi (THP 200) had five colours; English forms of the French names are used, as in the UK list.",
+     "runner_up": "Shark Grey"
+    }
+   }
+  },
+  "PEU_308RCZ_10": {
+   "car_id": 1203,
+   "year": 2010,
+   "make": "Peugeot",
+   "model": "RCZ",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Shark Grey",
+     "code": "M09P",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "sm-rcz-fr-09d",
+      "sm-rcz-fr-cat",
+      "sm-rcz-forum"
+     ],
+     "note": "a dark grey metallic; the RCZ had three dark greys, Shark (a pearlescent anthracite), Sidobre and Haria, and the game's greys could be any of them (a guess). Names are the English forms of Peugeot France's names (the UK and Australian lists use other names for some of them).",
+     "runner_up": "Haria Grey"
+    },
+    "2": {
+     "name": "Sidobre Grey",
+     "code": "M0ZA",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "sm-rcz-fr-09d",
+      "sm-rcz-fr-cat",
+      "sm-rcz-forum"
+     ],
+     "note": "a mid grey-blue metallic; Sidobre was described by owners as a little darker than Gris Alu, the lightest of the three greys (a guess). Names are the English forms of Peugeot France's names (the UK and Australian lists use other names for some of them).",
+     "runner_up": "Haria Grey"
+    },
+    "3": {
+     "name": "Opal White",
+     "code": "P0N8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-rcz-fr-09d",
+      "sm-rcz-fr-cat",
+      "sm-rcz-au"
+     ],
+     "note": "the white solid; Blanc Opale (the only opaque colour; the pearlescent Blanc Nacre was dropped from the price list). Names are the English forms of Peugeot France's names (the UK and Australian lists use other names for some of them).",
+     "runner_up": "Pearlescent White"
+    },
+    "4": {
+     "name": "Tourmaline Red",
+     "code": "M0V7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-rcz-fr-09d",
+      "sm-rcz-fr-cat",
+      "sm-rcz-parkers"
+     ],
+     "note": "the red metallic; Rouge Tourmaline, the only red (Peugeot Australia's list calls the red Eritrea Red, the UK Amber Red). Names are the English forms of Peugeot France's names (the UK and Australian lists use other names for some of them)."
+    },
+    "5": {
+     "name": "Tuanake Blue",
+     "code": "M0N6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-rcz-fr-09d",
+      "sm-rcz-fr-cat",
+      "sm-rcz-au"
+     ],
+     "note": "a dark blue-grey metallic; Bleu Tuanake, the only blue (Dolphin Blue in the UK and Australia). Names are the English forms of Peugeot France's names (the UK and Australian lists use other names for some of them).",
+     "runner_up": "Haria Grey"
+    },
+    "6": {
+     "name": "Haria Grey",
+     "code": "M0F6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "sm-rcz-fr-09d",
+      "sm-rcz-fr-cat",
+      "sm-rcz-forum",
+      "sm-rcz-au"
+     ],
+     "note": "the darkest blue-grey metallic; owners call Gris Haria very dark, so it is the darkest grey swatch (a guess). Names are the English forms of Peugeot France's names (the UK and Australian lists use other names for some of them).",
+     "runner_up": "Shark Grey"
+    },
+    "7": {
+     "name": "Perla Nera Black",
+     "code": "M09V",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "sm-rcz-fr-09d",
+      "sm-rcz-fr-cat"
+     ],
+     "note": "the black; Noir Perla Nera, the only black (the roof was black onyx, or body colour on this colour and Haria Grey). Names are the English forms of Peugeot France's names (the UK and Australian lists use other names for some of them)."
+    }
+   }
+  },
+  "PEU_3_905EVO_93": {
+   "car_id": 550,
+   "year": 1993,
+   "make": "Peugeot",
+   "model": "#3 905 Evo 1 Bis race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "PEU_8_908_07": {
+   "car_id": 630,
+   "year": 2007,
+   "make": "Peugeot",
+   "model": "#8 908 HDi FAP race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "PEU_9_908_09": {
+   "car_id": 1191,
+   "year": 2009,
+   "make": "Peugeot",
+   "model": "#9 908 HDi FAP race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  }
+ }
+}

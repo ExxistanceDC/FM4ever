@@ -40,6 +40,7 @@
 #include "app/game_ui_art.h"
 #include "game/kbm_keyboard.h"
 #include "app/path_text.h"
+#include "gpu/port_label_art.h"
 
 REXCVAR_DEFINE_BOOL(fm4_wide_art, true, "FM4",
                     "Ultrawide: full-screen pictures with a wider version (fm4_wide_art_dir) are "
@@ -366,6 +367,8 @@ void LoadKbmKeyboard(const std::filesystem::path& dir, std::vector<renderer::exe
 
 std::vector<renderer::exec::WideArtImage> LoadWideArt() {
   std::vector<renderer::exec::WideArtImage> images;
+  // The source game labels on ported cars' tiles: made from the game's own files, no art folder needed.
+  AddPortLabelArt(&images);
   // A relative folder is the exe's: the release ships art\ beside FM4ever.exe, and a
   // shortcut's working folder must not lose it.
   const std::filesystem::path dir =

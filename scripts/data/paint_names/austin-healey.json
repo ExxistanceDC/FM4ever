@@ -1,0 +1,258 @@
+{
+ "format": 1,
+ "make": "Austin-Healey",
+ "about": "Austin-Healey paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "c-ahexp-bj8-blue": {
+   "url": "https://www.ahexp.com/forum/the-3000-forum.3/bj8-color-codes-for-ice-blue-metalic.170236/",
+   "what": "The Austin-Healey Experience forum, BJ8 Healey Blue (Ice Blue metallic): BMC code BU2 / ICI 2301M; Ivory White WT.3 / ICI 2379 (owners' posts; seen as a search snippet, the page itself would not load)"
+  },
+  "c-mscc-colours": {
+   "url": "http://www.midgetandspriteclub.com/wp-content/uploads/2017/02/colourSchemes.pdf",
+   "what": "Midget and Sprite Club, Colour Schemes: the AN5 Sprite Mk I (Frogeye) paints with BMC codes (Speedwell Blue BU1, Iris Blue BU12, Dark Green GN12, Leaf Green GN15, Primrose Yellow YL3, Whitehall Nevada Beige BG4, Old English White WT3, Cherry Red RD4) and the dates they changed"
+  },
+  "c-rmahc-colorcodes": {
+   "url": "http://www.rmahc.com/colorcodes.html",
+   "what": "Rocky Mountain Healey Club, Factory Color Codes: ICI numbers for the Sprite paints (Old English White 2379, Cherry Red 3102, Iris Blue 3243, Leaf Green 3242, Nevada Beige 3305; seen as a search snippet, the page itself would not load: expired certificate)"
+  },
+  "c-skinner-bj8": {
+   "url": "https://john-skinner.co.uk/models/austin-healey/bj8-3000/",
+   "what": "John Skinner (Manufacturing) Ltd, BJ8 3000: original paints Black, Ivory White, Colorado Red, Healey Blue, Florida Green, British Racing Green, Metallic Golden Beige, and the factory two-tones (no codes or years)"
+  }
+ },
+ "cars": {
+  "AH_3000_65": {
+   "car_id": 1481,
+   "year": 1965,
+   "make": "Austin-Healey",
+   "model": "3000 MkIII",
+   "origin": "FM4 DLC (car pack)",
+   "swatches": {
+    "1": {
+     "name": "Healey Blue",
+     "code": "BU2 / ICI 2301M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-skinner-bj8",
+      "c-ahexp-bj8-blue"
+     ],
+     "note": "the Ice Blue metallic of the BJ8; the maker's name is Healey Blue; this swatch is the factory two-tone with an Ivory White top",
+     "variant": "two-tone, Ivory White"
+    },
+    "2": {
+     "name": "Healey Blue",
+     "code": "BU2 / ICI 2301M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-skinner-bj8",
+      "c-ahexp-bj8-blue"
+     ],
+     "note": "single colour",
+     "variant": "single colour"
+    },
+    "3": {
+     "name": "Colorado Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-skinner-bj8"
+     ],
+     "note": "factory two-tone Colorado Red with a Black top; the BMC code was not found; Cherry Red is the Sprite's red, not this car's",
+     "variant": "two-tone, Black"
+    },
+    "4": {
+     "name": "Colorado Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-skinner-bj8"
+     ],
+     "variant": "single colour"
+    },
+    "5": {
+     "name": "British Racing Green",
+     "code": "GN25 or GN29",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-skinner-bj8"
+     ],
+     "note": "a registry asks whether the car had GN25 or the darker GN29; no answer found"
+    },
+    "6": {
+     "name": "Florida Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-skinner-bj8"
+     ],
+     "note": "a pale turquoise green; factory two-tone Florida Green with an Ivory White top",
+     "variant": "two-tone, Ivory White"
+    },
+    "7": {
+     "name": "Florida Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-skinner-bj8"
+     ],
+     "variant": "single colour"
+    },
+    "8": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-skinner-bj8"
+     ],
+     "note": "factory two-tone Black with a Colorado Red top",
+     "variant": "two-tone, Colorado Red"
+    },
+    "9": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-skinner-bj8"
+     ],
+     "variant": "single colour"
+    },
+    "10": {
+     "name": "Metallic Golden Beige",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-skinner-bj8"
+     ],
+     "note": "the car's one factory metallic beige; seen on 1965 and 1967 cars"
+    },
+    "11": {
+     "name": "Ivory White",
+     "code": "WT3 / ICI 2379",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-skinner-bj8",
+      "c-ahexp-bj8-blue"
+     ],
+     "note": "factory two-tone Ivory White with a Black top; owners quote WT.3 (the Sprite's Old English White code)",
+     "variant": "two-tone, Black"
+    },
+    "12": {
+     "name": "Ivory White",
+     "code": "WT3 / ICI 2379",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-skinner-bj8",
+      "c-ahexp-bj8-blue"
+     ],
+     "variant": "single colour"
+    }
+   }
+  },
+  "AH_Sprite_58": {
+   "car_id": 1574,
+   "year": 1958,
+   "make": "Austin-Healey",
+   "model": "Sprite MkI",
+   "origin": "FM4 DLC (car pack)",
+   "swatches": {
+    "1": {
+     "name": "Leaf Green",
+     "code": "GN15",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-mscc-colours",
+      "c-rmahc-colorcodes"
+     ],
+     "runner_up": "Dark Green GN12",
+     "note": "Leaf Green replaced Dark Green from January 1959, so the lighter green fits the later cars; FM4 has both"
+    },
+    "2": {
+     "name": "Dark Green",
+     "code": "GN12",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "c-mscc-colours"
+     ],
+     "note": "the original 1958 green"
+    },
+    "3": {
+     "name": "Speedwell Blue",
+     "code": "BU1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-mscc-colours"
+     ],
+     "runner_up": "Iris Blue BU12",
+     "note": "the two blues are told apart by hue and lightness only (Iris Blue replaced Speedwell Blue in January 1959)"
+    },
+    "4": {
+     "name": "Iris Blue",
+     "code": "BU12",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-mscc-colours",
+      "c-rmahc-colorcodes"
+     ],
+     "runner_up": "Speedwell Blue BU1"
+    },
+    "5": {
+     "name": "Cherry Red",
+     "code": "RD4",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "c-mscc-colours",
+      "c-rmahc-colorcodes"
+     ]
+    },
+    "6": {
+     "name": "Primrose Yellow",
+     "code": "YL3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "c-mscc-colours"
+     ],
+     "note": "replaced by Nevada Beige from January 1959"
+    },
+    "7": {
+     "name": "Nevada Beige",
+     "code": "BG4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "c-mscc-colours",
+      "c-rmahc-colorcodes"
+     ],
+     "note": "the club's table writes it Whitehall Nevada Beige"
+    },
+    "8": {
+     "name": "Old English White",
+     "code": "WT3",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "c-mscc-colours",
+      "c-rmahc-colorcodes"
+     ]
+    }
+   }
+  }
+ }
+}

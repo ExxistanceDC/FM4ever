@@ -291,9 +291,12 @@ void Executor::SceneHoldAtToneMap(const DrawInput& input, Edram::RenderTarget& t
   const int32_t x1 = std::clamp(int32_t(scissor.offset[0] + scissor.extent[0]) - offset_x, 0, kWidth);
   const int32_t y1 = std::clamp(int32_t(scissor.offset[1] + scissor.extent[1]) - offset_y, 0, kHeight);
   if (x1 <= x0 || y1 <= y0) return;
-  const int32_t rx = int32_t(target.raster_x), ry = int32_t(target.raster_y);
-  const int32_t rect[4] = {x0 * rx, y0 * ry, x1 * rx, y1 * ry};
-  const int32_t offset[2] = {offset_x * rx, offset_y * ry};
+  const Ratio rx = target.raster_x, ry = target.raster_y;
+  // Host edges of the band in the frame, and the window offset in host pixels. At a fractional
+  // scale with a window offset, rect + offset can be a pixel off Host(x + offset) (B3
+  // checks the bands; FM4's are at offset 0).
+  const int32_t rect[4] = {rx.HostSigned(x0), ry.HostSigned(y0), rx.HostSigned(x1), ry.HostSigned(y1)};
+  const int32_t offset[2] = {rx.HostSigned(offset_x), ry.HostSigned(offset_y)};
   // The target must hold the band where the passes look for it.
   if (rect[2] + offset[0] > int32_t(target.host_width) || rect[3] + offset[1] > int32_t(target.host_height) ||
       rect[0] + offset[0] < 0 || rect[1] + offset[1] < 0) {
@@ -305,10 +308,11 @@ void Executor::SceneHoldAtToneMap(const DrawInput& input, Edram::RenderTarget& t
   }
   // Made ahead (prepare: the screens offering a hold are up), so the first picture is as quick as
   // the others.
-  if (!SceneHoldTextures(uint32_t(kWidth * rx), uint32_t(kHeight * ry))) return;
+  const uint32_t frame_w = rx.Host(uint32_t(kWidth)), frame_h = ry.Host(uint32_t(kHeight));
+  if (!SceneHoldTextures(frame_w, frame_h)) return;
   const bool hdr = hdr_.enabled && hdr_scene_ &&
-                   device_.TextureDescOf(hdr_scene_.get()).width == uint32_t(kWidth * rx) &&
-                   device_.TextureDescOf(hdr_scene_.get()).height == uint32_t(kHeight * ry);
+                   device_.TextureDescOf(hdr_scene_.get()).width == frame_w &&
+                   device_.TextureDescOf(hdr_scene_.get()).height == frame_h;
   if (hdr && !SceneHoldHdrTextures()) return;
   if (!h.passes || (!(h.weight > 0.0f) && !h.capture && !h.measure)) return;
   const GpuPassScope pass_scope(list_.get(), GpuPass::kPostDraw);

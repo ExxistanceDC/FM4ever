@@ -37,15 +37,18 @@
 #include "app/display_sdl.h"
 #endif
 #include "game/aspect.h"
+
 #include "game/benchmark.h"
 #include "game/frame_probe.h"
 #include "game/gameplay_rules.h"
 #include "game/power_units.h"
+#include "game/stutter_log.h"
 #if FM4EVER_DEV_TOOLS
 #include "game/state_dump.h"
 #endif
 #include "gpu/render_rate.h"
 #include "gpu/screenshot.h"
+#include "gpu/shadow_capture.h"  // PipelinesPending, HoldForPipelines: the hand-over's hold
 #include "gpu/low_latency.h"
 
 // PC DISPLAY > FRAME RATE (gpu\render_rate.cpp): 0 DEFAULT, 60, 120, -1 UNLIMITED.
@@ -135,6 +138,16 @@ FM4_DEV_CVAR_BOOL(fm4_debug_loading_screen_hold, true, "FM4",
                   "is still queued, is handed over once it has - every page shows its full "
                   "time, as with the Xbox 360's slower loads (false: the screen leaves as "
                   "soon as the session has loaded, cutting the last page short)");
+FM4_DEV_CVAR_BOOL(fm4_debug_loading_hold_pipelines, true, "FM4",
+                  "Debug: a race's or replay's loading screen also stays up until the graphics "
+                  "pipelines the settings draw are built - the shipped list's and the "
+                  "install's own, for the shaders the game has created (at most 30 s more), "
+                  "so none is compiled during the race (false: handed over when the page has had "
+                  "its time, the rest built while the race runs)");
+FM4_DEV_CVAR_INT32(fm4_debug_loading_hold_test_ms, 0, "FM4",
+                   "Test: a race's loading screen is held for this long (ms) as if graphics "
+                   "pipelines were left to build, to see the hold (its last page staying up) "
+                   "without a cold graphics driver; 0 = off");
 
 namespace {
 
@@ -360,6 +373,10 @@ std::atomic<uint32_t> g_page_screen{0};
 std::atomic<int64_t> g_page_start{0};
 std::atomic<int64_t> g_hold_start{0};
 std::atomic<int64_t> g_held_ticks{0};
+// The hold's wait for the graphics pipelines: the native renderer's swap when the hold
+// began, and when (QPC) the page had had its time and only the pipelines held it (0 not yet).
+std::atomic<uint32_t> g_hold_swap{0};
+std::atomic<int64_t> g_pipeline_hold_start{0};
 // The render thread's backpressure (WaitForRenderThread): until when (QPC) it is left out after a
 // wait timed out - UNLIMITED then falls back to the display's rate, a timer cap to its timer alone.
 int64_t g_render_wait_off_until = 0;
@@ -573,6 +590,10 @@ void FM4LoopPace(PPCRegister& r11, PPCRegister& r31) {
     const double tpm = g_tsc.TicksPerMs();
     fm4::game::probe::GameIteration(g_iteration_end, g_work_start, now,
                                     tpm > 0 ? double(cycles - g_work_cycles) / tpm : 0.0);
+    // The [stutter] line's game thread figures, every build.
+    fm4::stutter::NoteGameIteration(g_iteration_end ? QpcMs(now - g_iteration_end) : 0.0,
+                                    QpcMs(now - g_work_start),
+                                    tpm > 0 ? double(cycles - g_work_cycles) / tpm : 0.0);
     // The per-frame samples only feed the [loop] report (Report): kept only while it is on, as
     // nothing else ever empties them.
     const bool reporting = REXCVAR_GET(fm4_debug_loop_cost_seconds) > 0;
@@ -622,7 +643,11 @@ void FM4LoopPace(PPCRegister& r11, PPCRegister& r31) {
       g_loading_shared.store(loading, std::memory_order_relaxed);
       if (loading) {
         g_load_start.store(now, std::memory_order_relaxed);
-        g_hold_start.store(0, std::memory_order_relaxed);  // one left by a load given up
+        if (g_hold_start.exchange(0, std::memory_order_relaxed)) {  // one left by a load given up
+          fm4::gpu::HoldForPipelines(false);
+        }
+
+        g_pipeline_hold_start.store(0, std::memory_order_relaxed);
         g_held_ticks.store(0, std::memory_order_relaxed);
         REXLOG_INFO("[loop] a session is loading (its loading screen; session {:08X})", session);
       } else {
@@ -630,7 +655,7 @@ void FM4LoopPace(PPCRegister& r11, PPCRegister& r31) {
         REXLOG_INFO("[loop] the session loaded in {:.2f} s{}",
                     QpcMs(now - g_load_start.load(std::memory_order_relaxed)) / 1000.0,
                     held ? fmt::format(" (handed over {:.2f} s after its parts had loaded, for "
-                                       "the loading screen's last page)",
+                                       "the loading screen's last page and the graphics pipelines)",
                                        QpcMs(held) / 1000.0)
                          : std::string());
       }
@@ -721,6 +746,7 @@ void FM4LoopWorkStart() {
   if (g_iteration_end) g_window.wait_ms += QpcMs(now - g_iteration_end);
   g_work_start = now;
   g_work_cycles = ThreadCycles();
+  fm4::stutter::GameWorkStarted();
 }
 
 // 0x822F7764 (after `fmuls f31, f0, f26`): f31 = the measured ms * 0.001, r30 those ms. While FM4ever
@@ -972,10 +998,22 @@ REX_HOOK_RAW(sub_8258EEA0) {
 // the page has had its time the test is left alone: the hand-over, and everything after it, runs
 // exactly as it would have at the load's end. Nothing loads slower and the game's speed is
 // unchanged; only the hand-over waits, as a slower load would make it.
+//
+// The same hold waits for the graphics pipelines: the precompile workers build the
+// shipped list's and the install's keys for the shaders the game creates while it loads,
+// but on a graphics driver that has not compiled them yet (a first race on a track, a new
+// install, an update of the driver) a build takes 50-200 ms, and the workers were still
+// at it when the race began - its first draws then built them themselves, a stutter each.
+// So the screen also stays up until none of the keys the settings draw is left
+// (PipelinesPending, counted at a swap after the hold began, so the shaders created until
+// then are in it), the workers at normal priority meanwhile, at most kMaxPipelineHoldMs.
 namespace {
 
 // The longest hold: three pages' worth of the minimum, should the screen's pages never run out.
 constexpr double kMaxHoldMs = 3 * 4000.0 + 1000.0;
+// The longest the pipelines hold it (from the hold's start): a cold driver cache builds a race's
+// ~1,300 keys in about 13 s on 4 threads, most of it during the load.
+constexpr double kMaxPipelineHoldMs = 30000.0;
 
 bool HoldHandOver(const uint8_t* base, uint32_t session) {
   auto load32 = [base](uint32_t a) {
@@ -994,29 +1032,71 @@ bool HoldHandOver(const uint8_t* base, uint32_t session) {
   const uint32_t queued = applies ? base[screen + 0x1A0] : 0;
   const uint32_t min_ms = applies ? std::min<uint32_t>(load32(screen + 0x198), 10000) : 0;
   const double shown_ms = QpcMs(now - g_page_start.load(std::memory_order_relaxed));
-  const bool hold = applies && (queued || shown_ms < double(min_ms));
+  const bool page_hold = applies && (queued || shown_ms < double(min_ms));
   const int64_t hold_start = g_hold_start.load(std::memory_order_relaxed);
-  if (hold && !hold_start) {
+  // The graphics pipelines (above): keys left, or no swap yet since the hold began. Without the
+  // native renderer presenting there is no count (swap 0) and nothing to wait for.
+  fm4::gpu::PendingPipelines pipes = applies && REXCVAR_GET(fm4_debug_loading_hold_pipelines)
+                                         ? fm4::gpu::PipelinesPending()
+                                         : fm4::gpu::PendingPipelines{};
+  // fm4_debug_loading_hold_test_ms: one key counted as left for that long from the hold's start.
+  if (const int32_t test_ms = REXCVAR_GET(fm4_debug_loading_hold_test_ms);
+      test_ms > 0 && pipes.swap && !pipes.keys &&
+      (!hold_start || QpcMs(now - hold_start) < double(test_ms))) {
+    pipes.keys = 1;
+  }
+  const bool pipe_hold =
+      pipes.swap != 0 &&
+      (pipes.keys != 0 || !hold_start || pipes.swap <= g_hold_swap.load(std::memory_order_relaxed));
+  if ((page_hold || pipe_hold) && !hold_start) {
     g_hold_start.store(now, std::memory_order_relaxed);
+    g_hold_swap.store(pipes.swap, std::memory_order_relaxed);
+    g_pipeline_hold_start.store(0, std::memory_order_relaxed);
+    if (pipes.swap) fm4::gpu::HoldForPipelines(true);
     const int64_t start = g_load_start.load(std::memory_order_relaxed);
+    const std::string page =
+        queued ? fmt::format("and shows the {} queued after it, each for its {} ms", queued, min_ms)
+        : page_hold ? fmt::format("for its {} ms ({:.0f} ms more)", min_ms, double(min_ms) - shown_ms)
+                    : std::string();
+    const std::string built =
+        pipes.swap ? fmt::format("{}until the graphics pipelines are built ({} left)",
+                                 page.empty() ? "" : ", and ", pipes.keys)
+                   : std::string();
     REXLOG_INFO("[loop] the session's parts have loaded ({:.2f} s into the load); its loading "
-                "screen keeps page {} up {}",
-                start ? QpcMs(now - start) / 1000.0 : -1.0, load32(screen + 0x19C),
-                queued ? fmt::format("and shows the {} queued after it, each for its {} ms", queued,
-                                     min_ms)
-                       : fmt::format("for its {} ms ({:.0f} ms more)", min_ms,
-                                     double(min_ms) - shown_ms));
+                "screen keeps page {} up {}{}",
+                start ? QpcMs(now - start) / 1000.0 : -1.0, load32(screen + 0x19C), page, built);
     return true;
   }
   if (!hold_start) return false;
   const double held_ms = QpcMs(now - hold_start);
-  if (hold && held_ms < kMaxHoldMs) return true;
+  const bool pipes_keep = pipe_hold && held_ms < kMaxPipelineHoldMs;
+  if (page_hold && held_ms < kMaxHoldMs) return true;
+  if (pipes_keep) {
+    // (Not for the one swap waited for with none left.)
+    if (pipes.keys && !g_pipeline_hold_start.load(std::memory_order_relaxed)) {
+      g_pipeline_hold_start.store(now, std::memory_order_relaxed);
+      REXLOG_INFO("[loop] loading screen: page {} has had its {:.0f} ms; it stays up for the "
+                  "graphics pipelines ({} left to build)",
+                  load32(screen + 0x19C), shown_ms, pipes.keys);
+    }
+    return true;
+  }
   g_hold_start.store(0, std::memory_order_relaxed);
   g_held_ticks.store(now - hold_start, std::memory_order_relaxed);
+  fm4::gpu::HoldForPipelines(false);
+  const int64_t pipeline_start = g_pipeline_hold_start.exchange(0, std::memory_order_relaxed);
+  std::string pipelines;
+  if (pipeline_start) {
+    pipelines = fmt::format(", {:.2f} s of it for the graphics pipelines", QpcMs(now - pipeline_start) / 1000.0);
+  }
+  if (pipe_hold) {
+    pipelines += fmt::format(" ({} still building after the longest wait)", pipes.keys);
+  }
   REXLOG_INFO("[loop] loading screen: page {} {} {:.0f} ms; the session is handed over after "
-              "{:.2f} s held{}",
-              screen ? load32(screen + 0x19C) : 0, hold ? "still short of its time after" : "up",
-              shown_ms, held_ms / 1000.0, applies ? "" : " (the screen is gone or the hold is off)");
+              "{:.2f} s held{}{}",
+              screen ? load32(screen + 0x19C) : 0, page_hold ? "still short of its time after" : "up",
+              shown_ms, held_ms / 1000.0, pipelines,
+              applies ? "" : " (the screen is gone or the hold is off)");
   return false;
 }
 
@@ -1263,11 +1343,12 @@ void RenderExecuteEnd(bool drawn) {
   }
   g_rt_drawn.fetch_add(1, std::memory_order_relaxed);
   g_rt_last_drawn.store(QpcNow(), std::memory_order_relaxed);
-  const int32_t slow = REXCVAR_GET(fm4_debug_loop_slow_ms);
-  if (REXCVAR_GET(fm4_debug_loop_cost_seconds) <= 0 && slow <= 0) return;
   const double tpm = g_tsc.TicksPerMs();
   const float wall = float(QpcMs(QpcNow() - t_exec_start));
   const float cpu = tpm > 0 ? float(double(ThreadCycles() - t_exec_cycles) / tpm) : 0.0f;
+  fm4::stutter::NoteRenderFrame(wall, cpu);  // the [stutter] line's, every build
+  const int32_t slow = REXCVAR_GET(fm4_debug_loop_slow_ms);
+  if (REXCVAR_GET(fm4_debug_loop_cost_seconds) <= 0 && slow <= 0) return;
   if (slow > 0 && wall > float(slow)) {
     REXLOG_INFO("[loop-slow] render thread frame {:.1f} ms (CPU {:.1f} ms)", wall, cpu);
   }

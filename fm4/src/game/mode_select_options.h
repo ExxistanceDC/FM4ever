@@ -22,4 +22,16 @@ bool TakeOpenOptions();
 // leaving (app\options_prompt.cpp draws it). Any thread.
 bool Offered();
 
+// The mode select's input ran within the last 150 ms: it is the screen up. Any thread.
+bool Up();
+// The mode select's tile list levels at its last input: 1 the top list, 2 Free Play's sub list; 0 unknown. Any thread.
+int OpenLevels();
+// The in-game guide's OPTIONS: the mode select opens OPTIONS at its next input, as SELECT does, when it
+// comes within 3 s. Any thread.
+void RequestOptions();
+// The benchmark's way back: a run started from My Profile opened here goes back the same way - the mode
+// select opens My Profile at its next input as SELECT does, when it comes within 3 s, with the focus the run put back
+// (the game mode's +0x888 / +0x88C) instead of OPTIONS' first row. Any thread.
+void RequestProfile();
+
 }  // namespace fm4::mode_select_options

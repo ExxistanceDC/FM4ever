@@ -1,0 +1,2414 @@
+{
+ "format": 1,
+ "make": "Mercedes-Benz",
+ "about": "Mercedes-Benz paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "mca-190sl-colors": {
+   "url": "https://www.190slgroup.com/tech/technical/te_color_photosamples.htm",
+   "what": "190SL Group DB colour sample page and K&K Manufacturing's 190SL list (seen as search snippets; they cover the 190 SL, but the DB codes are Daimler-Benz codes shared across models): DB 040 black, DB 050 white, DB 158 white gray, DB 166 blue grey, DB 190 graphite grey, DB 274 light green metallic, DB 334 light blue, DB 534 fire engine red, DB 543 strawberry metallic, DB 608 ivory, DB 180 silver grey metallic"
+  },
+  "mca-300sl-chart": {
+   "url": "https://www.hiroboy.com/?download_id=22",
+   "what": "300 SL Coupe colour overview (a 2012 table compiled from the 300sl.org database by Chris Kramer, with per-year production; the page would not open, read as search snippets): Silver DB 180, White DB 050, Fire Engine Red DB 534, Graphite Grey DB 190, Black DB 040, Ivory DB 608, White Grey DB 158, Light Blue DB 334, Strawberry Red DB 543, Blue Grey DB 166, and DB 133 Beige Grau / Sand Grey (2 cars) in the special list; paint retailer lists Light Green as metallic DB 274"
+  },
+  "mca-300sl-snippets": {
+   "url": "https://www.goodingco.com/lot/1955-mercedes-benz-300-sl-gullwing-pb26",
+   "what": "Gooding / RM Sotheby's / Tom Hartley / Driver's Foundation 300 SL Gullwing sale and register pages (seen as search snippets): DB 180 Silver Grey Metallic (about 40 percent of cars), DB 040 Black, DB 534 Fire Engine Red, DB 158 White Gray (38 cars), DB 166 Blue Grey (4 cars), DB 190 Graphite Gray, DB 274 Light Green (extremely rare)"
+  },
+  "mca-atu-1972-300sel": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mercedes-benz/1972/300sel",
+   "what": "AutomotiveTouchup, 1972 Mercedes-Benz 300SEL (aftermarket, 33 colours, US and world names): Black 040, Pastellweiss 131, Kaschmirbeige 1441, Steingrau 160, Anthrazitgrau Metallic 172, Anthracite Gray 173, Silver Metallic 180, Lindgruen 218, Meergruen 277, Dark Green 291, Medium Blue 350, Blue Metallic 387, Blue Metallic 396, Dark Bronze Metallic 461, Tunis Beige Metallic 462, Sandy Beige Metallic 467, White 050, Carnelian Red 514, Mittelrot 516, Signal Red 568, Rot Metallic 571, Papyrus White 717, Beige Gray Metallic 728, Moss Green Metallic 834, Blue 903, Midnight Blue 904, Gray Blue Metallic 906 (a list for the 1972 model year, not the 6.3 alone)"
+  },
+  "mca-atu-a-2009": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mercedes%5Bdash%5Dbenz/2009/a-class/",
+   "what": "AutomotiveTouchup, 2009 A Class (aftermarket): Cosmos Black 191, Lotus Blue 240, Horizon Blue 391, Steppe Brown 490, Jupiter Red 589, Saturn Red 597, Night Black 696, Polar Silver 761, Mountain Grey 787, Mistral Blue 955 and more (codes agree with the brochure)"
+  },
+  "mca-atu-c-2004": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mercedes-benz/2004/c-class/",
+   "what": "AutomotiveTouchup, 2004 C Class (aftermarket): Black 040, Obsidian Black 197, Black Opal 189, Capri Blue 359, Jasper Blue (Orion Blue) 345, Desert Silver 693, Pewter 723, Brilliant Silver 744, Granite Gray 747, Everest Green 816, Mars Red 590, Bordeaux Red 567, Midnight Blue 904, Alabaster White 960"
+  },
+  "mca-atu-clk-2003": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mercedes-benz/2003/clk-class/",
+   "what": "AutomotiveTouchup, 2003 CLK-Class (aftermarket): Black 040, Obsidian Black 197, Black Opal 189, Capri Blue 359, Jasper Blue (Orion Blue) 345, Desert Silver 693, Pewter 723, Brilliant Silver 744, Iridium Silver 775, Ice Blue Metallic 943, Andradite / Everest Green 816, Alabaster White 960, Amber Red 548 and more"
+  },
+  "mca-atu-ml63-2009": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mercedes-benz/2009/ml63-amg",
+   "what": "AutomotiveTouchup, 2009 ML63 AMG (aftermarket, the whole Mercedes list): 474 Peridotbraun Metallic, 191 Cosmos Black Metallic, 775 Iridium Silver and more"
+  },
+  "mca-auction-300sel63": {
+   "url": "https://www.pcarmarket.com/auction/1971-mercedes-benz-300sel/",
+   "what": "PCarMarket auction page for a 1971 300SEL 6.3 (seen as a search snippet): original paint Tunis Beige Metallic, code 462"
+  },
+  "mca-auto123-c32": {
+   "url": "https://www.auto123.com/en/new-cars/technical-specs/mercedes/c-class/2004/sedan/c32-amg/",
+   "what": "Auto123, 2004 C-Class C32 AMG sedan exterior colours: Alabaster White, Black Opalin Metallic, Bordeaux Red Metallic, Brilliant Silver Metallic, Capri Blue Metallic, Desert Silver Metallic, Everest Green Metallic, Granite Grey Metallic, Mars Red, Midnight Blue, Obsidian Black Metallic, Orion Blue Metallic, Pewter Silver Metallic"
+  },
+  "mca-auto123-ml63": {
+   "url": "https://www.auto123.com/en/new-cars/technical-specs/mercedes/m-class/2009/base/ml63-amg/",
+   "what": "Auto123, 2009 Mercedes M-Class ML63 AMG exterior colours: Black, Calcite White, Carneol Red Metallic, Cubanite Silver Metallic, Iridium Silver Metallic, Lazurite Blue Metallic, Obsidian Black Metallic, Periclase Green Metallic, Peridot Brown Metallic, Sanidine Beige Metallic, Tanzanite Blue Metallic"
+  },
+  "mca-cars-c-2004": {
+   "url": "https://www.cars.com/research/mercedes_benz-c_class-2004/specs/",
+   "what": "Cars.com, 2004 Mercedes-Benz C-Class colours (includes the 4dr Sdn 3.2L AMG): Alabaster White, Black, Black Opal, Bordeaux Red, Brilliant Silver, Capri Blue Metallic, Desert Silver, Everest Green Metallic, Granite Grey Metallic, Mars Red, Midnight Blue, Obsidian Black, Orion Blue Metallic, Paprika Metallic, Pewter Metallic"
+  },
+  "mca-carsdirect-ml63": {
+   "url": "https://www.carsdirect.com/2009/mercedes-benz/ml63-amg/colors",
+   "what": "CarsDirect, 2009 ML63 AMG colours (a different list from Auto123's, with older names such as Alpine Rain, Barolo Red, Jade Green, Pewter, Sand Beige, Verde Brook; not used for the names): Arctic White, Black, Capri Blue, Iridium Silver, Obsidian Black"
+  },
+  "mca-carspecs-clk-2003": {
+   "url": "https://www.carspecs.us/cars/2003/mercedes-benz/clk-class/43092",
+   "what": "CarSpecs, 2003 Mercedes-Benz CLK-Class (US) exterior colours: Alabaster White, Black, Black Opal Metallic, Brilliant Silver Metallic, Capri Blue Metallic, Desert Silver Metallic, Everest Green Metallic, Firemist Red Metallic, Ice Blue, Obsidian Black Metallic, Orion Blue Metallic, Pewter Silver Metallic"
+  },
+  "mca-mbworld-c32": {
+   "url": "https://mbworld.org/forums/c32-amg-c55-amg-w203/63576-silver-c32-anyone-know-color-code.html",
+   "what": "MBWorld forum, C32 AMG colour code thread: 744 Brilliant Silver Metallic for the C32; a member's general list of codes (040 Black, 189 Black Opal, 197 Obsidian Black, 345 Orion Blue, 359 Capri Blue, 567 Bordeaux Red, 693 Desert Silver, 723 Pewter, 744 Brilliant Silver, 816 Forest Green, 904 Midnight Blue, 960 Alabaster White) (secondhand, not C32-specific)"
+  },
+  "mca-slr-brochure-2006": {
+   "url": "https://www.auto-brochures.com/makes/Mercedes_Benz/SLR/Mercedes%20Benz_US%20SLR_2006.pdf",
+   "what": "Mercedes-Benz USA SLR McLaren brochure (2006), read with pypdf, page 88: the two paint finishes crystal galaxite black (158) and crystal laurite silver (977), 'specially developed' with a deep three-dimensional structure"
+  },
+  "mca-slr-launch": {
+   "url": "https://www.dkeng.co.uk/ferrari-sales/2064/prestige_cars/mercedes_benz_slr_mclaren.html",
+   "what": "Dealer listing (seen as a search snippet): the SLR McLaren was offered in just two colours at launch; auction listings for 2005 cars name Crystal Laurite Silver"
+  },
+  "mca-w169-aus-2008": {
+   "url": "https://xr793.com/wp-content/uploads/2023/10/2008-Mercedes-Benz-A-Class-AUS.pdf",
+   "what": "Mercedes-Benz Australia A-Class (W169) brochure 2008, pages 62-65 read with pypdf: non-metallic paints 696 night black, 589 jupiter red, 650 cirrus white; metallic paints 191 cosmos black, 240 lotus blue, 597 saturn red, 490 steppe brown, 787 mountain grey, 761 polar silver, 955 mistral blue, 391 horizon blue (an Australian list; the 2009 A 200 Turbo is a European car with the same W169 range)"
+  },
+  "mcb-atu-c-2010": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mercedes-benz/2010/c-class",
+   "what": "AutomotiveTouchup, 2010 Mercedes-Benz C Class (aftermarket list, many years mixed): Obsidian Black 002 / 197, Black 040, Capri Blue 359, Mars Red 590, Arctic White 650, Steel Gray 755, Iridium Silver 775, Palladium Silver 792, Pearl Beige 794, Diamond White 799, Indium Gray 963, Cuprit Brown 497 (the codes are used only; aftermarket)"
+  },
+  "mcb-atu-g-2012": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mercedes-benz/2012/g-class",
+   "what": "AutomotiveTouchup, 2012 Mercedes-Benz G Class (aftermarket list): Obsidian Black 197, Majestic Black 112, Jade Green 300, Mystic Blue Pearl 032, Designo Mocha Black 033, Capri Blue 359, Flint Gray 368, Black 040, Storm Red 541, Arctic White 650, Graphite Gray 759, Iridium Silver 775, Palladium Silver 792, Citrine Brown 796, Sand Beige 798, Diamond White 799"
+  },
+  "mcb-atu-s-2012": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mercedes-benz/2012/s-class",
+   "what": "AutomotiveTouchup, 2012 Mercedes-Benz S Class (aftermarket list): Obsidian Black 197, Jade Green 300, Capri Blue 359, Flint Gray 368, Andorite Gray 370, Black 040, Storm Red 541, Barolo Red 544, Mars Red 590, Arctic White 650, Steel Gray 755, Iridium Silver 775, Palladium Silver 792, Diamond White 799, Magnetitschwarz 183, Indium Gray 963"
+  },
+  "mcb-br-c-2012": {
+   "url": "https://www.mbusa.com/vcm/MB/DigitalAssets/pdfmb/brochures/2012-C-Class-Sedan-Coupe.pdf",
+   "what": "Mercedes-Benz USA 2012 C-Class sedan and coupe brochure (PDF text read with pypdf), colour page: non-metallic Arctic White, Black, Mars Red; metallic Cuprite Brown, Diamond White, Pearl Beige, Steel Grey, Magnetite Black, Sapphire Grey, Lunar Blue, Iridium Silver, Palladium Silver"
+  },
+  "mcb-br-cl-2010": {
+   "url": "https://www.mbusa.com/vcm/MB/DigitalAssets/pdfmb/brochures/2010-CL-Class.pdf",
+   "what": "Mercedes-Benz USA 2010 CL-Class brochure (PDF text read with pypdf), colour page: metallic paintwork Barolo Red, Capri Blue, Diamond White, Flint Grey, Jade Green, Majestic Black, Palladium Silver, Titanium Grey, Iridium Silver; non-metallic Black (the page is partly image, so the two lists run together)"
+  },
+  "mcb-br-e-2010": {
+   "url": "https://www.mbusa.com/vcm/MB/DigitalAssets/pdfmb/brochures/2010-E-Class.pdf",
+   "what": "Mercedes-Benz USA 2010 E-Class brochure (PDF text read with pypdf), colour page: metallic paintwork Capri Blue, Steel Grey, Iridium Silver, Indium Grey, Obsidian Black, Jade Green, Palladium Silver, Pearl Beige, Quartz Blue, Diamond White (coupe); non-metallic Arctic White, Mars Red (coupe), Black. The E 63 AMG is not in this brochure (it covers E 350 / E 550); the AMG cars share the E-Class paint chart"
+  },
+  "mcb-br-g-2012": {
+   "url": "https://www.mbusa.com/vcm/MB/DigitalAssets/pdfmb/brochures/2012-G-Class.pdf",
+   "what": "Mercedes-Benz USA 2012 G-Class brochure (PDF text read with pypdf), colour page: non-metallic Arctic White, Black; metallic Flint Grey, Iridium Silver, Obsidian Black, Palladium Silver (G 550 and G 55 AMG era; the G 65 AMG is not in it)"
+  },
+  "mcb-br-s-2012": {
+   "url": "https://www.mbusa.com/vcm/MB/DigitalAssets/pdfmb/brochures/2012-S-Class.pdf",
+   "what": "Mercedes-Benz USA 2012 S-Class brochure (PDF text read with pypdf), colour page: non-metallic Black; metallic Iridium Silver, Diamond White, Lunar Blue, Barolo Red, Jade Green, Andorite Grey, Palladium Silver, Magnetite Black (the S 550 / S 600 chart; the S 65 AMG is not in the brochure)"
+  },
+  "mcb-br-sl-2009": {
+   "url": "https://www.mbusa.com/vcm/MB/DigitalAssets/pdfmb/brochures/2009-SL-Class.pdf",
+   "what": "Mercedes-Benz USA 2009 SL-Class brochure (PDF text read with pypdf): captions name Palladium Silver, Iridium Silver, Steel Grey and Mars Red metallic / solid paints for the SL 550, SL 600 and SL 63 AMG (the colour chart itself is an image)"
+  },
+  "mcb-br-slk-2012": {
+   "url": "https://www.mbusa.com/vcm/MB/DigitalAssets/pdfmb/brochures/2012-SLK-Class.pdf",
+   "what": "Mercedes-Benz USA 2012 SLK-Class brochure (PDF text read with pypdf), colour page: non-metallic Black, Mars Red; metallic Diamond White, Indium Grey, Iridium Silver, Silver Mist, Pearl Beige, Steel Grey, Lunar Blue, Palladium Silver, Obsidian Black (Arctic White is not in the page's text); the SLK 55 AMG shares the SLK chart"
+  },
+  "mcb-bs-emb": {
+   "url": "https://emercedesbenz.com/autos/mercedes-benz/c-class/2012-c63-amg-coupe-black-series-equipment-list-and-commercial",
+   "what": "eMercedesBenz, 2012 C 63 AMG Coupe Black Series equipment list (the US list): six exterior paints, Mars Red, Iridium Silver, Obsidian Black, Diamond White, designo Night Black Magno, designo Alanite Grey Magno (no codes or prices on the page)"
+  },
+  "mcb-bs-gtspirit": {
+   "url": "https://gtspirit.com/2011/11/15/solarbeam-mercedes-benz-c-63-amg-coupe-black-series/",
+   "what": "GTspirit, Solarbeam Mercedes-Benz C 63 AMG Coupe Black Series (seen as a search snippet): at the press launch in California Mercedes showed a display car painted in 'AMG Solarbeam', a yellow; forum posts say it was never a production paint"
+  },
+  "mcb-bs-order": {
+   "url": "https://mbworld.org/forums/c63-amg-w204/425883-c63-black-series-paint-options.html",
+   "what": "MBWorld thread on the Black Series paint options (forum, secondhand): the order guide offers red, black, white, silver and two matte colours; Diamond White at no charge; AMG Solarbeam only through the AMG Performance Studio; two matte designo finishes (codes B26 and B25 in a dealer ordering guide quoted in a search snippet)"
+  },
+  "mcb-cars-c63-2010": {
+   "url": "https://www.cars.com/research/mercedes_benz-c_class-2010/specs/310235/",
+   "what": "Cars.com 2010 Mercedes-Benz C 63 AMG exterior colours: Capri Blue Metallic, Arctic White, Iridium Silver Metallic, Pearl Beige Metallic, Black, Palladium Silver Metallic, Mars Red, Scarabe Green Metallic, Steel Grey, Obsidian Black"
+  },
+  "mcb-cars-c63-2012": {
+   "url": "https://www.cars.com/research/mercedes_benz-c_class-2012/specs/337357",
+   "what": "Cars.com 2012 Mercedes-Benz C 63 AMG (the ordinary coupe / sedan chart): designo Magno Alanite Grey Matte, Arctic White, Natural White, Lunar Blue, Iridium Silver, Cuprite Brown, Magnetite Black, Black, Palladium Silver, Mars Red, Diamond White, Steel Grey, Obsidian Black"
+  },
+  "mcb-cars-cl65-2010": {
+   "url": "https://www.cars.com/research/mercedes_benz-cl_class-2010/specs/317109/",
+   "what": "Cars.com 2010 Mercedes-Benz CL 65 AMG exterior colours: Capri Blue Metallic, Majestic Black Metallic, Iridium Silver Metallic, Graphite, Designo Magno Cashmere White, Titanium Grey, Black, Barolo Red Metallic, Flint Grey Metallic, Palladium Silver Metallic, Mocha Black Metallic, Diamond White Metallic, Alpine White, designo Platinum Black (several are designo or other-year entries)"
+  },
+  "mcb-cars-e63-2010": {
+   "url": "https://www.cars.com/research/mercedes_benz-e_class-2010/specs/316653",
+   "what": "Cars.com 2010 Mercedes-Benz E 63 AMG exterior colours: Arctic White, Indium Grey Metallic, Iridium Silver Metallic, Pearl Beige Metallic, Black, Palladium Silver Metallic, Scarabe Green Metallic, Steel Grey, Obsidian Black"
+  },
+  "mcb-cars-g-2013": {
+   "url": "https://www.cars.com/research/mercedes_benz-g_class-2013/specs/353962",
+   "what": "Cars.com 2013 Mercedes-Benz G-Class (G 63 AMG) exterior colours: Diamond White Pearl, Arctic White, Natural White, designo Mystic Blue Metallic, Iridium Silver Metallic, Graphite, Storm Red Metallic, Black, Flint Grey Metallic, Palladium Silver Metallic, Mocha Black Metallic, designo Platinum Black, Obsidian Black"
+  },
+  "mcb-cars-sl-2009": {
+   "url": "https://www.cars.com/research/mercedes_benz-sl_class-2009/specs/297425",
+   "what": "Cars.com 2009 Mercedes-Benz SL-Class AMG (2dr Roadster 6.2L, the SL 63 AMG trim; the SL 65 AMG shares the SL chart) exterior colours: Capri Blue Metallic, Majestic Black Metallic, Iridium Silver Metallic, Pewter Metallic, Storm Red Metallic, Black, Palladium Silver Metallic, Mars Red, Diamond White Metallic, Steel Grey; the 2009 SL 65 AMG Black Series page adds Obsidian Black"
+  },
+  "mcb-cars-slk55-2010": {
+   "url": "https://www.cars.com/research/mercedes_benz-slk_class-2010/specs/322331",
+   "what": "Cars.com 2010 Mercedes-Benz SLK 55 AMG exterior colours: Capri Blue Metallic, Arctic White, Oxford Green Metallic, Iridium Silver Metallic, Storm Red Metallic, Black, Palladium Silver Metallic, Mars Red, Steel Grey, Obsidian Black"
+  },
+  "mcb-cars-slk55-2012": {
+   "url": "https://www.cars.com/research/mercedes_benz-slk_class-2012/specs/349922",
+   "what": "Cars.com 2012 Mercedes-Benz SLK 55 AMG exterior colours: Arctic White, Indium Grey Metallic, Lunar Blue Metallic, Iridium Silver Metallic, Pearl Beige Metallic, designo Magno Cashmere White, Black, Palladium Silver Metallic, Mars Red, Steel Grey, Obsidian Black, Hibiscus Red"
+  },
+  "mcb-one-ecr": {
+   "url": "https://exclusivecarregistry.com/model/mercedes-amg/one",
+   "what": "Exclusive Car Registry, AMG ONE colour list from delivered cars (community registry, names plausible but unverified): AMG Hyper Black, AMG Hyper Black with the Motorsport Styling Package, AMG Purist Black among 40 colours (seen in the project's earlier research note)"
+  },
+  "mcb-one-melb": {
+   "url": "https://shop.mbmelbourne.com.au/product/mercedes-amg-one-c298-designo-patagonia-red-magno-b66961051/",
+   "what": "Mercedes-Benz Melbourne dealer shop, 1:18 model of the AMG ONE sold as 'designo Patagonia Red Magno' (found via search; the page would not load): the real car's Patagonia Red is offered as a matt Magno paint"
+  },
+  "mcb-one-mw": {
+   "url": "https://mercedes-world.com/amg-gt/mercedes-amg-one-f1-for-everyone",
+   "what": "mercedes-world.com (a Mercedes dealer's article, secondary, configurator-style list; the page itself would not load, known from the project's earlier research note): the AMG ONE's colours Hightech Silver, Graphite Grey, Brilliant Blue, Diamond White (Bright), Patagonia Red (Bright), each in Magno (matt) or metallic"
+  },
+  "mcb-one-notes": {
+   "url": "FM4ever's own research note (no URL)",
+   "what": "The project's own research note on the AMG ONE's colours: no official Mercedes list could be reached; the press / dealer list is Hightech Silver, Graphite Grey, Brilliant Blue, Diamond White, Patagonia Red (Magno or metallic) plus black cars; no Mercedes paint codes were found for the ONE"
+  },
+  "mcb-sls-atu": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/mercedes-benz/2011/sls-class",
+   "what": "AutomotiveTouchup, 2011 Mercedes-Benz SLS (aftermarket list): Obsidian Black 197, Magno Allanitgrau 044, AMG Alubeam Silber 047, Designo Mystic White 048, AMG Sepang Brown 491, Magno Sylvanitgrau / Monzagrau 054, AMG Lemans Rot 434 / 057, Mars Red 590, Himalayas Gray 756, Iridium Silver 775, Benitoitblau 950"
+  },
+  "mcb-sls-cars": {
+   "url": "https://www.cars.com/research/mercedes_benz-sls_amg-2011/specs",
+   "what": "Cars.com 2011 Mercedes-Benz SLS AMG exterior colours (US): designo Magno Alanite Grey Matte, Iridium Silver Metallic, AMG Alubeam Silver, Le Mans Red Metallic, Himalayas Medium Grey, Caspian Blue Metallic, Obsidian Black, designo Magno Monza Grey (a mix of names for the same paints)"
+  },
+  "mcb-sls-uk": {
+   "url": "https://xr793.com/wp-content/uploads/2022/12/2011-Mercedes-Benz-SLS-AMG-UK.pdf",
+   "what": "Mercedes-Benz UK 2011 SLS AMG brochure (scan archive), colour pages read with pypdf: nine colours; standard metallic Obsidian Black 197 and Iridium Silver 775; designo Magno Allanite Grey 044 and designo Mystic White 2 048; AMG Le Mans Red 434, AMG Imola Grey 756, AMG Magno Monza Grey 054, AMG Alubeam Silver 047, AMG Daytona Blue 950 (the code line is printed apart from the names; the pairing is from the touch-up lists)"
+  },
+  "mcb-snip-slk-2010": {
+   "url": "https://www.paintscratch.com/touch_up_paint/Mercedes-Benz/2010-Mercedes-Benz-SLK-Class.html",
+   "what": "Search snippets for the 2010 SLK (PaintScratch and Autobytel lists): Storm Red Metallic code 541 / 3541 is a 2010 SLK colour; Quartz Blue Metallic was found only on the 2011 SLK 350 list (seen as a search snippet; none of these pages was opened in full)"
+  }
+ },
+ "cars": {
+  "MER_190E_90": {
+   "car_id": 1296,
+   "year": 1990,
+   "make": "Mercedes-Benz",
+   "model": "190E 2.5-16 Evolution II",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "MER_1_CClass_11": {
+   "car_id": 1466,
+   "year": 2008,
+   "make": "Mercedes-Benz",
+   "model": "#1 C-Class race car",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MER_300SEL_72": {
+   "car_id": 1378,
+   "year": 1972,
+   "make": "Mercedes-Benz",
+   "model": "300 SEL 6.3",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Silver Metallic",
+     "code": "180",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-atu-1972-300sel"
+     ],
+     "note": "a light grey metallic; Silver Metallic (DB 180) was the standard silver of the period",
+     "runner_up": "Brilliant Silver"
+    },
+    "2": {
+     "name": "Rot Metallic",
+     "code": "571",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-atu-1972-300sel"
+     ],
+     "note": "a red-brown metallic; the 1972 list's metallic red; no W109 / 300 SEL 6.3 colour chart was found, names are from the 1972 model-year Mercedes list matched by colour",
+     "runner_up": "Dark Bronze Metallic"
+    },
+    "3": {
+     "name": "Blue Metallic",
+     "code": "396",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-atu-1972-300sel"
+     ],
+     "note": "a mid blue metallic; two Blue Metallic paints (396 and 387) are listed for 1972; no W109 / 300 SEL 6.3 colour chart was found, names are from the 1972 model-year Mercedes list matched by colour",
+     "runner_up": "Blue Metallic 387"
+    },
+    "4": {
+     "name": "Moss Green Metallic",
+     "code": "834",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-atu-1972-300sel"
+     ],
+     "note": "a grey-green metallic; Moss Green Metallic is the 1972 list's metallic green; no W109 / 300 SEL 6.3 colour chart was found, names are from the 1972 model-year Mercedes list matched by colour",
+     "runner_up": "Meergruen"
+    },
+    "5": {
+     "name": "Black",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-atu-1972-300sel"
+     ],
+     "note": "the solid black"
+    },
+    "6": {
+     "name": "Sandy Beige Metallic",
+     "code": "467",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-atu-1972-300sel",
+      "mca-auction-300sel63"
+     ],
+     "note": "a tan-beige metallic; Sandy Beige Metallic against Tunis Beige Metallic (462, the colour of a documented 1971 6.3); no W109 / 300 SEL 6.3 colour chart was found, names are from the 1972 model-year Mercedes list matched by colour",
+     "runner_up": "Tunis Beige Metallic"
+    },
+    "7": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "mca-atu-1972-300sel"
+     ],
+     "note": "a neutral mid grey metallic; the 1972 list has only Anthracite Gray (dark) and Beige Gray Metallic (warm) nearby; no W109 / 300 SEL 6.3 colour chart was found, names are from the 1972 model-year Mercedes list matched by colour",
+     "runner_up": "Anthracite Gray"
+    },
+    "8": {
+     "name": "Papyrus White",
+     "code": "717",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-atu-1972-300sel"
+     ],
+     "note": "an off-white with a green-cream tint; Papyrus White against plain White (050); no W109 / 300 SEL 6.3 colour chart was found, names are from the 1972 model-year Mercedes list matched by colour",
+     "runner_up": "White"
+    }
+   }
+  },
+  "MER_300SLR_55": {
+   "car_id": 1559,
+   "year": 1955,
+   "make": "Mercedes-Benz",
+   "model": "300 SLR race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MER_300SL_54": {
+   "car_id": 251,
+   "year": 1954,
+   "make": "Mercedes-Benz",
+   "model": "300 SL",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Graphite Grey",
+     "code": "DB 190",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-300sl-snippets",
+      "mca-300sl-chart",
+      "mca-190sl-colors"
+     ],
+     "note": "a dark solid grey; DB 190 Graphite Grey; no per-year list was found, the names are the colours recorded for 300 SL Coupes from 1954 to 1957",
+     "runner_up": "Silver Grey"
+    },
+    "2": {
+     "name": "Black",
+     "code": "DB 040",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-300sl-snippets",
+      "mca-300sl-chart",
+      "mca-190sl-colors"
+     ],
+     "note": "a near-black charcoal brown; the 300 SL's black is DB 040; no per-year list was found, the names are the colours recorded for 300 SL Coupes from 1954 to 1957",
+     "runner_up": "Graphite Grey"
+    },
+    "3": {
+     "name": "Dark Brown",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a very dark brown-red; no 300 SL colour matching it was found (Strawberry Red DB 543 is much lighter)",
+     "runner_up": "Black"
+    },
+    "4": {
+     "name": "White",
+     "code": "DB 050",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-300sl-snippets",
+      "mca-300sl-chart",
+      "mca-190sl-colors"
+     ],
+     "note": "the cream-white; DB 050 White (Ivory DB 608 is the other white); no per-year list was found, the names are the colours recorded for 300 SL Coupes from 1954 to 1957",
+     "runner_up": "Ivory"
+    },
+    "5": {
+     "name": "Fire Engine Red",
+     "code": "DB 534",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mca-300sl-snippets",
+      "mca-300sl-chart",
+      "mca-190sl-colors"
+     ],
+     "note": "the red; Fire Engine Red was the 300 SL's one red apart from the rare Strawberry Red"
+    },
+    "6": {
+     "name": "White Grey",
+     "code": "DB 158",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-300sl-snippets",
+      "mca-300sl-chart",
+      "mca-190sl-colors"
+     ],
+     "note": "a greyish beige; DB 158 White Grey (38 cars); no per-year list was found, the names are the colours recorded for 300 SL Coupes from 1954 to 1957",
+     "runner_up": "Beige Grey DB 133"
+    },
+    "7": {
+     "name": "Ivory",
+     "code": "DB 608",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-300sl-snippets",
+      "mca-300sl-chart",
+      "mca-190sl-colors"
+     ],
+     "note": "a light cream yellow; DB 608 Ivory",
+     "runner_up": "White"
+    },
+    "8": {
+     "name": "Light Green",
+     "code": "DB 274",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-300sl-snippets",
+      "mca-300sl-chart",
+      "mca-190sl-colors"
+     ],
+     "note": "a pale green metallic; DB 274 Light Green was a metallic paint and an extremely rare 300 SL colour",
+     "runner_up": "Light Blue"
+    },
+    "9": {
+     "name": "Blue Grey",
+     "code": "DB 166",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-300sl-snippets",
+      "mca-300sl-chart",
+      "mca-190sl-colors"
+     ],
+     "note": "a slate blue; DB 166 Blue Grey (four Gullwings were painted in it); no per-year list was found, the names are the colours recorded for 300 SL Coupes from 1954 to 1957",
+     "runner_up": "Light Blue"
+    }
+   }
+  },
+  "MER_35_SLSAMG_11": {
+   "car_id": 1499,
+   "year": 2011,
+   "make": "Mercedes-Benz",
+   "model": "#35 SLS AMG race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MER_63_SauberC9_89": {
+   "car_id": 1560,
+   "year": 1989,
+   "make": "Mercedes-Benz",
+   "model": "#63 Sauber C9 race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MER_A200Turbo_09": {
+   "car_id": 1089,
+   "year": 2009,
+   "make": "Mercedes-Benz",
+   "model": "A 200 Turbo",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Jupiter Red",
+     "code": "589",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mca-w169-aus-2008",
+      "mca-atu-a-2009"
+     ],
+     "note": "the solid red; the only solid red of the range"
+    },
+    "2": {
+     "name": "Saturn Red",
+     "code": "597",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-w169-aus-2008",
+      "mca-atu-a-2009"
+     ],
+     "note": "a dark red metallic; Saturn Red Metallic"
+    },
+    "3": {
+     "name": "Cirrus White",
+     "code": "650",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mca-w169-aus-2008",
+      "mca-atu-a-2009"
+     ],
+     "note": "the solid white"
+    },
+    "4": {
+     "name": "Polar Silver",
+     "code": "761",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-w169-aus-2008",
+      "mca-atu-a-2009"
+     ],
+     "note": "a light silver metallic"
+    },
+    "5": {
+     "name": "Mountain Grey",
+     "code": "787",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-w169-aus-2008",
+      "mca-atu-a-2009"
+     ],
+     "note": "a dark grey metallic"
+    },
+    "6": {
+     "name": "Cosmos Black",
+     "code": "191",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-w169-aus-2008",
+      "mca-atu-a-2009"
+     ],
+     "note": "a black metallic (Night Black is the solid black)",
+     "runner_up": "Night Black"
+    },
+    "7": {
+     "name": "Horizon Blue",
+     "code": "391",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-w169-aus-2008",
+      "mca-atu-a-2009"
+     ],
+     "note": "a pale blue metallic; the W169 range is the brochure's eleven paints (the list is Australian, the colours are the same on the European A 200 Turbo)",
+     "runner_up": "Mistral Blue"
+    },
+    "8": {
+     "name": "Lotus Blue",
+     "code": "240",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-w169-aus-2008",
+      "mca-atu-a-2009"
+     ],
+     "note": "a very dark blue metallic; Lotus Blue against Mistral Blue (955); the W169 range is the brochure's eleven paints (the list is Australian, the colours are the same on the European A 200 Turbo)",
+     "runner_up": "Mistral Blue"
+    },
+    "9": {
+     "name": "Steppe Brown",
+     "code": "490",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-w169-aus-2008",
+      "mca-atu-a-2009"
+     ],
+     "note": "a dark brown-olive metallic; Steppe Brown is the range's brown"
+    }
+   }
+  },
+  "MER_AMGOne_21": {
+   "car_id": 1265,
+   "year": 2021,
+   "make": "Mercedes-Benz",
+   "model": "AMG ONE",
+   "origin": "port from Forza Motorsport 2023 (newer_cars.json, in the launch pack)",
+   "swatches": {
+    "1": {
+     "name": "Hightech Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-one-mw",
+      "mcb-one-notes"
+     ],
+     "note": "The light silver metallic; the ONE's silver (Magno or metallic). FM2023's list is not Mercedes': named from the AMG ONE's own palette by colour. No Mercedes code found for the ONE.",
+     "runner_up": "AMG Silver Arrow"
+    },
+    "2": {
+     "name": "Graphite Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-one-mw",
+      "mcb-one-notes"
+     ],
+     "note": "The mid-dark grey metallic; the ONE's grey. FM2023's list is not Mercedes': named from the AMG ONE's own palette by colour. No Mercedes code found for the ONE."
+    },
+    "3": {
+     "name": "Brilliant Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-one-mw",
+      "mcb-one-notes"
+     ],
+     "note": "The blue metallic; the ONE's only blue. FM2023's list is not Mercedes': named from the AMG ONE's own palette by colour. No Mercedes code found for the ONE."
+    },
+    "4": {
+     "name": "Diamond White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-one-mw",
+      "mcb-one-notes"
+     ],
+     "note": "The white metallic; the ONE's white (Bright). FM2023's list is not Mercedes': named from the AMG ONE's own palette by colour. No Mercedes code found for the ONE."
+    },
+    "5": {
+     "name": "AMG Hyper Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-one-ecr",
+      "mcb-one-notes"
+     ],
+     "note": "The solid black; the ONE's black is AMG Hyper Black on a community registry (Mercedes' own name not seen). FM2023's list is not Mercedes': named from the AMG ONE's own palette by colour.",
+     "runner_up": "AMG Purist Black"
+    },
+    "6": {
+     "name": "Patagonia Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-one-mw",
+      "mcb-one-melb",
+      "mcb-one-notes"
+     ],
+     "note": "The red metallic; the ONE's red (a designo paint). FM2023's list is not Mercedes': named from the AMG ONE's own palette by colour. No Mercedes code found for the ONE.",
+     "runner_up": "Patagonia Red Magno",
+     "variant": "metallic"
+    },
+    "7": {
+     "name": "Patagonia Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-one-mw",
+      "mcb-one-melb",
+      "mcb-one-notes"
+     ],
+     "note": "The darker red, which suits the matt Magno finish (Patagonia Red Magno, the paint of Mercedes' own 1:18 ONE model). FM2023's list is not Mercedes': named from the AMG ONE's own palette by colour. No Mercedes code found for the ONE.",
+     "runner_up": "Patagonia Red",
+     "variant": "Magno (matte)"
+    }
+   }
+  },
+  "MER_C32AMG_04": {
+   "car_id": 286,
+   "year": 2004,
+   "make": "Mercedes-Benz",
+   "model": "C 32 AMG",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Granite Grey Metallic",
+     "code": "747",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-cars-c-2004",
+      "mca-auto123-c32",
+      "mca-atu-c-2004"
+     ],
+     "note": "a mid-dark blue-grey metallic; the 2004 US C32 palette (Auto123) matched to the swatches by colour",
+     "runner_up": "Pewter Silver Metallic"
+    },
+    "2": {
+     "name": "Black",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-cars-c-2004",
+      "mca-auto123-c32",
+      "mca-atu-c-2004"
+     ],
+     "note": "the solid black",
+     "runner_up": "Obsidian Black Metallic"
+    },
+    "3": {
+     "name": "Brilliant Silver Metallic",
+     "code": "744",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mca-cars-c-2004",
+      "mca-auto123-c32",
+      "mca-atu-c-2004",
+      "mca-mbworld-c32"
+     ],
+     "note": "the neutral silver; 744 is the C32's silver"
+    },
+    "4": {
+     "name": "Alabaster White",
+     "code": "960",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mca-cars-c-2004",
+      "mca-auto123-c32",
+      "mca-atu-c-2004"
+     ],
+     "note": "the solid white"
+    },
+    "5": {
+     "name": "Pewter Silver Metallic",
+     "code": "723",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-cars-c-2004",
+      "mca-auto123-c32",
+      "mca-atu-c-2004"
+     ],
+     "note": "a dark grey-green metallic; the 2004 US C32 palette (Auto123) matched to the swatches by colour",
+     "runner_up": "Black Opal Metallic"
+    },
+    "6": {
+     "name": "Desert Silver Metallic",
+     "code": "693",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-cars-c-2004",
+      "mca-auto123-c32",
+      "mca-atu-c-2004"
+     ],
+     "note": "a grey-beige metallic; the palette's only beige"
+    },
+    "7": {
+     "name": "Capri Blue Metallic",
+     "code": "359",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-cars-c-2004",
+      "mca-auto123-c32",
+      "mca-atu-c-2004"
+     ],
+     "note": "a light-mid blue metallic"
+    },
+    "8": {
+     "name": "Orion Blue Metallic",
+     "code": "345",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-cars-c-2004",
+      "mca-auto123-c32",
+      "mca-atu-c-2004"
+     ],
+     "note": "a dark blue-violet metallic; the 2004 US C32 palette (Auto123) matched to the swatches by colour",
+     "runner_up": "Black Opal Metallic"
+    },
+    "9": {
+     "name": "Midnight Blue",
+     "code": "904",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-cars-c-2004",
+      "mca-auto123-c32",
+      "mca-atu-c-2004"
+     ],
+     "note": "a very dark solid blue; Midnight Blue is the palette's solid dark blue"
+    },
+    "10": {
+     "name": "Everest Green Metallic",
+     "code": "816",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-cars-c-2004",
+      "mca-auto123-c32",
+      "mca-atu-c-2004"
+     ],
+     "note": "a dark green metallic"
+    },
+    "11": {
+     "name": "Mars Red",
+     "code": "590",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-cars-c-2004",
+      "mca-auto123-c32",
+      "mca-atu-c-2004"
+     ],
+     "note": "the solid red; Mars Red is the palette's solid red"
+    },
+    "12": {
+     "name": "Bordeaux Red Metallic",
+     "code": "567",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-cars-c-2004",
+      "mca-auto123-c32",
+      "mca-atu-c-2004"
+     ],
+     "note": "a very dark red metallic",
+     "runner_up": "Paprika Metallic"
+    }
+   }
+  },
+  "MER_C63AMG_10": {
+   "car_id": 1262,
+   "year": 2010,
+   "make": "Mercedes-Benz",
+   "model": "C 63 AMG",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Palladium Silver Metallic",
+     "code": "792",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-c63-2010",
+      "mcb-br-c-2012",
+      "mcb-atu-c-2010"
+     ],
+     "note": "A mid grey-silver metallic; Palladium Silver (the C 63's mid silver, between Iridium Silver and Steel Grey).",
+     "runner_up": "Steel Grey"
+    },
+    "2": {
+     "name": "Steel Grey",
+     "code": "755",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-c63-2010",
+      "mcb-br-c-2012",
+      "mcb-atu-c-2010"
+     ],
+     "note": "A dark grey metallic; Steel Grey is the C 63's dark grey (Indium Grey is not on the C 63 list).",
+     "runner_up": "Indium Grey"
+    },
+    "3": {
+     "name": "Black",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-c63-2010",
+      "mcb-br-c-2012",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The solid black; the C 63's non-metallic Black (Obsidian Black is the metallic one).",
+     "runner_up": "Obsidian Black"
+    },
+    "4": {
+     "name": "Arctic White",
+     "code": "650",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-c63-2010",
+      "mcb-br-c-2012",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The solid white."
+    },
+    "5": {
+     "name": "Iridium Silver Metallic",
+     "code": "775",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-c63-2010",
+      "mcb-br-c-2012",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The light silver metallic."
+    },
+    "6": {
+     "name": "Pearl Beige Metallic",
+     "code": "794",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-c63-2010",
+      "mcb-br-c-2012",
+      "mcb-atu-c-2010"
+     ],
+     "note": "A pale warm beige metallic; the only beige on the C 63 list."
+    },
+    "7": {
+     "name": "Scarabe Green Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-cars-c63-2010"
+     ],
+     "note": "A dark brown-olive metallic; Scarabe Green is the only brown or olive on the 2010 C 63 list (the swatch reads brown). No code found.",
+     "runner_up": "Pearl Beige Metallic"
+    },
+    "8": {
+     "name": "Mars Red",
+     "code": "590",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-c63-2010",
+      "mcb-br-c-2012",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The solid red."
+    },
+    "9": {
+     "name": "Capri Blue Metallic",
+     "code": "359",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-c63-2010",
+      "mcb-br-c-2012",
+      "mcb-atu-c-2010"
+     ],
+     "note": "A dark blue metallic; the C 63's only blue.",
+     "runner_up": "Obsidian Black"
+    }
+   }
+  },
+  "MER_C63AMG_12": {
+   "car_id": 1500,
+   "year": 2012,
+   "make": "Mercedes-Benz",
+   "model": "C 63 AMG Coupe Black Series",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "AMG Solarbeam",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-bs-gtspirit",
+      "mcb-bs-order"
+     ],
+     "note": "The yellow; AMG Solarbeam is the Black Series' signature yellow (a show-car colour, available through the AMG Performance Studio; not a standard US paint). No code found.",
+     "runner_up": "Obsidian Black"
+    },
+    "2": {
+     "name": "Mars Red",
+     "code": "590",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-bs-emb",
+      "mcb-bs-order",
+      "mcb-br-c-2012",
+      "mcb-cars-c63-2012",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The solid red."
+    },
+    "3": {
+     "name": "Obsidian Black",
+     "code": "197",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-bs-emb",
+      "mcb-bs-order",
+      "mcb-br-c-2012",
+      "mcb-cars-c63-2012",
+      "mcb-atu-c-2010"
+     ],
+     "note": "A near-black swatch (solid in the game); the Black Series' black is Obsidian Black (a US special-order paint) or the matt designo Magno Night Black.",
+     "runner_up": "designo Magno Night Black"
+    },
+    "4": {
+     "name": "Iridium Silver",
+     "code": "775",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-bs-emb",
+      "mcb-bs-order",
+      "mcb-br-c-2012",
+      "mcb-cars-c63-2012",
+      "mcb-atu-c-2010"
+     ],
+     "note": "One of two light grey swatches; Iridium Silver is the Black Series' silver.",
+     "runner_up": "designo Magno Alanite Grey"
+    },
+    "5": {
+     "name": "designo Magno Alanite Grey",
+     "code": "044",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-bs-emb",
+      "mcb-bs-order",
+      "mcb-br-c-2012",
+      "mcb-cars-c63-2012"
+     ],
+     "note": "The other light grey swatch (the game shows the matt paint as a metallic light grey); Alanite Grey Magno is the Black Series' matt grey.",
+     "runner_up": "Iridium Silver"
+    },
+    "6": {
+     "name": "Diamond White",
+     "code": "799",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-bs-emb",
+      "mcb-bs-order",
+      "mcb-br-c-2012",
+      "mcb-cars-c63-2012",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The white metallic; Diamond White (no extra charge on the Black Series)."
+    }
+   }
+  },
+  "MER_CClassTouring_08": {
+   "car_id": 1075,
+   "year": 2008,
+   "make": "Mercedes-Benz",
+   "model": "C-Class Touring Car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "the solid white; a DTM touring car had no maker colour chart and these nine swatches are FM3's own plain body colours (no number or sponsor livery), so they get plain names"
+    },
+    "2": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "the solid red"
+    },
+    "3": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a black metallic"
+    },
+    "4": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "the solid black"
+    },
+    "5": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a dark grey metallic"
+    },
+    "6": {
+     "name": "Light Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a light grey metallic (silver)",
+     "runner_up": "Silver"
+    },
+    "7": {
+     "name": "Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a mid grey metallic"
+    },
+    "8": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a very dark navy metallic"
+    },
+    "9": {
+     "name": "Blue Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a grey-blue metallic"
+    }
+   }
+  },
+  "MER_CL65AMG_10": {
+   "car_id": 1225,
+   "year": 2010,
+   "make": "Mercedes-Benz",
+   "model": "CL 65 AMG",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Iridium Silver Metallic",
+     "code": "775",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-cl-2010",
+      "mcb-cars-cl65-2010",
+      "mcb-atu-s-2012"
+     ],
+     "note": "The light silver metallic."
+    },
+    "2": {
+     "name": "Palladium Silver Metallic",
+     "code": "792",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-cl-2010",
+      "mcb-cars-cl65-2010",
+      "mcb-atu-s-2012"
+     ],
+     "note": "A mid grey-silver metallic (Palladium Silver; Titanium Grey is the darker grey).",
+     "runner_up": "Titanium Grey"
+    },
+    "3": {
+     "name": "Majestic Black Metallic",
+     "code": "112",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-br-cl-2010",
+      "mcb-cars-cl65-2010",
+      "mcb-atu-g-2012"
+     ],
+     "note": "A near-black metallic; the CL's black metallic is Majestic Black in the 2010 US brochure (Obsidian Black is not on its list). One of the two black swatches.",
+     "runner_up": "Obsidian Black"
+    },
+    "4": {
+     "name": "Diamond White Metallic",
+     "code": "799",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-cl-2010",
+      "mcb-cars-cl65-2010",
+      "mcb-atu-s-2012"
+     ],
+     "note": "The white metallic."
+    },
+    "5": {
+     "name": "Barolo Red Metallic",
+     "code": "544",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-cl-2010",
+      "mcb-cars-cl65-2010",
+      "mcb-atu-s-2012"
+     ],
+     "note": "A dark maroon metallic; the CL's only red."
+    },
+    "6": {
+     "name": "Flint Grey Metallic",
+     "code": "368",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-br-cl-2010",
+      "mcb-cars-cl65-2010",
+      "mcb-atu-s-2012"
+     ],
+     "note": "A warm brown-grey metallic; Flint Grey is the CL list's brown-toned grey (no other brown on the 2010 US chart; Mocha Black is a designo paint).",
+     "runner_up": "Mocha Black Metallic"
+    },
+    "7": {
+     "name": "Jade Green Metallic",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-cl-2010",
+      "mcb-cars-cl65-2010",
+      "mcb-atu-s-2012"
+     ],
+     "note": "A dark green metallic; the CL's only green."
+    },
+    "8": {
+     "name": "Titanium Grey",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-br-cl-2010",
+      "mcb-cars-cl65-2010"
+     ],
+     "note": "A dark blue-grey metallic; Titanium Grey is the CL list's dark grey. No code found.",
+     "runner_up": "Capri Blue Metallic"
+    },
+    "9": {
+     "name": "Capri Blue Metallic",
+     "code": "359",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-br-cl-2010",
+      "mcb-cars-cl65-2010",
+      "mcb-atu-s-2012"
+     ],
+     "note": "A very dark navy metallic; Capri Blue is the CL's blue (the swatch is almost black).",
+     "runner_up": "Majestic Black Metallic"
+    }
+   }
+  },
+  "MER_CLK55AMG_03": {
+   "car_id": 303,
+   "year": 2003,
+   "make": "Mercedes-Benz",
+   "model": "CLK 55 AMG",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Brilliant Silver Metallic",
+     "code": "744",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-carspecs-clk-2003",
+      "mca-atu-clk-2003"
+     ],
+     "note": "a neutral mid silver; the 2003 US CLK colours are matched to the swatches by colour (three similar silvers: Brilliant, Pewter and Ice Blue)",
+     "runner_up": "Ice Blue"
+    },
+    "2": {
+     "name": "Pewter Silver Metallic",
+     "code": "723",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-carspecs-clk-2003",
+      "mca-atu-clk-2003"
+     ],
+     "note": "a warm mid grey metallic; the 2003 US CLK colours are matched to the swatches by colour (three similar silvers: Brilliant, Pewter and Ice Blue)",
+     "runner_up": "Brilliant Silver"
+    },
+    "3": {
+     "name": "Desert Silver Metallic",
+     "code": "693",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-carspecs-clk-2003",
+      "mca-atu-clk-2003"
+     ],
+     "note": "a grey-beige metallic; Desert Silver (693) is the only beige in the list"
+    },
+    "4": {
+     "name": "Black",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-carspecs-clk-2003",
+      "mca-atu-clk-2003"
+     ],
+     "note": "the solid black",
+     "runner_up": "Obsidian Black Metallic"
+    },
+    "5": {
+     "name": "Alabaster White",
+     "code": "960",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mca-carspecs-clk-2003",
+      "mca-atu-clk-2003"
+     ],
+     "note": "the solid white"
+    },
+    "6": {
+     "name": "Ice Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-carspecs-clk-2003",
+      "mca-atu-clk-2003"
+     ],
+     "note": "a cool pale silver with a blue-green cast; Ice Blue metallic (the CLK's pale blue); the 2003 US CLK colours are matched to the swatches by colour (three similar silvers: Brilliant, Pewter and Ice Blue)",
+     "runner_up": "Brilliant Silver Metallic"
+    },
+    "7": {
+     "name": "Capri Blue Metallic",
+     "code": "359",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-carspecs-clk-2003",
+      "mca-atu-clk-2003"
+     ],
+     "note": "a light-mid blue metallic"
+    },
+    "8": {
+     "name": "Orion Blue Metallic",
+     "code": "345",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-carspecs-clk-2003",
+      "mca-atu-clk-2003"
+     ],
+     "note": "a dark blue metallic; Orion Blue (Jasper Blue in touch-up lists, code 345) against Black Opal",
+     "runner_up": "Black Opal Metallic"
+    },
+    "9": {
+     "name": "Everest Green Metallic",
+     "code": "816",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-carspecs-clk-2003",
+      "mca-atu-clk-2003"
+     ],
+     "note": "a dark green metallic"
+    },
+    "10": {
+     "name": "Firemist Red Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-carspecs-clk-2003",
+      "mca-atu-clk-2003"
+     ],
+     "note": "a dark red metallic; Firemist Red is the CLK's only red",
+     "runner_up": "Amber Red Metallic"
+    }
+   }
+  },
+  "MER_CLKGTR_98": {
+   "car_id": 568,
+   "year": 1998,
+   "make": "Mercedes-Benz",
+   "model": "CLK GTR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "MER_E63AMG_10": {
+   "car_id": 1236,
+   "year": 2010,
+   "make": "Mercedes-Benz",
+   "model": "E 63 AMG",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Diamond White",
+     "code": "799",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-e-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The white metallic (Diamond White is a coupe colour in the 2010 US brochure; it is also on the E-Class paint chart as a metallic white).",
+     "runner_up": "Arctic White"
+    },
+    "2": {
+     "name": "Arctic White",
+     "code": "650",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-e-2010",
+      "mcb-cars-e63-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The solid white."
+    },
+    "3": {
+     "name": "Iridium Silver Metallic",
+     "code": "775",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-e-2010",
+      "mcb-cars-e63-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The light silver metallic."
+    },
+    "4": {
+     "name": "Palladium Silver Metallic",
+     "code": "792",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-e-2010",
+      "mcb-cars-e63-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "A mid grey-silver metallic (Palladium Silver).",
+     "runner_up": "Steel Grey"
+    },
+    "5": {
+     "name": "Steel Grey",
+     "code": "755",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-br-e-2010",
+      "mcb-cars-e63-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "A mid-dark grey (the swatch is flagged solid); Steel Grey, the E-Class's mid-dark grey metallic.",
+     "runner_up": "Palladium Silver Metallic"
+    },
+    "6": {
+     "name": "Indium Grey Metallic",
+     "code": "963",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-e-2010",
+      "mcb-cars-e63-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The darkest grey metallic; Indium Grey is the E-Class's charcoal.",
+     "runner_up": "Steel Grey"
+    },
+    "7": {
+     "name": "Obsidian Black Metallic",
+     "code": "197",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-e-2010",
+      "mcb-cars-e63-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The black metallic."
+    },
+    "8": {
+     "name": "Scarabe Green Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-cars-e63-2010"
+     ],
+     "note": "A dark brown-olive metallic; Scarabe Green is the E 63's only brown or olive (the swatch reads brown). No code found.",
+     "runner_up": "Pearl Beige Metallic"
+    },
+    "9": {
+     "name": "Quartz Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-br-e-2010"
+     ],
+     "note": "A light blue metallic; Quartz Blue is the E-Class's light blue (Capri Blue the dark one). No code found.",
+     "runner_up": "Capri Blue Metallic"
+    },
+    "10": {
+     "name": "Capri Blue Metallic",
+     "code": "359",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-br-e-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "A very dark blue metallic; Capri Blue is the E-Class's dark blue.",
+     "runner_up": "Quartz Blue Metallic"
+    },
+    "11": {
+     "name": "Mars Red",
+     "code": "590",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-br-e-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "A very dark red solid; the swatch is far darker than the real Mars Red, which is the only red on the E-Class chart (a Mars Red coupe colour, 2010 US brochure).",
+     "runner_up": "Black"
+    }
+   }
+  },
+  "MER_G65AMG_13": {
+   "car_id": 1684,
+   "year": 2012,
+   "make": "Mercedes-Benz",
+   "model": "G 65 AMG",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Iridium Silver",
+     "code": "775",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-g-2012",
+      "mcb-cars-g-2013",
+      "mcb-atu-g-2012"
+     ],
+     "note": "The light silver metallic. Forza Horizon's swatch is a generic one, matched by colour to the G-Class's own list (US 2012 / 2013); the G 65 AMG is not in the brochures.",
+     "runner_up": "Palladium Silver"
+    },
+    "2": {
+     "name": "Palladium Silver",
+     "code": "792",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-g-2012",
+      "mcb-cars-g-2013",
+      "mcb-atu-g-2012"
+     ],
+     "note": "A mid-light grey metallic. Forza Horizon's swatch is a generic one, matched by colour to the G-Class's own list (US 2012 / 2013); the G 65 AMG is not in the brochures.",
+     "runner_up": "Iridium Silver"
+    },
+    "3": {
+     "name": "Flint Grey",
+     "code": "368",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-g-2012",
+      "mcb-cars-g-2013",
+      "mcb-atu-g-2012"
+     ],
+     "note": "A warm mid grey metallic; Flint Grey is the G-Class's warm grey. Forza Horizon's swatch is a generic one, matched by colour to the G-Class's own list (US 2012 / 2013); the G 65 AMG is not in the brochures.",
+     "runner_up": "Palladium Silver"
+    },
+    "4": {
+     "name": "Graphite",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-cars-g-2013",
+      "mcb-atu-g-2012"
+     ],
+     "note": "A dark cool grey metallic; Graphite is on the 2013 G list (the touch-up list calls it Graphite Gray 759; the code is not tied to that year). Forza Horizon's swatch is a generic one, matched by colour to the G-Class's own list (US 2012 / 2013); the G 65 AMG is not in the brochures.",
+     "runner_up": "Flint Grey"
+    },
+    "5": {
+     "name": "Storm Red Metallic",
+     "code": "541",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-g-2013",
+      "mcb-atu-g-2012"
+     ],
+     "note": "The red metallic; Storm Red is the G-Class's metallic red. Forza Horizon's swatch is a generic one, matched by colour to the G-Class's own list (US 2012 / 2013); the G 65 AMG is not in the brochures."
+    },
+    "6": {
+     "name": "designo Mocha Black Metallic",
+     "code": "033",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-cars-g-2013",
+      "mcb-atu-g-2012"
+     ],
+     "note": "A very dark brown metallic; Mocha Black is the G list's dark brown (a designo paint). Forza Horizon's swatch is a generic one, matched by colour to the G-Class's own list (US 2012 / 2013); the G 65 AMG is not in the brochures.",
+     "runner_up": "Flint Grey"
+    },
+    "7": {
+     "name": "Sand Beige Metallic",
+     "code": "798",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-atu-g-2012"
+     ],
+     "note": "A pale khaki beige metallic; Sand Beige is the G list's beige (a touch-up list entry only; no Mercedes page seen). Forza Horizon's swatch is a generic one, matched by colour to the G-Class's own list (US 2012 / 2013); the G 65 AMG is not in the brochures.",
+     "runner_up": "Natural White"
+    },
+    "8": {
+     "name": "Jade Green Metallic",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-atu-g-2012"
+     ],
+     "note": "A dark green metallic; Jade Green is the only green in the 2012 G touch-up list (not in the US brochure or the cars.com list). Forza Horizon's swatch is a generic one, matched by colour to the G-Class's own list (US 2012 / 2013); the G 65 AMG is not in the brochures."
+    },
+    "9": {
+     "name": "designo Mystic Blue Metallic",
+     "code": "032",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-cars-g-2013",
+      "mcb-atu-g-2012"
+     ],
+     "note": "A deep blue metallic; Mystic Blue is the G list's blue (designo). Forza Horizon's swatch is a generic one, matched by colour to the G-Class's own list (US 2012 / 2013); the G 65 AMG is not in the brochures.",
+     "runner_up": "Capri Blue Metallic"
+    },
+    "10": {
+     "name": "Black",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-g-2012",
+      "mcb-cars-g-2013",
+      "mcb-atu-g-2012"
+     ],
+     "note": "The solid black. Forza Horizon's swatch is a generic one, matched by colour to the G-Class's own list (US 2012 / 2013); the G 65 AMG is not in the brochures.",
+     "runner_up": "Obsidian Black"
+    },
+    "11": {
+     "name": "Obsidian Black Metallic",
+     "code": "197",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-g-2012",
+      "mcb-cars-g-2013",
+      "mcb-atu-g-2012"
+     ],
+     "note": "The black metallic. Forza Horizon's swatch is a generic one, matched by colour to the G-Class's own list (US 2012 / 2013); the G 65 AMG is not in the brochures.",
+     "runner_up": "Black"
+    },
+    "12": {
+     "name": "Arctic White",
+     "code": "650",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-g-2012",
+      "mcb-cars-g-2013",
+      "mcb-atu-g-2012"
+     ],
+     "note": "The solid white. Forza Horizon's swatch is a generic one, matched by colour to the G-Class's own list (US 2012 / 2013); the G 65 AMG is not in the brochures.",
+     "runner_up": "Diamond White"
+    }
+   }
+  },
+  "MER_ML63AMG_09": {
+   "car_id": 1051,
+   "year": 2009,
+   "make": "Mercedes-Benz",
+   "model": "ML 63 AMG",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Iridium Silver Metallic",
+     "code": "775",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-auto123-ml63",
+      "mca-carsdirect-ml63",
+      "mca-atu-ml63-2009"
+     ],
+     "note": "a mid silver metallic; Iridium Silver is on both lists",
+     "runner_up": "Cubanite Silver Metallic"
+    },
+    "2": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-auto123-ml63",
+      "mca-carsdirect-ml63"
+     ],
+     "note": "the solid black",
+     "runner_up": "Obsidian Black Metallic"
+    },
+    "3": {
+     "name": "Calcite White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-auto123-ml63",
+      "mca-carsdirect-ml63"
+     ],
+     "note": "the solid white (CarsDirect calls it Arctic White)",
+     "runner_up": "Arctic White"
+    },
+    "4": {
+     "name": "Sanidine Beige Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-auto123-ml63",
+      "mca-carsdirect-ml63"
+     ],
+     "note": "a grey-khaki metallic; the palette's only beige; US 2009 ML63 palette (Auto123) matched by colour",
+     "runner_up": "Peridot Brown Metallic"
+    },
+    "5": {
+     "name": "Peridot Brown Metallic",
+     "code": "474",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-auto123-ml63",
+      "mca-carsdirect-ml63",
+      "mca-atu-ml63-2009"
+     ],
+     "note": "a brown metallic; the palette's only brown"
+    },
+    "6": {
+     "name": "Cubanite Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mca-auto123-ml63",
+      "mca-carsdirect-ml63"
+     ],
+     "note": "a dark warm grey metallic; US 2009 ML63 palette (Auto123) matched by colour",
+     "runner_up": "Periclase Green Metallic"
+    },
+    "7": {
+     "name": "Tanzanite Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-auto123-ml63",
+      "mca-carsdirect-ml63"
+     ],
+     "note": "a very dark blue metallic",
+     "runner_up": "Lazurite Blue Metallic"
+    },
+    "8": {
+     "name": "Lazurite Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-auto123-ml63",
+      "mca-carsdirect-ml63"
+     ],
+     "note": "a mid blue-grey metallic",
+     "runner_up": "Tanzanite Blue Metallic"
+    }
+   }
+  },
+  "MER_S65AMG_12": {
+   "car_id": 1540,
+   "year": 2012,
+   "make": "Mercedes-Benz",
+   "model": "S 65 AMG",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Andorite Grey",
+     "code": "370",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-br-s-2012",
+      "mcb-atu-s-2012"
+     ],
+     "note": "A dark blue-grey metallic; Andorite Grey is the S-Class's mid-dark grey. Forza Horizon's swatch is a generic one, matched by colour to the 2012 US S-Class chart (the S 65 AMG shares it).",
+     "runner_up": "Magnetite Black"
+    },
+    "2": {
+     "name": "Barolo Red Metallic",
+     "code": "544",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-s-2012",
+      "mcb-atu-s-2012"
+     ],
+     "note": "A dark wine-magenta metallic; Barolo Red is the S-Class's only red. Forza Horizon's swatch is a generic one, matched by colour to the 2012 US S-Class chart (the S 65 AMG shares it)."
+    },
+    "3": {
+     "name": "Black",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-s-2012",
+      "mcb-atu-s-2012"
+     ],
+     "note": "The solid black; the S-Class's only non-metallic colour. Forza Horizon's swatch is a generic one, matched by colour to the 2012 US S-Class chart (the S 65 AMG shares it).",
+     "runner_up": "Magnetite Black"
+    },
+    "4": {
+     "name": "Diamond White",
+     "code": "799",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-s-2012",
+      "mcb-atu-s-2012"
+     ],
+     "note": "The white metallic; the S-Class's only white. Forza Horizon's swatch is a generic one, matched by colour to the 2012 US S-Class chart (the S 65 AMG shares it)."
+    },
+    "5": {
+     "name": "Iridium Silver",
+     "code": "775",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-s-2012",
+      "mcb-atu-s-2012"
+     ],
+     "note": "A light blue-silver metallic; Iridium Silver. Forza Horizon's swatch is a generic one, matched by colour to the 2012 US S-Class chart (the S 65 AMG shares it).",
+     "runner_up": "Palladium Silver"
+    },
+    "6": {
+     "name": "Jade Green",
+     "code": "300",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-s-2012",
+      "mcb-atu-s-2012"
+     ],
+     "note": "A dark teal-green metallic; the S-Class's only green. Forza Horizon's swatch is a generic one, matched by colour to the 2012 US S-Class chart (the S 65 AMG shares it)."
+    },
+    "7": {
+     "name": "Lunar Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-s-2012"
+     ],
+     "note": "A dark blue metallic; the S-Class's only blue. No code found. Forza Horizon's swatch is a generic one, matched by colour to the 2012 US S-Class chart (the S 65 AMG shares it).",
+     "runner_up": "Capri Blue"
+    },
+    "8": {
+     "name": "Magnetite Black",
+     "code": "183",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-s-2012",
+      "mcb-atu-s-2012"
+     ],
+     "note": "A black metallic; the S-Class's metallic black. Forza Horizon's swatch is a generic one, matched by colour to the 2012 US S-Class chart (the S 65 AMG shares it).",
+     "runner_up": "Black"
+    },
+    "9": {
+     "name": "Palladium Silver",
+     "code": "792",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-br-s-2012",
+      "mcb-atu-s-2012"
+     ],
+     "note": "A mid grey-blue silver metallic; Palladium Silver. Forza Horizon's swatch is a generic one, matched by colour to the 2012 US S-Class chart (the S 65 AMG shares it).",
+     "runner_up": "Andorite Grey"
+    }
+   }
+  },
+  "MER_SL65AMG_09": {
+   "car_id": 1090,
+   "year": 2009,
+   "make": "Mercedes-Benz",
+   "model": "SL 65 AMG",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Palladium Silver Metallic",
+     "code": "792",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-sl-2009",
+      "mcb-br-sl-2009",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The mid grey metallic; Palladium Silver is the SL's mid silver (Steel Grey the darker grey, Iridium Silver the light one). US SL chart 2009.",
+     "runner_up": "Steel Grey"
+    },
+    "2": {
+     "name": "Diamond White Metallic",
+     "code": "799",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-sl-2009",
+      "mcb-br-sl-2009",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The white metallic (the swatch is flagged metallic; Diamond White is the SL's only metallic white).",
+     "runner_up": "Arctic White"
+    },
+    "3": {
+     "name": "Mars Red",
+     "code": "590",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-sl-2009",
+      "mcb-br-sl-2009",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The solid red; Mars Red is the SL's only solid red (Storm Red is a darker metallic)."
+    },
+    "4": {
+     "name": "Black",
+     "code": "040",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-sl-2009",
+      "mcb-br-sl-2009",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The solid black (the SL's non-metallic Black).",
+     "runner_up": "Obsidian Black"
+    }
+   }
+  },
+  "MER_SLK55AMG_10": {
+   "car_id": 1239,
+   "year": 2010,
+   "make": "Mercedes-Benz",
+   "model": "SLK 55 AMG",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Arctic White",
+     "code": "650",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-slk55-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The solid white."
+    },
+    "2": {
+     "name": "Iridium Silver Metallic",
+     "code": "775",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-slk55-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The light silver metallic."
+    },
+    "3": {
+     "name": "Palladium Silver Metallic",
+     "code": "792",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-slk55-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "A mid grey-silver metallic.",
+     "runner_up": "Steel Grey"
+    },
+    "4": {
+     "name": "Steel Grey",
+     "code": "755",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-slk55-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "A dark grey metallic; Steel Grey is the SLK's dark grey.",
+     "runner_up": "Palladium Silver Metallic"
+    },
+    "5": {
+     "name": "Obsidian Black Metallic",
+     "code": "197",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-slk55-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The black metallic.",
+     "runner_up": "Black"
+    },
+    "6": {
+     "name": "Storm Red Metallic",
+     "code": "541",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-slk55-2010",
+      "mcb-atu-c-2010",
+      "mcb-snip-slk-2010"
+     ],
+     "note": "A deep red metallic; the SLK's metallic red (Mars Red is the solid one)."
+    },
+    "7": {
+     "name": "Mars Red",
+     "code": "590",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-slk55-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "The solid red."
+    },
+    "8": {
+     "name": "Capri Blue Metallic",
+     "code": "359",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-cars-slk55-2010",
+      "mcb-atu-c-2010"
+     ],
+     "note": "A very dark blue metallic; Capri Blue is the SLK list's only blue (Oxford Green is the other dark metallic).",
+     "runner_up": "Oxford Green Metallic"
+    },
+    "9": {
+     "name": "Quartz Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-snip-slk-2010",
+      "mcb-br-e-2010"
+     ],
+     "note": "A light blue metallic. The SLK 55's cars.com list has no light blue; Quartz Blue is the 2010 E-Class light blue and a 2011 SLK 350 colour. Not confirmed for the 2010 SLK 55. No code found.",
+     "runner_up": "Capri Blue Metallic"
+    }
+   }
+  },
+  "MER_SLK55AMG_12": {
+   "car_id": 1525,
+   "year": 2012,
+   "make": "Mercedes-Benz",
+   "model": "SLK 55 AMG",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Arctic White",
+     "code": "650",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-slk55-2012",
+      "mcb-br-slk-2012",
+      "mcb-atu-s-2012"
+     ],
+     "note": "The solid white."
+    },
+    "2": {
+     "name": "Mars Red",
+     "code": "590",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-slk55-2012",
+      "mcb-br-slk-2012",
+      "mcb-atu-s-2012"
+     ],
+     "note": "The solid red.",
+     "runner_up": "Hibiscus Red"
+    },
+    "3": {
+     "name": "Lunar Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-slk55-2012",
+      "mcb-br-slk-2012"
+     ],
+     "note": "A dark blue metallic; Lunar Blue is the SLK's only blue. No code found."
+    },
+    "4": {
+     "name": "Obsidian Black Metallic",
+     "code": "197",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-slk55-2012",
+      "mcb-br-slk-2012",
+      "mcb-atu-s-2012"
+     ],
+     "note": "The black metallic.",
+     "runner_up": "Black"
+    },
+    "5": {
+     "name": "Indium Grey Metallic",
+     "code": "963",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-cars-slk55-2012",
+      "mcb-br-slk-2012",
+      "mcb-atu-s-2012"
+     ],
+     "note": "A dark blue-grey metallic; Indium Grey is the SLK's charcoal.",
+     "runner_up": "Steel Grey"
+    },
+    "6": {
+     "name": "Steel Grey",
+     "code": "755",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-cars-slk55-2012",
+      "mcb-br-slk-2012",
+      "mcb-atu-s-2012"
+     ],
+     "note": "A mid grey metallic; Steel Grey.",
+     "runner_up": "Palladium Silver Metallic"
+    },
+    "7": {
+     "name": "Pearl Beige Metallic",
+     "code": "794",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-slk55-2012",
+      "mcb-br-slk-2012"
+     ],
+     "note": "A warm beige metallic; the SLK's only beige."
+    },
+    "8": {
+     "name": "Palladium Silver Metallic",
+     "code": "792",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-slk55-2012",
+      "mcb-br-slk-2012",
+      "mcb-atu-s-2012"
+     ],
+     "note": "A mid-light silver metallic.",
+     "runner_up": "Steel Grey"
+    },
+    "9": {
+     "name": "Silver Mist",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-br-slk-2012"
+     ],
+     "note": "A light blue-grey metallic; Silver Mist is on the 2012 SLK brochure chart (it is not on the cars.com list). No code found.",
+     "runner_up": "Lunar Blue Metallic"
+    },
+    "10": {
+     "name": "Iridium Silver Metallic",
+     "code": "775",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-cars-slk55-2012",
+      "mcb-br-slk-2012",
+      "mcb-atu-s-2012"
+     ],
+     "note": "The light silver metallic."
+    }
+   }
+  },
+  "MER_SLRStirlingMoss_10": {
+   "car_id": 1174,
+   "year": 2009,
+   "make": "Mercedes-Benz",
+   "model": "SLR Stirling Moss",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "MER_SLR_05": {
+   "car_id": 447,
+   "year": 2005,
+   "make": "Mercedes-Benz",
+   "model": "SLR McLaren",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Crystal Laurite Silver",
+     "code": "977",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mca-slr-brochure-2006",
+      "mca-slr-launch"
+     ],
+     "note": "the light silver; Crystal Laurite Silver was the SLR's signature colour"
+    },
+    "2": {
+     "name": "Crystal Galaxite Black",
+     "code": "158",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mca-slr-brochure-2006",
+      "mca-slr-launch"
+     ],
+     "note": "the black; the SLR's second launch colour (the brochure is the 2006 US one, the 2005 car had the same two)"
+    }
+   }
+  },
+  "MER_SLSAMG_11": {
+   "car_id": 1202,
+   "year": 2011,
+   "make": "Mercedes-Benz",
+   "model": "SLS AMG",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "AMG Le Mans Red",
+     "code": "434",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-sls-uk",
+      "mcb-sls-atu",
+      "mcb-sls-cars"
+     ],
+     "note": "The bright red metallic; the SLS's only red."
+    },
+    "2": {
+     "name": "AMG Daytona Blue",
+     "code": "950",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-sls-uk",
+      "mcb-sls-atu",
+      "mcb-sls-cars"
+     ],
+     "note": "A near-black metallic with a dark blue cast; the SLS's dark blue (the other near-black swatch is Obsidian Black).",
+     "runner_up": "Obsidian Black"
+    },
+    "3": {
+     "name": "AMG Magno Monza Grey",
+     "code": "054",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-sls-uk",
+      "mcb-sls-atu",
+      "mcb-sls-cars"
+     ],
+     "note": "A dark olive-brown tone, the odd one out among the greys; Monza Grey Magno is the SLS's warm matt grey (the game cannot show matt).",
+     "runner_up": "AMG Imola Grey"
+    },
+    "4": {
+     "name": "designo Mystic White 2",
+     "code": "048",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-sls-uk",
+      "mcb-sls-atu",
+      "mcb-sls-cars"
+     ],
+     "note": "The white metallic (designo Mystic White; the SLS's only white)."
+    },
+    "5": {
+     "name": "AMG Alubeam Silver",
+     "code": "047",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-sls-uk",
+      "mcb-sls-atu",
+      "mcb-sls-cars"
+     ],
+     "note": "The brightest light silver of the three; Alubeam Silver is the brightest silver on the list.",
+     "runner_up": "Iridium Silver"
+    },
+    "6": {
+     "name": "Iridium Silver",
+     "code": "775",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-sls-uk",
+      "mcb-sls-atu",
+      "mcb-sls-cars"
+     ],
+     "note": "A light silver metallic (the standard silver).",
+     "runner_up": "AMG Alubeam Silver"
+    },
+    "7": {
+     "name": "AMG Imola Grey",
+     "code": "756",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-sls-uk",
+      "mcb-sls-atu",
+      "mcb-sls-cars"
+     ],
+     "note": "A light cool grey metallic, the darkest of the three light greys; Imola Grey is the SLS's grey metallic.",
+     "runner_up": "Iridium Silver"
+    },
+    "8": {
+     "name": "designo Magno Allanite Grey",
+     "code": "044",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "mcb-sls-uk",
+      "mcb-sls-atu",
+      "mcb-sls-cars"
+     ],
+     "note": "A dark grey flagged solid in the game (the SLS's matt paint); designo Magno Allanite Grey, with Monza Grey Magno as the other matt grey.",
+     "runner_up": "AMG Magno Monza Grey"
+    },
+    "9": {
+     "name": "Obsidian Black",
+     "code": "197",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mcb-sls-uk",
+      "mcb-sls-atu",
+      "mcb-sls-cars"
+     ],
+     "note": "The black metallic; the SLS's standard black."
+    }
+   }
+  }
+ }
+}

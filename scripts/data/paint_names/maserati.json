@@ -1,0 +1,1089 @@
+{
+ "format": 1,
+ "make": "Maserati",
+ "about": "Maserati paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "lm-carsdirect-gransport-06": {
+   "url": "https://www.carsdirect.com/maserati/gransport/2006/colors",
+   "what": "CarsDirect, 2006 Maserati GranSport: Bianco Fuji Pearlescent, Blu Mediterraneo, Blue Anniversary Metallic, Giallo Granturismo, Grigio Touring Metallic, Nero Carbonio Metallic, Rosso Mondiale: seven colours (Edmunds and Carspecs list the same set; seen as search snippets)"
+  },
+  "lm-carsdirect-gt-08": {
+   "url": "https://www.carsdirect.com/2008/maserati/granturismo/colors",
+   "what": "CarsDirect, 2008 Maserati GranTurismo: 18 exterior colours: Argento Luna, Bianco Eldorado, Blu Malago, Blu Mediterraneo, Blu Nettuno Metallic, Blu Oceano Metallic, Blu Sebring, Bordeaux Pontevecchio Metallic, Giallo Granturismo, Grigio Alfieri Metallic, Grigio Granito Metallic, Grigio Nuvolari, Grigio Palladio, Grigio Touring Metallic, Nero, Nero Carbonio Metallic, Rosso Mondiale, Verde Goodwood"
+  },
+  "lm-carsdirect-gt-10": {
+   "url": "https://www.carsdirect.com/2010/maserati/granturismo/colors",
+   "what": "CarsDirect, 2010 Maserati GranTurismo (no S split): 14 paints: Bianco Eldorado, Bianco Fuji Pearlescent, Blu Mediterraneo, Blu Nettuno Metallic, Blu Oceano Metallic, Bordeaux Pontevecchio Metallic, Giallo Granturismo, Grigio Alfieri Metallic, Grigio Granito Metallic, Grigio Nuvolari Metallic, Grigio Touring Metallic, Nero, Nero Carbonio Metallic, Rosso Mondiale"
+  },
+  "lm-carsdirect-qp-11": {
+   "url": "https://www.carsdirect.com/2011/maserati/quattroporte/colors",
+   "what": "CarsDirect, 2011 Maserati Quattroporte: 15 exterior colours (the 2012 list below plus nothing else, without Argento Luna)"
+  },
+  "lm-carsdirect-qp-12": {
+   "url": "https://www.carsdirect.com/maserati/quattroporte/2012/colors",
+   "what": "CarsDirect, 2012 Maserati Quattroporte: 16 exterior colours: Argento Luna, Bianco Eldorado, Bianco Fuji Pearlescent, Blu Mediterraneo, Blu Nettuno Metallic, Blu Oceano Metallic, Bordeaux Pontevecchio Metallic, Giallo Granturismo, Grigio Alfieri Metallic, Grigio Granito Metallic, Grigio Nuvolari, Grigio Touring Metallic, Nero, Nero Carbonio Metallic, Rosso Mondiale, Verde Deep Emerald Metallic"
+  },
+  "lm-ghibli-cup": {
+   "url": "https://howmanymade.co.uk/2019/02/09/maserati-ghibli-cup-1997/",
+   "what": "How Many Made, Maserati Ghibli Cup 1997: UK Cup cars in grey, blue, silver, red, yellow, black and green; named shades Francia (Sprint) blue, Azzurro Glass, Grigio Touring Silver, a forest green, an Iron Grey car; no factory palette; the standard Ghibli GT is not covered"
+  },
+  "lm-ghibli-register": {
+   "url": "http://www.maserati-alfieri.co.uk/alfieri241axaz.htm",
+   "what": "Maserati Ghibli II Register (1992-98) (seen as a search snippet; the page itself failed to load): colours recorded on 1997-98 cars include Grigio Vulcano, Grigio Silver, Nero Siderale, Blu Francia, Rosso Oriente, Giallo Ferrari, Blu Mare, Blu Sera, Verde Foresta, Grigio Nurburgring, and Rosso Maserati as the commonest red; owner-recorded names, not a factory chart"
+  },
+  "lm-gtcarlot-gt-10": {
+   "url": "http://gtcarlot.com/colors/Maserati/GranTurismo/2010/",
+   "what": "GT Carlot, Maserati GranTurismo colours (seen as a search snippet): describes Argento Luna as a light blue and Grigio Nuvolari as a silver / beige silver; Grigio Granito a dark grey"
+  },
+  "lm-maseratilife-anniv": {
+   "url": "https://www.maseratilife.com/threads/pics-bought-an-anniversary-blue-06-gransport.3173/",
+   "what": "Maserati Life forum thread (seen as a search snippet): the Anniversary Blue GranSport an owner called a darker cobalt blue; a paint supplier lists Blu Mediterraneo metallic as code 20387 and Blu Anniversary as 157089"
+  }
+ },
+ "cars": {
+  "MAS_15_MC12_05": {
+   "car_id": 390,
+   "year": 2005,
+   "make": "Maserati",
+   "model": "#15 MC12",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MAS_300S_57": {
+   "car_id": 1462,
+   "year": 1957,
+   "make": "Maserati",
+   "model": "300S",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "MAS_35_MC12_05": {
+   "car_id": 528,
+   "year": 2005,
+   "make": "Maserati",
+   "model": "#35 MC12",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MAS_9_MC12_05": {
+   "car_id": 529,
+   "year": 2005,
+   "make": "Maserati",
+   "model": "#9 MC12",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MAS_GhibliFast7_14": {
+   "car_id": 2288,
+   "year": 2014,
+   "make": "Maserati",
+   "model": "Ghibli (Furious 7)",
+   "origin": "port from Forza Horizon 2 Presents Fast & Furious (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "MAS_Ghibli_97": {
+   "car_id": 1513,
+   "year": 1997,
+   "make": "Maserati",
+   "model": "Ghibli",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "lm-ghibli-cup",
+      "lm-ghibli-register"
+     ],
+     "note": "a solid red; the register's commonest red is Rosso Maserati, but no factory chart was found",
+     "runner_up": "Rosso Maserati"
+    },
+    "2": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "lm-ghibli-cup",
+      "lm-ghibli-register"
+     ],
+     "note": "a dark red metallic; no matching factory name found",
+     "runner_up": "Rosso Oriente"
+    },
+    "3": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "lm-ghibli-cup",
+      "lm-ghibli-register"
+     ],
+     "note": "a solid yellow; the register records Giallo Ferrari, not confirmed as a factory name",
+     "runner_up": "Giallo Ferrari"
+    },
+    "4": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "lm-ghibli-cup",
+      "lm-ghibli-register"
+     ],
+     "note": "a dark teal-green metallic; the Cup came in a forest green",
+     "runner_up": "Verde Foresta"
+    },
+    "5": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "lm-ghibli-cup",
+      "lm-ghibli-register"
+     ],
+     "note": "a dark blue metallic (slate)",
+     "runner_up": "Blu Mare"
+    },
+    "6": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "lm-ghibli-cup",
+      "lm-ghibli-register"
+     ],
+     "note": "a very dark navy metallic",
+     "runner_up": "Blu Sera"
+    },
+    "7": {
+     "name": "Blu Francia",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-ghibli-cup",
+      "lm-ghibli-register"
+     ],
+     "note": "a bright solid blue; the Ghibli Cup's French / Francia blue is the one vivid blue recorded, not confirmed for this swatch",
+     "runner_up": "Azzurro Glass"
+    },
+    "8": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "lm-ghibli-cup",
+      "lm-ghibli-register"
+     ],
+     "note": "a light blue metallic; no factory name found",
+     "runner_up": "Azzurro Glass"
+    },
+    "9": {
+     "name": "Grigio Vulcano",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-ghibli-cup",
+      "lm-ghibli-register"
+     ],
+     "note": "a dark grey metallic; one of the greys the register records, shade not confirmed",
+     "runner_up": "Grigio Nurburgring"
+    },
+    "10": {
+     "name": "Grey-Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "lm-ghibli-cup",
+      "lm-ghibli-register"
+     ],
+     "note": "a blue-grey metallic; no factory name found",
+     "runner_up": "Grigio Silver"
+    },
+    "11": {
+     "name": "Grigio Touring",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-ghibli-cup",
+      "lm-ghibli-register"
+     ],
+     "note": "a light silver metallic; the Cup's silver is recorded as Grigio Touring Silver, not confirmed for the GT",
+     "runner_up": "Grigio Silver"
+    },
+    "12": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "lm-ghibli-cup",
+      "lm-ghibli-register"
+     ],
+     "note": "a solid white; no factory name found"
+    }
+   }
+  },
+  "MAS_GranSport_06": {
+   "car_id": 317,
+   "year": 2006,
+   "make": "Maserati",
+   "model": "GranSport",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Blu Mediterraneo",
+     "code": "20387",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gransport-06",
+      "lm-maseratilife-anniv"
+     ],
+     "note": "a mid blue metallic, lighter than the Anniversary blue (20387 is a paint-supplier code)",
+     "runner_up": "Blue Anniversary"
+    },
+    "2": {
+     "name": "Blue Anniversary",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gransport-06",
+      "lm-maseratilife-anniv"
+     ],
+     "note": "a deep cobalt blue metallic, the 2006 anniversary colour",
+     "runner_up": "Blu Mediterraneo"
+    },
+    "3": {
+     "name": "Bianco Fuji",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gransport-06",
+      "lm-maseratilife-anniv"
+     ],
+     "note": "a pale warm pearl white-grey; the one white (pearlescent) on the list",
+     "runner_up": "Grigio Touring"
+    },
+    "4": {
+     "name": "Grigio Touring",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-gransport-06",
+      "lm-maseratilife-anniv"
+     ],
+     "note": "a mid grey metallic"
+    },
+    "5": {
+     "name": "Nero Carbonio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-gransport-06",
+      "lm-maseratilife-anniv"
+     ],
+     "note": "a black metallic"
+    },
+    "6": {
+     "name": "Giallo Granturismo",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-gransport-06",
+      "lm-maseratilife-anniv"
+     ],
+     "note": "the solid yellow"
+    },
+    "7": {
+     "name": "Rosso Mondiale",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-gransport-06",
+      "lm-maseratilife-anniv"
+     ],
+     "note": "the solid red"
+    }
+   }
+  },
+  "MAS_GranTurismoMC_10": {
+   "car_id": 1188,
+   "year": 2010,
+   "make": "Maserati",
+   "model": "GranTurismo MC",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "MAS_GranTurismoS_10": {
+   "car_id": 1304,
+   "year": 2010,
+   "make": "Maserati",
+   "model": "GranTurismo S",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Bianco Eldorado",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a solid pale warm grey-white",
+     "runner_up": "Bianco Fuji"
+    },
+    "2": {
+     "name": "Bordeaux Pontevecchio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a dark red metallic"
+    },
+    "3": {
+     "name": "Rosso Mondiale",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "the solid red"
+    },
+    "4": {
+     "name": "Giallo Granturismo",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "the solid yellow"
+    },
+    "5": {
+     "name": "Blu Mediterraneo",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a mid blue metallic (the swatch is nearly the same as the next; Forza's palette has duplicates)",
+     "runner_up": "Blu Nettuno"
+    },
+    "6": {
+     "name": "Blu Mediterraneo",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a mid blue metallic, a near duplicate of the previous swatch",
+     "runner_up": "Blu Nettuno"
+    },
+    "7": {
+     "name": "Blu Nettuno",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a dark blue metallic",
+     "runner_up": "Blu Oceano"
+    },
+    "8": {
+     "name": "Blu Oceano",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a very dark navy metallic",
+     "runner_up": "Blu Nettuno"
+    },
+    "9": {
+     "name": "Nero",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "the solid black"
+    },
+    "10": {
+     "name": "Nero Carbonio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a dark grey-black metallic"
+    },
+    "11": {
+     "name": "Grigio Granito",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a dark grey metallic",
+     "runner_up": "Grigio Alfieri"
+    },
+    "12": {
+     "name": "Grigio Granito",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a dark grey metallic, an exact duplicate of the previous swatch",
+     "runner_up": "Grigio Alfieri"
+    },
+    "13": {
+     "name": "Grigio Alfieri",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a mid grey metallic (dark silver)",
+     "runner_up": "Grigio Granito"
+    },
+    "14": {
+     "name": "Grigio Nuvolari",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a warm grey metallic (a beige silver)",
+     "runner_up": "Grigio Touring"
+    },
+    "15": {
+     "name": "Grigio Touring",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a light cool silver metallic",
+     "runner_up": "Grigio Nuvolari"
+    },
+    "16": {
+     "name": "Bianco Fuji",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a cream-white pearl metallic; the only pearl white on the list",
+     "runner_up": "Bianco Eldorado"
+    },
+    "17": {
+     "name": "Bianco Fuji",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-gt-10",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a cream-white pearl metallic, a near duplicate of the previous swatch",
+     "runner_up": "Bianco Eldorado"
+    }
+   }
+  },
+  "MAS_GranTurismo_08": {
+   "car_id": 1015,
+   "year": 2008,
+   "make": "Maserati",
+   "model": "GranTurismo",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Grigio Touring",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a mid grey metallic (the same grey as the GranSport's Grigio Touring in Forza's palettes)",
+     "runner_up": "Grigio Alfieri"
+    },
+    "2": {
+     "name": "Grigio Alfieri",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a dark grey metallic (dark silver)",
+     "runner_up": "Grigio Granito"
+    },
+    "3": {
+     "name": "Grigio Nuvolari",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a taupe-brown grey metallic (a beige silver)",
+     "runner_up": "Grigio Palladio"
+    },
+    "4": {
+     "name": "Grigio Granito",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a very dark grey metallic (granite)",
+     "runner_up": "Nero Carbonio"
+    },
+    "5": {
+     "name": "Dark Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a dark blue-grey metallic; no matching factory name",
+     "runner_up": "Blu Oceano"
+    },
+    "6": {
+     "name": "Nero Carbonio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a black metallic",
+     "runner_up": "Nero"
+    },
+    "7": {
+     "name": "Nero",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "the solid black"
+    },
+    "8": {
+     "name": "Bianco Eldorado",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "the solid white (a warm off-white)"
+    },
+    "9": {
+     "name": "Grigio Palladio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a light silver-grey metallic",
+     "runner_up": "Argento Luna"
+    },
+    "10": {
+     "name": "Argento Luna",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a pale blue-silver metallic (described by one site as light blue)"
+    },
+    "11": {
+     "name": "Blu Mediterraneo",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a strong blue metallic",
+     "runner_up": "Blu Sebring"
+    },
+    "12": {
+     "name": "Blu Oceano",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a near-black navy metallic",
+     "runner_up": "Blu Nettuno"
+    },
+    "13": {
+     "name": "Blu Nettuno",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a near-black blue metallic",
+     "runner_up": "Blu Oceano"
+    },
+    "14": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a near-black blue-teal metallic; the 2008 list has two more blues (Malago, Sebring) that cannot be told apart here",
+     "runner_up": "Blu Malago"
+    },
+    "15": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a near-black metallic with a grey-teal cast",
+     "runner_up": "Nero Carbonio"
+    },
+    "16": {
+     "name": "Verde Goodwood",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a near-black dark green metallic; the only green on the list"
+    },
+    "17": {
+     "name": "Giallo Granturismo",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "the solid yellow"
+    },
+    "18": {
+     "name": "Rosso Mondiale",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "the solid red"
+    },
+    "19": {
+     "name": "Bordeaux Pontevecchio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-gt-08",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a maroon metallic"
+    }
+   }
+  },
+  "MAS_MC12Corsa_08": {
+   "car_id": 1539,
+   "year": 2008,
+   "make": "Maserati",
+   "model": "MC12 Corsa",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "MAS_MC12_04": {
+   "car_id": 391,
+   "year": 2004,
+   "make": "Maserati",
+   "model": "MC12",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "MAS_Quattroporte_12": {
+   "car_id": 1497,
+   "year": 2011,
+   "make": "Maserati",
+   "model": "Quattroporte",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Nero",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12"
+     ],
+     "note": "the solid black"
+    },
+    "2": {
+     "name": "Nero Carbonio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12"
+     ],
+     "note": "a dark grey-black metallic"
+    },
+    "3": {
+     "name": "Rosso Mondiale",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12"
+     ],
+     "note": "the solid red"
+    },
+    "4": {
+     "name": "Bordeaux Pontevecchio",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12"
+     ],
+     "note": "a dark red metallic"
+    },
+    "5": {
+     "name": "Giallo Granturismo",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12"
+     ],
+     "note": "the solid yellow"
+    },
+    "6": {
+     "name": "Verde Deep Emerald",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12"
+     ],
+     "note": "a dark green metallic; the only green on the list"
+    },
+    "7": {
+     "name": "Argento Luna",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12",
+      "lm-gtcarlot-gt-10"
+     ],
+     "note": "a pale blue-silver metallic (on the 2012 list, not the 2011 one; the swatch set has all 16 of the 2012 colours)"
+    },
+    "8": {
+     "name": "Blu Mediterraneo",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12"
+     ],
+     "note": "a mid blue metallic",
+     "runner_up": "Blu Nettuno"
+    },
+    "9": {
+     "name": "Blu Nettuno",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12"
+     ],
+     "note": "a dark blue metallic",
+     "runner_up": "Blu Oceano"
+    },
+    "10": {
+     "name": "Blu Oceano",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12"
+     ],
+     "note": "a very dark navy metallic",
+     "runner_up": "Blu Nettuno"
+    },
+    "11": {
+     "name": "Grigio Granito",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12"
+     ],
+     "note": "a dark grey metallic",
+     "runner_up": "Grigio Alfieri"
+    },
+    "12": {
+     "name": "Grigio Alfieri",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12"
+     ],
+     "note": "a mid-dark grey metallic",
+     "runner_up": "Grigio Granito"
+    },
+    "13": {
+     "name": "Grigio Nuvolari",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12"
+     ],
+     "note": "a warm grey (beige silver)",
+     "runner_up": "Grigio Touring"
+    },
+    "14": {
+     "name": "Grigio Touring",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12"
+     ],
+     "note": "a light cool silver metallic",
+     "runner_up": "Grigio Nuvolari"
+    },
+    "15": {
+     "name": "Bianco Eldorado",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12"
+     ],
+     "note": "a solid pale warm grey-white",
+     "runner_up": "Bianco Fuji"
+    },
+    "16": {
+     "name": "Bianco Fuji",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "lm-carsdirect-qp-11",
+      "lm-carsdirect-qp-12"
+     ],
+     "note": "a white pearl metallic",
+     "runner_up": "Bianco Eldorado"
+    }
+   }
+  },
+  "MAS_Tipo61_60": {
+   "car_id": 1524,
+   "year": 1961,
+   "make": "Maserati",
+   "model": "Tipo 61",
+   "origin": "port from Forza Horizon 2 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Light Grey",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a light grey; the Birdcage had no factory paint chart (it was a customer race car, raced in Italian racing red and in team colours); no maker name found"
+    },
+    "2": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a solid black; no maker name found"
+    },
+    "3": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a solid red, the Italian racing red the Tipo 61 normally wore; no maker name found",
+     "runner_up": "Rosso Corsa"
+    }
+   }
+  }
+ }
+}

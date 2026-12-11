@@ -1,0 +1,689 @@
+From 6a2a1e217cb615bc3a534983975019da2d1fc004 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH 182/182] system: the function dispatcher's lookup without its
+ mutex
+
+FunctionDispatcher::GetFunction, and so every Execute (the audio worker's client callback every
+5.33 ms, APCs, DPCs, thread starts), took dispatch_mutex_, which RegisterModule and
+UnregisterModule hold for a whole module: thousands of table writes, and the unregister also frees
+the module's guest function table. A callback dispatched then waited for all of it.
+
+The host-side table is now a ConcurrentFunctionMap (include/rex/system/concurrent_function_map.h):
+any thread reads it without a lock; writes stay under dispatch_mutex_, one at a time. Open
+addressing with linear probing; a key is published after its value (release / acquire) and never
+changes while its table is in use; an erase leaves a tombstone (a null value), so no probe chain is
+cut, and a module registered again at the same addresses reuses its slots. At half full (keys and
+tombstones) the live entries are copied into a new table, never smaller, with room for four times
+them, made current by one atomic store; old tables are kept until the dispatcher goes, so a reader
+still walking one never touches freed memory (Forza Motorsport 4, about 60,000 functions: a 256K
+slot table of 4 MB and 1.4 MB of old ones). A lookup overlapping a write returns the value before
+or after it. Address 0 is the empty mark, never stored.
+
+Unit tests: tests/unit/system/concurrent_function_map_test.cpp (against std::unordered_map through
+growth and 200,000 random changes; tombstone reuse; reader threads during writes that grow the
+table never see a wrong value) and two dispatcher cases (GetFunction and Execute return while a
+module registration holds the mutex; a function stays found while another module is registered and
+unregistered 30 times).
+---
+ include/rex/system/concurrent_function_map.h  |  85 +++++++++
+ include/rex/system/function_dispatcher.h      |  11 +-
+ src/system/CMakeLists.txt                     |   1 +
+ src/system/concurrent_function_map.cpp        | 130 ++++++++++++++
+ src/system/function_dispatcher.cpp            |  18 +-
+ tests/unit/CMakeLists.txt                     |   1 +
+ .../system/concurrent_function_map_test.cpp   | 166 ++++++++++++++++++
+ .../unit/system/function_dispatcher_test.cpp  | 108 ++++++++++++
+ 8 files changed, 507 insertions(+), 13 deletions(-)
+ create mode 100644 include/rex/system/concurrent_function_map.h
+ create mode 100644 src/system/concurrent_function_map.cpp
+ create mode 100644 tests/unit/system/concurrent_function_map_test.cpp
+
+diff --git a/include/rex/system/concurrent_function_map.h b/include/rex/system/concurrent_function_map.h
+new file mode 100644
+index 00000000..fd060fce
+--- /dev/null
++++ b/include/rex/system/concurrent_function_map.h
+@@ -0,0 +1,85 @@
++/**
++ * @file        system/concurrent_function_map.h
++ * @brief       Guest address -> host function map read without a lock
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#pragma once
++
++#include <atomic>
++#include <cstddef>
++#include <cstdint>
++#include <memory>
++#include <vector>
++
++#include <rex/ppc/func.h>
++
++namespace rex::runtime {
++
++/**
++ * The function dispatcher's lookup (FM4ever). Any number of threads call Find at any
++ * time without a lock; writes (Set, Erase) come from one thread at a time, which the caller
++ * guarantees (FunctionDispatcher holds its dispatch mutex). A module's register or unregister,
++ * thousands of writes under that mutex, therefore no longer holds up a guest callback that only
++ * looks up its function - the audio worker's runs every 5.33 ms.
++ *
++ * Open addressing with linear probing. A slot's key, once written, never changes while its table
++ * is in use; an erase leaves the key with a null value (a tombstone), so no probe chain is cut.
++ * Keys are published after their value (release / acquire). When keys and tombstones reach half a
++ * table, the live entries are copied into a new table (never smaller, with room for four times
++ * them), which one atomic store makes current. Old tables are kept until the map is destroyed, so
++ * a reader still walking one never touches freed memory. A slot is 16 bytes: Forza Motorsport 4
++ * (about 60,000 functions with its modules) ends with 256K slots (4 MB) and 1.4 MB of old tables.
++ * Re-registering a module reuses its own tombstones, so loads that unload and reload the same
++ * modules add none.
++ *
++ * A reader on a table being replaced sees that table's last state, which was the map's state at
++ * the moment of the replacement: within the reader's own call, so a lookup returns either the
++ * value before or the value after any write it overlaps, never anything else.
++ *
++ * Address 0 is the empty-slot mark: it is never stored and never found.
++ */
++class ConcurrentFunctionMap {
++ public:
++  ConcurrentFunctionMap();
++  ~ConcurrentFunctionMap();
++  ConcurrentFunctionMap(const ConcurrentFunctionMap&) = delete;
++  ConcurrentFunctionMap& operator=(const ConcurrentFunctionMap&) = delete;
++
++  // Any thread, no lock. nullptr when the address has no function.
++  ::PPCFunc* Find(uint32_t guest_address) const;
++
++  // Writer only. Adds or replaces; a null function erases.
++  void Set(uint32_t guest_address, ::PPCFunc* func);
++  // Writer only.
++  void Erase(uint32_t guest_address) { Set(guest_address, nullptr); }
++
++  // Writer only: addresses with a function, and the current table's slots (for tests).
++  size_t size() const { return live_; }
++  size_t capacity() const;
++
++ private:
++  struct Slot {
++    std::atomic<uint32_t> key{0};
++    std::atomic<::PPCFunc*> value{nullptr};
++  };
++  struct Table {
++    explicit Table(uint32_t bits);
++    uint32_t bits;
++    size_t mask;
++    std::unique_ptr<Slot[]> slots;
++  };
++
++  static size_t Home(uint32_t guest_address, uint32_t bits);
++  void Grow();
++
++  std::atomic<Table*> current_;
++  // Every table made, the current one last; freed with the map.
++  std::vector<std::unique_ptr<Table>> tables_;
++  size_t used_ = 0;  // keys in the current table, tombstones included
++  size_t live_ = 0;  // keys with a function
++};
++
++}  // namespace rex::runtime
+diff --git a/include/rex/system/function_dispatcher.h b/include/rex/system/function_dispatcher.h
+index 7293586f..96d87c48 100644
+--- a/include/rex/system/function_dispatcher.h
++++ b/include/rex/system/function_dispatcher.h
+@@ -25,6 +25,7 @@
+ #include <rex/memory.h>
+ #include <rex/memory/mapped_memory.h>
+ #include <rex/ppc/func.h>
++#include <rex/system/concurrent_function_map.h>
+ #include <rex/system/export_resolver.h>
+ #include <rex/system/thread_state.h>
+ #include <rex/thread/mutex.h>
+@@ -83,6 +84,8 @@ class FunctionDispatcher : public IModuleRegistrar {
+   bool InitializeFunctionTable(uint32_t code_base, uint32_t code_size, uint32_t image_base,
+                                uint32_t image_size, bool is_entrypoint = false);
+   bool SetFunction(uint32_t guest_address, ::PPCFunc* func) override;
++  // Any thread, without a lock: never waits for a module's register or unregister (it sees the
++  // function as before or as after a write it overlaps).
+   ::PPCFunc* GetFunction(uint32_t guest_address);
+   bool HasAnyFunctionTable() const { return !module_tables_.empty(); }
+   /**
+@@ -133,8 +136,9 @@ class FunctionDispatcher : public IModuleRegistrar {
+ 
+   rex::thread::global_critical_region global_critical_region_;
+ 
+-  // Host-side function lookup.
+-  std::unordered_map<uint32_t, ::PPCFunc*> function_table_;
++  // Host-side function lookup: GetFunction reads it without dispatch_mutex_ (in
++  // FM4ever); every write happens under dispatch_mutex_.
++  ConcurrentFunctionMap function_table_;
+ 
+   // Per-module function table metadata.
+   std::vector<ModuleTableInfo> module_tables_;
+@@ -154,7 +158,8 @@ class FunctionDispatcher : public IModuleRegistrar {
+   // Recorded state per module, keyed by module_id.
+   std::unordered_map<std::string, ModuleRegistration> module_addresses_;
+ 
+-  // Protects dispatcher metadata during module registration and callback dispatch.
++  // Protects dispatcher metadata during module registration; serializes the writes to
++  // function_table_. Callback dispatch (Execute, GetFunction) does not take it.
+   mutable std::recursive_mutex dispatch_mutex_;
+ };
+ 
+diff --git a/src/system/CMakeLists.txt b/src/system/CMakeLists.txt
+index fff7f930..5735200a 100644
+--- a/src/system/CMakeLists.txt
++++ b/src/system/CMakeLists.txt
+@@ -43,6 +43,7 @@ set(REXSYSTEM_SOURCES
+     mmio_handler.cpp
+     map_parser.cpp
+     module.cpp
++    concurrent_function_map.cpp
+     function_dispatcher.cpp
+     gpu_plugin_loader.cpp
+     thread.cpp
+diff --git a/src/system/concurrent_function_map.cpp b/src/system/concurrent_function_map.cpp
+new file mode 100644
+index 00000000..e8a51fb5
+--- /dev/null
++++ b/src/system/concurrent_function_map.cpp
+@@ -0,0 +1,130 @@
++/**
++ * @file        system/concurrent_function_map.cpp
++ * @brief       Guest address -> host function map read without a lock
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#include <rex/system/concurrent_function_map.h>
++
++namespace rex::runtime {
++
++namespace {
++constexpr uint32_t kInitialBits = 10;  // 1,024 slots
++}  // namespace
++
++ConcurrentFunctionMap::Table::Table(uint32_t bits_in)
++    : bits(bits_in), mask((size_t(1) << bits_in) - 1), slots(new Slot[size_t(1) << bits_in]) {}
++
++ConcurrentFunctionMap::ConcurrentFunctionMap() {
++  tables_.push_back(std::make_unique<Table>(kInitialBits));
++  current_.store(tables_.back().get(), std::memory_order_release);
++}
++
++ConcurrentFunctionMap::~ConcurrentFunctionMap() = default;
++
++size_t ConcurrentFunctionMap::Home(uint32_t guest_address, uint32_t bits) {
++  // Fibonacci hashing: the top bits of the product. Function addresses are 4-byte aligned and
++  // dense in a few ranges; the multiply spreads them over the whole table.
++  return size_t((uint64_t(guest_address) * 0x9E3779B97F4A7C15ull) >> (64 - bits));
++}
++
++size_t ConcurrentFunctionMap::capacity() const {
++  return current_.load(std::memory_order_relaxed)->mask + 1;
++}
++
++::PPCFunc* ConcurrentFunctionMap::Find(uint32_t guest_address) const {
++  if (!guest_address) {
++    return nullptr;
++  }
++  const Table* table = current_.load(std::memory_order_acquire);
++  size_t i = Home(guest_address, table->bits);
++  for (size_t probes = 0; probes <= table->mask; ++probes) {
++    const Slot& slot = table->slots[i];
++    const uint32_t key = slot.key.load(std::memory_order_acquire);
++    if (key == guest_address) {
++      return slot.value.load(std::memory_order_acquire);
++    }
++    if (!key) {
++      return nullptr;
++    }
++    i = (i + 1) & table->mask;
++  }
++  return nullptr;
++}
++
++void ConcurrentFunctionMap::Set(uint32_t guest_address, ::PPCFunc* func) {
++  if (!guest_address) {
++    return;
++  }
++  Table* table = current_.load(std::memory_order_relaxed);
++  size_t i = Home(guest_address, table->bits);
++  for (;;) {
++    Slot& slot = table->slots[i];
++    const uint32_t key = slot.key.load(std::memory_order_relaxed);
++    if (key == guest_address) {
++      ::PPCFunc* old = slot.value.load(std::memory_order_relaxed);
++      if (old && !func) {
++        --live_;
++      } else if (!old && func) {
++        ++live_;
++      }
++      slot.value.store(func, std::memory_order_release);
++      return;
++    }
++    if (!key) {
++      break;
++    }
++    i = (i + 1) & table->mask;
++  }
++  if (!func) {
++    return;  // erasing an address that has no entry
++  }
++  // A new key: at most half of the table in use, so every probe ends at an empty slot.
++  if ((used_ + 1) * 2 > table->mask + 1) {
++    Grow();
++    table = current_.load(std::memory_order_relaxed);
++    i = Home(guest_address, table->bits);
++    while (table->slots[i].key.load(std::memory_order_relaxed)) {
++      i = (i + 1) & table->mask;
++    }
++  }
++  Slot& slot = table->slots[i];
++  slot.value.store(func, std::memory_order_relaxed);
++  // The key last: a reader that sees it sees the value.
++  slot.key.store(guest_address, std::memory_order_release);
++  ++used_;
++  ++live_;
++}
++
++void ConcurrentFunctionMap::Grow() {
++  const Table* old_table = current_.load(std::memory_order_relaxed);
++  // Room for four times the live entries after the copy (tombstones are dropped); never smaller
++  // than the table it replaces.
++  uint32_t bits = old_table->bits;
++  while ((size_t(1) << bits) < (live_ + 1) * 4) {
++    ++bits;
++  }
++  auto table = std::make_unique<Table>(bits);
++  for (size_t i = 0; i <= old_table->mask; ++i) {
++    const Slot& from = old_table->slots[i];
++    const uint32_t key = from.key.load(std::memory_order_relaxed);
++    ::PPCFunc* value = from.value.load(std::memory_order_relaxed);
++    if (!key || !value) {
++      continue;
++    }
++    size_t j = Home(key, bits);
++    while (table->slots[j].key.load(std::memory_order_relaxed)) {
++      j = (j + 1) & table->mask;
++    }
++    table->slots[j].value.store(value, std::memory_order_relaxed);
++    table->slots[j].key.store(key, std::memory_order_relaxed);
++  }
++  used_ = live_;
++  tables_.push_back(std::move(table));
++  // Publishes the copy: everything stored into it above happens-before a reader's acquire load.
++  current_.store(tables_.back().get(), std::memory_order_release);
++}
++
++}  // namespace rex::runtime
+diff --git a/src/system/function_dispatcher.cpp b/src/system/function_dispatcher.cpp
+index b7cb0748..d42bc497 100644
+--- a/src/system/function_dispatcher.cpp
++++ b/src/system/function_dispatcher.cpp
+@@ -258,12 +258,12 @@ bool FunctionDispatcher::SetFunction(uint32_t guest_address, ::PPCFunc* func) {
+     return false;
+   }
+ 
+-  function_table_[guest_address] = func;
++  function_table_.Set(guest_address, func);
+ 
+   if (!memory_->SetFunction(guest_address, func)) {
+     REXLOG_ERROR("SetFunction: dispatcher / Memory module-table state out of sync at {:08X}",
+                  guest_address);
+-    function_table_.erase(guest_address);
++    function_table_.Erase(guest_address);
+     return false;
+   }
+ 
+@@ -274,12 +274,10 @@ bool FunctionDispatcher::SetFunction(uint32_t guest_address, ::PPCFunc* func) {
+ }
+ 
+ ::PPCFunc* FunctionDispatcher::GetFunction(uint32_t guest_address) {
+-  std::lock_guard<std::recursive_mutex> lock(dispatch_mutex_);
+-  auto it = function_table_.find(guest_address);
+-  if (it != function_table_.end()) {
+-    return it->second;
+-  }
+-  return nullptr;
++  // No dispatch_mutex_ (FM4ever): RegisterModule and UnregisterModule hold it for a
++  // whole module (thousands of functions, the unregister also frees the module's guest table),
++  // and every Execute - the audio worker's callback every 5.33 ms, APCs, DPCs - waited for them.
++  return function_table_.Find(guest_address);
+ }
+ 
+ uint32_t FunctionDispatcher::AllocateThunk(::PPCFunc* func, uint32_t caller_address) {
+@@ -380,7 +378,7 @@ std::optional<std::pair<uint32_t, uint32_t>> FunctionDispatcher::UnregisterModul
+                                });
+ 
+   for (uint32_t addr : it->second.addresses) {
+-    function_table_.erase(addr);
++    function_table_.Erase(addr);
+     memory_->SetFunction(addr, nullptr);
+   }
+ 
+@@ -389,7 +387,7 @@ std::optional<std::pair<uint32_t, uint32_t>> FunctionDispatcher::UnregisterModul
+     uint32_t pool_start = table_it->code_base + table_it->code_size;
+     uint32_t pool_end = table_it->next_thunk_address;
+     for (uint32_t addr = pool_start; addr < pool_end; addr += 4) {
+-      function_table_.erase(addr);
++      function_table_.Erase(addr);
+       memory_->SetFunction(addr, nullptr);
+     }
+     cleared_range = std::make_pair(pool_start, pool_end);
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index 4a01f580..3eac0ab5 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -26,6 +26,7 @@ add_executable(unit_tests
+     system/guest_path_test.cpp
+     system/achievement_manager_test.cpp
+     system/function_dispatcher_test.cpp
++    system/concurrent_function_map_test.cpp
+     input/input_assignment_test.cpp
+     input/dualsense_test.cpp
+     audio/sdl_audio_driver_test.cpp
+diff --git a/tests/unit/system/concurrent_function_map_test.cpp b/tests/unit/system/concurrent_function_map_test.cpp
+new file mode 100644
+index 00000000..4bb54e77
+--- /dev/null
++++ b/tests/unit/system/concurrent_function_map_test.cpp
+@@ -0,0 +1,166 @@
++/**
++ * @file        tests/unit/system/concurrent_function_map_test.cpp
++ * @brief       The function dispatcher's lock-free lookup (FM4ever)
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#include <algorithm>
++#include <atomic>
++#include <cstdint>
++#include <thread>
++#include <unordered_map>
++#include <vector>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/system/concurrent_function_map.h>
++
++namespace {
++
++void FnA(PPCContext&, uint8_t*) {}
++void FnB(PPCContext&, uint8_t*) {}
++void FnC(PPCContext&, uint8_t*) {}
++
++constexpr uint32_t kBase = 0x82000000u;
++
++// Deterministic pseudo-random numbers (xorshift32).
++uint32_t Next(uint32_t& state) {
++  state ^= state << 13;
++  state ^= state >> 17;
++  state ^= state << 5;
++  return state;
++}
++
++}  // namespace
++
++using rex::runtime::ConcurrentFunctionMap;
++
++TEST_CASE("ConcurrentFunctionMap: set, replace, erase, set again", "[runtime][function_map]") {
++  ConcurrentFunctionMap map;
++  CHECK(map.Find(kBase) == nullptr);
++  map.Set(kBase, &FnA);
++  CHECK(map.Find(kBase) == &FnA);
++  CHECK(map.size() == 1);
++  map.Set(kBase, &FnB);
++  CHECK(map.Find(kBase) == &FnB);
++  CHECK(map.size() == 1);
++  map.Erase(kBase);
++  CHECK(map.Find(kBase) == nullptr);
++  CHECK(map.size() == 0);
++  map.Erase(kBase);  // again: nothing to erase
++  map.Erase(kBase + 4);
++  CHECK(map.size() == 0);
++  map.Set(kBase, &FnC);
++  CHECK(map.Find(kBase) == &FnC);
++  CHECK(map.size() == 1);
++}
++
++TEST_CASE("ConcurrentFunctionMap: address 0 is never stored", "[runtime][function_map]") {
++  ConcurrentFunctionMap map;
++  map.Set(0, &FnA);
++  CHECK(map.Find(0) == nullptr);
++  CHECK(map.size() == 0);
++}
++
++TEST_CASE("ConcurrentFunctionMap: matches a reference map through growth and churn",
++          "[runtime][function_map]") {
++  // A game's worth of functions (dense, 4-byte aligned, in two images), then random erases and
++  // re-adds, checked against std::unordered_map after every phase.
++  ConcurrentFunctionMap map;
++  std::unordered_map<uint32_t, ::PPCFunc*> reference;
++  ::PPCFunc* const fns[] = {&FnA, &FnB, &FnC};
++  for (uint32_t i = 0; i < 60000; ++i) {
++    const uint32_t address = (i < 50000 ? kBase : 0x8F000000u) + i * 4;
++    map.Set(address, fns[i % 3]);
++    reference[address] = fns[i % 3];
++  }
++  CHECK(map.size() == reference.size());
++  CHECK(map.capacity() >= 2 * map.size());
++  uint32_t state = 0x1234567u;
++  for (int round = 0; round < 200000; ++round) {
++    const uint32_t i = Next(state) % 70000;
++    const uint32_t address = (i < 50000 ? kBase : 0x8F000000u) + i * 4;
++    if (Next(state) & 1) {
++      map.Erase(address);
++      reference.erase(address);
++    } else {
++      ::PPCFunc* fn = fns[Next(state) % 3];
++      map.Set(address, fn);
++      reference[address] = fn;
++    }
++  }
++  CHECK(map.size() == reference.size());
++  for (uint32_t i = 0; i < 70000; ++i) {
++    const uint32_t address = (i < 50000 ? kBase : 0x8F000000u) + i * 4;
++    auto it = reference.find(address);
++    REQUIRE(map.Find(address) == (it == reference.end() ? nullptr : it->second));
++  }
++  CHECK(map.Find(kBase + 2) == nullptr);  // not 4-aligned, never set
++  CHECK(map.Find(0x90000000u) == nullptr);
++}
++
++TEST_CASE("ConcurrentFunctionMap: tombstones do not grow the table when the same keys come back",
++          "[runtime][function_map]") {
++  // A module unloaded and loaded again at the same addresses (FM4's speech and media facades,
++  // every event load) reuses its slots.
++  ConcurrentFunctionMap map;
++  for (uint32_t i = 0; i < 6800; ++i) map.Set(kBase + i * 4, &FnA);
++  const size_t capacity = map.capacity();
++  for (int load = 0; load < 50; ++load) {
++    for (uint32_t i = 0; i < 6800; ++i) map.Erase(kBase + i * 4);
++    for (uint32_t i = 0; i < 6800; ++i) map.Set(kBase + i * 4, &FnB);
++  }
++  CHECK(map.capacity() == capacity);
++  CHECK(map.size() == 6800);
++}
++
++TEST_CASE("ConcurrentFunctionMap: readers during writes see the old or the new value, never another",
++          "[runtime][function_map]") {
++  // Stable keys always map to FnA. Churned keys are added (FnB), switched to FnC and erased by
++  // the one writer, in waves of new addresses so the table grows several times while the
++  // readers run. A reader may see a churned key as absent, FnB or FnC - never FnA, and a stable
++  // key always as FnA.
++  ConcurrentFunctionMap map;
++  constexpr uint32_t kStable = 2000;
++  for (uint32_t i = 0; i < kStable; ++i) map.Set(kBase + i * 4, &FnA);
++
++  std::atomic<bool> stop{false};
++  std::atomic<uint64_t> lookups{0};
++  std::atomic<int> wrong{0};
++  std::vector<std::thread> readers;
++  const unsigned reader_count = std::max(2u, std::min(6u, std::thread::hardware_concurrency()));
++  for (unsigned r = 0; r < reader_count; ++r) {
++    readers.emplace_back([&, r] {
++      uint32_t state = 0x9E3779B9u + r;
++      uint64_t n = 0;
++      while (!stop.load(std::memory_order_relaxed)) {
++        const uint32_t stable = kBase + (Next(state) % kStable) * 4;
++        if (map.Find(stable) != &FnA) wrong.fetch_add(1);
++        const uint32_t churned = 0x84000000u + (Next(state) % 200000) * 4;
++        ::PPCFunc* got = map.Find(churned);
++        if (got != nullptr && got != &FnB && got != &FnC) wrong.fetch_add(1);
++        n += 2;
++      }
++      lookups.fetch_add(n);
++    });
++  }
++
++  size_t peak_capacity = 0;
++  for (uint32_t wave = 0; wave < 20; ++wave) {
++    const uint32_t first = 0x84000000u + wave * 10000 * 4;
++    for (uint32_t i = 0; i < 10000; ++i) map.Set(first + i * 4, &FnB);
++    for (uint32_t i = 0; i < 10000; i += 2) map.Set(first + i * 4, &FnC);
++    peak_capacity = std::max(peak_capacity, map.capacity());
++    for (uint32_t i = 0; i < 10000; ++i) map.Erase(first + i * 4);
++  }
++  stop = true;
++  for (auto& t : readers) t.join();
++
++  CHECK(wrong.load() == 0);
++  CHECK(lookups.load() > 0);
++  CHECK(map.size() == kStable);
++  CHECK(peak_capacity > 1024);  // the table was replaced while the readers ran
++  for (uint32_t i = 0; i < kStable; ++i) REQUIRE(map.Find(kBase + i * 4) == &FnA);
++}
+diff --git a/tests/unit/system/function_dispatcher_test.cpp b/tests/unit/system/function_dispatcher_test.cpp
+index e5fb0970..eac21570 100644
+--- a/tests/unit/system/function_dispatcher_test.cpp
++++ b/tests/unit/system/function_dispatcher_test.cpp
+@@ -9,6 +9,10 @@
+  *              See LICENSE file in the project root for full license text.
+  */
+ 
++#include <atomic>
++#include <chrono>
++#include <thread>
++
+ #include <catch2/catch_test_macros.hpp>
+ 
+ #include <rex/logging.h>
+@@ -201,6 +205,110 @@ TEST_CASE("FunctionDispatcher: UnregisterModule clears pool and slots", "[runtim
+   CHECK(thunk_after == thunk);
+ }
+ 
++namespace {
++
++// FM4ever: a module registering on one thread (it holds the dispatcher's mutex for the
++// whole module) must not hold up a callback another thread dispatches.
++constexpr uint32_t kBusyModBase = 0x8C000000u;
++constexpr uint32_t kCallbackAddress = 0x8D000040u;
++std::atomic<int> g_registering{0};   // 1 while RegisterSlowly is inside the register function
++std::atomic<bool> g_release{false};  // lets RegisterSlowly finish
++std::atomic<int> g_callback_runs{0};
++
++void CountingFn(PPCContext&, uint8_t*) { g_callback_runs.fetch_add(1); }
++
++void RegisterSlowly(rex::runtime::IModuleRegistrar* registrar) {
++  for (uint32_t i = 0; i < 1000; ++i) registrar->SetFunction(kBusyModBase + i * 4, &DummyFn);
++  g_registering = 1;
++  for (int i = 0; i < 10000 && !g_release.load(); ++i) {
++    std::this_thread::sleep_for(std::chrono::milliseconds(1));
++  }
++}
++
++}  // namespace
++
++TEST_CASE("FunctionDispatcher: GetFunction and Execute do not wait for a module registration",
++          "[runtime][dispatcher]") {
++  auto& memory = GetTestMemory();
++  rex::runtime::ExportResolver resolver;
++  rex::runtime::FunctionDispatcher dispatcher(&memory, &resolver);
++
++  constexpr uint32_t kCodeSize = 0x10000u;
++  constexpr uint32_t kImageSize = 0x100000u;
++  REQUIRE(dispatcher.InitializeFunctionTable(kBusyModBase, kCodeSize, kBusyModBase, kImageSize));
++  REQUIRE(dispatcher.InitializeFunctionTable(0x8D000000u, kCodeSize, 0x8D000000u, kImageSize));
++  REQUIRE(dispatcher.SetFunction(kCallbackAddress, &CountingFn));
++
++  g_registering = 0;
++  g_release = false;
++  g_callback_runs = 0;
++  std::thread registering(
++      [&] { dispatcher.RegisterModule("busy", kBusyModBase, &RegisterSlowly); });
++  while (!g_registering.load()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
++
++  // The registration holds dispatch_mutex_ until g_release. Lookups and a dispatch return now:
++  // with the mutex on this path they would block until the 10 s give-up above.
++  const auto start = std::chrono::steady_clock::now();
++  CHECK(dispatcher.GetFunction(kCallbackAddress) == &CountingFn);
++  CHECK(dispatcher.GetFunction(kBusyModBase + 4) == &DummyFn);  // already written: visible
++  CHECK(dispatcher.GetFunction(kBusyModBase + 4 * 2000) == nullptr);
++  rex::runtime::ThreadState thread_state(2, 0x70000000u, 0x60000000u, &memory);
++  uint64_t args[] = {0};
++  dispatcher.Execute(&thread_state, kCallbackAddress, args, rex::countof(args));
++  const auto waited = std::chrono::steady_clock::now() - start;
++  const bool still_registering = !g_release.load();
++
++  g_release = true;
++  registering.join();
++
++  CHECK(still_registering);
++  CHECK(g_callback_runs.load() == 1);
++  CHECK(waited < std::chrono::seconds(5));
++  CHECK(dispatcher.GetFunction(kBusyModBase + 4 * 999) == &DummyFn);
++
++  dispatcher.UnregisterModule("busy");
++  CHECK(dispatcher.GetFunction(kBusyModBase + 4) == nullptr);
++  CHECK(dispatcher.GetFunction(kCallbackAddress) == &CountingFn);
++}
++
++TEST_CASE("FunctionDispatcher: a callback keeps resolving while other modules come and go",
++          "[runtime][dispatcher]") {
++  auto& memory = GetTestMemory();
++  rex::runtime::ExportResolver resolver;
++  rex::runtime::FunctionDispatcher dispatcher(&memory, &resolver);
++
++  constexpr uint32_t kCodeSize = 0x10000u;
++  constexpr uint32_t kImageSize = 0x100000u;
++  constexpr uint32_t kStableBase = 0x8E000000u;
++  REQUIRE(dispatcher.InitializeFunctionTable(kStableBase, kCodeSize, kStableBase, kImageSize));
++  REQUIRE(dispatcher.SetFunction(kStableBase + 0x40, &OtherFn));
++
++  std::atomic<bool> stop{false};
++  std::atomic<int> missing{0};
++  std::atomic<uint64_t> lookups{0};
++  std::thread reader([&] {
++    uint64_t n = 0;
++    while (!stop.load(std::memory_order_relaxed)) {
++      if (dispatcher.GetFunction(kStableBase + 0x40) != &OtherFn) missing.fetch_add(1);
++      ::PPCFunc* busy = dispatcher.GetFunction(kBusyModBase + 0x100);
++      if (busy != nullptr && busy != &DummyFn) missing.fetch_add(1);
++      ++n;
++    }
++    lookups = n;
++  });
++  g_release = true;  // RegisterSlowly returns at once
++  for (int load = 0; load < 30; ++load) {
++    REQUIRE(dispatcher.InitializeFunctionTable(kBusyModBase, kCodeSize, kBusyModBase, kImageSize));
++    dispatcher.RegisterModule("busy", kBusyModBase, &RegisterSlowly);
++    REQUIRE(dispatcher.AllocateThunk(&DummyFn, kBusyModBase + 0x100) != 0);
++    REQUIRE(dispatcher.UnregisterModule("busy").has_value());
++  }
++  stop = true;
++  reader.join();
++  CHECK(missing.load() == 0);
++  CHECK(lookups.load() > 0);
++}
++
+ TEST_CASE("FunctionDispatcher: UnregisterModule on unknown id returns nullopt",
+           "[runtime][dispatcher]") {
+   auto& memory = GetTestMemory();
+-- 
+2.56.0.windows.1
+

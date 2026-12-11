@@ -17,6 +17,7 @@
 #include <rex/ui/windowed_app_context.h>
 
 #include "app/popup_look.h"
+#include "app/guide.h"
 #include "exec/wide_art.h"
 #include "game/loop_rate.h"
 
@@ -95,16 +96,20 @@ class Credit final : public rex::ui::ImGuiDialog {
                      ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus);
     ImGui::PopStyleVar(2);
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    if (place.ok) {
+    // Under the in-game guide it fades out with the game behind.
+    const float behind = fm4::guide::BehindVisibility();
+    if (place.ok && behind > 0.0f) {
       art_.BeginFrame(place.s);
-      art_.Text(draw, look::Face::kLabel, kText, place.centre_x, place.cap_top, kGrey, 0.5f);
+      const ImU32 grey = (kGrey & 0x00FFFFFFu) | (ImU32(float(kGrey >> IM_COL32_A_SHIFT) * behind + 0.5f)
+                                                  << IM_COL32_A_SHIFT);
+      art_.Text(draw, look::Face::kLabel, kText, place.centre_x, place.cap_top, grey, 0.5f);
       if (!logged_) {
         logged_ = true;
         REXLOG_INFO("[gameplay] credit line centred at x {:.1f}, capitals from y {:.1f} (window {:.0f}x{:.0f})",
                     place.centre_x, place.cap_top, display.x, display.y);
       }
     }
-    art_.Capture(draw, display);
+    if (behind > 0.0f) art_.Capture(draw, display);
     ImGui::End();
   }
 

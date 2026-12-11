@@ -1,0 +1,3810 @@
+{
+ "format": 1,
+ "make": "Porsche",
+ "about": "Porsche paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "pa-959-list": {
+   "url": "https://www.elferspot.com/en/car/porsche-959-1987-2199986/",
+   "what": "Elferspot and Classic Driver 959 listings (seen as search snippets): 1987 959s documented in Grand Prix White and in Guards Red (a Komfort)"
+  },
+  "pa-993-chart": {
+   "url": "https://files.porsche.com/filestore/download/multimedia/jp/rd-2014-classic-historicaldocuments-lackfarben993-carrera/default/c0d8e398-a4be-11e5-a2f2-0019999cd470/993-Carrera-%E6%A6%82%E8%A6%81%E3%83%9A%E3%82%A4%E3%83%B3%E3%83%88.pdf",
+   "what": "Porsche Classic 993 Carrera paint chart (the GT2 is not in it; codes seen as a search snippet, not opened): Grand Prix White 92R / 908, Black 741 / 747, Speed Yellow 12H / 12G, Riviera Blue 3AG / 39E, Polar Silver Metallic 92M / 92E, Guards Red 80K / 84A (Carrera codes, GT2 codes not confirmed)"
+  },
+  "pa-cgt-1c1": {
+   "url": "https://www.autopadre.com/colors/porsche-carrera-gt",
+   "what": "Search snippets for the Carrera GT palette (a third-party colour database listing Basalt Black Metallic, Black, Fayence Yellow, GT Silver Metallic, Guards Red, Seal Gray Metallic for 2004; a used-car listing giving the factory code of Fayence Yellow, 'Fayencegelb', as 1C1; seen as snippets, not opened)"
+  },
+  "pa-cgt-cars": {
+   "url": "https://www.cars.com/research/porsche-carrera_gt-2004/specs",
+   "what": "Cars.com 2004 Porsche Carrera GT exterior colours (US): Guards Red, Fayence Yellow, Black, GT Silver Metallic, Seal Grey Metallic, Black Magic Pearl"
+  },
+  "pa-cgt-ps": {
+   "url": "https://www.paintscratch.com/touch_up_paint/Porsche/Carrera-GT.html",
+   "what": "PaintScratch Carrera GT touch-up page (aftermarket, no codes): Guards Red, GT-Silver Metallic, Speed Yellow, Black, Basalt Black Metallic"
+  },
+  "pa-dupont82": {
+   "url": "https://uniquecarsandparts.com.au/colour_swatch_porsche_1982",
+   "what": "DuPont-based 1982 Porsche paint chart (seen as a search snippet; the page itself returned 404): Guards Red L027 / LM3A, Grand Prix White L908, Black L700, Black Metallic L708 / LM9Y, Mocha Black LM9V, Platinum Metallic L655 / LM8U, Pewter Metallic L956, Caramel Brown L524 for the 928, 911 SC and Turbo"
+  },
+  "pa-gt1-wiki": {
+   "url": "https://en.wikipedia.org/wiki/Porsche_911_GT1",
+   "what": "Wikipedia, Porsche 911 GT1: the 1997 road cars were mostly Arctic Silver or Fern White; three were in unique colours (Polar Silver, Indian Red, Pastel Yellow); a single 911 GT1-98 Strassenversion was built in 1998 (no colour stated)"
+  },
+  "pa-gt2-newsroom": {
+   "url": "https://newsroom.porsche.com/pdf/bdeace5e-e9b0-4f61-8b6c-df52549dccd9",
+   "what": "Porsche newsroom PDF (a Porsche Fahrer magazine feature on the 993 GT2, text read with pypdf): 'For the 1996 model year, the colours were Black, Guards Red, Grand Prix White, Riviera Blue, Speed Yellow, Polar Silver Metallic and Night Blue Metallic'; 128 customers chose standard colours, 13 a Sonderwunsch colour (the GT2 was built 1995-97)"
+  },
+  "pa-hub82": {
+   "url": "https://itslimitlezz.github.io/944-Hub/manual/reference/exterior-paint-codes",
+   "what": "944 Hub paint code table, 1982 entry (US names, not split by model): Mocca Black LM9V, Gabun Gray LY7A, Guards Red LM3A, Gambia Red LA3B, Mauritius Blue LY5A, Alpine White L90E, Havana Brown LD8A; special Platinum Metallic LM8U, Light Blue Metallic LM5Z, Black Metallic LM9Y, Ihasa Green Metallic LA6V, Surinam Red Metallic LA3Y, Meteor Grey Metallic LY7Z, Diamond Silver Metallic L97A"
+  },
+  "pa-hub944": {
+   "url": "https://itslimitlezz.github.io/944-Hub/manual/reference/exterior-paint-codes",
+   "what": "944 Hub paint code reference (a copy of the Clark's Garage shop-manual table, US names): 1989 standard Black L041, Alpine White L90E, Azurite Blue LY5D, India Red LM3A; special Zermatt Silver Metallic LY7Y, Slate Gray Metallic LY7U, Satin Black Metallic LY9Y, Glacier Metallic LY5U, Bamboo Metallic LY1Z, Velvet Red Metallic LM3U, Dove Blue Metallic LM5P, Linen Metallic LM1U (US-market names for the same paints as the international chart)"
+  },
+  "pa-p914-70": {
+   "url": "https://files.porsche.com/f/332100/52de031f45/914-1970-colour-information-de-int-fr-it.pdf",
+   "what": "Porsche Classic (Porsche archive scan), 914 colour information MY 1970, 'Colours of the Cars' page (an image, read by eye): six body colours printed with codes only, no names: 1610 blue, 2910 yellow, 1110 off-white, 1410 orange, 1510 dark green, 2310 red"
+  },
+  "pa-p914-names": {
+   "url": "http://p914.org/p914-6_paint_70.htm",
+   "what": "p914.org (914 club site), 1970 Porsche 914/6 paint codes and colors: standard colours Light Ivory 1110, Canary Yellow 2910, Signal Orange 1410, Tangerine 2310, Adriatic Blue 1610, Irish Green 1510 (the codes match Porsche's own 1970 brochure); optional Silver Metallic 8010, Blue Metallic 8410, Green Metallic 8310, Red Metallic 8110. The codes end in 10 for the black Targa roof"
+  },
+  "pa-p944-89": {
+   "url": "https://files.porsche.com/f/332100/ca524b8d9f/944-1989-colour-information-int.pdf",
+   "what": "Porsche Classic (Porsche archive scan), 944 / 944 S2 / 944 Turbo 'Colours and interior trim 89' brochure, exterior paint page (an image, read by eye): standard colours A 1 black, G 1 guards red, K 2 azure blue, P 1 alpine white; special colours C 7 baltic blue metallic, L 1 zermatt silver metallic, Q 1 satin black metallic, U 1 glacier blue metallic, U 2 light gold metallic, U 6 velvet red metallic, U 8 stone grey metallic, W 5 linen grey metallic (international edition; the page is for the 944, 944 S2 and 944 Turbo together)"
+  },
+  "pa-p959-88": {
+   "url": "https://files.porsche.com/f/332100/cd385844e2/959-1988-colour-information-de-int-fr-it.pdf",
+   "what": "Porsche Classic (Porsche archive scan), 959 colour information MY 1988, four image pages (read by eye): special-model paint page lists ruby red metallic 810, graphite metallic 691, silver metallic 936 and pearl white metallic 947 for the 959; the standard colours (white, red, black) are not on these pages"
+  },
+  "pa-rs-newsroom": {
+   "url": "https://newsroom.porsche.com/en/history/porsche-history-911-chameleon-944-928-colourful-tradition-13262.html",
+   "what": "Porsche newsroom, 'Colourful tradition' (history): the 911 Carrera RS 2.7 is usually Grand Prix White, with the 'Carrera' lettering in blue, red, green or black (a German newsroom text adds that the lettering matched the painted wheel centres); the 1970s palette includes Viper Green, Gemini Blue Metallic and Gulf Blue; no codes"
+  },
+  "pa-rs-rennlist": {
+   "url": "https://rennlist.com/forums/911-forum/318226-911-rs-factory-colors.html",
+   "what": "Rennlist thread '911 RS factory colors?' (forum, secondhand; counts quoted from Konradsheim's Carrera RS 2.7 production list): Grand-Prix White (only 7, with blue decals 205, green 60, red 185), Light Yellow 296, Light Ivory 160, Black 62, Signal Yellow 87, Viper Green 79, Dalmatian Blue 55, Bahia Red 42, India Red 30, Tangerine 126, Gulf Orange 25, Chartreuse 23, Sepia Brown 19, Gulf Blue 18, Irish Green 12, Light Green 11, Aubergine 16, Glacier Blue 16, Lilac 16, Signal Orange 5, Olive 4, Raspberry 4, Leaf Green 2, 15 specials; no codes and no stripe pairing except for the white cars"
+  },
+  "pa-rs-snips": {
+   "url": "https://rennlist.com/forums/991-gt3-gt3rs-and-911r/909333-pts-226-chartreuse-light-green-lindgruen-approved-2.html",
+   "what": "Search snippets (Rennlist forum posts and dealer listings, secondhand): Light Yellow code 117 on a 1973 Carrera RS; Signalgelb code 114 (1971-73); Viper Green code 225; Lindgruen / Chartreuse code 226 (a 1972-73 colour called Lime Green in the US); Porsche's own Viper Green page ties the colour to the Carrera RS 2.7"
+  },
+  "pa-t550": {
+   "url": "https://type550.com/blueprint/build/paint-colours/",
+   "what": "type550.com (550 Spyder registry), Spyder colours: factory body colours German racing silver, French blue, white and red (a special yellow only on one car, 550-0082); the works cars were silver with coloured tail darts; no codes"
+  },
+  "pa-turbo-black": {
+   "url": "https://www.turbosition.com/porsche-930/color-black",
+   "what": "turbosition.com, black: 1982 A2 mocca-schwarz (mocha black) and U7 schwarz metallic (black metallic), both brochure-confirmed; 041 / 700 plain black (1971-93)"
+  },
+  "pa-turbo-blue": {
+   "url": "https://www.turbosition.com/porsche-930/color-blue",
+   "what": "turbosition.com (930 Turbo colour table, entries marked as confirmed from Porsche 911 turbo brochures), blue: 1982 J6 arrow blue, U2 light blue metallic"
+  },
+  "pa-turbo-brown": {
+   "url": "https://www.turbosition.com/en/porsche-930/color-brown",
+   "what": "turbosition.com, brown: 1982 T2 caramel (1981-82) and U9 rosewood metallic"
+  },
+  "pa-turbo-green": {
+   "url": "https://www.turbosition.com/porsche-930/color-green",
+   "what": "turbosition.com, green: 1982 M1 Mint green (1981-82, brochure-confirmed), Y8 Moos green metallic (1982-85, brochure-confirmed)"
+  },
+  "pa-turbo-grey": {
+   "url": "https://www.turbosition.com/porsche-930/color-grey",
+   "what": "turbosition.com, grey: 664 / X4 graphit-grau metallic (graphite grey), 1982-84"
+  },
+  "pa-turbo-red": {
+   "url": "https://www.turbosition.com/porsche-930/color-red",
+   "what": "turbosition.com, red: 1982 G1 Guards Red (1982-85, brochure-confirmed; also code 027), Y9 Wine Red Metallic, 810 Ruby Red Metallic, 811 / 82C Kiln Red Metallic (1982-84)"
+  },
+  "pa-turbo-silver": {
+   "url": "https://www.turbosition.com/porsche-930/color-silver",
+   "what": "turbosition.com, silver and pewter: L97M / Z4 diamant-silber metallic (1974-91), U1 / 655 / 60W platin metallic (English 'pewter metallic', 1981-84), U3 zinn metallic (zinc, 1982-84)"
+  },
+  "pa-turbo-white": {
+   "url": "https://www.turbosition.com/porsche-930/color-white",
+   "what": "turbosition.com, white: 1982 P5 Grand Prix White (1982-85, brochure-confirmed; also 908), P2 Chiffon White (1982-84), 528 / P4 alabaster (1981-88)"
+  },
+  "pb-atu-cayman-2006": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/porsche/2006/cayman/",
+   "what": "AutomotiveTouchup, 2006 Porsche Cayman (aftermarket list; partial): Guards Red 80K, Black 041, Orange 8C6, Meteor Gray Metallic M7W, Carrara White B9A, Atlas Gray Metallic M7X, Malachite Green Metallic 2B5, GT Silver Metallic M7Z, Arctic Silver Metallic 92T, Speed Yellow 12G, Basalt Black Metallic C9Z"
+  },
+  "pb-atu-cayman-2012": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/porsche/2012/cayman/",
+   "what": "AutomotiveTouchup, 2012 Porsche Cayman (aftermarket list): Guards Red 80K, Black 041, Peridot Metallic 2S1, Meteor Gray Metallic M7W, Carrara White B9A, Platin Silver Metallic M7T, GT Silver Metallic M7Z, Aqua Blue Metallic M5R, Dark Blue Metallic M5X, Macadamia Metallic M8W, Rubin Red Metallic 8A7, Racing Yellow, Speed Yellow, Basalt Black Metallic C9Z and more"
+  },
+  "pb-atu-cayman-2015": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/porsche/2015/cayman/",
+   "what": "AutomotiveTouchup, 2015 Porsche Cayman (aftermarket list): Carmine Red M3C, Pure White C9A, Guards Red 80K, Jet Black Pearl C9X, Carrara White Pearl S9R, Black 041, Agate Grey Metallic M7S, Anthracite Brown Metallic M8S, Sapphire Blue Metallic M5J, Dark Blue Metallic M5X, Racing Yellow 1S1, Lime Gold Metallic 5P1, Rhodium Silver Metallic M7U, GT Silver Metallic M7Z, Mahogany Metallic M8Y"
+  },
+  "pb-atu-gt3-2004": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/porsche/2004/911-gt3/",
+   "what": "AutomotiveTouchup, 2004 Porsche 911 GT3 (aftermarket list, several years mixed): Cobalt Blue Metallic 37U, Slate Gray Metallic 22D, Polar Silver Metallic 92E / 92M, Carmon Red Metallic M3W, Atlas Gray Metallic M7X, Midnight Blue Metallic 37W / 39C, Dark Teal Metallic G4 / M6W, Lapis Blue Metallic M5W, Forest Green Metallic 22E, Arctic Silver Metallic 92T / 92U, Meridian Metallic 6A6 / 6A7, Seal Gray Metallic 6B4 / 6B5, Basalt Black Metallic C9Z"
+  },
+  "pb-atu-gt3-2007": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/porsche/2007/911-gt3/",
+   "what": "AutomotiveTouchup, 2007 Porsche 911 GT3 (aftermarket list): Aqua Blue Metallic, Cobalt Blue Metallic 37U, Slate Gray Metallic 22D, Polar Silver Metallic, Atlas Gray Metallic M7X, Midnight Blue Metallic 37W, Lapis Blue Metallic M5W, Dark Teal Metallic M6W, Forest Green Metallic 22E, Seal Gray Metallic, Basalt Black Metallic C9Z (a mixed-year list: it carries colours that were not sold in 2007)"
+  },
+  "pb-autopadre-911": {
+   "url": "https://www.autopadre.com/colors/porsche-911",
+   "what": "AutoPadre, Porsche 911 colours by model year (US model data; names only): 2004 Arctic Silver, Basalt Black, Black, Carrara White, Cobalt Blue, Dark Teal, Forest Green, Guards Red, Lapis Blue, Meridian, Midnight Blue, Polar Silver, Seal Gray, Slate Gray, Speed Yellow; 2006 Arctic Silver, Atlas Gray, Basalt Black, Black, Carmon Red, Carrera White, Cobalt Blue, Dark Olive, Dark Teal, Forest Green, GT Silver, Guards Red, Lapis Blue, Midnight Blue, Seal Gray, Slate Gray, Speed Yellow; 2007 the same with Meteor Gray in place of Seal Gray; 2008 adds Macadamia, Malachite Green, Ruby Red and drops Carmon Red, Dark Teal, Lapis Blue; 2012 includes GT Silver, Platinum Silver, Meteor Gray, Aqua Blue, Dark Blue, Macadamia, Basalt Black, Black, Carrara White, Guards Red, Speed Yellow, Amethyst"
+  },
+  "pb-autopadre-cayman": {
+   "url": "https://www.autopadre.com/colors/porsche-cayman",
+   "what": "AutoPadre, Porsche Cayman colours by model year (US model data; names only): 2007 and 2008 as the 911 lists; 2012 Aqua Blue, Basalt Black, Black, Carrara White, Dark Blue, GT Silver, Guards Red, Ice Blue, Macadamia, Meteor Gray, Platinum Silver, Ruby Red; 2015 Agate Gray, Anthracite Brown, Black, Carmine Red, Carrara White Metallic, Dark Blue, GT Silver, Guards Red, Jet Black Metallic, Lime Gold, Mahogany, Racing Yellow, Rhodium Silver, Sapphire Blue, White"
+  },
+  "pb-cat-cayman-us": {
+   "url": "https://archive.org/download/porsche-parts-catalogue-987c-cayman-2006-2008/Porsche_987C_Cayman_2006-2008_Parts_Catalogue_US_djvu.txt",
+   "what": "Porsche 987 Cayman parts catalogue 2006-2008, USA / Canada edition (Internet Archive OCR text read), touch-up paint list: the same codes as the GT3 catalogue plus Seal Grey Metallic 6B5, and from 2008 Ruby Red Metallic 8A7, Macadamia Metallic M8W, Malachite Green Metallic 2B5 (Meteor Grey is marked as a 2007 addition)"
+  },
+  "pb-cat-gt3-2008": {
+   "url": "https://archive.org/download/porsche-parts-catalogue-997-gt3-gt3-rs-2007-2011/Porsche_997_GT3_GT3_RS_2007-2011_Parts_Catalogue_EN_MY2008_djvu.txt",
+   "what": "Porsche 997 GT3 / GT3 RS parts catalogue (English, model year 2008; Internet Archive OCR text read), touch-up paint list with Porsche codes: black 041, Guards Red 80K, Carrara White B9A, Speed Yellow 12G, Orange 8C6, Green 2D8, Arctic Silver Metallic 92T, Carmon Red Metallic M3W, Lapis Blue Metallic M5W, Lagoon Green Metallic M6W, Basalt Black Metallic C9Z, Atlas Grey Metallic M7X, Midnight Blue Metallic 37W, Forest Green Metallic 22E, Cobalt Blue Metallic 37U, Slate Grey Metallic 22D, GT Silver Metallic M7Z, Dark Olive Metallic M6X, Meteor Grey Metallic M7W"
+  },
+  "pb-cayman-2006-uk": {
+   "url": "https://www.stuttcars.com/wp-content/uploads/2021/05/Cayman-987.1-2006-05-EN.pdf",
+   "what": "Porsche Cayman and Cayman S 2006 brochure (UK English edition, Stuttcars scan; PDF text read with pypdf, page 47): solid exterior colours Black, Guards Red, Carrara White, Speed Yellow; metallic Basalt Black, Arctic Silver, Midnight Blue, Atlas Grey, Cobalt Blue, Carmon Red, Forest Green, Meteor Grey (introduction planned 08/2006); special Slate Grey, GT Silver, Lapis Blue, Lagoon Green, Dark Olive"
+  },
+  "pb-cayman-gts-2015": {
+   "url": "https://mrsportscars.com/wp-content/uploads/2023/04/Porsche-981-Cayman-GTS-UK-US-Sales-Brochure-2014-2015-2016.pdf",
+   "what": "Porsche Cayman GTS sales brochure 2014-2016 (UK / US edition, American spelling; PDF text read with pypdf, page 17): solid exterior colors Black, Guards Red, White, Racing Yellow; Carrara White Metallic (from 06/2014); metallic Rhodium Silver, Dark Blue, Jet Black, Mahogany, Agate Grey, Anthracite Brown; special exterior colors Lime Gold, GT Silver, Carmine Red, Sapphire Blue (15 colours in all)"
+  },
+  "pb-cayman-r-snip": {
+   "url": "https://www.autoblog.com/buy/2012-Porsche-Cayman-R__2dr_Rear_Wheel_Drive_Coupe/pricing/",
+   "what": "Autoblog, 2012 Porsche Cayman R pricing and options (seen as a search snippet; the page itself refused the fetch): exterior colors Carrara White, Guards Red, Platinum Silver Metallic, Peridot Metallic, Meteor Gray Metallic, Macadamia Metallic, Aqua Blue Metallic, Dark Blue Metallic, Basalt Black Metallic, Ruby Red Metallic, GT Silver Metallic, and Black; other snippets call Peridot Metallic one of the Cayman R's signature colours"
+  },
+  "pb-gt2-listings": {
+   "url": "https://www.elferspot.com/en/car/porsche-997-gt2-2008-5727333/",
+   "what": "Used-car listings for 2008 997 GT2s (Elferspot, GTCarLot, Classic Driver; seen as search snippets, not an official chart): cars in GT Silver Metallic (LM7Z), Meteor Grey Metallic (LM7W; 'only 8 for the US market'), Carrara White (B9A), Speed Yellow (12H), Ruby Red Metallic, Night Blue Metallic (E9), Basalt Black Metallic (a GT Register record), Black; a listing says seven special exterior colours were offered on the 997 GT2"
+  },
+  "pb-gt2rs-classic": {
+   "url": "https://www.porsche.com/usa/accessoriesandservice/classic/models/997/997-gt2/",
+   "what": "Porsche USA, Porsche Classic model page for the 997 GT2 and GT2 RS: the GT2 RS (2011-12) was 'only available in Guards Red, Carrera White, GT Silver or Black with Silver or Gold rims'"
+  },
+  "pb-gt3-de-2007": {
+   "url": "https://archive.org/download/2007-Porsche-911-GT3-brochure/2007-Porsche-911-GT3-brochure_djvu.txt",
+   "what": "Porsche 911 GT3 and GT3 RS brochure 2007 (Internet Archive scan, German-market edition in English; OCR text read): colour page lists solid Black, Guards Red, Carrara White, Speed Yellow; metallic Basalt Black, Arctic Silver, Midnight Blue, Atlas Grey; special Meteor Grey, Slate Grey, Dark Olive, Cobalt Blue, GT Silver, Lagoon Green, Lapis Blue, Carmon Red, Pine Green (the OCR runs the columns together, so the grouping is approximate). GT3 RS: standard Arctic Silver Metallic or Black, optional Orange or Green; contrast colour Orange (on Arctic Silver and Black) or Black (on Orange and Green), used for side strips with the GT3 RS logo, mirrors, wing end-plates and wheels"
+  },
+  "pb-mycarspecs-996": {
+   "url": "https://www.mycarspecs.com/car/2004-porsche-911-base-gt3",
+   "what": "MyCarSpecs, 2004 Porsche 911 GT3 (seen as a search snippet): Arctic Silver, Black, Carrara White, Guards Red, Midnight Blue, Seal Grey, Speed Yellow, Atlas Grey, Basalt Black, Carmon Red, Dark Teal, Lapis Blue; Cobalt Blue and Midnight Blue were special-order paints on the 2004 GT3"
+  },
+  "pb-pcgb-997": {
+   "url": "https://www.porscheclubgb.com/forum/threads/997-colours.137857/",
+   "what": "Porsche Club GB forum, 997 colours (a 2004 post quoting the launch brochure, secondhand): solid Black, Carrara White, Guards Red, Speed Yellow; metallic Carmon Red, Atlas Grey, Midnight Blue, Dark Teal, Lapis Blue, Arctic Silver, Seal Grey, Basalt Black; special metallic Forest Green, Cobalt Blue, Slate Grey, GT Silver, Dark Olive"
+  },
+  "pb-rennlist-blues": {
+   "url": "https://rennlist.com/forums/996-turbo-forum/335135-midnight-blue-and-lapis-what-s-the-difference.html",
+   "what": "Rennlist and 6SpeedOnline threads comparing Midnight, Lapis and Cobalt Blue (owner opinions, seen as search snippets): Midnight the darkest and nearly black; Lapis in the middle with a purplish cast; Cobalt the lightest of the three"
+  },
+  "pb-rennlist-greys": {
+   "url": "https://rennlist.com/forums/997-forum/688755-meteor-grey-vs-atlas-grey-what-s-the-diff.html",
+   "what": "Rennlist 997 forum threads on Meteor Grey vs Atlas Grey vs Slate Grey (owner opinions, seen as search snippets): Meteor the lightest of the three, with a hint of beige or silver; Slate between them and brownish; Atlas the darkest, blue-tinged, 'close to black' in shade"
+  },
+  "pb-rennlist-gt3-special": {
+   "url": "https://rennlist.com/forums/997-gt2-gt3-forum/1317799-special-colors-for-997-1-gt3.html",
+   "what": "Rennlist thread 'Special colors for 997.1 GT3?' (forum, secondhand): the 997.1 GT3 brochure lists Dark Olive, Dark Teal and Forest Green Metallic; Dark Teal and Forest Green were reportedly not ordered in North America on the 997.1 GT3; Slate Grey an option on the .1 but not the .2"
+  },
+  "pb-wittwer-996": {
+   "url": "https://www.wittwer.nl/?p=2721",
+   "what": "Wittwer.nl, Porsche 996 colours (Dutch enthusiast site, secondhand): Arctic Silver all years; Polar Silver 1999-2004 special order; Meridian 2001-2004 a metallic grey a little darker than Arctic Silver; Slate Grey 1999-2004 darker metallic grey; Seal Grey 2001-2004 between Meridian and Slate; Atlas Grey 2004 only, darker than Seal Grey; Lapis Blue 2001-2004; Cobalt Blue 1999-2004 medium blue; Midnight Blue 1999-2004; Basalt Black Metallic 2002 on; Carrara White 2002-2004"
+  },
+  "pb-wittwer-997": {
+   "url": "https://www.wittwer.nl/?p=3045",
+   "what": "Wittwer.nl, Porsche 997 colours (Dutch enthusiast site, secondhand): solid Black, Guards Red, Carrara White, Speed Yellow; metallic Arctic Silver, Basalt Black, Carmon Red (to MY2008), Cobalt Blue, Pine Green, Atlas Grey, Midnight Blue, Meteor Grey; special order on the early 997.1 Dark Olive, GT Silver, Lago Green, Lapis Blue, Slate Grey"
+  },
+  "pc-atu-all-2010": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/porsche/2010/all-models",
+   "what": "AutomotiveTouchup, 2010 Porsche (all models; aftermarket list with codes): adds Rubin Red Metallic 8A7 / M3X, Dunkel Blue (Dark Blue) Metallic M5X, Platin (Platinum) Silver Metallic M7T, Carbon Gray Metallic M9Z, Jet Black Pearl C9X, Crystal Green Metallic A6W, Jet Green Metallic Z6H, Topaz Brown Metallic M8X, Luxor Beige Metallic M1T, Amethyst Metallic M4Z, Yachting Blue Metallic M5S, Cognac Metallic M8Z, Mahogany Metallic M8Y, Eisblau (Ice Blue) M5Q"
+  },
+  "pc-atu-boxster-2003": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/porsche/2003/boxster",
+   "what": "AutomotiveTouchup, 2003 Porsche Boxster (aftermarket list with codes): Rainforest Green Metallic 2A1, Cobalt Blue Metallic 37U, Slate Gray Metallic 22D / 23F, Carmon Red Metallic M3W, Ocean Blue Metallic 3AY / 3AZ, Lapis Blue Metallic M5W, Dark Teal Metallic M6W, Meridian Metallic 6A6, Seal Gray Metallic 6B4, Basalt Black Metallic C9Z and others"
+  },
+  "pc-atu-boxster-s-2003": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/porsche/2003/boxster-s",
+   "what": "AutomotiveTouchup, 2003 Porsche Boxster S (aftermarket list with codes, 15 colours): Cobalt Blue Metallic 37U, Black 041, Slate Gray Metallic 22D / 23F, Atlas Gray Metallic M7X, Malachite Green Metallic 2B5, Jarama Beige Metallic M1W, Carmon Red Metallic M3W, Lapis Blue Metallic M5W, Dark Teal Metallic M6W, Sand White R9A, GT Silver Metallic M7Z, Meridian Metallic 6A6 / 6A7, Seal Gray Metallic 6B4, Basalt Black Metallic C9Z, Crystal Silver A7W"
+  },
+  "pc-atu-boxster-s-2010": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/porsche/2010/boxster-s",
+   "what": "AutomotiveTouchup, 2010 Porsche Boxster S (aftermarket touch-up list, 23 colours, several years mixed, with codes): Guards Red 80K / 84A, Aqua Blue Metallic 32B / M5R, Black 041, Creme White 51A, Macadamia Metallic M8W, Carrara White B9A, Atlas Gray Metallic M7X, Midnight Blue Metallic 37W / 39C, Malachite Green Metallic 2B5, Nordic Gold Metallic M2Z, Meteor Gray Metallic M7W, Dark Teal Metallic M6W, GT Silver Metallic M7Z, Arctic Silver Metallic 92U, Speed Yellow 12H, Basalt Black Metallic C9Z, Racing Green Metallic 22G, Olive Green M6U, Crystal Silver A7W"
+  },
+  "pc-atu-cay-2009": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/porsche/2009/cayenne",
+   "what": "AutomotiveTouchup, 2009 Porsche Cayenne (aftermarket list with codes): adds Macadamia Metallic M8W, Dunkel Blue Metallic M5X, Amethyst Metallic M4Z, GT Silver Metallic M7Z"
+  },
+  "pc-atu-cay-2012": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/porsche/2012/cayenne",
+   "what": "AutomotiveTouchup, 2012 Porsche Cayenne (aftermarket list with codes): Jet Black Pearl C9X, Black 041, Meteor Gray Metallic M7W, Sand Yellow M1C, Umber Metallic M8U, Jet Green Metallic Z6H, Rotbraun Metallic M3T, Dunkel Blue Metallic M5X, Amethyst Metallic M4Z, Sand White R9A, Ice Silver Metallic X7W, Carmine Red M3C and others"
+  },
+  "pc-atu-cay-turbo-2009": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/porsche/2009/cayenne-turbo",
+   "what": "AutomotiveTouchup, 2009 Porsche Cayenne Turbo (aftermarket list with codes): Racing Green Metallic 22G, Black 041, Creme White 51A, Dark Olive Metallic M6X, GTS Red M3E, Meteor Gray Metallic M7W, Nordic Gold Metallic M2Z, Dark Teal Metallic M6W, Marine Blue Metallic D5Q, Slate Gray Metallic Q9 / 23F, Basalt Black Metallic C9Z"
+  },
+  "pc-atu-pan-2010": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/porsche/2010/panamera",
+   "what": "AutomotiveTouchup, 2010 Porsche Panamera (aftermarket list with codes, 20 colours): Carbon Gray Metallic M9Z, Jet Black Pearl C9X, Aqua Blue Metallic 32B / M5R, Black 041, Rubin Red Metallic 8A7 / M3X, Crystal Green Metallic A6W, Carrara White B9A, Olive Green Metallic M6U, Jet Green Metallic Z6H, Luxor Beige Metallic M1T, Platin Silver Metallic M7T, Topaz Brown Metallic M8X, Dunkel Blue Metallic M5X, Amethyst Metallic M4Z, Yachting Blue Metallic M5S, GT Silver Metallic M7Z, Cognac Metallic M8Z, Mahogany Metallic M8Y, Basalt Black Metallic C9Z"
+  },
+  "pc-autoweb-boxster-2010": {
+   "url": "https://www.autoweb.com/porsche/boxster/2010",
+   "what": "Autoweb, 2010 Porsche Boxster exterior colours (Boxster and Boxster S together; a dealer-site list): Basalt Black Metallic, Black, Aqua Blue Metallic, Dark Blue Metallic, Macadamia Metallic, Nordic Gold Metallic, Atlas Grey Metallic, Meteor Grey Metallic, Malachite Green Metallic, Porsche Racing Green Metallic, Guards Red, Ruby Red Metallic, Arctic Silver Metallic, GT Silver Metallic, Carrara White, Cream White, Speed Yellow"
+  },
+  "pc-br-boxster-2010": {
+   "url": "https://www.stuttcars.com/wp-content/uploads/2021/05/Boxster-987.2-2010-01-EN-1.pdf",
+   "what": "Porsche 987.2 Boxster sales brochure, edition 01/2010, English (a European-market brochure; PDF text read with pypdf), personalisation page: solid Black, Guards Red, Carrara White, Speed Yellow; metallic Cream White, GT Silver Metallic, Ruby Red Metallic, Macadamia Metallic, Meteor Grey Metallic, Aqua Blue Metallic, Porsche Racing Green Metallic, Basalt Black Metallic, Dark Blue Metallic; Amethyst Metallic, Platinum Silver Metallic and Ice Blue Metallic only from 09/2010; Arctic Silver Metallic and Atlas Grey Metallic 'also available up to 07/2010'"
+  },
+  "pc-br-cay-gts-2009": {
+   "url": "https://xr793.com/wp-content/uploads/2022/01/2009-Porsche-Cayenne-GTS.pdf",
+   "what": "Porsche 2009 Cayenne GTS brochure (the international edition, covering Cayenne, S, GTS and Turbo; PDF text read with pypdf), personalisation page: 'two solid, seven metallic and two special exterior paints': Black and Sand White; Basalt Black Metallic, Crystal Silver Metallic, Meteor Grey Metallic, Jarama Beige Metallic, Olive Green Metallic, Marine Blue Metallic, Macadamia Metallic; GTS Red and Nordic Gold Metallic (special)"
+  },
+  "pc-br-cay-us-2008": {
+   "url": "https://www.stuttcars.com/wp-content/uploads/2021/05/Porsche_US-Cayenne_2008.pdf",
+   "what": "Porsche Cars North America 2008 Cayenne brochure (PDF text read with pypdf), colours page: two solid and eight metallic colours for the Cayenne, S and Turbo, the metallics standard on the Turbo: Black, Sand White; Basalt Black Metallic, Crystal Silver Metallic, Carmona Red Metallic, Meteor Grey Metallic, Dark Olive Metallic, Jarama Beige Metallic, Olive Green Metallic, Marine Blue Metallic"
+  },
+  "pc-br-cay-us-2011": {
+   "url": "https://www.stuttcars.com/wp-content/uploads/2021/05/Porsche_US-Cayenne-v1_2011.pdf",
+   "what": "Porsche Cars North America 2011 Cayenne brochure (PDF text read with pypdf), colours page: 'no fewer than 11 exterior shades: two solid, seven metallic and two special colours'; names on the chart: Black and Sand White (solid); Classic Silver Metallic, Jet Black Metallic, Dark Blue Metallic, Umber Metallic, Jet Green Metallic, Meteor Grey Metallic, Amethyst Metallic; Auburn Metallic and Sand Yellow (special)"
+  },
+  "pc-br-cay-us-2013": {
+   "url": "https://www.stuttcars.com/wp-content/uploads/2021/05/Porsche_US-Cayenne_2013.pdf",
+   "what": "Porsche Cars North America 2013 Cayenne brochure (PDF text read with pypdf), colours page: White, Black, Classic Silver Metallic, Dark Blue Metallic, Jet Black Metallic, Meteor Grey Metallic, Umber Metallic, Auburn Metallic, Jet Green Metallic, and Peridot Metallic and Carmine Red 'introduction planned for 11/2012' on the Cayenne, S, S Hybrid and Turbo (they were the GTS's colours before that)"
+  },
+  "pc-br-pan-us-2012": {
+   "url": "https://www.stuttcars.com/wp-content/uploads/2021/05/Porsche_US-Panamera_2012.pdf",
+   "what": "Porsche Cars North America 2012 Panamera brochure (PDF text read with pypdf), colours page: 'no fewer than 16 exterior colors: two solid, nine metallic and five special': Carrara White, Black; Basalt Black Metallic, Platinum Silver Metallic, Carbon Grey Metallic, Ruby Red Metallic, Dark Blue Metallic, Yachting Blue Metallic, GT Silver Metallic, Aqua Blue Metallic, Mahogany Metallic; Luxor Beige Metallic, Topaz Brown Metallic, Crystal Green Metallic, Cognac Metallic, Amethyst Metallic; Agate Grey Metallic Turbo S only"
+  },
+  "pc-cars-boxster-2003": {
+   "url": "https://www.cars.com/research/porsche-boxster-2003/specs/",
+   "what": "Cars.com, 2003 Porsche Boxster / Boxster S (one shared list, 17 exterior colours): Arctic Silver Metallic, Basalt Black Metallic, Black, Carrara White, Cobalt Blue Metallic, Dark Teal Metallic, Forest Green Metallic, Guards Red, Lapis Blue Metallic, Meridian Metallic, Midnight Blue Metallic, Orient Red Metallic, Polar Silver Metallic, Seal Grey Metallic, Slate Grey Metallic, Speed Yellow, Zanzibar Red (the same count, 17 OEM colours, is quoted by PaintScratch's 2003 Boxster page, seen as a search snippet)"
+  },
+  "pc-cars-boxster-s-2010": {
+   "url": "https://www.cars.com/research/porsche-boxster-2010/specs/321640/",
+   "what": "Cars.com, 2010 Porsche Boxster S exterior colours (a mixed-year list; names with a US 2010 line): Macadamia Metallic, Speed Yellow, Guards Red, Ruby Red Metallic, Atlas Grey Metallic, Arctic Silver Metallic, Meteor Grey Metallic, Dark Blue Metallic, Nordic Gold Metallic, Basalt Black Metallic, Black (plus several names that are not Porsche names)"
+  },
+  "pc-cars-cay-2009": {
+   "url": "https://www.cars.com/research/porsche-cayenne-2009/specs",
+   "what": "Cars.com, 2009 Porsche Cayenne (all trims in one list, mixed names): Jarama Beige Metallic, Black, Macadamia Metallic, GTS Red, Meteor Grey Metallic, Nordic Gold Metallic and others"
+  },
+  "pc-cars-cay-2012": {
+   "url": "https://www.cars.com/research/porsche-cayenne-2012/specs/",
+   "what": "Cars.com, 2012 Porsche Cayenne (one list for Cayenne, S, S Hybrid, Turbo; mixed names): Sand White, Amethyst Metallic, Jet Black Metallic, Umber Metallic, Meteor Grey Metallic, Dark Blue Metallic, Auburn Metallic, Black, White"
+  },
+  "pc-cars-pan-2010": {
+   "url": "https://www.cars.com/research/porsche-panamera-2010/specs/319112/",
+   "what": "Cars.com, 2010 Porsche Panamera S exterior colours (a mixed list with some non-US names): Topaz Brown Metallic, Amethyst Metallic, Platinum Silver Metallic, Black, Aqua Blue Metallic, Jet Green Metallic, GT Silver Metallic, Carbon Grey Metallic, Mahogany Metallic, Dark Blue Metallic (Turbo and 4S pages show no colours)"
+  },
+  "pc-rennlist-986-greys": {
+   "url": "https://rennlist.com/forums/996-forum/498836-slate-grey-seal-grey.html",
+   "what": "Rennlist forum threads on Slate Grey versus Seal Grey (owners, secondhand; seen as search snippets): Seal Grey is a true grey with a slight blue cast; Slate Grey is darker and warmer with brown in it; Meridian Metallic 6A6 is a light platinum-silver (colors.stuttcars.com page, seen as a search snippet)"
+  },
+  "pc-stutt-986-table": {
+   "url": "https://www.stuttcars.com/porsche-boxster-986-1997-2004-paint-colors-exterior-interior/",
+   "what": "Stuttcars 986 paint table, seen only as a search summary (the page is members-only): Guards Red 84A / 80K available every year 1997-2004, Speed Yellow 12H / 12G listed for the later years; Porsche's own classic page shows a yellow and a red Boxster S for 2003-04"
+  },
+  "pc-stutt-colors": {
+   "url": "https://colors.stuttcars.com/models/boxster",
+   "what": "Stuttcars colour database, Boxster model page (secondhand; not a model-year chart): codes for Meridian Metallic 6A6, Lapis Blue Metallic 3A8, Seal Grey Metallic 6B4, Orient Red Metallic 8A3, Forest Green Metallic 2B4, Midnight Blue Metallic 37W, Atlas Grey M7X, Meteor Grey M7W, Ruby Red Metallic and others"
+  },
+  "pc-stutt-pan": {
+   "url": "https://colors.stuttcars.com/models/panamera",
+   "what": "Stuttcars colour database, Panamera model page (secondhand): Topaz Brown Metallic M8X (970, 2010 on), Night Blue Metallic N5 (2010-2019), Jet Black Metallic C9X (2010 on), Luxor Beige Metallic M1T (2009-2010)"
+  }
+ },
+ "cars": {
+  "POR_045_GT3RSR_11": {
+   "car_id": 1563,
+   "year": 2011,
+   "make": "Porsche",
+   "model": "#045 911 GT3 RSR race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_16_RSSpyder_08": {
+   "car_id": 1073,
+   "year": 2008,
+   "make": "Porsche",
+   "model": "#16 RS Spyder race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_17_911GT3RSR_11": {
+   "car_id": 1544,
+   "year": 2011,
+   "make": "Porsche",
+   "model": "#17 911 GT3 RSR race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_17_962C_87": {
+   "car_id": 540,
+   "year": 1987,
+   "make": "Porsche",
+   "model": "#17 962C race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_23_911GT3Cup_11": {
+   "car_id": 1546,
+   "year": 2011,
+   "make": "Porsche",
+   "model": "#23 911 GT3 Cup race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_26_GT1_98": {
+   "car_id": 531,
+   "year": 1998,
+   "make": "Porsche",
+   "model": "#26 911 GT1 race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_2_911GT3Cup_08": {
+   "car_id": 1097,
+   "year": 2008,
+   "make": "Porsche",
+   "model": "#2 911 GT3 Cup race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_31_911GT3RSR_05": {
+   "car_id": 536,
+   "year": 2005,
+   "make": "Porsche",
+   "model": "#31 911 GT3 RSR race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_3_911GT3Cup_05": {
+   "car_id": 566,
+   "year": 2005,
+   "make": "Porsche",
+   "model": "#3 911 GT3 Cup race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_45_GT3RSR_08": {
+   "car_id": 1029,
+   "year": 2008,
+   "make": "Porsche",
+   "model": "#45 911 GT3 RSR race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_54_911GT3Cup_11": {
+   "car_id": 1547,
+   "year": 2011,
+   "make": "Porsche",
+   "model": "#54 911 GT3 Cup race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_550ASpyder_56": {
+   "car_id": 1281,
+   "year": 1955,
+   "make": "Porsche",
+   "model": "550A Spyder",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "pa-t550"
+     ],
+     "note": "The light silver metallic; the works Spyders were silver (a registry calls it German racing silver). Porsche's 550 / 550A colours were few: German racing silver, French blue, white and red (no codes)."
+    },
+    "2": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "pa-t550"
+     ],
+     "note": "The solid red; red was one of the factory body colours. Porsche's 550 / 550A colours were few: German racing silver, French blue, white and red (no codes)."
+    },
+    "3": {
+     "name": "French Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-t550"
+     ],
+     "note": "The solid mid blue; French blue was a factory body colour (the 1956 Le Mans car wore it). Porsche's 550 / 550A colours were few: German racing silver, French blue, white and red (no codes).",
+     "runner_up": "Blue"
+    },
+    "4": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "pa-t550"
+     ],
+     "note": "The solid white; white was one of the factory body colours. Porsche's 550 / 550A colours were few: German racing silver, French blue, white and red (no codes)."
+    }
+   }
+  },
+  "POR_55_911GT3Cup_05": {
+   "car_id": 533,
+   "year": 2005,
+   "make": "Porsche",
+   "model": "#55 911 GT3 Cup race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_5_911GT3RSR_05": {
+   "car_id": 587,
+   "year": 2005,
+   "make": "Porsche",
+   "model": "#5 911 GT3 RSR race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_5_GT1_98": {
+   "car_id": 1068,
+   "year": 1998,
+   "make": "Porsche",
+   "model": "#5 911 GT1 race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_66_911GT3Cup_05": {
+   "car_id": 534,
+   "year": 2005,
+   "make": "Porsche",
+   "model": "#66 911 GT3 Cup race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_7_RSSpyder_08": {
+   "car_id": 1030,
+   "year": 2008,
+   "make": "Porsche",
+   "model": "#7 RS Spyder race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_80_GT3RSR_07": {
+   "car_id": 1161,
+   "year": 2007,
+   "make": "Porsche",
+   "model": "#80 911 GT3 RSR race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_82_911GT3Cup_06": {
+   "car_id": 583,
+   "year": 2006,
+   "make": "Porsche",
+   "model": "#82 911 GT3 Cup race car",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "POR_911GT2_12": {
+   "car_id": 1539,
+   "year": 2012,
+   "make": "Porsche",
+   "model": "911 GT2 RS",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "GT Silver Metallic",
+     "code": "M7Z",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-gt2rs-classic",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911"
+     ],
+     "note": "The silver metallic; GT Silver is the GT2 RS's only metallic colour."
+    },
+    "2": {
+     "name": "Guards Red",
+     "code": "80K",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-gt2rs-classic",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The solid red."
+    },
+    "3": {
+     "name": "Black",
+     "code": "041",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-gt2rs-classic",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The solid black."
+    },
+    "4": {
+     "name": "Carrara White",
+     "code": "B9A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-gt2rs-classic",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The solid white."
+    }
+   }
+  },
+  "POR_911GT2_95": {
+   "car_id": 261,
+   "year": 1995,
+   "make": "Porsche",
+   "model": "911 GT2",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Polar Silver Metallic",
+     "code": "92M",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-gt2-newsroom",
+      "pa-993-chart"
+     ],
+     "note": "The light silver metallic. Porsche says the GT2 was offered in these colours: Black, Guards Red, Grand Prix White, Riviera Blue, Speed Yellow, Polar Silver Metallic, Night Blue Metallic (a Carrera chart's codes are given; the GT2's own codes were not seen)."
+    },
+    "2": {
+     "name": "Guards Red",
+     "code": "80K",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-gt2-newsroom",
+      "pa-993-chart"
+     ],
+     "note": "The solid red. Porsche says the GT2 was offered in these colours: Black, Guards Red, Grand Prix White, Riviera Blue, Speed Yellow, Polar Silver Metallic, Night Blue Metallic (a Carrera chart's codes are given; the GT2's own codes were not seen)."
+    },
+    "3": {
+     "name": "Speed Yellow",
+     "code": "12H",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-gt2-newsroom",
+      "pa-993-chart"
+     ],
+     "note": "The solid yellow. Porsche says the GT2 was offered in these colours: Black, Guards Red, Grand Prix White, Riviera Blue, Speed Yellow, Polar Silver Metallic, Night Blue Metallic (a Carrera chart's codes are given; the GT2's own codes were not seen)."
+    },
+    "4": {
+     "name": "Riviera Blue",
+     "code": "3AG",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-gt2-newsroom",
+      "pa-993-chart"
+     ],
+     "note": "The bright solid blue; Riviera Blue is the GT2's only light blue (Night Blue Metallic is a dark metallic). Porsche says the GT2 was offered in these colours: Black, Guards Red, Grand Prix White, Riviera Blue, Speed Yellow, Polar Silver Metallic, Night Blue Metallic (a Carrera chart's codes are given; the GT2's own codes were not seen).",
+     "runner_up": "Night Blue Metallic"
+    },
+    "5": {
+     "name": "Black",
+     "code": "741",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-gt2-newsroom",
+      "pa-993-chart"
+     ],
+     "note": "The solid black. Porsche says the GT2 was offered in these colours: Black, Guards Red, Grand Prix White, Riviera Blue, Speed Yellow, Polar Silver Metallic, Night Blue Metallic (a Carrera chart's codes are given; the GT2's own codes were not seen)."
+    },
+    "6": {
+     "name": "Grand Prix White",
+     "code": "92R",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-gt2-newsroom",
+      "pa-993-chart"
+     ],
+     "note": "The solid white. Porsche says the GT2 was offered in these colours: Black, Guards Red, Grand Prix White, Riviera Blue, Speed Yellow, Polar Silver Metallic, Night Blue Metallic (a Carrera chart's codes are given; the GT2's own codes were not seen)."
+    }
+   }
+  },
+  "POR_911SportClassic_10": {
+   "car_id": 1234,
+   "year": 2010,
+   "make": "Porsche",
+   "model": "911 Sport Classic",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "POR_911Turbo_82": {
+   "car_id": 265,
+   "year": 1982,
+   "make": "Porsche",
+   "model": "911 Turbo",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Guards Red",
+     "code": "G1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-turbo-red",
+      "pa-dupont82"
+     ],
+     "note": "The solid red; Guards Red is the 1982 Turbo's red. Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one."
+    },
+    "2": {
+     "name": "Caramel",
+     "code": "T2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-turbo-brown",
+      "pa-dupont82"
+     ],
+     "note": "A tan-orange solid; Caramel (Burnusbraun) is the 1982 Turbo's only light brown or tan solid. Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one.",
+     "runner_up": "Gambia Red"
+    },
+    "3": {
+     "name": "Pale Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a pale yellow solid; the 1982 Turbo's cream is Chiffon White P2, which is not this yellow",
+     "runner_up": "Chiffon White P2"
+    },
+    "4": {
+     "name": "Moos Green Metallic",
+     "code": "Y8",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-turbo-green",
+      "pa-hub82"
+     ],
+     "note": "A very dark green-teal metallic; Moos Green is the 1982 Turbo's only dark green. Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one.",
+     "runner_up": "Ihasa Green Metallic"
+    },
+    "5": {
+     "name": "Mint Green",
+     "code": "M1",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-turbo-green"
+     ],
+     "note": "A pale teal metallic; Mint Green is the 1982 Turbo's light green. Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one.",
+     "runner_up": "Pacific Blue Metallic"
+    },
+    "6": {
+     "name": "Light Blue Metallic",
+     "code": "U2",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-turbo-blue",
+      "pa-hub82"
+     ],
+     "note": "The pale blue metallic. Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one."
+    },
+    "7": {
+     "name": "Minerva Blue Metallic",
+     "code": "W6",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-turbo-blue"
+     ],
+     "note": "A mid blue metallic; Minerva Blue is the classic mid blue metallic of the period. Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one.",
+     "runner_up": "Pacific Blue Metallic"
+    },
+    "8": {
+     "name": "Arrow Blue",
+     "code": "J6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-turbo-blue"
+     ],
+     "note": "The bright solid blue; Arrow Blue is the 1982 Turbo's only solid blue. Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one."
+    },
+    "9": {
+     "name": "Pacific Blue Metallic",
+     "code": "W3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-turbo-blue"
+     ],
+     "note": "A dark slate-blue metallic; Pacific Blue is the 1982 Turbo's dark blue. Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one.",
+     "runner_up": "Minerva Blue Metallic"
+    },
+    "10": {
+     "name": "Black",
+     "code": "041",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-turbo-black",
+      "pa-dupont82"
+     ],
+     "note": "The pure solid black; plain Black (041 / 700). Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one.",
+     "runner_up": "Black Metallic"
+    },
+    "11": {
+     "name": "Mocha Black",
+     "code": "A2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-turbo-black",
+      "pa-dupont82"
+     ],
+     "note": "A near-black brown solid; Mocha Black (Moccaschwarz) was the 1982 standard black. Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one.",
+     "runner_up": "Black"
+    },
+    "12": {
+     "name": "Rosewood Metallic",
+     "code": "U9",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-turbo-brown"
+     ],
+     "note": "A dark brown metallic; Rosewood (Palisander) Metallic is the 1982 Turbo's metallic brown. Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one.",
+     "runner_up": "Caramel"
+    },
+    "13": {
+     "name": "Graphite Grey Metallic",
+     "code": "X4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-turbo-grey"
+     ],
+     "note": "A dark blue-grey metallic; Graphite Grey is the 1982 Turbo's dark grey. Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one.",
+     "runner_up": "Zinc Metallic"
+    },
+    "14": {
+     "name": "Platinum Metallic",
+     "code": "U1",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-turbo-silver",
+      "pa-dupont82"
+     ],
+     "note": "A mid grey metallic; Platinum (platin, called Pewter on the Turbo table) Metallic. Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one.",
+     "runner_up": "Zinc Metallic"
+    },
+    "15": {
+     "name": "Diamond Silver Metallic",
+     "code": "Z4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-turbo-silver",
+      "pa-hub82"
+     ],
+     "note": "The light silver metallic. Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one."
+    },
+    "16": {
+     "name": "Alabaster",
+     "code": "P4",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-turbo-white"
+     ],
+     "note": "A light grey-cream solid; Alabaster is the 1981-88 off-white; Gabun Gray (a light grey solid on the 1982 US list) is the other candidate. Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one.",
+     "runner_up": "Gabun Gray"
+    },
+    "17": {
+     "name": "Grand Prix White",
+     "code": "P5",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-turbo-white",
+      "pa-dupont82"
+     ],
+     "note": "The white solid; Grand Prix White (also sold as Alpine White). Matched by colour to the 1982 911 Turbo (930) palette on a Turbo colour table checked against Porsche brochures; no Porsche 1982 chart was reachable, so the swatch may be a generic one."
+    }
+   }
+  },
+  "POR_914_70": {
+   "car_id": 266,
+   "year": 1970,
+   "make": "Porsche",
+   "model": "914/6",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Tangerine",
+     "code": "2310",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-p914-70",
+      "pa-p914-names"
+     ],
+     "note": "The red-orange solid; code 2310 is the red sample in the 1970 brochure. Porsche's 1970 brochure prints the colour codes with no names; the names are from a 914 club list that carries the same codes (the 914 and 914/6 share the colours).",
+     "runner_up": "Signal Orange"
+    },
+    "2": {
+     "name": "Signal Orange",
+     "code": "1410",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-p914-70",
+      "pa-p914-names"
+     ],
+     "note": "The deeper amber-orange solid; code 1410 is the orange sample. Porsche's 1970 brochure prints the colour codes with no names; the names are from a 914 club list that carries the same codes (the 914 and 914/6 share the colours).",
+     "runner_up": "Tangerine"
+    },
+    "3": {
+     "name": "Canary Yellow",
+     "code": "2910",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-p914-70",
+      "pa-p914-names"
+     ],
+     "note": "The solid yellow; the 1970 palette's only yellow. Porsche's 1970 brochure prints the colour codes with no names; the names are from a 914 club list that carries the same codes (the 914 and 914/6 share the colours)."
+    },
+    "4": {
+     "name": "Irish Green",
+     "code": "1510",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-p914-70",
+      "pa-p914-names"
+     ],
+     "note": "The dark green solid; the 1970 palette's only green. Porsche's 1970 brochure prints the colour codes with no names; the names are from a 914 club list that carries the same codes (the 914 and 914/6 share the colours)."
+    },
+    "5": {
+     "name": "Adriatic Blue",
+     "code": "1610",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-p914-70",
+      "pa-p914-names"
+     ],
+     "note": "The solid blue; the 1970 palette's only blue. Porsche's 1970 brochure prints the colour codes with no names; the names are from a 914 club list that carries the same codes (the 914 and 914/6 share the colours)."
+    },
+    "6": {
+     "name": "Light Ivory",
+     "code": "1110",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-p914-70",
+      "pa-p914-names"
+     ],
+     "note": "The off-white solid; the 1970 palette's only white. Porsche's 1970 brochure prints the colour codes with no names; the names are from a 914 club list that carries the same codes (the 914 and 914/6 share the colours)."
+    }
+   }
+  },
+  "POR_944Turbo_89": {
+   "car_id": 268,
+   "year": 1989,
+   "make": "Porsche",
+   "model": "944 Turbo",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Guards Red",
+     "code": "G1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-p944-89",
+      "pa-hub944"
+     ],
+     "note": "The solid red; the chart's standard red (US name India Red). Named from Porsche's 1989 944 / 944 S2 / 944 Turbo colour chart (international names; the US 1989 car used names such as Velvet Red, Dove Blue and Linen for the same paints)."
+    },
+    "2": {
+     "name": "Velvet Red Metallic",
+     "code": "U6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-p944-89",
+      "pa-hub944"
+     ],
+     "note": "The dark red metallic; the chart's only red metallic (US code M3U). Named from Porsche's 1989 944 / 944 S2 / 944 Turbo colour chart (international names; the US 1989 car used names such as Velvet Red, Dove Blue and Linen for the same paints)."
+    },
+    "3": {
+     "name": "Light Gold Metallic",
+     "code": "U2",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-p944-89",
+      "pa-hub944"
+     ],
+     "note": "A pale gold-beige metallic; Light Gold (US Bamboo Metallic is likely the same paint). Named from Porsche's 1989 944 / 944 S2 / 944 Turbo colour chart (international names; the US 1989 car used names such as Velvet Red, Dove Blue and Linen for the same paints).",
+     "runner_up": "Linen Grey Metallic"
+    },
+    "4": {
+     "name": "Linen Grey Metallic",
+     "code": "W5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-p944-89",
+      "pa-hub944"
+     ],
+     "note": "A pale grey-beige metallic, the greyer of two similar swatches; Linen Grey (US Linen Metallic). The chart's own sample is darker than this swatch. Named from Porsche's 1989 944 / 944 S2 / 944 Turbo colour chart (international names; the US 1989 car used names such as Velvet Red, Dove Blue and Linen for the same paints).",
+     "runner_up": "Light Gold Metallic"
+    },
+    "5": {
+     "name": "Glacier Blue Metallic",
+     "code": "U1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-p944-89",
+      "pa-hub944"
+     ],
+     "note": "The light grey-blue metallic. Named from Porsche's 1989 944 / 944 S2 / 944 Turbo colour chart (international names; the US 1989 car used names such as Velvet Red, Dove Blue and Linen for the same paints)."
+    },
+    "6": {
+     "name": "Baltic Blue Metallic",
+     "code": "C7",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-p944-89",
+      "pa-hub944"
+     ],
+     "note": "The mid blue metallic (US name Dove Blue). Named from Porsche's 1989 944 / 944 S2 / 944 Turbo colour chart (international names; the US 1989 car used names such as Velvet Red, Dove Blue and Linen for the same paints).",
+     "runner_up": "Glacier Blue Metallic"
+    },
+    "7": {
+     "name": "Azure Blue",
+     "code": "K2",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-p944-89",
+      "pa-hub944"
+     ],
+     "note": "The very dark navy solid; the chart's standard blue (US name Azurite Blue). Named from Porsche's 1989 944 / 944 S2 / 944 Turbo colour chart (international names; the US 1989 car used names such as Velvet Red, Dove Blue and Linen for the same paints)."
+    },
+    "8": {
+     "name": "Satin Black Metallic",
+     "code": "Q1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-p944-89",
+      "pa-hub944"
+     ],
+     "note": "The near-black metallic. Named from Porsche's 1989 944 / 944 S2 / 944 Turbo colour chart (international names; the US 1989 car used names such as Velvet Red, Dove Blue and Linen for the same paints).",
+     "runner_up": "Black"
+    },
+    "9": {
+     "name": "Black",
+     "code": "A1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-p944-89",
+      "pa-hub944"
+     ],
+     "note": "The solid black; the standard black. Named from Porsche's 1989 944 / 944 S2 / 944 Turbo colour chart (international names; the US 1989 car used names such as Velvet Red, Dove Blue and Linen for the same paints).",
+     "runner_up": "Satin Black Metallic"
+    },
+    "10": {
+     "name": "Stone Grey Metallic",
+     "code": "U8",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-p944-89",
+      "pa-hub944"
+     ],
+     "note": "A dark warm grey metallic; Stone Grey (US Slate Gray) is the chart's dark grey, by elimination. Named from Porsche's 1989 944 / 944 S2 / 944 Turbo colour chart (international names; the US 1989 car used names such as Velvet Red, Dove Blue and Linen for the same paints).",
+     "runner_up": "Linen Grey Metallic"
+    },
+    "11": {
+     "name": "Zermatt Silver Metallic",
+     "code": "L1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-p944-89",
+      "pa-hub944"
+     ],
+     "note": "The lightest silver metallic; Zermatt Silver is the chart's silver. Named from Porsche's 1989 944 / 944 S2 / 944 Turbo colour chart (international names; the US 1989 car used names such as Velvet Red, Dove Blue and Linen for the same paints).",
+     "runner_up": "Light Gold Metallic"
+    },
+    "12": {
+     "name": "Alpine White",
+     "code": "P1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-p944-89",
+      "pa-hub944"
+     ],
+     "note": "The solid white; the standard white. Named from Porsche's 1989 944 / 944 S2 / 944 Turbo colour chart (international names; the US 1989 car used names such as Velvet Red, Dove Blue and Linen for the same paints)."
+    }
+   }
+  },
+  "POR_959_87": {
+   "car_id": 269,
+   "year": 1987,
+   "make": "Porsche",
+   "model": "959",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Silver Metallic",
+     "code": "936",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-p959-88"
+     ],
+     "note": "The light grey metallic; silver metallic (silber-metallic, code 936) is on Porsche's 959 sheet. Porsche's 959 colour sheet (model year 1988) lists only the special-model paints; the standard colours are not on it.",
+     "runner_up": "Pearl White Metallic"
+    },
+    "2": {
+     "name": "Guards Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-959-list"
+     ],
+     "note": "The solid red; 1987 959s were ordered in Guards Red (not on the colour sheet's special list). Porsche's 959 colour sheet (model year 1988) lists only the special-model paints; the standard colours are not on it."
+    },
+    "3": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "The solid black; no Porsche source naming a black on the 959 was found. Porsche's 959 colour sheet (model year 1988) lists only the special-model paints; the standard colours are not on it."
+    },
+    "4": {
+     "name": "Grand Prix White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-959-list"
+     ],
+     "note": "The solid white; 1987 959s are documented in Grand Prix White. Porsche's 959 colour sheet (model year 1988) lists only the special-model paints; the standard colours are not on it.",
+     "runner_up": "Pearl White Metallic"
+    }
+   }
+  },
+  "POR_996GT1_98": {
+   "car_id": 641,
+   "year": 1998,
+   "make": "Porsche",
+   "model": "911 GT1 Strassenversion",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Fern White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-gt1-wiki"
+     ],
+     "note": "The solid white; Fern White was one of the two main Strassenversion colours. A road-car palette (not a livery set). Forza Motorsport 3's swatches are generic: the names are the 911 GT1 Strassenversion's own colours (1997 cars; no colour is stated for the single 1998 car), matched by colour.",
+     "runner_up": "Grand Prix White"
+    },
+    "2": {
+     "name": "Arctic Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-gt1-wiki"
+     ],
+     "note": "The light silver metallic; Arctic Silver was the other main Strassenversion colour. A road-car palette (not a livery set). Forza Motorsport 3's swatches are generic: the names are the 911 GT1 Strassenversion's own colours (1997 cars; no colour is stated for the single 1998 car), matched by colour.",
+     "runner_up": "Polar Silver"
+    },
+    "3": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "pa-gt1-wiki"
+     ],
+     "note": "The solid black; no black is named for the GT1 road cars. A road-car palette (not a livery set). Forza Motorsport 3's swatches are generic: the names are the 911 GT1 Strassenversion's own colours (1997 cars; no colour is stated for the single 1998 car), matched by colour."
+    },
+    "4": {
+     "name": "Indian Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-gt1-wiki"
+     ],
+     "note": "The solid red; one Strassenversion was Indian Red. A road-car palette (not a livery set). Forza Motorsport 3's swatches are generic: the names are the 911 GT1 Strassenversion's own colours (1997 cars; no colour is stated for the single 1998 car), matched by colour.",
+     "runner_up": "Guards Red"
+    },
+    "5": {
+     "name": "Pastel Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-gt1-wiki"
+     ],
+     "note": "The solid yellow; one Strassenversion was Pastel Yellow. A road-car palette (not a livery set). Forza Motorsport 3's swatches are generic: the names are the 911 GT1 Strassenversion's own colours (1997 cars; no colour is stated for the single 1998 car), matched by colour.",
+     "runner_up": "Speed Yellow"
+    }
+   }
+  },
+  "POR_996GT3_04": {
+   "car_id": 262,
+   "year": 2004,
+   "make": "Porsche",
+   "model": "911 GT3",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Speed Yellow",
+     "code": "12G",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-autopadre-911",
+      "pb-atu-gt3-2004",
+      "pb-mycarspecs-996",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The solid yellow; Speed Yellow, the GT3's signature colour."
+    },
+    "2": {
+     "name": "Guards Red",
+     "code": "80K",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-autopadre-911",
+      "pb-atu-gt3-2004",
+      "pb-mycarspecs-996",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The solid red."
+    },
+    "3": {
+     "name": "Dark Teal Metallic",
+     "code": "M6W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-autopadre-911",
+      "pb-atu-gt3-2004",
+      "pb-wittwer-996"
+     ],
+     "note": "A dark blue-grey metallic with a teal cast; Dark Teal is the 2004 chart's blue-green (Meridian is a grey metallic). Porsche's own 2004 GT3 colour chart was not found; the name is from the 2004 US 911 palette.",
+     "runner_up": "Meridian Metallic"
+    },
+    "4": {
+     "name": "Midnight Blue Metallic",
+     "code": "37W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-autopadre-911",
+      "pb-atu-gt3-2004",
+      "pb-mycarspecs-996",
+      "pb-rennlist-blues"
+     ],
+     "note": "The darkest, near-black blue. Porsche's own 2004 GT3 colour chart was not found; the name is from the 2004 US 911 palette.",
+     "runner_up": "Lapis Blue Metallic"
+    },
+    "5": {
+     "name": "Lapis Blue Metallic",
+     "code": "M5W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-autopadre-911",
+      "pb-atu-gt3-2004",
+      "pb-mycarspecs-996",
+      "pb-rennlist-blues"
+     ],
+     "note": "A deep blue with a purplish cast, between the near-black blue and a lighter blue; Lapis Blue (Cobalt Blue is the lighter one). Porsche's own 2004 GT3 colour chart was not found; the name is from the 2004 US 911 palette.",
+     "runner_up": "Cobalt Blue Metallic"
+    },
+    "6": {
+     "name": "Black",
+     "code": "041",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-autopadre-911",
+      "pb-atu-gt3-2004",
+      "pb-mycarspecs-996",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The solid black."
+    },
+    "7": {
+     "name": "Basalt Black Metallic",
+     "code": "C9Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-autopadre-911",
+      "pb-atu-gt3-2004",
+      "pb-mycarspecs-996",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The black metallic; Basalt Black is the 2004 chart's metallic black.",
+     "runner_up": "Black"
+    },
+    "8": {
+     "name": "Slate Grey Metallic",
+     "code": "22D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-autopadre-911",
+      "pb-atu-gt3-2004",
+      "pb-wittwer-996"
+     ],
+     "note": "The dark grey metallic; Slate Grey is the 2004 chart's darkest grey (Seal Grey is a little lighter). Porsche's own 2004 GT3 colour chart was not found; the name is from the 2004 US 911 palette.",
+     "runner_up": "Seal Grey Metallic"
+    },
+    "9": {
+     "name": "Arctic Silver Metallic",
+     "code": "92T",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-autopadre-911",
+      "pb-atu-gt3-2004",
+      "pb-mycarspecs-996",
+      "pb-wittwer-996"
+     ],
+     "note": "The light silver metallic.",
+     "runner_up": "Polar Silver Metallic"
+    },
+    "10": {
+     "name": "Carrara White",
+     "code": "B9A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-autopadre-911",
+      "pb-atu-gt3-2004",
+      "pb-mycarspecs-996",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The solid white."
+    }
+   }
+  },
+  "POR_997GT2_08": {
+   "car_id": 1014,
+   "year": 2008,
+   "make": "Porsche",
+   "model": "911 GT2",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "GT Silver Metallic",
+     "code": "M7Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-gt2-listings",
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The light silver metallic; GT Silver is the silver seen on 2008 GT2s. Porsche's 2008 GT2 colour chart was not found; matched by colour to the 2008 US 911 palette and to colours seen on real GT2s. Forza Motorsport 3's swatch is a generic one.",
+     "runner_up": "Arctic Silver Metallic"
+    },
+    "2": {
+     "name": "Meteor Grey Metallic",
+     "code": "M7W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-gt2-listings",
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-rennlist-greys"
+     ],
+     "note": "A mid grey metallic; Meteor Grey is on 2008 US GT2s. Porsche's 2008 GT2 colour chart was not found; matched by colour to the 2008 US 911 palette and to colours seen on real GT2s. Forza Motorsport 3's swatch is a generic one.",
+     "runner_up": "Atlas Grey Metallic"
+    },
+    "3": {
+     "name": "Slate Grey Metallic",
+     "code": "22D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-rennlist-greys"
+     ],
+     "note": "A dark brown-grey metallic; Slate Grey is the brownish grey of the 2008 palette. Porsche's 2008 GT2 colour chart was not found; matched by colour to the 2008 US 911 palette and to colours seen on real GT2s. Forza Motorsport 3's swatch is a generic one.",
+     "runner_up": "Atlas Grey Metallic"
+    },
+    "4": {
+     "name": "Black",
+     "code": "041",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-gt2-listings",
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The solid black. Porsche's 2008 GT2 colour chart was not found; matched by colour to the 2008 US 911 palette and to colours seen on real GT2s. Forza Motorsport 3's swatch is a generic one."
+    },
+    "5": {
+     "name": "Basalt Black Metallic",
+     "code": "C9Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-gt2-listings",
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "A very dark charcoal metallic; Basalt Black is the dark metallic of the palette (a 2008 GT2 in Basalt Black is on record). Porsche's 2008 GT2 colour chart was not found; matched by colour to the 2008 US 911 palette and to colours seen on real GT2s. Forza Motorsport 3's swatch is a generic one.",
+     "runner_up": "Atlas Grey Metallic"
+    },
+    "6": {
+     "name": "Carrara White",
+     "code": "B9A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-gt2-listings",
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The solid white; Carrara White is the white on US GT2s. Porsche's 2008 GT2 colour chart was not found; matched by colour to the 2008 US 911 palette and to colours seen on real GT2s. Forza Motorsport 3's swatch is a generic one."
+    },
+    "7": {
+     "name": "Guards Red",
+     "code": "80K",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-gt2-listings",
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The solid red. Porsche's 2008 GT2 colour chart was not found; matched by colour to the 2008 US 911 palette and to colours seen on real GT2s. Forza Motorsport 3's swatch is a generic one."
+    },
+    "8": {
+     "name": "Speed Yellow",
+     "code": "12G",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-gt2-listings",
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The solid yellow. Porsche's 2008 GT2 colour chart was not found; matched by colour to the 2008 US 911 palette and to colours seen on real GT2s. Forza Motorsport 3's swatch is a generic one."
+    },
+    "9": {
+     "name": "Midnight Blue Metallic",
+     "code": "37W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-gt2-listings",
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-rennlist-blues"
+     ],
+     "note": "A dark blue metallic; Midnight Blue ('Night Blue' E9 on a GT2 listing) is the dark blue of the palette. Porsche's 2008 GT2 colour chart was not found; matched by colour to the 2008 US 911 palette and to colours seen on real GT2s. Forza Motorsport 3's swatch is a generic one.",
+     "runner_up": "Cobalt Blue Metallic"
+    }
+   }
+  },
+  "POR_997GT3RS_07": {
+   "car_id": 628,
+   "year": 2007,
+   "make": "Porsche",
+   "model": "911 GT3 RS",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Orange",
+     "code": "8C6",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The orange body; the 2007 GT3 RS brochure offers Orange with Black as the contrast colour (the swatch's stripe is black). Porsche's own name is just 'Orange'.",
+     "variant": "black contrast colour (stripes, mirrors, wing end-plates, wheels)"
+    },
+    "2": {
+     "name": "Green",
+     "code": "2D8",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The bright green body; the 2007 GT3 RS brochure offers Green with Black as the contrast colour. Porsche's own name is just 'Green' (code 2D8 in the parts catalogue).",
+     "variant": "black contrast colour (stripes, mirrors, wing end-plates, wheels)"
+    },
+    "3": {
+     "name": "Black",
+     "code": "041",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The solid black body; the brochure offers Black with Orange as the contrast colour.",
+     "variant": "orange contrast colour (stripes, mirrors, wing end-plates, wheels)"
+    },
+    "4": {
+     "name": "Arctic Silver Metallic",
+     "code": "92T",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008"
+     ],
+     "note": "The light silver metallic body; the GT3 RS's standard colour with Orange as the contrast colour.",
+     "variant": "orange contrast colour (stripes, mirrors, wing end-plates, wheels)"
+    }
+   }
+  },
+  "POR_997GT3_07": {
+   "car_id": 263,
+   "year": 2007,
+   "make": "Porsche",
+   "model": "911 GT3",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Carrara White",
+     "code": "B9A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911"
+     ],
+     "note": "The solid white."
+    },
+    "2": {
+     "name": "Carmon Red Metallic",
+     "code": "M3W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911",
+      "pb-wittwer-997"
+     ],
+     "note": "The dark maroon metallic; Carmon Red is the only maroon on the 997.1 chart."
+    },
+    "3": {
+     "name": "Guards Red",
+     "code": "80K",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911"
+     ],
+     "note": "The solid red."
+    },
+    "4": {
+     "name": "Speed Yellow",
+     "code": "12G",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911"
+     ],
+     "note": "The solid yellow."
+    },
+    "5": {
+     "name": "Dark Olive Metallic",
+     "code": "M6X",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911",
+      "pb-pcgb-997"
+     ],
+     "note": "A near-black metallic with a deep green cast; Dark Olive (a special colour). Forest Green is the other dark green on the chart. Porsche's 2007 colour chart (German-market GT3 brochure) and the US 2007 palette give these names.",
+     "runner_up": "Forest Green Metallic"
+    },
+    "6": {
+     "name": "Lagoon Green Metallic",
+     "code": "M6W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911",
+      "pb-atu-gt3-2007",
+      "pb-rennlist-gt3-special"
+     ],
+     "note": "A dark blue-green metallic; Porsche's 2006-08 name for the paint that US sites call Dark Teal (same code M6W). Porsche's 2007 colour chart (German-market GT3 brochure) and the US 2007 palette give these names.",
+     "runner_up": "Dark Teal Metallic"
+    },
+    "7": {
+     "name": "Midnight Blue Metallic",
+     "code": "37W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911",
+      "pb-rennlist-blues"
+     ],
+     "note": "The darkest, near-black blue. Porsche's 2007 colour chart (German-market GT3 brochure) and the US 2007 palette give these names.",
+     "runner_up": "Lapis Blue Metallic"
+    },
+    "8": {
+     "name": "Cobalt Blue Metallic",
+     "code": "37U",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911",
+      "pb-rennlist-blues"
+     ],
+     "note": "The lighter, brighter blue; Cobalt Blue is the lightest of the three blues. Porsche's 2007 colour chart (German-market GT3 brochure) and the US 2007 palette give these names.",
+     "runner_up": "Lapis Blue Metallic"
+    },
+    "9": {
+     "name": "Lapis Blue Metallic",
+     "code": "M5W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911",
+      "pb-rennlist-blues"
+     ],
+     "note": "A deep blue with a purplish cast, between Midnight and Cobalt. Porsche's 2007 colour chart (German-market GT3 brochure) and the US 2007 palette give these names.",
+     "runner_up": "Cobalt Blue Metallic"
+    },
+    "10": {
+     "name": "Black",
+     "code": "041",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911"
+     ],
+     "note": "The solid black."
+    },
+    "11": {
+     "name": "Basalt Black Metallic",
+     "code": "C9Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911"
+     ],
+     "note": "The black metallic.",
+     "runner_up": "Black"
+    },
+    "12": {
+     "name": "Atlas Grey Metallic",
+     "code": "M7X",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911",
+      "pb-rennlist-greys"
+     ],
+     "note": "The darkest grey metallic; Atlas Grey is the 997.1's darkest grey (the dark grey Meteor and Slate are lighter). Porsche's 2007 colour chart (German-market GT3 brochure) and the US 2007 palette give these names.",
+     "runner_up": "Slate Grey Metallic"
+    },
+    "13": {
+     "name": "Meteor Grey Metallic",
+     "code": "M7W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911",
+      "pb-rennlist-greys"
+     ],
+     "note": "A mid-dark grey metallic; Meteor Grey is the lightest of the three dark greys. Porsche's 2007 colour chart (German-market GT3 brochure) and the US 2007 palette give these names.",
+     "runner_up": "Slate Grey Metallic"
+    },
+    "14": {
+     "name": "Arctic Silver Metallic",
+     "code": "92T",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911"
+     ],
+     "note": "The light silver metallic."
+    },
+    "15": {
+     "name": "GT Silver Metallic",
+     "code": "M7Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-gt3-de-2007",
+      "pb-cat-gt3-2008",
+      "pb-autopadre-911",
+      "pb-pcgb-997"
+     ],
+     "note": "The mid silver metallic, darker than Arctic Silver; GT Silver (a special colour). Porsche's 2007 colour chart (German-market GT3 brochure) and the US 2007 palette give these names.",
+     "runner_up": "Meteor Grey Metallic"
+    }
+   }
+  },
+  "POR_997Turbo_07": {
+   "car_id": 264,
+   "year": 2007,
+   "make": "Porsche",
+   "model": "911 Turbo",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Arctic Silver Metallic",
+     "code": "92T",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-wittwer-997",
+      "pb-gt3-de-2007"
+     ],
+     "note": "The light silver metallic. Porsche's 2007 Turbo-only colour chart was not found; named from the 997.1 range palette (the US 2007 911 list and Porsche's 2007 brochure for the GT3, which shares it)."
+    },
+    "2": {
+     "name": "GT Silver Metallic",
+     "code": "M7Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-wittwer-997",
+      "pb-pcgb-997"
+     ],
+     "note": "The mid silver metallic, darker than Arctic Silver; GT Silver (a special colour). Porsche's 2007 Turbo-only colour chart was not found; named from the 997.1 range palette (the US 2007 911 list and Porsche's 2007 brochure for the GT3, which shares it).",
+     "runner_up": "Meteor Grey Metallic"
+    },
+    "3": {
+     "name": "Atlas Grey Metallic",
+     "code": "M7X",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-wittwer-997",
+      "pb-rennlist-greys"
+     ],
+     "note": "The darkest grey metallic; Atlas Grey. Porsche's 2007 Turbo-only colour chart was not found; named from the 997.1 range palette (the US 2007 911 list and Porsche's 2007 brochure for the GT3, which shares it).",
+     "runner_up": "Slate Grey Metallic"
+    },
+    "4": {
+     "name": "Meteor Grey Metallic",
+     "code": "M7W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-wittwer-997",
+      "pb-rennlist-greys"
+     ],
+     "note": "A mid-dark grey metallic; Meteor Grey (confirmed as a 2007 Turbo colour by a Turbo listing). Porsche's 2007 Turbo-only colour chart was not found; named from the 997.1 range palette (the US 2007 911 list and Porsche's 2007 brochure for the GT3, which shares it).",
+     "runner_up": "Slate Grey Metallic"
+    },
+    "5": {
+     "name": "Carmon Red Metallic",
+     "code": "M3W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-wittwer-997",
+      "pb-gt3-de-2007"
+     ],
+     "note": "The dark maroon metallic; the only maroon on the chart. Porsche's 2007 Turbo-only colour chart was not found; named from the 997.1 range palette (the US 2007 911 list and Porsche's 2007 brochure for the GT3, which shares it)."
+    },
+    "6": {
+     "name": "Guards Red",
+     "code": "80K",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-wittwer-997",
+      "pb-gt3-de-2007"
+     ],
+     "note": "The solid red."
+    },
+    "7": {
+     "name": "Speed Yellow",
+     "code": "12G",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-wittwer-997",
+      "pb-gt3-de-2007"
+     ],
+     "note": "The solid yellow."
+    },
+    "8": {
+     "name": "Dark Olive Metallic",
+     "code": "M6X",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-wittwer-997",
+      "pb-gt3-de-2007"
+     ],
+     "note": "A near-black metallic with a deep green cast; Dark Olive (a special colour). Porsche's 2007 Turbo-only colour chart was not found; named from the 997.1 range palette (the US 2007 911 list and Porsche's 2007 brochure for the GT3, which shares it).",
+     "runner_up": "Forest Green Metallic"
+    },
+    "9": {
+     "name": "Lagoon Green Metallic",
+     "code": "M6W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-wittwer-997",
+      "pb-gt3-de-2007"
+     ],
+     "note": "A dark blue-green metallic; Porsche's 2006-08 name for what US sites call Dark Teal (same code M6W). Porsche's 2007 Turbo-only colour chart was not found; named from the 997.1 range palette (the US 2007 911 list and Porsche's 2007 brochure for the GT3, which shares it).",
+     "runner_up": "Dark Teal Metallic"
+    },
+    "10": {
+     "name": "Midnight Blue Metallic",
+     "code": "37W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-wittwer-997",
+      "pb-rennlist-blues"
+     ],
+     "note": "The darkest, near-black blue. Porsche's 2007 Turbo-only colour chart was not found; named from the 997.1 range palette (the US 2007 911 list and Porsche's 2007 brochure for the GT3, which shares it).",
+     "runner_up": "Lapis Blue Metallic"
+    },
+    "11": {
+     "name": "Lapis Blue Metallic",
+     "code": "M5W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-wittwer-997",
+      "pb-rennlist-blues"
+     ],
+     "note": "A deep blue with a purplish cast, between Midnight and Cobalt. Porsche's 2007 Turbo-only colour chart was not found; named from the 997.1 range palette (the US 2007 911 list and Porsche's 2007 brochure for the GT3, which shares it).",
+     "runner_up": "Cobalt Blue Metallic"
+    },
+    "12": {
+     "name": "Cobalt Blue Metallic",
+     "code": "37U",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-wittwer-997",
+      "pb-rennlist-blues"
+     ],
+     "note": "The lighter, brighter blue; Cobalt Blue. Porsche's 2007 Turbo-only colour chart was not found; named from the 997.1 range palette (the US 2007 911 list and Porsche's 2007 brochure for the GT3, which shares it).",
+     "runner_up": "Lapis Blue Metallic"
+    },
+    "13": {
+     "name": "Black",
+     "code": "041",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-wittwer-997"
+     ],
+     "note": "The solid black."
+    },
+    "14": {
+     "name": "Basalt Black Metallic",
+     "code": "C9Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-wittwer-997"
+     ],
+     "note": "The black metallic. Porsche's 2007 Turbo-only colour chart was not found; named from the 997.1 range palette (the US 2007 911 list and Porsche's 2007 brochure for the GT3, which shares it).",
+     "runner_up": "Black"
+    },
+    "15": {
+     "name": "Carrara White",
+     "code": "B9A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-autopadre-911",
+      "pb-cat-gt3-2008",
+      "pb-wittwer-997"
+     ],
+     "note": "The solid white."
+    }
+   }
+  },
+  "POR_BoxsterS_03": {
+   "car_id": 285,
+   "year": 2003,
+   "make": "Porsche",
+   "model": "Boxster S",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Polar Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-cars-boxster-2003"
+     ],
+     "note": "The lightest silver metallic; Polar Silver is the light silver on the 2003 list (no code found). Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it).",
+     "runner_up": "Meridian Metallic"
+    },
+    "2": {
+     "name": "Arctic Silver Metallic",
+     "code": "92U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-cars-boxster-2003",
+      "pc-atu-all-2010"
+     ],
+     "note": "A light blue-grey silver metallic; Arctic Silver, the 2003 Boxster's main silver. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it).",
+     "runner_up": "Polar Silver Metallic"
+    },
+    "3": {
+     "name": "Seal Grey Metallic",
+     "code": "6B4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-cars-boxster-2003",
+      "pc-atu-boxster-s-2003",
+      "pc-atu-boxster-2003",
+      "pc-rennlist-986-greys"
+     ],
+     "note": "A dark neutral grey metallic; Seal Grey is the cooler of the two dark greys (Slate Grey is the warm one). Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it).",
+     "runner_up": "Slate Grey Metallic"
+    },
+    "4": {
+     "name": "Slate Grey Metallic",
+     "code": "22D / 23F",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-cars-boxster-2003",
+      "pc-atu-boxster-s-2003",
+      "pc-atu-boxster-2003",
+      "pc-rennlist-986-greys"
+     ],
+     "note": "A dark brown-grey metallic; Slate Grey is the warm dark grey with brown in it. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it).",
+     "runner_up": "Seal Grey Metallic"
+    },
+    "5": {
+     "name": "Basalt Black Metallic",
+     "code": "C9Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-cars-boxster-2003",
+      "pc-atu-boxster-s-2003",
+      "pc-atu-boxster-2003"
+     ],
+     "note": "The black metallic. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it).",
+     "runner_up": "Black"
+    },
+    "6": {
+     "name": "Black",
+     "code": "041",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-cars-boxster-2003",
+      "pc-atu-boxster-s-2003",
+      "pc-atu-boxster-2003"
+     ],
+     "note": "The solid black. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it).",
+     "runner_up": "Basalt Black Metallic"
+    },
+    "7": {
+     "name": "Carrara White",
+     "code": "B9A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-cars-boxster-2003",
+      "pc-stutt-colors"
+     ],
+     "note": "The solid white. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it)."
+    },
+    "8": {
+     "name": "Zanzibar Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-cars-boxster-2003"
+     ],
+     "note": "A very dark maroon-brown metallic; Zanzibar Red is the 2003 list's dark red-brown (no code found that I could tie to this name). Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it).",
+     "runner_up": "Orient Red Metallic"
+    },
+    "9": {
+     "name": "Orient Red Metallic",
+     "code": "8A3",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-cars-boxster-2003",
+      "pc-stutt-colors"
+     ],
+     "note": "A deep red metallic; Orient Red (Carmon Red is a touch-up list name for a 986 red as well). Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it).",
+     "runner_up": "Zanzibar Red"
+    },
+    "10": {
+     "name": "Guards Red",
+     "code": "80K / 84A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-cars-boxster-2003",
+      "pc-stutt-986-table"
+     ],
+     "note": "The bright solid red. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it)."
+    },
+    "11": {
+     "name": "Speed Yellow",
+     "code": "12H",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-cars-boxster-2003",
+      "pc-stutt-986-table"
+     ],
+     "note": "The solid yellow. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it)."
+    },
+    "12": {
+     "name": "Forest Green Metallic",
+     "code": "2B4",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-cars-boxster-2003",
+      "pc-stutt-colors"
+     ],
+     "note": "A near-black dark green metallic; Forest Green is the 2003 list's only green. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it).",
+     "runner_up": "Dark Teal Metallic"
+    },
+    "13": {
+     "name": "Dark Teal Metallic",
+     "code": "M6W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-cars-boxster-2003",
+      "pc-atu-boxster-s-2003",
+      "pc-atu-boxster-2003"
+     ],
+     "note": "A dark teal metallic. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it).",
+     "runner_up": "Forest Green Metallic"
+    },
+    "14": {
+     "name": "Lapis Blue Metallic",
+     "code": "M5W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-cars-boxster-2003",
+      "pc-atu-boxster-s-2003",
+      "pc-atu-boxster-2003"
+     ],
+     "note": "A bright mid blue metallic; Lapis Blue is the 2003 list's lighter blue (Cobalt Blue and Midnight Blue are the darker ones). Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it).",
+     "runner_up": "Cobalt Blue Metallic"
+    },
+    "15": {
+     "name": "Cobalt Blue Metallic",
+     "code": "37U",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-cars-boxster-2003",
+      "pc-atu-boxster-s-2003",
+      "pc-atu-boxster-2003"
+     ],
+     "note": "A deep dark blue metallic; Cobalt Blue. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it).",
+     "runner_up": "Midnight Blue Metallic"
+    },
+    "16": {
+     "name": "Midnight Blue Metallic",
+     "code": "37W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-cars-boxster-2003",
+      "pc-stutt-colors"
+     ],
+     "note": "The darkest blue, almost black; Midnight Blue. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2003 Boxster list (the S shares it).",
+     "runner_up": "Cobalt Blue Metallic"
+    }
+   }
+  },
+  "POR_BoxsterS_10": {
+   "car_id": 1189,
+   "year": 2010,
+   "make": "Porsche",
+   "model": "Boxster S",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Guards Red",
+     "code": "80K / 84A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pc-br-boxster-2010",
+      "pc-atu-boxster-s-2010",
+      "pc-autoweb-boxster-2010",
+      "pc-cars-boxster-s-2010"
+     ],
+     "note": "The solid red; Guards Red is the Boxster's only solid red."
+    },
+    "2": {
+     "name": "Ruby Red Metallic",
+     "code": "8A7 / M3X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-boxster-2010",
+      "pc-atu-boxster-s-2010",
+      "pc-autoweb-boxster-2010",
+      "pc-atu-all-2010"
+     ],
+     "note": "A dark maroon metallic; Ruby Red Metallic is the 2010 Boxster's only dark red.",
+     "runner_up": "Macadamia Metallic"
+    },
+    "3": {
+     "name": "Macadamia Metallic",
+     "code": "M8W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-boxster-2010",
+      "pc-atu-boxster-s-2010",
+      "pc-autoweb-boxster-2010"
+     ],
+     "note": "A brown metallic; Macadamia is the 2010 Boxster's brown (the Nordic Gold is the orange-bronze).",
+     "runner_up": "Nordic Gold Metallic"
+    },
+    "4": {
+     "name": "Nordic Gold Metallic",
+     "code": "M2Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-atu-boxster-s-2010",
+      "pc-autoweb-boxster-2010",
+      "pc-cars-boxster-s-2010"
+     ],
+     "note": "An orange-bronze metallic; Nordic Gold is the only orange or gold on the 2010 Boxster lists (it is not on the March 2010 European brochure).",
+     "runner_up": "Macadamia Metallic"
+    },
+    "5": {
+     "name": "Speed Yellow",
+     "code": "12H",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pc-br-boxster-2010",
+      "pc-atu-boxster-s-2010",
+      "pc-autoweb-boxster-2010"
+     ],
+     "note": "The solid yellow."
+    },
+    "6": {
+     "name": "Porsche Racing Green Metallic",
+     "code": "22G",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-boxster-2010",
+      "pc-atu-boxster-s-2010",
+      "pc-autoweb-boxster-2010"
+     ],
+     "note": "A very dark teal-green metallic; Racing Green is the Boxster's dark green.",
+     "runner_up": "Malachite Green Metallic"
+    },
+    "7": {
+     "name": "Malachite Green Metallic",
+     "code": "2B5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-atu-boxster-s-2010",
+      "pc-autoweb-boxster-2010"
+     ],
+     "note": "A grey-green metallic; Malachite Green is the other green on the US 2010 list (the European brochure no longer lists it).",
+     "runner_up": "Porsche Racing Green Metallic"
+    },
+    "8": {
+     "name": "Aqua Blue Metallic",
+     "code": "32B / M5R",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-boxster-2010",
+      "pc-atu-boxster-s-2010",
+      "pc-autoweb-boxster-2010",
+      "pc-atu-all-2010"
+     ],
+     "note": "A strong dark blue metallic; Aqua Blue is the 2010 Boxster's vivid blue.",
+     "runner_up": "Dark Blue Metallic"
+    },
+    "9": {
+     "name": "Dark Blue Metallic",
+     "code": "M5X",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-br-boxster-2010",
+      "pc-autoweb-boxster-2010",
+      "pc-atu-all-2010"
+     ],
+     "note": "A dark slate-blue metallic; Dark Blue Metallic replaced Midnight Blue for 2010.",
+     "runner_up": "Aqua Blue Metallic"
+    },
+    "10": {
+     "name": "Basalt Black Metallic",
+     "code": "C9Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-boxster-2010",
+      "pc-atu-boxster-s-2010",
+      "pc-autoweb-boxster-2010"
+     ],
+     "note": "The black metallic.",
+     "runner_up": "Black"
+    },
+    "11": {
+     "name": "Meteor Grey Metallic",
+     "code": "M7W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-br-boxster-2010",
+      "pc-atu-boxster-s-2010",
+      "pc-autoweb-boxster-2010"
+     ],
+     "note": "A dark blue-grey metallic; Meteor Grey is the Boxster's dark grey (Atlas Grey is the mid grey).",
+     "runner_up": "Atlas Grey Metallic"
+    },
+    "12": {
+     "name": "Atlas Grey Metallic",
+     "code": "M7X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-boxster-2010",
+      "pc-atu-boxster-s-2010",
+      "pc-autoweb-boxster-2010",
+      "pc-cars-boxster-s-2010"
+     ],
+     "note": "A mid grey metallic; Atlas Grey (on the US 2010 lists; the brochure says it ran only up to 07/2010).",
+     "runner_up": "Meteor Grey Metallic"
+    },
+    "13": {
+     "name": "Arctic Silver Metallic",
+     "code": "92U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-boxster-2010",
+      "pc-atu-boxster-s-2010",
+      "pc-autoweb-boxster-2010",
+      "pc-cars-boxster-s-2010"
+     ],
+     "note": "A light grey-silver metallic; Arctic Silver (the brochure says it ran only up to 07/2010).",
+     "runner_up": "GT Silver Metallic"
+    },
+    "14": {
+     "name": "GT Silver Metallic",
+     "code": "M7Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-boxster-2010",
+      "pc-atu-boxster-s-2010",
+      "pc-autoweb-boxster-2010"
+     ],
+     "note": "The lightest silver metallic.",
+     "runner_up": "Arctic Silver Metallic"
+    },
+    "15": {
+     "name": "Cream White",
+     "code": "51A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-boxster-2010",
+      "pc-atu-boxster-s-2010",
+      "pc-autoweb-boxster-2010"
+     ],
+     "note": "A warm off-white solid; Cream White.",
+     "runner_up": "Carrara White"
+    },
+    "16": {
+     "name": "Carrara White",
+     "code": "B9A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pc-br-boxster-2010",
+      "pc-atu-boxster-s-2010",
+      "pc-autoweb-boxster-2010"
+     ],
+     "note": "The pure white solid."
+    }
+   }
+  },
+  "POR_CarreraGT_03": {
+   "car_id": 292,
+   "year": 2003,
+   "make": "Porsche",
+   "model": "Carrera GT",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "GT Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-cgt-cars",
+      "pa-cgt-ps",
+      "pa-cgt-1c1"
+     ],
+     "note": "The mid grey-silver metallic; the Carrera GT's silver. Carrera GT palette from a US colour list and a touch-up list (no Porsche chart reached; codes not found except one for Fayence Yellow)."
+    },
+    "2": {
+     "name": "Seal Grey Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-cgt-cars",
+      "pa-cgt-ps",
+      "pa-cgt-1c1"
+     ],
+     "note": "The dark grey metallic; the Carrera GT's grey. Carrera GT palette from a US colour list and a touch-up list (no Porsche chart reached; codes not found except one for Fayence Yellow).",
+     "runner_up": "Basalt Black Metallic"
+    },
+    "3": {
+     "name": "Basalt Black Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-cgt-cars",
+      "pa-cgt-ps",
+      "pa-cgt-1c1"
+     ],
+     "note": "The black metallic. Carrera GT palette from a US colour list and a touch-up list (no Porsche chart reached; codes not found except one for Fayence Yellow).",
+     "runner_up": "Black Magic Pearl"
+    },
+    "4": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-cgt-cars",
+      "pa-cgt-ps",
+      "pa-cgt-1c1"
+     ],
+     "note": "The solid black. Carrera GT palette from a US colour list and a touch-up list (no Porsche chart reached; codes not found except one for Fayence Yellow)."
+    },
+    "5": {
+     "name": "Guards Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-cgt-cars",
+      "pa-cgt-ps",
+      "pa-cgt-1c1"
+     ],
+     "note": "The solid red; the Carrera GT's only red. Carrera GT palette from a US colour list and a touch-up list (no Porsche chart reached; codes not found except one for Fayence Yellow)."
+    },
+    "6": {
+     "name": "Fayence Yellow",
+     "code": "1C1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-cgt-cars",
+      "pa-cgt-ps",
+      "pa-cgt-1c1"
+     ],
+     "note": "The solid yellow (Fayencegelb; sold as Speed Yellow on a touch-up list); the code is from one used-car listing. Carrera GT palette from a US colour list and a touch-up list (no Porsche chart reached; codes not found except one for Fayence Yellow).",
+     "runner_up": "Speed Yellow"
+    }
+   }
+  },
+  "POR_CarreraRS_73": {
+   "car_id": 260,
+   "year": 1973,
+   "make": "Porsche",
+   "model": "911 Carrera RS 2.7",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Grand Prix White",
+     "code": "908",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom",
+      "pa-turbo-white"
+     ],
+     "note": "The white body; the RS 2.7 was mostly Grand Prix White with coloured 'Carrera' lettering and wheels (Porsche newsroom).",
+     "variant": "red stripe and wheels"
+    },
+    "2": {
+     "name": "Grand Prix White",
+     "code": "908",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom",
+      "pa-turbo-white"
+     ],
+     "note": "The white body, with green lettering and wheels (Rennlist counts: 60 cars).",
+     "variant": "green stripe and wheels"
+    },
+    "3": {
+     "name": "Grand Prix White",
+     "code": "908",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom",
+      "pa-turbo-white"
+     ],
+     "note": "The white body, with blue lettering and wheels (Rennlist counts: 205 cars).",
+     "variant": "blue stripe and wheels"
+    },
+    "4": {
+     "name": "Grand Prix White",
+     "code": "908",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom",
+      "pa-turbo-white"
+     ],
+     "note": "The white body, with black lettering and wheels (Porsche's newsroom lists black among the lettering colours).",
+     "variant": "black stripe and wheels"
+    },
+    "5": {
+     "name": "Light Ivory",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom"
+     ],
+     "note": "A pale grey-green off-white; Light Ivory (160 cars) is the RS list's off-white. Names from the Carrera RS 2.7 production list (a forum copy of Konradsheim's counts); no Porsche chart or full code list was found, so the match is by colour.",
+     "runner_up": "Beige Gray",
+     "variant": "black stripe and wheels"
+    },
+    "6": {
+     "name": "India Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom"
+     ],
+     "note": "A strong clean red; India Red (Indischrot, the colour later sold as Guards Red). Names from the Carrera RS 2.7 production list (a forum copy of Konradsheim's counts); no Porsche chart or full code list was found, so the match is by colour.",
+     "runner_up": "Bahia Red",
+     "variant": "black stripe and wheels"
+    },
+    "7": {
+     "name": "Bahia Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom"
+     ],
+     "note": "A slightly lighter, warmer red; Bahia Red (42 cars). Names from the Carrera RS 2.7 production list (a forum copy of Konradsheim's counts); no Porsche chart or full code list was found, so the match is by colour.",
+     "runner_up": "India Red",
+     "variant": "black stripe and wheels"
+    },
+    "8": {
+     "name": "Tangerine",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom"
+     ],
+     "note": "A strong red-orange; Tangerine (126 cars) is the most common RS orange. Names from the Carrera RS 2.7 production list (a forum copy of Konradsheim's counts); no Porsche chart or full code list was found, so the match is by colour.",
+     "runner_up": "Signal Orange",
+     "variant": "black stripe and wheels"
+    },
+    "9": {
+     "name": "Signal Yellow",
+     "code": "114",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom",
+      "pa-rs-snips"
+     ],
+     "note": "A deep amber yellow; Signal Yellow (87 cars). Names from the Carrera RS 2.7 production list (a forum copy of Konradsheim's counts); no Porsche chart or full code list was found, so the match is by colour.",
+     "runner_up": "Gulf Orange",
+     "variant": "black stripe and wheels"
+    },
+    "10": {
+     "name": "Light Yellow",
+     "code": "117",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom",
+      "pa-rs-snips"
+     ],
+     "note": "The bright lemon yellow; Light Yellow (296 cars) is the RS's best-documented colour after white. Names from the Carrera RS 2.7 production list (a forum copy of Konradsheim's counts); no Porsche chart or full code list was found, so the match is by colour.",
+     "runner_up": "Signal Yellow",
+     "variant": "black stripe and wheels"
+    },
+    "11": {
+     "name": "Sepia Brown",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom"
+     ],
+     "note": "A mid brown; Sepia Brown (19 cars) is the RS list's only brown. Names from the Carrera RS 2.7 production list (a forum copy of Konradsheim's counts); no Porsche chart or full code list was found, so the match is by colour.",
+     "variant": "black stripe and wheels"
+    },
+    "12": {
+     "name": "Irish Green",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom"
+     ],
+     "note": "A deep dark green; Irish Green (12 cars) rather than Olive. Names from the Carrera RS 2.7 production list (a forum copy of Konradsheim's counts); no Porsche chart or full code list was found, so the match is by colour.",
+     "runner_up": "Olive",
+     "variant": "black stripe and wheels"
+    },
+    "13": {
+     "name": "Viper Green",
+     "code": "225",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom",
+      "pa-rs-snips"
+     ],
+     "note": "The strong mid green; Viper Green (79 cars), Porsche's colour most tied to the RS 2.7. Names from the Carrera RS 2.7 production list (a forum copy of Konradsheim's counts); no Porsche chart or full code list was found, so the match is by colour.",
+     "variant": "black stripe and wheels"
+    },
+    "14": {
+     "name": "Chartreuse",
+     "code": "226",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom",
+      "pa-rs-snips"
+     ],
+     "note": "An olive-lime yellow-green; Chartreuse (Lindgruen, 23 cars, called Lime Green in the US). Names from the Carrera RS 2.7 production list (a forum copy of Konradsheim's counts); no Porsche chart or full code list was found, so the match is by colour.",
+     "runner_up": "Light Green",
+     "variant": "black stripe and wheels"
+    },
+    "15": {
+     "name": "Dalmatian Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom"
+     ],
+     "note": "A dark teal-blue; Dalmatian Blue (55 cars), the RS list's dark blue. Names from the Carrera RS 2.7 production list (a forum copy of Konradsheim's counts); no Porsche chart or full code list was found, so the match is by colour.",
+     "runner_up": "Glacier Blue",
+     "variant": "black stripe and wheels"
+    },
+    "16": {
+     "name": "Gulf Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom",
+      "pa-rs-newsroom"
+     ],
+     "note": "A light sky blue; Gulf Blue (18 cars). Names from the Carrera RS 2.7 production list (a forum copy of Konradsheim's counts); no Porsche chart or full code list was found, so the match is by colour.",
+     "runner_up": "Glacier Blue",
+     "variant": "black stripe and wheels"
+    },
+    "17": {
+     "name": "Aubergine",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom"
+     ],
+     "note": "A very dark purple-magenta; Aubergine (16 cars) is the RS list's only such colour. Names from the Carrera RS 2.7 production list (a forum copy of Konradsheim's counts); no Porsche chart or full code list was found, so the match is by colour.",
+     "runner_up": "Raspberry",
+     "variant": "black stripe and wheels"
+    },
+    "18": {
+     "name": "Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pa-rs-rennlist",
+      "pa-rs-newsroom"
+     ],
+     "note": "The solid black body; Black (62 cars). Names from the Carrera RS 2.7 production list (a forum copy of Konradsheim's counts); no Porsche chart or full code list was found, so the match is by colour.",
+     "variant": "red stripe and wheels"
+    }
+   }
+  },
+  "POR_Cayenne_09": {
+   "car_id": 1050,
+   "year": 2009,
+   "make": "Porsche",
+   "model": "Cayenne Turbo",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Meteor Grey Metallic",
+     "code": "M7W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-br-cay-gts-2009",
+      "pc-br-cay-us-2008",
+      "pc-atu-cay-turbo-2009"
+     ],
+     "note": "A dark grey metallic; Meteor Grey is the Cayenne's dark grey. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2009 Cayenne list (the Turbo's metallics are standard); no US 2009 brochure was found, so the palette is the 2009 international brochure plus the 2008 US brochure and touch-up lists.",
+     "runner_up": "Basalt Black Metallic"
+    },
+    "2": {
+     "name": "Slate Grey Metallic",
+     "code": "23F",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-atu-cay-turbo-2009",
+      "pc-rennlist-986-greys"
+     ],
+     "note": "A grey-brown metallic; Slate Grey is on the 2009 Cayenne Turbo touch-up list only (not on the brochures). Forza Motorsport 3's swatch is a generic one, matched by colour to the 2009 Cayenne list (the Turbo's metallics are standard); no US 2009 brochure was found, so the palette is the 2009 international brochure plus the 2008 US brochure and touch-up lists.",
+     "runner_up": "Macadamia Metallic"
+    },
+    "3": {
+     "name": "Jarama Beige Metallic",
+     "code": "M1W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-gts-2009",
+      "pc-br-cay-us-2008",
+      "pc-cars-cay-2009"
+     ],
+     "note": "A beige-gold metallic; Jarama Beige. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2009 Cayenne list (the Turbo's metallics are standard); no US 2009 brochure was found, so the palette is the 2009 international brochure plus the 2008 US brochure and touch-up lists."
+    },
+    "4": {
+     "name": "Crystal Silver Metallic",
+     "code": "A7W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-gts-2009",
+      "pc-br-cay-us-2008"
+     ],
+     "note": "The light silver metallic; Crystal Silver. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2009 Cayenne list (the Turbo's metallics are standard); no US 2009 brochure was found, so the palette is the 2009 international brochure plus the 2008 US brochure and touch-up lists."
+    },
+    "5": {
+     "name": "Sand White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-gts-2009",
+      "pc-br-cay-us-2008"
+     ],
+     "note": "The solid white; Sand White. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2009 Cayenne list (the Turbo's metallics are standard); no US 2009 brochure was found, so the palette is the 2009 international brochure plus the 2008 US brochure and touch-up lists."
+    },
+    "6": {
+     "name": "GTS Red",
+     "code": "M3E",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-br-cay-gts-2009",
+      "pc-atu-cay-turbo-2009",
+      "pc-cars-cay-2009"
+     ],
+     "note": "A dark red; GTS Red is the Cayenne's special red (a GTS colour; the Turbo has no other red on the 2009 list; the 2008 Carmona Red is a metallic). Forza Motorsport 3's swatch is a generic one, matched by colour to the 2009 Cayenne list (the Turbo's metallics are standard); no US 2009 brochure was found, so the palette is the 2009 international brochure plus the 2008 US brochure and touch-up lists.",
+     "runner_up": "Carmona Red Metallic"
+    },
+    "7": {
+     "name": "Nordic Gold Metallic",
+     "code": "M2Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-br-cay-gts-2009",
+      "pc-atu-cay-turbo-2009",
+      "pc-cars-cay-2009"
+     ],
+     "note": "An orange-bronze metallic; Nordic Gold, the Cayenne's special gold-orange. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2009 Cayenne list (the Turbo's metallics are standard); no US 2009 brochure was found, so the palette is the 2009 international brochure plus the 2008 US brochure and touch-up lists.",
+     "runner_up": "Macadamia Metallic"
+    },
+    "8": {
+     "name": "Olive Green Metallic",
+     "code": "M6U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-gts-2009",
+      "pc-br-cay-us-2008"
+     ],
+     "note": "A dark olive-green metallic; Olive Green (the touch-up lists also give Dark Olive Metallic M6X). Forza Motorsport 3's swatch is a generic one, matched by colour to the 2009 Cayenne list (the Turbo's metallics are standard); no US 2009 brochure was found, so the palette is the 2009 international brochure plus the 2008 US brochure and touch-up lists.",
+     "runner_up": "Dark Olive Metallic"
+    },
+    "9": {
+     "name": "Marine Blue Metallic",
+     "code": "D5Q",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-gts-2009",
+      "pc-br-cay-us-2008",
+      "pc-atu-cay-turbo-2009"
+     ],
+     "note": "The very dark blue metallic; the Cayenne's only blue on the 2009 brochure and touch-up lists. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2009 Cayenne list (the Turbo's metallics are standard); no US 2009 brochure was found, so the palette is the 2009 international brochure plus the 2008 US brochure and touch-up lists."
+    },
+    "10": {
+     "name": "Macadamia Metallic",
+     "code": "M8W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-gts-2009",
+      "pc-atu-cay-2009",
+      "pc-cars-cay-2009"
+     ],
+     "note": "A dark brown metallic; Macadamia. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2009 Cayenne list (the Turbo's metallics are standard); no US 2009 brochure was found, so the palette is the 2009 international brochure plus the 2008 US brochure and touch-up lists."
+    },
+    "11": {
+     "name": "Black",
+     "code": "041",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-gts-2009",
+      "pc-br-cay-us-2008",
+      "pc-atu-cay-turbo-2009"
+     ],
+     "note": "The solid black. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2009 Cayenne list (the Turbo's metallics are standard); no US 2009 brochure was found, so the palette is the 2009 international brochure plus the 2008 US brochure and touch-up lists.",
+     "runner_up": "Basalt Black Metallic"
+    },
+    "12": {
+     "name": "Basalt Black Metallic",
+     "code": "C9Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-gts-2009",
+      "pc-br-cay-us-2008",
+      "pc-atu-cay-turbo-2009"
+     ],
+     "note": "The black metallic. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2009 Cayenne list (the Turbo's metallics are standard); no US 2009 brochure was found, so the palette is the 2009 international brochure plus the 2008 US brochure and touch-up lists.",
+     "runner_up": "Black"
+    }
+   }
+  },
+  "POR_Cayenne_12": {
+   "car_id": 1542,
+   "year": 2012,
+   "make": "Porsche",
+   "model": "Cayenne Turbo",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Jet Black Metallic",
+     "code": "C9X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-us-2011",
+      "pc-br-cay-us-2013",
+      "pc-cars-cay-2012",
+      "pc-atu-cay-2012"
+     ],
+     "note": "The black metallic; the Cayenne's black metallic (the solid Black is the other).",
+     "runner_up": "Black"
+    },
+    "2": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-us-2011",
+      "pc-br-cay-us-2013"
+     ],
+     "note": "a bright red metallic. The 2011-12 Cayenne chart has no red: Amethyst Metallic M4Z is a purple and Auburn Metallic a red-brown (swatch 3). Carmine Red M3C was the Cayenne GTS's colour and reached the Turbo only in 11/2012, so it is not used",
+     "runner_up": "Amethyst Metallic M4Z"
+    },
+    "3": {
+     "name": "Auburn Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-us-2011",
+      "pc-br-cay-us-2013",
+      "pc-cars-cay-2012"
+     ],
+     "note": "A brown-red metallic; Auburn is the Cayenne's red-brown (the touch-up lists call it Rotbraun, M3T, which I could not tie to Auburn)."
+    },
+    "4": {
+     "name": "Sand Yellow",
+     "code": "M1C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-us-2011",
+      "pc-atu-cay-2012"
+     ],
+     "note": "The pale yellow; Sand Yellow, the Cayenne's special yellow."
+    },
+    "5": {
+     "name": "Jet Green Metallic",
+     "code": "Z6H",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-us-2011",
+      "pc-br-cay-us-2013",
+      "pc-atu-cay-2012"
+     ],
+     "note": "A dark teal-green metallic; the Cayenne's only green."
+    },
+    "6": {
+     "name": "Dark Blue Metallic",
+     "code": "M5X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-us-2011",
+      "pc-br-cay-us-2013",
+      "pc-cars-cay-2012",
+      "pc-atu-cay-2012"
+     ],
+     "note": "The dark blue metallic; the Cayenne's only blue."
+    },
+    "7": {
+     "name": "Umber Metallic",
+     "code": "M8U",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-us-2011",
+      "pc-br-cay-us-2013",
+      "pc-cars-cay-2012",
+      "pc-atu-cay-2012"
+     ],
+     "note": "A grey-brown metallic; Umber is the Cayenne's brown.",
+     "runner_up": "Meteor Grey Metallic"
+    },
+    "8": {
+     "name": "Meteor Grey Metallic",
+     "code": "M7W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-us-2011",
+      "pc-br-cay-us-2013",
+      "pc-cars-cay-2012",
+      "pc-atu-cay-2012"
+     ],
+     "note": "A mid grey metallic; Meteor Grey.",
+     "runner_up": "Classic Silver Metallic"
+    },
+    "9": {
+     "name": "Classic Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-us-2011",
+      "pc-br-cay-us-2013"
+     ],
+     "note": "The light silver metallic; Classic Silver is the Cayenne's silver (no code found).",
+     "runner_up": "Meteor Grey Metallic"
+    },
+    "10": {
+     "name": "Sand White",
+     "code": "R9A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-cay-us-2011",
+      "pc-cars-cay-2012",
+      "pc-atu-cay-2012"
+     ],
+     "note": "The solid white; Sand White (the 2013 brochure calls it White).",
+     "runner_up": "White"
+    }
+   }
+  },
+  "POR_CaymanGTS_15": {
+   "car_id": 1274,
+   "year": 2015,
+   "make": "Porsche",
+   "model": "Cayman GTS",
+   "origin": "port from Forza Motorsport 2023 (newer_cars.json, in the launch pack)",
+   "swatches": {
+    "1": {
+     "name": "Carmine Red",
+     "code": "M3C",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-cayman-gts-2015",
+      "pb-atu-cayman-2015",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The deep red; Carmine Red, the darker of the two solid reds (a special colour). FM2023's list is not Porsche's: named from the 2015 Cayman GTS's own 15-colour chart by colour.",
+     "runner_up": "Guards Red"
+    },
+    "2": {
+     "name": "Guards Red",
+     "code": "80K",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-cayman-gts-2015",
+      "pb-atu-cayman-2015",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The bright solid red. FM2023's list is not Porsche's: named from the 2015 Cayman GTS's own 15-colour chart by colour."
+    },
+    "3": {
+     "name": "Mahogany Metallic",
+     "code": "M8Y",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-cayman-gts-2015",
+      "pb-atu-cayman-2015",
+      "pb-autopadre-cayman"
+     ],
+     "note": "A very dark red-brown metallic; Mahogany Metallic, the deepest brown on the chart (Anthracite Brown is the other brown). FM2023's list is not Porsche's: named from the 2015 Cayman GTS's own 15-colour chart by colour.",
+     "runner_up": "Anthracite Brown Metallic"
+    },
+    "4": {
+     "name": "Racing Yellow",
+     "code": "1S1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-cayman-gts-2015",
+      "pb-atu-cayman-2015",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The solid yellow. FM2023's list is not Porsche's: named from the 2015 Cayman GTS's own 15-colour chart by colour."
+    },
+    "5": {
+     "name": "Lime Gold Metallic",
+     "code": "5P1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-cayman-gts-2015",
+      "pb-atu-cayman-2015",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The pale gold-green metallic; Lime Gold Metallic (a special colour). FM2023's list is not Porsche's: named from the 2015 Cayman GTS's own 15-colour chart by colour."
+    },
+    "6": {
+     "name": "Sapphire Blue Metallic",
+     "code": "M5J",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-cayman-gts-2015",
+      "pb-atu-cayman-2015",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The mid blue metallic; Sapphire Blue Metallic (a special colour). FM2023's list is not Porsche's: named from the 2015 Cayman GTS's own 15-colour chart by colour."
+    },
+    "7": {
+     "name": "Dark Blue Metallic",
+     "code": "M5X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-cayman-gts-2015",
+      "pb-atu-cayman-2015",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The dark navy metallic. FM2023's list is not Porsche's: named from the 2015 Cayman GTS's own 15-colour chart by colour."
+    },
+    "8": {
+     "name": "Black",
+     "code": "041",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-cayman-gts-2015",
+      "pb-atu-cayman-2015",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The solid black; the chart also has Jet Black Metallic, which is the other near-identical swatch. FM2023's list is not Porsche's: named from the 2015 Cayman GTS's own 15-colour chart by colour.",
+     "runner_up": "Jet Black Metallic"
+    },
+    "9": {
+     "name": "Jet Black Metallic",
+     "code": "C9X",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-cayman-gts-2015",
+      "pb-atu-cayman-2015",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The second near-black swatch; Jet Black Metallic (from 06/2014). Not told apart from Black by colour. FM2023's list is not Porsche's: named from the 2015 Cayman GTS's own 15-colour chart by colour.",
+     "runner_up": "Black"
+    },
+    "10": {
+     "name": "Agate Grey Metallic",
+     "code": "M7S",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-cayman-gts-2015",
+      "pb-atu-cayman-2015",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The dark grey metallic; Agate Grey. FM2023's list is not Porsche's: named from the 2015 Cayman GTS's own 15-colour chart by colour.",
+     "runner_up": "Anthracite Brown Metallic"
+    },
+    "11": {
+     "name": "Anthracite Brown Metallic",
+     "code": "M8S",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-cayman-gts-2015",
+      "pb-atu-cayman-2015",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The brown-grey metallic; Anthracite Brown. FM2023's list is not Porsche's: named from the 2015 Cayman GTS's own 15-colour chart by colour.",
+     "runner_up": "Agate Grey Metallic"
+    },
+    "12": {
+     "name": "Rhodium Silver Metallic",
+     "code": "M7U",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-cayman-gts-2015",
+      "pb-atu-cayman-2015",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The darker of the two mid silvers; Rhodium Silver (GT Silver is the other). FM2023's list is not Porsche's: named from the 2015 Cayman GTS's own 15-colour chart by colour.",
+     "runner_up": "GT Silver Metallic"
+    },
+    "13": {
+     "name": "GT Silver Metallic",
+     "code": "M7Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-cayman-gts-2015",
+      "pb-atu-cayman-2015",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The lighter, cooler of the two mid silvers; GT Silver (a special colour). FM2023's list is not Porsche's: named from the 2015 Cayman GTS's own 15-colour chart by colour.",
+     "runner_up": "Rhodium Silver Metallic"
+    },
+    "14": {
+     "name": "Carrara White Metallic",
+     "code": "S9R",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-cayman-gts-2015",
+      "pb-atu-cayman-2015",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The light grey-white metallic; Carrara White Metallic (from 06/2014). FM2023's list is not Porsche's: named from the 2015 Cayman GTS's own 15-colour chart by colour."
+    },
+    "15": {
+     "name": "White",
+     "code": "C9A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-cayman-gts-2015",
+      "pb-atu-cayman-2015",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The solid white; the chart's plain White (Pure White). FM2023's list is not Porsche's: named from the 2015 Cayman GTS's own 15-colour chart by colour.",
+     "runner_up": "Carrara White Metallic"
+    }
+   }
+  },
+  "POR_CaymanR_12": {
+   "car_id": 1541,
+   "year": 2012,
+   "make": "Porsche",
+   "model": "Cayman R",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Peridot Metallic",
+     "code": "2S1",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-cayman-r-snip",
+      "pb-atu-cayman-2012",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The yellow-green metallic; Peridot is the Cayman R's signature green-yellow colour."
+    },
+    "2": {
+     "name": "Guards Red",
+     "code": "80K",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-cayman-r-snip",
+      "pb-atu-cayman-2012",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The solid red."
+    },
+    "3": {
+     "name": "Platinum Silver Metallic",
+     "code": "M7T",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-cayman-r-snip",
+      "pb-atu-cayman-2012",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The slightly darker of the two light silver swatches; Platinum Silver (GT Silver is the other light silver on the 2012 list).",
+     "runner_up": "GT Silver Metallic"
+    },
+    "4": {
+     "name": "GT Silver Metallic",
+     "code": "M7Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-cayman-r-snip",
+      "pb-atu-cayman-2012",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The lighter of the two light silver swatches; GT Silver Metallic.",
+     "runner_up": "Platinum Silver Metallic"
+    },
+    "5": {
+     "name": "Carrara White",
+     "code": "B9A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-cayman-r-snip",
+      "pb-atu-cayman-2012",
+      "pb-autopadre-cayman"
+     ],
+     "note": "The solid white."
+    }
+   }
+  },
+  "POR_CaymanS_06": {
+   "car_id": 293,
+   "year": 2006,
+   "make": "Porsche",
+   "model": "Cayman S",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Arctic Silver Metallic",
+     "code": "92T",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-cayman-2006-uk",
+      "pb-cat-cayman-us",
+      "pb-autopadre-911",
+      "pb-atu-cayman-2006"
+     ],
+     "note": "The light silver metallic. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2006 Cayman chart."
+    },
+    "2": {
+     "name": "GT Silver Metallic",
+     "code": "M7Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-cayman-2006-uk",
+      "pb-cat-cayman-us",
+      "pb-autopadre-911",
+      "pb-atu-cayman-2006"
+     ],
+     "note": "The mid silver metallic, darker than Arctic Silver; GT Silver (a special colour). Forza Motorsport 3's swatch is a generic one, matched by colour to the 2006 Cayman chart.",
+     "runner_up": "Seal Grey Metallic"
+    },
+    "3": {
+     "name": "Seal Grey Metallic",
+     "code": "6B5",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-cat-cayman-us",
+      "pb-autopadre-911",
+      "pb-wittwer-996"
+     ],
+     "note": "A dark grey metallic, lighter than Atlas; Seal Grey is on the US 2006 chart (Meteor Grey came in late 2006). Forza Motorsport 3's swatch is a generic one, matched by colour to the 2006 Cayman chart.",
+     "runner_up": "Meteor Grey Metallic"
+    },
+    "4": {
+     "name": "Atlas Grey Metallic",
+     "code": "M7X",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-cayman-2006-uk",
+      "pb-cat-cayman-us",
+      "pb-autopadre-911",
+      "pb-rennlist-greys",
+      "pb-atu-cayman-2006"
+     ],
+     "note": "The darkest grey metallic; Atlas Grey. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2006 Cayman chart.",
+     "runner_up": "Slate Grey Metallic"
+    },
+    "5": {
+     "name": "Slate Grey Metallic",
+     "code": "22D",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-cayman-2006-uk",
+      "pb-cat-cayman-us",
+      "pb-autopadre-911",
+      "pb-rennlist-greys"
+     ],
+     "note": "The dark brownish grey metallic; Slate Grey (a special colour) is the brown-toned grey. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2006 Cayman chart.",
+     "runner_up": "Atlas Grey Metallic"
+    },
+    "6": {
+     "name": "Black",
+     "code": "041",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-cayman-2006-uk",
+      "pb-cat-cayman-us",
+      "pb-autopadre-911"
+     ],
+     "note": "The solid black."
+    },
+    "7": {
+     "name": "Basalt Black Metallic",
+     "code": "C9Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-cayman-2006-uk",
+      "pb-cat-cayman-us",
+      "pb-autopadre-911",
+      "pb-atu-cayman-2006"
+     ],
+     "note": "The black metallic. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2006 Cayman chart.",
+     "runner_up": "Black"
+    },
+    "8": {
+     "name": "Carrara White",
+     "code": "B9A",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-cayman-2006-uk",
+      "pb-cat-cayman-us",
+      "pb-autopadre-911",
+      "pb-atu-cayman-2006"
+     ],
+     "note": "The solid white."
+    },
+    "9": {
+     "name": "Carmon Red Metallic",
+     "code": "M3W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-cayman-2006-uk",
+      "pb-cat-cayman-us",
+      "pb-autopadre-911"
+     ],
+     "note": "The dark maroon metallic; the only maroon on the chart. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2006 Cayman chart."
+    },
+    "10": {
+     "name": "Guards Red",
+     "code": "80K",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-cayman-2006-uk",
+      "pb-cat-cayman-us",
+      "pb-autopadre-911",
+      "pb-atu-cayman-2006"
+     ],
+     "note": "The solid red."
+    },
+    "11": {
+     "name": "Speed Yellow",
+     "code": "12G",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pb-cayman-2006-uk",
+      "pb-cat-cayman-us",
+      "pb-autopadre-911",
+      "pb-atu-cayman-2006"
+     ],
+     "note": "The solid yellow."
+    },
+    "12": {
+     "name": "Lagoon Green Metallic",
+     "code": "M6W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-cayman-2006-uk",
+      "pb-cat-cayman-us",
+      "pb-autopadre-911"
+     ],
+     "note": "A dark blue-green metallic; Lagoon Green on the 2006 Cayman chart (US data sites call it Dark Teal; same code M6W). Forza Motorsport 3's swatch is a generic one, matched by colour to the 2006 Cayman chart.",
+     "runner_up": "Dark Teal Metallic"
+    },
+    "13": {
+     "name": "Dark Olive Metallic",
+     "code": "M6X",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-cayman-2006-uk",
+      "pb-cat-cayman-us",
+      "pb-autopadre-911"
+     ],
+     "note": "A near-black metallic with a deep green cast; Dark Olive (a special colour); Forest Green is the other dark green. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2006 Cayman chart.",
+     "runner_up": "Forest Green Metallic"
+    },
+    "14": {
+     "name": "Lapis Blue Metallic",
+     "code": "M5W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-cayman-2006-uk",
+      "pb-cat-cayman-us",
+      "pb-autopadre-911",
+      "pb-rennlist-blues"
+     ],
+     "note": "A deep blue with a purplish cast, between Midnight and Cobalt. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2006 Cayman chart.",
+     "runner_up": "Cobalt Blue Metallic"
+    },
+    "15": {
+     "name": "Cobalt Blue Metallic",
+     "code": "37U",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pb-cayman-2006-uk",
+      "pb-cat-cayman-us",
+      "pb-autopadre-911",
+      "pb-rennlist-blues"
+     ],
+     "note": "The lighter, brighter blue; Cobalt Blue. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2006 Cayman chart.",
+     "runner_up": "Lapis Blue Metallic"
+    },
+    "16": {
+     "name": "Midnight Blue Metallic",
+     "code": "37W",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pb-cayman-2006-uk",
+      "pb-cat-cayman-us",
+      "pb-autopadre-911",
+      "pb-rennlist-blues"
+     ],
+     "note": "The darkest, near-black blue. Forza Motorsport 3's swatch is a generic one, matched by colour to the 2006 Cayman chart.",
+     "runner_up": "Lapis Blue Metallic"
+    }
+   }
+  },
+  "POR_Panamera_10": {
+   "car_id": 1176,
+   "year": 2010,
+   "make": "Porsche",
+   "model": "Panamera Turbo",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "GT Silver Metallic",
+     "code": "M7Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-pan-us-2012",
+      "pc-atu-pan-2010",
+      "pc-cars-pan-2010"
+     ],
+     "note": "The light silver metallic; GT Silver (the lighter of the two silvers). The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list.",
+     "runner_up": "Platinum Silver Metallic"
+    },
+    "2": {
+     "name": "Ruby Red Metallic",
+     "code": "8A7 / M3X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-pan-us-2012",
+      "pc-atu-pan-2010"
+     ],
+     "note": "A dark maroon metallic; Ruby Red (Rubin Red on the touch-up list). The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list.",
+     "runner_up": "Mahogany Metallic"
+    },
+    "3": {
+     "name": "Jet Black Metallic",
+     "code": "C9X",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-atu-pan-2010",
+      "pc-stutt-pan"
+     ],
+     "note": "A warm black metallic; Jet Black (on sale from 2010). The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list.",
+     "runner_up": "Basalt Black Metallic"
+    },
+    "4": {
+     "name": "Topaz Brown Metallic",
+     "code": "M8X",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-br-pan-us-2012",
+      "pc-atu-pan-2010",
+      "pc-cars-pan-2010",
+      "pc-stutt-pan"
+     ],
+     "note": "A dark olive-brown metallic; Topaz Brown, the darker of the two browns. The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list.",
+     "runner_up": "Olive Green Metallic"
+    },
+    "5": {
+     "name": "Cognac Metallic",
+     "code": "M8Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-br-pan-us-2012",
+      "pc-atu-pan-2010"
+     ],
+     "note": "A tan-brown metallic; Cognac (Luxor Beige is the paler beige). The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list.",
+     "runner_up": "Luxor Beige Metallic"
+    },
+    "6": {
+     "name": "Jet Green Metallic",
+     "code": "Z6H",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-pan-us-2012",
+      "pc-atu-pan-2010",
+      "pc-cars-pan-2010"
+     ],
+     "note": "A near-black dark green metallic; Jet Green. The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list."
+    },
+    "7": {
+     "name": "Crystal Green Metallic",
+     "code": "A6W",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-br-pan-us-2012",
+      "pc-atu-pan-2010"
+     ],
+     "note": "A pale grey-green metallic; Crystal Green. The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list.",
+     "runner_up": "Jet Green Metallic"
+    },
+    "8": {
+     "name": "Dark Blue Metallic",
+     "code": "M5X",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-br-pan-us-2012",
+      "pc-atu-pan-2010",
+      "pc-cars-pan-2010",
+      "pc-stutt-pan"
+     ],
+     "note": "A very dark navy metallic; Dark Blue (Night Blue is the same paint's other name on some lists). The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list.",
+     "runner_up": "Yachting Blue Metallic"
+    },
+    "9": {
+     "name": "Yachting Blue Metallic",
+     "code": "M5S",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-br-pan-us-2012",
+      "pc-atu-pan-2010"
+     ],
+     "note": "A dark blue-grey metallic; Yachting Blue, the lighter of the Panamera's two dark blues. The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list.",
+     "runner_up": "Dark Blue Metallic"
+    },
+    "10": {
+     "name": "Aqua Blue Metallic",
+     "code": "32B / M5R",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-pan-us-2012",
+      "pc-atu-pan-2010",
+      "pc-cars-pan-2010"
+     ],
+     "note": "A strong blue metallic; Aqua Blue. The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list.",
+     "runner_up": "Yachting Blue Metallic"
+    },
+    "11": {
+     "name": "Amethyst Metallic",
+     "code": "M4Z",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "pc-br-pan-us-2012",
+      "pc-atu-pan-2010",
+      "pc-cars-pan-2010"
+     ],
+     "note": "A near-black purple metallic; Amethyst. The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list.",
+     "runner_up": "Mahogany Metallic"
+    },
+    "12": {
+     "name": "Basalt Black Metallic",
+     "code": "C9Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-pan-us-2012",
+      "pc-atu-pan-2010",
+      "pc-cars-pan-2010"
+     ],
+     "note": "The black metallic. The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list.",
+     "runner_up": "Black"
+    },
+    "13": {
+     "name": "Carbon Grey Metallic",
+     "code": "M9Z",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-pan-us-2012",
+      "pc-atu-pan-2010",
+      "pc-cars-pan-2010"
+     ],
+     "note": "The dark grey metallic; Carbon Grey. The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list."
+    },
+    "14": {
+     "name": "Platinum Silver Metallic",
+     "code": "M7T",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-pan-us-2012",
+      "pc-atu-pan-2010",
+      "pc-cars-pan-2010"
+     ],
+     "note": "A mid grey-silver metallic; Platinum Silver. The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list.",
+     "runner_up": "GT Silver Metallic"
+    },
+    "15": {
+     "name": "Carrara White",
+     "code": "B9A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-pan-us-2012",
+      "pc-atu-pan-2010"
+     ],
+     "note": "The solid white. The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list."
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,343 @@
+{
+ "format": 1,
+ "make": "Wiesmann",
+ "about": "Wiesmann paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "m8e-wiesmann-ecr": {
+   "url": "https://exclusivecarregistry.com/model/wiesmann/mf5-gt",
+   "what": "Exclusive Car Registry, Wiesmann MF5 GT (seen as a web-search snippet): 17 colours from the registry's own entries (Alubeam, Balloon White, Bianco Canopus, Black, Blue, Designo Grey Magno and others); catalogue-style names of single cars, not a maker palette"
+  },
+  "m8e-wiesmann-review": {
+   "url": "https://motorkram.de/fahrbericht-wiesmann-mf5-gt/",
+   "what": "Motorkram road test of the MF5 GT (seen as a web-search snippet): every owner could choose from a very large range of paint and leather colours with the team in Duelmen, a nearly endless palette; no fixed chart"
+  }
+ },
+ "cars": {
+  "WIE_GTMF5_10": {
+   "car_id": 1252,
+   "year": 2010,
+   "make": "Wiesmann",
+   "model": "GT MF5",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a light silver-grey metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "2": {
+     "name": "Bronze",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a dark olive-gold metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "3": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a black metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "4": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a very dark red-brown metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "5": {
+     "name": "Maroon",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a maroon metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "6": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a red solid. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "7": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a golden-yellow solid. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "8": {
+     "name": "Lime Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a light lime-green solid. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "9": {
+     "name": "Light Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a pale blue solid. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "10": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a mid blue metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "11": {
+     "name": "Navy Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a very dark blue metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "12": {
+     "name": "Violet",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a muted violet metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "13": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a dark blue-violet metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "14": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a white solid. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    }
+   }
+  },
+  "WIE_GTMF5_11": {
+   "car_id": 1538,
+   "year": 2011,
+   "make": "Wiesmann",
+   "model": "GT MF5",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a red solid. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "2": {
+     "name": "Maroon",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a maroon metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "3": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a very dark red-brown metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "4": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a golden-yellow solid. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "5": {
+     "name": "Lime Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a light lime-green solid. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "6": {
+     "name": "Light Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a pale blue solid. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "7": {
+     "name": "Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a mid blue metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "8": {
+     "name": "Navy Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a very dark blue metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "9": {
+     "name": "Violet",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a muted violet metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "10": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a dark blue-violet metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "11": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a black metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "12": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a light silver-grey metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "13": {
+     "name": "Bronze",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a dark olive-gold metallic. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    },
+    "14": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "m8e-wiesmann-review",
+      "m8e-wiesmann-ecr"
+     ],
+     "note": "a white solid. Wiesmann paints each car to order from a very large range with no published chart, so no maker names could be matched and the name is a plain colour name."
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,510 @@
+{
+ "format": 1,
+ "make": "Cadillac",
+ "about": "Cadillac paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "atu-1959-cad": {
+   "url": "https://automotivetouchup.com/touch-up-paint/cadillac/1959",
+   "what": "AutomotiveTouchup, 1959 Cadillac: Kensington Green Metallic 36, Beaumont Beige 44, Fawn Metallic 46, Seminole Red 50, Hampton Green Metallic 96, Persian Sand Metallic 98 (aftermarket)"
+  },
+  "atu-cts-2009": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/cadillac/2009/cts",
+   "what": "AutomotiveTouchup, 2009 Cadillac CTS: lists every colour of several years together (aftermarket; used only to see that GM's black is code 41 / WA8555)"
+  },
+  "autopadre-cts": {
+   "url": "https://www.autopadre.com/colors/cadillac-cts",
+   "what": "AutoPadre, Cadillac CTS colours by year: the 2009 list is Black Cherry, Black Ice, Black Raven, Blue Diamond Tricoat, Crystal Red Tintcoat, Gold Mist, Radiant Silver, Thunder Gray ChromaFlair, Tuscan Bronze, White Diamond Tricoat (seen as a search snippet; the page itself returned 403)"
+  },
+  "cadvnet-ctsv05": {
+   "url": "https://cadillacvnet.com/tech-center/cts-v/2005/2005_cadillac_cts-v_overview.html",
+   "what": "Cadillac V-Net (GM Media), 2005 CTS-V overview: two new exterior colours for 2005, Red Line (extra charge) and Stealth Gray"
+  },
+  "cadvnet-thundergray11": {
+   "url": "https://www.cadillacvnet.com/forums/media/2011-cadillac-cts-v-coupe-in-thunder-gray-chromaflair.2613/",
+   "what": "Cadillac V-Net forum, a 2011 CTS-V Coupe in Thunder Gray ChromaFlair (seen as a search snippet)"
+  },
+  "carscom-ctsv09": {
+   "url": "https://www.cars.com/articles/factory-muscle-still-turns-heads-1420663112582/",
+   "what": "Cars.com review: a 2009 CTS-V sedan in White Diamond Tricoat, a premium colour of about $995 (seen as a search snippet)"
+  },
+  "carscom-esc12": {
+   "url": "https://cars.com/articles/2012-cadillac-escalade-esv-whats-new-1420685721818",
+   "what": "Cars.com, 2012 Escalade ESV what's new: Radiant Silver Metallic and Crystal Red Tintcoat new later in the model year (seen as a search snippet)"
+  },
+  "edmunds-ctsv11": {
+   "url": "https://www.edmunds.com/cadillac/cts-v-coupe/2011/trims",
+   "what": "Edmunds, 2011 CTS-V Coupe: White Diamond Tricoat, Evolution Green Metallic, Black Raven, Crystal Red Tintcoat, Radiant Silver Metallic, Black Diamond Tricoat, Thunder Gray ChromaFlair (seen as a search snippet; the page itself returned 403)"
+  },
+  "esc12-list": {
+   "url": "https://www.autopadre.com/colors/cadillac-escalade",
+   "what": "AutoPadre, Cadillac Escalade colours: the 2012 list of seven is Black Ice Metallic, Black Raven, Crystal Red Tintcoat, Gold Mist Metallic, Mocha Steel Metallic and others (seen as a search snippet; the page itself returned 403)"
+  },
+  "manualsonline-ctsv09": {
+   "url": "https://archive.org/download/manualsonline-id-d276adab-292c-418f-900a-fb51b2417871/d276adab-292c-418f-900a-fb51b2417871.pdf",
+   "what": "Cadillac 2009 CTS-V specification sheet (archived owner material): premium-priced colours Crystal Red Tintcoat, Blue Diamond Tricoat, Radiant Silver, White Diamond Tricoat, Thunder Gray ChromaFlair (seen as a search snippet; the PDF text could not be read)"
+  },
+  "ncdb-1959": {
+   "url": "https://www.newcadillacdatabase.org/static/CDB/Drm59.htm",
+   "what": "New Cadillac Database, 1959 forum page: Dover White is paint code 12; a 1959 Eldorado Seville in Hampton Green (code 96, a light metallic green)"
+  },
+  "ps-1959-cad": {
+   "url": "https://www.paintscratch.com/touch_up_paint/Cadillac/1959-Cadillac-All-Models.html",
+   "what": "PaintScratch, 1959 Cadillac all models: Dover White 12, Silver Metallic 14, London Gray Poly 16, Breton Blue 20, Vegas Turquoise Metallic 29, Pinehurst Green 30, Inverness Green Poly 32, Evergreen Poly 36, Gotham Gold 40, Beaumont Beige 44, Seminole Red 50, Olympic White 90, Argent Silver Poly 92 (aftermarket; 19 colours, the page itself lists only some; seen as a search result)"
+  },
+  "ps-1959-cad-list": {
+   "url": "https://www.paintscratch.com/touch_up_paint/Cadillac/1959.html",
+   "what": "PaintScratch, Cadillac 1959: names Seminole Red, Gotham Gold, Wood Rose Metallic, Vegas Turquoise Metallic, Argent Silver Poly, Inverness Green Poly (aftermarket)"
+  },
+  "supercars-ctsv04": {
+   "url": "https://www.supercars.net/blog/2004-cadillac-cts-v/",
+   "what": "Supercars.net, 2004 CTS-V: offered in two exterior colours, Light Platinum and Black Raven"
+  },
+  "velocity-esc13": {
+   "url": "https://www.velocityjournal.com/models/25413/story/3044",
+   "what": "GM press release, 2013 Escalade line-up: carried over Black Raven, White Diamond Tricoat, Radiant Silver Metallic, Black Ice Metallic, Crystal Red Tintcoat, Mocha Steel Metallic; new for 2013 Silver Coast, Midnight Plum, Sapphire Blue"
+  },
+  "xr793-ctsv11": {
+   "url": "https://xr793.com/wp-content/uploads/2021/11/2011-Cadillac-CTS-V-Spec-Sheet.pdf",
+   "what": "2011 Cadillac CTS-V spec sheet: Black Raven, Crystal Red Tintcoat, Radiant Silver, White Diamond Tricoat and Thunder Gray ChromaFlair as premium colours (seen as a search snippet)"
+  }
+ },
+ "cars": {
+  "CAD_16_CTSV_04": {
+   "car_id": 506,
+   "year": 2004,
+   "make": "Cadillac",
+   "model": "#16 Team Cadillac CTS-V",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "CAD_6_LMP_02": {
+   "car_id": 507,
+   "year": 2002,
+   "make": "Cadillac",
+   "model": "#6 Northstar LMP",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "CAD_8_CTSV_08": {
+   "car_id": 1137,
+   "year": 2008,
+   "make": "Cadillac",
+   "model": "#8 Remington Shaving CTS-V",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "CAD_CTSVCoupe_11": {
+   "car_id": 1255,
+   "year": 2011,
+   "make": "Cadillac",
+   "model": "CTS-V Coupe",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Radiant Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "xr793-ctsv11",
+      "edmunds-ctsv11"
+     ],
+     "note": "the only silver of the 2011 palette"
+    },
+    "2": {
+     "name": "Thunder Gray ChromaFlair",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "xr793-ctsv11",
+      "cadvnet-thundergray11"
+     ],
+     "note": "a dark blue-grey",
+     "runner_up": "Evolution Green Metallic"
+    },
+    "3": {
+     "name": "White Diamond Tricoat",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "xr793-ctsv11",
+      "edmunds-ctsv11"
+     ],
+     "note": "the pearl white"
+    }
+   }
+  },
+  "CAD_CTSV_04": {
+   "car_id": 321,
+   "year": 2004,
+   "make": "Cadillac",
+   "model": "CTS-V",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Black Raven",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "supercars-ctsv04",
+      "atu-cts-2009"
+     ],
+     "note": "the CTS-V's black; GM's black of the time is code 41 (WA8555)"
+    },
+    "2": {
+     "name": "Taupe",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a grey-brown solid-looking colour; the CTS-V's palette had no such paint by name (the 2004 car had only Black Raven and Light Platinum), so this is FM4's own colour",
+     "runner_up": "Cashmere"
+    },
+    "3": {
+     "name": "Khaki",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a grey-green khaki; no CTS-V paint matches (FM4's own colour)",
+     "runner_up": "Silver Green Metallic"
+    },
+    "4": {
+     "name": "Light Platinum",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "supercars-ctsv04"
+     ],
+     "note": "the CTS-V's silver (the second 2004 colour); the swatch is a mid silver"
+    },
+    "5": {
+     "name": "Light Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a lighter silver than the CTS-V's Light Platinum; FM4's own colour",
+     "runner_up": "Light Platinum"
+    },
+    "6": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "an off-white; the CTS-V had no white paint in 2004-07 (White Diamond came later)",
+     "runner_up": "White Diamond"
+    },
+    "7": {
+     "name": "Red Line",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "cadvnet-ctsv05"
+     ],
+     "note": "the CTS-V's red, new in 2005 at extra charge; the paint code was not found",
+     "runner_up": "Infrared"
+    },
+    "8": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "an almost black navy; no CTS-V paint of that look found",
+     "runner_up": "Sunset Blue"
+    }
+   }
+  },
+  "CAD_CTSV_09": {
+   "car_id": 1036,
+   "year": 2009,
+   "make": "Cadillac",
+   "model": "CTS-V",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "White Diamond Tricoat",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "manualsonline-ctsv09",
+      "carscom-ctsv09"
+     ],
+     "note": "a premium pearl white"
+    },
+    "2": {
+     "name": "Radiant Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "manualsonline-ctsv09",
+      "autopadre-cts"
+     ],
+     "note": "the only silver of the 2009 palette"
+    },
+    "3": {
+     "name": "Black Raven",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "autopadre-cts",
+      "atu-cts-2009"
+     ],
+     "note": "the CTS-V's solid black; GM's black is code 41 (WA8555)"
+    },
+    "4": {
+     "name": "Thunder Gray ChromaFlair",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "manualsonline-ctsv09",
+      "autopadre-cts"
+     ],
+     "note": "a dark blue-grey; the one grey in the 2009 palette",
+     "runner_up": "Black Diamond Tricoat"
+    },
+    "5": {
+     "name": "Blue Diamond Tricoat",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "manualsonline-ctsv09",
+      "autopadre-cts"
+     ],
+     "note": "the only blue in the 2009 palette"
+    },
+    "6": {
+     "name": "Crystal Red Tintcoat",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "manualsonline-ctsv09",
+      "autopadre-cts"
+     ],
+     "note": "the only red in the 2009 palette; the swatch is a dark red"
+    }
+   }
+  },
+  "CAD_Eldorado_59": {
+   "car_id": 1509,
+   "year": 1959,
+   "make": "Cadillac",
+   "model": "Eldorado Seville",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Wood Rose Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ps-1959-cad-list"
+     ],
+     "note": "a pinkish grey-mauve metallic; the 1959 palette's only rose-pink paint (the maker's code was not found)",
+     "runner_up": "Persian Sand Metallic 98"
+    },
+    "2": {
+     "name": "Seminole Red",
+     "code": "50",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ps-1959-cad",
+      "atu-1959-cad"
+     ],
+     "note": "the 1959 red (the page lists Seminole Red 50 as the 1959 red)"
+    },
+    "3": {
+     "name": "Hampton Green Metallic",
+     "code": "96",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "atu-1959-cad",
+      "ncdb-1959"
+     ],
+     "note": "a pale green-grey metallic; 'a light metallic green' on a 1959 Seville",
+     "runner_up": "Inverness Green Poly 32"
+    },
+    "4": {
+     "name": "Vegas Turquoise Metallic",
+     "code": "29",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ps-1959-cad"
+     ],
+     "note": "a light blue metallic; the 1959 blues were Breton Blue and Vegas Turquoise",
+     "runner_up": "Breton Blue 20"
+    },
+    "5": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "the 1959 black; GM's name and code for it were not found"
+    },
+    "6": {
+     "name": "Argent Silver Poly",
+     "code": "92",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "ps-1959-cad",
+      "ps-1959-cad-list"
+     ],
+     "note": "a light silver-grey metallic; the 1959 list has two silvers (Argent Silver Poly, Silver Metallic)",
+     "runner_up": "Silver Metallic 14"
+    },
+    "7": {
+     "name": "Dover White",
+     "code": "12",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "ps-1959-cad",
+      "ncdb-1959"
+     ],
+     "note": "the 1959 white (a Seville's 'triple white' is in Dover White)",
+     "runner_up": "Olympic White 90"
+    }
+   }
+  },
+  "CAD_Escalade_12": {
+   "car_id": 1637,
+   "year": 2012,
+   "make": "Cadillac",
+   "model": "Escalade ESV",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Black Raven",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "velocity-esc13",
+      "esc12-list"
+     ],
+     "note": "a solid black"
+    },
+    "2": {
+     "name": "Crystal Red Tintcoat",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "velocity-esc13",
+      "carscom-esc12"
+     ],
+     "note": "the Escalade's red tintcoat; new in the 2012 model year"
+    },
+    "3": {
+     "name": "Gold Mist Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "esc12-list"
+     ],
+     "note": "a light warm champagne metallic; the 2012 palette's only light warm paint",
+     "runner_up": "Silver Coast Metallic"
+    },
+    "4": {
+     "name": "White Diamond Tricoat",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "velocity-esc13",
+      "esc12-list"
+     ],
+     "note": "a pearl white with a cream cast"
+    },
+    "5": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "a deep blue metallic; the 2012 Escalade's palette had no blue found (Sapphire Blue was a 2013 late addition)",
+     "runner_up": "Sapphire Blue Metallic"
+    },
+    "6": {
+     "name": "Black Ice Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "velocity-esc13",
+      "esc12-list"
+     ],
+     "note": "a dark charcoal metallic",
+     "runner_up": "Mocha Steel Metallic"
+    },
+    "7": {
+     "name": "Radiant Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "velocity-esc13",
+      "carscom-esc12"
+     ],
+     "note": "a light silver metallic; new in the 2012 model year",
+     "runner_up": "Silver Coast Metallic"
+    },
+    "8": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a second, plain white next to the pearl one; no separate solid white found for the 2012 Escalade",
+     "runner_up": "White Diamond Tricoat"
+    }
+   }
+  }
+ }
+}

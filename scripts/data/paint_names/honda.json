@@ -1,0 +1,1474 @@
+{
+ "format": 1,
+ "make": "Honda",
+ "about": "Honda paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "hg-acura-nsx-05": {
+   "url": "https://acuranews.com/en-US/releases/2005-acura-nsx-introduction",
+   "what": "Acura news, 2005 NSX introduction: seven exterior colours Long Beach Blue Pearl, Imola Orange Pearl, Grand Prix White, Formula Red, Spa Yellow Pearl, Silverstone Metallic and Berlina Black"
+  },
+  "hg-atu-civic-06": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/honda/2006/civic",
+   "what": "AutomotiveTouchup, 2006 Honda Civic (codes): Fiji Blue Pearl B529P, Galaxy Gray Metallic NH701M, Alabaster Silver Metallic NH700M, Habanero Red Pearl YR557P, Rallye Red R513, Nighthawk Black Pearl B92P, Taffeta White NH578"
+  },
+  "hg-atu-civic-86": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/honda/1986/civic",
+   "what": "AutomotiveTouchup, 1986 Honda Civic (aftermarket, all trims): Victoria Red R39, Phoenix Red R51, Polar White NH512, Greek White NH82, Granada Black Pearl NH503P, Blackburn Black Metallic NH80M and others; Honda's Si timeline puts Blackburn Black Metallic and Rio Red in 1987"
+  },
+  "hg-atu-civic-94": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/honda/1994/civic",
+   "what": "AutomotiveTouchup, 1994 Honda Civic: Captiva Blue Pearl B62P, Frost White NH538, Milano Red R81, Granada Black Pearl NH503P, Pewter Gray Metallic NH537M and others (used for the codes)"
+  },
+  "hg-atu-civic-99": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/honda/1999/civic",
+   "what": "AutomotiveTouchup, 1999 Honda Civic (all trims, used for codes): Electron Blue Pearl B95P, Flamenco Black Pearl NH592P, Milano Red R81"
+  },
+  "hg-atu-crx-91": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/honda/1991/crx",
+   "what": "AutomotiveTouchup, 1991 Honda CRX: Superior Blue Metallic B47M, Celestial Blue Pearl B53P, Tahitian Green Pearl BG28P, Polar White NH512Z, Flint Black Metallic NH526M, Frost White NH538, Vogue Silver Metallic NH550M, Blade Silver Metallic NH95M, Rio Red R63, Torino Red Pearl R72P (aftermarket list for the model year)"
+  },
+  "hg-atu-delsol-95": {
+   "url": "https://automotivetouchup.com/touch-up-paint/honda/1995/del-sol",
+   "what": "AutomotiveTouchup, 1995 Honda Del Sol: Monterey Blue Pearl B93P, Paradise Green Pearl BG33P, Frost White NH538, Vogue Silver Metallic NH583M, Flamenco Black Pearl NH592P, Brilliant White Pearl NH636P, Monza Red Pearl R508P, Milano Red R81, Premium Cosmic Violet Pearl RP45P"
+  },
+  "hg-atu-fit-09": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/honda/2009/fit",
+   "what": "AutomotiveTouchup, 2009 Honda Fit (codes): Blue Sensation Pearl B548P, Tidewater Blue Metallic B549M, Orange Revolution Metallic YR576M, Storm Silver Metallic NH642M, Taffeta White NH578, Crystal Black Pearl NH731P, Milano Red R81"
+  },
+  "hg-atu-nsx-05": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/acura/2005/nsx",
+   "what": "AutomotiveTouchup, 2005 Acura NSX (codes, aftermarket list for the model year): Long Beach Blue Pearl B510P, Imola Orange Pearl Y536P, Grand Prix White NH565, New Formula Red R510, Berlina Black NH547, Silverstone Metallic NH630M, Spa-type yellows and others"
+  },
+  "hg-atu-s2000-03": {
+   "url": "https://automotivetouchup.com/touch-up-paint/honda/2003/s2000",
+   "what": "AutomotiveTouchup, 2003 Honda S2000 (codes): Berlina Black NH547, Grand Prix White NH565, New Formula Red R510, Sebring Silver Metallic NH552M, Silverstone Metallic NH630M, Spa Yellow Pearl Y52P, Suzuka Blue Metallic B513M"
+  },
+  "hg-clreg-dc2": {
+   "url": "https://www.classicregister.com/guides/info-guide-1996-2001-honda-integra-type-r-dc2db8-jdm",
+   "what": "Classic Register DC2 Integra Type R JDM guide: Championship White NH-0, Granada Black Pearl NH-503P, Nighthawk Black Pearl B-92P, Flamenco Black Pearl NH-592P, Milano Red R-81 (2-door only), Vogue Silver Metallic NH-583M, Sunlight Yellow Y-56 (from July 1999, Type R coupe only)"
+  },
+  "hg-clreg-ek9": {
+   "url": "https://classicregister.com/guides/info-guide-1997-2000-honda-civic-type-r-ek9",
+   "what": "Classic Register EK9 Type R guide: four paint colours Championship White NH-0 (the most common), Sunlight Yellow Y-56 (facelift cars only), Vogue Silver Metallic NH-583M, Starlight / Flamenco Black Pearl NH-592P; facelift from August 1998"
+  },
+  "hg-edmunds-fit-09": {
+   "url": "https://forums.edmunds.com/discussion/comment/3603613/",
+   "what": "Edmunds forum (seen as a search snippet): 2009 Fit Sport colours Crystal Black Pearl, Blue Sensation, Tidewater Blue Metallic, Orange Revolution, Blackberry Pearl, Milano Red, Storm Silver Metallic, Taffeta White"
+  },
+  "hg-gtplanet-si99": {
+   "url": "https://www.gtplanet.net/forum/threads/honda-civic-si-sixth-generation-1999.388585/",
+   "what": "GTPlanet thread on the 1999 Civic Si (seen as a search snippet): the 1999-2000 US Si came in three colours, Electron Blue Pearl B-95P, Flamenco Black Pearl NH-592P and Milano Red; a Honda-Tech post agrees on the three"
+  },
+  "hg-honda-civic-si-13": {
+   "url": "https://xr793.com/wp-content/uploads/2020/09/2013-Honda-Civic-SI-Coupe-Fact-Sheet.pdf",
+   "what": "Honda 2013 full-line brochure / Civic Si fact sheet (seen as a search snippet): Civic Si Coupe and Sedan in seven colours Alabaster Silver Metallic, Crystal Black Pearl, Dyno Blue Pearl, Polished Metal Metallic, Rallye Red, Sunburst Orange Pearl, Taffeta White; Honda's 2012 launch release names Sunburst Orange Pearl as new on the 2012 Si"
+  },
+  "hg-hondanews-civic-06": {
+   "url": "https://hondanews.com/en-US/honda-automobiles/releases/release-0a9514d2c40dfd3bf81462004c34c1af-2006-honda-civic-body",
+   "what": "Honda news, 2006 Civic body release: coupe colours Taffeta White, Alabaster Silver Metallic, Galaxy Silver Metallic, Nighthawk Black Pearl, Royal Blue Pearl, Atomic Blue Metallic, Rallye Red, Shoreline Mist Metallic, Tango Red Pearl; Si-only Fiji Blue Pearl and Habanero Red Pearl"
+  },
+  "hg-hondanews-crz": {
+   "url": "https://hondanews.com/en-US/releases/release-ef0ba8d409ddbb6dda6c51004c34b9f1-2011-honda-cr-z-overview",
+   "what": "Honda news, CR-Z (a 2012 release seen as a search snippet, carried over from 2011; the launch release spoke of five colours): Crystal Black Pearl, Milano Red Pearl, North Shore Blue Metallic (exclusive to the CR-Z), Premium White Pearl, Storm Silver Metallic"
+  },
+  "hg-hondanews-s2000-03": {
+   "url": "https://hondanews.com/en-US/releases/release-211f85de37055f6fa34274004c34c6d4-honda-s2000-roadster-charges-ahead-in-2003",
+   "what": "Honda news, 2003 S2000 (seen as a search snippet): seven exterior colours Berlina Black, Grand Prix White, New Formula Red, Sebring Silver Metallic, Silverstone Metallic, Spa Yellow and Suzuka Blue Metallic"
+  },
+  "hg-htech-crx-red": {
+   "url": "https://honda-tech.com/forums/sitemap/t-2767303.html",
+   "what": "Honda-Tech thread on a 1991 CRX Si door-post code: the Helms and parts manuals list only Rio Red R-63 as the 1991 red; a reply says UK CRXs ended in Milano Red (forum opinion)"
+  },
+  "hg-jdm4all-fd2": {
+   "url": "https://jdm4all.com/?p=454",
+   "what": "JDM4all, FD2 Type R: launch colours Championship White and Vivid Blue Pearl, Super Platinum Metallic optional; 2008 white and black standard; Milano Red only on the Mugen RR. Championship White is confirmed for the Civic Type R in Japan and the UK (Evo FN2 caption)"
+  },
+  "hg-jp-civic-95": {
+   "url": "https://www.honda.co.jp/auto-archive/civic/2-3door/3door-1995/colors.html",
+   "what": "Honda Japan archive, 1995 Civic 3-door (grades EL, MX, ETi, VTi, SiR, SiR-II): six body colours, read from garbled Shift-JIS text: Captiva Blue Pearl (blue), Frost White, Milano Red, Pewter Gray Metallic, Carnival Yellow, and a black metallic (read as Flint Black Metallic). No codes on the page"
+  },
+  "hg-jp-integra-06": {
+   "url": "https://www.honda.co.jp/auto-archive/integra/3door/2006/color/",
+   "what": "Honda Japan archive, Integra 3-door 2006 colour page (DC5): Type R colours Championship White, Nighthawk Black Pearl, Alabaster Silver Metallic, Milano Red, Vivid Blue Pearl (read from URL slugs); no yellow for the DC5 Type R"
+  },
+  "hg-jp-prelude-01": {
+   "url": "https://www.honda.co.jp/auto-archive/prelude/2001/color/",
+   "what": "Honda Japan archive, 2001 Prelude colour page: Sebring Silver Metallic, Taffeta White, a Sparkle (yellow) Metallic, Nighthawk Black Pearl, Milano Red, Premium White Pearl (names read from garbled text; one model year only)"
+  },
+  "hg-wiki-delsol": {
+   "url": "https://en.wikipedia.org/wiki/Honda_del_sol",
+   "what": "Wikipedia, Honda CR-X del Sol (seen as a search snippet): the 1993-94 US del Sol came in five colours, Samba Green Pearl among them; 1995 colour sets differ"
+  },
+  "hg-wiki-ep3": {
+   "url": "https://en.wikipedia.org/wiki/Honda_Civic_Type_R",
+   "what": "Wikipedia and Evo buying guide (seen as search snippets): the EP3 Type R in the UK came in Milano Red, Nighthawk Black, Cosmic Grey and Satin Silver; Championship White was Japan only; Vivid Blue Pearl on 132 European cars in 2005"
+  }
+ },
+ "cars": {
+  "HON_16_NSX_03": {
+   "car_id": 409,
+   "year": 2003,
+   "make": "Honda",
+   "model": "#16 NSX",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HON_18_NSX_05": {
+   "car_id": 526,
+   "year": 2005,
+   "make": "Honda",
+   "model": "#18 NSX",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HON_33_Lola_11": {
+   "car_id": 1439,
+   "year": 2011,
+   "make": "Honda",
+   "model": "#33 Lola race car",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HON_8_NSX_05": {
+   "car_id": 527,
+   "year": 2005,
+   "make": "Honda",
+   "model": "#8 NSX",
+   "origin": "port from Forza Motorsport 3 (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HON_CRXDelSol_95": {
+   "car_id": 319,
+   "year": 1995,
+   "make": "Honda",
+   "model": "CRX del Sol",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Paradise Green Pearl",
+     "code": "BG33P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-delsol-95",
+      "hg-wiki-delsol"
+     ],
+     "note": "a bright green metallic; Paradise Green Pearl is the 1995 del Sol green on the touch-up list (Samba Green Pearl was the 1993-94 green)",
+     "runner_up": "Samba Green Pearl"
+    },
+    "2": {
+     "name": "Monterey Blue Pearl",
+     "code": "B93P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-delsol-95",
+      "hg-wiki-delsol"
+     ],
+     "note": "a mid blue metallic; the 1995 del Sol blue"
+    },
+    "3": {
+     "name": "Milano Red",
+     "code": "R81",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-delsol-95",
+      "hg-wiki-delsol"
+     ],
+     "note": "the solid red; Monza Red Pearl R508P is the other 1995 red",
+     "runner_up": "Monza Red Pearl"
+    },
+    "4": {
+     "name": "Vogue Silver Metallic",
+     "code": "NH583M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-delsol-95",
+      "hg-wiki-delsol"
+     ],
+     "note": "the light silver metallic"
+    },
+    "5": {
+     "name": "Flamenco Black Pearl",
+     "code": "NH592P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-delsol-95",
+      "hg-wiki-delsol"
+     ],
+     "note": "the black metallic"
+    }
+   }
+  },
+  "HON_CRXsi_91": {
+   "car_id": 320,
+   "year": 1991,
+   "make": "Honda",
+   "model": "CRX Si",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Rio Red",
+     "code": "R63",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-crx-91",
+      "hg-htech-crx-red"
+     ],
+     "note": "the solid red; Rio Red was the 1991 red in Honda's US parts list",
+     "runner_up": "Milano Red"
+    },
+    "2": {
+     "name": "Torino Red Pearl",
+     "code": "R72P",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hg-atu-crx-91",
+      "hg-htech-crx-red"
+     ],
+     "note": "a dark red-brown solid; the only other 1991 red on the list",
+     "runner_up": "Rio Red"
+    },
+    "3": {
+     "name": "Brown",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a brown metallic; no brown on the 1991 CRX list"
+    },
+    "4": {
+     "name": "Dark Brown",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a dark grey-brown metallic; no matching 1991 CRX colour"
+    },
+    "5": {
+     "name": "Dark Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a grey-green metallic; Tahitian Green Pearl is the only 1991 green and the other dark green swatch fits it better",
+     "runner_up": "Tahitian Green Pearl"
+    },
+    "6": {
+     "name": "Celestial Blue Pearl",
+     "code": "B53P",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hg-atu-crx-91",
+      "hg-htech-crx-red"
+     ],
+     "note": "a pale blue metallic; the lighter of the 1991 blues",
+     "runner_up": "Superior Blue Metallic"
+    },
+    "7": {
+     "name": "Frost White",
+     "code": "NH538",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-crx-91",
+      "hg-htech-crx-red"
+     ],
+     "note": "the solid white; Polar White NH512Z is the other white",
+     "runner_up": "Polar White"
+    },
+    "8": {
+     "name": "Superior Blue Metallic",
+     "code": "B47M",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hg-atu-crx-91",
+      "hg-htech-crx-red"
+     ],
+     "note": "a mid blue metallic",
+     "runner_up": "Celestial Blue Pearl"
+    },
+    "9": {
+     "name": "Dark Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a navy metallic; no matching 1991 CRX blue",
+     "runner_up": "Superior Blue Metallic"
+    },
+    "10": {
+     "name": "Tahitian Green Pearl",
+     "code": "BG28P",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hg-atu-crx-91",
+      "hg-htech-crx-red"
+     ],
+     "note": "a dark green metallic; Tahitian Green Pearl is the 1991 CRX's only green (a 1991 Si is shown in it in a barn-find listing, seen as a search snippet)",
+     "runner_up": "Dark Green"
+    },
+    "11": {
+     "name": "Flint Black Metallic",
+     "code": "NH526M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-crx-91",
+      "hg-htech-crx-red"
+     ],
+     "note": "the black metallic",
+     "runner_up": "Blade Silver Metallic"
+    }
+   }
+  },
+  "HON_CRZ_11": {
+   "car_id": 1339,
+   "year": 2011,
+   "make": "Honda",
+   "model": "CR-Z",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Milano Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hondanews-crz"
+     ],
+     "note": "the solid red (Milano Red Pearl in Honda's release)"
+    },
+    "2": {
+     "name": "North Shore Blue Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hondanews-crz"
+     ],
+     "note": "the blue-teal metallic; the blue exclusive to the CR-Z"
+    },
+    "3": {
+     "name": "Crystal Black Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hondanews-crz"
+     ],
+     "note": "the black metallic"
+    },
+    "4": {
+     "name": "Storm Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hondanews-crz"
+     ],
+     "note": "the grey metallic"
+    },
+    "5": {
+     "name": "Premium White Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hondanews-crz"
+     ],
+     "note": "the pearl white (shown with the metallic flag)"
+    }
+   }
+  },
+  "HON_CivicMugen_04": {
+   "car_id": 400,
+   "year": 2004,
+   "make": "Honda",
+   "model": "Civic Mugen",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HON_CivicR_04": {
+   "car_id": 302,
+   "year": 2004,
+   "make": "Honda",
+   "model": "Civic Type R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Milano Red",
+     "code": "R81",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-wiki-ep3"
+     ],
+     "note": "the solid red; the UK EP3's red (Honda's Milano Red is a 3-stage pearl, shown here as a solid)"
+    },
+    "2": {
+     "name": "Championship White",
+     "code": "NH0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-wiki-ep3"
+     ],
+     "note": "the solid white; Japan only for the EP3, the car's usual look"
+    },
+    "3": {
+     "name": "Nighthawk Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-wiki-ep3"
+     ],
+     "note": "the solid black; the UK EP3's black (Nighthawk Black Pearl in Japan)",
+     "runner_up": "Black"
+    }
+   }
+  },
+  "HON_CivicSi_06": {
+   "car_id": 624,
+   "year": 2006,
+   "make": "Honda",
+   "model": "Civic Si",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Fiji Blue Pearl",
+     "code": "B529P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hondanews-civic-06",
+      "hg-atu-civic-06"
+     ],
+     "note": "the dark blue metallic; the Si-only blue (Royal Blue Pearl is the coupe's other dark blue)",
+     "runner_up": "Royal Blue Pearl"
+    },
+    "2": {
+     "name": "Taffeta White",
+     "code": "NH578",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hondanews-civic-06",
+      "hg-atu-civic-06"
+     ],
+     "note": "the solid white"
+    },
+    "3": {
+     "name": "Alabaster Silver Metallic",
+     "code": "NH700M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hondanews-civic-06",
+      "hg-atu-civic-06"
+     ],
+     "note": "the light silver metallic"
+    },
+    "4": {
+     "name": "Galaxy Gray Metallic",
+     "code": "NH701M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hondanews-civic-06",
+      "hg-atu-civic-06"
+     ],
+     "note": "a dark grey metallic with a brown cast (Honda's release calls it Galaxy Silver)",
+     "runner_up": "Shoreline Mist Metallic"
+    },
+    "5": {
+     "name": "Nighthawk Black Pearl",
+     "code": "B92P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hondanews-civic-06",
+      "hg-atu-civic-06"
+     ],
+     "note": "the black metallic"
+    },
+    "6": {
+     "name": "Habanero Red Pearl",
+     "code": "YR557P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hondanews-civic-06",
+      "hg-atu-civic-06"
+     ],
+     "note": "the dark red metallic; the Si-only red (Tango Red Pearl is the other candidate)",
+     "runner_up": "Tango Red Pearl"
+    },
+    "7": {
+     "name": "Rallye Red",
+     "code": "R513",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hondanews-civic-06",
+      "hg-atu-civic-06"
+     ],
+     "note": "the solid red"
+    }
+   }
+  },
+  "HON_CivicSi_12": {
+   "car_id": 1423,
+   "year": 2012,
+   "make": "Honda",
+   "model": "Civic Si",
+   "origin": "FM4 base game (car pack, title update or download)",
+   "swatches": {
+    "1": {
+     "name": "Sunburst Orange Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-honda-civic-si-13"
+     ],
+     "note": "the orange metallic, new on the 2012 Si"
+    },
+    "2": {
+     "name": "Rallye Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-honda-civic-si-13"
+     ],
+     "note": "the solid red"
+    },
+    "3": {
+     "name": "Dyno Blue Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-honda-civic-si-13"
+     ],
+     "note": "the blue metallic"
+    },
+    "4": {
+     "name": "Crystal Black Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-honda-civic-si-13"
+     ],
+     "note": "the black metallic"
+    },
+    "5": {
+     "name": "Polished Metal Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-honda-civic-si-13"
+     ],
+     "note": "the dark grey metallic",
+     "runner_up": "Alabaster Silver Metallic"
+    },
+    "6": {
+     "name": "Alabaster Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-honda-civic-si-13"
+     ],
+     "note": "the light silver metallic",
+     "runner_up": "Polished Metal Metallic"
+    },
+    "7": {
+     "name": "Taffeta White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-honda-civic-si-13"
+     ],
+     "note": "the solid white"
+    }
+   }
+  },
+  "HON_CivicSi_13": {
+   "car_id": 1648,
+   "year": 2013,
+   "make": "Honda",
+   "model": "Civic Si",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Taffeta White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-honda-civic-si-13"
+     ],
+     "note": "the solid white"
+    },
+    "2": {
+     "name": "Rallye Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-honda-civic-si-13"
+     ],
+     "note": "the solid red"
+    },
+    "3": {
+     "name": "Sunburst Orange Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-honda-civic-si-13"
+     ],
+     "note": "the orange metallic, new on the 2012 Si"
+    },
+    "4": {
+     "name": "Dyno Blue Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-honda-civic-si-13"
+     ],
+     "note": "the blue metallic"
+    },
+    "5": {
+     "name": "Crystal Black Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-honda-civic-si-13"
+     ],
+     "note": "the black metallic"
+    },
+    "6": {
+     "name": "Polished Metal Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-honda-civic-si-13"
+     ],
+     "note": "the dark grey metallic",
+     "runner_up": "Alabaster Silver Metallic"
+    },
+    "7": {
+     "name": "Alabaster Silver Metallic",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-honda-civic-si-13"
+     ],
+     "note": "the light silver metallic",
+     "runner_up": "Polished Metal Metallic"
+    }
+   }
+  },
+  "HON_CivicSi_86": {
+   "car_id": 1650,
+   "year": 1986,
+   "make": "Honda",
+   "model": "Civic Si",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-civic-86"
+     ],
+     "note": "a solid red from the Forza Horizon donor palette; the 1986 US Civic reds were Victoria Red and Phoenix Red, no Si-specific list found",
+     "runner_up": "Phoenix Red"
+    },
+    "2": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-civic-86"
+     ],
+     "note": "the solid black; the Civic's black in 1986 may be Blackburn Black Metallic or Granada Black Pearl",
+     "runner_up": "Blackburn Black Metallic"
+    },
+    "3": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [
+      "hg-atu-civic-86"
+     ],
+     "note": "the solid white; Polar White or Greek White in 1986",
+     "runner_up": "Polar White"
+    }
+   }
+  },
+  "HON_CivicSi_99": {
+   "car_id": 301,
+   "year": 1999,
+   "make": "Honda",
+   "model": "Civic Si",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Electron Blue Pearl",
+     "code": "B95P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-gtplanet-si99",
+      "hg-atu-civic-99"
+     ],
+     "note": "the blue metallic; the US 1999 Si had only three colours"
+    },
+    "2": {
+     "name": "Flamenco Black Pearl",
+     "code": "NH592P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-gtplanet-si99",
+      "hg-atu-civic-99"
+     ],
+     "note": "the black metallic"
+    },
+    "3": {
+     "name": "Milano Red",
+     "code": "R81",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-gtplanet-si99",
+      "hg-atu-civic-99"
+     ],
+     "note": "the solid red"
+    }
+   }
+  },
+  "HON_CivicTypeRMugen_10": {
+   "car_id": 1201,
+   "year": 2010,
+   "make": "Honda",
+   "model": "Civic Type R Mugen",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HON_CivicTypeR_07": {
+   "car_id": 625,
+   "year": 2007,
+   "make": "Honda",
+   "model": "Civic Type R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Milano Red",
+     "code": "R81",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hg-jdm4all-fd2",
+      "hg-wiki-ep3"
+     ],
+     "note": "a solid red; the FD2 had no red except the Mugen RR (Milano Red) and the EP3 had Milano Red, so Milano Red is the likeliest name, no 2007 palette found",
+     "runner_up": "Rallye Red"
+    },
+    "2": {
+     "name": "Championship White",
+     "code": "NH0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-jdm4all-fd2"
+     ],
+     "note": "the solid white; the Type R's standard white on FD2 and FN2"
+    },
+    "3": {
+     "name": "Nighthawk Black Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hg-jdm4all-fd2"
+     ],
+     "note": "the black metallic; black became a standard FD2 colour in 2008, name not confirmed",
+     "runner_up": "Black"
+    }
+   }
+  },
+  "HON_CivicTypeR_97": {
+   "car_id": 1273,
+   "year": 1997,
+   "make": "Honda",
+   "model": "Civic Type R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Championship White",
+     "code": "NH-0",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hg-clreg-ek9"
+     ],
+     "note": "the solid white, the EK9's signature colour"
+    },
+    "2": {
+     "name": "Sunlight Yellow",
+     "code": "Y-56",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-clreg-ek9"
+     ],
+     "note": "the solid yellow; per the guide only on facelift cars (from August 1998), so a late addition for a 1997 car"
+    },
+    "3": {
+     "name": "Flamenco Black Pearl",
+     "code": "NH-592P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-clreg-ek9"
+     ],
+     "note": "the black metallic (the guide calls it Starlight Black Pearl, also Flamenco Black Metallic)",
+     "runner_up": "Starlight Black Pearl"
+    },
+    "4": {
+     "name": "Vogue Silver Metallic",
+     "code": "NH-583M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-clreg-ek9"
+     ],
+     "note": "the grey-silver; the swatch is not flagged metallic but Vogue Silver is the EK9's only grey"
+    }
+   }
+  },
+  "HON_CivicVti_94": {
+   "car_id": 300,
+   "year": 1994,
+   "make": "Honda",
+   "model": "Civic VTi",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Captiva Blue Pearl",
+     "code": "B62P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-jp-civic-95",
+      "hg-atu-civic-94"
+     ],
+     "note": "the dark blue metallic; the JDM 1995 Civic's blue (read from Honda Japan's archive page), code from the 1994 US Civic list"
+    },
+    "2": {
+     "name": "Carnival Yellow",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-jp-civic-95"
+     ],
+     "note": "the solid yellow, Carnival Yellow on Honda Japan's Civic page; no code found"
+    },
+    "3": {
+     "name": "Milano Red",
+     "code": "R81",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-jp-civic-95",
+      "hg-atu-civic-94"
+     ],
+     "note": "the red; the swatch has the metallic flag, Honda's Milano Red is a solid"
+    },
+    "4": {
+     "name": "Frost White",
+     "code": "NH538",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-jp-civic-95",
+      "hg-atu-civic-94"
+     ],
+     "note": "the solid white"
+    },
+    "5": {
+     "name": "Flint Black Metallic",
+     "code": "NH526M",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hg-jp-civic-95",
+      "hg-atu-civic-94"
+     ],
+     "note": "the black metallic; the Honda Japan page's name for it is garbled (read as Flint Black Metallic); the code is the 1991 US Flint Black",
+     "runner_up": "Granada Black Pearl"
+    }
+   }
+  },
+  "HON_FitSport_09": {
+   "car_id": 1037,
+   "year": 2009,
+   "make": "Honda",
+   "model": "Fit Sport",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Milano Red",
+     "code": "R81",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-edmunds-fit-09",
+      "hg-atu-fit-09"
+     ],
+     "note": "the solid red"
+    },
+    "2": {
+     "name": "Orange Revolution Metallic",
+     "code": "YR576M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-edmunds-fit-09",
+      "hg-atu-fit-09"
+     ],
+     "note": "the orange metallic"
+    },
+    "3": {
+     "name": "Blue Sensation Pearl",
+     "code": "B548P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-edmunds-fit-09",
+      "hg-atu-fit-09"
+     ],
+     "note": "the dark blue metallic",
+     "runner_up": "Tidewater Blue Metallic"
+    },
+    "4": {
+     "name": "Tidewater Blue Metallic",
+     "code": "B549M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-edmunds-fit-09",
+      "hg-atu-fit-09"
+     ],
+     "note": "the pale blue metallic",
+     "runner_up": "Blue Sensation Pearl"
+    },
+    "5": {
+     "name": "Taffeta White",
+     "code": "NH578",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-edmunds-fit-09",
+      "hg-atu-fit-09"
+     ],
+     "note": "the solid white"
+    },
+    "6": {
+     "name": "Storm Silver Metallic",
+     "code": "NH642M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-edmunds-fit-09",
+      "hg-atu-fit-09"
+     ],
+     "note": "the grey metallic"
+    },
+    "7": {
+     "name": "Crystal Black Pearl",
+     "code": "NH731P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-edmunds-fit-09",
+      "hg-atu-fit-09"
+     ],
+     "note": "the black metallic"
+    }
+   }
+  },
+  "HON_HPDRallyFit_10": {
+   "car_id": 1649,
+   "year": 2012,
+   "make": "Honda",
+   "model": "HPD Rally Fit",
+   "origin": "port from Forza Horizon (horizon_ports.json)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HON_IntegraMugen_02": {
+   "car_id": 401,
+   "year": 2002,
+   "make": "Honda",
+   "model": "Integra Mugen",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a race car's livery: no name shown"
+    }
+   }
+  },
+  "HON_IntegraR_00": {
+   "car_id": 370,
+   "year": 2000,
+   "make": "Honda",
+   "model": "Integra Type R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Sunlight Yellow",
+     "code": "Y-56",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-clreg-dc2"
+     ],
+     "note": "the solid yellow; on the DC2 from July 1999 on the Type R coupe"
+    },
+    "2": {
+     "name": "Championship White",
+     "code": "NH-0",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hg-clreg-dc2"
+     ],
+     "note": "the solid white"
+    },
+    "3": {
+     "name": "Flamenco Black Pearl",
+     "code": "NH-592P",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hg-clreg-dc2"
+     ],
+     "note": "the black metallic; the DC2 guide lists three blacks (Granada, Nighthawk, Flamenco) and does not say which came in 2000",
+     "runner_up": "Nighthawk Black Pearl"
+    }
+   }
+  },
+  "HON_IntegraR_02": {
+   "car_id": 369,
+   "year": 2002,
+   "make": "Honda",
+   "model": "Integra Type R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Nighthawk Black Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-jp-integra-06",
+      "hg-clreg-dc2"
+     ],
+     "note": "the black metallic; Nighthawk Black Pearl on the DC5 Type R",
+     "runner_up": "Flamenco Black Pearl"
+    },
+    "2": {
+     "name": "Championship White",
+     "code": "NH-0",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-jp-integra-06",
+      "hg-clreg-dc2"
+     ],
+     "note": "the white (the swatch has the metallic flag, Championship White is a solid)",
+     "runner_up": "Premium White Pearl"
+    },
+    "3": {
+     "name": "Sunlight Yellow",
+     "code": "Y-56",
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hg-clreg-dc2",
+      "hg-jp-integra-06"
+     ],
+     "note": "the solid yellow; Sunlight Yellow is the DC2 Type R's yellow, none found for the DC5 (the swatches look like the DC2 set)",
+     "runner_up": "Yellow"
+    }
+   }
+  },
+  "HON_NSXRGT_05": {
+   "car_id": 569,
+   "year": 2005,
+   "make": "Honda",
+   "model": "NSX-R GT",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "HON_NSXR_05": {
+   "car_id": 411,
+   "year": 2005,
+   "make": "Honda",
+   "model": "NSX-R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Grand Prix White",
+     "code": "NH565",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-acura-nsx-05",
+      "hg-atu-nsx-05"
+     ],
+     "note": "the cream-white solid; the 2005 NSX's white (the JDM NSX-R's own white is Championship White NH-0)",
+     "runner_up": "Championship White"
+    },
+    "2": {
+     "name": "Berlina Black",
+     "code": "NH547",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-acura-nsx-05",
+      "hg-atu-nsx-05"
+     ],
+     "note": "the black (the real colour is a solid)"
+    },
+    "3": {
+     "name": "New Formula Red",
+     "code": "R510",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-acura-nsx-05",
+      "hg-atu-nsx-05"
+     ],
+     "note": "the deep solid red (Acura's press kit says Formula Red; the paint list says New Formula Red)",
+     "runner_up": "Formula Red"
+    },
+    "4": {
+     "name": "Silverstone Metallic",
+     "code": "NH630M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-acura-nsx-05",
+      "hg-atu-nsx-05"
+     ],
+     "note": "the grey metallic"
+    },
+    "5": {
+     "name": "Long Beach Blue Pearl",
+     "code": "B510P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-acura-nsx-05",
+      "hg-atu-nsx-05"
+     ],
+     "note": "the dark blue metallic"
+    },
+    "6": {
+     "name": "Imola Orange Pearl",
+     "code": "Y536P",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-acura-nsx-05",
+      "hg-atu-nsx-05"
+     ],
+     "note": "the orange metallic"
+    },
+    "10": {
+     "name": "Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a red metallic; extra swatch beyond the NSX's seven real colours (the sequence skips 7 to 9)"
+    },
+    "11": {
+     "name": "Lime Green",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a yellow-green metallic; extra swatch beyond the NSX's seven real colours (the sequence skips 7 to 9); Spa Yellow Pearl Y52P is a yellow, not this green"
+    },
+    "12": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a pearl white; extra swatch beyond the NSX's seven real colours (the sequence skips 7 to 9)",
+     "runner_up": "Premium White Pearl"
+    },
+    "13": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "likely",
+     "source": [],
+     "note": "a light grey metallic; extra swatch beyond the NSX's seven real colours (the sequence skips 7 to 9)"
+    }
+   }
+  },
+  "HON_NSXR_92": {
+   "car_id": 412,
+   "year": 1992,
+   "make": "Honda",
+   "model": "NSX-R",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": null,
+     "code": null,
+     "kind": "livery-none",
+     "confidence": "certain",
+     "source": [],
+     "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "HON_PreludeSiR_00": {
+   "car_id": 413,
+   "year": 2000,
+   "make": "Honda",
+   "model": "Prelude SiR",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Nighthawk Black Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hg-jp-prelude-01"
+     ],
+     "note": "the black metallic; Nighthawk Black Pearl on Honda Japan's 2001 Prelude page, not checked for 2000",
+     "runner_up": "Flamenco Black Pearl"
+    },
+    "2": {
+     "name": "Milano Red",
+     "code": "R81",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-jp-prelude-01"
+     ],
+     "note": "the red; Milano Red on Honda Japan's 2001 Prelude page (the swatch is a deeper solid)"
+    },
+    "3": {
+     "name": "Sebring Silver Metallic",
+     "code": "NH552M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-jp-prelude-01"
+     ],
+     "note": "the light grey-silver metallic; Sebring Silver on the 2001 page",
+     "runner_up": "Vogue Silver Metallic"
+    }
+   }
+  },
+  "HON_S2000_03": {
+   "car_id": 427,
+   "year": 2003,
+   "make": "Honda",
+   "model": "S2000",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Grand Prix White",
+     "code": "NH565",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hg-hondanews-s2000-03",
+      "hg-atu-s2000-03"
+     ],
+     "note": "the solid white; all seven US 2003 colours are in the seven swatches"
+    },
+    "2": {
+     "name": "Silverstone Metallic",
+     "code": "NH630M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hondanews-s2000-03",
+      "hg-atu-s2000-03"
+     ],
+     "note": "the darker grey metallic; told from Sebring Silver by lightness",
+     "runner_up": "Sebring Silver Metallic"
+    },
+    "3": {
+     "name": "Sebring Silver Metallic",
+     "code": "NH552M",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hg-hondanews-s2000-03",
+      "hg-atu-s2000-03"
+     ],
+     "note": "the lighter grey metallic",
+     "runner_up": "Silverstone Metallic"
+    },
+    "4": {
+     "name": "Berlina Black",
+     "code": "NH547",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hg-hondanews-s2000-03",
+      "hg-atu-s2000-03"
+     ],
+     "note": "the black"
+    },
+    "5": {
+     "name": "New Formula Red",
+     "code": "R510",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hg-hondanews-s2000-03",
+      "hg-atu-s2000-03"
+     ],
+     "note": "the solid red"
+    },
+    "6": {
+     "name": "Spa Yellow",
+     "code": "Y52P",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hg-hondanews-s2000-03",
+      "hg-atu-s2000-03"
+     ],
+     "note": "the solid yellow (Spa Yellow Pearl on the touch-up list)"
+    },
+    "7": {
+     "name": "Suzuka Blue Metallic",
+     "code": "B513M",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "hg-hondanews-s2000-03",
+      "hg-atu-s2000-03"
+     ],
+     "note": "the dark blue metallic (also sold as Nurburgring Blue)"
+    }
+   }
+  }
+ }
+}

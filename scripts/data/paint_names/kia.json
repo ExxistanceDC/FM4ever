@@ -1,0 +1,203 @@
+{
+ "format": 1,
+ "make": "Kia",
+ "about": "Kia paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "hj-autopadre-forte-koup": {
+   "url": "https://www.autopadre.com/colors/kia-forte-koup",
+   "what": "AutoPadre, 2010 Kia Forte Koup colours: Bright Silver Metallic, Copperhead Metallic, Corsa Blue Metallic, Ebony Black, Racing Red, Titanium Metallic (seen as a search snippet; 2011 list adds Clear White); the Washington Times (3 Dec 2010) names Titanium, Spicy Red, Corsa Blue, Copperhead and Racing Red"
+  },
+  "hj-kia-ceed-2010": {
+   "url": "https://www.conceptcarz.com/vehicle/z17401/Kia-Ceed.aspx",
+   "what": "Kia cee'd 2010 facelift launch text (seen as a search snippet from two pages): five new colours, four metallics Phoenix Silver, Sirius Silver, Infra Red, Byte Blue, and one solid Clyde Blue; seven carried over: Cassa White, Machine Silver, Dakar Yellow, Oil Blue, Pewter Beige, Piston Gray, Black Pearl; a first-drive review calls Infra Red 'an angry cherry hue'"
+  }
+ },
+ "cars": {
+  "KIA_Ceed_11": {
+   "car_id": 1364,
+   "year": 2011,
+   "make": "Kia",
+   "model": "cee'd",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Infra Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-kia-ceed-2010"
+     ],
+     "note": "a deep red metallic ('an angry cherry hue'); UK facelift palette (the 2011 list was not found), matched by look"
+    },
+    "2": {
+     "name": "Cassa White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-kia-ceed-2010"
+     ],
+     "note": "the solid white (the swatch has a faint blue-green tint); UK facelift palette (the 2011 list was not found), matched by look",
+     "runner_up": "Clyde Blue"
+    },
+    "3": {
+     "name": "Byte Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-kia-ceed-2010"
+     ],
+     "note": "a dark navy metallic; Oil Blue is the older dark blue; UK facelift palette (the 2011 list was not found), matched by look",
+     "runner_up": "Oil Blue"
+    },
+    "4": {
+     "name": "Black Pearl",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-kia-ceed-2010"
+     ],
+     "note": "the black metallic; UK facelift palette (the 2011 list was not found), matched by look"
+    },
+    "5": {
+     "name": "Sirius Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-kia-ceed-2010"
+     ],
+     "note": "a dark grey metallic; told from the other greys by lightness only; UK facelift palette (the 2011 list was not found), matched by look",
+     "runner_up": "Piston Gray"
+    },
+    "6": {
+     "name": "Machine Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-kia-ceed-2010"
+     ],
+     "note": "a mid grey metallic; Machine Silver or Phoenix Silver, told by lightness only; UK facelift palette (the 2011 list was not found), matched by look",
+     "runner_up": "Phoenix Silver"
+    },
+    "7": {
+     "name": "Pewter Beige",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-kia-ceed-2010"
+     ],
+     "note": "a grey-beige metallic; UK facelift palette (the 2011 list was not found), matched by look"
+    },
+    "8": {
+     "name": "Piston Gray",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-kia-ceed-2010"
+     ],
+     "note": "the darkest grey metallic; UK facelift palette (the 2011 list was not found), matched by look",
+     "runner_up": "Sirius Silver"
+    }
+   }
+  },
+  "KIA_ForteKoup_10": {
+   "car_id": 1259,
+   "year": 2010,
+   "make": "Kia",
+   "model": "Forte Koup",
+   "origin": "FM4 base game (disc 1)",
+   "swatches": {
+    "1": {
+     "name": "Racing Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autopadre-forte-koup"
+     ],
+     "note": "the bright solid red",
+     "runner_up": "Spicy Red"
+    },
+    "2": {
+     "name": "Spicy Red",
+     "code": null,
+     "kind": "factory",
+     "confidence": "guess",
+     "source": [
+      "hj-autopadre-forte-koup"
+     ],
+     "note": "a dark red metallic; Spicy Red is the Koup's second red",
+     "runner_up": "Racing Red"
+    },
+    "3": {
+     "name": "Copperhead",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autopadre-forte-koup"
+     ],
+     "note": "a copper red-brown metallic (Copperhead Metallic)"
+    },
+    "4": {
+     "name": "Corsa Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autopadre-forte-koup"
+     ],
+     "note": "the blue metallic"
+    },
+    "5": {
+     "name": "Titanium",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autopadre-forte-koup"
+     ],
+     "note": "the dark grey metallic (Titanium Metallic)"
+    },
+    "6": {
+     "name": "Bright Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autopadre-forte-koup"
+     ],
+     "note": "the very light silver metallic (Bright Silver Metallic)",
+     "runner_up": "Clear White"
+    },
+    "7": {
+     "name": "Clear White",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autopadre-forte-koup"
+     ],
+     "note": "the solid white (Clear White is listed from 2011; the 2010 white was not found)"
+    },
+    "8": {
+     "name": "Ebony Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "hj-autopadre-forte-koup"
+     ],
+     "note": "the solid black"
+    }
+   }
+  }
+ }
+}

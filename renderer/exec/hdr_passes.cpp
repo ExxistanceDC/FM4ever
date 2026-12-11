@@ -71,7 +71,7 @@ struct ToneMapConstants {
 // not (uv0 = the screen's uv; earlier the race's turn was assumed everywhere, and the
 // menus' scene was recomputed upside down). False when the quad is not one this can map.
 bool ToneMapUvMap(const RegisterFile& regs, const DxbcShader& vs, const uint8_t* data,
-                  uint64_t length, uint32_t raster_x, uint32_t raster_y, float map[4]) {
+                  uint64_t length, Ratio raster_x, Ratio raster_y, float map[4]) {
   const auto& bindings = vs.vertex_bindings();
   if (bindings.empty() || bindings[0].attributes.size() < 2) return false;
   const auto& binding = bindings[0];
@@ -123,8 +123,8 @@ bool ToneMapUvMap(const RegisterFile& regs, const DxbcShader& vs, const uint8_t*
   // A pixel's centre: at .5 of its screen coordinate with OpenGL's centres (FM4's), else at .0.
   const float centre =
       regs.Get<reg::PA_SU_VTX_CNTL>().pix_center == xenos::PixelCenter::kD3DZero ? 0.5f : 0.0f;
-  map[0] = ax / float(raster_x);
-  map[1] = ay / float(raster_y);
+  map[0] = ax / raster_x.value();
+  map[1] = ay / raster_y.value();
   map[2] = uv0[0][0] - ax * (screen[0][0] + centre);
   map[3] = uv0[0][1] - ay * (screen[0][1] + centre);
   return true;
@@ -320,7 +320,7 @@ bool Executor::StartHdrCoverage(Edram::RenderTarget& target, const int32_t rect[
   std::copy(offset, offset + 2, cover.target_offset);
   // The band's EDRAM tiles: its rows in the target (guest rows; a tile row is 16 of them, 8 with
   // MSAA) times the target's pitch.
-  const uint32_t rows = uint32_t(std::max(rect[3] + offset[1], 0)) / std::max(target.raster_y, 1u);
+  const uint32_t rows = target.raster_y.Guest(uint32_t(std::max(rect[3] + offset[1], 0)));
   const uint32_t tile_rows = target.samples_log2 ? 8 : 16;
   cover.edram_end = target.base + target.pitch_tiles * ((rows + tile_rows - 1) / tile_rows);
   cover.draws = 0;
@@ -438,7 +438,7 @@ bool Executor::PrepareSunFlareShadow(const Edram::RenderTarget& target) {
     device_.CreateRenderTargetView(shadow.resource.get(), &rtv, shadow.rtv);
   }
   // The layer: the scene texture's size at the target's raster (FM4's frame, 1280x720).
-  const uint32_t width = 1280 * target.raster_x, height = 720 * target.raster_y;
+  const uint32_t width = target.raster_x.Host(1280), height = target.raster_y.Host(720);
   if (sun_flare_.layer) {
     const gfx::TextureDesc d = device_.TextureDescOf(sun_flare_.layer.get());
     if (d.width != width || d.height != height) {
@@ -519,7 +519,7 @@ void Executor::RecordHdrToneMap(const DrawInput& input, const DxbcShader& vs,
   // The last band's 2D layer (predicated tiling) ends here.
   EndHdrCoverage();
   const RegisterFile& regs = *input.regs;
-  const uint32_t raster_x = target.raster_x, raster_y = target.raster_y;
+  const Ratio raster_x = target.raster_x, raster_y = target.raster_y;
   // The composite is read as the 10-bit colour the game's 2_10_10_10 target holds.
   if (target.depth || target.draw_format != gfx::Format::kR10G10B10A2Unorm ||
       target.samples_log2 == 1) {
@@ -574,9 +574,8 @@ void Executor::RecordHdrToneMap(const DrawInput& input, const DxbcShader& vs,
   if (x1 <= x0 || y1 <= y0) return;
   // The target must hold the band where the passes write and read it (as scene hold checks).
   {
-    const int32_t rx = int32_t(raster_x), ry = int32_t(raster_y);
-    const int32_t left = (x0 + offset_x) * rx, top = (y0 + offset_y) * ry;
-    const int32_t right = (x1 + offset_x) * rx, bottom = (y1 + offset_y) * ry;
+    const int32_t left = raster_x.HostSigned(x0 + offset_x), top = raster_y.HostSigned(y0 + offset_y);
+    const int32_t right = raster_x.HostSigned(x1 + offset_x), bottom = raster_y.HostSigned(y1 + offset_y);
     if (left < 0 || top < 0 || right > int32_t(target.host_width) || bottom > int32_t(target.host_height)) {
       if (hdr_logged_ < 4) {
         ++hdr_logged_;
@@ -586,7 +585,7 @@ void Executor::RecordHdrToneMap(const DrawInput& input, const DxbcShader& vs,
       return;
     }
   }
-  const uint32_t width = kWidth * raster_x, height = kHeight * raster_y;
+  const uint32_t width = raster_x.Host(uint32_t(kWidth)), height = raster_y.Host(uint32_t(kHeight));
   // Where the quad samples the scene.
   float uv_map[4];
   {
@@ -607,7 +606,7 @@ void Executor::RecordHdrToneMap(const DrawInput& input, const DxbcShader& vs,
     }
     // Placed (x' = a x + b): a host pixel's centre s' was s = (s' - b raster) / a in the quad.
     if (squeeze.active && squeeze.a > 0.0f) {
-      uv_map[2] -= squeeze.b * float(raster_x) * uv_map[0] / squeeze.a;
+      uv_map[2] -= squeeze.b * raster_x.value() * uv_map[0] / squeeze.a;
       uv_map[0] /= squeeze.a;
     }
   }
@@ -662,10 +661,10 @@ void Executor::RecordHdrToneMap(const DrawInput& input, const DxbcShader& vs,
   // input, never uses it).
   const bool flare = hdr_.enabled && sun_flare_.written && sun_flare_.layer;
   c.adjust[3] = flare ? 1.0f : 0.0f;
-  c.rect[0] = x0 * int32_t(raster_x);
-  c.rect[1] = y0 * int32_t(raster_y);
-  c.rect[2] = x1 * int32_t(raster_x);
-  c.rect[3] = y1 * int32_t(raster_y);
+  c.rect[0] = raster_x.HostSigned(x0);
+  c.rect[1] = raster_y.HostSigned(y0);
+  c.rect[2] = raster_x.HostSigned(x1);
+  c.rect[3] = raster_y.HostSigned(y1);
   c.screen[0] = float(width);
   c.screen[1] = float(height);
   c.screen[2] = 1.0f / float(width);
@@ -719,8 +718,10 @@ void Executor::RecordHdrToneMap(const DrawInput& input, const DxbcShader& vs,
   c.curve[3] = std::max(hdr_.peak_nits / std::max(hdr_.paper_white_nits, 1.0f), 1.0f);
 
   // The render target's pixel of a screen pixel (host pixels): the window offset moved the band.
-  c.target_offset[0] = offset_x * int32_t(raster_x);
-  c.target_offset[1] = offset_y * int32_t(raster_y);
+  // (At a fractional scale with a window offset, rect + offset may be a pixel off the band's
+  // Host(x + offset) edge checked above; B3. FM4's tone-map bands are at offset 0.)
+  c.target_offset[0] = raster_x.HostSigned(offset_x);
+  c.target_offset[1] = raster_y.HostSigned(offset_y);
   std::copy(uv_map, uv_map + 4, c.uv_map);
 
   // Descriptors: the constants, the seven inputs, the two outputs.
@@ -825,7 +826,7 @@ void Executor::RecordHdrToneMap(const DrawInput& input, const DxbcShader& vs,
     REXLOG_INFO("[hdr] tone-map draw {} (ps {:016X}): guest rows {}-{} at {}x{}; the game's "
                 "curve A {:.3f} B {:.3f}, white {:.3f}; knee {:.2f} at e x {:.3f} (display {:.3f}, "
                 "slope {:.3f}), peak {:.2f}x paper white",
-                input.index, shader.pixel_shader, y0, y1, raster_x, raster_y, a, b, w, hdr_.knee,
+                input.index, shader.pixel_shader, y0, y1, raster_x.ToString(), raster_y.ToString(), a, b, w, hdr_.knee,
                 knee_ex, c.curve[1], c.curve[2], c.curve[3]);
   }
 }

@@ -1,9 +1,11 @@
-// A line under the car colour screen's swatches that follows the highlighted swatch (the UI half). In the
-// development build only (fm4_debug_paint_name, default on there; the end-user build has no such line): it
-// shows the swatch's paint name from the table bin\paint-names.tsv (game\paint_names.h, section 12), nothing
-// for a race livery, and for a swatch the table does not cover a placeholder, "PAINT <n> - <RRGGBB>" (the
-// swatch's place and its Combo_Colors RGB); in the button bar's font, size and colour. The three hooks below
-// are in both builds (the hook set is the same); in the end-user build they only call the game's functions.
+// A line under the car colour screen's swatches that follows the highlighted swatch (the UI half). In
+// both builds since 0.7.5 (the development build can turn it off and move it, fm4_debug_paint_name*):
+// it shows the swatch's paint name from the table bin\paint-names.tsv (game\paint_names.h, section
+// 12) over the names of the ports converted on this PC (the saves folder's fm4_port_paints.tsv,
+// section 16), nothing for a race livery or for a car with a single swatch (paint_names.h Decide: the
+// screen hides its picker then), and for a swatch the table does not cover nothing in the end-user
+// build and in the development build a placeholder, "PAINT <n> - <RRGGBB>" (the swatch's place and
+// its Combo_Colors RGB); in the button bar's font, size and colour.
 //
 // The table's key is the car's Data_Car.MediaName and the swatch's Combo_Colors.Sequence, read from the colour list's
 // item (+8), never the swatch's place: 12 cars' Sequences have gaps (FER_360_99 has no 4 and 6, so its 4th swatch is
@@ -103,7 +105,6 @@
 
 #include "game/guest_call.h"
 
-#if FM4EVER_DEV_TOOLS
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -111,9 +112,10 @@
 
 #include <fm4setup/install_layout.h>
 #include <rex/filesystem.h>
+#include <rex/runtime.h>
+#include <rex/system/kernel_state.h>
 
 #include "game/paint_names.h"
-#endif
 
 REX_EXTERN(__imp__sub_82518930);
 REX_EXTERN(__imp__sub_824FFFD8);
@@ -132,7 +134,23 @@ REXCVAR_DEFINE_DOUBLE(fm4_debug_paint_name_y, -19.0, "FM4",
                       "bar's row; the swatches' row is about +50)");
 REXCVAR_DEFINE_DOUBLE(fm4_debug_paint_name_scale, 1.0, "FM4",
                       "Test aid: the paint name line's size (1 = the button bar's labels)");
+#endif
 REXCVAR_DECLARE(bool, fm4_hide_car_tokens);  // game\car_tokens.cpp
+
+namespace {
+// The line's switch and place: the development build's test aids above, the end-user build their defaults.
+#if FM4EVER_DEV_TOOLS
+bool LineOn() { return REXCVAR_GET(fm4_debug_paint_name); }
+double LineX() { return REXCVAR_GET(fm4_debug_paint_name_x); }
+double LineY() { return REXCVAR_GET(fm4_debug_paint_name_y); }
+double LineScale() { return REXCVAR_GET(fm4_debug_paint_name_scale); }
+#else
+constexpr bool LineOn() { return true; }
+constexpr double LineX() { return -569.0; }
+constexpr double LineY() { return -19.0; }
+constexpr double LineScale() { return 1.0; }
+#endif
+}  // namespace
 
 REX_EXTERN(sub_82360908);  // text element: set text (handle, TRef*)
 REX_EXTERN(sub_822FECC0);  // an element's float attribute: set (scene, element, hash, f1)
@@ -175,6 +193,8 @@ constexpr uint32_t kDatabaseGlobal = 0x82DC44B4;
 constexpr uint32_t kDatabasePrepare = 0x18;              // (out record set, connection, SQL text)
 constexpr uint32_t kRecordRelease = 0x8, kRecordText = 0x38;  // GetText(record set, row, column, 0)
 constexpr const char* kTableFile = "paint-names.tsv";    // in bin\ (fm4setup::BinFolder)
+// the names of the ports converted on this PC, in the saves folder (PROFILE_TABLE)
+constexpr const char* kPortsTableFile = "fm4_port_paints.tsv";
 
 
 
@@ -255,31 +275,36 @@ Highlight g_highlight;
 Label g_label;
 std::unordered_map<uint32_t, std::string> g_media;  // car id -> its MediaName ("" = the query found none)
 
+// One table file added to `table` (its rows over those already there); false when there is no such file.
+bool AddTable(const std::filesystem::path& file, fm4::paint_names::Table& table) {
+  std::ifstream in(file, std::ios::binary);
+  if (!in) return false;
+  const size_t rows = table.rows, skipped = table.skipped;
+  const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  fm4::paint_names::Parse(text, table);
+  REXLOG_INFO("[paint name] {}: {} swatches{}", fm4setup::PathToUtf8(file), table.rows - rows,
+              table.skipped > skipped ? fmt::format(", {} lines not understood", table.skipped - skipped)
+                                      : std::string());
+  return true;
+}
+
 // The table, read once, when the line is first shown (the caller holds g_mutex).
 const fm4::paint_names::Table& Names() {
   static fm4::paint_names::Table table;
   static bool loaded = false;
   if (loaded) return table;
   loaded = true;
+  // The ports converted on this PC: their names made at install from the player's own source game
+  // files, in the saves folder beside the content store, fm4_ports.json's neighbour.
+  // Read first, so the hand-made tables' rows below win over it.
+  if (auto* kernel = REX_KERNEL_STATE(); kernel && kernel->emulator()) {
+    AddTable(kernel->emulator()->user_data_root() / kPortsTableFile, table);
+  }
   const std::filesystem::path path = fm4setup::BinFolder(rex::filesystem::GetExecutableFolder()) / kTableFile;
-  std::ifstream in(path, std::ios::binary);
-  if (!in) {
-    REXLOG_WARN("[paint name] no {}: every swatch shows the placeholder", fm4setup::PathToUtf8(path));
+  if (!AddTable(path, table)) {
+    REXLOG_WARN("[paint name] no {}: a swatch its table would name shows the placeholder", fm4setup::PathToUtf8(path));
     return table;
   }
-  const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-  fm4::paint_names::Parse(text, table);
-  REXLOG_INFO("[paint name] {}: {} swatches{}", fm4setup::PathToUtf8(path), table.rows,
-              table.skipped ? fmt::format(", {} lines not understood", table.skipped) : std::string());
-
-
-
-
-
-
-
-
-
 
 
 
@@ -315,12 +340,12 @@ const std::string& MediaName(Guest& g, uint32_t car) {
   return media;
 }
 
-// The line's text for a swatch, and what it is (for the log).
-std::string LineText(Guest& g, uint32_t car, uint32_t sequence, uint32_t index, uint32_t rgb, std::string* what) {
+// The line's text for a swatch of a car with `swatches` colours, and what it is (for the log).
+std::string LineText(Guest& g, uint32_t car, uint32_t sequence, uint32_t index, uint32_t swatches, uint32_t rgb,
+                     std::string* what) {
   const std::string& media = MediaName(g, car);
   std::string name;
-  const fm4::paint_names::Found found =
-      media.empty() ? fm4::paint_names::Found::kNone : fm4::paint_names::Lookup(Names(), media, sequence, &name);
+  const fm4::paint_names::Found found = fm4::paint_names::Decide(Names(), media, sequence, swatches, &name);
   switch (found) {
     case fm4::paint_names::Found::kName:
       *what = fmt::format("{} {}: '{}'", media, sequence, name);
@@ -328,12 +353,23 @@ std::string LineText(Guest& g, uint32_t car, uint32_t sequence, uint32_t index, 
     case fm4::paint_names::Found::kLivery:
       *what = fmt::format("{} {}: a race livery, no line", media, sequence);
       return std::string();
+    case fm4::paint_names::Found::kSingle:
+      *what = fmt::format("{} {}: the car's only swatch (the picker is hidden), no line", media, sequence);
+      return std::string();
     case fm4::paint_names::Found::kNone:
       break;
   }
+#if FM4EVER_DEV_TOOLS
   *what = media.empty() ? std::string("no MediaName: the placeholder")
                         : fmt::format("{} {}: not in the table, the placeholder", media, sequence);
   return fmt::format("PAINT {} - {:06X}", index + 1, rgb);
+#else
+  // The player's build shows no placeholder: a swatch no table names has no line.
+  (void)index, (void)rgb;
+  *what = media.empty() ? std::string("no MediaName, no line") : fmt::format("{} {}: not in the table, no line", media,
+                                                                             sequence);
+  return std::string();
+#endif
 }
 
 uint32_t State(const uint8_t* base) {
@@ -410,7 +446,7 @@ void Tick(PPCContext& ctx, uint8_t* base, uint32_t screen) {
   const uint32_t state = State(base);
   // Outside the dealership the set-up has hidden the price block (HIDE_BUY_INFO, header).
   const bool dealership = state && Load32(base, state) == kFlowDealership;
-  const bool on = REXCVAR_GET(fm4_debug_paint_name) && REXCVAR_GET(fm4_hide_car_tokens);
+  const bool on = LineOn() && REXCVAR_GET(fm4_hide_car_tokens);
 
   std::lock_guard lock(g_mutex);
   Label& l = g_label;
@@ -472,14 +508,14 @@ void Tick(PPCContext& ctx, uint8_t* base, uint32_t screen) {
                   "shown again, its {} other texts hidden", l.group.element, l.group.opacity0, l.text_count);
     }
   }
-  const double x = REXCVAR_GET(fm4_debug_paint_name_x), y = REXCVAR_GET(fm4_debug_paint_name_y);
-  const double size = REXCVAR_GET(fm4_debug_paint_name_scale);
+  const double x = LineX(), y = LineY();
+  const double size = LineScale();
   if (int64_t(index) != l.shown || x != l.x || y != l.y || size != l.scale) {
     const uint32_t car = Load32(base, list + kColoursCar);
     std::string what;
-    const std::string text = LineText(g, car, sequence, index, rgb, &what);
+    const std::string text = LineText(g, car, sequence, index, (end - begin) / kItemSize, rgb, &what);
     if (text.empty()) {
-      // A race livery: no line (the element keeps its place and size, with nothing in it).
+      // A race livery or a car's only swatch: no line (the element keeps its place and size, with nothing in it).
       SetText(g, e, "");
       REXLOG_INFO("[paint name] car {} swatch {} (Sequence {}): {}", car, index + 1, sequence, what);
     } else {
@@ -548,38 +584,29 @@ void TearDown(PPCContext& ctx, uint8_t* base, uint32_t screen) {
 }
 
 void NoteHighlight(const uint8_t* base, uint32_t screen, uint32_t index) {
-  if (!REXCVAR_GET(fm4_debug_paint_name)) return;
+  if (!LineOn()) return;
   if (!Plausible(screen) || Load32(base, screen) != kScreenVtable) return;
   std::lock_guard lock(g_mutex);
   g_highlight = {screen, Load32(base, screen + kText + kHandleElement), index};
 }
 
 }  // namespace
-#endif  // FM4EVER_DEV_TOOLS
 
 // CCarColorSelect's listener for its chip bar (r4 = the event, r6 = the swatch's index).
 REX_HOOK_RAW(sub_82518930) {
-#if FM4EVER_DEV_TOOLS
   if (ctx.r4.u32 == kEventHighlight) NoteHighlight(base, ctx.r3.u32, ctx.r6.u32);
-#endif
   __imp__sub_82518930(ctx, base);
 }
 
 // CCarColorSelect's update, every frame the screen is up.
 REX_HOOK_RAW(sub_824FFFD8) {
-#if FM4EVER_DEV_TOOLS
   const uint32_t screen = ctx.r3.u32;
-#endif
   __imp__sub_824FFFD8(ctx, base);
-#if FM4EVER_DEV_TOOLS
   Tick(ctx, base, screen);
-#endif
 }
 
 // CCarColorSelect's tear-down (slot 4), before the game's.
 REX_HOOK_RAW(sub_824E8708) {
-#if FM4EVER_DEV_TOOLS
   TearDown(ctx, base, ctx.r3.u32);
-#endif
   __imp__sub_824E8708(ctx, base);
 }

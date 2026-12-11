@@ -1,5 +1,5 @@
 // Passes over the frame to present (Executor::FadeSwapSides, Executor::ResampleToShape,
-// Executor::DrawOverlayText). The swap texture is a cached texture later draws may sample, so each pass copies it into a texture of its
+// Executor::BlurBackdrop, Executor::DrawOverlayText). The swap texture is a cached texture later draws may sample, so each pass copies it into a texture of its
 // own with a compute shader that changes part of it, recorded into the open list after
 // PrepareSwapTexture; the presenter shows the last copy. Nothing here reaches guest memory or the
 // frame's resolves.
@@ -16,7 +16,14 @@
 namespace renderer::exec {
 
 namespace shaders {
-// FM4ever's own (DXC, shaders\side_fade.hlsl, shaders\text_overlay.hlsl, shaders\present_resample.hlsl).
+// FM4ever's own (DXC, shaders\side_fade.hlsl, shaders\text_overlay.hlsl, shaders\present_resample.hlsl,
+// shaders\backdrop_blur.hlsl).
+#include "backdrop_blur_cs.h"
+#include "backdrop_blur_cs_spv.h"
+#include "backdrop_compose_cs.h"
+#include "backdrop_compose_cs_spv.h"
+#include "backdrop_down_cs.h"
+#include "backdrop_down_cs_spv.h"
 #include "present_resample_cs.h"
 #include "present_resample_cs_spv.h"
 #include "side_fade_cs.h"
@@ -130,6 +137,9 @@ bool Executor::FadeSwapSides(const Textures::BoundTextureInfo& in, float keep, f
 
 bool Executor::ResampleToShape(const Textures::BoundTextureInfo& in, float frame_wide,
                                Textures::BoundTextureInfo* out, bool hudless) {
+  // Whole scales: unequal ones leave host pixels off the screen's shape. A fractional scale from
+  // the shape rule has square host pixels already, so its trigger becomes "shown width differs"
+  // alone (B5).
   if (!in.resource || scale_.x == scale_.y || !in.width || !in.height) return false;
   const gfx::TextureDesc source = device_.TextureDescOf(in.resource);
   const uint32_t width = source.width, height = source.height;
@@ -228,6 +238,67 @@ bool Executor::DrawOverlayText(const Textures::BoundTextureInfo& in,
         return true;
       },
       width, height);
+}
+
+namespace {
+
+// The shader's root constants (BlurConstants in shaders\backdrop_blur.hlsl).
+struct BlurConstants {
+  uint32_t axis, radius;
+  float sigma, strength, dim;
+  uint32_t alpha_channel, pad[2];
+};
+static_assert(sizeof(BlurConstants) == 8 * sizeof(uint32_t));
+
+}  // namespace
+
+bool Executor::BlurBackdrop(const Textures::BoundTextureInfo& in, float strength, float radius, float dim,
+                            Textures::BoundTextureInfo* out) {
+  if (!in.resource || strength <= 0.0f) return false;
+  const gfx::TextureDesc source = device_.TextureDescOf(in.resource);
+  if (!source.width || !source.height) return false;
+  const uint32_t quarter_width = (source.width + 3) / 4, quarter_height = (source.height + 3) / 4;
+  // Sigma: half the reach, in quarter texels; taps to three sigmas.
+  const float sigma = std::max(0.5f, radius * float(source.height) * 0.5f / 4.0f);
+  BlurConstants c = {};
+  c.radius = uint32_t(std::ceil(3.0f * sigma));
+  c.sigma = sigma;
+  c.strength = std::clamp(strength, 0.0f, 1.0f);
+  c.dim = std::clamp(dim, 0.0f, 1.0f);
+  c.alpha_channel = AlphaChannel(in.mapping);
+  uint32_t constants[sizeof(BlurConstants) / 4];
+  // 1. A quarter of the size, in 16-bit float.
+  Textures::BoundTextureInfo down, across, along;
+  std::memcpy(constants, &c, sizeof(c));
+  if (!RunPresentPass(backdrop_down_, "backdrop down", FM4_OWN_SHADER(backdrop_down_cs), constants,
+                      uint32_t(std::size(constants)), in, &down, gfx::Format::kR16G16B16A16Float, 0, {},
+                      quarter_width, quarter_height)) {
+    return false;
+  }
+  // 2. The Gaussian across, then down.
+  c.axis = 0;
+  std::memcpy(constants, &c, sizeof(c));
+  if (!RunPresentPass(backdrop_across_, "backdrop blur across", FM4_OWN_SHADER(backdrop_blur_cs), constants,
+                      uint32_t(std::size(constants)), down, &across, gfx::Format::kR16G16B16A16Float)) {
+    return false;
+  }
+  c.axis = 1;
+  std::memcpy(constants, &c, sizeof(c));
+  if (!RunPresentPass(backdrop_along_, "backdrop blur down", FM4_OWN_SHADER(backdrop_blur_cs), constants,
+                      uint32_t(std::size(constants)), across, &along, gfx::Format::kR16G16B16A16Float)) {
+    return false;
+  }
+  // 3. Back to full size over the frame (t0), from the blurred quarter (t1), darkened and mixed.
+  gfx::Resource* blurred = along.resource;
+  return RunPresentPass(backdrop_compose_, "backdrop compose", FM4_OWN_SHADER(backdrop_compose_cs), constants,
+                        uint32_t(std::size(constants)), in, out, gfx::Format::kUnknown, 0,
+                        [this, blurred](gfx::CpuDescriptor cpu) {
+                          gfx::ViewDesc view;
+                          view.format = gfx::Format::kR16G16B16A16Float;
+                          view.mip_levels = 1;
+                          device_.CreateShaderResourceView(blurred, &view, cpu);
+                          return true;
+                        });
 }
 
 std::vector<uint8_t> SwapImageRgb8(const Executor::Image& image, uint32_t srv_format,

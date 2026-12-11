@@ -20,6 +20,7 @@
 #include <windows.h>
 #endif
 
+#include "app/input_gate.h"
 #include "app/pad_style.h"
 
 using rex::X_RESULT;  // X_ERROR_* macros cast to the unqualified name
@@ -36,6 +37,8 @@ namespace {
 std::atomic<rex::input::InputSystem*> g_input_system{nullptr};
 std::mutex g_mutex;
 std::unordered_map<uint16_t, bool> g_was_down;  // per queried mask
+std::atomic<bool> g_one_device{false};          // GuestReadsOnly in force
+input_gate::Gate g_gate;                        // under g_mutex: the game-side features' view (input_gate.h)
 }  // namespace
 
 void SetInputSystem(rex::input::InputSystem* input_system) {
@@ -97,18 +100,17 @@ void FirstPadFollowsPress(bool follow) {
 bool ConsumeButtonPress(uint16_t mask) {
   auto* input = g_input_system.load();
   if (!input) return false;
-
-  bool down = false;
-  for (uint32_t user = 0; user < rex::input::kMaxGuestUsers; ++user) {
-    rex::input::X_INPUT_STATE state = {};
-    if (input->GetStateForUI(user, &state) == X_ERROR_SUCCESS &&
-        (static_cast<uint16_t>(state.gamepad.buttons) & mask)) {
-      down = true;
-    }
-  }
+  PadState raw;
+  ReadPadsForUI(&raw);
 
   std::lock_guard lock(g_mutex);
   bool& was_down = g_was_down[mask];
+  // While a page owns the controller nothing is a press here; what is held then is not one after it either.
+  if (g_gate.blocked()) {
+    was_down = (raw.buttons & mask) != 0;
+    return false;
+  }
+  const bool down = (g_gate.Filter(raw).buttons & mask) != 0;
   const bool pressed = down && !was_down;
   was_down = down;
   if (pressed) {
@@ -120,6 +122,19 @@ bool ConsumeButtonPress(uint16_t mask) {
 }
 
 bool ReadPads(PadState* state) {
+  PadState raw;
+  const bool any = ReadPadsForUI(&raw);
+  std::lock_guard lock(g_mutex);
+  *state = g_gate.Filter(raw);
+  return any;
+}
+
+bool GuestBlocked() {
+  std::lock_guard lock(g_mutex);
+  return g_gate.blocked();
+}
+
+bool ReadPadsForUI(PadState* state) {
   *state = {};
   auto* input = g_input_system.load();
   if (!input) return false;
@@ -141,22 +156,58 @@ bool ReadPads(PadState* state) {
 }
 
 void BlockGuest() {
+  {
+    std::lock_guard lock(g_mutex);
+    g_gate.Block();
+  }
   if (auto* input = g_input_system.load()) input->AddUIInputBlocker();
 }
 
 void UnblockGuest() {
+  PadState held;
+  ReadPadsForUI(&held);
+  {
+    std::lock_guard lock(g_mutex);
+    g_gate.Unblock(held);
+  }
+  if (auto* input = g_input_system.load()) input->RemoveUIInputBlocker();
+}
+
+void HideFromGame() {
+  {
+    std::lock_guard lock(g_mutex);
+    g_gate.HideGame();
+  }
+  if (auto* input = g_input_system.load()) input->AddUIInputBlocker();
+}
+
+void ShowToGame() {
+  PadState held;
+  ReadPadsForUI(&held);
+  {
+    std::lock_guard lock(g_mutex);
+    g_gate.ShowGame(held);
+  }
   if (auto* input = g_input_system.load()) input->RemoveUIInputBlocker();
 }
 
 void GuestReadsOnly(const std::string& guid) {
   auto* input = g_input_system.load();
   if (!input) return;
+  g_one_device = true;
   input->SetGuestDeviceFilter(
       [guid](const rex::input::DeviceInfo& device) { return device.guid == guid; });
 }
 
 void GuestReadsAll() {
+  g_one_device = false;
   if (auto* input = g_input_system.load()) input->SetGuestDeviceFilter({});
+}
+
+bool GuestReadsOneDevice() { return g_one_device.load(); }
+
+void SetGuestButtonFilter(std::function<uint16_t(uint32_t user, uint16_t buttons)> filter) {
+  if (auto* input = g_input_system.load()) input->SetGuestButtonFilter(std::move(filter));
 }
 
 }  // namespace fm4::host_input

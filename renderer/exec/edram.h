@@ -38,8 +38,9 @@ namespace renderer::exec {
 
 class Edram {
  public:
-  // At a resolution scale the EDRAM buffer holds (80 * sx) x (16 * sy) samples per tile (the SDK's
-  // scaled layout) and render targets rasterize at scale.raster_x/y() pixels per guest pixel.
+  // At a resolution scale the EDRAM buffer holds (80 * N) x (16 * N) samples per tile (the SDK's
+  // scaled layout, N = scale.layout_x/y()) and render targets rasterize at scale.raster_x/y()
+  // pixels per guest pixel.
   Edram(gfx::Device& device, ResolutionScale scale) : device_(device), scale_(scale) {}
   ~Edram();
   bool Initialize();
@@ -56,11 +57,11 @@ class Edram {
     uint32_t samples_log2 = 0;  // 0, 1 (2x), 2 (4x)
     uint32_t pitch_tiles = 0;   // tiles per row in this surface's layout (64bpp: 2 per 80 samples)
     bool is_64bpp = false;
-    uint32_t raster_x = 1, raster_y = 1;       // host pixels per guest pixel
+    Ratio raster_x = Ratio(1), raster_y = Ratio(1);  // host pixels per guest pixel
     // Guest pixels: the tile row's width; the rows its resource holds - grown to the rows draws
     // reach, at most max_height, every row the EDRAM can hold from the base.
     uint32_t width = 0, height = 0, max_height = 0;
-    uint32_t host_width = 0, host_height = 0;  // pixels of the host resource (* raster scale)
+    uint32_t host_width = 0, host_height = 0;  // pixels of the host resource (raster Host(width))
     uint32_t index = 0;
     // At ownership epoch bound_epoch, the tiles [base, + bound_length) - those in the tile columns
     // [bound_columns[0], [1]) - were owned by this render target and marked stale in the EDRAM
@@ -110,7 +111,7 @@ class Edram {
   struct Binding {
     bool depth = false;
     uint32_t base = 0, format = 0, samples_log2 = 0, pitch_pixels = 0;
-    uint32_t raster_x = 0, raster_y = 0;
+    Ratio raster_x = Ratio(0), raster_y = Ratio(0);
     // False: the draw only tests against it (a depth buffer without depth or stencil writes) - its
     // tiles are made current in it, but what the EDRAM buffer holds of them stays current too
     // (the scene's 4x depth was dumped again for its second resolve after draws
@@ -172,6 +173,10 @@ class Edram {
                const rex::graphics::draw_util::ResolveInfo& info, gfx::Resource* shared_memory,
                gfx::ResourceState& shared_memory_state, const Textures::HostTexture* host = nullptr,
                bool* host_written = nullptr, bool repeat_ok = false);
+  // The next resolve's destination base's texel on the texture it starts (RB_COPY_DEST_BASE plus
+  // whole 32x32 macro tiles: Executor::ResolveDestOrigin), x | y << 16: at a rational scale the
+  // destination's blocks are counted from the texture's origin.
+  void set_resolve_dest_origin(uint32_t origin) { resolve_dest_origin_ = origin; }
 
   // The render target at a base with a storage format and sample count, if any (debugging; not a
   // released one).
@@ -236,6 +241,10 @@ class Edram {
     uint64_t split_loads = 0, split_cleared_tiles = 0;
     // Loads taken straight from the render target holding their tiles (DirectHandover), and their tiles.
     uint64_t direct_handovers = 0, direct_handover_tiles = 0;
+    // A rational scale: copies from the EDRAM buffer (edram_resolve.hlsl
+    // BUFFER_SOURCE) and clears (edram_fill.hlsl clear); tiles whose rows of unused slots were filled
+    // for a reader of another row layout (PrepareRows).
+    uint64_t buffer_resolves = 0, fraction_clears = 0, sparse_filled_tiles = 0;
   };
   const Stats& stats() const { return stats_; }
   // The render targets' video memory (their resources' allocation sizes), in bytes.
@@ -247,10 +256,12 @@ class Edram {
     return bytes;
   }
   bool stencil_reference_output() const { return stencil_reference_output_; }
-  // The one-pass scene (game\scene_tiling.cpp fm4_scene_one_pass): the game's MSAA
+  // The one-pass scene (game\scene_tiling.cpp; the default, off with
+  // fm4_xbox360_scene_bands): the game's MSAA
   // scene drawn as one tile, its 1280x720 colour and depth taller than the EDRAM - each a target of its
   // own past the tiles the model tracks. Off: as the Xbox 360 (a target's footprint is capped where
-  // the next one starts, nothing drawn past it). Any thread; FM4_DEBUG_SCENE_ONE_PASS=1 too (fpk).
+  // the next one starts, nothing drawn past it). Any thread. fpk sets it from the capture's ir::SceneMode (one
+  // pass when the capture has none); FM4_DEBUG_SCENE_ONE_PASS=1 / =0 overrides either way.
   static void SetOversized(bool on);
   static bool Oversized();
   // Raised whenever the model records work that sets a pipeline or graphics state of its own
@@ -412,8 +423,82 @@ class Edram {
                        const rex::graphics::draw_util::ResolveEdramInfo& edram_info,
                        const rex::graphics::draw_util::ResolveInfo& info);
   void UavBarrier(gfx::CommandList* list);
-  std::array<uint32_t, 8> TransferConstants(const RenderTarget& rt, uint32_t first_tile,
-                                            uint32_t tile_count) const;
+  // The dump / load constants (edram.hlsli EdramConstants); at a rational scale five more: the ratio,
+  // 0, and a rational raster's (TransferCount of them are set).
+  std::array<uint32_t, 13> TransferConstants(const RenderTarget& rt, uint32_t first_tile,
+                                             uint32_t tile_count) const;
+  uint32_t TransferCount() const { return fractional_ ? 13u : 8u; }
+ public:
+  // Whether render targets may take a rational raster (a rational scale, or rational_rasters).
+  bool rational_rasters() const { return fractional_; }
+
+ private:
+
+  // A rational scale: the
+  // FRACTIONAL variants of the dumps, loads, direct resolves and the downscale, the EDRAM buffer's
+  // copies by edram_resolve.hlsl BUFFER_SOURCE and its clears by edram_fill.hlsl clear (both in
+  // place of the SDK's scaled shaders, which would write every slot). The whole-number scales
+  // never take any of these.
+  bool fractional_ = false;
+  // The fraction tables (edram.hlsli FRACTION_TABLES): per pair of render target rasters, the
+  // render target pixel of every slot and the slot of every pixel per axis, and the scale's own slots
+  // (resolve destinations), so the FRACTIONAL dumps, loads and copies look a sample's place up instead of
+  // dividing for it. Made at a raster's first use and kept with the model; bound after a dispatch's other
+  // views (AllocateViews: `count` views, then the tables of `rt`'s rasters, the scale's for none).
+  struct FractionTables {
+    gfx::Ref<gfx::Resource> buffer, upload;
+  };
+  std::map<uint64_t, FractionTables> fraction_tables_;
+  static void BuildFractionTables(const ResolutionScale& scale, Ratio raster_x, Ratio raster_y, uint32_t* out);
+  gfx::Resource* FractionTablesFor(gfx::CommandList* list, Ratio raster_x, Ratio raster_y);
+  DescriptorRange AllocateViews(gfx::CommandList* list, ViewAllocator allocate, void* context, uint32_t count,
+                                const RenderTarget* rt);
+  // The ratio as the shaders take it (edram.hlsli fraction_ratio).
+  uint32_t FractionRatio() const {
+    return (scale_.x.p & 0x1FF) | (((scale_.x.q - 1) & 0x3F) << 9) | ((scale_.y.p & 0x1FF) << 15) |
+           (((scale_.y.q - 1) & 0x3F) << 24);
+  }
+  // A resolve's rectangle's origin on its surface in guest pixels (x | y << 16): where the blocks of
+  // its rows and columns are counted from (the surface at the resolve's original base).
+  static uint32_t ResolveSurfaceOrigin(const rex::graphics::draw_util::ResolveInfo& info,
+                                       const rex::graphics::draw_util::ResolveEdramInfo& edram_info,
+                                       uint32_t original_base);
+  // Whether a resolve leaves the rows of unused slots of its destination out: where every texture
+  // over it counts its blocks as the copy does - texture origins lie whole 32-row macro tiles apart,
+  // so a y denominator dividing 32. Otherwise every row is written (an unused one holding its block's
+  // last host row), as the dense loads of a texture over part of a destination may read it.
+  bool DestRowsSparse() const { return 32 % scale_.y.q == 0; }
+  // The EDRAM buffer's rows of unused slots: dumps and clears leave them out (flags bit
+  // 7), and each tile notes the row layout of its last such writer (sparse_, 1 + RowKey;
+  // 0: every row holds a pixel). A surface of another layout over the tile - another
+  // sample count (2x / 4x sample rows interleave with the slots) or another phase of the
+  // blocks (a base a fraction of the period away) - reads rows the writer left out:
+  // PrepareRows fills them from their blocks' last rows first (edram_fill.hlsl fill_rows).
+  // Off by default (FM4_DEBUG_SPARSE_ROWS=1 turns it on, a test aid): FM4 draws 1x and 2x
+  // / 4x surfaces over the same tiles all the time (the race frame 2600 at 3/2: 3,351
+  // tiles filled for 4,384 dumped), so the fills cost what the rows left out save.
+  bool sparse_rows_ = false;
+  std::array<uint8_t, kTileCount> sparse_{};
+  gfx::Ref<gfx::Pipeline> fill_rows_pipeline_;
+  // A surface's row layout at a tile: its sample rows per pixel row, and its guest row at the tile's
+  // first row modulo the y denominator (blocks repeat every q rows).
+  uint8_t RowKey(uint32_t samples_log2, uint32_t surface_base, uint32_t surface_pitch, uint32_t tile) const {
+    const uint32_t my = samples_log2 >= 1 ? 1 : 0;
+    const uint32_t row = (((tile - surface_base) & (kTileCount - 1)) / std::max(surface_pitch, 1u)) * (16u >> my);
+    return uint8_t(1 + (my | ((row % scale_.y.q) << 1)));
+  }
+  // Before a surface (samples_log2, surface_base, surface_pitch) reads `rows` rows of `row_length`
+  // tiles from `base`, `pitch` apart: tiles left sparse by a writer of another layout are filled.
+  void PrepareRows(gfx::CommandList* list, ViewAllocator allocate, void* context, uint32_t base,
+                   uint32_t row_length, uint32_t rows, uint32_t pitch, uint32_t samples_log2,
+                   uint32_t surface_base, uint32_t surface_pitch);
+  gfx::Ref<gfx::Pipeline> buffer_pipelines_[9];  // BUFFER_SOURCE, by shader
+  gfx::Ref<gfx::Pipeline> fraction_clear_pipeline_;
+  gfx::Ref<gfx::PipelineLayout> fraction_downscale_root_signature_;  // b0 16 constants, u0 + u1
+  gfx::Ref<gfx::Pipeline> fraction_downscale_pipeline_;
+  uint32_t resolve_dest_origin_ = 0;  // set_resolve_dest_origin
+  uint32_t copy_surface_origin_ = 0;  // the copy's ResolveSurfaceOrigin (ScaledCopy, for DirectCopy)
+  uint32_t copy_host_rows_ = 0;       // the copy's destination host rows when its unused rows are left out
 
   // Views that never change, created once in a CPU-only heap and copied into the executor's ring
   // (creating views is far slower than copying them).

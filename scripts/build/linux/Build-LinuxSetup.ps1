@@ -167,6 +167,8 @@ Copy-Item (Join-Path $setupLinux 'FM4ever-Setup') $dist
 Copy-Item (Join-Path $Root 'content\inventory.json') (Join-Path $dist 'bin')
 # The pipeline key list, as the Windows release has it (ReleaseFiles.ps1): bin/, beside inventory.json.
 Copy-Item (Join-Path $gameDist 'bin\pipeline-keys.fm4pkey') (Join-Path $dist 'bin')
+# The paint-name table (shipped since 0.7.5), as the Windows release has it: bin/.
+Copy-Item (Join-Path $gameDist 'bin\paint-names.tsv') (Join-Path $dist 'bin')
 Copy-Item (Join-Path $Root 'THIRD-PARTY-NOTICES.txt'), (Join-Path $Root 'LICENSE.md') $dist
 foreach ($f in 'fonts-selawik\selawk.ttf', 'fonts-selawik\selawkb.ttf', 'fonts-barlow\Barlow-Regular.ttf',
            'fonts-dejavu\ttf\DejaVuSans.ttf', 'fonts-dejavu\ttf\DejaVuSans-Bold.ttf',

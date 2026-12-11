@@ -13,7 +13,8 @@
 
 namespace fm4::presets {
 
-// The PC GRAPHICS rows a preset sets. FAST SCENE is the Linux build's row only.
+// The PC GRAPHICS rows a preset sets. (the scene
+// is always drawn in one pass now, the row gone.)
 enum class Row {
   kUpscaling,
   kInternalResolution,
@@ -23,7 +24,6 @@ enum class Row {
   kMotionBlur,
   kSmoothReflections,
   kSmoothMirror,
-  kFastScene,
 };
 
 // A row's choice under a preset: the index into that row's choices (user_settings.cpp Build).
@@ -40,12 +40,24 @@ constexpr int kLow = 0, kDefault = 1, kUltra = 2, kExtreme = 3, kSteamDeck = 4;
 std::vector<std::string_view> Names(bool linux_build);
 // CUSTOM's index: the last choice.
 int Custom(bool linux_build);
-// The rows `preset` sets (none for CUSTOM or a choice the build does not have).
-std::vector<Target> Targets(int preset, bool linux_build);
+// The rows `preset` sets (none for CUSTOM or a choice the build does not have). `exact_scales`: with the
+// exact scales (user_settings.h ExactScales), where STEAM DECK keeps 720 rows by INTERNAL RESOLUTION DEFAULT.
+std::vector<Target> Targets(int preset, bool linux_build, bool exact_scales = false);
 // Every row some preset sets, once each in Row order: what a move back onto CUSTOM puts back.
 std::vector<Row> SetRows(bool linux_build);
-// The first preset whose rows all read its choices (`choice_of` a row's choice now), else CUSTOM.
-int Match(const std::function<int(Row)>& choice_of, bool linux_build);
+// The preset whose rows all read its choices (`choice_of` a row's choice now), else CUSTOM. `prefer` (a preset, or -1)
+// wins when its rows all hold; otherwise the first that holds, STEAM DECK before DEFAULT: its rows are DEFAULT's and
+// UPSCALING OFF and an INTERNAL RESOLUTION, so a page that holds both is the Deck's preset (no FAST
+// SCENE row tells them apart). The PRESET row passes the choice the player moved to, so picking DEFAULT on such a page
+// still shows DEFAULT.
+int Match(const std::function<int(Row)>& choice_of, bool linux_build, bool exact_scales = false, int prefer = -1);
+
+// A Deck's page saved on STEAM DECK before the exact scales: INTERNAL RESOLUTION MATCH DISPLAY, which drew 720
+// rows there and draws the panel's 800 with them. Such a page moves to DEFAULT, the preset's 720 rows now, and
+// still reads STEAM DECK. True when `choice_of` (a row's choice) reads that page and `saved_fast_scene_on`:
+// the file still holds FAST SCENE ON (fm4_scene_one_pass = true), which STEAM DECK set earlier. Without it the
+// page is DEFAULT's at MATCH DISPLAY, which a player may pick for the panel's 800 rows.
+bool DeckPresetMovesTo720(const std::function<int(Row)>& choice_of, bool saved_fast_scene_on);
 
 // The config key a row sets.
 const char* Key(Row row);

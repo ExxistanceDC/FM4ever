@@ -210,3 +210,14 @@ address = 0x8263AC98
 name = "FM4WorldTourPanelLaps"
 registers = ["r4"]
 after_instruction = true
+
+# GAMEPLAY > TIRE GRIP MORE on the race cars' tyres (fm4\src\game\gameplay_rules.cpp). The car physics
+# loader's tyres sub_828AE7E8 (from sub_828B1560) reads the tyre upgrade's TireCompoundID as text (a
+# std::string) with a virtual call (`bctrl` at 0x828AE848) and keeps it, `mr r23, r3` at 0x828AE850, for the
+# `SELECT * FROM List_TireCompound WHERE TireCompoundID=` that follows (sub_82334510 appends r23 to it).
+# After the mr the hook notes the id r23 holds (which compound the struct's tyres get); it changes nothing.
+[[midasm_hook]]
+address = 0x828AE850
+name = "FM4TireCompound"
+registers = ["r23"]
+after_instruction = true
