@@ -3362,6 +3362,8 @@ void SetupApp::ShotSetup(const ShotSpec& shot, bool large_text, float scale) {
   shot_language_ = shot.page == ShotSpec::Page::kProfile ? shot.variant : 0;
   shot_music_ = shot.page == ShotSpec::Page::kMusic ? shot.variant : -1;
   LoadProfile();
+  ShotBackups();  // SAVE BACKUPS: a made-up list
+  if (shot.page == ShotSpec::Page::kSave && shot.variant == 5) shot_running_ = true;
   if (shot_music_ > 0) {  // a chosen folder (made up; nothing is read)
     music_folder_ = shot_music_ == 3 ? "E:\\Old drive\\Music" : "D:\\Music\\Racing";
     StartMusicCount();
@@ -3572,6 +3574,19 @@ void SetupApp::ShotSetup(const ShotSpec& shot, bool large_text, float scale) {
     case ShotSpec::Dialog::kDeleteSaves:
       ModalDeleteSaves();
       break;
+    case ShotSpec::Dialog::kRestoreSave:
+      if (backups_.size() > 2) ModalRestoreSave();  // ShotBackups picked the third
+      break;
+    case ShotSpec::Dialog::kRestored: {
+      if (backups_.size() <= 2) break;
+      RestoreOutcome r;
+      r.ok = true;
+      r.undo = backups_[1].folder;
+      modal_ = {};
+      modal_.kind = Modal::Kind::kError;
+      ModalRestored(backups_[2], r);
+      break;
+    }
   }
   ShotUpdate(shot.updating);
 }
@@ -3704,6 +3719,10 @@ void SetupApp::Frame() {
       }
       LoadProfile();
       StartScan({}, false);  // the lights again
+    }
+    if (job_ == Job::kRestore) {  // the before-restore copy is in the list now
+      backup_pick_.clear();
+      RefreshBackups(true);
     }
     if (job_ == Job::kInstall) {
       std::lock_guard<std::mutex> lock(mu_);
@@ -4101,7 +4120,7 @@ void SetupApp::Sidebar(float w, float h) {
       // no sub-line: "16 of 16 packs" counted FM4's packs only,
       // beside the ported cars and tracks; the page has the counts
       {Page::kContent, "Optional content", std::string(), have ? (content_ok ? 1 : 2) : 0},
-      {Page::kSave, "Xbox 360 save", "Import an Xbox 360 or Xenia save", 0, false},
+      {Page::kSave, "Saves", "Import an Xbox 360 or Xenia save\xE2\x80\xA6", 0, false},
       // Its own entry, not a panel on Optional
       // content; optional, never a numbered step.
       {Page::kDlss, "NVIDIA DLSS", DlssSidebarText(&dlss_added), dlss_added ? 1 : 0, false},
@@ -4123,7 +4142,7 @@ void SetupApp::Sidebar(float w, float h) {
     // DLSS on Windows and Linux; not elsewhere.
     if (it.page == Page::kDlss && !kDlssHere) continue;
     if (!it.step && first_extra) {
-      // After the steps, unnumbered: the Xbox 360 save page for later imports, the uninstaller.
+      // After the steps, unnumbered: the Saves page for later imports and restoring a backup, the uninstaller.
       dl->AddLine(ImVec2(o.x + S(20), o.y + y + S(10)), ImVec2(o.x + w - S(20), o.y + y + S(10)), kLine);
       y += S(20);
       first_extra = false;
@@ -4232,8 +4251,8 @@ void SetupApp::Sidebar(float w, float h) {
   // and not while the arcade step
   // runs (its toast says so)
   const bool can_play = fs::exists(exe, ec) && game_ok && profile_ok && !GameRunning() && job_ != Job::kInstall &&
-                        job_ != Job::kUninstall && job_ != Job::kUpdate && job_ != Job::kUpdateCheck && !arcade_busy_ &&
-                        shot_arcade_ < 0;
+                        job_ != Job::kUninstall && job_ != Job::kUpdate && job_ != Job::kUpdateCheck &&
+                        job_ != Job::kRestore && !arcade_busy_ && shot_arcade_ < 0;
   if (can_play && !play_ready_logged_) {
     play_ready_logged_ = true;
     SDL_Log("PLAY FM4EVER ready %.1f s after setup started", (SDL_GetTicks() - start_ticks_) / 1000.0);
@@ -5932,7 +5951,7 @@ void SetupApp::PageProfile() {
     ImGui::Dummy(ImVec2(0, S(12)));
     name_field();
     ImGui::Dummy(ImVec2(0, S(6)));
-    Paragraph("Renaming keeps a profile's saves. To bring in another Xbox 360 career, use Xbox 360 save in the "
+    Paragraph("Renaming keeps a profile's saves. To bring in another Xbox 360 career, use Saves in the "
               "sidebar.",
               kDim);
     LanguageSection();
@@ -6056,6 +6075,195 @@ void SetupApp::PageProfile() {
     }
   }
   LanguageSection();
+}
+
+// ---------------------------------------------------------------------------------- save backups
+
+namespace {
+
+// "7.4 MB", "820 KB": a save's size.
+std::string BackupSizeText(uint64_t bytes) {
+  char buf[32];
+  if (bytes >= 1000000000ull) std::snprintf(buf, sizeof(buf), "%.1f GB", double(bytes) / 1e9);
+  else if (bytes >= 10000000ull) std::snprintf(buf, sizeof(buf), "%.0f MB", double(bytes) / 1e6);
+  else if (bytes >= 1000000ull) std::snprintf(buf, sizeof(buf), "%.1f MB", double(bytes) / 1e6);
+  else std::snprintf(buf, sizeof(buf), "%.0f KB", std::max(1.0, double(bytes) / 1e3));
+  return buf;
+}
+
+// The time in a sentence: "today 14:05", "yesterday 09:12", "Tue 8 Dec 21:40".
+std::string BackupWhenInText(const SaveBackup& b) {
+  std::string when = SaveBackupTimeText(b, std::time(nullptr));
+  if (when.rfind("Today", 0) == 0 || when.rfind("Yesterday", 0) == 0) when[0] = char(std::tolower(when[0]));
+  return when;
+}
+
+}  // namespace
+
+void SetupApp::RefreshBackups(bool now) {
+  if (shots_) return;  // --shots: ShotBackups' made-up list
+  const uint64_t t = SDL_GetTicks();
+  if (!now && backups_listed_ && t - backups_listed_ < 3000) return;
+  backups_listed_ = std::max<uint64_t>(t, 1);
+  std::vector<SaveBackup> fresh = ListSaveBackups(layout_.paths.user);
+  for (SaveBackup& b : fresh) {
+    const auto old = std::find_if(backups_.begin(), backups_.end(), [&](const SaveBackup& o) { return o.name == b.name; });
+    b.bytes = old != backups_.end() && old->bytes ? old->bytes : SaveBackupBytes(b.folder);
+  }
+  backups_ = std::move(fresh);
+  if (std::none_of(backups_.begin(), backups_.end(), [&](const SaveBackup& b) { return b.name == backup_pick_; })) {
+    backup_pick_.clear();
+  }
+}
+
+// The Saves page's SAVE BACKUPS
+// part: the button opens the picker.
+void SetupApp::RestoreSection() {
+  if (job_ != Job::kRestore) RefreshBackups(false);
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  ImGui::Dummy(ImVec2(0, S(14)));
+  const ImVec2 a = ImGui::GetCursorScreenPos();
+  dl->AddLine(a, ImVec2(a.x + ImGui::GetContentRegionAvail().x, a.y), kLine);
+  ImGui::Dummy(ImVec2(0, S(8)));
+  ImGui::PushFont(head_, 16.0f);
+  ImGui::TextUnformatted("SAVE BACKUPS");
+  ImGui::PopFont();
+  ImGui::Dummy(ImVec2(0, S(2)));
+  Paragraph(backups_.empty() ? "FM4ever backs up your save each time it starts. No backups yet."
+                             : "FM4ever backs up your save each time it starts. You can go back to one of the last few.",
+            kMuted);
+  ImGui::Dummy(ImVec2(0, S(12)));
+  const bool running = GameRunning();
+  if (Button(job_ == Job::kRestore ? "Restoring\xE2\x80\xA6" : "Restore a save\xE2\x80\xA6", false,
+             !backups_.empty() && job_ == Job::kNone && !running, S(220))) {
+    ModalRestoreSave();
+  }
+  if (running && !backups_.empty()) {
+    ImGui::SameLine(0, S(14));
+    ImGui::TextColored(V(kYellow), "Close FM4ever to restore.");
+  }
+}
+
+// The picker's list, as SAVES FOUND draws its saves: when, then whose and how big. Returns the picked one.
+const SaveBackup* SetupApp::BackupRows(float w) {
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  const auto profiles = KnownProfiles();
+  const std::time_t now = std::time(nullptr);
+  const SaveBackup* picked = nullptr;
+  int i = 0;
+  for (const SaveBackup& b : backups_) {
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    const float h = S(50);
+    ImGui::PushID(b.name.c_str());
+    if (ImGui::InvisibleButton("##backup", ImVec2(w, h)) && job_ == Job::kNone) backup_pick_ = b.name;
+    ImGui::PopID();
+    const bool cur = b.name == backup_pick_;
+    if (cur) picked = &b;
+    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), cur ? kSelected : (i % 2 ? kRowAlt : kRow));
+    if (cur) dl->AddRectFilled(p, ImVec2(p.x + S(3), p.y + h), kAccent);
+    DrawGlyphCircle(dl, ImVec2(p.x + S(24), p.y + h / 2), S(10), cur ? kAccent : kDim, Glyph::kCheck, cur, kText);
+    // Whose save, by the profiles' names here, and its size.
+    std::string sub = b.before_restore ? "your save before a restore" : "automatic backup";
+    for (uint64_t x : b.profiles) {
+      const auto named = std::find_if(profiles.begin(), profiles.end(), [&](const auto& q) { return q.first == x; });
+      if (named != profiles.end() && !named->second.empty()) sub += " \xC2\xB7 " + named->second;
+    }
+    if (b.bytes) sub += " \xC2\xB7 " + BackupSizeText(b.bytes);
+    const float text_w = w - S(48) - S(12);
+    dl->AddText(bold_, S(14), ImVec2(p.x + S(48), p.y + S(6)), kText,
+                Elide(bold_, S(14), SaveBackupTimeText(b, now), text_w).c_str());
+    dl->AddText(body_, S(12), ImVec2(p.x + S(48), p.y + S(27)), kMuted, Elide(body_, S(12), sub, text_w).c_str());
+    ++i;
+  }
+  return picked;
+}
+
+void SetupApp::ModalRestoreSave() {
+  modal_ = {};
+  modal_.kind = Modal::Kind::kRestoreSave;
+  modal_.title = "Restore a save";
+  modal_.text = "Pick a backup. Your current save is backed up first, so you can go back to it.";
+  if (!shots_) backup_pick_.clear();
+}
+
+void SetupApp::ModalRestored(const SaveBackup& b, const RestoreOutcome& r) {
+  if (r.ok) {
+    modal_.title = "Restored";
+    modal_.good = true;
+    modal_.text = "Your save is back to the backup from " + BackupWhenInText(b) + "." +
+                  (r.undo.empty() ? std::string()
+                                  : " Your save from before is kept as a backup, so you can go back to it.");
+    return;
+  }
+  modal_.title = r.changed ? "Not fully restored" : "Not restored";
+  modal_.text = r.changed ? "The backup could not be fully restored, and your save could not be put back as it was. "
+                            "Your save from before is kept as a backup: restore it to go back."
+                          : "The backup could not be restored. Your save was not changed.";
+  modal_.tech = r.error;
+}
+
+void SetupApp::StartRestore(const SaveBackup& b) {
+  // Never while the game runs: it holds the save and writes it again.
+  if (options_.no_writes || job_ != Job::kNone) return;
+  if (GameRunning()) {
+    modal_ = {};
+    modal_.kind = Modal::Kind::kError;
+    modal_.title = "Not restored";
+    modal_.text = "FM4ever is running. Close it first, then restore. Your save was not changed.";
+    return;
+  }
+  JoinWorker();
+  job_ = Job::kRestore;
+  worker_done_ = false;
+  const fs::path user = layout_.paths.user;
+  worker_ = std::thread([this, user, b] {
+    const RestoreOutcome r = RestoreSaveBackup(user, b.folder, std::time(nullptr));
+    if (r.ok) {
+      SDL_Log("save restore: %s restored over %s (%llu files); the save before it in %s", PathToUtf8(b.folder).c_str(),
+              PathToUtf8(user).c_str(), static_cast<unsigned long long>(r.files),
+              r.undo.empty() ? "(none: no save was there)" : PathToUtf8(r.undo).c_str());
+    } else {
+      SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "save restore: %s not restored (%s): %s", PathToUtf8(b.folder).c_str(),
+                   r.changed ? "the save left changed" : "the save as it was", r.error.c_str());
+    }
+    std::lock_guard<std::mutex> lock(mu_);
+    modal_ = {};
+    modal_.kind = Modal::Kind::kError;  // a plain message
+    ModalRestored(b, r);
+    worker_done_ = true;
+  });
+}
+
+// --shots: four made-up backups (nothing read): the newest two today, a before-restore copy between them, one
+// yesterday, one three days ago; the one of yesterday picked.
+void SetupApp::ShotBackups() {
+  const std::time_t now = std::time(nullptr);
+  struct Made {
+    std::time_t ago;
+    bool before;
+    uint64_t bytes;
+  } made[] = {{2 * 3600, false, 7412000}, {2 * 3600 + 180, true, 7398000}, {27 * 3600, false, 7398000},
+              {3 * 86400 + 3600, false, 7105000}};
+  backups_.clear();
+  for (const Made& m : made) {
+    const std::time_t t = now - m.ago;
+    std::tm local = {};
+#if defined(_WIN32)
+    localtime_s(&local, &t);
+#else
+    localtime_r(&t, &local);
+#endif
+    char name[48];
+    std::strftime(name, sizeof(name), m.before ? "before-restore-%Y%m%d-%H%M%S" : "auto-%Y%m%d-%H%M%S", &local);
+    SaveBackup b;
+    ParseSaveBackupName(name, &b);
+    b.folder = layout_.paths.user.parent_path() / "backups" / name;
+    b.bytes = m.bytes;
+    b.profiles = {profile_.xuid ? profile_.xuid : 0xE000123456789ABCull};
+    backups_.push_back(b);
+  }
+  backup_pick_ = backups_[2].name;
+  if (KnownProfiles().empty()) backups_.clear();  // the new-profile pages as a new install has them
 }
 
 void SetupApp::LanguageSection() {
@@ -6196,7 +6404,7 @@ void SetupApp::StartImport(const fs::path& package, const std::string& member, b
 }
 
 void SetupApp::PageSave() {
-  Heading("XBOX 360 SAVE");
+  Heading("SAVES");
   ImGui::Dummy(ImVec2(0, S(4)));
   Paragraph("Import your Xbox 360 or Xenia career: garage, liveries, credits and progress. Pick the ForzaProfile save "
             "file or a folder containing it (on a 360 drive: Content\\<profile>\\4D530910\\00000001\\; for Xenia: "
@@ -6304,6 +6512,7 @@ void SetupApp::PageSave() {
     ImGui::SameLine(0, S(14));
     ImGui::TextColored(V(kYellow), "Close FM4ever to import.");
   }
+  RestoreSection();
 }
 // One group's header: caret, title, tag, count and a small green / yellow / red strip.
 void SetupApp::GroupHeader(const std::string& key, const std::string& title, const char* tag, bool required,
@@ -8334,6 +8543,9 @@ void SetupApp::ModalWindow() {
     } else if (modal_.kind == Modal::Kind::kDeleteSaves) {
       icon_col = kRed;
       icon = Glyph::kBang;
+    } else if (modal_.kind == Modal::Kind::kRestoreSave) {
+      icon_col = kYellow;
+      icon = Glyph::kBang;
     } else if (modal_.kind == Modal::Kind::kUpdateRefused) {
       icon_col = kYellow;
       icon = Glyph::kBang;
@@ -8490,7 +8702,7 @@ void SetupApp::ModalWindow() {
         lines.push_back({Light::kNotProvided, "Elsewhere", Plural(images, "disc image", "disc images"),
                          (image_labels.empty() ? std::string() : join(image_labels, 2) + ": ") + "goes on Required game files"});
       }
-      if (saves) lines.push_back({Light::kNotProvided, "Elsewhere", Plural(saves, "FM4 save", "FM4 saves"), "import it on Xbox 360 save"});
+      if (saves) lines.push_back({Light::kNotProvided, "Elsewhere", Plural(saves, "FM4 save", "FM4 saves"), "import it on Saves"});
       // updates of a game FM4ever uses that aren't the ones it needs
       if (older_updates) {
         lines.push_back({Light::kNotProvided, "Ignored", Plural(older_updates, "older Title Update", "older Title Updates"),
@@ -8575,6 +8787,15 @@ void SetupApp::ModalWindow() {
     } else {
       Paragraph(modal_.text, kMuted);
       if (!modal_.text2.empty()) Paragraph(modal_.text2, kMuted);
+      // The restore's picker: the backups to pick from.
+      const SaveBackup* restore_picked = nullptr;
+      bool restore_running = false;
+      if (modal_.kind == Modal::Kind::kRestoreSave) {
+        if (job_ != Job::kRestore) RefreshBackups(false);
+        ImGui::Dummy(ImVec2(0, S(4)));
+        restore_picked = BackupRows(inner);
+        restore_running = GameRunning();
+      }
       if (modal_.kind == Modal::Kind::kUpdateChecking) {
         // How far the check has read through the zip.
         UpdateView v;
@@ -8696,6 +8917,31 @@ void SetupApp::ModalWindow() {
         if (pressed == 2 || (pressed == 1 && one)) {
           modal_ = {};
           ImGui::CloseCurrentPopup();
+        }
+      } else if (modal_.kind == Modal::Kind::kRestoreSave) {
+        // Cancel, and Restore this save once one is picked (never while the game runs).
+        const char* cancel = "Cancel";
+        const char* go = "Restore this save";
+        ImGui::PushFont(bold_, 15.0f);
+        const float pad = ImGui::GetStyle().FramePadding.x * 2 + S(4);
+        const float cancel_w = std::max(S(120), ImGui::CalcTextSize(cancel).x + pad);
+        const float go_w = std::max(S(220), ImGui::CalcTextSize(go).x + pad);
+        ImGui::PopFont();
+        if (restore_running) {
+          ImGui::TextColored(V(kYellow), "Close FM4ever to restore.");
+          ImGui::Dummy(ImVec2(0, S(2)));
+        }
+        ImGui::SetCursorPosX(std::max(S(28), ImGui::GetWindowWidth() - S(28) - cancel_w - S(10) - go_w));
+        if (Button(cancel, false, true, cancel_w)) {
+          modal_ = {};
+          ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (Button(go, true, restore_picked && !restore_running && job_ == Job::kNone, go_w)) {
+          const SaveBackup b = *restore_picked;
+          modal_ = {};
+          ImGui::CloseCurrentPopup();
+          StartRestore(b);
         }
       } else if (modal_.kind == Modal::Kind::kDeleteSaves) {
         // Keep is the safe way out; delete is spelled out on its button.

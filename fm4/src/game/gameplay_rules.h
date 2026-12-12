@@ -378,10 +378,8 @@ void OnGameLoop(uint8_t* base);
 int WorldTourLaps(int laps);
 // TIRE GRIP MORE (MoreGrip above): around every car physics load (the hook on sub_828B1560 in optimize_log.cpp; r3 the
 // struct, r5 the configuration, its +0 the car id, `from` the return address; ctx the context after the load). After
-// a race car's load, with TIRE GRIP MORE this start, its tyres get the extra grip.
-// The signed-in profile's folder (fm4_app.cpp, before the game reads the profile): where FM4ever-ratings.txt marks the
-// one-off re-rate of every owned car done (the hook on sub_824236F0 in gameplay_rules.cpp).
-void SetProfileFolder(const std::filesystem::path& folder);
+// a race car's load, with TIRE GRIP MORE this start, its tyres get the extra grip. (The one-off re-rate of every owned
+// car after this fix is game\rerate.h's.)
 void BeforeCarPhysicsLoad();
 void AfterCarPhysicsLoad(PPCContext& ctx, uint8_t* base, uint32_t physics, uint32_t config, uint32_t from);
 

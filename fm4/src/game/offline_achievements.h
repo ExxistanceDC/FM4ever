@@ -14,8 +14,13 @@ class Guest;
 namespace fm4::offline_achievements {
 
 // The game's thread, once a frame after the main loop's step (game\ui_sound.cpp's per-frame hook): the
-// achievement work a Hot Lap line crossing left, one step a frame; fm4_debug_hot_lap_test's laps.
+// achievement work a Hot Lap line crossing left, one step a frame; a race end's rule pushes once the
+// screen the race ended on has gone; fm4_debug_hot_lap_test's laps.
 void OnFrame(PPCContext& ctx, uint8_t* base);
+
+// At the start of a profile save (game\save_timing.cpp's hooks; the game's thread): a race end's rule pushes not run
+// yet run first, so the save holds them.
+void BeforeProfileSave(PPCContext& ctx, uint8_t* base);
 
 // At the window's close: FM4ever-achievements.txt written out (its
 // writes run on a thread of their own). Waits up to 2 s; any thread.

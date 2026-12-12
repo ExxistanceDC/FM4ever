@@ -116,3 +116,85 @@ void LogSummary() {
 }
 
 }  // namespace fm4::block_deflate
+
+#if FM4EVER_DEV_TOOLS
+// fm4_debug_sql_timing: the block store's bring-ins and packs timed. sub_828543D0(store r3, block r4):
+// with the store in compressed mode (its byte +0x40) and none of its slots ([+0x44, +0x48), 16 bytes each, the
+// block at +8) holding the block, the call takes a slot and brings the block in. Observe only.
+#include <rex/hook.h>
+
+#include "game/sql_probe.h"
+
+REXCVAR_DECLARE(bool, fm4_debug_sql_timing);
+REX_EXTERN(__imp__sub_828543D0);
+REX_EXTERN(__imp__sub_828542C0);
+
+namespace {
+bool BlockMissing(const uint8_t* base, uint32_t store, uint32_t block) {
+  using fm4::guest::Load32;
+  if (store < 0x00100000u || store >= 0xE0000000u || base[store + 0x40] == 0) return false;
+  const uint32_t begin = Load32(base, store + 0x44), end = Load32(base, store + 0x48);
+  if (end < begin || end - begin > 0x10000) return false;
+  for (uint32_t s = begin; s < end; s += 16) {
+    if (Load32(base, s + 8) == block) return false;
+  }
+  return true;
+}
+}  // namespace
+
+REX_HOOK_RAW(sub_828543D0) {
+  if (!REXCVAR_GET(fm4_debug_sql_timing) || !BlockMissing(base, ctx.r3.u32, ctx.r4.u32)) {
+    __imp__sub_828543D0(ctx, base);
+    return;
+  }
+  fm4::sql_probe::BlockLoad probe;
+  __imp__sub_828543D0(ctx, base);
+}
+
+REX_HOOK_RAW(sub_828542C0) {
+  fm4::sql_probe::BlockPack probe;
+  __imp__sub_828542C0(ctx, base);
+}
+#endif
+// The race-time budget (GitHub issue 50; every build). While a race loads, the game puts its database file
+// into compressed mode with a budget of 0x80000 (sub_826E0968 -> sub_8285CA98 -> the job sub_8285C2A8 ->
+// sub_8285BC38(store r3, budget r4)): the file's 128 KB blocks are packed, and budget / 128 KB of them (4) stay
+// unpacked in slots, the least recently used slot taken for the next block, packed again first when written. With a
+// big profile a race-end write touches about 5 blocks, so every statement unpacks and repacks blocks (about 40 ms a
+// statement, about a second for the race end's 45-50 on the reporter's profile). The
+// budget goes to 2 MB (16 slots): the race end's statements then stay in unpacked blocks (57 / 42 / under 40 ms
+// measured). The price is 1.5 MB more guest memory while a race is loaded (the slots are allocated as used; no
+// allocation failed, the heaps at most 234 of 397 MB). The data, the statements and the saves are the game's; only how
+// much of the file stays unpacked changes. Only the game's own 0x80000 is raised; fm4_debug_race_db_budget_kb
+// (development build) sets any budget, 512 for the game's.
+#include <rex/hook.h>
+
+REX_EXTERN(__imp__sub_8285BC38);
+
+FM4_DEV_CVAR_INT32(fm4_debug_race_db_budget_kb, 0, "FM4",
+                   "Test: the race-time database's unpacked budget in KB (its blocks are 128 KB: the budget "
+                   "/ 128 slots stay unpacked); 512 = the game's own; 0 = FM4ever's 2048");
+
+namespace {
+constexpr uint32_t kGameRaceBudget = 0x80000;      // 512 KB, sub_826E0968's
+constexpr uint32_t kRaceBudget = 2048u * 1024u;    // 2 MB
+}  // namespace
+
+REX_HOOK_RAW(sub_8285BC38) {
+  const uint32_t game = ctx.r4.u32;
+  uint32_t budget = game;
+  if (const int32_t kb = REXCVAR_GET(fm4_debug_race_db_budget_kb); kb > 0 && game != 0) {
+    budget = uint32_t(kb) * 1024u;
+  } else if (game == kGameRaceBudget) {
+    budget = kRaceBudget;
+  }
+  if (budget != game) {
+    static std::atomic<int> lines{0};
+    if (lines.fetch_add(1, std::memory_order_relaxed) < 20) {
+      REXLOG_INFO("[database] race-time budget {} KB (the game's {} KB): {} blocks stay unpacked", budget / 1024,
+                  game / 1024, (budget + 0x1FFFFu) / 0x20000u);
+    }
+    ctx.r4.u64 = budget;
+  }
+  __imp__sub_8285BC38(ctx, base);
+}

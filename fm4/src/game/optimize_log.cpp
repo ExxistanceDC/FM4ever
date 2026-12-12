@@ -44,6 +44,7 @@
 #include <rex/ppc/func.h>
 #include "app/dev_tools.h"
 #include "game/gameplay_rules.h"
+#include "game/rerate.h"
 
 FM4_DEV_CVAR_BOOL(fm4_debug_optimize_log, false, "FM4",
                   "Debug: log the career event car check and the optimize-for-this-event parts "
@@ -148,9 +149,16 @@ REX_HOOK_RAW(sub_82431BD8) {
 
 REX_HOOK_RAW(sub_82412B38) {
   const uint32_t car = ctx.r3.u32;
+  // The one-off re-rate (game\rerate.h): the car load's own rating of a car the pass rates again.
+  if (fm4::rerate::BeforeRating(ctx, base)) return;
+  const uint32_t from = uint32_t(ctx.lr);
   t_in_figures = true;
-  __imp__sub_82412B38(ctx, base);
+  {
+    fm4::rerate::Scope timed(fm4::rerate::RatingStage(from));
+    __imp__sub_82412B38(ctx, base);
+  }
   t_in_figures = false;
+  fm4::rerate::AfterRating(from);
   if (!REXCVAR_GET(fm4_debug_pi_log) && !On()) return;
   const float pi = LoadF32(base, car + 0x290);
   REXLOG_INFO("[pi] car {}: the game computes PI {:.6f} (~{}), class {} ({})", Load32(base, car + 0x38),
@@ -242,13 +250,19 @@ REX_HOOK_RAW(sub_828B1560) {
     t_change = t_have_config ? (change.empty() ? " (no change)" : change) : " (configuration as installed)";
     t_have_config = true;
   }
-  __imp__sub_828B1560(ctx, base);
+  {
+    fm4::rerate::Scope timed(fm4::rerate::Stage::kPhysics);
+    __imp__sub_828B1560(ctx, base);
+  }
   fm4::gameplay_rules::AfterCarPhysicsLoad(ctx, base, physics, configuration, from);
 }
 
 REX_HOOK_RAW(sub_828B37A8) {
   const uint32_t figures = ctx.r3.u32;
-  __imp__sub_828B37A8(ctx, base);
+  {
+    fm4::rerate::Scope timed(fm4::rerate::Stage::kFigures);
+    __imp__sub_828B37A8(ctx, base);
+  }
   if (t_in_figures) {
     for (int i = 0; i < 15; ++i) t_figures[i] = LoadF32(base, figures + 0x38 + 4 * i);
   }

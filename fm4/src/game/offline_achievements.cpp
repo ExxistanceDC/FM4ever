@@ -97,6 +97,7 @@
 #include <mutex>
 #include <sstream>
 #include <string>
+#include <thread>
 
 #include <fmt/format.h>
 #include <rex/cvar.h>
@@ -539,6 +540,31 @@ void RestoreHotLapCount(Guest& g, uint32_t engine, uint32_t value, const LapCoun
   if (lost) Count(g, engine, value, PlainContext(g), lost);
 }
 
+// A race's end, noted when the game ends it and pushed into the rules later (GitHub issue 50). With a
+// big profile every statement the game runs while a race is loaded pays for the race-time database's
+// blocks, and the game's own race-end statements already make that frame long (about a second on the
+// reporter's profile); FM4ever's track read, award and rule pushes added 46-130 ms to it. The facts
+// that belong to the moment (the rule context the game builds from the race, the race settings, the
+// controller in use) are taken at the end; the statements run on the game's thread at the first frame
+// after the screen the race ended on has gone (the loading screen after the results, or the career's
+// next screen), or before a profile save that comes first, so the progress is in the save that follows
+// the race as before. The rules, the counts and the awards are the same; only their moment moves.
+struct PendingRaceEnd {
+  bool pending = false;
+  uint32_t engine = 0;
+  bool won = false;
+  bool keyboard_or_wheel = false;
+  uint8_t context[0x20] = {};
+  bool have_settings = false;
+  RaceFacts race;
+  uint32_t track = 0;
+  uint32_t scene = 0;          // the screen the race ended on
+  bool scene_changed = false;  // a frame has seen the next screen (the statements run at the one after)
+  Clock::time_point at;
+  std::thread::id thread;
+};
+PendingRaceEnd g_race_end;  // the game's thread only
+
 void RaceEnded(PPCContext& ctx, uint8_t* base, uint32_t engine, bool won) {
   if (GameMode(base) == kModeMultiplayer || !Plausible(engine) || !base[engine + kEngineReady]) return;
   // A Hot Lap ends by its lap count (a point-to-point one after its run; a circuit's
@@ -546,40 +572,76 @@ void RaceEnded(PPCContext& ctx, uint8_t* base, uint32_t engine, bool won) {
   // on the track: not a race against the AI. Its laps count through the ghost (below).
   if (GameMode(base) == kModeHotLap) return;
   g_engine = engine;
-  LapTimer timer("race-end work", base);
   Guest g(ctx, base);
-  // The rule context as the original builds it (sub_823DC790: five -1 words, the hired-driver byte 0).
+  // The rule context as the original builds it (sub_823DC790: five -1 words, the hired-driver byte 0); a read of
+  // the race's state, no statement.
   const uint32_t context = g.Alloc(0x20);
   for (uint32_t i = 0; i < 5; ++i) Store32(base, context + 4 * i, 0xFFFFFFFFu);
   base[context + kContextHiredDriver] = 0;
   g.Call(sub_823C3428, {engine, context});
-  Step("context");
   if (base[context + kContextHiredDriver]) {
     REXLOG_INFO("[achievements] race ended with a hired driver: the offline rules are not fed");
     return;
   }
-  if (KeyboardOrWheel()) Award(g, engine, kLookMaNoController, "a race finished with the keyboard or a wheel");
-  const uint32_t settings = RaceSettings(base);
-  if (!settings) return;
-  RaceFacts race;
-  race.scoring_type = base[settings + kSettingsScoringType];
-  race.force_off_place = base[settings + kSettingsForceOffPlace] != 0;
-  race.player_buckets = base[settings + kSettingsBuckets];
-  race.group_by_bucket = base[settings + kSettingsGroupByBucket] != 0;
-  const uint32_t track = Load32(base, settings + kSettingsTrack);
-  race.ribbon = TrackColumn(g, track, "RibbonConfiguration");
+  PendingRaceEnd p;
+  p.pending = true;
+  p.engine = engine;
+  p.won = won;
+  p.keyboard_or_wheel = KeyboardOrWheel();
+  std::memcpy(p.context, base + context, sizeof(p.context));
+  if (const uint32_t settings = RaceSettings(base)) {
+    p.have_settings = true;
+    p.race.scoring_type = base[settings + kSettingsScoringType];
+    p.race.force_off_place = base[settings + kSettingsForceOffPlace] != 0;
+    p.race.player_buckets = base[settings + kSettingsBuckets];
+    p.race.group_by_bucket = base[settings + kSettingsGroupByBucket] != 0;
+    p.track = Load32(base, settings + kSettingsTrack);
+  }
+  p.scene = fm4::stutter::CurrentScene();
+  p.at = Clock::now();
+  p.thread = std::this_thread::get_id();
+  g_race_end = p;
+}
+
+// The noted race end's statements (the game's thread). `when` says what let them run, for the log.
+void RunRaceEnd(PPCContext& ctx, uint8_t* base, const char* when) {
+  const PendingRaceEnd p = g_race_end;
+  g_race_end.pending = false;
+  if (!Plausible(p.engine) || !base[p.engine + kEngineReady]) {
+    REXLOG_INFO("[achievements] race end not counted: the profile was unloaded before {}", when);
+    return;
+  }
+  LapTimer timer("race-end work", base);
+  Guest g(ctx, base);
+  const uint32_t context = g.Alloc(0x20);
+  std::memcpy(base + context, p.context, sizeof(p.context));
+  if (p.keyboard_or_wheel) Award(g, p.engine, kLookMaNoController, "a race finished with the keyboard or a wheel");
+  if (!p.have_settings) return;
+  RaceFacts race = p.race;
+  race.ribbon = TrackColumn(g, p.track, "RibbonConfiguration");
   Step("track read");
   const std::vector<uint32_t> kinds = CompletedValues(race);
   REXLOG_INFO("[achievements] race ended: car {}, track {} (ribbon {}), scoring {}, place {}, buckets {}{}, {}; "
-              "{}",
-              int32_t(Load32(base, context)), track, race.ribbon, race.scoring_type,
+              "{}; counted {:.1f} s after the race's end, {}",
+              int32_t(Load32(base, context)), p.track, race.ribbon, race.scoring_type,
               race.force_off_place ? "hidden" : "shown", race.player_buckets,
-              race.group_by_bucket ? " grouped" : "", won ? "won" : "not won",
-              PositionRace(race) ? "a race against the AI" : "a solo event: not counted");
+              race.group_by_bucket ? " grouped" : "", p.won ? "won" : "not won",
+              PositionRace(race) ? "a race against the AI" : "a solo event: not counted",
+              std::chrono::duration<double>(Clock::now() - p.at).count(), when);
   if (!PositionRace(race)) return;
-  if (won) Count(g, engine, kRacesWonOnline, context);
-  for (uint32_t value : kinds) Count(g, engine, value, context);
+  if (p.won) Count(g, p.engine, kRacesWonOnline, context);
+  for (uint32_t value : kinds) Count(g, p.engine, value, context);
   Step("rule pushes");
+}
+
+// The game's thread, once a frame: the noted race end once the screen it ended on has gone, a frame later.
+void MaybeRunRaceEnd(PPCContext& ctx, uint8_t* base) {
+  if (!g_race_end.pending || std::this_thread::get_id() != g_race_end.thread) return;
+  if (!g_race_end.scene_changed) {
+    if (fm4::stutter::CurrentScene() != g_race_end.scene) g_race_end.scene_changed = true;
+    return;
+  }
+  RunRaceEnd(ctx, base, "the frame after the next screen came");
 }
 
 void ProfileLoaded(PPCContext& ctx, uint8_t* base, uint32_t engine) {
@@ -776,8 +838,14 @@ void SetProfileFolder(const fs::path& folder) {
 }
 
 void OnFrame(PPCContext& ctx, uint8_t* base) {
+  MaybeRunRaceEnd(ctx, base);
   RunPendingStep(ctx, base);
   if (REXCVAR_GET(fm4_debug_hot_lap_test) > 0) HotLapTest(base);
+}
+
+void BeforeProfileSave(PPCContext& ctx, uint8_t* base) {
+  if (!g_race_end.pending || std::this_thread::get_id() != g_race_end.thread) return;
+  RunRaceEnd(ctx, base, "before a profile save");
 }
 
 void FlushFiles() {

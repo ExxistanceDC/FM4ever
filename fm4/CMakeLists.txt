@@ -16,7 +16,7 @@ endif()
 # all take it from here. Three parts, major.minor.patch (the Windows version resources need them). The
 # tester builds ran 0.4.x up to 0.4.12; the first public release is 0.7.0. Bump
 # it before each release.
-set(FM4EVER_VERSION 0.7.5)
+set(FM4EVER_VERSION 0.7.6)
 string(REPLACE "." ";" _fm4ever_parts "${FM4EVER_VERSION}")
 list(GET _fm4ever_parts 0 FM4EVER_VERSION_MAJOR)
 list(GET _fm4ever_parts 1 FM4EVER_VERSION_MINOR)
@@ -188,6 +188,7 @@ set(FM4_SOURCES
     src/app/first_run_pick.cpp
     src/app/first_run_resolution.cpp
     src/app/gameplay_credit.cpp
+    src/app/rerate_percent.cpp
     src/app/game_code_cpu.cpp
     src/app/game_code_message.cpp
     src/app/gpu_check.cpp
@@ -235,12 +236,14 @@ set(FM4_SOURCES
     src/game/chase_camera_ground.cpp
     src/game/controller_lines.cpp
     src/game/controller_options.cpp
+    src/game/copy_announce.cpp
     src/game/enhancements.cpp
     src/game/event_field_log.cpp
     src/game/event_unlock.cpp
     src/game/extreme_camera.cpp
     src/game/fov.cpp
     src/game/gameplay_rules.cpp
+    src/game/rerate.cpp
     src/game/frame_probe.cpp
     src/game/debug_camera.cpp
     src/game/garage.cpp
@@ -259,8 +262,10 @@ set(FM4_SOURCES
     src/game/stutter_log.cpp
     src/game/save_timing.cpp
     src/game/sql_probe.cpp
+    src/game/race_end_test.cpp
     src/game/block_deflate.cpp
     src/game/block_deflate_core.cpp
+    src/game/new_car_marks.cpp
     src/game/mode_select.cpp
     src/game/mode_select_options.cpp
     src/game/guide_game.cpp
@@ -303,6 +308,7 @@ set(FM4_SOURCES
     src/game/ui_sound.cpp
     src/game/wheel_blur.cpp
     src/gpu/cpu_read_trace.cpp
+    src/gpu/display_pacing.cpp
     src/gpu/frame_timing.cpp
     src/gpu/hdr_display.cpp
     src/gpu/low_latency.cpp
@@ -359,6 +365,7 @@ if(NOT WIN32)
 endif()
 if(WIN32 AND FM4EVER_DEV_TOOLS)
     list(APPEND FM4_SOURCES src/gpu/thread_profiler.cpp)  # F9 (developer tools)
+    list(APPEND FM4_SOURCES src/gpu/lock_report.cpp)  # fm4_debug_wait_report
     list(APPEND FM4_SOURCES src/game/state_dump.cpp)  # FM4_DEBUG_STATE_DUMP
     # Offline previews of the achievement pop-up, drawn by the game's own code; built
     # only when asked for: cmake --build out\fm4 --target fm4_toast_preview.
@@ -479,6 +486,10 @@ add_executable(fm4_gameplay_rules_test EXCLUDE_FROM_ALL src/game/gameplay_rules_
 target_include_directories(fm4_gameplay_rules_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # The tree's FM4EVER_UNRELEASED, as the game code sees it.
 target_compile_definitions(fm4_gameplay_rules_test PRIVATE FM4EVER_UNRELEASED=$<BOOL:${FM4EVER_UNRELEASED}>)
+# The one-off re-rate's pure parts (src/game/rerate_math.h): the percentage, FM4ever-ratings.txt's
+# progress lines, the chunks: cmake --build out\fm4 --target fm4_rerate_test, then out\fm4\fm4_rerate_test.exe.
+add_executable(fm4_rerate_test EXCLUDE_FROM_ALL src/game/rerate_test.cpp)
+target_include_directories(fm4_rerate_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # The unit test of the log's profile masking (src/app/log_privacy.h); built only when asked for:
 # SELECT on the mode select: when it opens OPTIONS and where its prompt goes: cmake --build out\fm4 --target
 # fm4_mode_select_options_test, then out\fm4\fm4_mode_select_options_test.exe.
@@ -542,6 +553,10 @@ target_compile_definitions(fm4_miniz PUBLIC MINIZ_NO_ZLIB_COMPATIBLE_NAMES MINIZ
 add_executable(fm4_block_deflate_test EXCLUDE_FROM_ALL src/game/block_deflate_test.cpp src/game/block_deflate_core.cpp)
 target_include_directories(fm4_block_deflate_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(fm4_block_deflate_test PRIVATE fm4_miniz)
+# The unit test of the make tiles' kept "new car" answers (src/game/new_car_marks_core.h); built only when
+# asked for: cmake --build out\fm4 --target fm4_new_car_marks_test, then out\fm4\fm4_new_car_marks_test.exe.
+add_executable(fm4_new_car_marks_test EXCLUDE_FROM_ALL src/game/new_car_marks_test.cpp)
+target_include_directories(fm4_new_car_marks_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # The unit test of the Linux build's SDL sounds across a restart of SDL's audio (src/app/sdl_sound.h; SDK patch 0168),
 # against the SDK's SDL on Windows too; built only when asked for: cmake --build out\fm4 --target fm4_sdl_sound_test,
 # then out\fm4\fm4_sdl_sound_test.exe.

@@ -16,8 +16,14 @@ namespace fm4::game {
 
 // Whether the game loop runs faster than the vblank now (paced by FM4ever). Any thread.
 bool GameLoopAboveVblank();
+// Whether the game loop is paced by the display's refreshes now instead of the guest vblank (VSYNC ON at a
+// whole fraction of the refresh; gpu\framegen.h GetLoopCadence). Any thread.
+bool GameLoopDisplayPaced();
 // The game loop's iterations so far (one a game frame, counted as each ends). Any thread.
 uint64_t GameLoopIterations();
+// The game thread's host thread id (the thread that runs the main loop; 0 before its first
+// iteration ends). Any thread.
+uint32_t GameLoopThreadId();
 // Whether the main loop's session is loading now (its loaded flag not yet set: from the load's
 // start to the hand-over, its loading screen up all along). Any thread.
 bool SessionLoading();

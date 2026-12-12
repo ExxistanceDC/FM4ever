@@ -58,8 +58,9 @@ void NoteGameIteration(double iteration_ms, double worked_ms, double cpu_ms);
 // The game thread, as an iteration's work starts (the development build's forced late frame,
 // fm4_debug_force_stutter_ms; nothing in the player build).
 void GameWorkStarted();
-// The guest render thread, at the end of each frame it executed: its wall and CPU time.
-void NoteRenderFrame(double wall_ms, double cpu_ms);
+// The guest render thread, at the end of each frame it executed: its wall and CPU time, and its waits in it
+// (game\render_wait.h: the swap's wait for the previous frame, D3D's other fence waits, the other polls).
+void NoteRenderFrame(double wall_ms, double cpu_ms, double swap_ms = 0.0, double fence_ms = 0.0, double poll_ms = 0.0);
 // A profile file write (the game's save streams), an achievement step of FM4ever's own.
 void NoteSaveWrite();
 void NoteAchievementStep();
@@ -71,5 +72,10 @@ void NoteScene(uint32_t scene);
 uint32_t CurrentScene();
 // Whether this is the game thread (the thread whose loop iterations NoteGameIteration hears of).
 bool OnGameThread();
+// A present of a frame (the Direct3D 12 present hook, gpu\framegen.cpp): how long the present path held
+// it before the call (the phase lock's wait) and how long the call took. A frame the display showed a refresh or
+// more late (frame statistics): whether its Present() had been called on time.
+void NotePresent(double hold_ms, double call_ms);
+void NoteLateFlip(bool on_time_call);
 
 }  // namespace fm4::stutter

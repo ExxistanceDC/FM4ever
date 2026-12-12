@@ -80,13 +80,25 @@ struct PromptAnchor {
 };
 inline constexpr uint64_t kPromptAHash = 0x95644C0B2202BE17ull;        // UI4\A_Button_F3, 32x32
 inline constexpr uint64_t kPromptLongKeyHash = 0xCEEA45332AAEB6F4ull;  // UI4\Common\E3_Arrow (prompt_keys.cpp)
-void PublishPromptAnchor(const PromptAnchor* anchor);  // null: none in that frame
+// The storage screen's spinner ring ("Saving content...", fm4 app\rerate_percent.cpp draws the one-off
+// re-rate's percentage in its middle): the extent of the draw of its eight segments after the frame's
+// layout, in the presented frame's 0-1 as PromptAnchor's. Its texture: 128x128 8_8_8_8_AS_16_16_16_16,
+// XXH3 of the base level kSpinnerHash (the 405 capture's draw 28: a quad list of 8 quads, 32 vertices).
+struct SpinnerAnchor {
+  float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f;
+  float frame_aspect = 16.0f / 9.0f;
+};
+inline constexpr uint64_t kSpinnerHash = 0xF51A19A5FC93BCD7ull;
+// Both of the frame at once (null: none in that frame).
+void PublishPromptAnchor(const PromptAnchor* anchor, const SpinnerAnchor* spinner = nullptr);
 // The live renderer hands the frame published last to the presenter (its GetSwapSource): LastPromptAnchor gives that
 // frame's anchor from then on, not a newer frame's still on its way to the window (the prompt kept with the image
 // under it while the bar slides in).
 void NotePromptFramePresented();
 // `newer`: how many frames have been published since that one (on their way to the window).
 bool LastPromptAnchor(PromptAnchor* anchor, uint64_t* newer = nullptr);
+// The spinner of that same frame.
+bool LastSpinnerAnchor(SpinnerAnchor* anchor);
 
 struct WideArtImage {
   std::string name;

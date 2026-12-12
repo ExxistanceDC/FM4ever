@@ -202,7 +202,7 @@ void Start(rex::system::IGraphicsSystem* graphics) {
     // The sizes INTERNAL RESOLUTION really draws at the screen's shape.
     const settings::RenderScale match = settings::RenderScaleFor(kMatchDisplay);
     g_choices = ExactChoices(int(match.x.Host(1280)), int(match.y.Host(720)),
-                             [](int scale) { return int(settings::RenderScaleFor(scale).x.Host(1280)); });
+                             [](int scale) { return int(settings::SettingRenderScale(scale).x.Host(1280)); });
   } else {
     g_choices = Choices(MatchScale(height),
                         [factor](int scale) { return int(settings::RenderWidthScale(uint32_t(scale), factor)); });
@@ -229,7 +229,7 @@ void Start(rex::system::IGraphicsSystem* graphics) {
   // A profile is there already (setup's Xbox 360 import, or a first start cut short before its opening race): this
   // run keeps fm4.toml's value; the game shows which it is.
   const int setting = REXCVAR_GET(fm4_renderer_resolution_scale);
-  const settings::RenderScale now = settings::RenderScaleFor(setting);
+  const settings::RenderScale now = settings::SettingRenderScale(setting);
   // (With the exact scales a rational one: its card class by its whole rows, at least 1.)
   g_guess = {setting, int(std::max(now.y.floor(), 1u)), int(now.x.Host(1280)), int(now.y.Host(720))};
   g_state = kWaitRace;

@@ -490,6 +490,9 @@ using Values = std::function<std::string(std::string_view key)>;
 
 std::string Flag(std::string_view name) { return rex::cvar::GetFlagByName(name); }
 
+// (Below, by RenderScaleFor.)
+void WindowFrameRows(uint32_t* frame_rows, uint32_t* display_rows, float* display_factor = nullptr);
+
 int ToInt(std::string_view value) {
   int result = 0;
   std::from_chars(value.data(), value.data() + value.size(), result);
@@ -1040,6 +1043,22 @@ std::vector<Setting> Build(const Values& value, const std::vector<Mode>& modes, 
   // game\scene_tiling.cpp) is chosen when a race or replay loads, as for AA (MSAA) and UPSCALING (the
   // cars' drawing is recorded with the MSAA of their load, so the scene on screen cannot switch).
   render.description += " Your choice applies when you save; anti-aliasing adjusts to it from the next race.";
+  // In a window under ASPECT RATIO MATCH DISPLAY the sizes count for the full screen's height and the
+  // window draws its share: the choices keep their names, the help says what the saved one
+  // draws here.
+  uint32_t frame_rows = 0, display_rows = 0;
+  WindowFrameRows(&frame_rows, &display_rows);
+  if (ExactScales() && frame_rows && display_rows) {
+    const int saved = ToInt(value("fm4_renderer_resolution_scale"));
+    const RenderScale named = SettingRenderScale(saved), drawn = RenderScaleFor(saved);
+    if (saved >= 2 && saved <= kInternalResolutionMax && !(named == drawn)) {
+      render.description += fmt::format(" Sizes are for the full screen; in this window, {} draws {}.",
+                                        ModeLabel({int(named.x.Host(1280)), int(named.y.Host(720))}),
+                                        ModeLabel({int(drawn.x.Host(1280)), int(drawn.y.Host(720))}));
+    } else {
+      render.description += " Sizes are for the full screen; a window draws less.";
+    }
+  }
   // The choices in InternalResolutionOrder's order: MATCH DISPLAY, DEFAULT, then the sizes smallest first
   // (with the exact scales 1080 and 1800 rows among them, saved as 5 and 6).
   for (const int setting : InternalResolutionOrder(ExactScales())) {
@@ -1048,7 +1067,7 @@ std::vector<Setting> Build(const Values& value, const std::vector<Mode>& modes, 
     } else if (setting == 1) {
       render.choices.push_back("DEFAULT");  // 1280 X 720, as on the console
     } else {
-      const RenderScale scale = RenderScaleFor(setting);
+      const RenderScale scale = SettingRenderScale(setting);
       render.choices.push_back(ModeLabel({int(scale.x.Host(1280)), int(scale.y.Host(720))}));
     }
   }
@@ -3075,20 +3094,61 @@ RenderScale WholeSceneRaster(int setting, RenderScale full) {
 }
 }  // namespace
 
-RenderScale RenderScaleFor(int setting) {
+namespace {
+// The rows INTERNAL RESOLUTION's sizes are counted against: in a window under ASPECT RATIO
+// MATCH DISPLAY the frame's rows in the window and the display's, and the display's shape as
+// game\aspect.cpp Factor gives it in borderless (*display_factor); else (fullscreen, borderless, a
+// fixed ASPECT RATIO, no window yet) 0 and 0, the setting's own size.
+void WindowFrameRows(uint32_t* frame_rows, uint32_t* display_rows, float* display_factor) {
+  *frame_rows = *display_rows = 0;
+  if (display_factor) *display_factor = 1.0f;
+  if (!g_window || Flag("fullscreen") == "true") return;
+  const std::string aspect = Lower(Flag("fm4_aspect_ratio"));
+  if (aspect != "display" && aspect != "match display") return;
+  const uint32_t width = g_window->GetActualPhysicalWidth(), height = g_window->GetActualPhysicalHeight();
+  const Mode desktop = DesktopMode(DisplayDevice());
+  const int display = desktop.height;
+  if (!width || !height || display <= 0 || desktop.width <= 0) return;
+  if (display_factor) {
+    // (game\aspect.cpp Factor's arithmetic on the display's own shape: 4:3 to 32:9 x 1.5, 16:9 within 1 %.)
+    float factor = std::clamp(float(desktop.width) / float(desktop.height) / (16.0f / 9.0f), 0.75f, 3.0f);
+    if (factor < 1.0f && factor > 0.99f) factor = 1.0f;
+    *display_factor = factor;
+  }
+  // The frame at ASPECT RATIO's shape in the window, as ExactRenderScale fits it: the window's rows,
+  // fewer only past the shape's limits (32:9 x 1.5 wide).
+  const double shape = 16.0 / 9.0 * double(fm4::aspect::Factor());
+  uint32_t rows = height;
+  if (shape > 0.0 && std::lround(double(height) * shape) > long(width)) {
+    rows = uint32_t(std::max(1L, std::lround(double(width) / shape)));
+  }
+  *frame_rows = rows;
+  *display_rows = uint32_t(display);
+}
+
+RenderScale RenderScaleAt(int setting, bool in_window) {
   if (setting == 1) return {1, 1};  // DEFAULT: as on the Xbox 360
   if (ExactScales()) {
     // MATCH DISPLAY the screen's own size; 2-6 their rows (2-4 that many times 720, 5 and 6 1.5 and
     // 2.5 times: InternalResolutionRows) at ASPECT RATIO's shape, across to the nearest sixteenth
-    // (E).
+    // (E); in a window under MATCH DISPLAY those rows count for the display's
+    // height, the window's share of them drawn (renderer\exec\scale.h SettingScaleFor).
     if (setting == 0) {
       const RenderScale exact = ExactRenderScale();
       if (exact.x && exact.y) return exact;
     } else {
       const Rows rows = InternalResolutionRows(std::clamp(setting, 2, kInternalResolutionMax), true);
-      const renderer::exec::Ratio y(rows.p, rows.q);
-      return {renderer::exec::Min(Sixteenths(y.value_d() * double(fm4::aspect::Factor())), renderer::exec::Ratio(7)),
-              y};
+      uint32_t frame_rows = 0, display_rows = 0;
+      float display_factor = 1.0f;
+      WindowFrameRows(&frame_rows, &display_rows, &display_factor);
+      // The size the setting names in a window: the full screen's, at the display's shape (as borderless
+      // draws it), not the window's.
+      const bool window = frame_rows && display_rows;
+      const double factor = double(window && !in_window ? display_factor : fm4::aspect::Factor());
+      if (!in_window) frame_rows = display_rows = 0;
+      const renderer::exec::ScalePair s = renderer::exec::SettingScaleFor(
+          renderer::exec::Ratio(rows.p, rows.q), factor, frame_rows, display_rows, double(display_factor));
+      return {s.x, s.y};
     }
   }
   // (Without the exact scales a 5 or 6 saved with them draws the next whole step up: 2, 3.)
@@ -3096,6 +3156,11 @@ RenderScale RenderScaleFor(int setting) {
                                   : InternalResolutionRows(std::clamp(setting, 2, kInternalResolutionMax), false).p;
   return {RenderWidthScale(y, fm4::aspect::Factor()), y};
 }
+}  // namespace
+
+RenderScale RenderScaleFor(int setting) { return RenderScaleAt(setting, true); }
+
+RenderScale SettingRenderScale(int setting) { return RenderScaleAt(setting, false); }
 
 RenderScale ExactRenderScale(uint32_t* frame_width, uint32_t* frame_height) {
   uint32_t width = 0, height = 0;

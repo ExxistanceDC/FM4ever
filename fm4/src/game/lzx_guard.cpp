@@ -42,7 +42,10 @@
 #include <rex/logging.h>
 #include <rex/ppc/func.h>
 #include <rex/system/thread_state.h>
+#include <rex/thread/global_lock_stats.h>
+#include <vector>
 #include "app/dev_tools.h"
+#include "game/lzx_stats.h"
 
 FM4_DEV_CVAR_INT32(fm4_debug_lzx_fail_pretree, 0, "FM4",
                    "Test runs: treat the Nth LZX pre-tree build of the session as corrupt (0 = "
@@ -216,10 +219,48 @@ void SwapSaveText(uint8_t* data, uint32_t size) {
 
 }  // namespace
 
+#if FM4EVER_DEV_TOOLS
+namespace {
+
+// The development counters (lzx_stats.h).
+std::atomic<bool> g_counting{false};
+std::mutex g_stats_mutex;
+std::unordered_map<uint32_t, fm4::lzx_stats::ThreadStats> g_stats;  // by host thread
+
+uint64_t NowNs() {
+  return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                      std::chrono::steady_clock::now().time_since_epoch())
+                      .count());
+}
+
+}  // namespace
+
+namespace fm4::lzx_stats {
+
+void Enable() { g_counting.store(true, std::memory_order_relaxed); }
+
+std::vector<ThreadStats> Take() {
+  std::vector<ThreadStats> out;
+  std::lock_guard lock(g_stats_mutex);
+  for (const auto& [thread, s] : g_stats) out.push_back(s);
+  g_stats.clear();
+  return out;
+}
+
+}  // namespace fm4::lzx_stats
+#endif
+
 // XMemDecompressStream(context, dst, &dst size, src, &src size): one context, one thread at a time.
 REX_HOOK_RAW(sub_82C84CC8) {
   const uint32_t context = ctx.r3.u32, thread = GuestThread();
   const uint32_t dst = ctx.r4.u32, dst_size_ptr = ctx.r5.u32;
+#if FM4EVER_DEV_TOOLS
+  // In: the compressed bytes offered; out: those consumed.
+  const uint32_t src_size_ptr = ctx.r7.u32;
+  const bool counting = g_counting.load(std::memory_order_relaxed);
+  const uint64_t start_ns = counting ? NowNs() : 0;
+  uint64_t decoded_ns = 0;
+#endif
   bool entered = false;
   {
     std::lock_guard lock(g_mutex);
@@ -232,12 +273,30 @@ REX_HOOK_RAW(sub_82C84CC8) {
     }
   }
   __imp__sub_82C84CC8(ctx, base);
+#if FM4EVER_DEV_TOOLS
+  if (counting) decoded_ns = NowNs();
+#endif
+  uint32_t produced = 0;
   if (dst != 0 && dst_size_ptr != 0) {
-    const uint32_t produced = Load32(base, dst_size_ptr);  // in: room, out: bytes written
+    produced = Load32(base, dst_size_ptr);  // in: room, out: bytes written
     if (produced != 0 && produced < (64u << 20)) SwapSaveText(base + dst, produced);
   }
   if (entered) {
     std::lock_guard lock(g_mutex);
     g_active.erase(context);
   }
+#if FM4EVER_DEV_TOOLS
+  if (counting) {
+    const uint64_t end_ns = NowNs();
+    const uint32_t host_thread = rex::thread::GlobalLockThreadId();
+    std::lock_guard lock(g_stats_mutex);
+    fm4::lzx_stats::ThreadStats& s = g_stats[host_thread];
+    s.thread = host_thread;
+    ++s.calls;
+    s.bytes_in += src_size_ptr ? Load32(base, src_size_ptr) : 0;
+    s.bytes_out += produced < (64u << 20) ? produced : 0;
+    s.decode_ns += decoded_ns - start_ns;
+    s.scan_ns += end_ns - decoded_ns;
+  }
+#endif
 }

@@ -16,6 +16,7 @@
 #include <vector>
 
 #include <fm4setup/install_layout.h>
+#include <fmt/format.h>
 #include <rex/cvar.h>
 #include <rex/filesystem.h>
 #include <rex/logging.h>
@@ -50,6 +51,10 @@ void CpuReadTrace::OnSwap(uint64_t) {}
 // gpu\thread_profiler.cpp (Windows' DbgHelp): no stack samples.
 void StartStackDump(std::string, double, std::vector<std::pair<uint32_t, std::string>>) {}
 void StartProcessProfile(double) { REXLOG_WARN("fm4: the thread profile is not in the Linux build"); }
+void FinishReportsAtClose() {}
+std::string CodeName(uint64_t address) { return fmt::format("0x{:X}", address); }
+std::string CodeModuleOffset(uint64_t address) { return fmt::format("0x{:X}", address); }
+std::string ThreadName(uint32_t) { return {}; }
 struct ThreadProfiler::State {};
 ThreadProfiler::ThreadProfiler(uint64_t, double, std::string) {
   REXLOG_WARN("fm4: fm4_profile_gpu_thread_frame is not in the Linux build");

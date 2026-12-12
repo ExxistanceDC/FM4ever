@@ -39,7 +39,9 @@
 #include "app/dev_tools.h"
 #include "app/user_settings.h"
 #include "game/loop_rate.h"
+#include "game/stutter_log.h"
 #include "gpu/frame_timing.h"
+#include "gpu/display_pacing.h"
 #include "gpu/framegen_fsr.h"
 #include "gpu/streamline.h"
 #include "gpu/vrr_status.h"
@@ -87,21 +89,15 @@ REXCVAR_DEFINE_BOOL(fm4_present_interval_match, true, "FM4",
                     "presented with that sync interval, so it stays on screen for the same number of "
                     "refreshes (the driver's 1/2 Refresh Rate V-Sync does the same). Not "
                     "with FRAME RATE UNLIMITED or frame generation. false: sync interval 1, as before");
-REXCVAR_DEFINE_BOOL(fm4_present_phase_lock, true, "FM4",
-                    "With fm4_present_interval_match's sync interval in use, each frame's present "
-                    "waits for the middle of a refresh of the display's vblank grid, every frame "
-                    "the same number of refreshes after the last, so no present lands on a vblank "
-                    "and slips a refresh. The game's frames and timing are unchanged; up to about "
-                    "a refresh and a half of added latency. false: presented when drawn");
+FM4_DEV_CVAR_DOUBLE(fm4_debug_present_delay_ms, 0.0, "FM4",
+                    "Test aid: every fm4_debug_present_delay_every-th new frame's present is held "
+                    "this many ms more just before the call, as an overlay's slow Present or a "
+                    "scheduling delay can (0 = off)");
+FM4_DEV_CVAR_INT32(fm4_debug_present_delay_every, 300, "FM4",
+                   "Test aid: how many new frames apart fm4_debug_present_delay_ms applies");
 FM4_DEV_CVAR_BOOL(fm4_debug_window_topmost, false, "FM4",
                   "Test aid: the game's window stays above other windows (not activated), so its "
                   "frames reach the display on their own and [flips] gets frame statistics");
-FM4_DEV_CVAR_BOOL(fm4_debug_present_wait_gpu, false, "FM4",
-                  "Test aid: fm4_present_phase_lock also waits for the frame's GPU work before the "
-                  "call");
-FM4_DEV_CVAR_DOUBLE(fm4_debug_present_phase, 0.5, "FM4",
-                    "Test aid: where in a refresh fm4_present_phase_lock calls Present (0 = at a "
-                    "vblank, 0.5 = the middle)");
 // [flips]: how many refreshes each presented frame stayed on screen. Developer tool.
 FM4_DEV_CVAR_INT32(fm4_flips_report_seconds, 0, "FM4",
                    "Log every N seconds how many refreshes each frame presented stayed on screen "
@@ -244,235 +240,14 @@ double DisplayRefresh() {
   return 0.0;
 }
 
-// The exact refresh rate of the game's display: Windows' fraction for the mode
-// (QueryDisplayConfig), so 119.88 and 120 are told apart; 0 when the display is not found.
-double QueryExactRefresh() {
-  const std::wstring device = fm4::settings::GameDisplayName();
-  UINT32 paths = 0, modes = 0;
-  if (GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &paths, &modes) != ERROR_SUCCESS) return 0.0;
-  std::vector<DISPLAYCONFIG_PATH_INFO> path(paths);
-  std::vector<DISPLAYCONFIG_MODE_INFO> mode(modes);
-  if (QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &paths, path.data(), &modes, mode.data(), nullptr) !=
-      ERROR_SUCCESS) {
-    return 0.0;
-  }
-  for (UINT32 i = 0; i < paths; ++i) {
-    const DISPLAYCONFIG_RATIONAL r = path[i].targetInfo.refreshRate;
-    if (!r.Denominator || !r.Numerator) continue;
-    DISPLAYCONFIG_SOURCE_DEVICE_NAME source = {};
-    source.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME;
-    source.header.size = sizeof(source);
-    source.header.adapterId = path[i].sourceInfo.adapterId;
-    source.header.id = path[i].sourceInfo.id;
-    if (DisplayConfigGetDeviceInfo(&source.header) == ERROR_SUCCESS && device == source.viewGdiDeviceName) {
-      return double(r.Numerator) / double(r.Denominator);
-    }
-  }
-  return 0.0;
-}
-
-// QueryExactRefresh every 2 s on a thread of its own while asked for (a display query can take
-// milliseconds; the present path only reads the latest): a window moved to another display, or a
-// display's mode changed, is seen within 2 s. Started on first use, stopped and joined at exit.
-class RefreshWatch {
- public:
-  RefreshWatch() : thread_([this](std::stop_token stop) { Run(stop); }) {}
-  double Hz() {
-    asked_.store(Clock::now().time_since_epoch().count(), std::memory_order_relaxed);
-    return hz_.load(std::memory_order_relaxed);
-  }
-
- private:
-  void Run(std::stop_token stop) {
-    std::mutex mutex;
-    std::condition_variable_any wake;
-    std::unique_lock lock(mutex);
-    while (!stop.stop_requested()) {
-      const Clock::duration since =
-          Clock::now().time_since_epoch() - Clock::duration(asked_.load(std::memory_order_relaxed));
-      if (since < std::chrono::seconds(4)) hz_.store(QueryExactRefresh(), std::memory_order_relaxed);
-      wake.wait_for(lock, stop, std::chrono::seconds(2), [] { return false; });
-    }
-  }
-
-  std::atomic<double> hz_{0.0};
-  std::atomic<int64_t> asked_{Clock::now().time_since_epoch().count()};
-  std::jthread thread_;  // last: starts once the members above exist; joined first
-};
-
-double ExactRefresh() {
-  static RefreshWatch watch;
-  return watch.Hz();
-}
-
-// The sync interval that holds every frame for the same number of refreshes: the
-// refresh over the frame rate when it is a whole number from 2 to 4 (DXGI's largest interval)
-// within 0.5 % (60 on 119.88 / 120 / 180 / 240 Hz, 30 on 60 / 90 / 120 Hz, 120 on 240 Hz), else 1.
-uint32_t MatchedInterval(double refresh_hz, double frame_hz) {
-  if (refresh_hz <= 0.0 || frame_hz <= 0.0) return 1;
-  const double n = std::round(refresh_hz / frame_hz);
-  if (n < 2.0 || n > 4.0 || std::abs(refresh_hz - n * frame_hz) > 0.005 * refresh_hz) return 1;
-  return uint32_t(n);
-}
-
-int64_t QpcNow() {
-  LARGE_INTEGER t;
-  QueryPerformanceCounter(&t);
-  return t.QuadPart;
-}
-double QpcPerMs() {
-  static const double per_ms = [] {
-    LARGE_INTEGER f;
-    QueryPerformanceFrequency(&f);
-    return double(f.QuadPart) / 1000.0;
-  }();
-  return per_ms;
-}
-[[maybe_unused]] double QpcMs(int64_t ticks) { return double(ticks) / QpcPerMs(); }
-
-// The display's vblank grid: a thread of its own waits for each vblank of the game's
-// display (IDXGIOutput::WaitForVBlank on the output named GameDisplayName, looked up again every
-// 2 s: a window moved to another display follows) and fits the grid to the times it wakes - the
-// period from the vblanks of the last ~2 s, the phase from their earliest wake (a wake is only ever
-// late). Runs while asked (the present path asks at every phase-locked present), else idles.
-class VblankClock {
- public:
-  struct Grid {
-    double origin = 0.0;  // QPC of a vblank
-    double period = 0.0;  // QPC ticks between vblanks; 0 = no grid
-    int64_t newest = 0;   // QPC of the newest vblank seen
-  };
-
-  VblankClock() : thread_([this](std::stop_token stop) { Run(stop); }) {}
-
-  Grid Get() {
-    asked_.store(QpcNow(), std::memory_order_relaxed);
-    std::lock_guard lock(mutex_);
-    return grid_;
-  }
-
- private:
-  static constexpr int kRing = 256;
-
-  void Run(std::stop_token stop) {
-    Microsoft::WRL::ComPtr<IDXGIOutput> output;
-    std::wstring output_name;
-    double nominal = 0.0;  // ticks, from the display's mode
-    int64_t found_at = 0;
-    while (!stop.stop_requested()) {
-      const int64_t now = QpcNow();
-      if (now - asked_.load(std::memory_order_relaxed) > int64_t(QpcPerMs() * 2000.0)) {
-        output.Reset();
-        Reset();
-        Sleep(100);
-        continue;
-      }
-      if (!output || now - found_at > int64_t(QpcPerMs() * 2000.0)) {
-        found_at = now;
-        const std::wstring name = fm4::settings::GameDisplayName();
-        const double hz = QueryExactRefresh();
-        const double ticks = hz > 1.0 ? QpcPerMs() * 1000.0 / hz : 0.0;
-        if (!output || name != output_name || std::abs(ticks - nominal) > 0.005 * nominal) {
-          output = FindOutput(name);
-          output_name = name;
-          nominal = ticks;
-          Reset();
-        }
-      }
-      if (!output || nominal <= 0.0) {
-        Sleep(100);
-        continue;
-      }
-      if (FAILED(output->WaitForVBlank())) {
-        output.Reset();
-        Sleep(100);
-        continue;
-      }
-      Add(QpcNow(), nominal);
-    }
-  }
-
-  static Microsoft::WRL::ComPtr<IDXGIOutput> FindOutput(const std::wstring& name) {
-    Microsoft::WRL::ComPtr<IDXGIFactory1> factory;
-    if (FAILED(CreateDXGIFactory1(IID_PPV_ARGS(&factory)))) return nullptr;
-    Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter;
-    for (UINT a = 0; factory->EnumAdapters1(a, &adapter) != DXGI_ERROR_NOT_FOUND; ++a) {
-      Microsoft::WRL::ComPtr<IDXGIOutput> output;
-      for (UINT o = 0; adapter->EnumOutputs(o, &output) != DXGI_ERROR_NOT_FOUND; ++o) {
-        DXGI_OUTPUT_DESC desc = {};
-        if (SUCCEEDED(output->GetDesc(&desc)) && name == desc.DeviceName) return output;
-      }
-    }
-    return nullptr;
-  }
-
-  void Reset() {
-    count_ = 0;
-    grid_period_ = 0.0;
-    std::lock_guard lock(mutex_);
-    grid_ = {};
-  }
-
-  // A vblank woken for at `t`: its index from the last one's (a missed wake counts its vblanks).
-  void Add(int64_t t, double nominal) {
-    int64_t index = 0;
-    if (count_) {
-      const int64_t last = (count_ - 1) % kRing;
-      const double period = grid_period_ > 0.0 ? grid_period_ : nominal;
-      index = index_[last] + std::max<int64_t>(1, std::llround(double(t - time_[last]) / period));
-    }
-    time_[count_ % kRing] = t;
-    index_[count_ % kRing] = index;
-    ++count_;
-    if (count_ < 16) return;
-    const int64_t n = std::min<int64_t>(count_, kRing);
-    const int64_t newest = (count_ - 1) % kRing, oldest = (count_ - n) % kRing;
-    // The period: over the window once it is long, the display mode's until then.
-    double period = nominal;
-    if (n >= 120 && index_[newest] > index_[oldest]) {
-      period = double(time_[newest] - time_[oldest]) / double(index_[newest] - index_[oldest]);
-      if (std::abs(period - nominal) > 0.01 * nominal) period = nominal;  // a hiccup in the window
-    }
-    grid_period_ = period;
-    double phase = 1e300;
-    for (int64_t k = 0; k < n; ++k) {
-      const int64_t i = (count_ - 1 - k) % kRing;
-      phase = std::min(phase, double(time_[i]) - double(index_[i]) * period);
-    }
-    std::lock_guard lock(mutex_);
-    grid_ = {phase, period, t};
-  }
-
-  std::mutex mutex_;  // grid_
-  Grid grid_;
-  std::atomic<int64_t> asked_{0};
-  // The thread's own.
-  int64_t time_[kRing] = {}, index_[kRing] = {};
-  int64_t count_ = 0;
-  double grid_period_ = 0.0;
-  std::jthread thread_;  // last: starts once the members above exist; joined first
-};
-
-VblankClock::Grid DisplayGrid() {
-  static VblankClock clock;
-  return clock.Get();
-}
-
-// Waits until QPC `until`: a high-resolution timer to about half a millisecond before, then spins.
-void WaitUntilQpc(int64_t until) {
-  static thread_local HANDLE timer =
-      CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
-  const int64_t early = int64_t(QpcPerMs() * 0.5);
-  int64_t now = QpcNow();
-  if (until - now > early && timer) {
-    LARGE_INTEGER due;
-    due.QuadPart = -int64_t(double(until - early - now) / QpcPerMs() * 10000.0);
-    if (due.QuadPart < 0 && SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE)) {
-      WaitForSingleObject(timer, 100);
-    }
-  }
-  while (QpcNow() < until) _mm_pause();
-}
+// The clocks, the display's refresh and vblank grid: gpu\display_pacing.h.
+using fm4::display_pacing::CadenceInterval;
+using fm4::display_pacing::DisplayGrid;
+using fm4::display_pacing::ExactRefresh;
+using fm4::display_pacing::QpcMs;
+using fm4::display_pacing::QpcNow;
+using fm4::display_pacing::QpcPerMs;
+using fm4::display_pacing::WaitUntilQpc;
 
 #if FM4EVER_DEV_TOOLS
 
@@ -555,7 +330,7 @@ class FlipWatch {
     }
   }
 
-  // The phase lock (Hook::LockPhase): how long a present waited, and its re-anchors.
+  // The phase lock (display_pacing::Pacer): how long a present waited, and its re-anchors.
   void NoteLock(int64_t wait_ticks, int late, int early) {
     locked_.fetch_add(1, std::memory_order_relaxed);
     wait_sum_.fetch_add(wait_ticks, std::memory_order_relaxed);
@@ -1178,7 +953,8 @@ class Hook final : public rex::ui::d3d12::D3D12PresentHook {
       limit_us = uint32_t(1e6 / shown + 0.5);
     }
     MatchInterval(p, backend);
-    LockPhase(p);
+    hold_ticks_ = 0;
+    PaceForDisplay(p);
     streamline::ApplyReflexMode(reflex, limit_us);
     if (frame) streamline::Marker(sl::PCLMarker::ePresentStart, frame);
     present_frame_ = frame;
@@ -1186,8 +962,14 @@ class Hook final : public rex::ui::d3d12::D3D12PresentHook {
 #if FM4EVER_DEV_TOOLS
     present_ready_ = 0;
     if (REXCVAR_GET(fm4_flips_report_seconds) > 0 && g_flips.Attached()) present_ready_ = g_flips.SignalReady(p.queue);
+    // Test aid: an overlay's slow Present (or a delay of the thread) before every Nth new frame's call.
+    if (p.new_frame && !p.ui_drawers && REXCVAR_GET(fm4_debug_present_delay_ms) > 0.0 &&
+        ++delay_count_ % uint32_t(std::max(1, REXCVAR_GET(fm4_debug_present_delay_every))) == 0) {
+      WaitUntilQpc(QpcNow() + int64_t(QpcPerMs() * REXCVAR_GET(fm4_debug_present_delay_ms)));
+    }
     present_call_ = REXCVAR_GET(fm4_flips_report_seconds) > 0 ? QpcNow() : 0;
 #endif
+    call_qpc_ = QpcNow();
   }
 
   void AfterPresent(const Present& p, HRESULT result) override {
@@ -1207,9 +989,8 @@ class Hook final : public rex::ui::d3d12::D3D12PresentHook {
         REXLOG_INFO("[flips] test aid: the game's window kept above the others ({})", topmost_set_ ? "set" : "failed");
       }
     }
-#else
-    (void)p;
 #endif
+    WatchFlips(p, result);
     if (present_frame_) streamline::Marker(sl::PCLMarker::ePresentEnd, present_frame_);
     const Clock::time_point now = Clock::now();
     uint32_t generated = 0;
@@ -1434,26 +1215,34 @@ class Hook final : public rex::ui::d3d12::D3D12PresentHook {
     return refresh_hz_ > 30.0 && fm4::gpu::CurrentVrrState() == fm4::gpu::VrrState::kOn;
   }
 
-  // A frame rate a whole fraction of the refresh (60 on 120 Hz) presented with sync
-  // interval 1 is shown for 1 refresh and the next for 3 whenever its present lands near a
-  // vblank (the CPU pacer and the GPU's finish jitter by a fraction of a millisecond, the
-  // game's 60 and the display's clock drift apart): the picture shakes on a pan (GitHub
-  // issue 33). Sync interval N = refresh / frame rate holds each frame for N refreshes from
-  // the last flip, as the driver's 1/2 Refresh Rate V-Sync does. Only the number given to
-  // Present changes: the frames, the pacer and the game's timing stay as they are. Not for
-  // VSYNC OFF and the G-SYNC path above (interval 0), UI paints (interval 0, the UI
-  // thread), frame generation (its own swap chain and pacer) or FRAME RATE UNLIMITED.
+  // A frame rate a whole fraction of the refresh (60 on 120 Hz) presented with sync interval 1
+  // is shown for 1 refresh and the next for 3 whenever its present lands near a vblank (the
+  // CPU pacer and the GPU's finish jitter by a fraction of a millisecond, the game's 60 and
+  // the display's clock drift apart): the picture shakes on a pan (GitHub issue 33). Sync
+  // interval N = refresh / frame rate holds each frame for N refreshes from the last flip, as
+  // the driver's 1/2 Refresh Rate V-Sync does. Only the number given to Present changes: the
+  // frames, the pacer and the game's timing stay as they are. Not for VSYNC OFF and the G-SYNC
+  // path above (interval 0), UI paints (interval 0, the UI thread), frame generation (its own
+  // swap chain and pacer) or FRAME RATE UNLIMITED. The same cadence at 1 refresh a frame (60
+  // on a 60 / 59.94 Hz display) keeps sync interval 1 and lets the loop follow the display
+  // (PaceForDisplay); cadence_n_ is 0 when the refresh is no whole multiple of the frame rate.
   void MatchInterval(Present& p, Backend backend) {
-    if (p.sync_interval != 1 || p.ui_drawers) return;
-    uint32_t n = 1;
+    if (p.ui_drawers) return;
+    if (p.sync_interval != 1) {
+      cadence_n_ = 0;
+      return;
+    }
+    uint32_t cadence = 0;
     double refresh = 0.0, frame_hz = 0.0;
     if (REXCVAR_GET(fm4_present_interval_match) && backend == Backend::kNone &&
         REXCVAR_GET(fm4_frame_rate) >= 0) {
       const double period_ms = fm4::game::GameLoopFramePeriodMs();
       frame_hz = period_ms > 0.0 ? 1000.0 / period_ms : 0.0;
       refresh = ExactRefresh();
-      n = MatchedInterval(refresh, frame_hz);
+      cadence = CadenceInterval(refresh, frame_hz);
     }
+    cadence_n_ = cadence;
+    const uint32_t n = std::max<uint32_t>(cadence, 1);
     if (n != matched_interval_) {
       matched_interval_ = n;
       if (n > 1) {
@@ -1468,145 +1257,95 @@ class Hook final : public rex::ui::d3d12::D3D12PresentHook {
     p.sync_interval = n;
   }
 
-  // The sync interval alone does not hold the frames for N refreshes: the player's [flips] log
-  // (windowed and borderless, 120.000 Hz, interval 2) showed bursts of frames held 1 and 3
-  // refreshes in equal numbers (up to 187 / 227 / 186 in 10 s) beating with clean stretches (0 / 600 /
-  // 0) over a minute or two - each present takes the vblank after it, the presents keep the guest's
-  // 60.000 Hz host clock, and as that drifts against the display's clock their phase passes a vblank,
-  // where a fraction of a millisecond decides between two refreshes. So each present of a new frame
-  // waits for the middle of a refresh on the display's vblank grid
-  // (VblankClock), every frame N refreshes after the last. The game's frames and their timing are
-  // untouched; only the present is held, at most about a refresh and a half.
-  // Measured (the player's PC, 120.000 Hz, [flips] with the window kept on top):
-  // borderless (the frames flipped on their own, flip 4.1 ms after the call): held 2 refreshes
-  // except where the game's own frame came late (a 3, no 1 after it); without the lock, 1 / 3
-  // bursts. In a window the desktop composes (flip 12.5 ms after the call, interval 2 counted from
-  // the call) bursts of a refresh-late flip stayed with or without the lock and at any phase tried
-  // (0.1, 0.5 of a refresh): the compositor's, not the present's timing.
-  // Re-anchoring: a frame arriving later than a quarter refresh past its point goes one refresh later
-  // (the frame before stays a refresh longer); frames so early that they would wait more than a
-  // refresh (twice in a row) go one refresh earlier (the frame before stays a refresh less).
-  // Between the two there is a refresh and a quarter of drift: at 120.000 Hz against the guest's
-  // 60.000 Hz that is minutes; at 119.88 Hz (59.94 frames' worth a second against 60) a re-anchor
-  // about every 8-10 s, one frame held 1 refresh - instead of seconds-long bursts of 1s and 3s.
-  void LockPhase(Present& p) {
-    bool want = p.sync_interval >= 2 && matched_interval_ >= 2 && !p.ui_drawers && p.new_frame &&
-                REXCVAR_GET(fm4_present_phase_lock);
-    // VRR refreshing (G-SYNC): the display follows the flips, there is no fixed grid to lock to.
-    if (want && fm4::gpu::CurrentVrrState() == fm4::gpu::VrrState::kOn) {
-      want = false;
-      if (lock_state_ != 3) {
-        lock_state_ = 3;
-        REXLOG_INFO("[present] phase lock off while the display refreshes with VRR");
-      }
-    }
-    if (!want) {
-      if (!p.ui_drawers) lock_anchored_ = false;
-      return;
-    }
-    const VblankClock::Grid grid = DisplayGrid();
+  // After each present (every build): the time in Present() and the phase lock's hold for the
+  // [stutter] line, and while frames follow the display's cadence (N refreshes each), the swap chain's frame statistics
+  // (the last present shown and the refresh it went up at; one call a present): a frame that went up
+  // later than N refreshes after the one before gets a [present] line saying whether its Present() was
+  // called on time (then the GPU's work or the desktop's composition was late) or late, and how long the
+  // call took. Statistics come only while the game's frames reach the display on their own (fullscreen,
+  // or a borderless window with nothing over it); a composed window gets none and the line is silent.
+  void WatchFlips(const Present& p, HRESULT result) {
     const int64_t now = QpcNow();
-    if (grid.period <= 0.0 || now - grid.newest > int64_t(QpcPerMs() * 100.0)) {
-      // No grid yet (the clock starts at the first ask) or the display stopped answering.
-      if (lock_state_ != 1) {
-        lock_state_ = 1;
-        REXLOG_INFO("[present] phase lock waiting for the display's vblanks; presents as drawn until then");
-      }
-      lock_anchored_ = false;
+    const double call_ms = double(now - call_qpc_) / QpcPerMs();
+    if (!p.ui_drawers) fm4::stutter::NotePresent(double(hold_ticks_) / QpcPerMs(), call_ms);
+    if (p.ui_drawers || !cadence_n_ || !p.swap_chain || FAILED(result)) {
+      shown_last_id_ = 0;
       return;
     }
-    if (lock_state_ != 2) {
-      lock_state_ = 2;
-      REXLOG_INFO("[present] phase lock on: each frame presented at the middle of a refresh, every {} "
-                  "refreshes (the display's vblanks every {:.4f} ms)",
-                  p.sync_interval, grid.period / QpcPerMs());
+    UINT id = 0;
+    if (SUCCEEDED(p.swap_chain->GetLastPresentCount(&id)) && id) {
+      calls_[id % kCallRing] = {id, call_qpc_, call_ms};
     }
-    const double period = grid.period;
-    const uint32_t n = p.sync_interval;
-    double phase = 0.5;
-#if FM4EVER_DEV_TOOLS
-    phase = std::clamp(REXCVAR_GET(fm4_debug_present_phase), 0.05, 0.95);
-#endif
-    auto point = [&](int64_t j) { return grid.origin + (double(j) + phase) * period; };
-    int64_t j;
-    int late = 0, early = 0;
-    if (!lock_anchored_ || n != lock_n_ ||
-        double(now - lock_last_call_) > double(n) * period * 4.0) {
-      // A fresh start: the next middle of a refresh.
-      j = int64_t(std::ceil((double(now) - grid.origin) / period - 0.5));
-    } else {
-      j = lock_j_ + int64_t(n);
-      double wait = point(j) - double(now);
-      while (wait < -0.25 * period) {
-        ++j;
-        ++late;
-        wait += period;
-      }
-      // Earlier once frames keep coming early (two in a row: a loading screen's uneven frames
-      // otherwise swing it back and forth). The present waits at most about a refresh: longer
-      // holds of the GPU thread, which the game's render thread waits on, delayed the next frames
-      // and cost the 1 % low (36 against 54 fps).
-      early_run_ = !late && wait > 1.0 * period ? early_run_ + 1 : 0;
-      if (early_run_ >= 2) {
-        --j;
-        ++early;
-        early_run_ = 0;
-      }
+    DXGI_FRAME_STATISTICS s = {};
+    if (FAILED(p.swap_chain->GetFrameStatistics(&s)) || !s.PresentCount) {
+      shown_last_id_ = 0;
+      return;
     }
-#if FM4EVER_DEV_TOOLS
-    // Test aid: the frame's GPU work waited for before the call
-    // too (no fewer late flips, and the GPU thread held longer).
-    if (REXCVAR_GET(fm4_debug_present_wait_gpu)) {
-      const double ready_margin = QpcPerMs() * 0.5;
-      if (WaitGpu(p.queue, int64_t(point(j) - ready_margin)) == GpuWait::kLate) {
-        ++j;
-        ++late;
-      }
+    if (s.PresentCount == shown_last_id_) return;
+    const UINT last = shown_last_id_, last_refresh = shown_last_refresh_;
+    shown_last_id_ = s.PresentCount;
+    shown_last_refresh_ = s.PresentRefreshCount;
+    const int64_t n = p.sync_interval;
+    const int64_t held = int64_t(s.PresentRefreshCount) - int64_t(last_refresh);
+    // (More than one present shown since the last look: not told apart.)
+    if (!last || s.PresentCount != last + 1 || held <= n || held > 64) return;
+    const fm4::display_pacing::Grid grid = DisplayGrid();
+    const double hz = ExactRefresh();
+    const double period = grid.period > 0.0 ? grid.period : hz > 1.0 ? QpcPerMs() * 1000.0 / hz : 0.0;
+    const CallRecord& c = calls_[s.PresentCount % kCallRing];
+    std::string when = "its call was not recorded";
+    bool on_time = false;
+    double took_ms = -1.0;
+    if (c.id == s.PresentCount && period > 0.0 && s.SyncQPCTime.QuadPart &&
+        s.SyncRefreshCount >= s.PresentRefreshCount) {
+      const double flip =
+          double(s.SyncQPCTime.QuadPart) - double(s.SyncRefreshCount - s.PresentRefreshCount) * period;
+      const double due = flip - double(held - n) * period;  // the refresh it should have gone up at
+      const double margin_ms = (due - double(c.call)) / QpcPerMs();
+      on_time = margin_ms > 0.25;
+      when = on_time ? fmt::format("its Present() was called on time, {:.1f} ms before the refresh it missed "
+                                   "(the GPU's work or the desktop's composition came late)",
+                                   margin_ms)
+                     : fmt::format("its Present() was called {:.1f} ms after the refresh it was due at", -margin_ms);
+      took_ms = c.call_ms;
     }
-#endif
-    const int64_t call = int64_t(point(j));
-    if (call > QpcNow()) WaitUntilQpc(call);
-#if FM4EVER_DEV_TOOLS
-    const int64_t waited = std::max<int64_t>(0, call - now);
-#endif
-    lock_j_ = j;
-    lock_n_ = n;
-    lock_last_call_ = std::max(call, now);
-    lock_anchored_ = true;
-#if FM4EVER_DEV_TOOLS
-    if (REXCVAR_GET(fm4_flips_report_seconds) > 0) g_flips.NoteLock(waited, late, early);
-#else
-    (void)late, (void)early;
-#endif
+    fm4::stutter::NoteLateFlip(on_time);
+    ++late_flips_;
+    // One line every 2 s at most, 100 a session; those left out are counted into the next.
+    if (late_flip_lines_ >= 100 || (last_late_flip_line_ && now - last_late_flip_line_ < int64_t(QpcPerMs() * 2000.0))) {
+      ++late_flips_unlogged_;
+      return;
+    }
+    last_late_flip_line_ = now;
+    ++late_flip_lines_;
+    REXLOG_INFO("[present] a frame went up {} refresh{} late: the one before it stayed {} refreshes instead of {}; "
+                "{}; Present() took {}; {}{}{}",
+                held - n, held - n == 1 ? "" : "es", held, n, when,
+                took_ms >= 0.0 ? fmt::format("{:.2f} ms", took_ms) : std::string("(not recorded)"),
+                fm4::game::GameLoopDisplayPaced() ? "the game loop paced by the display"
+                                                  : "the game loop on the vblank (phase lock)",
+                late_flips_unlogged_ ? fmt::format("; {} more since the last line", late_flips_unlogged_)
+                                     : std::string(),
+                late_flip_lines_ == 100 ? "; the last such line this session" : "");
+    late_flips_unlogged_ = 0;
   }
 
-  // LockPhase's wait for the frame's GPU work: `queue` set, a new fence value is signaled on it
-  // first (after the paint); null, the last value is waited for again. Until QPC `until`.
-  enum class GpuWait { kDone, kLate, kNone };
-  GpuWait WaitGpu(ID3D12CommandQueue* queue, int64_t until) {
-    if (queue) {
-      if (queue != gpu_queue_) {
-        gpu_fence_.Reset();
-        Microsoft::WRL::ComPtr<ID3D12Device> device;
-        if (FAILED(queue->GetDevice(IID_PPV_ARGS(&device))) ||
-            FAILED(device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&gpu_fence_)))) {
-          gpu_fence_.Reset();
-        }
-        gpu_queue_ = queue;
-        gpu_value_ = 0;
-      }
-      if (!gpu_fence_ || FAILED(queue->Signal(gpu_fence_.Get(), gpu_value_ + 1))) return GpuWait::kNone;
-      ++gpu_value_;
-    }
-    if (!gpu_fence_) return GpuWait::kNone;
-    if (gpu_fence_->GetCompletedValue() >= gpu_value_) return GpuWait::kDone;
-    if (!gpu_event_) gpu_event_ = CreateEventW(nullptr, FALSE, FALSE, nullptr);
-    if (!gpu_event_) return GpuWait::kNone;
-    ResetEvent(gpu_event_);
-    if (FAILED(gpu_fence_->SetEventOnCompletion(gpu_value_, gpu_event_))) return GpuWait::kNone;
-    const int64_t now = QpcNow();
-    if (until > now) WaitForSingleObject(gpu_event_, DWORD(std::ceil(double(until - now) / QpcPerMs())));
-    return gpu_fence_->GetCompletedValue() >= gpu_value_ ? GpuWait::kDone : GpuWait::kLate;
+  // The display's cadence (gpu\display_pacing.h): the slot at a sync interval of 2-4, and with
+  // the loop paced by the display its phase control, at interval 1 too (60 on a 60 / 59.94 Hz display).
+  // DXGI_PRESENT_RESTART stays: measured (a window the desktop composes) without it and without the
+  // slot, a burst of two frames left a frame in the queue for good - the loop makes exactly as many frames as the
+  // display shows, so nothing drains it - and frames reached the screen 51-64 ms after their call instead of 12.5.
+  void PaceForDisplay(Present& p) {
+    fm4::display_pacing::Pacer::Frame f;
+    f.n = p.sync_interval >= 1 && !p.ui_drawers ? cadence_n_ : 0;
+    f.new_frame = p.new_frame;
+    f.ui = p.ui_drawers;
+    f.vrr = f.n && fm4::gpu::CurrentVrrState() == fm4::gpu::VrrState::kOn;
+    const fm4::display_pacing::Pacer::Outcome out = pacer_.Before(f);
+    hold_ticks_ = out.hold;
+#if FM4EVER_DEV_TOOLS
+    if (out.locked && REXCVAR_GET(fm4_flips_report_seconds) > 0) g_flips.NoteLock(out.hold, out.late, out.early);
+#endif
   }
 
   // The refresh rate again every few seconds (a display's mode can change without a new swap chain).
@@ -1684,20 +1423,27 @@ class Hook final : public rex::ui::d3d12::D3D12PresentHook {
   uint64_t shown_ = 0, real_ = 0;
   Clock::time_point window_start_;
   uint32_t matched_interval_ = 1;  // MatchInterval's last (logged when it changes)
-  // LockPhase: the grid point of the last locked present, its interval and time; the logged state
-  // (0 none, 1 waiting for vblanks, 2 locked).
-  int64_t lock_j_ = 0, lock_last_call_ = 0;
-  uint32_t lock_n_ = 0;
-  bool lock_anchored_ = false;
-  int lock_state_ = 0;
-  int early_run_ = 0;  // frames in a row that came early enough for an earlier anchor
-  // WaitGpu's fence on the presenter's queue, its last value and event.
-  Microsoft::WRL::ComPtr<ID3D12Fence> gpu_fence_;
-  ID3D12CommandQueue* gpu_queue_ = nullptr;
-  uint64_t gpu_value_ = 0;
-  HANDLE gpu_event_ = nullptr;
+  // The display's cadence: the refreshes a frame (MatchInterval: 1-4, 0 none) and the pacer.
+  uint32_t cadence_n_ = 0;
+  fm4::display_pacing::Pacer pacer_{"Direct3D 12"};
+  int64_t hold_ticks_ = 0;  // how long this present was held (the phase lock's wait)
+  int64_t call_qpc_ = 0;    // QPC just before this present's call
+  // WatchFlips: each present's call by its number, the last present seen shown and its refresh, the
+  // late flips and the [present] lines' limit.
+  struct CallRecord {
+    UINT id = 0;
+    int64_t call = 0;
+    double call_ms = 0.0;
+  };
+  static constexpr UINT kCallRing = 64;
+  CallRecord calls_[kCallRing] = {};
+  UINT shown_last_id_ = 0, shown_last_refresh_ = 0;
+  uint64_t late_flips_ = 0, late_flips_unlogged_ = 0;
+  uint32_t late_flip_lines_ = 0;
+  int64_t last_late_flip_line_ = 0;
 #if FM4EVER_DEV_TOOLS
   uint64_t log_count_ = 0;
+  uint32_t delay_count_ = 0;  // fm4_debug_present_delay_ms's frame count
   int64_t present_call_ = 0;  // QPC before Present ([flips] on), else 0
   bool topmost_set_ = false;  // fm4_debug_window_topmost applied
   uint64_t present_ready_ = 0;  // [flips]: the GPU fence value signaled before this present
@@ -1785,5 +1531,6 @@ void ImageCounts(uint64_t* images, uint64_t* generated) {
   *images = g_images_total.load(std::memory_order_relaxed);
   *generated = g_generated_total.load(std::memory_order_relaxed);
 }
+
 
 }  // namespace fm4::framegen

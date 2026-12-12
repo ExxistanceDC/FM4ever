@@ -30,6 +30,7 @@ add_library(fm4ever_setup_core STATIC
     core/src/release_partial.cpp
     core/src/release_update.cpp
     core/src/save360.cpp
+    core/src/save_restore.cpp
     core/src/scan.cpp
     core/src/sha1.cpp
     core/src/sha256.cpp

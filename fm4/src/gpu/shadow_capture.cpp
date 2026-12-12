@@ -59,6 +59,9 @@
 #endif
 #include "gpu/frame_timing.h"
 #include "gpu/hdr_display.h"
+#if FM4EVER_DEV_TOOLS && defined(_WIN32)
+#include "gpu/lock_report.h"
+#endif
 #include "gpu/render_rate.h"
 #include "gpu/screenshot.h"
 #include "gpu/shader_loads.h"
@@ -428,7 +431,8 @@ void CheckDisplayScale() {
   renderer::live::ShadowRenderer* const live = g_live.load(std::memory_order_acquire);
   if (++frames % 60 || !live) return;
   const bool upscaler = REXCVAR_GET(fm4_renderer_upscaler) != 0;
-  // (With ExactScales, the dev build's fm4_debug_exact_scale: the output's exact scale)
+  // (With ExactScales, the dev build's fm4_debug_exact_scale: the output's exact scale;
+  // and INTERNAL RESOLUTION's sizes follow a window's height under MATCH DISPLAY)
   const fm4::settings::RenderScale scale = fm4::settings::RenderScaleFor(ScaleSetting(upscaler));
   const uint64_t packed = PackedScale(scale);
   // A window being sized with the exact scales: a new size
@@ -436,9 +440,22 @@ void CheckDisplayScale() {
   // every check. Fullscreen and borderless take theirs at once.
   static uint64_t pending = 0;
   static std::chrono::steady_clock::time_point pending_since;
-  if (fm4::settings::ExactScales() && rex::cvar::GetFlagByName("fullscreen") != "true" &&
+  // A switch between a window and fullscreen / borderless settles the same way, for 2 s after the
+  // display mode changes (follow-up): the first check after the switch still sees the
+  // window's shape (game\aspect.cpp Factor re-reads it twice a second), and taking that size at once
+  // made the executor twice (window -> borderless: 5280 x 2160 from the old shape, then 5200 x 2160).
+  const bool fullscreen = rex::cvar::GetFlagByName("fullscreen") == "true";
+  static int last_fullscreen = -1;
+  static std::chrono::steady_clock::time_point mode_changed;
+  const std::chrono::steady_clock::time_point checked = std::chrono::steady_clock::now();
+  if (last_fullscreen != int(fullscreen)) {
+    if (last_fullscreen >= 0) mode_changed = checked;
+    last_fullscreen = int(fullscreen);
+  }
+  const bool switching = checked - mode_changed < std::chrono::seconds(2);
+  if (fm4::settings::ExactScales() && (!fullscreen || switching) &&
       packed != g_requested_scale.load(std::memory_order_relaxed)) {
-    const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+    const std::chrono::steady_clock::time_point now = checked;
     if (packed != pending) {
       pending = packed;
       pending_since = now;
@@ -447,8 +464,8 @@ void CheckDisplayScale() {
     if (now - pending_since < std::chrono::milliseconds(900)) return;  // (checks come about a second apart)
   }
   if (g_requested_scale.exchange(packed, std::memory_order_relaxed) != packed) {
-    REXLOG_INFO("[fm4] internal resolution follows the display: scale {}x{}", scale.x.ToString(),
-                scale.y.ToString());
+    REXLOG_INFO("[fm4] internal resolution follows the display: scale {}x{} ({}x{})", scale.x.ToString(),
+                scale.y.ToString(), scale.x.Host(1280), scale.y.Host(720));
     live->RequestResolutionScale(scale.x, scale.y);
   }
   LogExactScale(scale);
@@ -1329,17 +1346,40 @@ void InstallShadowCapture(rex::system::IGraphicsSystem* graphics, rex::memory::M
                                                 REXCVAR_GET(fm4_profile_gpu_thread_focus));
     graphics->AddObserver(profiler.get());
   }
+  // for a measuring session by hand: the step probe (fm4_debug_step_probe: the
+  // game thread's frame times from now on, its stacks at each F9) and the wait counters
+  // (fm4_debug_wait_report).
+  {
+    const std::time_t now = std::time(nullptr);
+    std::tm local{};
+#if defined(_WIN32)
+    localtime_s(&local, &now);
+#else
+    localtime_r(&now, &local);
+#endif
+    char stamp[32] = {};
+    std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", &local);
+    fm4::game::probe::InstallStepProbe(fm4::PathText(
+        fm4::install_paths::LogsDir(REXCVAR_GET(log_file)) / (std::string("fm4-steps-") + stamp)));
+  }
+#if defined(_WIN32)
+  lock_report::Install(graphics);
+#endif
   // F9: what every thread does for a while (a hitch, a slow screen); a key event, so a press in a
-  // slow frame counts.
+  // slow frame counts. With the step probe on, the game's threads are also sampled densely.
+  static constexpr auto kProfile = [] {
+    const double seconds = std::clamp(REXCVAR_GET(fm4_profile_threads_seconds), 1.0, 120.0);
+    StartProcessProfile(seconds);
+    fm4::game::probe::ProfileStarted(seconds);
+  };
   rex::ui::RegisterBind("bind_profile", "F9",
                         "Profile every thread for fm4_profile_threads_seconds (log, [profile])", [] {
-                          StartProcessProfile(
-                              std::clamp(REXCVAR_GET(fm4_profile_threads_seconds), 1.0, 120.0));
+                          kProfile();
                         });
   if (const double at = REXCVAR_GET(fm4_profile_threads_at); at > 0) {
     std::thread([at] {
       std::this_thread::sleep_for(std::chrono::duration<double>(at));
-      StartProcessProfile(std::clamp(REXCVAR_GET(fm4_profile_threads_seconds), 1.0, 120.0));
+      kProfile();
     }).detach();
   }
 #endif

@@ -150,8 +150,14 @@ struct RenderScale {
 // What INTERNAL RESOLUTION's setting draws at (fm4_renderer_resolution_scale): 0 MATCH DISPLAY
 // follows the output (DisplayRenderScale), 1 DEFAULT is 1x1 as on the Xbox 360 whatever the shape, 2-4
 // is that scale down; across, the whole number that covers ASPECT RATIO's width at that height
-// (RenderWidthScale; x = y at 16:9). Any thread.
+// (RenderWidthScale; x = y at 16:9). With the exact scales in a window under ASPECT RATIO MATCH DISPLAY,
+// 2-6 draw the window's share of their rows, at most their full-screen frame's pixels. What is drawn
+// now. Any thread.
 RenderScale RenderScaleFor(int setting);
+// The size setting 2-6 names (PC GRAPHICS' choices, the first-run pick): in
+// a window under MATCH DISPLAY the full screen's, as borderless draws it
+// (the display's rows and shape); elsewhere RenderScaleFor's. Any thread.
+RenderScale SettingRenderScale(int setting);
 // BASE RESOLUTION's setting (fm4_renderer_fsr_scene_scale; 1-3 the scale down, 0 FULL) at a scale:
 // the raster the scene is drawn at, {0, 0} for FULL or for one that does not work here. Across, the
 // whole number that leaves its pixels nearest to square at ASPECT RATIO's width, below the scale's if

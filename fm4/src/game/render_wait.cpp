@@ -147,6 +147,30 @@ thread_local uint32_t t_pass_seen = 0;      // g_render_work's count at the pass
 thread_local bool t_pass_empty = false;     // the pass's AcquireFrame found the FIFO empty
 thread_local uint32_t t_gpu_seen = 0;       // GpuWrites' count before the caller's last test
 
+// The frame's waits (every build; render_wait::FrameWaits). The swap (sub_8237F598) waits for the
+// previous swap's fence (its call of sub_822B06B8 returns to 0x8237FC80) or, in its other mode, polls the swap
+// counters directly (the turn's call returns to 0x8237FCA4).
+constexpr uint32_t kSwapFenceReturn = 0x8237FC80;
+constexpr uint32_t kSwapPollReturn = 0x8237FCA4;
+int64_t FrameQpc() {
+  LARGE_INTEGER v;
+  QueryPerformanceCounter(&v);
+  return v.QuadPart;
+}
+double FrameQpcMs(int64_t ticks) {
+  static const double per_ms = [] {
+    LARGE_INTEGER f;
+    QueryPerformanceFrequency(&f);
+    return double(f.QuadPart) / 1000.0;
+  }();
+  return double(ticks) / per_ms;
+}
+thread_local int64_t t_frame_swap = 0, t_frame_fence = 0, t_frame_poll = 0;  // QPC ticks in this frame
+thread_local int64_t t_fence_wait_start = 0;  // in sub_822B06B8 since (0: not in it)
+thread_local bool t_fence_wait_swap = false;  // that wait is the swap's
+thread_local int64_t t_poll_turn_start = 0;   // a direct poll turn since (0: none)
+thread_local bool t_poll_turn_swap = false;
+
 #if FM4EVER_DEV_TOOLS
 constexpr uint32_t kQueueFrames = 0x78;    // the deferred queue's frame counter (sub_829494A8)
 constexpr uint32_t kLastExecuted = 0x934;  // rt+0x934, the last executed frame
@@ -354,22 +378,42 @@ void PassEnd(uint8_t* base) {
 
 void GpuWaitStart(uint32_t caller) {
   t_gpu_seen = rex::graphics::GpuWrites().count();
+  t_fence_wait_start = FrameQpc();
+  t_fence_wait_swap = caller == kSwapFenceReturn;
 #if FM4EVER_DEV_TOOLS
   t_wait_caller = caller;
-  t_wait_start = Qpc();
-#else
-  (void)caller;
+  t_wait_start = t_fence_wait_start;
 #endif
 }
 
 void GpuWaitEnd() {
+  if (t_fence_wait_start) {
+    const int64_t now = FrameQpc();
+    (t_fence_wait_swap ? t_frame_swap : t_frame_fence) += now - t_fence_wait_start;
+    t_fence_wait_start = 0;
+  }
 #if FM4EVER_DEV_TOOLS
   if (t_wait_caller) AddSite(t_wait_caller, Qpc() - t_wait_start);
   t_wait_caller = 0;
 #endif
 }
 
+void FrameWaitsBegin() { t_frame_swap = t_frame_fence = t_frame_poll = 0; }
+
+FrameWaits FrameWaitsTake() {
+  FrameWaits w;
+  w.swap_ms = FrameQpcMs(t_frame_swap);
+  w.fence_ms = FrameQpcMs(t_frame_fence);
+  w.poll_ms = FrameQpcMs(t_frame_poll);
+  return w;
+}
+
 void BeforeGpuTurn(PPCContext& ctx, uint8_t* base) {
+  // A turn of a direct poll loop (not inside sub_822B06B8, which times itself): timed for the frame's waits.
+  if (!t_fence_wait_start) {
+    t_poll_turn_start = FrameQpc();
+    t_poll_turn_swap = uint32_t(ctx.lr) == kSwapPollReturn;
+  }
 #if FM4EVER_DEV_TOOLS
   g_counts.gpu_turns.fetch_add(1, std::memory_order_relaxed);
   if (!t_wait_caller) {
@@ -420,6 +464,10 @@ void BeforeGpuTurn(PPCContext& ctx, uint8_t* base) {
 // The caller tests after the turn returns: what it sees is at least as new as this count.
 void AfterGpuTurn() {
   t_gpu_seen = rex::graphics::GpuWrites().count();
+  if (t_poll_turn_start) {
+    (t_poll_turn_swap ? t_frame_swap : t_frame_poll) += FrameQpc() - t_poll_turn_start;
+    t_poll_turn_start = 0;
+  }
 #if FM4EVER_DEV_TOOLS
   if (!t_wait_caller) t_turn_end = Qpc();
 #endif

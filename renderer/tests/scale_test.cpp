@@ -1,8 +1,11 @@
 // The rational resolution scale (exec\scale.h): whole values give exactly the
 // whole-number arithmetic they replace; fractional blocks tile, invert and round as
 // (re-scope 1.1) says; the parser, the packing, the raster ids;
-// the shape rule at the screens the player named, odd windows and the window grid.
+// the shape rule at the screens the player named, odd windows and the window grid; INTERNAL
+// RESOLUTION's sizes in a window.
+#include <algorithm>
 #include <bit>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <utility>
@@ -267,6 +270,115 @@ TEST_CASE("the shape rule at the player's screens") {
           CHECK(std::abs(int(s.x.Host(1280)) - int(w)) <= 80);
           CHECK(std::abs(int(s.y.Host(720)) - int(h)) <= 45);
         }
+      }
+    }
+  }
+}
+
+namespace {
+// INTERNAL RESOLUTION's sizes: the rows of settings 5, 2, 6, 3, 4 (1080 to 2880).
+const Ratio kSettingRows[] = {Ratio(3, 2), Ratio(2), Ratio(5, 2), Ratio(3), Ratio(4)};
+// The frame's width over 16:9's: 16:9, the Deck's 16:10, 3440 x 1440, 32:9.
+const double kFactors[] = {1.0, 0.9, 3440.0 / 1440.0 / (16.0 / 9.0), 2.0};
+// The rule earlier, as app\user_settings.cpp RenderScaleFor had it.
+ScalePair Before(Ratio rows, double factor) {
+  return {renderer::exec::Min(Ratio(uint32_t(std::max(1L, std::lround(rows.value_d() * factor * 16.0))), 16),
+                              Ratio(7)),
+          rows};
+}
+uint64_t Pixels(const ScalePair& s) { return uint64_t(s.x.Host(1280)) * s.y.Host(720); }
+}  // namespace
+
+TEST_CASE("INTERNAL RESOLUTION in a window counts for the full screen's height") {
+  using renderer::exec::Min;
+  using renderer::exec::NearestSixteenth;
+  using renderer::exec::SettingScaleFor;
+  // Fullscreen and borderless (no window rows): exactly the size before, every setting and shape.
+  for (const Ratio rows : kSettingRows) {
+    for (const double factor : kFactors) CHECK(SettingScaleFor(rows, factor) == Before(rows, factor));
+  }
+  CHECK(SettingScaleFor(Ratio(3), 1.0) == ScalePair{Ratio(3), Ratio(3)});                     // 3840 x 2160
+  CHECK(SettingScaleFor(Ratio(2), kFactors[2]) == ScalePair{Ratio(43, 16), Ratio(2)});         // 3440 x 1440
+  // A frame filling the display (its shape and height): the same size, every setting and shape.
+  for (const Ratio rows : kSettingRows) {
+    for (const double factor : kFactors) {
+      CHECK(SettingScaleFor(rows, factor, 1440, 1440, factor) == Before(rows, factor));
+      CHECK(SettingScaleFor(rows, factor, 2160, 2160, factor) == Before(rows, factor));
+    }
+  }
+  // The Deck (1280 x 800): borderless and a full window give the size before at every setting.
+  for (const Ratio rows : kSettingRows) {
+    CHECK(SettingScaleFor(rows, 0.9) == Before(rows, 0.9));
+    CHECK(SettingScaleFor(rows, 0.9, 800, 800, 0.9) == Before(rows, 0.9));
+  }
+  // Half the display's height (a 1280 x 720 window on 2560 x 1440): half the rows, 1080 at 2160.
+  CHECK(SettingScaleFor(Ratio(3), 1.0, 720, 1440) == ScalePair{Ratio(3, 2), Ratio(3, 2)});  // 1920 x 1080
+  CHECK(SettingScaleFor(Ratio(2), 1.0, 720, 1440) == ScalePair{Ratio(1), Ratio(1)});        // 1280 x 720
+  // GitHub issue 53: a 2560 x 700 window on 2560 x 1440 at 2160 rows - 3920 x 1080, not 7920 x 2160.
+  const double issue = 2560.0 / 700.0 / (16.0 / 9.0);
+  CHECK(Before(Ratio(3), issue) == ScalePair{Ratio(99, 16), Ratio(3)});
+  CHECK(SettingScaleFor(Ratio(3), issue, 700, 1440) == ScalePair{Ratio(49, 16), Ratio(3, 2)});
+  // B: never more pixels than the setting draws at full screen (the display's shape). A 5120 x 900
+  // window on a 5120 x 1440 display (the frame 32:9 x 1.5, 4800 x 900): 7200 x 1350, under the
+  // full-screen 7680 x 2160, so not cut.
+  CHECK(SettingScaleFor(Ratio(3), 3.0, 900, 1440, 2.0) == ScalePair{Ratio(45, 8), Ratio(15, 8)});
+  // A window wider than a 16:9 display (4480 x 840 across two screens of 2560 x 1440): A gives
+  // 6720 x 1260, more than 3840 x 2160; cut to 6240 x 1170.
+  CHECK(SettingScaleFor(Ratio(3), 3.0, 840, 1440, 1.0) == ScalePair{Ratio(39, 8), Ratio(13, 8)});
+  // A maximised window on 3440 x 1440 (3440 x 1377): 5200 x 2070 at 2160 rows (under borderless's
+  // 5200 x 2160; the 16:9 cap would have cut it to 4480 x 1800), 3360 x 1350 at 1440 rows.
+  const double maximised = 3440.0 / 1377.0 / (16.0 / 9.0);
+  CHECK(SettingScaleFor(Ratio(3), maximised, 1377, 1440, kFactors[2]) == ScalePair{Ratio(65, 16), Ratio(23, 8)});
+  CHECK(SettingScaleFor(Ratio(2), maximised, 1377, 1440, kFactors[2]) == ScalePair{Ratio(21, 8), Ratio(15, 8)});
+  // B at an ultrawide display: a 6880 x 1300 window across two of them (the frame 32:9 x 1.5 at 1290
+  // rows) at 2160 rows: A 7 x 11/4 (8960 x 1980), more than borderless's 5200 x 2160; cut.
+  {
+    const ScalePair s = SettingScaleFor(Ratio(3), 3.0, 1290, 1440, kFactors[2]);
+    CHECK(s.x * s.y <= Before(Ratio(3), kFactors[2]).x * Ratio(3));
+    CHECK(s.y < Ratio(11, 4));
+  }
+  // Taller than wide (an 800 x 1200 window, the frame 4:3 at 800 x 600): 900 rows, at least 1 across.
+  CHECK(SettingScaleFor(Ratio(3), 0.75, 600, 1440) == ScalePair{Ratio(1), Ratio(5, 4)});
+  // Small: at least 1x1.
+  CHECK(SettingScaleFor(Ratio(3, 2), 1.0, 200, 1440) == ScalePair{Ratio(1), Ratio(1)});
+  // Never more rows than the setting's, also for a window taller than the display.
+  CHECK(SettingScaleFor(Ratio(2), 1.0, 2000, 1440) == ScalePair{Ratio(2), Ratio(2)});
+
+  // The quantisation: rows on the 1/8 grid (90 rows), so a drag through every height of a 1440-row
+  // display at 2160 rows meets at most 24 sizes down; within 45 rows of the exact share unless B cut
+  // them; never shorter for a taller frame; always a scale the layout holds, never above B (the
+  // full-screen frame at the display's shape: 16:9, 3440 x 1440, 32:9).
+  for (const Ratio rows : kSettingRows) {
+    for (const double display : {1.0, kFactors[2], 2.0}) {
+      const ScalePair full = Before(rows, display);
+      const Ratio cap = full.x * full.y;
+      for (const double factor : {1.0, 0.75, 1.5, 2.0, 2.5, 3.0}) {
+        Ratio previous(0);
+        uint32_t sizes = 0;
+        for (uint32_t h = 1; h <= 1440; ++h) {
+          const ScalePair s = SettingScaleFor(rows, factor, h, 1440, display);
+          ResolutionScale rs;
+          rs.x = s.x;
+          rs.y = s.y;
+          CHECK(rs.valid());
+          CHECK(8 % s.y.q == 0);
+          CHECK(16 % s.x.q == 0);
+          CHECK(s.y <= rows);
+          CHECK((s.x * s.y <= cap || s.x == Ratio(1)));
+          CHECK(Pixels(s) <= Pixels(full));
+          // Within 45 rows of the exact share, or below it because one step more would break B.
+          const double exact = rows.value_d() * 720.0 * h / 1440.0;
+          if (exact >= 720.0) {
+            const Ratio up(s.y.p * (8 / s.y.q) + 1, 8);
+            const Ratio up_x = Min(NearestSixteenth(up.value_d() * factor), Ratio(7));
+            CHECK((std::abs(double(s.y.Host(720)) - exact) <= 45.0 ||
+                   (double(s.y.Host(720)) < exact && up_x * up > cap)));
+          }
+          CHECK(s.y >= previous);
+          if (s.y != previous) ++sizes;
+          previous = s.y;
+        }
+        CHECK(sizes <= rows.p * 8 / rows.q);
       }
     }
   }

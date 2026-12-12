@@ -16,6 +16,7 @@
 #include <rex/logging.h>
 #include <rex/thread.h>
 
+#include "exec/edram_footprint.h"
 #include "exec/hud.h"
 
 namespace renderer::exec {
@@ -1269,6 +1270,7 @@ uint64_t Edram::ReleaseIdle(uint32_t max_age, const std::vector<const RenderTarg
     releases->push_back(std::move(rt->resource));
     rt->released = true;
     rt->pending_clear = false;  // its contents go with the resource
+    rt->own_serials.clear();
     // What it held is no longer its own: a new resource starts as a new render target does.
     rt->bound_epoch = 0;
     rt->bound_length = 0;
@@ -1359,6 +1361,7 @@ bool Edram::Fit(gfx::CommandList* list, ViewAllocator allocate, void* context, R
     }
   } else {
     // What it held is no longer its own (as ReleaseIdle): it starts as a new render target does.
+    rt.own_serials.clear();
     rt.bound_epoch = 0;
     rt.bound_length = 0;
     rt.cleared = false;
@@ -2001,6 +2004,217 @@ void Edram::Load(gfx::CommandList* list, ViewAllocator allocate, void* context,
   ++stats_.loads;
   stats_.loaded_tiles += tile_count;
 }
+
+Edram::OwnRowsGroup& Edram::OwnGroupOf(const RenderTarget& rt) {
+  for (OwnRowsGroup& g : own_groups_) {
+    if (g.base == rt.base && g.pitch_tiles == rt.pitch_tiles && g.depth == rt.depth && g.is_64bpp == rt.is_64bpp &&
+        g.raster_x == rt.raster_x && g.raster_y == rt.raster_y) {
+      return g;
+    }
+  }
+  OwnRowsGroup& g = own_groups_.emplace_back();
+  g.base = rt.base;
+  g.pitch_tiles = rt.pitch_tiles;
+  g.depth = rt.depth;
+  g.is_64bpp = rt.is_64bpp;
+  g.raster_x = rt.raster_x;
+  g.raster_y = rt.raster_y;
+  g.writer.fill(-1);
+  return g;
+}
+
+void Edram::WroteOwnRows(RenderTarget& rt, uint32_t row0, uint32_t row1) {
+  if (!rt.oversized) return;
+  const OwnTileRows rows = OwnTileRowsOf(row0, row1, 16u >> (rt.samples_log2 >= 1 ? 1 : 0), rt.tracked_tiles,
+                                         rt.pitch_tiles, kOwnTileRows);
+  if (rows.end <= rows.first) return;
+  OwnRowsGroup& g = OwnGroupOf(rt);
+  if (rt.own_serials.size() < kOwnTileRows) rt.own_serials.resize(kOwnTileRows, 0);
+  const uint64_t serial = ++own_serial_;
+  for (uint32_t t = rows.first; t < rows.end; ++t) {
+    g.writer[t] = int32_t(rt.index);
+    g.serial[t] = serial;
+    rt.own_serials[t] = serial;
+  }
+}
+
+void Edram::SyncOwnRows(gfx::CommandList* list, ViewAllocator allocate, void* context, RenderTarget& rt,
+                        uint32_t row0, uint32_t row1) {
+  if (!rt.oversized || rt.released || !rt.resource || !list || !allocate) return;
+  const uint32_t row_pixels = 16u >> (rt.samples_log2 >= 1 ? 1 : 0);
+  const OwnTileRows rows = OwnTileRowsOf(row0, row1, row_pixels, rt.tracked_tiles, rt.pitch_tiles, kOwnTileRows);
+  if (rows.end <= rows.first) return;
+  OwnRowsGroup& g = OwnGroupOf(rt);
+  if (rt.own_serials.size() < kOwnTileRows) rt.own_serials.resize(kOwnTileRows, 0);
+  // Runs of tile rows another target sharing them wrote since rt last held them (and still holds).
+  for (uint32_t t = rows.first; t < rows.end;) {
+    RenderTarget* source = nullptr;
+    if (g.serial[t] > rt.own_serials[t] && g.writer[t] >= 0 && g.writer[t] != int32_t(rt.index)) {
+      RenderTarget& writer = *render_targets_[size_t(g.writer[t])];
+      if (OwnRowsShared(writer, rt) && writer.oversized && writer.resource && !writer.released &&
+          writer.own_serials.size() > t && writer.own_serials[t] == g.serial[t]) {
+        source = &writer;
+      }
+    }
+    if (!source) {
+      // Nothing to take: its own, a target not sharing it (one sample count, another format: kept apart),
+      // or one that lost it (released, grown).
+      rt.own_serials[t] = std::max(rt.own_serials[t], g.serial[t]);
+      ++t;
+      continue;
+    }
+    uint32_t end = t + 1;
+    while (end < rows.end && g.writer[end] == g.writer[t] && g.serial[end] > rt.own_serials[end] &&
+           source->own_serials[end] == g.serial[end]) {
+      ++end;
+    }
+    // Its tiles of those rows past both one's tracked tiles, within both resources' rows.
+    const uint32_t first = std::max({t * rt.pitch_tiles, rt.tracked_tiles, source->tracked_tiles});
+    const uint32_t last = std::min({end * rt.pitch_tiles, (std::min(rt.height, source->height) / row_pixels) *
+                                                              rt.pitch_tiles});
+    if (last > first) CopyOwnTiles(list, allocate, context, *source, rt, first, std::min(last - first, kTileCount));
+    for (uint32_t k = t; k < end; ++k) rt.own_serials[k] = g.serial[k];
+    t = end;
+  }
+}
+
+void Edram::CopyOwnTiles(gfx::CommandList* list, ViewAllocator allocate, void* context, RenderTarget& source,
+                         RenderTarget& rt, uint32_t first, uint32_t count) {
+  if (!own_rows_) {
+    own_rows_ = device_.CreateBuffer({edram_bytes_, gfx::HeapType::kDefault, true, ResourceState::kUnorderedAccess});
+    if (!own_rows_) return;
+    own_rows_state_ = ResourceState::kUnorderedAccess;
+    const gfx::ViewDesc raw = RawView(edram_bytes_ / 4);
+    device_.CreateUnorderedAccessView(own_rows_.get(), &raw, CpuView(kViewOwnRowsRawUav));
+    device_.CreateShaderResourceView(own_rows_.get(), &raw, CpuView(kViewOwnRowsRawSrv));
+  }
+  // The source's tiles [first, first + count) into own_rows_ (Dump's dispatch, the EDRAM buffer's layout and
+  // addresses; none of the EDRAM buffer's bookkeeping, whose tiles these are not).
+  Settle(list, source);
+  {
+    const GpuPassScope pass_scope(list, GpuPass::kEdramStore);
+    ++state_epoch_;
+    const DescriptorRange views = AllocateViews(list, allocate, context, 3, &source);
+    CopyViews(views.cpu, kViewRenderTargets + 2 * source.index, 2);
+    CopyViews({views.cpu.ptr + 2 * view_size_}, kViewOwnRowsRawUav, 1);
+    SetSamplePositions(list, source.samples_log2);
+    gfx::Transition(list, source.resource.get(), source.state,
+                    source.depth ? ResourceState::kNonPixelShaderResource | ResourceState::kDepthRead
+                                 : ResourceState::kNonPixelShaderResource);
+    gfx::Transition(list, own_rows_.get(), own_rows_state_, ResourceState::kUnorderedAccess);
+    auto constants = TransferConstants(source, first, count);
+    if (fractional_ && sparse_rows_) constants[5] |= 0x80u;  // as Dump: rows of unused slots left out
+    list->SetComputeRootSignature(transfer_root_signature_.get());
+    list->SetPipelineState(dump_pipelines_[(source.depth ? 2 : 0) + (source.samples_log2 ? 1 : 0)].get());
+    list->SetComputeRoot32BitConstants(0, TransferCount(), constants.data(), 0);
+    list->SetComputeRootDescriptorTable(1, views.gpu);
+    list->Dispatch(count, (source.is_64bpp ? 1 : 2) * scale_.area(), 1);
+    const gfx::Barrier barrier = gfx::Barrier::Uav(own_rows_.get());
+    list->ResourceBarrier(1, &barrier);
+  }
+  // ... and loaded into rt (Load's draw, from own_rows_; the same row layout: OwnRowsShared).
+  Settle(list, rt);
+  {
+    const GpuPassScope pass_scope(list, GpuPass::kEdramLoad);
+    ++state_epoch_;
+    const DescriptorRange views = AllocateViews(list, allocate, context, 1, &rt);
+    CopyViews(views.cpu, kViewOwnRowsRawSrv, 1);
+    SetSamplePositions(list, rt.samples_log2);
+    gfx::Transition(list, own_rows_.get(), own_rows_state_, ResourceState::kPixelShaderResource);
+    gfx::Transition(list, rt.resource.get(), rt.state,
+                    rt.depth ? ResourceState::kDepthWrite : ResourceState::kRenderTarget);
+    if (rt.depth) {
+      list->OMSetRenderTargets(0, nullptr, false, &rt.load_view);
+    } else {
+      list->OMSetRenderTargets(1, &rt.load_view, false, nullptr);
+    }
+    const gfx::Viewport viewport = {0.0f, 0.0f, float(rt.host_width), float(rt.host_height), 0.0f, 1.0f};
+    const gfx::Rect scissor = {0, 0, int32_t(rt.host_width), int32_t(rt.host_height)};
+    list->RSSetViewports(1, &viewport);
+    list->RSSetScissorRects(1, &scissor);
+    auto constants = TransferConstants(rt, first, count);
+    list->SetGraphicsRootSignature(load_root_signature_.get());
+    list->SetGraphicsRootDescriptorTable(1, views.gpu);
+    list->IASetPrimitiveTopology(gfx::PrimitiveTopology::kTriangleList);
+    const uint32_t passes = rt.depth && !stencil_reference_output_ ? 9 : 1;
+    for (uint32_t pass = 0; pass < passes; ++pass) {
+      gfx::Pipeline* pipeline = GetLoadPipeline(rt, pass);
+      if (!pipeline) return;
+      constants[5] = (constants[5] & ~(7u << 8)) | ((pass ? pass - 1 : 0) << 8);  // stencil bit
+      list->SetPipelineState(pipeline);
+      list->SetGraphicsRoot32BitConstants(0, TransferCount(), constants.data(), 0);
+      if (rt.depth) list->OMSetStencilRef(pass ? 0xFF : 0);
+      list->DrawInstanced(6, count, 0, 0);
+    }
+  }
+  ++content_serial_;
+  ++stats_.own_row_handovers;
+  stats_.own_row_tiles += count;
+  if (trace_) {
+    std::printf("  edram own rows rt%u -> rt%u %s base %u (s%u -> s%u, fmt %u -> %u): tiles %u+%u\n", source.index,
+                rt.index, rt.depth ? "depth" : "color", rt.base, 1u << source.samples_log2, 1u << rt.samples_log2,
+                source.format, rt.format, first, count);
+  }
+}
+
+void Edram::TakeSpanFromView(gfx::CommandList* list, ViewAllocator allocate, void* context,
+                             const draw_util::ResolveEdramInfo& edram_info, uint32_t base, uint32_t row_length,
+                             uint32_t rows) {
+  if (!row_length || !rows || !list || !allocate) return;
+  const int32_t owner = owner_[base & (kTileCount - 1)];
+  if (owner == kOwnerEdram) return;
+  const RenderTarget& holder = *render_targets_[owner];
+  const uint32_t samples = uint32_t(edram_info.msaa_samples);
+  if (!holder.oversized || holder.samples_log2 == samples) return;  // read as it is (DirectSource)
+  const bool depth = edram_info.is_depth != 0;
+  const uint32_t storage =
+      depth ? edram_info.format
+            : uint32_t(xenos::GetStorageColorFormat(xenos::ColorRenderTargetFormat(edram_info.format)));
+  // The surface of the resolve's own layout sharing the holder's rows.
+  RenderTarget* target = nullptr;
+  for (RenderTarget* other : oversized_targets_) {
+    if (other != &holder && OwnRowsShared(*other, holder) && other->samples_log2 == samples &&
+        other->depth == depth && other->pitch_tiles == edram_info.pitch_tiles && other->format == storage &&
+        other->is_64bpp == (edram_info.format_is_64bpp != 0) && other->resource && !other->released) {
+      target = other;
+      break;
+    }
+  }
+  if (!target) return;
+  // The span's tiles it tracks, as the EDRAM buffer has them once current (the holder's dumped), loaded
+  // into it and its own; the EDRAM buffer stays current for them.
+  const uint32_t relative = (base - target->base) & (kTileCount - 1);
+  const uint32_t pitch = edram_info.pitch_tiles;
+  if (relative >= target->tracked_tiles) return;
+  const uint32_t tracked_rows = std::min(rows, (target->tracked_tiles - relative + pitch - 1) / pitch);
+  uint32_t taken_rows = 0;
+  while (taken_rows < tracked_rows && relative + (taken_rows * pitch) + row_length <= target->tracked_tiles) {
+    ++taken_rows;
+  }
+  if (!taken_rows) return;
+  MakeSpanCurrent(list, allocate, context, base, row_length, taken_rows, pitch);
+  if (row_length == pitch) {
+    Load(list, allocate, context, *target, relative, taken_rows * pitch);
+  } else {
+    Load(list, allocate, context, *target, relative, taken_rows * row_length, row_length);
+  }
+  for (uint32_t r = 0; r < taken_rows; ++r) {
+    for (uint32_t t = 0; t < row_length; ++t) {
+      const uint32_t tile = (base + r * pitch + t) & (kTileCount - 1);
+      owner_[tile] = int32_t(target->index);
+      edram_current_[tile] = true;
+    }
+  }
+  target->constant_rows[0] = target->constant_rows[1] = 0;  // what it noted as constant is replaced
+  ++ownership_epoch_;
+  ++content_serial_;
+  if (trace_) {
+    std::printf("  edram resolve over rt%u (s%u): its tiles %u+%u x %u rows taken by rt%u (s%u) to read directly\n",
+                holder.index, 1u << holder.samples_log2, relative, row_length, taken_rows, target->index,
+                1u << target->samples_log2);
+  }
+}
+
 gfx::Pipeline* Edram::GetDirectLoadPipeline(const RenderTarget& rt, const RenderTarget& source, uint32_t pass) {
   const Format format = rt.depth ? rt.draw_format : rt.uint_format;
   const std::array<uint32_t, 5> key = {uint32_t(rt.depth), uint32_t(format), rt.samples_log2,
@@ -2512,6 +2726,17 @@ bool Edram::BindForDraw(gfx::CommandList* list, ViewAllocator allocate, void* co
           if (other == &rt || other->base == rt.base) continue;
           length = std::min(length, (other->base - rt.base) & (kTileCount - 1));
         }
+      } else if (rt.base + natural > kTileCount) {
+        // A footprint that wraps past the EDRAM's end (only the one-pass scene's taller targets do)
+        // is kept clear of the oversized targets whose tiles lie in its wrapped part, and becomes
+        // oversized itself if it reaches one (at AA 2X the XDK's depth clear draws the
+        // 2X depth at base 1024 as a 4X target of half the width, 720 rows tall - 1440 tiles that
+        // wrapped onto the colour target's first 416 and took them over, leaving the frame's
+        // resolve only rows 208-511 of the colour).
+        for (const RenderTarget* other : oversized_targets_) {
+          if (other == &rt) continue;
+          length = std::min(length, WrappedFootprintCap(rt.base, natural, other->base, kTileCount));
+        }
       }
       if (natural <= length && rt.oversized) {
         // Drawn within the EDRAM now: what it reaches is in the model's tiles again.
@@ -2530,6 +2755,26 @@ bool Edram::BindForDraw(gfx::CommandList* list, ViewAllocator allocate, void* co
       }
     }
     lengths[i] = length;
+  }
+  // The one-pass scene's own rows: the rows of them a draw can reach that a target sharing
+  // them (the XDK's half-width 4x view of a 2x surface, or the surface itself) wrote since, taken from it
+  // first; then what it writes is noted.
+  if (Oversized()) {
+    for (size_t i = 0; i < count; ++i) {
+      RenderTarget& rt = *out[i];
+      if (!rt.oversized) continue;
+      const DrawRows reach = DrawRowsOf(overwrite != nullptr, overwrite ? overwrite->reach_y0 : 0,
+                                        overwrite ? overwrite->reach_y1 : 0, std::min(rows, rt.height));
+      // Rows it writes whole across the surface are not read: only the rest is taken.
+      DrawRows whole = {reach.end, reach.end};
+      if (overwrite && bindings[i].writes && overwrite->x0 == 0 && overwrite->x1 >= rt.width) {
+        whole = WholeTileRows(overwrite->y0, overwrite->y1, 16u >> (rt.samples_log2 >= 1 ? 1 : 0), reach.first,
+                              reach.end);
+      }
+      SyncOwnRows(list, allocate, context, rt, reach.first, whole.first);
+      SyncOwnRows(list, allocate, context, rt, whole.end, reach.end);
+      if (bindings[i].writes) WroteOwnRows(rt, reach.first, reach.end);
+    }
   }
   for (size_t i = 0; i < count; ++i) {
     RenderTarget& rt = *out[i];
@@ -2816,6 +3061,7 @@ bool Edram::ClearOversized(gfx::CommandList* list, const draw_util::ResolveEdram
   std::memcpy(rt.pending_color, color, sizeof(color));
   rt.pending_depth = rt.depth ? UniformDepth(value, rt.format) : 0.0f;
   rt.pending_stencil = uint8_t(value & 0xFF);
+  WroteOwnRows(rt, 0, rt.height);  // its own rows too (SyncOwnRows)
   ++stats_.pending_clears;
   if (!lazy_clears_) Settle(list, rt);
   for (uint32_t k = 0; k < rt.tracked_tiles; ++k) {
@@ -2881,6 +3127,12 @@ bool Edram::Resolve(gfx::CommandList* list, ViewAllocator allocate, void* contex
     std::array<uint32_t, 3> copy_span;
     draw_util::GetResolveEdramTileSpan(copy_edram_info, info.coordinate_info, info.height_div_8,
                                        copy_span[0], copy_span[1], copy_span[2]);
+    // A resolve of a surface whose tiles the XDK's 4x view of it holds, or the other way round:
+    // its tiles handed to the target of the resolve's own layout first, which can then be read directly,
+    // its own rows past the tracked tiles too (the EDRAM buffer has none of those).
+    if (Oversized() && shader != draw_util::ResolveCopyShaderIndex::kUnknown && groups_x && groups_y) {
+      TakeSpanFromView(list, allocate, context, copy_edram_info, copy_span[0], copy_span[1], copy_span[2]);
+    }
     RenderTarget* direct = shader != draw_util::ResolveCopyShaderIndex::kUnknown && groups_x && groups_y
                                ? DirectSource(copy_edram_info, copy_span[0], copy_span[1], copy_span[2])
                                : nullptr;
@@ -2915,6 +3167,12 @@ bool Edram::Resolve(gfx::CommandList* list, ViewAllocator allocate, void* contex
     // It reads the span's rows of the resource (a pending clear's rows past them stay pending).
     if (direct) {
       const uint32_t tile_rows = 16u >> (direct->samples_log2 >= 1 ? 1 : 0);
+      // Its own rows, if the copy reads them, the newest of a target sharing them.
+      const uint32_t relative = (copy_span[0] - direct->base) & (kTileCount - 1);
+      if (direct->oversized) {
+        const uint32_t row0 = (relative / direct->pitch_tiles) * tile_rows;
+        SyncOwnRows(list, allocate, context, *direct, row0, row0 + copy_span[2] * tile_rows);
+      }
       Settle(list, *direct, nullptr, direct->raster_y.Host(copy_span[2] * tile_rows));
     }
     if (trace_) {

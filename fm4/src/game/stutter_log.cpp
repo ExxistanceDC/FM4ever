@@ -65,6 +65,12 @@ std::atomic<uint32_t> g_song_opens{0}, g_collisions{0}, g_damage{0}, g_detaches{
 std::atomic<uint32_t> g_save_writes{0}, g_achievement_steps{0}, g_slow_opens{0}, g_slow_open_max_us{0};
 std::atomic<uint64_t> g_game{0};    // Pack(iteration, worked, CPU): the iteration that worked longest
 std::atomic<uint64_t> g_render{0};  // Pack(0, wall, CPU): the render thread's longest frame
+// Pack(swap, fence, poll): that frame's waits (game\render_wait.h), stored with it.
+std::atomic<uint64_t> g_render_waits{0};
+// The presents since the last swap: their count, the longest hold before a call and the longest call
+// (microseconds), the frames shown late after an on-time call and after a late one.
+std::atomic<uint32_t> g_presents{0}, g_present_hold_us{0}, g_present_call_us{0};
+std::atomic<uint32_t> g_late_flips_on_time{0}, g_late_flips_late_call{0};
 
 // Keeps the record whose middle field (the work's wall time) is the larger.
 void KeepLongest(std::atomic<uint64_t>& slot, uint64_t packed) {
@@ -86,7 +92,7 @@ Detector g_detector;  // the GPU command thread's
 // the GPU command thread takes them when a window ends. Microseconds.
 std::atomic<uint32_t> g_win_iterations{0}, g_win_longest_iteration_us{0}, g_win_render_frames{0};
 std::atomic<uint64_t> g_win_iteration_us{0}, g_win_worked_us{0}, g_win_game_cpu_us{0};
-std::atomic<uint64_t> g_win_render_us{0}, g_win_render_cpu_us{0};
+std::atomic<uint64_t> g_win_render_us{0}, g_win_render_cpu_us{0}, g_win_render_swap_us{0};
 std::atomic<uint32_t> g_win_opens{0}, g_win_profile_saves{0};
 std::atomic<uint64_t> g_win_slow_open_us{0}, g_win_profile_save_us{0};
 std::atomic<uint32_t> g_scene{0xFFFFFFFFu};  // the last go-to-scene's id (none yet: all ones)
@@ -195,6 +201,7 @@ void SlowScreenFrame(const Frame& f, Clock::time_point now, uint32_t songs, uint
   const uint32_t render_frames = g_win_render_frames.exchange(0, std::memory_order_relaxed);
   const uint64_t render_us = g_win_render_us.exchange(0, std::memory_order_relaxed);
   const uint64_t render_cpu_us = g_win_render_cpu_us.exchange(0, std::memory_order_relaxed);
+  const uint64_t render_swap_us = g_win_render_swap_us.exchange(0, std::memory_order_relaxed);
   const uint32_t opens = g_win_opens.exchange(0, std::memory_order_relaxed);
   const uint64_t slow_open_us = g_win_slow_open_us.exchange(0, std::memory_order_relaxed);
   const uint32_t profile_saves = g_win_profile_saves.exchange(0, std::memory_order_relaxed);
@@ -207,6 +214,7 @@ void SlowScreenFrame(const Frame& f, Clock::time_point now, uint32_t songs, uint
   facts.game_cpu_ms = Ms(game_cpu_us);
   facts.render_ms = Ms(render_us);
   facts.render_cpu_ms = Ms(render_cpu_us);
+  facts.render_swap_ms = Ms(render_swap_us);
   facts.command_cpu_ms = sums.command_cpu_ms;
   facts.gpu_wait_ms = sums.gpu_wait_ms;
   facts.pipelines = sums.pipelines_built + sums.pipeline_waits;
@@ -224,8 +232,8 @@ void SlowScreenFrame(const Frame& f, Clock::time_point now, uint32_t songs, uint
   line += fmt::format("; likely: {}", SlowCause(facts));
   line += fmt::format("; game thread {} iterations, worked {:.1f} ms (CPU {:.1f}), longest iteration {:.1f} ms",
                       iterations, facts.game_worked_ms, facts.game_cpu_ms, Ms(longest_iteration_us));
-  line += fmt::format("; render thread {} frames, {:.1f} ms (CPU {:.1f})", render_frames, facts.render_ms,
-                      facts.render_cpu_ms);
+  line += fmt::format("; render thread {} frames, {:.1f} ms (CPU {:.1f}; waits for the previous swap {:.1f})",
+                      render_frames, facts.render_ms, facts.render_cpu_ms, facts.render_swap_ms);
   line += fmt::format("; GPU thread CPU {:.1f} ms, GPU {:.1f} ms, GPU wait {:.1f} ms", sums.command_cpu_ms,
                       sums.gpu_ms, sums.gpu_wait_ms);
   line += fmt::format("; file opens {} (slow {}, {:.1f} ms)", opens, sums.slow_opens, facts.slow_open_ms);
@@ -302,11 +310,21 @@ void GameWorkStarted() {
 #endif
 }
 
-void NoteRenderFrame(double wall_ms, double cpu_ms) {
-  KeepLongest(g_render, Pack(0.0, wall_ms, cpu_ms));
+void NoteRenderFrame(double wall_ms, double cpu_ms, double swap_ms, double fence_ms, double poll_ms) {
+  // The longest frame and its waits (the render thread writes both; the GPU command thread takes them at a swap,
+  // so a frame noted at that moment can pair with the other's waits: a log line, not a measure).
+  const uint64_t packed = Pack(0.0, wall_ms, cpu_ms);
+  uint64_t old = g_render.load(std::memory_order_relaxed);
+  while (PackedB(packed) > PackedB(old)) {
+    if (g_render.compare_exchange_weak(old, packed, std::memory_order_relaxed)) {
+      g_render_waits.store(Pack(swap_ms, fence_ms, poll_ms), std::memory_order_relaxed);
+      break;
+    }
+  }
   g_win_render_frames.fetch_add(1, std::memory_order_relaxed);
   g_win_render_us.fetch_add(Us(wall_ms), std::memory_order_relaxed);
   g_win_render_cpu_us.fetch_add(Us(cpu_ms), std::memory_order_relaxed);
+  g_win_render_swap_us.fetch_add(Us(swap_ms), std::memory_order_relaxed);
 }
 
 void NoteSaveWrite() { g_save_writes.fetch_add(1, std::memory_order_relaxed); }
@@ -314,6 +332,14 @@ void NoteSaveWrite() { g_save_writes.fetch_add(1, std::memory_order_relaxed); }
 void NoteAchievementStep() { g_achievement_steps.fetch_add(1, std::memory_order_relaxed); }
 
 void NoteSongOpen() { g_song_opens.fetch_add(1, std::memory_order_relaxed); }
+void NotePresent(double hold_ms, double call_ms) {
+  g_presents.fetch_add(1, std::memory_order_relaxed);
+  KeepMax(g_present_hold_us, uint32_t(std::min<uint64_t>(Us(hold_ms), UINT32_MAX)));
+  KeepMax(g_present_call_us, uint32_t(std::min<uint64_t>(Us(call_ms), UINT32_MAX)));
+}
+void NoteLateFlip(bool on_time_call) {
+  (on_time_call ? g_late_flips_on_time : g_late_flips_late_call).fetch_add(1, std::memory_order_relaxed);
+}
 void NoteCollision() { g_collisions.fetch_add(1, std::memory_order_relaxed); }
 void NoteDamage() { g_damage.fetch_add(1, std::memory_order_relaxed); }
 void NoteDetach() { g_detaches.fetch_add(1, std::memory_order_relaxed); }
@@ -324,6 +350,7 @@ void OnFrame(const Frame& f) {
   // The frame's counters, taken at every swap so a line holds its own frame's only.
   const uint64_t game = g_game.exchange(0, std::memory_order_relaxed);
   const uint64_t render = g_render.exchange(0, std::memory_order_relaxed);
+  const uint64_t render_waits = g_render_waits.exchange(0, std::memory_order_relaxed);
   const uint32_t songs = g_song_opens.exchange(0, std::memory_order_relaxed);
   const uint32_t collisions = g_collisions.exchange(0, std::memory_order_relaxed);
   const uint32_t damage = g_damage.exchange(0, std::memory_order_relaxed);
@@ -332,6 +359,11 @@ void OnFrame(const Frame& f) {
   const uint32_t steps = g_achievement_steps.exchange(0, std::memory_order_relaxed);
   const uint32_t slow_opens = g_slow_opens.exchange(0, std::memory_order_relaxed);
   const uint32_t slow_open_us = g_slow_open_max_us.exchange(0, std::memory_order_relaxed);
+  const uint32_t presents = g_presents.exchange(0, std::memory_order_relaxed);
+  const uint32_t present_hold_us = g_present_hold_us.exchange(0, std::memory_order_relaxed);
+  const uint32_t present_call_us = g_present_call_us.exchange(0, std::memory_order_relaxed);
+  const uint32_t late_on_time = g_late_flips_on_time.exchange(0, std::memory_order_relaxed);
+  const uint32_t late_call = g_late_flips_late_call.exchange(0, std::memory_order_relaxed);
   SlowScreenFrame(f, now, songs, saves, slow_opens);
   fm4::save_timing::FlushPending();                   // a profile save's line not yet written
   if (verdict != Detector::Verdict::kLog) return;
@@ -343,22 +375,39 @@ void OnFrame(const Frame& f) {
   facts.game_cpu_ms = PackedC(game);
   facts.render_ms = PackedB(render);
   facts.render_cpu_ms = PackedC(render);
+  facts.render_swap_ms = PackedA(render_waits);
+  facts.render_fence_ms = PackedB(render_waits);
+  facts.render_poll_ms = PackedC(render_waits);
   facts.command_cpu_ms = f.cpu_ms;
   facts.command_typical_cpu_ms = g_detector.typical_cpu_ms();
   facts.gpu_wait_ms = f.gpu_wait_ms;
   facts.pipelines = f.pipelines_built + f.pipeline_waits;
   facts.cpu_read_wait_ms = f.touch_wait_ms;
   facts.slow_open_ms = double(slow_open_us) / 1000.0;
+  facts.present_ms = Ms(present_hold_us) + Ms(present_call_us);
 
   std::string line = fmt::format("frame {}: {:.1f} ms (typical {:.1f}); likely cause: {}", f.frame, f.wall_ms,
                                  facts.typical_ms, Cause(facts));
   line += game ? fmt::format("; game thread worked {:.1f} ms (CPU {:.1f}) of a {:.1f} ms iteration",
                              facts.game_worked_ms, facts.game_cpu_ms, PackedA(game))
                : std::string("; no game loop iteration ended");
-  line += render ? fmt::format("; render thread {:.1f} ms (CPU {:.1f})", facts.render_ms, facts.render_cpu_ms)
+  line += render ? fmt::format("; render thread {:.1f} ms (CPU {:.1f}; waits: previous swap {:.1f}, GPU command "
+                               "thread {:.1f}, GPU polls {:.1f})",
+                               facts.render_ms, facts.render_cpu_ms, facts.render_swap_ms, facts.render_fence_ms,
+                               facts.render_poll_ms)
                  : std::string("; no render thread frame ended");
   line += fmt::format("; GPU thread CPU {:.1f} ms (typical {:.1f}), GPU wait {:.1f} ms", f.cpu_ms,
                       facts.command_typical_cpu_ms, f.gpu_wait_ms);
+  // The presents in the frame - the present path's longest hold before a call, the longest Present()
+  // call, and frames the display showed late (the swap chain's statistics, where it gives them).
+  if (presents) {
+    line += fmt::format("; presents {}, held up to {:.1f} ms, Present() up to {:.2f} ms", presents,
+                        Ms(present_hold_us), Ms(present_call_us));
+    if (late_on_time || late_call) {
+      line += fmt::format(", shown late {} (after an on-time Present() {})", late_on_time + late_call,
+                          late_on_time);
+    }
+  }
   line += fmt::format("; pipelines {:.0f} built, {:.0f} waits", f.pipelines_built, f.pipeline_waits);
   line += fmt::format("; CPU reads of GPU results {:.0f} waited, first touches {:.0f} ({:.2f} ms)",
                       f.readback_waits, f.touch_waits, f.touch_wait_ms);

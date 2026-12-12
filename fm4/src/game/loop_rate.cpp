@@ -42,10 +42,12 @@
 #include "game/frame_probe.h"
 #include "game/gameplay_rules.h"
 #include "game/power_units.h"
+#include "game/render_wait.h"
 #include "game/stutter_log.h"
 #if FM4EVER_DEV_TOOLS
 #include "game/state_dump.h"
 #endif
+#include "gpu/display_pacing.h"  // the display's cadence
 #include "gpu/render_rate.h"
 #include "gpu/screenshot.h"
 #include "gpu/shadow_capture.h"  // PipelinesPending, HoldForPipelines: the hand-over's hold
@@ -144,6 +146,10 @@ FM4_DEV_CVAR_BOOL(fm4_debug_loading_hold_pipelines, true, "FM4",
                   "install's own, for the shaders the game has created (at most 30 s more), "
                   "so none is compiled during the race (false: handed over when the page has had "
                   "its time, the rest built while the race runs)");
+FM4_DEV_CVAR_BOOL(fm4_debug_display_pacing_above_60, false, "FM4",
+                  "Test aid: FRAME RATE 120 (or UNLIMITED with VSYNC ON) paced by the display's "
+                  "refreshes too where the refresh is a whole multiple of it - 120 on a 120 Hz screen is "
+                  "one refresh a frame, the case of 60 on a 60 Hz screen (false: our timer, as shipped)");
 FM4_DEV_CVAR_INT32(fm4_debug_loading_hold_test_ms, 0, "FM4",
                    "Test: a race's loading screen is held for this long (ms) as if graphics "
                    "pipelines were left to build, to see the hold (its last page staying up) "
@@ -283,13 +289,48 @@ double DisplayHz() {
 
 // How the loop is paced now.
 struct Pacing {
-  enum Kind { kVblank, kTimer, kUnlimited } kind = kVblank;
-  double hz = 0.0;  // kTimer's rate
+  enum Kind { kVblank, kTimer, kUnlimited, kDisplay } kind = kVblank;
+  double hz = 0.0;  // kTimer's rate, kDisplay's (the display's refresh / n)
+  // kDisplay: the display's vblank grid (QPC of a vblank, ticks between two), the refreshes a frame
+  // and the start's offset after a vblank.
+  double origin = 0.0, period = 0.0, offset = 0.0;
+  uint32_t n = 0;
+  // kDisplay: the rate the settings ask for (60, or FRAME RATE's), the one the frame period reports: the present
+  // paths' cadence (refresh / frame rate) is then decided from it, not from the fitted grid's own noise (a grid
+  // 0.8 % off, measured, flipped the cadence on and off every frame).
+  double nominal_hz = 0.0;
 };
+
+// DEFAULT and 60: the display's refreshes instead of the guest vblank while VSYNC ON gives each
+// frame a whole number N (1-4) of them (gpu\display_pacing.h, GetLoopCadence: 60 on a 59.94 / 60 / 119.98 /
+// 120 / 180 / 240 Hz display, no VRR, no frame generation; Direct3D 12 and Vulkan). The guest vblank ticks
+// at 60.000 Hz on the host's clock; a display at 119.982 Hz shows 59.991 frames a second at sync interval
+// 2, and the frame the game gained on it every 111 s was lost (GitHub issue 50: one 33 ms frame every
+// 90-140 s); a 59.94 Hz display lost one every 17 s at interval 1. Paced by the display,
+// the loop makes the frames it shows; each iteration advances its measured time (FM4LoopDt), so the
+// game's speed is unchanged, only its frames a second follow the display (59.991 there, 60.000 at an
+// exact 120 Hz). The vblank stays while a session loads and while the game draws every
+// other frame (DEFAULT's 30 fps screens).
+Pacing DisplayPacing(bool loading) {
+  if (loading && REXCVAR_GET(fm4_debug_loop_loading_vblank)) return {};
+  if (fm4::gpu::GamePresentInterval() != 1) return {};
+  fm4::display_pacing::LoopCadence c;
+  if (!fm4::display_pacing::GetLoopCadence(&c) || c.n < 1 || c.period <= 0.0) return {};
+  Pacing p;
+  p.kind = Pacing::kDisplay;
+  p.hz = double(QpcFrequency()) / (c.period * double(c.n));
+  p.origin = c.origin;
+  p.period = c.period;
+  p.offset = c.offset;
+  p.n = c.n;
+  p.nominal_hz = 60.0;
+  return p;
+}
 
 // FRAME RATE (or fm4_debug_loop_rate): 120 paces the loop at 120; UNLIMITED at the display's
 // refresh with VSYNC ON (more frames would never be shown), else as fast as the render thread
-// draws them (kUnlimited). DEFAULT and 60 keep the vblank, and so does a session's load (`loading`).
+// draws them (kUnlimited). DEFAULT and 60 keep the vblank, or follow the display's refreshes (above),
+// and a session's load keeps the vblank (`loading`).
 Pacing CurrentPacing(bool loading) {
   // The benchmark's measured replay (game\benchmark.cpp) is paced as
   // a race is, by the FRAME RATE and VSYNC (what they play at; until
@@ -299,7 +340,7 @@ Pacing CurrentPacing(bool loading) {
   const bool benchmark = fm4::benchmark::DrawsEveryFrame();
   const int32_t debug = REXCVAR_GET(fm4_debug_loop_rate);
   const int32_t rate = debug ? debug : REXCVAR_GET(fm4_frame_rate);
-  if (rate == 0 || (rate > 0 && rate <= 60 && !debug)) return {};
+  if (rate == 0 || (rate > 0 && rate <= 60 && !debug)) return DisplayPacing(loading);
   // Loading a session (a race; its loading screen) stays on the vblank, as on the
   // Xbox 360. The screen's pictures each show for a minimum of wall-clock time (the
   // slide show's hook below), but the load's last part advances per game frame and
@@ -318,12 +359,22 @@ Pacing CurrentPacing(bool loading) {
   if (mode == 4 && !REXCVAR_GET(fm4_debug_loop_rate_replays) && !benchmark) return {};
   // The front end (no world, mode -1) and races (every other mode: the pre-race scenes, driving).
   // Online races would stay at 60, but the recomp has none (Xbox LIVE is gone).
+  // Test aid: the display's cadence above 60 too (FRAME RATE 120 on a 120 Hz display is 1 refresh a frame), to
+  // see the one-refresh case on a 120 Hz screen.
+  if (REXCVAR_GET(fm4_debug_display_pacing_above_60) && REXCVAR_GET(d3d12_present_vsync)) {
+    Pacing d = DisplayPacing(loading);
+    if (d.kind == Pacing::kDisplay && (rate <= 0 || std::abs(d.hz - double(rate)) < 0.01 * double(rate))) {
+      d.nominal_hz = rate > 0 ? double(rate) : DisplayHz();
+      return d;
+    }
+  }
   if (rate > 0) return {Pacing::kTimer, double(rate)};
   if (REXCVAR_GET(d3d12_present_vsync)) return {Pacing::kTimer, DisplayHz()};
   return {Pacing::kUnlimited, 0.0};
 }
 
 std::atomic<bool> g_above_vblank{false};
+std::atomic<bool> g_display_paced{false};  // the loop is paced by the display's refreshes (kDisplay)
 std::atomic<int> g_cap_fps{60};  // the loop's rate now: 60 the vblank, a timer's Hz, 0 unlimited
 std::atomic<double> g_timer_hz{0.0};  // the pacing timer's exact rate while it paces the loop, else 0
 std::atomic<uint32_t> g_loop_object{0};      // the main loop's object (r31; dt at +0x198)
@@ -358,7 +409,12 @@ int64_t g_work_start = 0;     // QPC at the iteration's work start (0 none)
 uint64_t g_work_cycles = 0;   // the thread's cycles then
 int64_t g_iteration_end = 0;  // QPC at the last iteration's end
 int64_t g_last_tick = 0;      // QPC at the last dt measurement
-int g_pacing_key = -2;        // for the log: changes of pacing (0 vblank, -1 unlimited, Hz x 100)
+int g_pacing_key = -2;        // for the log: changes of pacing (0 vblank, -1 unlimited, Hz x 100,
+                              // -10 - n the display's refreshes)
+// kDisplay: the display's vblank (its index on the grid) the next iteration starts after, and whether
+// it is set.
+int64_t g_display_j = 0;
+bool g_display_anchored = false;
 bool g_loading = false;       // the session is loading (kSessionLoadedOffset)
 std::atomic<bool> g_loading_shared{false};  // g_loading for other threads (SessionLoading)
 // QPC when the session's load started (0 none); the loading screen's pages log against it. Read by
@@ -671,26 +727,66 @@ void FM4LoopPace(PPCRegister& r11, PPCRegister& r31) {
     pacing = {Pacing::kTimer, DisplayHz()};
   }
   g_paced = pacing.kind != Pacing::kVblank;
-  g_cap_fps.store(pacing.kind == Pacing::kUnlimited ? 0
-                  : pacing.kind == Pacing::kTimer  ? int(std::lround(pacing.hz))
-                                                   : 60,
+  const bool display = pacing.kind == Pacing::kDisplay;
+  g_cap_fps.store(pacing.kind == Pacing::kUnlimited                ? 0
+                  : pacing.kind == Pacing::kTimer || display ? int(std::lround(pacing.hz))
+                                                                   : 60,
                   std::memory_order_relaxed);
-  g_timer_hz.store(pacing.kind == Pacing::kTimer ? pacing.hz : 0.0, std::memory_order_relaxed);
+  g_timer_hz.store(pacing.kind == Pacing::kTimer ? pacing.hz : display ? pacing.nominal_hz : 0.0,
+                   std::memory_order_relaxed);
   g_above_vblank.store(pacing.kind == Pacing::kUnlimited || pacing.hz > 61.0,
                        std::memory_order_relaxed);
-  const int key = pacing.kind == Pacing::kVblank ? 0 : pacing.kind == Pacing::kUnlimited ? -1
-                                                                                            : int(pacing.hz * 100.0);
+  g_display_paced.store(display, std::memory_order_relaxed);
+  const int key = pacing.kind == Pacing::kVblank      ? 0
+                  : pacing.kind == Pacing::kUnlimited ? -1
+                  : display                           ? -10 - int(pacing.n)
+                                                      : int(pacing.hz * 100.0);
   if (key != g_pacing_key) {
     g_pacing_key = key;
     REXLOG_INFO("[loop] the game loop is now paced {} (world mode {}{})",
                 pacing.kind == Pacing::kVblank ? std::string("by the vblank (the Xbox 360's 60)")
                 : pacing.kind == Pacing::kUnlimited
                     ? std::string("by the render thread (unlimited)")
-                    : fmt::format("by our timer at {:.2f} Hz", pacing.hz),
+                : display ? fmt::format("by the display, every {} refreshes ({:.3f} Hz; each frame advances its "
+                                        "measured time)",
+                                        pacing.n, pacing.hz)
+                          : fmt::format("by our timer at {:.2f} Hz", pacing.hz),
                 fm4::gpu::GameWorldMode(), g_loading ? ", loading" : "");
     g_next = 0;
+    g_display_anchored = false;
   }
   if (!g_paced) return;
+  if (display) {
+    // The display's refreshes (DisplayPacing): each iteration starts `offset` after every
+    // n-th vblank of the display's grid (gpu\framegen.cpp's VblankClock), the render thread's
+    // backpressure first as with a timer cap. A start late by less than half a frame keeps the schedule
+    // (the next starts that much early); later than that, or the grid renumbered (a display change), it
+    // starts again at the next vblank: two frames close together would only make the older give way at
+    // the present. Where in a refresh the presents land is steered by the present path (`offset`).
+    g_window.target = pacing.hz;
+    const bool behind =
+        render_wait && REXCVAR_GET(fm4_frame_cap_backpressure) &&
+        now - g_rt_last_drawn.load(std::memory_order_relaxed) < QpcFrequency() / 4 &&
+        WaitForRenderThread(now, QpcFrequency() / 10);  // 100 ms
+    const int64_t start = behind ? QpcNow() : now;
+    const double frame = pacing.period * double(pacing.n);
+    auto at = [&](int64_t j) { return pacing.origin + double(j) * pacing.period + pacing.offset; };
+    if (g_display_anchored) {
+      const double due = at(g_display_j);
+      if (double(start) - due > 0.5 * frame || due - double(start) > frame + pacing.period) {
+        g_display_anchored = false;
+      }
+    }
+    if (!g_display_anchored) {
+      g_display_j = int64_t(std::ceil((double(start) - pacing.origin - pacing.offset) / pacing.period));
+      g_display_anchored = true;
+    }
+    const int64_t due = int64_t(at(g_display_j));
+    if (due > start) WaitUntil(due);
+    g_display_j += int64_t(pacing.n);
+    r11.u64 = 1;  // as `unlockframerate`: no guest vblank wait
+    return;
+  }
   if (pacing.kind == Pacing::kUnlimited) {
     // No limiter: the render thread's backpressure alone. Unpaced, the loop ran 500-660 iterations
     // a second for 100-180 drawn (measured): the render thread skips the frames it is
@@ -867,8 +963,11 @@ void FM4LoopDt(PPCRegister& f31, PPCRegister& r30) {
 void FM4PresentInterval(PPCRegister& r5) {
   constexpr uint32_t kPresentImmediate = 0x80000000u;
   static uint32_t last_step = 0;  // the render thread's
-  if (r5.u32 != 1 || !t_in_execute || !g_above_vblank.load(std::memory_order_relaxed) ||
-      !REXCVAR_GET(fm4_debug_loop_rate_immediate)) {
+  // Paced by the display's refreshes too: a swap waiting for the guest vblank's 60.000 Hz would
+  // drift against the display's and wait a whole frame once each beat.
+  const bool own_pacing =
+      g_above_vblank.load(std::memory_order_relaxed) || g_display_paced.load(std::memory_order_relaxed);
+  if (r5.u32 != 1 || !t_in_execute || !own_pacing || !REXCVAR_GET(fm4_debug_loop_rate_immediate)) {
     if (t_in_execute) fm4::game::probe::Present(r5.u32, false);
     return;
   }
@@ -1224,8 +1323,10 @@ void OnScriptedPress(double at_seconds) {
 }
 
 bool GameLoopAboveVblank() { return g_above_vblank.load(std::memory_order_relaxed); }
+bool GameLoopDisplayPaced() { return g_display_paced.load(std::memory_order_relaxed); }
 
 uint64_t GameLoopIterations() { return g_loop_iterations.load(std::memory_order_relaxed); }
+uint32_t GameLoopThreadId() { return g_game_thread.load(std::memory_order_relaxed); }
 bool SessionLoading() { return g_loading_shared.load(std::memory_order_relaxed); }
 
 int GameLoopCapFps() {
@@ -1328,6 +1429,7 @@ void RenderExecuteBegin(uint32_t queue, uint32_t index) {
   }
   t_exec_start = QpcNow();
   t_exec_cycles = ThreadCycles();
+  fm4::game::render_wait::FrameWaitsBegin();  // the frame's waits, for the [stutter] line
   // The thread's total: the render loop's cycles between two executions belong to it too.
   static thread_local uint64_t last = 0;
   if (last) g_rt_cycles.fetch_add(t_exec_cycles - last, std::memory_order_relaxed);
@@ -1346,7 +1448,9 @@ void RenderExecuteEnd(bool drawn) {
   const double tpm = g_tsc.TicksPerMs();
   const float wall = float(QpcMs(QpcNow() - t_exec_start));
   const float cpu = tpm > 0 ? float(double(ThreadCycles() - t_exec_cycles) / tpm) : 0.0f;
-  fm4::stutter::NoteRenderFrame(wall, cpu);  // the [stutter] line's, every build
+  const fm4::game::render_wait::FrameWaits waits = fm4::game::render_wait::FrameWaitsTake();
+  // The [stutter] line's, every build.
+  fm4::stutter::NoteRenderFrame(wall, cpu, waits.swap_ms, waits.fence_ms, waits.poll_ms);
   const int32_t slow = REXCVAR_GET(fm4_debug_loop_slow_ms);
   if (REXCVAR_GET(fm4_debug_loop_cost_seconds) <= 0 && slow <= 0) return;
   if (slow > 0 && wall > float(slow)) {

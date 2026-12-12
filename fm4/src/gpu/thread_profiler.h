@@ -45,4 +45,16 @@ void StartProcessProfile(double seconds);
 void StartStackDump(std::string path, double seconds,
                     std::vector<std::pair<uint32_t, std::string>> threads);
 
+// The game is closing (Fm4App::OnWindowCloseRequested): the wait counters' window so far
+// (gpu\lock_report.h), and any profile or stack dump still sampling stops there and writes its report
+// before the game quits (up to a minute). Development build; the Linux build has none of it.
+void FinishReportsAtClose();
+
+// For the development reports, any thread: the function at a code address
+// ("module!function", the game code's from bin\fm4_game.pdb), the address as "module.dll+0xRVA", and
+// a thread's name (its description; empty if it has none).
+std::string CodeName(uint64_t address);
+std::string CodeModuleOffset(uint64_t address);
+std::string ThreadName(uint32_t thread_id);
+
 }  // namespace fm4::gpu

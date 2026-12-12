@@ -794,6 +794,36 @@ def shadow_parts(c, parts, rep, name):
     return sum(cleared.values())
 
 
+# Registry part_uv {part: {material: [u, v]}}: one part's subsections of one material drawn with one
+# texel of their sheet, in every body file: their UV0 transform set to offset (u, v), scale 0, so every vertex reads
+# that point whatever its stored UV (the vertex bytes stay; a vertex shared with another subsection keeps that one's
+# reading). The Alpine A110's race bumper headlamp covers (detail_glass_clear) had FH2's UVs on the red tail-lamp lens.
+def parse_part_uv(text):
+    """'part/material=u:v,...' -> {part: {material: (u, v)}}."""
+    out = {}
+    for item in (text or "").split(","):
+        if item.strip():
+            key, _, uv = item.partition("=")
+            part, _, mat = key.strip().partition("/")
+            u, v = (float(x) for x in uv.split(":"))
+            out.setdefault(part, {})[mat] = (u, v)
+    return out
+
+
+def part_uv(c, spec, rep, name):
+    """Point the named parts' subsections of the named materials at one texel in one body model; the count changed."""
+    changed = Counter()
+    for p in c.model.parts:
+        for s in p.subs:
+            uv = spec.get(p.name, {}).get(s.material)
+            if uv is not None:
+                s.uvx = struct.pack(">4f", uv[0], 0.0, uv[1], 0.0) + s.uvx[16:]
+                changed[f"{p.name}/{s.material} LOD{s.lod} -> ({uv[0]}, {uv[1]})"] += 1
+    if changed:
+        log(rep, f"  {name}: registry part_uv: " + ", ".join(sorted(changed)))
+    return sum(changed.values())
+
+
 # The car's window tint.  FM4 reads <window><GlassColor>.a as the
 # glass's base opacity; its default is (0, 0.10, 0.08, a 0.29) and none of its 317 cars sets a window GlassColor.
 # Some Horizon-only cars set a near-black one with a 0.5 - 0.9 (the RS500: 0.01 / 0.01 / 0.01, a 0.74), which
@@ -1066,6 +1096,12 @@ def build_files(src, media, car_id, stage, material_map, args, rep, known):
                     data = c.to_bytes()
                     for p in carbin.check(carbin.Carbin.parse(data), strict_rev=carbin.FM4, known_materials=known):
                         raise SystemExit(f"{name}: shadow parts fail the FM4 checks: {p}")
+            if getattr(args, "part_uv", None):
+                c = carbin.Carbin.parse(data)
+                if c.kind == carbin.KIND_BODY and part_uv(c, parse_part_uv(args.part_uv), rep, name):
+                    data = c.to_bytes()
+                    for p in carbin.check(carbin.Carbin.parse(data), strict_rev=carbin.FM4, known_materials=known):
+                        raise SystemExit(f"{name}: part_uv fails the FM4 checks: {p}")
             (car_dir / name).write_bytes(data)
             if name.endswith("_lod0.carbin") and not re.search(r"caliper|rotor", name):
                 lod0 = data
@@ -2702,6 +2738,9 @@ def main():
     b.add_argument("--shadow-parts", metavar="PART,...",
                    help="clear FM4's RemoveFromShadow on these parts in the LOD1-5 body model, so they cast the "
                         "car's race sun shadow as in photo mode (registry shadow_parts)")
+    b.add_argument("--part-uv", metavar="PART/MATERIAL=U:V[,...]",
+                   help="one part's subsections of one material drawn with one texel (UV0 offset U, V, scale 0) in "
+                        "every body model (registry part_uv)")
     b.add_argument("--chase-camera", choices=hzcar_db.CHASE_CAMERA_CHOICES,
                    help="fm4 (default): CameraOverrides' six chase columns at 0, so the chase cameras use FM4's "
                         "default framing; sibling: the FM4 sibling's values; donor: the donor's row as it is "

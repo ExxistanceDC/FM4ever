@@ -1,12 +1,17 @@
 #include "gpu/thread_profiler.h"
+#include "gpu/lock_report.h"
 
 #include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <condition_variable>
 #include <cstdlib>
+#include <ctime>
+#include <iterator>
 #include <map>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -120,15 +125,98 @@ int CaptureStack(HANDLE thread, const std::vector<ModuleTable>& tables, uint64_t
   return n;
 }
 
+// DbgHelp is single-threaded: every call to it under this lock (the reports run on threads of their
+// own, gpu\lock_report.cpp's too).
+std::recursive_mutex g_dbghelp_mutex;
+
+// Once per process (and again for modules loaded since): DbgHelp's search path gets the folder of
+// every module of the process. The modules' debug records name their PDB without a folder
+// (/pdbaltpath:%_PDB%), and DbgHelp, reading a loaded module, looks for it on its search path only -
+// by default the working folder, out\fm4: FM4ever.pdb and rexruntime.pdb there were found, but not
+// bin\fm4_game.pdb (the game code) or bin\rexgpu-xenos.pdb, so every game function was named after
+// the nearest of fm4_game.dll's few hundred exports.
+void PrepareSymbols() {
+  static std::vector<std::wstring> folders;
+  static bool initialized = false;
+  const HANDLE process = GetCurrentProcess();
+  HMODULE modules[1024];
+  DWORD needed = 0;
+  if (!K32EnumProcessModules(process, modules, sizeof(modules), &needed)) needed = 0;
+  const DWORD count = std::min<DWORD>(needed / sizeof(HMODULE), 1024);
+  bool new_folder = false;
+  for (DWORD i = 0; i < count; ++i) {
+    wchar_t file[MAX_PATH * 2];
+    const DWORD n = GetModuleFileNameW(modules[i], file, DWORD(std::size(file)));
+    if (!n || n >= std::size(file)) continue;
+    std::wstring folder(file, n);
+    const size_t slash = folder.find_last_of(L"\\/");
+    if (slash == std::wstring::npos) continue;
+    folder.resize(slash);
+    const bool known = std::any_of(folders.begin(), folders.end(), [&](const std::wstring& f) {
+      return CompareStringOrdinal(f.c_str(), int(f.size()), folder.c_str(), int(folder.size()), TRUE) ==
+             CSTR_EQUAL;
+    });
+    if (!known) {
+      folders.push_back(folder);
+      new_folder = true;
+    }
+  }
+  std::wstring path = L".";
+  for (const std::wstring& f : folders) path += L";" + f;
+  if (!initialized) {
+    initialized = true;
+    SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_FAIL_CRITICAL_ERRORS);
+    if (!SymInitializeW(process, path.c_str(), TRUE)) {
+      // Initialized before (another tool in the process): the path, and every module read again
+      // from it - one loaded with its exports only finds its PDB now.
+      SymSetSearchPathW(process, path.c_str());
+      SymRefreshModuleList(process);
+      for (DWORD i = 0; i < count; ++i) {
+        MODULEINFO info;
+        wchar_t file[MAX_PATH * 2];
+        if (!K32GetModuleInformation(process, modules[i], &info, sizeof(info))) continue;
+        const DWORD n = GetModuleFileNameW(modules[i], file, DWORD(std::size(file)));
+        if (!n || n >= std::size(file)) continue;
+        SymUnloadModule64(process, DWORD64(info.lpBaseOfDll));
+        SymLoadModuleExW(process, nullptr, file, nullptr, DWORD64(info.lpBaseOfDll), info.SizeOfImage,
+                         nullptr, 0);
+      }
+    }
+    // The game code's PDB, in the log: proof that its functions get their own names.
+    if (const HMODULE game = GetModuleHandleW(L"fm4_game.dll")) {
+      char buffer[sizeof(SYMBOL_INFO) + 256];
+      auto* symbol = reinterpret_cast<SYMBOL_INFO*>(buffer);
+      symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
+      symbol->MaxNameLen = 255;
+      DWORD64 displacement = 0;
+      SymFromAddr(process, DWORD64(game) + 0x1000, &displacement, symbol);
+      IMAGEHLP_MODULEW64 module = {};
+      module.SizeOfStruct = sizeof(module);
+      if (SymGetModuleInfoW64(process, DWORD64(game), &module)) {
+        std::string pdb;
+        for (const wchar_t* c = module.LoadedPdbName; *c; ++c) pdb.push_back(*c < 128 ? char(*c) : '?');
+        REXLOG_INFO("[profile] symbols of fm4_game.dll: {} ({})", pdb.empty() ? "none" : pdb,
+                    module.SymType == SymPdb ? "its PDB: game functions by their own names"
+                                             : "no PDB: game functions by the nearest export");
+      }
+    }
+  } else if (new_folder) {
+    SymSetSearchPathW(process, path.c_str());
+    SymRefreshModuleList(process);
+  } else {
+    SymRefreshModuleList(process);
+  }
+}
+
 // Names of code addresses with DbgHelp (the PDBs next to the modules), cached.
 class Symbolizer {
  public:
   Symbolizer() {
-    SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
-    SymInitialize(process_, nullptr, TRUE);  // fails harmlessly if already initialized
-    SymRefreshModuleList(process_);
+    std::lock_guard lock(g_dbghelp_mutex);
+    PrepareSymbols();
   }
   const std::string& operator()(uint64_t address) {
+    std::lock_guard lock(g_dbghelp_mutex);
     auto [it, inserted] = names_.try_emplace(address);
     if (!inserted) return it->second;
     char buffer[sizeof(SYMBOL_INFO) + 512];
@@ -150,6 +238,7 @@ class Symbolizer {
   // The source line of a code address (file name without its folders), from the PDB's line table;
   // "?" without one.
   const std::string& Line(uint64_t address) {
+    std::lock_guard lock(g_dbghelp_mutex);
     auto [it, inserted] = lines_.try_emplace(address);
     if (!inserted) return it->second;
     IMAGEHLP_LINE64 line = {};
@@ -344,6 +433,35 @@ namespace {
 
 std::atomic<bool> g_process_profile_running{false};
 
+// A close while sampling (FinishReportsAtClose): the samplers stop early and write what they have.
+std::atomic<bool> g_finish{false};
+std::mutex g_running_mutex;
+std::condition_variable g_running_changed;
+int g_running = 0;  // samplers whose report is not written yet
+
+void SamplerStarted() {
+  std::lock_guard lock(g_running_mutex);
+  ++g_running;
+}
+
+void SamplerDone() {
+  {
+    std::lock_guard lock(g_running_mutex);
+    --g_running;
+  }
+  g_running_changed.notify_all();
+}
+
+// The local time `seconds` from now, HH:MM:SS (for "the report follows at ...").
+std::string ClockIn(double seconds) {
+  const std::time_t at = std::time(nullptr) + std::time_t(seconds + 0.999);
+  std::tm local{};
+  localtime_s(&local, &at);
+  char text[16] = {};
+  std::strftime(text, sizeof(text), "%H:%M:%S", &local);
+  return text;
+}
+
 uint64_t FileTimeTicks(const FILETIME& t) {  // 100 ns units
   return (uint64_t(t.dwHighDateTime) << 32) | t.dwLowDateTime;
 }
@@ -462,7 +580,13 @@ void StartProcessProfile(double seconds) {
     REXLOG_INFO("[profile] already sampling every thread");
     return;
   }
-  REXLOG_INFO("[profile] sampling every thread for {:.0f} s", seconds);
+  // The report needs the samples first and then a few seconds for the names (the game code's PDB is
+  // large); closing the game before then writes it at once (FinishReportsAtClose).
+  REXLOG_INFO("[profile] sampling every thread for {:.0f} s; the report follows in this log at about "
+              "{} (closing the game sooner ends the sampling there and writes it before the game "
+              "quits)",
+              seconds, ClockIn(seconds + 5));
+  SamplerStarted();
   std::thread([seconds] {
     const std::vector<ModuleTable> tables = LoadModuleTables();
     const DWORD self_id = GetCurrentThreadId(), pid = GetCurrentProcessId();
@@ -501,7 +625,8 @@ void StartProcessProfile(double seconds) {
     auto next_refresh = start;
     constexpr int kMaxFrames = 64;
     uint64_t frames[kMaxFrames];
-    for (auto now = start; now < end; now = std::chrono::steady_clock::now()) {
+    for (auto now = start; now < end && !g_finish.load(std::memory_order_relaxed);
+         now = std::chrono::steady_clock::now()) {
       if (now >= next_refresh) {
         refresh();
         next_refresh = now + std::chrono::milliseconds(250);
@@ -522,9 +647,15 @@ void StartProcessProfile(double seconds) {
       }
     }
     if (timer) CloseHandle(timer);
-    ReportProcessProfile(threads, seconds);
+    const double sampled =
+        std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    if (sampled + 0.5 < seconds) {
+      REXLOG_INFO("[profile] the game is closing: the profile covers the first {:.0f} s", sampled);
+    }
+    ReportProcessProfile(threads, std::min(seconds, sampled));
     for (auto& [id, t] : threads) CloseHandle(t.handle);
     g_process_profile_running.store(false);
+    SamplerDone();
   }).detach();
 }
 
@@ -538,6 +669,7 @@ void StartStackDump(std::string path, double seconds,
   if (!g_stack_dump_running.compare_exchange_strong(expected, true)) return;
   REXLOG_INFO("[profile] stack samples of {} threads for {:.0f} s into {}", threads.size(), seconds,
               path);
+  SamplerStarted();
   std::thread([path = std::move(path), seconds, threads = std::move(threads)] {
     const std::vector<ModuleTable> tables = LoadModuleTables();
     struct Target {
@@ -561,7 +693,7 @@ void StartStackDump(std::string path, double seconds,
                          std::chrono::duration<double>(seconds));
     constexpr int kMaxFrames = 48;
     uint64_t frames[kMaxFrames];
-    while (std::chrono::steady_clock::now() < end) {
+    while (std::chrono::steady_clock::now() < end && !g_finish.load(std::memory_order_relaxed)) {
       for (Target& t : targets) {
         LARGE_INTEGER now;
         QueryPerformanceCounter(&now);
@@ -616,7 +748,60 @@ void StartStackDump(std::string path, double seconds,
     }
     for (Target& t : targets) CloseHandle(t.handle);
     g_stack_dump_running.store(false);
+    SamplerDone();
   }).detach();
+}
+
+std::string CodeName(uint64_t address) {
+  static Symbolizer* name_of = new Symbolizer;  // never destroyed: used until the process ends
+  std::lock_guard lock(g_dbghelp_mutex);
+  return (*name_of)(address);
+}
+
+std::string CodeModuleOffset(uint64_t address) {
+  HMODULE module = nullptr;
+  if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                              GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                          reinterpret_cast<LPCWSTR>(address), &module) ||
+      !module) {
+    return fmt::format("0x{:X}", address);
+  }
+  wchar_t file[MAX_PATH * 2];
+  const DWORD n = GetModuleFileNameW(module, file, DWORD(std::size(file)));
+  std::string name;
+  for (DWORD i = 0; i < n && i < std::size(file); ++i) name.push_back(file[i] < 128 ? char(file[i]) : '?');
+  if (const size_t slash = name.find_last_of("\\/"); slash != std::string::npos) name.erase(0, slash + 1);
+  return fmt::format("{}+0x{:X}", name, address - uint64_t(module));
+}
+
+std::string ThreadName(uint32_t thread_id) {
+  static std::mutex mutex;
+  static std::unordered_map<uint32_t, std::string> names;
+  std::lock_guard lock(mutex);
+  auto [it, inserted] = names.try_emplace(thread_id);
+  if (!inserted && !it->second.empty()) return it->second;
+  if (HANDLE handle = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, thread_id)) {
+    PWSTR description = nullptr;
+    if (SUCCEEDED(GetThreadDescription(handle, &description)) && description) {
+      for (const wchar_t* c = description; *c; ++c) it->second.push_back(*c < 128 && *c != '\'' ? char(*c) : '?');
+      LocalFree(description);
+    }
+    CloseHandle(handle);
+  }
+  return it->second;
+}
+
+void FinishReportsAtClose() {
+  lock_report::Finish();
+  g_finish.store(true, std::memory_order_relaxed);
+  std::unique_lock lock(g_running_mutex);
+  if (!g_running) return;
+  REXLOG_INFO("[profile] the game is closing: writing the profile so far before it quits");
+  // The names take a few seconds the first time (the game code's PDB); a stuck sampler is not
+  // waited for longer than this.
+  if (!g_running_changed.wait_for(lock, std::chrono::seconds(60), [] { return g_running == 0; })) {
+    REXLOG_WARN("[profile] the profile was not written within 60 s; the game quits without it");
+  }
 }
 
 }  // namespace fm4::gpu

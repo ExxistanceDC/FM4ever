@@ -1562,6 +1562,8 @@ bool Executor::RectDraw(const DrawInput& input, const DxbcShader& vs, const Dxbc
   *out = {};
   out->reach_x0 = raster_x.Guest(uint32_t(std::floor(left)));
   out->reach_x1 = raster_x.GuestCeil(uint32_t(std::ceil(right)));
+  out->reach_y0 = raster_y.Guest(uint32_t(std::floor(top)));
+  out->reach_y1 = raster_y.GuestCeil(uint32_t(std::ceil(bottom)));
   if (writes_everything) {
     out->x0 = raster_x.GuestCeil(uint32_t(std::ceil(left)));
     out->x1 = std::min(raster_x.Guest(uint32_t(std::floor(right))), pitch);
@@ -2214,6 +2216,59 @@ void Executor::NotePromptAnchor(const DrawInput& input, const DxbcShader& vs, co
     b = a;
     prompt_anchor_found_ = true;
   }
+}
+
+bool Executor::SpinnerKey(const DrawInput& input) {
+  xenos::xe_gpu_texture_fetch_t fetch;
+  std::memcpy(&fetch, &input.regs->values[XE_GPU_REG_SHADER_CONSTANT_FETCH_00_0], sizeof(fetch));
+  if (fetch.format != xenos::TextureFormat::k_8_8_8_8_AS_16_16_16_16 || fetch.size_2d.width + 1 != 128 ||
+      fetch.size_2d.height + 1 != 128) {
+    return false;
+  }
+  const ir::MemoryRef* ref = nullptr;
+  const uint8_t* bytes = FindBytes(input, ir::MemoryKind::kTextureBase, 0, &ref);
+  if (!ref || !bytes || !ref->length) return false;
+  const auto cache_key = std::make_pair(ref->address, ref->version);
+  if (auto it = spinner_key_cache_.find(cache_key); it != spinner_key_cache_.end()) return it->second;
+  const uint64_t hash = XXH3_64bits(bytes, ref->length);
+  const bool match = hash == kSpinnerHash;
+  static const bool debug = FM4_TEST_ENV("FM4_DEBUG_HUD_ANCHOR") != nullptr;
+  if (debug) {
+    std::fprintf(stderr, "[hud] draw %zu: a 128x128 texture at %08X (%u bytes), hash %016llX: %s\n", input.index,
+                 ref->address, ref->length, (unsigned long long)hash, match ? "the spinner's" : "not the spinner's");
+  }
+  if (spinner_key_cache_.size() > 256) spinner_key_cache_.clear();
+  spinner_key_cache_[cache_key] = match;
+  return match;
+}
+
+void Executor::NoteSpinnerAnchor(const DrawInput& input, const DxbcShader& vs, const HudShader& hud,
+                                 const draw_util::Scissor& scissor, const HudMap& map) {
+  // The spinner's shader turns its 2D vertices by c0 / c1 (HudPlacement::kCentred: no extent read), so its place is
+  // the scene's: the LOADING_SPINNER element, 50 units square, centred at x 640, y 591.5 of the 16:9 screen (the 405
+  // capture's frame 1100, the ring's ink x 615-664, y 567-616 in the 1280x720 frontbuffer) - through this draw's map,
+  // which follows the frame's layout (squeezed about the centre in a wide frame, its rows spread in a taller one).
+  HudExtent e{};
+  if (!HudDrawExtent(input, vs, hud.placement, scissor, &e, false) || e.x1 <= e.x0 || e.y1 <= e.y0) {
+    e.x0 = 615.0f;
+    e.x1 = 665.0f;
+    e.y0 = 566.5f;
+    e.y1 = 616.5f;
+  }
+  SpinnerAnchor a;
+  a.x0 = (map.a * e.x0 + map.b) / 1280.0f;
+  a.x1 = (map.a * e.x1 + map.b) / 1280.0f;
+  a.y0 = (map.c * e.y0 + map.d) / 720.0f;
+  a.y1 = (map.c * e.y1 + map.d) / 720.0f;
+  a.frame_aspect = 16.0f / 9.0f * (hud_squeeze_ > 0.0f ? hud_squeeze_ : 1.0f);
+  if (a.x1 <= 0.0f || a.x0 >= 1.0f || a.y1 <= 0.0f || a.y0 >= 1.0f) return;  // not on the screen
+  static const bool debug = FM4_TEST_ENV("FM4_DEBUG_HUD_ANCHOR") != nullptr;
+  if (debug) {
+    std::fprintf(stderr, "[hud] draw %zu: the storage screen's spinner, guest %.1f-%.1f x %.1f-%.1f, frame %.4f-%.4f x %.4f-%.4f\n",
+                 input.index, e.x0, e.x1, e.y0, e.y1, a.x0, a.x1, a.y0, a.y1);
+  }
+  spinner_anchor_ = a;
+  spinner_anchor_found_ = true;
 }
 
 void Executor::NoteTableLine(const DrawInput& input, const DxbcShader& vs, const HudShader& hud,
@@ -4420,6 +4475,11 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
     }
     // An options page's table lines, for GAMEPLAY's credit line.
     if (hud->hash == 0xD32E316E339C510Dull && !snapshot) NoteTableLine(input, vs, *hud, scissor, hud_map);
+    // The storage screen's spinner, for the one-off re-rate's percentage in its middle.
+    // (Its own shader's draw only: fetch constant 0 keeps its texture for the text drawn after it.)
+    if (!snapshot && hud->placement == HudPlacement::kCentred && SpinnerKey(input)) {
+      NoteSpinnerAnchor(input, vs, *hud, scissor, hud_map);
+    }
   }
   // (A layout's draw kept as it is but clipped to columns - the loading screen's gradient strips -
   // goes through the same path, its scissor clipped.)

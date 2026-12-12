@@ -1603,21 +1603,68 @@ void Textures::FinishLoads(gfx::CommandList* list) {
   if (!barriers.empty()) list->ResourceBarrier(uint32_t(barriers.size()), barriers.data());
 }
 
-void Textures::EvictUnused() {
-  const size_t srvs_in_use = srv_cache_used_ - srv_free_.size();
-  if (textures_.size() <= texture_budget_ && texture_bytes_ <= kTextureBytesBudget &&
-      srvs_in_use <= kSrvCacheSize * 3 / 4) {
-    return;
-  }
-  if (use_seconds_ < evict_seconds_) return;
-  const uint32_t oldest_kept = use_seconds_ - evict_seconds_;
-  uint32_t evicted = 0;
-  for (auto it = textures_.begin(); it != textures_.end();) {
-    Texture& texture = *it->second;
-    if (texture.last_used >= oldest_kept) {
-      ++it;
-      continue;
+bool Textures::OverBudget(uint64_t num, uint64_t den) const {
+  const uint64_t srvs_in_use = srv_cache_used_ - srv_free_.size();
+  return uint64_t(textures_.size()) * den > uint64_t(texture_budget_) * num ||
+         texture_bytes_ * den > kTextureBytesBudget * num ||
+         srvs_in_use * den * 4 > uint64_t(kSrvCacheSize) * 3 * num;
+}
+
+void Textures::ForgetBindings(const std::vector<const Texture*>& gone) {
+  auto forget = [&gone](Binding& binding) {
+    for (const Texture* texture : gone) {
+      if (binding.texture == texture || binding.texture_signed == texture) {
+        binding = {};  // retire_generation UINT64_MAX: made again at its next use
+        return;
+      }
     }
+  };
+  for (Binding& binding : bindings_) forget(binding);
+  for (Binding& binding : recent_bindings_) forget(binding);
+}
+
+void Textures::EvictSome() {
+  if (!evicting_) {
+    if (use_seconds_ == evict_checked_seconds_) return;
+    evict_checked_seconds_ = use_seconds_;
+    if (use_seconds_ < evict_seconds_ || !OverBudget(1, 1)) return;
+    evicting_ = true;
+    evict_phase_start_ = use_seconds_;
+    evict_phase_count_ = 0;
+    if (evict_phases_logged_ < 20) {
+      REXLOG_INFO("[textures] over the cache's limit ({} textures, {} MB, {} views): retiring the "
+                  "longest unused, {} a submission",
+                  textures_.size(), texture_bytes_ >> 20, srv_cache_used_ - srv_free_.size(),
+                  kEvictPerSubmission);
+    }
+  }
+  const uint32_t oldest_kept = use_seconds_ - evict_seconds_;
+  if (evict_candidates_.empty() && evict_scanned_seconds_ != use_seconds_) {
+    // At most one scan a second: when nothing is old enough, the next second may have some.
+    evict_scanned_seconds_ = use_seconds_;
+    for (const auto& [key, texture] : textures_) {
+      if (texture->last_used < oldest_kept) evict_candidates_.emplace_back(texture->last_used, key);
+    }
+    auto older = [](const std::pair<uint32_t, Key>& a, const std::pair<uint32_t, Key>& b) {
+      return a.first < b.first;
+    };
+    if (evict_candidates_.size() > kEvictCandidates) {
+      std::nth_element(evict_candidates_.begin(), evict_candidates_.begin() + kEvictCandidates,
+                       evict_candidates_.end(), older);
+      evict_candidates_.resize(kEvictCandidates);
+    }
+    // The longest unused at the back.
+    std::sort(evict_candidates_.begin(), evict_candidates_.end(),
+              [&older](const auto& a, const auto& b) { return older(b, a); });
+  }
+  std::vector<const Texture*> gone;
+  while (gone.size() < kEvictPerSubmission && !evict_candidates_.empty()) {
+    const Key key = evict_candidates_.back().second;
+    evict_candidates_.pop_back();
+    auto it = textures_.find(key);
+    // Gone since (retired), or bound again.
+    if (it == textures_.end() || it->second->last_used >= oldest_kept) continue;
+    Texture& texture = *it->second;
     Key unversioned = texture.key;
     unversioned.base_version = unversioned.mips_version = 0;
     if (auto current = current_.find(unversioned);
@@ -1636,14 +1683,26 @@ void Textures::EvictUnused() {
     }
     if (FM4_TEST_ENV("FM4_DEBUG_EVICTION")) debug_evicted_.insert(unversioned);
     ForgetHost(&texture);
+    gone.push_back(&texture);
     retired_.push_back(std::move(it->second));  // released by TakeReleases, below
-    it = textures_.erase(it);
-    ++evicted;
+    textures_.erase(it);
   }
-  if (evicted) {
-    stats_.retired += evicted;
-    stats_.evicted += evicted;
-    ++retire_generation_;  // bindings drop their pointers
+  if (!gone.empty()) {
+    ForgetBindings(gone);
+    stats_.retired += uint32_t(gone.size());
+    stats_.evicted += uint32_t(gone.size());
+    evict_phase_count_ += uint32_t(gone.size());
+  }
+  if (!OverBudget(15, 16)) {
+    evicting_ = false;
+    evict_candidates_.clear();
+    if (evict_phases_logged_ < 20) {
+      ++evict_phases_logged_;
+      REXLOG_INFO("[textures] back under the cache's limit: {} retired in {} s ({} textures, {} MB "
+                  "held)",
+                  evict_phase_count_, use_seconds_ - evict_phase_start_, textures_.size(),
+                  texture_bytes_ >> 20);
+    }
   }
 }
 
@@ -1661,10 +1720,7 @@ std::vector<gfx::Ref<gfx::Resource>> Textures::TakeReleases() {
   use_seconds_ = uint32_t(std::chrono::duration_cast<std::chrono::seconds>(
                               std::chrono::steady_clock::now() - created_)
                               .count());
-  if (use_seconds_ >= evict_checked_seconds_ + 5) {
-    evict_checked_seconds_ = use_seconds_;
-    EvictUnused();
-  }
+  EvictSome();
   std::vector<gfx::Ref<gfx::Resource>> releases = std::move(scratch_);
   scratch_.clear();
   scratch_arena_used_ = 0;

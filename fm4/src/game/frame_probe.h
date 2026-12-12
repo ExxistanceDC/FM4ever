@@ -50,4 +50,11 @@ void GpuFrame(uint64_t frame);
 // only; its qpc_ms is the CSV's clock, its unix_ms the log's).
 void LogTo(const std::string& base);
 
+// The step probe, for a measuring session by hand: with fm4_debug_step_probe on, at
+// start-up (before the game's threads run) the CSV above as <base>-game.csv, and at each F9
+// (ProfileStarted, with the all-thread profile's length) the stack samples above as
+// <base>-samples-<n>.txt for that long. Reads them with the log.
+void InstallStepProbe(const std::string& base);
+void ProfileStarted(double seconds);
+
 }  // namespace fm4::game::probe

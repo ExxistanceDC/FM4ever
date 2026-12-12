@@ -5,12 +5,8 @@
 #include "game/gameplay_rules.h"
 
 #include <atomic>
-#include <chrono>
 #include <cstring>
-#include <ctime>
 #include <vector>
-#include <filesystem>
-#include <fstream>
 #include <initializer_list>
 #include <mutex>
 #include <sstream>
@@ -26,6 +22,7 @@
 #include <fmt/format.h>
 
 #include "app/dev_tools.h"
+#include "game/rerate.h"
 
 REXCVAR_DEFINE_BOOL(fm4_rule_fuel_tanks, false, "FM4",
                     "GAMEPLAY > FUEL TANKS: true = every engine's tank converted from litres to gallons (the "
@@ -73,19 +70,8 @@ FM4_DEV_CVAR_BOOL(fm4_debug_tire_grip_in_database, false, "FM4",
                   "later. Read at the start")
     .debug_only();
 
-FM4_DEV_CVAR_BOOL(fm4_debug_rerate_force, false, "FM4",
-                  "Debug: re-rate every owned car at every profile load (the one-off re-rate) without "
-                  "marking the profile done, and log each car whose rating changes")
-    .debug_only();
-
 REX_EXTERN(__imp__sub_828B2D68);  // the PI's lap simulation of a car physics struct (r5) -> f1 the PI
 extern "C" REX_FUNC(sub_828B2D68);  // its hook below
-FM4_DEV_CVAR_BOOL(fm4_debug_rerate_in_autorun, false, "FM4",
-                  "Debug: let the one-off re-rate run in a benchmark autorun too (the autorun puts the save back "
-                  "afterwards; with fm4_debug_benchmark_keep a test can keep it)")
-    .debug_only();
-REXCVAR_DECLARE(bool, fm4_benchmark_autorun);
-REX_EXTERN(__imp__sub_824236F0);  // profile load: re-rate the garage's cars whose PI <> MirroredPerformanceIndex
 
 namespace fm4::gameplay_rules {
 
@@ -443,6 +429,7 @@ void FM4TireCompound(PPCRegister& r23) {
 // dealer rate it. ORIGINAL: a plain call.
 REX_HOOK_RAW(sub_828B2D68) {
   namespace gr = fm4::gameplay_rules;
+  fm4::rerate::Scope timed(fm4::rerate::Stage::kLapSim);  // The fm4_debug_rerate_timing
   const bool debug = REXCVAR_GET(fm4_debug_tire_grip_log);
   if (!gr::g_tire_grip.load(std::memory_order_relaxed) && !debug) return __imp__sub_828B2D68(ctx, base);
   const uint32_t physics = ctx.r5.u32;
@@ -482,221 +469,4 @@ REX_HOOK_RAW(sub_828B2D68) {
                                   compound, driven[0].lat, rated_lat)
                     : std::string("tyres as loaded"));
   }
-}
-
-// ---- The one-off re-rate of every owned car at profile load ----
-//
-// FM4's own load-time re-rate (default.xex 0.0.4.8): the profile load (sub_82616918, 0x82616E94) calls sub_824236F0
-// with the garage (r3; +0 the profile, +4 the std::string "<prefix>Career_Garage"). It selects `SELECT ID FROM %s WHERE
-// PerformanceIndex <> MirroredPerformanceIndex AND IsCarInstalled(%s.CarId)` (sub_823F2C60), loads each car
-// (sub_82423088) and rates it with sub_82412B38, the function an upgrade, a tune and Upgrade Car use, whose `UPDATE
-// ... SET ClassID, PerformanceIndex, the five ratings, ..., MirroredPerformanceIndex = ... WHERE Id` writes the row; it
-// returns 1 when the query had rows, and the caller then saves the profile (sub_8242CDB8, only while the profile's
-// saving byte +0x1A is set). Turn 10 used it for the title update's CarPIOverrides (sub_8240FA88 adds the column and
-// copies PerformanceIndex into it for the other cars).
-// Once per profile FM4ever makes that pass take every installed car: MirroredPerformanceIndex = -1 on them just before
-// it, so the game rates them all again on Turn 10's tyres and writes each row as it always does (Mirrored included).
-// Done is a line in FM4ever-ratings.txt in the profile's folder (beside FM4ever-achievements.txt), never in the save.
-// The pass waits until the profile can be saved (+0x1A), so a re-rate that would not be kept is not marked done.
-namespace {
-
-namespace fs = std::filesystem;
-
-constexpr uint32_t kProfileDatabase = 0x82DC44B4;  // the profile database connection (as garage.cpp)
-constexpr char kRatingsFile[] = "FM4ever-ratings.txt";
-constexpr char kRerateDone[] = "rerated-after-tire-grip-fix";
-
-std::mutex g_rerate_mutex;
-fs::path g_rerate_profile;  // the signed-in profile's folder (SetProfileFolder), under g_rerate_mutex
-
-// Guest calls from the hook with registers of their own, on the stack below the hooked call's (garage.cpp's Guest).
-class RerateGuest {
- public:
-  RerateGuest(PPCContext& parent, uint8_t* base) : base_(base) {
-    ctx_.r13 = parent.r13;
-    ctx_.fpscr = parent.fpscr;
-    slot_ = ((parent.r1.u32 - 0x200) & ~0xFu) - 0x10;
-    ctx_.r1.u32 = slot_ - 0x400;
-  }
-  ~RerateGuest() {
-    for (uint32_t block : heap_) rex::system::kernel_state()->memory()->SystemHeapFree(block);
-  }
-  uint32_t Call(PPCFunc* fn, std::initializer_list<uint32_t> args) {
-    PPCRegister* regs[] = {&ctx_.r3, &ctx_.r4, &ctx_.r5, &ctx_.r6};
-    size_t i = 0;
-    for (uint32_t a : args) regs[i++]->u64 = a;
-    const uint32_t r1 = ctx_.r1.u32;
-    fn(ctx_, base_);
-    ctx_.r1.u32 = r1;
-    return ctx_.r3.u32;
-  }
-  uint32_t CallVirtual(uint32_t object, uint32_t offset, std::initializer_list<uint32_t> args) {
-    const uint32_t fn = fm4::gameplay_rules::Load32(base_, fm4::gameplay_rules::Load32(base_, object) + offset);
-    return Call(rex::runtime::ResolveIndirectFunction(fn), args);
-  }
-  // Prepares and runs a statement on the profile database (vtable +0x18; an UPDATE runs on prepare); 0 = failed.
-  uint32_t Prepare(std::string_view sql) {
-    const uint32_t db = fm4::gameplay_rules::Load32(base_, kProfileDatabase);
-    const uint32_t block = rex::system::kernel_state()->memory()->SystemHeapAlloc(uint32_t(sql.size() + 1));
-    if (!db || !block) return 0;
-    heap_.push_back(block);
-    std::memcpy(base_ + block, sql.data(), sql.size());
-    base_[block + sql.size()] = 0;
-    fm4::gameplay_rules::Store32(base_, slot_, 0);
-    CallVirtual(db, 0x18, {slot_, db, block});
-    return fm4::gameplay_rules::Load32(base_, slot_);
-  }
-  bool Exec(std::string_view sql) {
-    const uint32_t statement = Prepare(sql);
-    if (!statement) {
-      REXLOG_WARN("[ratings] SQL failed: {}", sql.substr(0, 160));
-      return false;
-    }
-    CallVirtual(statement, 0x8, {statement});
-    return true;
-  }
-  // The first column of the first row as an integer (+0x48), -1 when the statement fails.
-  int64_t Int(std::string_view sql) {
-    const uint32_t statement = Prepare(sql);
-    if (!statement) {
-      REXLOG_WARN("[ratings] SQL failed: {}", sql.substr(0, 160));
-      return -1;
-    }
-    const int32_t value = int32_t(CallVirtual(statement, 0x48, {statement, 0, 0, 0}));
-    CallVirtual(statement, 0x8, {statement});
-    return value;
-  }
-
- private:
-  PPCContext ctx_{};
-  uint8_t* base_;
-  uint32_t slot_ = 0;
-  std::vector<uint32_t> heap_;
-};
-
-bool RerateDone(const fs::path& folder) {
-  std::ifstream in(folder / kRatingsFile, std::ios::binary);
-  std::string line;
-  while (std::getline(in, line)) {
-    if (line.rfind(kRerateDone, 0) == 0) return true;
-  }
-  return false;
-}
-
-bool MarkRerateDone(const fs::path& folder, int64_t cars, int64_t changed) {
-  std::error_code ec;
-  fs::create_directories(folder, ec);
-  std::ofstream out(folder / kRatingsFile, std::ios::binary | std::ios::app);
-  const auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-  std::tm local{};
-#if defined(_WIN32)
-  localtime_s(&local, &now);
-#else
-  localtime_r(&now, &local);
-#endif
-  out << fmt::format("{} {:04}-{:02}-{:02} {} cars, {} changed\n", kRerateDone, local.tm_year + 1900,
-                     local.tm_mon + 1, local.tm_mday, cars, changed);
-  return bool(out);
-}
-
-// A std::string of the guest (MSVC's layout: inline at +0 while the capacity is under 16, else a pointer; the length
-// at +0x10, the capacity at +0x14).
-std::string GuestString(const uint8_t* base, uint32_t s) {
-  const uint32_t size = fm4::gameplay_rules::Load32(base, s + 0x10);
-  const uint32_t data = fm4::gameplay_rules::Load32(base, s + 0x14) >= 16 ? fm4::gameplay_rules::Load32(base, s) : s;
-  if (size > 256 || data < 0x10000u || data >= 0xA0000000u) return {};
-  return std::string(reinterpret_cast<const char*>(base + data), size);
-}
-
-}  // namespace
-
-void fm4::gameplay_rules::SetProfileFolder(const std::filesystem::path& folder) {
-  std::lock_guard lock(g_rerate_mutex);
-  g_rerate_profile = folder;
-}
-
-// FM4's load-time re-rate (above): r3 = the garage -> r3 = 1 when it re-rated (the caller then saves).
-REX_HOOK_RAW(sub_824236F0) {
-  const uint32_t garage = ctx.r3.u32;
-  const std::string table = garage ? GuestString(base, garage + 4) : std::string();
-  const uint32_t profile = garage ? fm4::gameplay_rules::Load32(base, garage) : 0;
-  const bool saving = profile && base[profile + 0x1A] != 0;
-  const bool force = REXCVAR_GET(fm4_debug_rerate_force);
-  fs::path folder;
-  {
-    std::lock_guard lock(g_rerate_mutex);
-    folder = g_rerate_profile;
-  }
-  const bool done = !folder.empty() && RerateDone(folder);
-  const bool table_ok = table.ends_with("Career_Garage") &&
-                        table.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_") ==
-                            std::string::npos;
-  // A benchmark autorun puts the profile's files back when it ends: a re-rate saved there would
-  // be lost while marked done.
-  const bool autorun = REXCVAR_GET(fm4_benchmark_autorun) && !REXCVAR_GET(fm4_debug_rerate_in_autorun);
-  const bool pass = table_ok && (force || (!done && saving && !folder.empty() && !autorun));
-  if (!pass) {
-    __imp__sub_824236F0(ctx, base);
-    if (table_ok) {
-      REXLOG_INFO("[ratings] profile load: {}",
-                  done ? "every owned car was re-rated once before (FM4ever-ratings.txt); the game's own pass only"
-                  : folder.empty() ? "the one-off re-rate waits (no profile folder)"
-                  : !saving        ? "the one-off re-rate waits (the profile cannot be saved yet: its byte +0x1A is 0)"
-                                   : "the one-off re-rate waits (a benchmark autorun puts the save back)");
-    }
-    return;
-  }
-  RerateGuest g(ctx, base);
-  const std::string installed = fmt::format("IsCarInstalled({}.CarId)", table);
-  const int64_t cars = g.Int(fmt::format("SELECT COUNT() FROM {} WHERE {}", table, installed));
-  const int64_t game_due =
-      g.Int(fmt::format("SELECT COUNT() FROM {} WHERE PerformanceIndex <> MirroredPerformanceIndex AND {}", table,
-                        installed));
-  const int64_t changes_before = g.Int(fmt::format("SELECT COUNT() FROM {}", std::string(table, 0,
-                                                   table.size() - std::strlen("Career_Garage")) + "ChangeTracking"));
-  g.Exec("DROP TABLE IF EXISTS temp.fm4ever_rerate");
-  const bool snapshot = g.Exec(fmt::format("CREATE TEMP TABLE fm4ever_rerate AS SELECT * FROM {}", table));
-  const bool marked = snapshot && g.Exec(fmt::format("UPDATE {} SET MirroredPerformanceIndex = -1 WHERE {}", table,
-                                                     installed));
-  const auto start = std::chrono::steady_clock::now();
-  __imp__sub_824236F0(ctx, base);
-  const uint32_t result = ctx.r3.u32;
-  const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-  RerateGuest after(ctx, base);
-  const std::string columns[] = {"ClassID", "PerformanceIndex", "SpeedRating", "AccelerationRating", "LaunchRating",
-                                 "BrakingRating", "HandlingRating"};
-  std::string differs;
-  for (const std::string& c : columns) differs += fmt::format("{}g.{} IS NOT s.{}", differs.empty() ? "" : " OR ", c, c);
-  const int64_t changed = snapshot ? after.Int(fmt::format(
-      "SELECT COUNT() FROM {} AS g JOIN temp.fm4ever_rerate AS s ON g.Id = s.Id WHERE {}", table, differs)) : -1;
-  const int64_t rows_differ = snapshot ? after.Int(fmt::format(
-      "SELECT COUNT() FROM (SELECT * FROM {} EXCEPT SELECT * FROM temp.fm4ever_rerate)", table)) : -1;
-  const int64_t left = after.Int(fmt::format("SELECT COUNT() FROM {} WHERE MirroredPerformanceIndex = -1", table));
-  const int64_t changes_after = after.Int(fmt::format("SELECT COUNT() FROM {}", std::string(table, 0,
-                                          table.size() - std::strlen("Career_Garage")) + "ChangeTracking"));
-  if (snapshot && changed > 0) {
-    // Each car whose rating moved (the first 40): old -> new PI (millionths), class and handling (thousandths).
-    for (int64_t i = 0; i < changed && i < 40; ++i) {
-      const std::string row = fmt::format(
-          "FROM {} AS g JOIN temp.fm4ever_rerate AS s ON g.Id = s.Id WHERE {} ORDER BY g.Id LIMIT 1 OFFSET {}", table,
-          differs, i);
-      REXLOG_INFO("[ratings]   garage car {} (car {}): PI {} -> {} (millionths), class {} -> {}, handling {} -> {}",
-                  after.Int("SELECT g.Id " + row), after.Int("SELECT g.CarId " + row),
-                  after.Int("SELECT CAST(ROUND(s.PerformanceIndex * 1000000) AS INT) " + row),
-                  after.Int("SELECT CAST(ROUND(g.PerformanceIndex * 1000000) AS INT) " + row),
-                  after.Int("SELECT s.ClassID " + row), after.Int("SELECT g.ClassID " + row),
-                  after.Int("SELECT CAST(ROUND(s.HandlingRating * 1000) AS INT) " + row),
-                  after.Int("SELECT CAST(ROUND(g.HandlingRating * 1000) AS INT) " + row));
-    }
-  }
-  after.Exec("DROP TABLE IF EXISTS temp.fm4ever_rerate");
-  const bool complete = marked && left == 0;
-  REXLOG_INFO("[ratings] profile load: {} cars checked, {} re-rated (rating changed; {} rows differ in any column, "
-              "{} the game had due anyway), {:.2f} s, change log {} -> {} rows, profile saving {}{}",
-              cars, changed, rows_differ, game_due, seconds, changes_before, changes_after, saving ? "on" : "off",
-              force ? " [fm4_debug_rerate_force: not marked done]"
-                    : complete ? (MarkRerateDone(folder, cars, changed) ? "; marked done in FM4ever-ratings.txt"
-                                                                       : "; could not write FM4ever-ratings.txt")
-                               : "; NOT complete, tried again at the next load");
-  ctx.r3.u64 = result;
 }

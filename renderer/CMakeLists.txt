@@ -758,6 +758,7 @@ if(FM4_RENDERER_TESTS)
         tests/command_core_test.cpp
         tests/dealership_layout_test.cpp
         tests/draw_transforms_test.cpp
+        tests/edram_footprint_test.cpp
         tests/frame_packet_test.cpp
         tests/frame_sequence_test.cpp
         tests/hud_edge_test.cpp

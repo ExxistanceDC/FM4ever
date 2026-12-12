@@ -112,6 +112,8 @@
 #include "game/guide_game.h"
 #include "game/loop_rate.h"
 #include "game/mode_select_options.h"
+#include "game/new_car_marks.h"
+#include "game/rerate.h"
 #include "game/sql_probe.h"
 #include "game/title_skip.h"
 #include "gpu/frame_stats.h"
@@ -1972,7 +1974,8 @@ using namespace fm4::benchmark;
 // CDatabase::Query (out, db, const char* sql): every statement that writes while a run is under
 // way is logged - the profile's tables (Profile0_*) are in the same database - as evidence of what
 // the run did, next to the before / after comparison of the save files. The development build's
-// fm4_debug_sql_timing times every statement (game\sql_probe.h).
+// fm4_debug_sql_timing times every statement (game\sql_probe.h). A statement that may write
+// drops the make tiles' kept "new car" answers (game\new_car_marks.h).
 REX_HOOK_RAW(sub_8285E4F0) {
   if (Active()) {
     const std::string sql = fm4::GuestString(base, ctx.r5.u32, 300);
@@ -1980,7 +1983,9 @@ REX_HOOK_RAW(sub_8285E4F0) {
       REXLOG_INFO("[benchmark] sql write: {}", sql);
     }
   }
+  fm4::new_car_marks::Statement marks(ctx, base);
   fm4::sql_probe::Statement timed(ctx, base);
+  fm4::rerate::Scope rerate_timed(fm4::rerate::Stage::kSql);  // The fm4_debug_rerate_timing
   __imp__sub_8285E4F0(ctx, base);
 }
 
@@ -1990,7 +1995,9 @@ REX_HOOK_RAW(sub_8285E4F0) {
 REX_HOOK_RAW(sub_8298E128) {
   fm4::title_skip::OnScene(ctx.r5.u32 & 0xFFFF);  // the session's first scenes
   fm4::sql_probe::OnScene(ctx.r5.u32 & 0xFFFF);    // the statements since the last scene (development)
+  fm4::new_car_marks::OnScene();                    // the make tiles' kept answers dropped
   fm4::block_deflate::LogSummary();                 // the race-time database blocks packed natively
+  fm4::rerate::OnScene();                           // the storage screen's percentage ends with its load
   if (g_autorun) {
     g_base = base;
     g_popup_inputs = 0;

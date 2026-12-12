@@ -410,14 +410,32 @@ class Textures {
   uint32_t anisotropy_ = 0;
   mutable SamplerStats sampler_stats_;
   uint64_t state_epoch_ = 0;
-  // Eviction: a session loads textures for every track, car and menu it visits, and each holds
-  // memory and SRV cache slots. Over budget (count, bytes), the ones no draw bound for
-  // kEvictSeconds are retired; they are loaded again if bound again.
-  // (A race binds ~1,300 textures; restarting it loads them again at other addresses.)
-  static constexpr size_t kTextureBudget = 2500;
+  // Eviction: a session loads textures for every track, car and menu it visits, and each
+  // holds memory and SRV cache slots. Over a limit (bytes, the SRV cache 3/4 full, or a
+  // count cap), the ones no draw bound for kEvictSeconds are retired a few a submission, the
+  // longest unused first, until every measure is back under 15/16 of its limit; they are
+  // loaded again if bound again. (A race binds ~1,300 textures, and the track's streaming
+  // puts each lap's textures at other addresses: a race makes ~15 new ones a second. the
+  // count limit was 2,500, reached in every race of a few minutes, and everything unused for
+  // kEvictSeconds was retired in one submission - 1,249 to 2,568 at once in the reports.)
+  static constexpr size_t kTextureBudget = 8192;
   static constexpr uint64_t kTextureBytesBudget = 3ull << 29;  // 1.5 GB
   static constexpr uint32_t kEvictSeconds = 60;
-  void EvictUnused();
+  static constexpr uint32_t kEvictPerSubmission = 4;
+  static constexpr size_t kEvictCandidates = 256;  // the longest unused, taken in one scan
+  // Whether a measure is over num/den of its limit.
+  bool OverBudget(uint64_t num, uint64_t den) const;
+  // While over a limit: retires up to kEvictPerSubmission textures (TakeReleases).
+  void EvictSome();
+  // Bindings (a slot's own, the recent ones) that point to a retired texture forget it: the others
+  // keep theirs (an eviction does not raise retire_generation_).
+  void ForgetBindings(const std::vector<const Texture*>& gone);
+  bool evicting_ = false;
+  // Candidates (last_used, key), the longest unused at the back; checked again when taken.
+  std::vector<std::pair<uint32_t, Key>> evict_candidates_;
+  uint32_t evict_scanned_seconds_ = UINT32_MAX;  // use_seconds_ of the last scan for candidates
+  uint32_t evict_phases_logged_ = 0;
+  uint32_t evict_phase_start_ = 0, evict_phase_count_ = 0;
   // Logs the first few textures that could not be created or loaded (they bind as null).
   void LogFailure(const Key& key, const char* reason);
   uint32_t failures_logged_ = 0;
@@ -427,7 +445,7 @@ class Textures {
   uint32_t evict_seconds_ = kEvictSeconds;
   uint64_t texture_bytes_ = 0;
   uint32_t use_seconds_ = 0;        // seconds since the cache was created, at the last TakeReleases
-  uint32_t evict_checked_seconds_ = 0;
+  uint32_t evict_checked_seconds_ = UINT32_MAX;  // the limits are checked once a second
   std::chrono::steady_clock::time_point created_ = std::chrono::steady_clock::now();
   std::vector<uint32_t> srv_free_;
   std::vector<uint32_t> srv_retired_;  // a swapped texture's views: free from the next TakeReleases

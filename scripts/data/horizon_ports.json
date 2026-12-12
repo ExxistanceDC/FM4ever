@@ -2050,16 +2050,23 @@
     },
     {
       "media": "REN_AlpineA110_73",
-      "rev": 1,
+      "rev": 2,
+      "rev_note": "The race front bumper's headlamp covers are yellow, not red.",
       "name": "1973 Renault Alpine A110 1600S",
       "game": "fh2",
       "sibling": "LAN_Stratos_74",
       "sibling_why": "the 1974 Lancia Stratos HF Stradale: the same kind of car (1970s rally-homologation two-seat coupe); FM4 disc. FM4's Renaults are hatchbacks",
       "flags": [],
       "material_map": {
-        "deprecated": "race_kit_red"
+        "deprecated": null
       },
-      "material_why": "the 785-index LOD0 subsection of the race front bumper bumperFrace is in `deprecated`, FH2's name for materials it retired (no shader in any of the three games). On FH2's copies of FM4 disc cars, `deprecated` geometry is FM4's race_kit_red in 26 of 35 matched part/LODs, all of them race bumpers (bumperFrace / bumperRrace: tow hooks and other red race-kit parts; 17 with byte-identical index data). Here it lies in the bumper's lamp area (same bounding box as its detail_glass_clear lenses) and has no LOD1 counterpart. Check it in the showroom with the race bumper fitted; the alternatives are reflector (lamp interiors) or dropping it",
+      "material_why": "the 785-index LOD0 subsection of the race front bumper bumperFrace is in `deprecated`, FH2's name for materials it retired: FH2's own shader library has race_kit_red but no `deprecated`, and on FH2's copies of FM4 disc cars `deprecated` is FM4's race_kit_red in 26 of 35 matched part/LODs (race bumpers' tow hooks and other red race-kit parts), so FH2 retired them. Here it is six 94-triangle screw heads, three on the rim of each headlamp cover. Earlier it was race_kit_red; now left out, as the global rule does",
+      "part_uv": {
+        "bumperFrace": {
+          "detail_glass_clear": [0.326, 0.978]
+        }
+      },
+      "part_uv_why": "(GitHub issue 66; the headlights should turn yellow with the race front bumper): the race bumper's headlamp covers (bumperFrace / detail_glass_clear, LOD0-3; a copy of the stock glassLHL / glassRHL dome 1-2 mm outside it, rally-style lamp covers) have FH2's UVs on a strip of the red tail-lamp lens in lights_lod0 (u 0.418-0.695, v 0.155-0.198, texel (137, 4, 4)); FM4's detail_glass_clear tints what lies under it by the lens texel, so both headlamps drew dark red. Now one texel of FH2's own yellow lens disc in the lights sheet (the yellow the car's headlamp and inner-lamp lenses use at their centres): u 0.326, v 0.978, (206, 177, 33, alpha 162) in lights_lod0 and (206, 177, 33, alpha 167) in lights",
       "make": 109,
       "make_why": "Alpine, a make of its own (`makes` 109 ALP; no game has one: FH2 files the A110 under Renault 41, as this port did earlier). FH2's names 'Alpine A110 1600S' / 'Renault A110' would read 'Alpine Alpine A110 1600S', hence `text`",
       "text": {

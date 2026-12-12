@@ -44,6 +44,7 @@
 #include "fm4setup/ports_record.h"
 #include "fm4setup/program_copy.h"
 #include "fm4setup/save360.h"
+#include "fm4setup/save_restore.h"
 #include "fm4setup/scan.h"
 #include "fm4setup/sha1.h"
 #include "fm4setup/signature.h"
@@ -6169,6 +6170,169 @@ static void RelicensedTests(const fs::path& repo, const fs::path& scratch) {
   fs::remove_all(base, ec);
 }
 
+// Restoring an automatic save backup (save_restore.h): the backups folder as the game names it, the names
+// listed (and those that aren't), the times in words, the current save copied to a before-restore folder first, the
+// backup copied over the content root with nothing else touched or deleted, the restore undone from that copy, and a
+// restore failing part-way put back as it was.
+static void SaveRestoreTests(const fs::path& scratch) {
+  std::error_code ec;
+  const fs::path base = scratch / "save restore";
+  fs::remove_all(base, ec);
+  auto put = [](const fs::path& p, const std::string& text) {
+    std::error_code e;
+    fs::create_directories(p.parent_path(), e);
+    std::ofstream(p, std::ios::binary | std::ios::trunc) << text;
+  };
+  auto text_of = [](const fs::path& p) {
+    std::ifstream in(p, std::ios::binary);
+    if (!in) return std::string("(none)");
+    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  };
+
+  // Where the game puts them.
+  Check(SaveBackupsFolder(base / "root" / "user") == base / "root" / "backups", "restore: an install's backups folder");
+  Check(SaveBackupsFolder(base / "data" / "user-test") == base / "data" / "backups" / "user-test",
+        "restore: another content root's backups folder");
+
+  // The names.
+  SaveBackup b;
+  Check(ParseSaveBackupName("auto-20261211-140501", &b) && !b.before_restore && b.year == 2026 && b.month == 12 &&
+            b.day == 11 && b.hour == 14 && b.minute == 5 && b.second == 1,
+        "restore: the game's backup name read");
+  Check(ParseSaveBackupName("before-restore-20261211-140501", &b) && b.before_restore,
+        "restore: Setup's before-restore name read");
+  Check(ParseSaveBackupName("before-restore-20261211-140501-2", &b) && b.before_restore,
+        "restore: a second before-restore in the same second read");
+  bool none = true;
+  for (const char* bad : {"auto-20261211-14050", "auto-20261211-140501x", "auto-20261311-140501", "auto-2026121a-140501",
+                          "before-restore-20261211-140501.partial", "before-restore-20261211-140501-", "286-20261117",
+                          "backup-hash.txt", "Auto-20261211-140501"}) {
+    if (ParseSaveBackupName(bad, nullptr)) {
+      none = false;
+      std::printf("      read as a backup: %s\n", bad);
+    }
+  }
+  Check(none, "restore: other names are not backups");
+
+  // The times in words, against Friday 15:00 local time.
+  std::tm noon = {};
+  noon.tm_year = 2026 - 1900;
+  noon.tm_mon = 11;
+  noon.tm_mday = 11;
+  noon.tm_hour = 15;
+  noon.tm_isdst = -1;
+  const std::time_t now = std::mktime(&noon);
+  auto when = [&](const char* name) {
+    SaveBackup w;
+    ParseSaveBackupName(name, &w);
+    return SaveBackupTimeText(w, now);
+  };
+  Check(when("auto-20261211-140501") == "Today 14:05", "restore: today's time: " + when("auto-20261211-140501"));
+  Check(when("auto-20261210-091200") == "Yesterday 09:12", "restore: yesterday's: " + when("auto-20261210-091200"));
+  Check(when("auto-20261208-214000") == "Tue 8 Dec 21:40", "restore: this year's: " + when("auto-20261208-214000"));
+  // The expected text built from its parts (the year as a number).
+  const std::string other_year = std::string("Sat 27 Dec ") + std::to_string(2025) + " 18:02";
+  Check(when("auto-20251227-180200") == other_year, "restore: another year's: " + when("auto-20251227-180200"));
+
+  // A data root: the profile's current save, another profile's, the installed content, and two of the game's backups.
+  const fs::path root = base / "root", user = root / "user", backups = root / "backups";
+  const fs::path save = fs::path("E000000000000001") / "4D530910" / "00000001" / "ForzaProfile";
+  put(user / save / "ForzaProfile", "profile now");
+  put(user / save / "PlayerDatabase", "database now");
+  put(user / save / "Liveries" / "200.liv", "a livery made after the backup");
+  put(user / "E000000000000001" / "4D530910" / "00000001" / "marketplace" / "tmpfile", "scratch");
+  put(user / "achievements" / "E000000000000001.bin", "achievements now");
+  put(user / "E000000000000002" / "4D530910" / "00000001" / "ForzaProfile" / "ForzaProfile", "another profile");
+  put(user / "fm4_installed" / "pack.txt", "installed content");
+  put(user / "E000000000000001" / "FFFE07D1" / "ProfileSettings", "another title of the profile");
+  const fs::path older = backups / "auto-20261208-214000", chosen = backups / "auto-20261210-091200";
+  put(older / save / "ForzaProfile", "profile older");
+  put(chosen / save / "ForzaProfile", "profile then");
+  put(chosen / save / "PlayerDatabase", "database then");
+  put(chosen / save / "Liveries" / "100.liv", "a livery of then");
+  put(chosen / "E000000000000001" / "4D530910" / "Headers" / "00000001" / "ForzaProfile.header", "header");
+  put(chosen / "achievements" / "E000000000000001.bin", "achievements then");
+  put(chosen / "backup-hash.txt", "0123456789ABCDEF\n");
+  put(backups / "286-20261117" / "x.txt", "someone's own folder");
+  fs::create_directories(backups / "auto-20261211-1405", ec);
+
+  std::vector<SaveBackup> list = ListSaveBackups(user);
+  Check(list.size() == 2 && list[0].name == "auto-20261210-091200" && list[1].name == "auto-20261208-214000" &&
+            list[0].folder == chosen && list[0].profiles == std::vector<uint64_t>{0xE000000000000001ull},
+        "restore: the game's backups listed, newest first, with their profile");
+  Check(SaveBackupBytes(chosen) == std::string("profile then").size() + std::string("database then").size() +
+                                      std::string("a livery of then").size() + std::string("header").size() +
+                                      std::string("achievements then").size(),
+        "restore: a backup's size (its fingerprint file not counted)");
+
+  RestoreOutcome r = RestoreSaveBackup(user, chosen, now);
+  const fs::path undo = backups / "before-restore-20261211-150000";
+  Check(r.ok && !r.changed && r.undo == undo && r.files == 5 && r.removed == 1,
+        "restore: restored, " + std::to_string(r.files) + " files, " + std::to_string(r.removed) + " removed " + r.error);
+  Check(text_of(undo / save / "ForzaProfile") == "profile now" && text_of(undo / save / "PlayerDatabase") == "database now" &&
+            text_of(undo / save / "Liveries" / "200.liv") == "a livery made after the backup" &&
+            text_of(undo / "achievements" / "E000000000000001.bin") == "achievements now",
+        "restore: the current save copied to the before-restore folder first");
+  Check(!fs::exists(undo / "E000000000000001" / "4D530910" / "00000001" / "marketplace" / "tmpfile", ec) &&
+            !fs::exists(undo / "E000000000000002", ec) && !fs::exists(undo / "fm4_installed", ec) &&
+            !fs::exists(backups / "before-restore-20261211-150000.partial", ec),
+        "restore: only the backup's trees in it, without the scratch file, its staging name gone");
+  Check(text_of(user / save / "ForzaProfile") == "profile then" && text_of(user / save / "PlayerDatabase") == "database then" &&
+            text_of(user / save / "Liveries" / "100.liv") == "a livery of then" &&
+            text_of(user / "E000000000000001" / "4D530910" / "Headers" / "00000001" / "ForzaProfile.header") == "header" &&
+            text_of(user / "achievements" / "E000000000000001.bin") == "achievements then",
+        "restore: the backup's files over the content root");
+  Check(!fs::exists(user / save / "Liveries" / "200.liv", ec), "restore: a file the backup doesn't have removed");
+  Check(text_of(user / "E000000000000001" / "FFFE07D1" / "ProfileSettings") == "another title of the profile" &&
+            text_of(user / "E000000000000001" / "4D530910" / "00000001" / "marketplace" / "tmpfile") == "scratch" &&
+            text_of(user / "E000000000000002" / "4D530910" / "00000001" / "ForzaProfile" / "ForzaProfile") ==
+                "another profile" &&
+            text_of(user / "fm4_installed" / "pack.txt") == "installed content" && !fs::exists(user / "backup-hash.txt", ec),
+        "restore: nothing outside the backup's trees changed or deleted, the scratch file kept");
+  Check(text_of(chosen / save / "ForzaProfile") == "profile then" && text_of(chosen / "backup-hash.txt") == "0123456789ABCDEF\n",
+        "restore: the backup itself unchanged");
+  list = ListSaveBackups(user);
+  Check(list.size() == 3 && list[0].name == "before-restore-20261211-150000" && list[0].before_restore,
+        "restore: the before-restore copy listed first");
+
+  // Undone: the before-restore copy restored (and a second copy made, named apart in the same second).
+  r = RestoreSaveBackup(user, undo, now);
+  Check(r.ok && r.undo == backups / "before-restore-20261211-150000-2", "restore: undone " + r.error);
+  Check(text_of(user / save / "ForzaProfile") == "profile now" && text_of(user / save / "PlayerDatabase") == "database now" &&
+            text_of(user / "achievements" / "E000000000000001.bin") == "achievements now" &&
+            text_of(r.undo / save / "ForzaProfile") == "profile then" &&
+            text_of(user / save / "Liveries" / "200.liv") == "a livery made after the backup" &&
+            !fs::exists(user / save / "Liveries" / "100.liv", ec) &&
+            !fs::exists(user / "E000000000000001" / "4D530910" / "Headers", ec) &&
+            text_of(user / "E000000000000001" / "4D530910" / "00000001" / "marketplace" / "tmpfile") == "scratch",
+        "restore: the save back as it was before the restore (its removed file back, the restore's own gone)");
+
+  // A restore failing part-way: achievements (copied last) can't be written; the profile's files, already copied, go
+  // back, the files its exact copy removed come back and the file the restore added is removed.
+  const fs::path broken = backups / "auto-20261211-120000";
+  put(broken / save / "ForzaProfile", "profile broken");
+  put(broken / save / "Liveries" / "300.liv", "only in the broken backup");
+  put(broken / "achievements" / "blocked", "can't land: a folder is in the way");
+  fs::create_directories(user / "achievements" / "blocked", ec);
+  r = RestoreSaveBackup(user, broken, now + 60);
+  Check(!r.ok && !r.changed && !r.error.empty() && !r.undo.empty(), "restore: a failed restore said (" + r.error + ")");
+  Check(text_of(user / save / "ForzaProfile") == "profile now" && !fs::exists(user / save / "Liveries" / "300.liv", ec) &&
+            text_of(user / save / "PlayerDatabase") == "database now" &&
+            text_of(user / save / "Liveries" / "200.liv") == "a livery made after the backup" &&
+            text_of(user / "achievements" / "E000000000000001.bin") == "achievements now" &&
+            fs::is_directory(user / "achievements" / "blocked", ec),
+        "restore: a failed restore put back as it was");
+  Check(text_of(r.undo / save / "ForzaProfile") == "profile now", "restore: its before-restore copy kept");
+
+  // A backup with no saves in it: refused, nothing made.
+  fs::create_directories(backups / "auto-20261211-130000", ec);
+  put(backups / "auto-20261211-130000" / "backup-hash.txt", "x");
+  const size_t before = ListSaveBackups(user).size();
+  r = RestoreSaveBackup(user, backups / "auto-20261211-130000", now + 120);
+  Check(!r.ok && r.undo.empty() && ListSaveBackups(user).size() == before, "restore: a backup with no saves refused");
+  fs::remove_all(base, ec);
+}
+
 // Xenia's save folders (save360.h): older Xenia's layout with no profile folder and newer Xenia's
 // per-profile one, found from every folder level and from the .header or a file of the save; folders that are no
 // save refused; the import copies the files under the right profile id.
@@ -7083,6 +7247,7 @@ int main(int argc, char** argv) {
   PackReleaseTests(scratch);
   RelicensedTests(repo, scratch);
   XeniaSaveTests(scratch);
+  SaveRestoreTests(scratch);
   if (argc >= 4 && std::string(argv[3]) == "--saves") {  // up to the save checks
     std::printf("%s\n", g_failed ? "FAILED" : "all passed");
     return g_failed ? 1 : 0;

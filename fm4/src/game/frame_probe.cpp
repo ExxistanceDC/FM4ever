@@ -60,6 +60,12 @@ REX_EXTERN(__imp__sub_822B06B8);
 REX_EXTERN(__imp__sub_826EDE50);
 
 #if FM4EVER_DEV_TOOLS
+REXCVAR_DEFINE_BOOL(fm4_debug_step_probe, false, "FM4",
+                    "Development: every frame's game-thread times into "
+                    "<logs>\\fm4-steps-<time>-game.csv, and at each F9 the game, render "
+                    "and GPU threads' stacks about once a millisecond "
+                    "into ...-samples-<n>.txt");
+
 namespace {
 
 int64_t QpcNow() {
@@ -99,6 +105,12 @@ double CyclesToMs(uint64_t cycles) {
 const char* g_csv_path = std::getenv("FM4_DEBUG_GAME_FRAME_CSV");
 const char* const g_samples_spec = std::getenv("FM4_DEBUG_SLOW_SAMPLES");
 bool g_enabled = g_csv_path || g_samples_spec;
+
+// The step probe (fm4_debug_step_probe, InstallStepProbe): the files' common start, and an F9's
+// request for stack samples (milliseconds to sample; taken by the GPU thread's next frame).
+std::string g_step_base;
+std::atomic<int64_t> g_step_request_ms{0};
+uint32_t g_step_dumps = 0;
 
 // ---- The game thread's iterations (its thread writes; the GPU thread reads) ----
 struct Iteration {
@@ -224,6 +236,19 @@ void WriteRow(const PendingRow& p) {
 // <seconds> after the first frame for <duration> seconds; <file>@scene:<hex id>,<duration>: from the
 // moment the UI goes to that scene (scene:CF, the race results, then CONTINUE).
 void MaybeStartSamples(int64_t now) {
+  // An F9 with the step probe on: the game, render and GPU threads for the profile's length.
+  if (const int64_t ms = g_step_request_ms.exchange(0, std::memory_order_relaxed); ms > 0) {
+    const uint32_t game = g_game_thread.load(std::memory_order_relaxed);
+    const uint32_t render = g_render_thread.load(std::memory_order_relaxed);
+    if (!game || !render) {
+      REXLOG_WARN("[probe] no stack samples: the game's loop has not run yet");
+      return;
+    }
+    const std::string path = fmt::format("{}-samples-{}.txt", g_step_base, ++g_step_dumps);
+    fm4::gpu::StartStackDump(path, double(ms) / 1000.0,
+                             {{game, "game"}, {render, "render"}, {GetCurrentThreadId(), "gpu"}});
+    return;
+  }
   if (!g_samples_spec || g_samples_started) return;
   std::string spec = g_samples_spec;
   double at = -1.0, duration = 0.0;
@@ -430,6 +455,25 @@ void LogTo(const std::string& base) {
 #endif
 }
 
+void InstallStepProbe(const std::string& base) {
+  if (!REXCVAR_GET(fm4_debug_step_probe)) return;
+  static std::string csv;
+  if (!g_csv_path) {
+    csv = base + "-game.csv";
+    g_csv_path = csv.c_str();
+  }
+  g_step_base = base;
+  g_enabled = true;
+  REXLOG_INFO("[probe] step probe: every frame's game-thread times into {}; each F9 also samples the game, "
+              "render and GPU threads' stacks into {}-samples-<n>.txt",
+              g_csv_path, base);
+}
+
+void ProfileStarted(double seconds) {
+  if (g_step_base.empty()) return;
+  g_step_request_ms.store(int64_t(seconds * 1000.0), std::memory_order_relaxed);
+}
+
 }  // namespace fm4::game::probe
 #else
 namespace fm4::game::probe {
@@ -439,6 +483,8 @@ void ExecuteEnd(bool) {}
 void Present(uint32_t, bool) {}
 void GpuFrame(uint64_t) {}
 void LogTo(const std::string&) {}
+void InstallStepProbe(const std::string&) {}
+void ProfileStarted(double) {}
 }  // namespace fm4::game::probe
 #endif
 

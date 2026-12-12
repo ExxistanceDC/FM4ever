@@ -42,18 +42,37 @@ struct AnchorSlot {
   uint64_t serial = 0;
   bool set = false;
   PromptAnchor anchor;
+  bool spinner_set = false;
+  SpinnerAnchor spinner;
 };
 std::mutex g_anchor_mutex;
 AnchorSlot g_anchors[kAnchorRing];  // under g_anchor_mutex
 uint64_t g_published = 0, g_presented = 0;
 }  // namespace
 
-void PublishPromptAnchor(const PromptAnchor* anchor) {
+void PublishPromptAnchor(const PromptAnchor* anchor, const SpinnerAnchor* spinner) {
   std::lock_guard lock(g_anchor_mutex);
   AnchorSlot& slot = g_anchors[++g_published % kAnchorRing];
   slot.serial = g_published;
   slot.set = anchor != nullptr;
   if (anchor) slot.anchor = *anchor;
+  slot.spinner_set = spinner != nullptr;
+  if (spinner) slot.spinner = *spinner;
+  // The storage screen's spinner coming and going (when the screen the percentage covers is up).
+  static bool shown = false;
+  if ((spinner != nullptr) != shown) {
+    shown = spinner != nullptr;
+    REXLOG_INFO("[hud] the storage screen's spinner {} (frame {})", shown ? "shows" : "is gone", g_published);
+  }
+}
+
+bool LastSpinnerAnchor(SpinnerAnchor* anchor) {
+  std::lock_guard lock(g_anchor_mutex);
+  const uint64_t serial = g_presented ? g_presented : g_published;
+  const AnchorSlot& slot = g_anchors[serial % kAnchorRing];
+  if (slot.serial != serial || !slot.spinner_set) return false;
+  *anchor = slot.spinner;
+  return true;
 }
 
 void NotePromptFramePresented() {

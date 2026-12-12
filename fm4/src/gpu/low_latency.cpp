@@ -26,6 +26,10 @@
 #include <type_traits>
 #include <vector>
 
+#include <condition_variable>
+#include <stop_token>
+#include <thread>
+
 #include <fmt/format.h>
 #include <rex/cvar.h>
 #include <rex/logging.h>
@@ -37,10 +41,16 @@
 #include <rex/ui/vulkan/device.h>
 #include <rex/ui/vulkan/instance.h>
 #include <rex/ui/vulkan/present_hook.h>
+
+#include "game/loop_rate.h"
+#include "game/stutter_log.h"
+#include "gpu/display_pacing.h"
+#include "gpu/vrr_status.h"
+REXCVAR_DECLARE(bool, d3d12_present_vsync);  // PC DISPLAY > VSYNC (both presenters)
+REXCVAR_DECLARE(int32_t, fm4_frame_rate);    // PC DISPLAY > FRAME RATE (gpu\render_rate.cpp)
 #endif
 #if FM4_RENDERER_HAS_VULKAN && defined(_WIN32)
 #include "app/user_settings.h"
-#include "gpu/vrr_status.h"
 #endif
 
 REXCVAR_DEFINE_INT32(fm4_low_latency, 0, "FM4",
@@ -54,14 +64,15 @@ REXCVAR_DEFINE_BOOL(fm4_vulkan_low_latency, true, "FM4",
                     "has it, for LOW LATENCY. false: never enabled")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 #if FM4EVER_DEV_TOOLS
+REXCVAR_DEFINE_INT32(fm4_debug_vulkan_flips_seconds, 0, "FM4",
+                     "Test aid: on Vulkan, every N seconds the refreshes each shown present stayed on screen "
+                     "(1 / 2 / 3 / 4+, from VK_KHR_present_wait's waits; presents not told apart counted), the "
+                     "[flips] line of Direct3D 12 for Vulkan (0 = off)");
 REXCVAR_DEFINE_BOOL(fm4_debug_low_latency_report, false, "FM4",
                     "Test aid: on Vulkan, the driver's latency report (vkGetLatencyTimingsNV) in "
                     "the log every 5 s; with LOW LATENCY OFF the swapchain is made with the low "
                     "latency mode too, its sleep off, so OFF and ON compare");
 #endif
-#endif
-#if FM4_RENDERER_HAS_VULKAN && defined(_WIN32)
-REXCVAR_DECLARE(bool, d3d12_present_vsync);  // PC DISPLAY > VSYNC (SDK presenter)
 #endif
 
 namespace fm4::low_latency {
@@ -95,15 +106,144 @@ double DisplayRefresh() {
 }
 #endif
 
+// The display's vblank grid from the shown presents (gpu\display_pacing.h): where the platform has no
+// vblank wait of its own (Linux, the Deck; on Windows the development build's fm4_debug_vblank_from_presents), a
+// thread waits for each present to be shown (VK_KHR_present_wait) and gives the time to the grid. The swapchain is
+// waited on only under a shared lock its retirement takes alone, in waits of at most 20 ms, so the presenter never
+// waits long to retire it.
+class PresentWaiter {
+ public:
+  void Attach(VkDevice device, PFN_vkWaitForPresentKHR wait, VkSwapchainKHR swapchain) {
+    std::unique_lock lock(chain_mutex_);
+    device_ = device;
+    wait_ = wait;
+    swapchain_ = swapchain;
+    generation_.fetch_add(1, std::memory_order_relaxed);
+    if (!thread_.joinable()) thread_ = std::jthread([this](std::stop_token stop) { Run(stop); });
+  }
+  void Retire(VkSwapchainKHR swapchain) {
+    std::unique_lock lock(chain_mutex_);
+    if (swapchain == swapchain_) swapchain_ = VK_NULL_HANDLE;
+  }
+  // A present made with this ID (the presenter's thread).
+  void Presented(uint64_t id) {
+    {
+      std::lock_guard lock(queue_mutex_);
+      target_ = id;
+    }
+    wake_.notify_one();
+  }
+
+ private:
+  void Run(std::stop_token stop) {
+    uint64_t waited = 0, generation = 0;
+    while (!stop.stop_requested()) {
+      uint64_t id = 0;
+      {
+        std::unique_lock lock(queue_mutex_);
+        wake_.wait_for(lock, stop, std::chrono::milliseconds(100), [&] { return target_ > waited; });
+        id = target_;
+      }
+      std::shared_lock lock(chain_mutex_);
+      const uint64_t now_generation = generation_.load(std::memory_order_relaxed);
+      if (now_generation != generation) {  // a new swapchain: its IDs start again
+        generation = now_generation;
+        waited = 0;
+        continue;
+      }
+      if (swapchain_ == VK_NULL_HANDLE || !wait_ || id <= waited) continue;
+      const VkResult r = wait_(device_, swapchain_, id, 20'000'000);
+      if (r == VK_SUCCESS) {
+        const int64_t t = fm4::display_pacing::QpcNow();
+        fm4::display_pacing::NotePresentShown(t);
+#if FM4EVER_DEV_TOOLS
+        Count(t, id, waited);
+#endif
+        waited = id;
+      } else if (r != VK_TIMEOUT) {
+        waited = id;  // out of date, lost: the next one
+      }
+    }
+  }
+
+#if FM4EVER_DEV_TOOLS
+  // fm4_debug_vulkan_flips_seconds: each shown present's refreshes on screen until the next one shown.
+  void Count(int64_t t, uint64_t id, uint64_t last_id) {
+    const int32_t seconds = REXCVAR_GET(fm4_debug_vulkan_flips_seconds);
+    if (seconds <= 0) return;
+    using fm4::display_pacing::QpcMs;
+    const double hz = fm4::display_pacing::ExactRefresh();
+    const double period = hz > 1.0 ? 1000.0 / hz : 0.0;
+    if (last_t_ && last_id && period > 0.0) {
+      if (id == last_id + 1) {
+        const int64_t held = std::llround(QpcMs(t - last_t_) / period);
+        ++held_[std::clamp<int64_t>(held, 0, 4)];
+      } else {
+        ++apart_;
+      }
+    }
+    last_t_ = t;
+    if (!window_) window_ = t;
+    if (QpcMs(t - window_) >= seconds * 1000.0) {
+      REXLOG_INFO("[flips] Vulkan {:.1f} s: shown presents held 1 / 2 / 3 / 4+ refreshes: {} / {} / {} / {} ({} under "
+                  "one); {} not told apart (more than one present between two waits); display {:.3f} Hz; the game "
+                  "loop {}",
+                  QpcMs(t - window_) / 1000.0, held_[1], held_[2], held_[3], held_[4], held_[0], apart_, hz,
+                  fm4::game::GameLoopDisplayPaced() ? "paced by the display" : "on the vblank");
+      window_ = t;
+      for (uint64_t& h : held_) h = 0;
+      apart_ = 0;
+    }
+  }
+  int64_t last_t_ = 0, window_ = 0;
+  uint64_t held_[5] = {}, apart_ = 0;
+#endif
+
+  std::shared_mutex chain_mutex_;  // device_, wait_, swapchain_
+  VkDevice device_ = VK_NULL_HANDLE;
+  PFN_vkWaitForPresentKHR wait_ = nullptr;
+  VkSwapchainKHR swapchain_ = VK_NULL_HANDLE;
+  std::atomic<uint64_t> generation_{0};
+  std::mutex queue_mutex_;
+  std::condition_variable_any wake_;
+  uint64_t target_ = 0;  // the newest present's ID (queue_mutex_)
+  std::jthread thread_;  // last: joined first
+};
+
 class VulkanLatency final : public rex::ui::vulkan::VulkanPresentHook {
  public:
   bool WantsLowLatencyNv() override { return REXCVAR_GET(fm4_vulkan_low_latency); }
+
+  // The vblank grid from the shown presents where it comes from them.
+  bool WantsPresentWait() override {
+#if FM4EVER_DEV_TOOLS
+    if (REXCVAR_GET(fm4_debug_vulkan_flips_seconds) > 0) return true;
+#endif
+    return fm4::display_pacing::GridFromPresents();
+  }
 
   // OFF: the presenter's plain swapchain (made again when the setting changes).
   bool LowLatencySwapchain() override { return Setting() > 0 || ReportWanted(); }
 
   void SwapchainCreated(const rex::ui::vulkan::VulkanDevice& device, VkSwapchainKHR swapchain,
                         bool low_latency) override {
+    if (device.present_wait()) {
+      const PFN_vkGetDeviceProcAddr gdpa = device.vulkan_instance()->functions().vkGetDeviceProcAddr;
+      const auto wait = reinterpret_cast<PFN_vkWaitForPresentKHR>(gdpa(device.device(), "vkWaitForPresentKHR"));
+      if (wait) {
+        waiter_.Attach(device.device(), wait, swapchain);
+        waits_.store(true, std::memory_order_release);
+        if (!wait_logged_) {
+          wait_logged_ = true;
+          REXLOG_INFO("[present] Vulkan: each present's showing waited for (VK_KHR_present_wait){}",
+                      fm4::display_pacing::GridFromPresents() ? ": the display's vblank grid from them" : "");
+        }
+      }
+    } else if (fm4::display_pacing::GridFromPresents() && !wait_logged_) {
+      wait_logged_ = true;
+      REXLOG_INFO("[present] Vulkan: no VK_KHR_present_wait here: no vblank grid, the game loop stays on the "
+                  "vblank (VSYNC ON as before)");
+    }
     if (!device.low_latency_nv()) return;
     std::unique_lock lock(mutex_);
     if (!LoadLocked(device)) return;
@@ -121,6 +261,7 @@ class VulkanLatency final : public rex::ui::vulkan::VulkanPresentHook {
   // (The sleep's semaphore stays for the device's life: a later swapchain uses it again, and the
   // game ends its process without destroying the device.)
   void SwapchainRetiring(VkSwapchainKHR swapchain) override {
+    waiter_.Retire(swapchain);
     std::unique_lock lock(mutex_);
     if (swapchain == swapchain_) {
       swapchain_ = VK_NULL_HANDLE;
@@ -131,6 +272,7 @@ class VulkanLatency final : public rex::ui::vulkan::VulkanPresentHook {
   std::mutex* SwapchainMutex() override { return &swapchain_mutex_; }
 
   void BeforePresent(const Present& p) override {
+    Pace(p);
     if (!p.low_latency || !available_.load(std::memory_order_acquire)) return;
     const int mode = Setting();
     const uint32_t limit_us = mode > 0 ? GsyncLimitUs() : 0;
@@ -163,7 +305,16 @@ class VulkanLatency final : public rex::ui::vulkan::VulkanPresentHook {
     }
   }
 
-  void AfterPresent(const Present& p, VkResult) override {
+  void AfterPresent(const Present& p, VkResult result) override {
+    // The [stutter] line's presents: the hold before the call and the call's time.
+    if (!p.ui_drawers && call_qpc_) {
+      using fm4::display_pacing::QpcMs;
+      fm4::stutter::NotePresent(QpcMs(hold_ticks_), QpcMs(fm4::display_pacing::QpcNow() - call_qpc_));
+    }
+    if (p.present_id && waits_.load(std::memory_order_acquire) &&
+        (result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR)) {
+      waiter_.Presented(p.present_id);
+    }
     if (!p.low_latency) return;
     if (present_marked_) Mark(VK_LATENCY_MARKER_PRESENT_END_NV, present_marked_);
     if (ReportWanted()) Report();
@@ -209,6 +360,43 @@ class VulkanLatency final : public rex::ui::vulkan::VulkanPresentHook {
   bool Available() const { return available_.load(std::memory_order_acquire); }
 
  private:
+  // The display's cadence on Vulkan (gpu\display_pacing.h), every platform. With VSYNC ON the presenter presents
+  // with MAILBOX (FIFO where the surface has no MAILBOX), each frame at the next refresh, so 60 on a 120 Hz
+  // display was shown 1 refresh and 3 whenever a present landed near a vblank (Vulkan has no sync interval 2),
+  // and the guest vblank's 60.000 Hz against a display at 59.94 / 119.98 Hz gained a frame that was replaced
+  // (MAILBOX) or waited in the queue (FIFO). With the refresh a whole multiple N of the frame rate the frame now
+  // waits for a mid-refresh slot N refreshes after the last (N >= 2: each frame shown N refreshes), and the game
+  // loop follows the display's refreshes. FRAME RATE UNLIMITED, VSYNC OFF, VRR and UI paints as before.
+  void Pace(const Present& p) {
+    fm4::display_pacing::Pacer::Frame f;
+    f.ui = p.ui_drawers;
+    f.new_frame = p.new_frame;
+    if (!p.ui_drawers && REXCVAR_GET(d3d12_present_vsync) && REXCVAR_GET(fm4_frame_rate) >= 0) {
+      const double period_ms = fm4::game::GameLoopFramePeriodMs();
+      const double frame_hz = period_ms > 0.0 ? 1000.0 / period_ms : 0.0;
+      const double refresh = fm4::display_pacing::ExactRefresh();
+      f.n = fm4::display_pacing::CadenceInterval(refresh, frame_hz);
+      if (f.n != logged_cadence_) {
+        logged_cadence_ = f.n;
+        REXLOG_INFO("[present] Vulkan: {} (the display {:.3f} Hz, the game's frame rate {:.2f})",
+                    f.n >= 2   ? fmt::format("each frame held for {} refreshes", f.n)
+                    : f.n == 1 ? std::string("one refresh a frame")
+                               : std::string("the refresh is no whole multiple of the frame rate"),
+                    refresh, frame_hz);
+      }
+    }
+    f.vrr = f.n && fm4::gpu::CurrentVrrState() == fm4::gpu::VrrState::kOn;
+    hold_ticks_ = pacer_.Before(f).hold;
+    call_qpc_ = fm4::display_pacing::QpcNow();
+  }
+  int64_t hold_ticks_ = 0, call_qpc_ = 0;  // this present's hold and the QPC before its call
+
+  fm4::display_pacing::Pacer pacer_{"Vulkan"};  // the presenter's thread
+  uint32_t logged_cadence_ = 0xFFFFFFFFu;
+  PresentWaiter waiter_;
+  std::atomic<bool> waits_{false};  // the device waits for shown presents
+  bool wait_logged_ = false;
+
   // A wait on the sleep's semaphore at most this long (ns): a frame at 10 a second.
   static constexpr uint64_t kWaitTimeout = 100'000'000;
 

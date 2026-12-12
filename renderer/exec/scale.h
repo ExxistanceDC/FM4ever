@@ -18,7 +18,9 @@
 // chosen passes (shadow maps) at 1x.
 #pragma once
 
+#include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -262,6 +264,55 @@ inline constexpr ScalePair ExactScaleFor(uint32_t frame_width, uint32_t frame_he
   };
   x = round(x);
   y = round(y);
+  if (x < 1) x = 1;
+  if (y < 1) y = 1;
+  return {x, y};
+}
+
+// The nearest 1/16 of `value`, at least 1/16: INTERNAL RESOLUTION's columns (app\user_settings.cpp).
+inline Ratio NearestSixteenth(double value) {
+  return Ratio(uint32_t(std::max(1L, std::lround(value * 16.0))), 16);
+}
+
+// INTERNAL RESOLUTION's scale for a size of the setting.
+// `rows` is the setting's scale down (3/2, 2, 5/2, 3, 4: 1080 to 2880 rows), `factor` the frame's width over
+// 16:9's at the same height (fm4::aspect::Factor).
+// - frame_height 0 (fullscreen, borderless, a fixed ASPECT RATIO): the setting's own size,
+//   as earlier: `rows` down, rows x factor across to the nearest 1/16, at most 7 across.
+// - A window under ASPECT RATIO MATCH DISPLAY (`frame_height` the frame's rows in the
+//   window, `display_height` the display's, A with B as a ceiling): A. the setting
+//   counts for a frame that fills the display's height, so the rows scale with the
+//      frame's: rows x frame_height / display_height to the nearest 1/grid (the window grid, 1/8 =
+//      90 rows), never above the setting's rows; across as above, so the frame keeps the window's shape;
+//   B. never more pixels than the setting draws at full screen (`display_factor`: the display's
+//      own factor, as borderless has it, over the setting's 16:9 frame, which cut large windows on
+//      an ultrawide below borderless): the rows step down the grid until the frame fits, then the
+//      columns to the 1/16 below. On a 16:9 display that is 3840 x 2160 at 2160 rows.
+//   each axis at least 1.
+inline ScalePair SettingScaleFor(Ratio rows, double factor, uint32_t frame_height = 0,
+                                 uint32_t display_height = 0, double display_factor = 1.0,
+                                 uint32_t grid = 8) {
+  auto across_at = [](Ratio y, double f) { return Min(NearestSixteenth(y.value_d() * f), Ratio(7)); };
+  auto across = [&](Ratio y) { return across_at(y, factor); };
+  if (!frame_height || !display_height || !grid) return {across(rows), rows};
+  // The setting's rows in grid steps (every setting's rows lie on the 1/8 grid), and the frame's share
+  // of them to the nearest step (a half up).
+  const uint64_t top = std::max<uint64_t>(uint64_t(rows.p) * grid / rows.q, grid);
+  uint64_t steps = (2 * uint64_t(rows.p) * grid * frame_height + uint64_t(rows.q) * display_height) /
+                   (2 * uint64_t(rows.q) * display_height);
+  steps = steps < grid ? grid : steps > top ? top : steps;
+  const Ratio cap = across_at(rows, display_factor) * rows;  // the full-screen frame, in scale units
+  Ratio y(uint32_t(steps), grid);
+  Ratio x = across(y);
+  while (steps > grid && x * y > cap) {
+    --steps;
+    y = Ratio(uint32_t(steps), grid);
+    x = across(y);
+  }
+  if (x * y > cap) {
+    const Ratio fit = cap / y;
+    x = Ratio(uint32_t(uint64_t(fit.p) * 16 / fit.q), 16);
+  }
   if (x < 1) x = 1;
   if (y < 1) y = 1;
   return {x, y};

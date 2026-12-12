@@ -1,0 +1,1056 @@
+From 55e96d18ee469efb86411449389191e5ed5f8221 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] thread: development counters of the global critical region
+ and the write faults
+
+Off unless an app switches them on; then on for the rest of the process. For finding who holds the
+global critical region while a thread waits for it, and what the watched-page faults cost.
+
+The global critical region's mutex is now rex::thread::GlobalMutex, a std::recursive_mutex whose
+acquisitions can be counted (global_critical_region::mutex(); GlobalLock = std::unique_lock of it,
+in place of std::unique_lock<std::recursive_mutex> in the texture cache's, the shared memory's, the
+MMIO handler's and the memory system's signatures). Off, lock() and try_lock() are the recursive
+mutex's own behind one relaxed load, and unlock() behind a read of the owner's counted depth (0):
+the same exclusion and order as before.
+
+EnableGlobalLockStats() (rex/thread/global_lock_stats.h) switches the counting on:
+- every outermost acquisition by host code is timed: its hold, by thread, site and the code address
+  it was taken from (the return address of the lock call); the guest's own regions (hundreds of
+  thousands a second on a game thread) are counted only;
+- an acquisition that has to wait notes the holder it found (thread, site, address), the wait's
+  length (by bucket: under 10 us, 50 us, 200 us, 1 ms, 5 ms, longer) and how many other
+  acquisitions got in before it (a waiter woken and beaten to the region again and again);
+- the sites: host code (default), the guest's interrupts-off regions (rexrt_global_lock_enter) and
+  its interrupt-state reads (rexrt_global_lock_check), each with the guest function that called,
+  and a watched page's fault (MMIOHandler, with everything the fault runs: GlobalLockSiteScope);
+- the counters are kept under the region itself; TakeGlobalLockStats() hands them out and starts
+  again.
+
+rexrt_global_lock_check takes and releases the mutex as before (lock, read the count, unlock), now
+naming its site.
+
+EnableWriteFaultStats(guest code ranges) (rex/system/mmio_handler.h; SetWriteFaultGuestCode when
+more modules load) counts the access faults on watched pages per host thread and faulting
+instruction: their number, the time in the handler, how many asked the host for the page's
+protection and how many found the watch already cleared. Each fault is also charged to the guest
+function it was for (the faulting instruction, or the innermost guest code return address on the
+stack when host code wrote) and to that function's caller (Windows: RtlCaptureStackBackTrace in the
+handler, before the region is taken). TakeWriteFaultStats() hands them out.
+---
+ include/rex/graphics/pipeline/texture/cache.h |  14 +-
+ include/rex/graphics/shared_memory.h          |   4 +-
+ include/rex/system/mmio_handler.h             |  30 ++-
+ include/rex/system/xmemory.h                  |  12 +-
+ include/rex/thread/global_lock_stats.h        |  85 ++++++
+ include/rex/thread/mutex.h                    |  91 ++++++-
+ src/core/mutex.cpp                            | 250 +++++++++++++++++-
+ src/graphics/pipeline/texture/cache.cpp       |  10 +-
+ src/system/guest_runtime.cpp                  |  19 +-
+ src/system/mmio_handler.cpp                   | 150 +++++++++++
+ src/system/xmemory.cpp                        |  12 +-
+ 11 files changed, 632 insertions(+), 45 deletions(-)
+ create mode 100644 include/rex/thread/global_lock_stats.h
+
+diff --git a/include/rex/graphics/pipeline/texture/cache.h b/include/rex/graphics/pipeline/texture/cache.h
+index 85b82738..c13c6781 100644
+--- a/include/rex/graphics/pipeline/texture/cache.h
++++ b/include/rex/graphics/pipeline/texture/cache.h
+@@ -220,15 +220,15 @@ class TextureCache {
+     static constexpr uint32_t kOutdatedBitMips = UINT32_C(1) << 1;
+     uint32_t outdated_mask() const { return outdated_mask_.load(std::memory_order_acquire); }
+ 
+-    bool base_outdated(const std::unique_lock<std::recursive_mutex>& global_lock) const {
++    bool base_outdated(const rex::thread::GlobalLock& global_lock) const {
+       return base_outdated_;
+     }
+-    bool mips_outdated(const std::unique_lock<std::recursive_mutex>& global_lock) const {
++    bool mips_outdated(const rex::thread::GlobalLock& global_lock) const {
+       return mips_outdated_;
+     }
+-    void MakeUpToDateAndWatch(const std::unique_lock<std::recursive_mutex>& global_lock);
++    void MakeUpToDateAndWatch(const rex::thread::GlobalLock& global_lock);
+ 
+-    void WatchCallback(const std::unique_lock<std::recursive_mutex>& global_lock, bool is_mip);
++    void WatchCallback(const rex::thread::GlobalLock& global_lock, bool is_mip);
+ 
+     // For LRU caching - updates the last usage frame and moves the texture to
+     // the end of the usage queue. Must be called any time the texture is
+@@ -574,7 +574,7 @@ class TextureCache {
+   void UpdateTexturesTotalHostMemoryUsage(uint64_t add, uint64_t subtract);
+ 
+   // Shared memory callback for texture data invalidation.
+-  static void WatchCallback(const std::unique_lock<std::recursive_mutex>& global_lock,
++  static void WatchCallback(const rex::thread::GlobalLock& global_lock,
+                             void* context, void* data, uint64_t argument, bool invalidated_by_gpu);
+ 
+   // Checks if there are any pages that contain scaled resolve data within the
+@@ -583,9 +583,9 @@ class TextureCache {
+   // Global shared memory invalidation callback for invalidating scaled resolved
+   // texture data.
+   static void ScaledResolveGlobalWatchCallbackThunk(
+-      const std::unique_lock<std::recursive_mutex>& global_lock, void* context,
++      const rex::thread::GlobalLock& global_lock, void* context,
+       uint32_t address_first, uint32_t address_last, bool invalidated_by_gpu);
+-  void ScaledResolveGlobalWatchCallback(const std::unique_lock<std::recursive_mutex>& global_lock,
++  void ScaledResolveGlobalWatchCallback(const rex::thread::GlobalLock& global_lock,
+                                         uint32_t address_first, uint32_t address_last,
+                                         bool invalidated_by_gpu);
+ 
+diff --git a/include/rex/graphics/shared_memory.h b/include/rex/graphics/shared_memory.h
+index 4d85a2b5..c70e2c3c 100644
+--- a/include/rex/graphics/shared_memory.h
++++ b/include/rex/graphics/shared_memory.h
+@@ -34,7 +34,7 @@ class SharedMemory {
+   void SetSystemPageBlocksValidWithGpuDataWritten();
+   void InvalidateAllPages();
+ 
+-  typedef void (*GlobalWatchCallback)(const std::unique_lock<std::recursive_mutex>& global_lock,
++  typedef void (*GlobalWatchCallback)(const rex::thread::GlobalLock& global_lock,
+                                       void* context, uint32_t address_first, uint32_t address_last,
+                                       bool invalidated_by_gpu);
+   typedef void* GlobalWatchHandle;
+@@ -48,7 +48,7 @@ class SharedMemory {
+   // The callback is called within the global critical region.
+   GlobalWatchHandle RegisterGlobalWatch(GlobalWatchCallback callback, void* callback_context);
+   void UnregisterGlobalWatch(GlobalWatchHandle handle);
+-  typedef void (*WatchCallback)(const std::unique_lock<std::recursive_mutex>& global_lock,
++  typedef void (*WatchCallback)(const rex::thread::GlobalLock& global_lock,
+                                 void* context, void* data, uint64_t argument,
+                                 bool invalidated_by_gpu);
+   typedef void* WatchHandle;
+diff --git a/include/rex/system/mmio_handler.h b/include/rex/system/mmio_handler.h
+index 4990cc19..48038242 100644
+--- a/include/rex/system/mmio_handler.h
++++ b/include/rex/system/mmio_handler.h
+@@ -12,7 +12,9 @@
+ #pragma once
+ 
+ #include <memory>
++#include <cstdint>
+ #include <mutex>
++#include <utility>
+ #include <vector>
+ 
+ #include <rex/platform.h>
+@@ -29,6 +31,32 @@ typedef uint32_t (*MMIOReadCallback)(void* ppc_context, void* callback_context,
+ typedef void (*MMIOWriteCallback)(void* ppc_context, void* callback_context, uint32_t addr,
+                                   uint32_t value);
+ 
++// Development counters of the access faults on watched pages (the write watches of the GPU's
++// shared memory and the texture cache, handled under the global critical region). Off unless
++// EnableWriteFaultStats is called; then on for the rest of the process. Kept per host thread and
++// faulting instruction.
++struct WriteFaultStats {
++  uint32_t thread = 0;  // host thread (system id)
++  bool is_write = true;
++  const void* pc = nullptr;  // the faulting instruction
++  // The guest code it was for: `pc` when that is guest code, else (Windows) the innermost return
++  // address on the thread's stack inside guest code - a guest copy done by host code; null: none.
++  const void* guest_frame = nullptr;
++  // (Windows) the next guest code return address on the stack beyond guest_frame: the guest
++  // function that called the writer (a copy routine's caller); null: none.
++  const void* caller = nullptr;
++  uint64_t count = 0, total_ns = 0, max_ns = 0;  // time in the handler
++  uint64_t host_queries = 0;  // faults that asked the host for the page's protection
++  uint64_t cleared = 0;       // faults whose watch another thread had cleared meanwhile
++};
++// `guest_code`: the address ranges [first, end) of the recompiled guest code's modules.
++void EnableWriteFaultStats(std::vector<std::pair<uintptr_t, uintptr_t>> guest_code);
++// The ranges again, once more modules are loaded (a few times a process: each list is kept).
++void SetWriteFaultGuestCode(std::vector<std::pair<uintptr_t, uintptr_t>> guest_code);
++bool WriteFaultStatsEnabled();
++// The counters since the previous call (or since they were switched on); they start again.
++std::vector<WriteFaultStats> TakeWriteFaultStats();
++
+ struct MMIORange {
+   uint32_t address;
+   uint32_t mask;
+@@ -45,7 +73,7 @@ class MMIOHandler {
+ 
+   typedef uint32_t (*HostToGuestVirtual)(const void* context, const void* host_address);
+   typedef bool (*AccessViolationCallback)(
+-      std::unique_lock<std::recursive_mutex> global_lock_locked_once, void* context,
++      rex::thread::GlobalLock global_lock_locked_once, void* context,
+       void* host_address, bool is_write);
+ 
+   // access_violation_callback is called with global_critical_region locked once
+diff --git a/include/rex/system/xmemory.h b/include/rex/system/xmemory.h
+index 676026e8..31be707d 100644
+--- a/include/rex/system/xmemory.h
++++ b/include/rex/system/xmemory.h
+@@ -247,7 +247,7 @@ class BaseHeap {
+   //
+   // Returns an empty (unlocked) guard when guest pages are at least host page
+   // sized, since no reconcile happens then and the lock would be pure cost.
+-  virtual std::unique_lock<std::recursive_mutex> AcquireHostPageReconcileLock() const;
++  virtual rex::thread::GlobalLock AcquireHostPageReconcileLock() const;
+ 
+   // Whether a host page is currently write-watched for guest invalidation.
+   // SyncHostPageAccess must not restore write access to such a page: the watch
+@@ -319,7 +319,7 @@ class PhysicalHeap : public BaseHeap {
+   void EnableAccessCallbacks(uint32_t physical_address, uint32_t length,
+                              bool enable_invalidation_notifications, bool enable_data_providers);
+   // Returns true if any page in the range was watched.
+-  bool TriggerCallbacks(std::unique_lock<std::recursive_mutex> global_lock_locked_once,
++  bool TriggerCallbacks(rex::thread::GlobalLock global_lock_locked_once,
+                         uint32_t virtual_address, uint32_t length, bool is_write,
+                         bool unwatch_exact_range, bool unprotect = true);
+ 
+@@ -347,7 +347,7 @@ class PhysicalHeap : public BaseHeap {
+   // pass takes the global critical region. Acquire whenever this heap or its
+   // parent will need it, so the ordering holds even for a heap whose own guest
+   // pages are large enough to skip reconciling but whose parent's are not.
+-  std::unique_lock<std::recursive_mutex> AcquireHostPageReconcileLock() const override;
++  rex::thread::GlobalLock AcquireHostPageReconcileLock() const override;
+ 
+   VirtualHeap* parent_heap_;
+ 
+@@ -527,7 +527,7 @@ class Memory {
+   // TODO(Triang3l): Implement data providers - this is why locking depth of 1
+   // will be required in the future.
+   bool TriggerPhysicalMemoryCallbacks(
+-      std::unique_lock<std::recursive_mutex> global_lock_locked_once, uint32_t virtual_address,
++      rex::thread::GlobalLock global_lock_locked_once, uint32_t virtual_address,
+       uint32_t length, bool is_write, bool unwatch_exact_range, bool unprotect = true);
+ 
+   // Read watches: data that is not in guest memory yet, provided on its first access. While a
+@@ -615,10 +615,10 @@ class Memory {
+ 
+   static uint32_t HostToGuestVirtualThunk(const void* context, const void* host_address);
+ 
+-  bool AccessViolationCallback(std::unique_lock<std::recursive_mutex> global_lock_locked_once,
++  bool AccessViolationCallback(rex::thread::GlobalLock global_lock_locked_once,
+                                void* host_address, bool is_write);
+   static bool AccessViolationCallbackThunk(
+-      std::unique_lock<std::recursive_mutex> global_lock_locked_once, void* context,
++      rex::thread::GlobalLock global_lock_locked_once, void* context,
+       void* host_address, bool is_write);
+   // MMIOHandler::WatchQuery: guest physical views only.
+   static bool WatchQueryThunk(void* context, void* host_address, bool is_write, bool* still_protected);
+diff --git a/include/rex/thread/global_lock_stats.h b/include/rex/thread/global_lock_stats.h
+new file mode 100644
+index 00000000..3358e59b
+--- /dev/null
++++ b/include/rex/thread/global_lock_stats.h
+@@ -0,0 +1,85 @@
++/**
++ * @file        thread/global_lock_stats.h
++ * @brief       Development counters of the global critical region: who holds it, who waits
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ *
++ * @remarks     Off unless EnableGlobalLockStats is called; then on for the rest of the process.
++ *              On, every outermost acquisition by host code is timed (its hold, by thread, site and
++ *              the code address it was taken from; the guest's own regions are counted only) and
++ *              every acquisition that had to wait notes whom it found
++ *              holding the region (thread, site, code address), how long it waited and how many other
++ *              acquisitions got in before it. The counters are kept under the region itself.
++ */
++
++#pragma once
++
++#include <cstdint>
++#include <vector>
++
++#include <rex/thread/mutex.h>
++
++namespace rex::thread {
++
++// Wait and hold lengths by bucket: under 10 us, 50 us, 200 us, 1 ms, 5 ms, and longer.
++constexpr int kGlobalLockBuckets = 6;
++constexpr uint64_t kGlobalLockBucketLimitsNs[kGlobalLockBuckets - 1] = {10'000, 50'000, 200'000,
++                                                                         1'000'000, 5'000'000};
++
++// The waits of one thread for one holder (the holder found when each wait began).
++struct GlobalLockWaitStats {
++  uint32_t waiter_thread = 0;  // host thread (system id)
++  GlobalLockSite waiter_site = GlobalLockSite::kHost;
++  const void* waiter_address = nullptr;  // the code that waited (guest code for kGuest / kGuestCheck)
++  uint32_t holder_thread = 0;            // 0: not known (released between the try and the look)
++  GlobalLockSite holder_site = GlobalLockSite::kHost;
++  const void* holder_address = nullptr;  // the code the holder took the region from (innermost)
++  uint64_t count = 0, total_ns = 0, max_ns = 0;
++  uint64_t buckets[kGlobalLockBuckets] = {};
++  // Acquisitions by other threads during these waits, beyond the one the wait began behind: a
++  // waiter woken and beaten to the region again and again (a convoy) counts many.
++  uint64_t overtaken = 0;
++};
++
++// The holds of one thread from one place (outermost acquisitions; nested ones belong to them). The
++// guest's own regions (kGuest, kGuestCheck: many, short) are counted only: one entry per site, with
++// no thread, place or time.
++struct GlobalLockHoldStats {
++  uint32_t thread = 0;
++  GlobalLockSite site = GlobalLockSite::kHost;
++  const void* address = nullptr;
++  uint64_t count = 0, total_ns = 0, max_ns = 0;
++  uint64_t buckets[kGlobalLockBuckets] = {};
++};
++
++struct GlobalLockStats {
++  uint64_t ns = 0;            // the time these counters cover
++  uint64_t acquisitions = 0;  // outermost
++  std::vector<GlobalLockWaitStats> waits;
++  std::vector<GlobalLockHoldStats> holds;
++};
++
++// Switches the counters on (for the rest of the process).
++void EnableGlobalLockStats();
++bool GlobalLockStatsEnabled();
++// The counters since the previous call (or since they were switched on); they start again from
++// zero. Takes the region briefly (that hold is counted too). Empty while off.
++GlobalLockStats TakeGlobalLockStats();
++
++// The site the calling thread's acquisitions get while in scope (default kHost); nests.
++class GlobalLockSiteScope {
++ public:
++  explicit GlobalLockSiteScope(GlobalLockSite site);
++  ~GlobalLockSiteScope();
++  GlobalLockSiteScope(const GlobalLockSiteScope&) = delete;
++  GlobalLockSiteScope& operator=(const GlobalLockSiteScope&) = delete;
++
++ private:
++  GlobalLockSite previous_;
++};
++
++// The calling thread's system id, cached.
++uint32_t GlobalLockThreadId();
++
++}  // namespace rex::thread
+diff --git a/include/rex/thread/mutex.h b/include/rex/thread/mutex.h
+index 6e5755a4..7a15a782 100644
+--- a/include/rex/thread/mutex.h
++++ b/include/rex/thread/mutex.h
+@@ -11,10 +11,83 @@
+ 
+ #pragma once
+ 
++#include <atomic>
++#include <cstdint>
+ #include <mutex>
+ 
+ namespace rex::thread {
+ 
++// What a thread does while it holds the global critical region, for the region's development
++// counters (global_lock_stats.h). kHost unless the taking code says otherwise; the code address the
++// region was taken from tells host sites apart.
++enum class GlobalLockSite : uint8_t {
++  kHost = 0,        // host code
++  kGuest = 1,       // a guest interrupts-off region (rexrt_global_lock_enter); the address is guest code
++  kGuestCheck = 2,  // the guest's read of its interrupt state (rexrt_global_lock_check)
++  kWriteFault = 3,  // a watched page's access fault (MMIOHandler, and the callbacks it runs)
++};
++constexpr int kGlobalLockSiteCount = 4;
++
++struct GlobalLockStats;  // global_lock_stats.h
++
++// The global critical region's mutex: a recursive mutex whose acquisitions and waits can be counted
++// for development (global_lock_stats.h; off unless switched on). Off, lock / try_lock / unlock are the
++// recursive mutex's own behind one relaxed load (lock, try_lock) or a read of the owner's depth
++// (unlock): the same exclusion, the same order.
++class GlobalMutex {
++ public:
++  void lock() {
++    if (counting_.load(std::memory_order_relaxed)) {
++      LockCounted(GlobalLockSite::kHost, nullptr);
++    } else {
++      mutex_.lock();
++    }
++  }
++  // lock() for code that names what it is and the code address it takes the region for.
++  void lock(GlobalLockSite site, const void* address) {
++    if (counting_.load(std::memory_order_relaxed)) {
++      LockCounted(site, address);
++    } else {
++      mutex_.lock();
++    }
++  }
++  bool try_lock() {
++    if (!mutex_.try_lock()) return false;
++    if (counting_.load(std::memory_order_relaxed)) Acquired(GlobalLockSite::kHost, nullptr, 0);
++    return true;
++  }
++  void unlock() {
++    // Counted acquisitions raise the owner's depth; only the owner unlocks, so it reads its own.
++    if (depth_) {
++      UnlockCounted();
++    } else {
++      mutex_.unlock();
++    }
++  }
++  bool counting() const { return counting_.load(std::memory_order_relaxed); }
++
++  // The counters (global_lock_stats.h: EnableGlobalLockStats, TakeGlobalLockStats).
++  void EnableCounting();
++  void TakeCounts(GlobalLockStats* out);
++
++  struct CountState;
++
++ private:
++  // Out of line (never inlined into the taking code): a null address is taken as the return
++  // address, the code that locked.
++  void LockCounted(GlobalLockSite site, const void* address);
++  void Acquired(GlobalLockSite site, const void* address, uint64_t now_ns);
++  void UnlockCounted();
++
++  std::recursive_mutex mutex_;
++  std::atomic<bool> counting_{false};
++  std::atomic<CountState*> state_{nullptr};
++  uint32_t depth_ = 0;  // counted acquisitions by the owner (read and written only by it)
++};
++
++// A lock of the global critical region.
++using GlobalLock = std::unique_lock<GlobalMutex>;
++
+ // The global critical region mutex singleton.
+ // This must guard any operation that may suspend threads or be sensitive to
+ // being suspended such as global table locks and such.
+@@ -55,31 +128,23 @@ namespace rex::thread {
+ // };
+ class global_critical_region {
+  public:
+-  static std::recursive_mutex& mutex();
++  static GlobalMutex& mutex();
+ 
+   // Acquires a lock on the global critical section.
+   // Use this when keeping an instance is not possible. Otherwise, prefer
+   // to keep an instance of global_critical_region near the members requiring
+   // it to keep things readable.
+-  static std::unique_lock<std::recursive_mutex> AcquireDirect() {
+-    return std::unique_lock<std::recursive_mutex>(mutex());
+-  }
++  static GlobalLock AcquireDirect() { return GlobalLock(mutex()); }
+ 
+   // Acquires a lock on the global critical section.
+-  inline std::unique_lock<std::recursive_mutex> Acquire() {
+-    return std::unique_lock<std::recursive_mutex>(mutex());
+-  }
++  inline GlobalLock Acquire() { return GlobalLock(mutex()); }
+ 
+   // Acquires a deferred lock on the global critical section.
+-  inline std::unique_lock<std::recursive_mutex> AcquireDeferred() {
+-    return std::unique_lock<std::recursive_mutex>(mutex(), std::defer_lock);
+-  }
++  inline GlobalLock AcquireDeferred() { return GlobalLock(mutex(), std::defer_lock); }
+ 
+   // Tries to acquire a lock on the glboal critical section.
+   // Check owns_lock() to see if the lock was successfully acquired.
+-  inline std::unique_lock<std::recursive_mutex> TryAcquire() {
+-    return std::unique_lock<std::recursive_mutex>(mutex(), std::try_to_lock);
+-  }
++  inline GlobalLock TryAcquire() { return GlobalLock(mutex(), std::try_to_lock); }
+ };
+ 
+ }  // namespace rex::thread
+diff --git a/src/core/mutex.cpp b/src/core/mutex.cpp
+index d639924c..e44043bb 100644
+--- a/src/core/mutex.cpp
++++ b/src/core/mutex.cpp
+@@ -11,11 +11,257 @@
+ 
+ #include <rex/thread/mutex.h>
+ 
++#include <chrono>
++#include <cstddef>
++#include <functional>
++#include <unordered_map>
++
++#include <rex/thread.h>
++#include <rex/thread/global_lock_stats.h>
++
++#if defined(_MSC_VER) && !defined(__clang__)
++#include <intrin.h>
++#define REX_LOCK_CALLER() _ReturnAddress()
++#else
++#define REX_LOCK_CALLER() __builtin_return_address(0)
++#endif
++
+ namespace rex::thread {
+ 
+-std::recursive_mutex& global_critical_region::mutex() {
+-  static std::recursive_mutex global_mutex;
++namespace {
++
++thread_local GlobalLockSite t_site = GlobalLockSite::kHost;
++thread_local uint32_t t_thread_id = 0;
++
++uint64_t NowNs() {
++  return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
++                      std::chrono::steady_clock::now().time_since_epoch())
++                      .count());
++}
++
++bool IsGuestSite(GlobalLockSite site) {
++  return site == GlobalLockSite::kGuest || site == GlobalLockSite::kGuestCheck;
++}
++
++int Bucket(uint64_t ns) {
++  int b = 0;
++  while (b < kGlobalLockBuckets - 1 && ns >= kGlobalLockBucketLimitsNs[b]) ++b;
++  return b;
++}
++
++size_t Mix(size_t h, size_t v) { return h ^ (v + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2)); }
++
++struct WaitKey {
++  uint32_t waiter;
++  uint8_t waiter_site;
++  const void* waiter_address;
++  uint32_t holder;
++  uint8_t holder_site;
++  const void* holder_address;
++  bool operator==(const WaitKey&) const = default;
++};
++struct WaitKeyHash {
++  size_t operator()(const WaitKey& k) const {
++    size_t h = std::hash<const void*>()(k.waiter_address);
++    h = Mix(h, std::hash<const void*>()(k.holder_address));
++    h = Mix(h, (size_t(k.waiter) << 8) | k.waiter_site);
++    return Mix(h, (size_t(k.holder) << 8) | k.holder_site);
++  }
++};
++
++struct HoldKey {
++  uint32_t thread;
++  uint8_t site;
++  const void* address;
++  bool operator==(const HoldKey&) const = default;
++};
++struct HoldKeyHash {
++  size_t operator()(const HoldKey& k) const {
++    return Mix(std::hash<const void*>()(k.address), (size_t(k.thread) << 8) | k.site);
++  }
++};
++
++}  // namespace
++
++uint32_t GlobalLockThreadId() {
++  if (!t_thread_id) t_thread_id = current_thread_system_id();
++  return t_thread_id;
++}
++
++struct GlobalMutex::CountState {
++  static constexpr uint32_t kDepth = 8;
++  // The holder, for a waiter to read without the region.
++  std::atomic<uint32_t> holder_thread{0};
++  std::atomic<uint8_t> holder_site{0};
++  std::atomic<const void*> holder_address{nullptr};
++  std::atomic<uint64_t> acquisitions{0};  // outermost
++  // The owner's (under the region).
++  GlobalLockSite sites[kDepth] = {};
++  const void* addresses[kDepth] = {};
++  uint64_t acquired_ns = 0;
++  // The counters (under the region).
++  uint64_t since_ns = 0;
++  uint64_t since_acquisitions = 0;
++  std::unordered_map<WaitKey, GlobalLockWaitStats, WaitKeyHash> waits;
++  std::unordered_map<HoldKey, GlobalLockHoldStats, HoldKeyHash> holds;
++  uint64_t guest_holds[2] = {};  // kGuest, kGuestCheck: counted only
++};
++
++GlobalMutex& global_critical_region::mutex() {
++  static GlobalMutex global_mutex;
+   return global_mutex;
+ }
+ 
++void GlobalMutex::LockCounted(GlobalLockSite site, const void* address) {
++  if (!address) address = REX_LOCK_CALLER();
++  if (site == GlobalLockSite::kHost) site = t_site;
++  CountState* s = state_.load(std::memory_order_acquire);
++  if (!s) {
++    mutex_.lock();
++    return;
++  }
++  if (mutex_.try_lock()) {
++    Acquired(site, address, 0);
++    return;
++  }
++  const uint32_t holder = s->holder_thread.load(std::memory_order_relaxed);
++  const uint8_t holder_site = s->holder_site.load(std::memory_order_relaxed);
++  const void* holder_address = s->holder_address.load(std::memory_order_relaxed);
++  const uint64_t before = s->acquisitions.load(std::memory_order_relaxed);
++  const uint64_t start = NowNs();
++  mutex_.lock();
++  const uint64_t now = NowNs();
++  Acquired(site, address, now);
++  const uint64_t ns = now - start;
++  const WaitKey key{GlobalLockThreadId(), uint8_t(site), address, holder, holder_site, holder_address};
++  GlobalLockWaitStats& w = s->waits[key];
++  if (!w.count) {
++    w.waiter_thread = key.waiter;
++    w.waiter_site = site;
++    w.waiter_address = address;
++    w.holder_thread = holder;
++    w.holder_site = GlobalLockSite(holder_site);
++    w.holder_address = holder_address;
++  }
++  ++w.count;
++  w.total_ns += ns;
++  if (ns > w.max_ns) w.max_ns = ns;
++  ++w.buckets[Bucket(ns)];
++  // Ours is counted too; any other acquisition since the wait began got in ahead of it.
++  const uint64_t after = s->acquisitions.load(std::memory_order_relaxed);
++  if (after > before + 1) w.overtaken += after - before - 1;
++}
++
++void GlobalMutex::Acquired(GlobalLockSite site, const void* address, uint64_t now_ns) {
++  CountState* s = state_.load(std::memory_order_acquire);
++  if (!s) return;  // not counted: depth_ stays 0, unlock is the plain one
++  if (!address) address = REX_LOCK_CALLER();
++  if (site == GlobalLockSite::kHost) site = t_site;
++  const uint32_t d = depth_++;
++  if (d < CountState::kDepth) {
++    s->sites[d] = site;
++    s->addresses[d] = address;
++  }
++  if (d == 0) {
++    // The guest's own regions are many and short (hundreds of thousands a second on a game thread):
++    // counted, not timed, so the counting costs that thread little.
++    s->acquired_ns = IsGuestSite(site) ? 0 : now_ns ? now_ns : NowNs();
++    s->acquisitions.fetch_add(1, std::memory_order_relaxed);
++    s->holder_thread.store(GlobalLockThreadId(), std::memory_order_relaxed);
++  }
++  s->holder_site.store(uint8_t(site), std::memory_order_relaxed);
++  s->holder_address.store(address, std::memory_order_relaxed);
++}
++
++void GlobalMutex::UnlockCounted() {
++  CountState* s = state_.load(std::memory_order_relaxed);
++  const uint32_t d = --depth_;
++  if (d == 0) {
++    if (IsGuestSite(s->sites[0])) {
++      // Counted only (Acquired): by site, no thread, time or place.
++      ++s->guest_holds[s->sites[0] == GlobalLockSite::kGuest ? 0 : 1];
++    } else {
++      const uint64_t ns = NowNs() - s->acquired_ns;
++      const HoldKey key{GlobalLockThreadId(), uint8_t(s->sites[0]), s->addresses[0]};
++      GlobalLockHoldStats& h = s->holds[key];
++      if (!h.count) {
++        h.thread = key.thread;
++        h.site = s->sites[0];
++        h.address = key.address;
++      }
++      ++h.count;
++      h.total_ns += ns;
++      if (ns > h.max_ns) h.max_ns = ns;
++      ++h.buckets[Bucket(ns)];
++    }
++    s->holder_thread.store(0, std::memory_order_relaxed);
++    s->holder_site.store(0, std::memory_order_relaxed);
++    s->holder_address.store(nullptr, std::memory_order_relaxed);
++  } else if (d <= CountState::kDepth) {
++    // Back to the enclosing acquisition's site.
++    s->holder_site.store(uint8_t(s->sites[d - 1]), std::memory_order_relaxed);
++    s->holder_address.store(s->addresses[d - 1], std::memory_order_relaxed);
++  }
++  mutex_.unlock();
++}
++
++void GlobalMutex::EnableCounting() {
++  if (state_.load(std::memory_order_acquire)) return;
++  auto* s = new CountState;
++  s->since_ns = NowNs();
++  CountState* expected = nullptr;
++  if (!state_.compare_exchange_strong(expected, s, std::memory_order_acq_rel)) {
++    delete s;
++    return;
++  }
++  counting_.store(true, std::memory_order_release);
++}
++
++void GlobalMutex::TakeCounts(GlobalLockStats* out) {
++  CountState* s = state_.load(std::memory_order_acquire);
++  if (!s) return;
++  decltype(s->waits) waits;
++  decltype(s->holds) holds;
++  uint64_t guest_holds[2];
++  {
++    GlobalLock lock(*this);
++    waits.swap(s->waits);
++    holds.swap(s->holds);
++    guest_holds[0] = s->guest_holds[0];
++    guest_holds[1] = s->guest_holds[1];
++    s->guest_holds[0] = s->guest_holds[1] = 0;
++    const uint64_t now = NowNs();
++    out->ns = now - s->since_ns;
++    s->since_ns = now;
++    const uint64_t acquisitions = s->acquisitions.load(std::memory_order_relaxed);
++    out->acquisitions = acquisitions - s->since_acquisitions;
++    s->since_acquisitions = acquisitions;
++  }
++  out->waits.reserve(waits.size());
++  for (auto& [key, w] : waits) out->waits.push_back(w);
++  out->holds.reserve(holds.size() + 2);
++  for (auto& [key, h] : holds) out->holds.push_back(h);
++  for (int i = 0; i < 2; ++i) {
++    if (!guest_holds[i]) continue;
++    GlobalLockHoldStats h;
++    h.site = i ? GlobalLockSite::kGuestCheck : GlobalLockSite::kGuest;
++    h.count = guest_holds[i];
++    out->holds.push_back(h);
++  }
++}
++
++void EnableGlobalLockStats() { global_critical_region::mutex().EnableCounting(); }
++
++bool GlobalLockStatsEnabled() { return global_critical_region::mutex().counting(); }
++
++GlobalLockStats TakeGlobalLockStats() {
++  GlobalLockStats stats;
++  global_critical_region::mutex().TakeCounts(&stats);
++  return stats;
++}
++
++GlobalLockSiteScope::GlobalLockSiteScope(GlobalLockSite site) : previous_(t_site) { t_site = site; }
++
++GlobalLockSiteScope::~GlobalLockSiteScope() { t_site = previous_; }
++
+ }  // namespace rex::thread
+diff --git a/src/graphics/pipeline/texture/cache.cpp b/src/graphics/pipeline/texture/cache.cpp
+index 83007f7b..9243fd78 100644
+--- a/src/graphics/pipeline/texture/cache.cpp
++++ b/src/graphics/pipeline/texture/cache.cpp
+@@ -687,7 +687,7 @@ TextureCache::Texture::~Texture() {
+ }
+ 
+ void TextureCache::Texture::MakeUpToDateAndWatch(
+-    const std::unique_lock<std::recursive_mutex>& global_lock) {
++    const rex::thread::GlobalLock& global_lock) {
+   SharedMemory& shared_memory = texture_cache().shared_memory();
+   if (base_outdated_) {
+     assert_not_zero(GetGuestBaseSize());
+@@ -733,7 +733,7 @@ void TextureCache::Texture::MarkAsUsed() {
+ }
+ 
+ void TextureCache::Texture::WatchCallback(
+-    [[maybe_unused]] const std::unique_lock<std::recursive_mutex>& global_lock, bool is_mip) {
++    [[maybe_unused]] const rex::thread::GlobalLock& global_lock, bool is_mip) {
+   if (is_mip) {
+     assert_not_zero(GetGuestMipsSize());
+     mips_outdated_ = true;
+@@ -747,7 +747,7 @@ void TextureCache::Texture::WatchCallback(
+   }
+ }
+ 
+-void TextureCache::WatchCallback(const std::unique_lock<std::recursive_mutex>& global_lock,
++void TextureCache::WatchCallback(const rex::thread::GlobalLock& global_lock,
+                                  void* context, void* data, uint64_t argument,
+                                  bool invalidated_by_gpu) {
+   Texture& texture = *static_cast<Texture*>(context);
+@@ -1091,7 +1091,7 @@ bool TextureCache::IsRangeScaledResolved(uint32_t start_unscaled, uint32_t lengt
+ }
+ 
+ void TextureCache::ScaledResolveGlobalWatchCallbackThunk(
+-    const std::unique_lock<std::recursive_mutex>& global_lock, void* context,
++    const rex::thread::GlobalLock& global_lock, void* context,
+     uint32_t address_first, uint32_t address_last, bool invalidated_by_gpu) {
+   TextureCache* texture_cache = reinterpret_cast<TextureCache*>(context);
+   texture_cache->ScaledResolveGlobalWatchCallback(global_lock, address_first, address_last,
+@@ -1099,7 +1099,7 @@ void TextureCache::ScaledResolveGlobalWatchCallbackThunk(
+ }
+ 
+ void TextureCache::ScaledResolveGlobalWatchCallback(
+-    const std::unique_lock<std::recursive_mutex>& global_lock, uint32_t address_first,
++    const rex::thread::GlobalLock& global_lock, uint32_t address_first,
+     uint32_t address_last, bool invalidated_by_gpu) {
+   assert_true(IsDrawResolutionScaled());
+   if (invalidated_by_gpu) {
+diff --git a/src/system/guest_runtime.cpp b/src/system/guest_runtime.cpp
+index 6ac6308e..dc972c96 100644
+--- a/src/system/guest_runtime.cpp
++++ b/src/system/guest_runtime.cpp
+@@ -32,6 +32,13 @@
+ #include <rex/system/mmio_handler.h>
+ #include <rex/thread/mutex.h>
+ 
++#if defined(_MSC_VER) && !defined(__clang__)
++#include <intrin.h>
++#define REX_GUEST_RUNTIME_CALLER() _ReturnAddress()
++#else
++#define REX_GUEST_RUNTIME_CALLER() __builtin_return_address(0)
++#endif
++
+ namespace {
+ 
+ // The hosted code's per-module inline counter, here once for all modules.
+@@ -97,8 +104,11 @@ uint64_t rexrt_query_guest_tick_count() {
+   return rex::chrono::Clock::QueryGuestTickCount();
+ }
+ 
++// The guest code's sites name themselves and the guest function they were called from, for the
++// region's development counters (rex/thread/global_lock_stats.h); off, a plain lock.
+ void rexrt_global_lock_enter() {
+-  rex::thread::global_critical_region::mutex().lock();
++  rex::thread::global_critical_region::mutex().lock(rex::thread::GlobalLockSite::kGuest,
++                                                    REX_GUEST_RUNTIME_CALLER());
+   g_global_lock_count.fetch_add(1);
+ }
+ 
+@@ -108,8 +118,11 @@ void rexrt_global_lock_leave() {
+ }
+ 
+ uint64_t rexrt_global_lock_check() {
+-  auto lock = rex::thread::global_critical_region::AcquireDirect();
+-  return g_global_lock_count.load() ? 0 : 0x8000;
++  auto& mutex = rex::thread::global_critical_region::mutex();
++  mutex.lock(rex::thread::GlobalLockSite::kGuestCheck, REX_GUEST_RUNTIME_CALLER());
++  const uint64_t result = g_global_lock_count.load() ? 0 : 0x8000;
++  mutex.unlock();
++  return result;
+ }
+ 
+ void* rexrt_jmpbuf(uint32_t guest_buf_address) {
+diff --git a/src/system/mmio_handler.cpp b/src/system/mmio_handler.cpp
+index 76d27015..d4c602c2 100644
+--- a/src/system/mmio_handler.cpp
++++ b/src/system/mmio_handler.cpp
+@@ -10,7 +10,11 @@
+  */
+ 
+ #include <algorithm>
++#include <atomic>
++#include <chrono>
+ #include <cstring>
++#include <functional>
++#include <unordered_map>
+ #include <utility>
+ 
+ #include <rex/assert.h>
+@@ -19,12 +23,152 @@
+ #include <rex/memory.h>
+ #include <rex/platform.h>
+ #include <rex/system/mmio_handler.h>
++#include <rex/thread/global_lock_stats.h>
+ #include <rex/types.h>
+ 
++#if REX_PLATFORM_WIN32
++#include <windows.h>
++#endif
++
+ using namespace rex::arch;
+ 
+ namespace rex::runtime {
+ 
++namespace {
++
++// The fault counters (EnableWriteFaultStats).
++struct FaultKey {
++  uint32_t thread;
++  bool is_write;
++  const void* pc;
++  const void* guest_frame;
++  const void* caller;
++  bool operator==(const FaultKey&) const = default;
++};
++struct FaultKeyHash {
++  size_t operator()(const FaultKey& k) const {
++    size_t h = std::hash<const void*>()(k.pc);
++    h ^= std::hash<const void*>()(k.guest_frame) + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2);
++    h ^= std::hash<const void*>()(k.caller) + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2);
++    return h ^ ((size_t(k.thread) << 1) | size_t(k.is_write));
++  }
++};
++using CodeRanges = std::vector<std::pair<uintptr_t, uintptr_t>>;
++struct FaultCounters {
++  // Replaced whole (SetWriteFaultGuestCode) while faults read it: the old lists are kept.
++  std::atomic<const CodeRanges*> guest_code{nullptr};
++  std::mutex mutex;  // faults
++  std::unordered_map<FaultKey, WriteFaultStats, FaultKeyHash> faults;
++};
++std::atomic<FaultCounters*> g_fault_counters{nullptr};
++
++bool InGuestCode(const FaultCounters& c, uintptr_t address) {
++  const CodeRanges* ranges = c.guest_code.load(std::memory_order_acquire);
++  if (!ranges) return false;
++  for (const auto& [first, end] : *ranges) {
++    if (address >= first && address < end) return true;
++  }
++  return false;
++}
++
++uint64_t NowNs() {
++  return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
++                      std::chrono::steady_clock::now().time_since_epoch())
++                      .count());
++}
++
++// One fault's counting, from the handler's start to its return (only while the counters are on).
++class FaultCount {
++ public:
++  FaultCount(FaultCounters* counters, const void* pc, bool is_write) : counters_(counters) {
++    if (!counters_) return;
++    key_ = {rex::thread::GlobalLockThreadId(), is_write, pc, nullptr, nullptr};
++    if (InGuestCode(*counters_, uintptr_t(pc))) key_.guest_frame = pc;
++#if REX_PLATFORM_WIN32
++    // The stack from here runs through the exception dispatch into the faulting code (`pc` itself)
++    // and its callers: the first guest code frame from there is the guest function the access was
++    // for (unless `pc` is), the next one its caller.
++    void* frames[48];
++    const USHORT n = RtlCaptureStackBackTrace(0, 48, frames, nullptr);
++    USHORT i = 0;
++    while (i < n && frames[i] != pc) ++i;
++    if (i == n) i = 0;  // the faulting frame not found: from the top
++    for (; i < n; ++i) {
++      if (frames[i] == pc || !InGuestCode(*counters_, uintptr_t(frames[i]))) continue;
++      if (!key_.guest_frame) {
++        key_.guest_frame = frames[i];
++      } else {
++        key_.caller = frames[i];
++        break;
++      }
++    }
++#endif
++    start_ns_ = NowNs();
++  }
++  ~FaultCount() {
++    if (!counters_) return;
++    const uint64_t ns = NowNs() - start_ns_;
++    std::lock_guard lock(counters_->mutex);
++    WriteFaultStats& s = counters_->faults[key_];
++    if (!s.count) {
++      s.thread = key_.thread;
++      s.is_write = key_.is_write;
++      s.pc = key_.pc;
++      s.guest_frame = key_.guest_frame;
++      s.caller = key_.caller;
++    }
++    ++s.count;
++    s.total_ns += ns;
++    if (ns > s.max_ns) s.max_ns = ns;
++    s.host_queries += host_query_ ? 1 : 0;
++    s.cleared += cleared_ ? 1 : 0;
++  }
++  void HostQuery() { host_query_ = true; }
++  void Cleared() { cleared_ = true; }
++
++ private:
++  FaultCounters* counters_;
++  FaultKey key_{};
++  uint64_t start_ns_ = 0;
++  bool host_query_ = false, cleared_ = false;
++};
++
++}  // namespace
++
++void EnableWriteFaultStats(std::vector<std::pair<uintptr_t, uintptr_t>> guest_code) {
++  if (g_fault_counters.load(std::memory_order_acquire)) return;
++  auto* counters = new FaultCounters;
++  counters->guest_code.store(new CodeRanges(std::move(guest_code)), std::memory_order_release);
++  FaultCounters* expected = nullptr;
++  if (!g_fault_counters.compare_exchange_strong(expected, counters, std::memory_order_acq_rel)) {
++    delete counters;
++  }
++}
++
++void SetWriteFaultGuestCode(std::vector<std::pair<uintptr_t, uintptr_t>> guest_code) {
++  FaultCounters* counters = g_fault_counters.load(std::memory_order_acquire);
++  if (!counters) return;
++  // The previous list stays allocated: a fault on another thread may be reading it (a few calls a
++  // process).
++  counters->guest_code.store(new CodeRanges(std::move(guest_code)), std::memory_order_release);
++}
++
++bool WriteFaultStatsEnabled() { return g_fault_counters.load(std::memory_order_relaxed) != nullptr; }
++
++std::vector<WriteFaultStats> TakeWriteFaultStats() {
++  std::vector<WriteFaultStats> out;
++  FaultCounters* counters = g_fault_counters.load(std::memory_order_acquire);
++  if (!counters) return out;
++  decltype(counters->faults) faults;
++  {
++    std::lock_guard lock(counters->mutex);
++    faults.swap(counters->faults);
++  }
++  out.reserve(faults.size());
++  for (auto& [key, s] : faults) out.push_back(s);
++  return out;
++}
++
+ MMIOHandler* MMIOHandler::global_handler_ = nullptr;
+ 
+ MMIOHandler* MMIOHandler::global_handler() {
+@@ -402,6 +546,10 @@ bool MMIOHandler::ExceptionCallback(arch::Exception* ex) {
+     }
+   }
+   if (!range) {
++    // The development counters (EnableWriteFaultStats; off: nothing counted, no site set).
++    FaultCount count(g_fault_counters.load(std::memory_order_relaxed),
++                     reinterpret_cast<const void*>(ex->pc()), is_write);
++    rex::thread::GlobalLockSiteScope site(rex::thread::GlobalLockSite::kWriteFault);
+     // Recheck if the pages are still protected (race condition - another thread
+     // clears the watch we just hit).
+     // Do this under the lock so we don't introduce another race condition.
+@@ -416,10 +564,12 @@ bool MMIOHandler::ExceptionCallback(arch::Exception* ex) {
+         !still_protected) {
+       memory::PageAccess cur_access;
+       size_t page_length = memory::page_size();
++      count.HostQuery();
+       memory::QueryProtect(fault_host_address, page_length, cur_access);
+       if (cur_access != memory::PageAccess::kNoAccess &&
+           (!is_write || cur_access != memory::PageAccess::kReadOnly)) {
+         // Another thread has cleared this watch. Abort.
++        count.Cleared();
+         return true;
+       }
+     }
+diff --git a/src/system/xmemory.cpp b/src/system/xmemory.cpp
+index b8985119..c6883238 100644
+--- a/src/system/xmemory.cpp
++++ b/src/system/xmemory.cpp
+@@ -541,7 +541,7 @@ runtime::MMIORange* Memory::LookupVirtualMappedRange(uint32_t virtual_address) {
+   return mmio_handler_->LookupRange(virtual_address);
+ }
+ 
+-bool Memory::AccessViolationCallback(std::unique_lock<std::recursive_mutex> global_lock_locked_once,
++bool Memory::AccessViolationCallback(rex::thread::GlobalLock global_lock_locked_once,
+                                      void* host_address, bool is_write) {
+   // Access via physical_membase_ is special, when need to bypass everything
+   // (for instance, for a data provider to actually write the data) so only
+@@ -675,14 +675,14 @@ bool Memory::WatchQueryThunk(void* context, void* host_address, bool is_write,
+ }
+ 
+ bool Memory::AccessViolationCallbackThunk(
+-    std::unique_lock<std::recursive_mutex> global_lock_locked_once, void* context,
++    rex::thread::GlobalLock global_lock_locked_once, void* context,
+     void* host_address, bool is_write) {
+   return reinterpret_cast<memory::Memory*>(context)->AccessViolationCallback(
+       std::move(global_lock_locked_once), host_address, is_write);
+ }
+ 
+ bool Memory::TriggerPhysicalMemoryCallbacks(
+-    std::unique_lock<std::recursive_mutex> global_lock_locked_once, uint32_t virtual_address,
++    rex::thread::GlobalLock global_lock_locked_once, uint32_t virtual_address,
+     uint32_t length, bool is_write, bool unwatch_exact_range, bool unprotect) {
+   BaseHeap* heap = LookupHeap(virtual_address);
+   if (!heap) {
+@@ -1041,7 +1041,7 @@ BaseHeap::BaseHeap() : membase_(nullptr), heap_base_(0), heap_size_(0), page_siz
+ 
+ BaseHeap::~BaseHeap() = default;
+ 
+-std::unique_lock<std::recursive_mutex> BaseHeap::AcquireHostPageReconcileLock() const {
++rex::thread::GlobalLock BaseHeap::AcquireHostPageReconcileLock() const {
+   if (page_size_ >= memory_->system_page_size_) {
+     return {};
+   }
+@@ -2324,7 +2324,7 @@ void PhysicalHeap::EnableAccessCallbacks(uint32_t physical_address, uint32_t len
+   }
+ }
+ 
+-bool PhysicalHeap::TriggerCallbacks(std::unique_lock<std::recursive_mutex> global_lock_locked_once,
++bool PhysicalHeap::TriggerCallbacks(rex::thread::GlobalLock global_lock_locked_once,
+                                     uint32_t virtual_address, uint32_t length, bool is_write,
+                                     bool unwatch_exact_range, bool unprotect) {
+   // TODO(Triang3l): Support read watches.
+@@ -2483,7 +2483,7 @@ bool PhysicalHeap::TriggerCallbacks(std::unique_lock<std::recursive_mutex> globa
+   return true;
+ }
+ 
+-std::unique_lock<std::recursive_mutex> PhysicalHeap::AcquireHostPageReconcileLock() const {
++rex::thread::GlobalLock PhysicalHeap::AcquireHostPageReconcileLock() const {
+   auto lock = BaseHeap::AcquireHostPageReconcileLock();
+   if (!lock.owns_lock() && parent_heap_ && parent_heap_->page_size() < memory_->system_page_size_) {
+     lock = rex::thread::global_critical_region::AcquireDirect();
+-- 
+2.56.0.windows.1
+

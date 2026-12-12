@@ -386,8 +386,10 @@ class Executor {
     const bool table = table_left_ < table_right_ && table_left_ > 0.0f;
     prompt_anchor_.table_left = table ? table_left_ : 0.0f;
     prompt_anchor_.table_right = table ? table_right_ : 0.0f;
-    PublishPromptAnchor(prompt_anchor_found_ ? &prompt_anchor_ : nullptr);
+    PublishPromptAnchor(prompt_anchor_found_ ? &prompt_anchor_ : nullptr,
+                        spinner_anchor_found_ ? &spinner_anchor_ : nullptr);  // and the storage screen's spinner
     prompt_anchor_found_ = false;
+    spinner_anchor_found_ = false;
     table_left_ = 2.0f;
     table_right_ = -1.0f;
     ForgetRepeat();
@@ -1848,6 +1850,14 @@ class Executor {
                         const rex::graphics::draw_util::Scissor& scissor, const HudMap& map, bool long_key);
   PromptAnchor prompt_anchor_;
   bool prompt_anchor_found_ = false;
+  // The storage screen's spinner ring (wide_art.h SpinnerAnchor): its texture (by size, format and hash,
+  // cached per memory version) and its draw's extent through the draw's map, kept as the frame's spinner anchor.
+  bool SpinnerKey(const DrawInput& input);
+  void NoteSpinnerAnchor(const DrawInput& input, const rex::graphics::DxbcShader& vs, const HudShader& hud,
+                         const rex::graphics::draw_util::Scissor& scissor, const HudMap& map);
+  std::map<std::pair<uint32_t, uint64_t>, bool> spinner_key_cache_;
+  SpinnerAnchor spinner_anchor_;
+  bool spinner_anchor_found_ = false;
   // An options page's table lines, flat panels (shader D32E316E339C510D) through the draw's map `map`: a thin
   // horizontal rule at least 300 long above the middle row, not at the screen's edge (the header rule: its
   // left end, the leftmost of the frame's), and a thin line from the top that ends above the screen's bottom

@@ -193,6 +193,12 @@ int RunShots(SDL_GPUDevice* gpu, SDL_Window* window, const std::filesystem::path
         {P::kProfile, D::kNone, 0, "profiles-language", true},
         {P::kProfile, D::kNone, 0, "profiles-language-running", true, 5},
         {P::kProfile, D::kNone, 0, "profiles-language-list", true, 6},
+        // Saves' SAVE BACKUPS, made-up backups: the page, the game running, the picker (one picked)
+        // and the restore's outcome.
+        {P::kSave, D::kNone, 0, "save-backups", true},
+        {P::kSave, D::kNone, 0, "save-backups-running", true, 5},
+        {P::kSave, D::kRestoreSave, 0, "dlg-restore-backup", true},
+        {P::kSave, D::kRestored, 0, "dlg-restored-backup", true},
         // The NVIDIA DLSS page: not set up, added, a picked file refused, no NVIDIA card,
         // added with its certificate unchecked, added while the game runs.
         {P::kDlss, D::kNone, 0, "dlss"},

@@ -37,6 +37,7 @@
 #include "app/file_query_debug.h"
 #include "app/first_run_resolution.h"
 #include "app/gameplay_credit.h"
+#include "app/rerate_percent.h"
 #include "app/game_code_message.h"
 #include "app/gpu_check.h"
 #include "app/guide.h"
@@ -45,6 +46,7 @@
 #if FM4EVER_DEV_TOOLS
 #include "app/pad_check.h"
 #include "gpu/debug_tint.h"
+#include "gpu/thread_profiler.h"
 #endif
 #include "app/laps_dialog.h"
 #include "app/options_prompt.h"
@@ -73,6 +75,7 @@
 #include "game/pad_effects.h"
 #include "game/paint_room.h"
 #include "game/rear_wheel.h"
+#include "game/rerate.h"
 #include "game/rim_paint.h"
 #include "game/time_of_day_labels.h"
 #if FM4_HAS_STREAMLINE
@@ -333,6 +336,7 @@ void Fm4App::OnPostSetup() {
   fm4::room_dialog::Initialize(&app_context());
   fm4::laps_dialog::Initialize(&app_context());
   fm4::gameplay_credit::Initialize(&app_context());  // GAMEPLAY's credit line
+  fm4::rerate_percent::Initialize(&app_context());   // the one-off re-rate's percentage
   fm4::options_prompt::Initialize(&app_context());  // the mode select's OPTIONS prompt
   fm4::title_version::Initialize(&app_context());   // FM4ever's version on the title
   fm4::achievements_page::Initialize(&app_context());
@@ -349,7 +353,7 @@ void Fm4App::OnPostSetup() {
     fm4::arcade_cars::SetProfileFolder(user_data_root().lexically_normal() / xuid / title);
     fm4::offline_achievements::SetProfileFolder(user_data_root().lexically_normal() / xuid / title);
     fm4::first_run::SetProfileFolder(user_data_root().lexically_normal() / xuid / title);
-    fm4::gameplay_rules::SetProfileFolder(user_data_root().lexically_normal() / xuid / title);
+    fm4::rerate::SetProfileFolder(user_data_root().lexically_normal() / xuid / title);
     // The benchmark's replay is a package of its own (SDK patch 70).
     runtime()->kernel_state()->content_manager()->SetPackagePathOverride(
         [](uint64_t, const rex::system::xam::XCONTENT_AGGREGATE_DATA& data) -> fs::path {
@@ -452,6 +456,10 @@ bool Fm4App::OnWindowCloseRequested() {
   // A normal close leaves through the SDK's quick exit, which never reaches OnShutdown: the
   // DualSense gets its free triggers and player colour back here.
   fm4::pad_effects::Stop();
+#if FM4EVER_DEV_TOOLS
+  // An F9 profile still sampling, and the wait counters' last window: written before the game quits.
+  fm4::gpu::FinishReportsAtClose();
+#endif
   return true;
 }
 

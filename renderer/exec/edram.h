@@ -95,6 +95,9 @@ class Edram {
     // loaded (its resolves read it directly, its resolve clears are host clears).
     bool oversized = false;
     uint32_t tracked_tiles = 0;
+    // Its own rows' contents, per tile row from its base: the serial (Edram::own_serial_) of
+    // the write it holds of that row of its own-rows group (OwnRowsGroup); 0 none. Sized at its first use.
+    std::vector<uint64_t> own_serials;
     // A resolve clear of all of it not yet done on its resource (ClearOversized):
     // done by Settle before anything reads or partly draws it, left out where a draw writes
     // everything first (BindForDraw's overwrite).
@@ -124,6 +127,7 @@ class Edram {
   // bit i of constant_mask get the same EDRAM dword, constant_values[i], in every one of those.
   struct Overwrite {
     uint32_t reach_x0 = 0, reach_x1 = 0;
+    uint32_t reach_y0 = 0, reach_y1 = 0;  // and the rows it reaches at all (SyncOwnRows)
     uint32_t x0 = 0, y0 = 0, x1 = 0, y1 = 0;
     uint32_t constant_mask = 0;
     uint32_t constant_values[5] = {};
@@ -232,6 +236,8 @@ class Edram {
     uint64_t specialised_resolves = 0;
     // One-pass scene: resolves over an oversized target that could not read it directly (Resolve).
     uint64_t oversized_mismatches = 0;
+    // One-pass scene: own rows copied between targets sharing them (SyncOwnRows), and their tiles.
+    uint64_t own_row_handovers = 0, own_row_tiles = 0;
     // Resolve clears of oversized targets left pending, and of those: done whole,
     // done around a draw that writes the rest, and left out entirely.
     uint64_t pending_clears = 0, pending_settled = 0, pending_partial = 0, pending_dropped = 0;
@@ -400,6 +406,45 @@ class Edram {
   bool lazy_clears_ = true;
   // SetOversized: the oversized targets seen (their bases cap each other's tracked tiles).
   std::vector<RenderTarget*> oversized_targets_;
+  // The one-pass scene's own rows shared: a 2x surface
+  // and the XDK's 4x view of it at half the width (one base, one pitch in tiles: the same samples tile for
+  // tile, exec\edram_footprint.h), both oversized, hold the same EDRAM rows past the tracked tiles. (One
+  // surface in two formats at one sample count keeps its own rows apart, as before: the game draws all of
+  // the second over them - a hand-over there cost a frame's worth of tiles and changed no image.)
+  // Tracked per tile row of the group's (one base, depth or colour, pitch, raster): which target wrote the
+  // row last, at which serial; before a target reads rows of its own (SyncOwnRows), those another target
+  // wrote since it last held them are copied from that target - its tiles past the tracked ones dumped
+  // into own_rows_ (the EDRAM buffer's layout at its tile addresses, never the EDRAM buffer itself) and
+  // loaded into it (CopyOwnTiles); what it writes is noted (WroteOwnRows). Rows are guest rows.
+  static bool OwnRowsShared(const RenderTarget& a, const RenderTarget& b) {
+    return a.base == b.base && a.depth == b.depth && a.pitch_tiles == b.pitch_tiles && a.is_64bpp == b.is_64bpp &&
+           a.samples_log2 >= 1 && b.samples_log2 >= 1 && a.samples_log2 != b.samples_log2 &&
+           a.raster_x == b.raster_x && a.raster_y == b.raster_y;
+  }
+  static constexpr uint32_t kOwnTileRows = 512;  // tile rows tracked per group (rows past them: as before)
+  struct OwnRowsGroup {
+    uint32_t base = 0, pitch_tiles = 0;
+    bool depth = false, is_64bpp = false;
+    Ratio raster_x = Ratio(1), raster_y = Ratio(1);
+    std::array<int32_t, kOwnTileRows> writer;  // render target index, -1 none
+    std::array<uint64_t, kOwnTileRows> serial{};
+  };
+  std::vector<OwnRowsGroup> own_groups_;
+  OwnRowsGroup& OwnGroupOf(const RenderTarget& rt);
+  void SyncOwnRows(gfx::CommandList* list, ViewAllocator allocate, void* context, RenderTarget& rt,
+                   uint32_t row0, uint32_t row1);
+  void WroteOwnRows(RenderTarget& rt, uint32_t row0, uint32_t row1);
+  void CopyOwnTiles(gfx::CommandList* list, ViewAllocator allocate, void* context, RenderTarget& source,
+                    RenderTarget& rt, uint32_t first, uint32_t count);
+  // A resolve whose span's first tile the other of such a pair holds (another sample count than the
+  // resolve's): the span's tracked tiles handed to the target of the resolve's own layout, so that it
+  // reads them - and its own rows, SyncOwnRows - directly.
+  void TakeSpanFromView(gfx::CommandList* list, ViewAllocator allocate, void* context,
+                        const rex::graphics::draw_util::ResolveEdramInfo& edram_info, uint32_t base,
+                        uint32_t row_length, uint32_t rows);
+  gfx::Ref<gfx::Resource> own_rows_;  // made at the first hand-over, the EDRAM buffer's size
+  gfx::ResourceState own_rows_state_ = gfx::ResourceState::kUnorderedAccess;
+  uint64_t own_serial_ = 0;
   // A resolve clear of an oversized target's span: a host clear of all of it (false: not one).
   bool ClearOversized(gfx::CommandList* list, const rex::graphics::draw_util::ResolveEdramInfo& edram_info,
                       uint32_t span_base, uint32_t value);
@@ -513,7 +558,9 @@ class Edram {
     kViewUnswappedRawUav,                          // 4x depth resolves: the unswapped copy
     kViewUnswappedRawSrv,
     kViewUnswappedTypedSrv,                            // + source bpe log2 (0-4)
-    kViewRenderTargets = kViewUnswappedTypedSrv + 5,  // + 2 per render target: its dump SRVs
+    kViewOwnRowsRawUav = kViewUnswappedTypedSrv + 5,   // CopyOwnTiles: the own rows' dump
+    kViewOwnRowsRawSrv,                                // and their load
+    kViewRenderTargets,                                // + 2 per render target: its dump SRVs
   };
   // The resolve source view: the EDRAM buffer, or its unswapped copy (UnswapDepthSpan).
   uint32_t SourceView(const rex::graphics::draw_util::ResolveCopyShaderInfo& shader_info,

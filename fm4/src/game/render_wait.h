@@ -33,4 +33,15 @@ void GpuWaitEnd();
 void BeforeGpuTurn(PPCContext& ctx, uint8_t* base);
 void AfterGpuTurn();
 
+// The waits of one frame's execution on the render thread (every build; the [stutter] line's): the time
+// in D3D's wait for a fence (sub_822B06B8: the render thread ahead of the GPU command thread), in the swap's own poll
+// (sub_8237F598 at 0x8237FCA0: too many swaps not yet shown, so the presents), and in the other poll loops that test
+// a GPU-written word directly (the ring's read pointer, the vblank flag, ...). FrameWaitsBegin at the execution's
+// start zeroes this thread's sums; FrameWaitsTake reads them.
+struct FrameWaits {
+  double fence_ms = 0.0, swap_ms = 0.0, poll_ms = 0.0;
+};
+void FrameWaitsBegin();
+FrameWaits FrameWaitsTake();
+
 }  // namespace fm4::game::render_wait

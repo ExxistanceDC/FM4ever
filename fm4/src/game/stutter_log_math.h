@@ -83,16 +83,35 @@ struct FrameFacts {
   double wall_ms = 0, typical_ms = 0;
   double game_worked_ms = 0, game_cpu_ms = 0;  // the game thread's longest iteration's work (none: 0)
   double render_ms = 0, render_cpu_ms = 0;     // the guest render thread's longest frame (none: 0)
+  // That frame's waits (game\render_wait.h): the swap's wait for the previous frame's swap, D3D's other fence waits
+  // (the render thread ahead of the GPU command thread), the other polls of a GPU-written word.
+  double render_swap_ms = 0, render_fence_ms = 0, render_poll_ms = 0;
   double command_cpu_ms = 0, command_typical_cpu_ms = 0;  // the GPU command thread's own CPU time
   double gpu_wait_ms = 0;
   double pipelines = 0;  // built on the draw thread, or waited for
   double cpu_read_wait_ms = 0;
   double slow_open_ms = 0;  // the longest slow file open that ended in the frame
+  double present_ms = 0;    // the present path's longest hold before a call plus its longest Present() call
 };
+
+// What the render thread's frame waited on most when it was blocked: its swap's wait for the previous
+// frame, D3D's other fence waits, its other polls, or none of those (a lock, the system).
+inline std::string RenderBlockedOn(const FrameFacts& f) {
+  const double other = std::max(0.0, f.render_ms - f.render_cpu_ms - f.render_swap_ms - f.render_fence_ms -
+                                         f.render_poll_ms);
+  const double most = std::max({f.render_swap_ms, f.render_fence_ms, f.render_poll_ms, other});
+  if (most <= 0.0) return "blocked";
+  if (most == f.render_swap_ms) return "blocked: the previous frame's swap";
+  if (most == f.render_fence_ms) return "blocked: the GPU command thread";
+  if (most == f.render_poll_ms) return "blocked: a GPU poll";
+  return "blocked: not in a GPU wait";
+}
 
 // The likely cause, in words, from the most specific to the least: a slow file open, a pipeline, a CPU read of a
 // GPU result, a wait for the GPU, then which thread was late and whether it worked or waited ("blocked": less
-// than half of its time on the CPU).
+// than half of its time on the CPU). The render thread's frame includes its swap's wait for the previous frame, so
+// one paced by the display fills the typical frame: it is named only when its own frame was late by half the
+// lateness or more (frames of 16.7-17.6 ms in a 33 ms frame were named before).
 inline std::string Cause(const FrameFacts& f) {
   const double late = std::max(0.0, f.wall_ms - f.typical_ms);
   const double half = 0.5 * late;
@@ -106,11 +125,13 @@ inline std::string Cause(const FrameFacts& f) {
   if (f.pipelines > 0) add("a pipeline built on the draw thread");
   if (f.cpu_read_wait_ms > half && late > 0) add("a CPU read of a GPU result");
   if (f.gpu_wait_ms > half && late > 0) add("waiting for the GPU");
+  if (f.present_ms > half && late > 0) add("the present (waiting for the display)");
   if (f.game_worked_ms > f.typical_ms) {
     add(std::string("the game thread (") + how(f.game_worked_ms, f.game_cpu_ms) + ")");
   }
-  if (f.render_ms > f.typical_ms) {
-    add(std::string("the game's render thread (") + how(f.render_ms, f.render_cpu_ms) + ")");
+  if (late > 0 && f.render_ms > f.typical_ms + half) {
+    const bool busy = f.render_cpu_ms >= 0.5 * f.render_ms;
+    add(std::string("the game's render thread (") + (busy ? std::string("busy") : RenderBlockedOn(f)) + ")");
   }
   if (late > 0 && (f.command_cpu_ms > f.command_typical_cpu_ms + half || f.command_cpu_ms > f.typical_ms)) {
     add("the GPU command thread (busy)");
@@ -199,6 +220,7 @@ struct WindowFacts {
   double window_ms = 0;
   double game_worked_ms = 0, game_cpu_ms = 0;  // the game thread's iterations' work
   double render_ms = 0, render_cpu_ms = 0;     // the guest render thread's frames
+  double render_swap_ms = 0;                   // of them, their swaps' waits for the previous frame
   double command_cpu_ms = 0;                   // the GPU command thread's own CPU time
   double gpu_wait_ms = 0;
   double pipelines = 0;  // built on the draw thread, or waited for
@@ -208,7 +230,8 @@ struct WindowFacts {
 
 // Which side held the window, from the most specific: slow file opens, pipelines, CPU reads of GPU results, the wait
 // for the GPU (each a third of the window or more; pipelines any), then each thread that was occupied for half of
-// it or more ("blocked": less than half of that on the CPU).
+// it or more ("blocked": less than half of that on the CPU). The render thread's swaps' waits for the previous
+// frame do not count as its own (frames paced by the display or the game's 30 fps fill the window).
 inline std::string SlowCause(const WindowFacts& f) {
   const double third = f.window_ms / 3.0, half = 0.5 * f.window_ms;
   std::string cause;
@@ -222,7 +245,8 @@ inline std::string SlowCause(const WindowFacts& f) {
   if (f.cpu_read_wait_ms >= third) add("CPU reads of GPU results");
   if (f.gpu_wait_ms >= third) add("waiting for the GPU");
   if (f.game_worked_ms >= half) add(std::string("the game thread (") + how(f.game_worked_ms, f.game_cpu_ms) + ")");
-  if (f.render_ms >= half) add(std::string("the game's render thread (") + how(f.render_ms, f.render_cpu_ms) + ")");
+  const double render_own = std::max(0.0, f.render_ms - f.render_swap_ms);
+  if (render_own >= half) add(std::string("the game's render thread (") + how(render_own, f.render_cpu_ms) + ")");
   if (f.command_cpu_ms >= half) add("the GPU command thread (busy)");
   return cause.empty() ? "none of the game's threads (another program, or the system)" : cause;
 }

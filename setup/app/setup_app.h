@@ -29,6 +29,7 @@
 #include "fm4setup/layout.h"
 #include "fm4setup/music_folder.h"
 #include "fm4setup/save360.h"
+#include "fm4setup/save_restore.h"
 #include "fm4setup/scan.h"
 #include "fm4setup/state.h"
 #include "fm4setup/uninstall.h"
@@ -102,7 +103,7 @@ struct StepOverlap {
 // One screen for --shots (FM4ever-Setup.exe --shots=<dir>): a page, maybe a dialog over it.
 struct ShotSpec {
   enum class Page { kInstall, kGame, kProfile, kContent, kSave, kDlss, kMusic, kOptions, kProgress, kUninstall, kUninstalling, kUninstalled } page = Page::kInstall;
-  enum class Dialog { kNone, kFound, kSpace, kReadOnly, kWrongDisc, kInstalled, kImported, kDeleteSaves } dialog = Dialog::kNone;
+  enum class Dialog { kNone, kFound, kSpace, kReadOnly, kWrongDisc, kInstalled, kImported, kDeleteSaves, kRestoreSave, kRestored } dialog = Dialog::kNone;
   int profile_mode = 0;  // Profile with no profile yet: 0 new, 1 360 career, 2 later
   const char* name = "";
   bool end = false;      // scrolled to the end of the page
@@ -196,10 +197,11 @@ class SetupApp {
 
  private:
   enum class Page { kInstall, kGame, kProfile, kContent, kSave, kDlss, kMusic, kOptions, kUninstall };
-  enum class Job { kNone, kScan, kInstall, kImport, kUninstall, kUpdate, kUpdateCheck };
+  enum class Job { kNone, kScan, kInstall, kImport, kUninstall, kUpdate, kUpdateCheck, kRestore };
   struct Modal {
     enum class Kind {
       kNone, kFound, kError, kInstallDone, kDeleteSaves,
+      kRestoreSave,     // Saves' Restore a save...: the backups to pick from
       kUpdateConfirm,   // 01A: Update now's box
       kUpdateFile,      // 07B: a zip that checked out
       kUpdateNotNewer,  // a good zip, not newer: asks
@@ -300,7 +302,7 @@ class SetupApp {
   void PageGame();
   void PageContent();
   void PageSave();
-  void PageDlss();  // NVIDIA DLSS: its own sidebar entry, under Xbox 360 save
+  void PageDlss();  // NVIDIA DLSS: its own sidebar entry, under Saves
   void PageOptions();  // App options: setup's text size and the update check
   // Custom music (fm4setup/music_folder.h): the folder of the player's own songs, which the game's CUSTOM
   // MUSIC plays; its own sidebar entry, optional, under NVIDIA DLSS. Written into fm4.user.toml on a pick.
@@ -328,6 +330,20 @@ class SetupApp {
   int game_language_ = int(kDefaultGameLanguage);  // the entry of kGameLanguages the game starts in; -1 another pair
   std::string language_error_;                     // the last pick couldn't be written
   int shot_language_ = 0;                          // --shots: ShotSpec::variant 5 / 6 on User profile
+  // Saves' SAVE BACKUPS (fm4setup/save_restore.h): Restore a save... opens a picker of the game's
+  // automatic save backups and Setup's before-restore copies, newest first; Restore this save restores the picked one
+  // over the content root on worker_ (Job::kRestore), never while the game runs. The list is looked at again every few
+  // seconds while it shows (the game makes one at its start); each folder's size counted once.
+  void RestoreSection();
+  const SaveBackup* BackupRows(float w);  // the picker's rows; the picked one
+  void RefreshBackups(bool now);
+  void ModalRestoreSave();  // the picker
+  void ModalRestored(const SaveBackup& b, const RestoreOutcome& r);
+  void StartRestore(const SaveBackup& b);
+  std::vector<SaveBackup> backups_;
+  std::string backup_pick_;           // the picked one's folder name; empty: none
+  uint64_t backups_listed_ = 0;       // SDL ticks of the last look; 0: never
+  void ShotBackups();                 // --shots: a made-up list (nothing read)
   void LoadProfile();
   bool ProfileOk() const;
   bool CommitProfile(std::string* error);

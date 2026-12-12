@@ -37,6 +37,7 @@
 #include "app/dev_tools.h"
 #include "game/block_deflate.h"
 #include "game/garage.h"
+#include "game/offline_achievements.h"
 #include "game/sql_probe.h"
 #include "game/stutter_log.h"
 
@@ -228,6 +229,7 @@ using namespace fm4::save_timing;
 // The database's save (r3 = profile): the outermost part of a save. Its rows are counted just before it, outside its
 // time, when it will save (saving on: profile+0x1A, the function's own first test) and the line will be written.
 REX_HOOK_RAW(sub_8242CBA8) {
+  fm4::offline_achievements::BeforeProfileSave(ctx, base);  // a race end's rule pushes first
   const uint32_t profile = ctx.r3.u32;
   Record counted;
   const auto* logger = rex::GetLoggerRaw(rex::log::core());
@@ -244,6 +246,7 @@ REX_HOOK_RAW(sub_8242CBA8) {
 
 // The profile file's save (r3 = profile): after the database's, the same line.
 REX_HOOK_RAW(sub_82435128) {
+  fm4::offline_achievements::BeforeProfileSave(ctx, base);  // a race end's rule pushes first
   const uint32_t profile = ctx.r3.u32;
   if (!Outer(kRest, profile, __imp__sub_82435128, ctx, base)) return;
   FinishProfileFile(Take());

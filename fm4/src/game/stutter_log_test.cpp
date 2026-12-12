@@ -127,6 +127,39 @@ void TestCause() {
   quiet.gpu_wait_ms = 0.0;
   quiet.pipelines = 1;
   Expect("pipeline", Cause(quiet), std::string("a pipeline built on the draw thread"));
+  // A render thread frame paced by the display (its swap's wait fills the frame) is not the late one.
+  FrameFacts paced;
+  paced.wall_ms = 33.4;
+  paced.typical_ms = 16.6;
+  paced.game_worked_ms = 3.3;
+  paced.game_cpu_ms = 3.2;
+  paced.render_ms = 16.8;
+  paced.render_cpu_ms = 4.7;
+  paced.render_swap_ms = 11.5;
+  paced.command_cpu_ms = 9.4;
+  paced.command_typical_cpu_ms = 5.2;
+  ExpectHas("paced render frame", Cause(paced), "none of the game's threads");
+  // Its own frame two refreshes long, nearly all in the swap's wait.
+  paced.render_ms = 32.7;
+  paced.render_cpu_ms = 1.5;
+  paced.render_swap_ms = 30.9;
+  Expect("render on the swap", Cause(paced), std::string("the game's render thread (blocked: the previous frame's swap)"));
+  paced.render_swap_ms = 0.2;
+  paced.render_fence_ms = 30.5;
+  Expect("render on a fence", Cause(paced), std::string("the game's render thread (blocked: the GPU command thread)"));
+  paced.render_fence_ms = 0.0;
+  paced.render_poll_ms = 29.0;
+  Expect("render on a poll", Cause(paced), std::string("the game's render thread (blocked: a GPU poll)"));
+  // The frame: 332 ms with no GPU wait at all.
+  paced.wall_ms = 343.4;
+  paced.typical_ms = 10.9;
+  paced.render_ms = 332.1;
+  paced.render_cpu_ms = 3.5;
+  paced.render_swap_ms = 0.0;
+  paced.render_poll_ms = 0.0;
+  Expect("render elsewhere", Cause(paced), std::string("the game's render thread (blocked: not in a GPU wait)"));
+  paced.render_cpu_ms = 300.0;
+  Expect("render busy", Cause(paced), std::string("the game's render thread (busy)"));
 }
 
 void TestPack() {
@@ -242,6 +275,17 @@ void TestSlowScreen() {
 }
 
 void TestSlowCause() {
+  // A replay at the game's 30 fps, the render thread's frames filled by their swaps' waits.
+  WindowFacts paced;
+  paced.window_ms = 1000.0;
+  paced.game_worked_ms = 56.0;
+  paced.game_cpu_ms = 55.9;
+  paced.render_ms = 986.3;
+  paced.render_cpu_ms = 69.0;
+  paced.render_swap_ms = 900.0;
+  ExpectHas("slow: paced render frames", SlowCause(paced), "none of the game's threads");
+  paced.render_swap_ms = 0.0;
+  Expect("slow: render blocked elsewhere", SlowCause(paced), std::string("the game's render thread (blocked)"));
   WindowFacts f;
   f.window_ms = 1000.0;
   f.game_worked_ms = 900.0;
