@@ -467,6 +467,22 @@ trademarks of their respective owners.
 <summary>Version history</summary>
 <br>
 
+**Version 0.7.6 (12/12/2026)**
+
+*New*
+- Setup can restore one of your automatic save backups (Saves page, Restore a save). Your current save is backed up first, so a restore can be undone
+
+*Improvements*
+- The "Saving content" screen at every start shows its progress as a percentage inside the loading circle. The one-time car rating step after updating an older save is about two and a half times faster and carries on where it left off if the game is closed partway
+- Smoother scrolling through the car makes with a large DLC collection, and a little faster profile loading. With a big garage, each step through the makes is about three times quicker
+- With ASPECT RATIO on MATCH DISPLAY in a window, INTERNAL RESOLUTION scales with the window: a smaller window draws less, and never more than the chosen size at full screen
+
+*Fixes*
+- An occasional single-frame stutter at 60 fps with VSYNC ON on 60, 120, 180 and 240 Hz screens. On Linux, 60 fps on a 120 Hz screen also no longer shakes on camera pans
+- Brief stutters every few minutes in races with a full grid (most noticeable at Tokyo)
+- With a big garage, the game no longer freezes for about a second when a race ends
+- With AA (MSAA) set to 2X, black bars covered the top and bottom of the menus and some menu panels were cut off
+- The Alpine A110's Forza race front bumper gives its headlamps yellow covers, not red ones. Setup offers to update the car
 **Version 0.7.5 (12/11/2026)**
 
 *New*
