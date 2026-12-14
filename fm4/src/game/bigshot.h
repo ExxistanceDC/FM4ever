@@ -8,11 +8,16 @@
 
 #include <rex/ppc/context.h>
 
+namespace rex::filesystem {
+class VirtualFileSystem;
+}
+
 namespace fm4::bigshot {
 
-// The host folder of the game's cache: device, where the capture writes its BMP (Fm4App's
-// MountCacheDevices, before the game starts).
-void SetCacheFolder(const std::filesystem::path& folder);
+// The game's cache: device, where the capture writes its BMP: the file system it is mounted in and
+// its host folder (Fm4App's MountCacheDevices, before the game starts). The BMP is removed through
+// the file system, so its tree and the host agree.
+void SetCacheFolder(rex::filesystem::VirtualFileSystem* vfs, const std::filesystem::path& folder);
 
 // The BigShot texts of the carflow string table in FM4ever's words (no upload, the Screenshots
 // folder): called by the string lookup's hook (pc_settings_menu.cpp, sub_822B1A18) first; true

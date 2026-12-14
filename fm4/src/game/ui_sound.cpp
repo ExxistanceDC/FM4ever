@@ -55,6 +55,7 @@
 #include <rex/logging.h>
 #include <rex/ppc/func.h>
 
+#include "game/garage.h"
 #include "game/guest_call.h"
 #include "game/offline_achievements.h"
 
@@ -192,4 +193,5 @@ REX_HOOK_RAW(sub_822B31F0) {
   fm4::ui_sound::OnFrame(ctx, base);
   __imp__sub_822B31F0(ctx, base);
   fm4::offline_achievements::OnFrame(ctx, base);
+  fm4::garage::RaceSaveTest(ctx, base);  // development test aid; nothing in the end-user build
 }

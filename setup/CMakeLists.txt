@@ -224,22 +224,25 @@ add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/bin/inventory.json
 add_custom_target(fm4ever_setup_inventory DEPENDS ${CMAKE_BINARY_DIR}/bin/inventory.json)
 add_dependencies(fm4ever_setup fm4ever_setup_inventory)
 # The converter's slow parts as a small C library (fm4native.dll / .so / .dylib, no "lib" prefix on any
-# platform): plain portable C, no Python headers, loaded with ctypes. native/fm4lzx.c, the LZX decoder of
-# Forza's zips for fzip.py; native/fm4arcade.c, the arcade cars' inner loops for model3car.py;
-# native/fm4track.c, the track importers' inner loops (scripts\data\track_native.py); native/fm4newer.c,
-# the newer Forza cars' (fm23car.py, scripts\data\newer_native.py); native/fm4lzxenc.c, the LZX encoder
-# of the track zips (fzip.py); native/fm4sound.c, FM2023's engine sounds (fm23sound.py,
-# scripts\data\sound_native.py, its Vorbis decoding has no Python twin, so those sounds need the
-# library); native/fm4jobs.c, how many jobs run at once (scripts\data\jobcount.py; setup's core compiles
-# it too); native/fm4livery.c, the livery masks made from a port's own body (scripts\data\liverymask.py).
-# Without it the scripts run their Python: the same bytes, slower. Floating point as Python does it: no
-# fused multiply-adds. libvorbis 1.3.7 and libogg 1.3.5 (BSD-3-Clause, setup/thirdparty/libvorbis and
-# libogg: the decoder's files of https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.gz,
-# SHA-256 0e982409a9c3fc82ee06e08205b1355e5c6aa4c3 6bca58146ef399621b0ce5ab, and
-# .../ogg/libogg-1.3.5.tar.gz, 0eb4b4b9420a0f51db142ba3f9c64b333f826532dc0f48c6410ae51f 4799b664,
-# unmodified; ogg/config_types.h is FM4ever's, as configure writes it): FM2023's FMOD Vorbis for
-# fm4sound.c. Strict IEEE as fm4native (no -ffast-math, libvorbis's own build default): the same bits on
-# every compiler. Their notices are in THIRD-PARTY-NOTICES.txt.
+# platform): plain portable C, no Python headers, loaded with ctypes. native/fm4lzx.c, the LZX decoder of Forza's
+# zips for fzip.py; native/fm4arcade.c, the arcade cars' inner loops for model3car.py; native/fm4track.c, the
+# track importers' inner loops (scripts\data\track_native.py); native/fm4newer.c, the newer Forza cars'
+# (fm23car.py, scripts\data\newer_native.py); native/fm4lzxenc.c, the LZX encoder of the track zips (fzip.py);
+# native/fm4sound.c, FM2023's engine sounds (fm23sound.py, scripts\data\sound_native.py, its Vorbis decoding has
+# no Python twin, so those sounds need the library); native/fm4jobs.c, how many jobs run at once
+# (scripts\data\jobcount.py; setup's core compiles it too); native/fm4livery.c, the livery masks made from a
+# port's own body (scripts\data\liverymask.py); native/fm4logos.c, the make logos without their white card in the
+# shared strings pack (scripts\data\makelogos.py); native/fm4cars.c, the Forza Horizon / FH2 and FM3 car
+# converters' loops (scripts\data\car_native.py, those converters require the library when it is there);
+# native/fm4fields.c, the career races' extra AI opponents from the installed cars
+# (scripts\data\event_fields.py). Without it the scripts run their Python: the same bytes, slower. Floating point
+# as Python does it: no fused multiply-adds. libvorbis 1.3.7 and libogg 1.3.5 (BSD-3-Clause,
+# setup/thirdparty/libvorbis and libogg: the decoder's files of
+# https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.gz, SHA-256
+# 0e982409a9c3fc82ee06e08205b1355e5c6aa4c3 6bca58146ef399621b0ce5ab, and .../ogg/libogg-1.3.5.tar.gz,
+# 0eb4b4b9420a0f51db142ba3f9c64b333f826532dc0f48c6410ae51f 4799b664, unmodified; ogg/config_types.h is FM4ever's,
+# as configure writes it): FM2023's FMOD Vorbis for fm4sound.c. Strict IEEE as fm4native (no -ffast-math,
+# libvorbis's own build default): the same bits on every compiler. Their notices are in THIRD-PARTY-NOTICES.txt.
 add_library(fm4ever_vorbis STATIC
     thirdparty/libogg/src/bitwise.c thirdparty/libogg/src/framing.c
     thirdparty/libvorbis/lib/analysis.c thirdparty/libvorbis/lib/bitrate.c thirdparty/libvorbis/lib/block.c
@@ -273,7 +276,12 @@ if(NOT WIN32)
     target_link_libraries(fm4ever_vorbis PRIVATE m)
 endif()
 add_library(fm4native SHARED native/fm4lzx.c native/fm4arcade.c native/fm4track.c native/fm4newer.c native/fm4lzxenc.c
-    native/fm4sound.c native/fm4jobs.c native/fm4livery.c)
+
+
+
+
+
+    native/fm4sound.c native/fm4jobs.c native/fm4livery.c native/fm4logos.c native/fm4cars.c native/fm4fields.c)
 set_target_properties(fm4native PROPERTIES PREFIX "" C_STANDARD 99 C_STANDARD_REQUIRED ON C_VISIBILITY_PRESET hidden)
 target_compile_definitions(fm4native PRIVATE FM4JOBS_SHARED)
 target_link_libraries(fm4native PRIVATE fm4ever_vorbis)
@@ -419,6 +427,16 @@ if(FM4SETUP_PYTHON)
     add_test(NAME fm4ever_setup_livery_native
         COMMAND ${FM4SETUP_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/data/liverymask.py selftest 200)
     set_tests_properties(fm4ever_setup_livery_native PROPERTIES ENVIRONMENT "FM4_NATIVE_LIB=$<TARGET_FILE:fm4native>")
+    # The make logos' C against its Python on made-up images and textures, then the logos made from this PC's game
+    # files against the recorded results (skipped where the files aren't; scripts\data\makelogos.py, native\fm4logos.c).
+    add_test(NAME fm4ever_setup_logos_native
+        COMMAND ${FM4SETUP_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/data/makelogos.py selftest 40 --sources)
+    set_tests_properties(fm4ever_setup_logos_native PROPERTIES ENVIRONMENT "FM4_NATIVE_LIB=$<TARGET_FILE:fm4native>")
+    # The career races' extra AI opponents: the C against the Python on made-up car sets, then on this PC's FM4
+    # database and ports (skipped where they aren't; event_fields.py, native\fm4fields.c).
+    add_test(NAME fm4ever_setup_fields_native
+        COMMAND ${FM4SETUP_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/data/event_fields.py selftest 300 --real)
+    set_tests_properties(fm4ever_setup_fields_native PROPERTIES ENVIRONMENT "FM4_NATIVE_LIB=$<TARGET_FILE:fm4native>")
     # FM2023's engine sounds' C against its Python, on random inputs, and the decoder's table check (sound_native.py,
     # native\fm4sound.c).
     add_test(NAME fm4ever_setup_sound_native

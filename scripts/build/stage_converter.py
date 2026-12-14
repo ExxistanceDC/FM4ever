@@ -67,6 +67,8 @@ SCRIPTS = ("hzbatch.py", "hzcar.py", "hzcar_db.py", "fm3conv.py", "fm3carbin.py"
                              # the arcade cars from the player's own ROMs (setup's arcade folder)
            "model2car.py", "arcade_cars.json",   # Daytona USA's reader; the arcade cars' registry (and names)
            "carcut.py",      # registry model_cut: the Boxster's top taken off on every conversion
+           "kitfix.py",      # registry kit_fixes: kit parts on the wrong texel, a removable bumper's shade
+           "car_native.py",  # the Horizon-family and FM3 converters' C in fm4native (setup\native\fm4cars.c)
            "convert_sources.py", "prompt_pictures.py", "horizon_ports.json", "homespaces.json", "frozen_figures.json",
            "convert_manifest.json",
            "pack_install.py",   # every installer's replace: the installed pack stays until the new copy is in
@@ -91,7 +93,13 @@ SCRIPTS = ("hzbatch.py", "hzcar.py", "hzcar_db.py", "fm3conv.py", "fm3carbin.py"
            "carscene.py", "kitplan.py",
            # registry flag livery-masks: livery masks made from a port's own body (hzcar.py imports it); its C in
            # fm4native (setup\native\fm4livery.c)
-           "liverymask.py")
+           "liverymask.py",
+           # the make logos without their white card in the shared strings pack (hzstrings.py imports it); its C in
+           # fm4native (setup\native\fm4logos.c)
+           "makelogos.py",
+           # the career races' extra AI opponents from the installed cars (hzbatch.py install / strings run it);
+           # its C in fm4native (setup\native\fm4fields.c)
+           "event_fields.py")
 # Never staged: the cars of a pack not out yet (newer_registry.py), and a development-only converter step
 # (hzcar.lamp_step, off unless FM4EVER_UNRELEASED=1); a copy an earlier staging left is removed, with its compiled file
 UNSTAGED = ("newer_cars_unreleased.json", "carlamps.py",

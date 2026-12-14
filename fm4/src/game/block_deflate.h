@@ -28,4 +28,8 @@ bool Deflate(PPCContext& ctx, uint8_t* base);
 // The go-to-scene hook: one line with the blocks packed since the last one, when there were any.
 void LogSummary();
 
+// Seconds since a race load last put the database into compressed mode with a budget (the sub_8285BC38 hook); -1
+// before the first. For the development test fm4_debug_race_save_test (game\garage.cpp).
+double SecondsSinceRaceBudget();
+
 }  // namespace fm4::block_deflate

@@ -20,6 +20,11 @@
 //    worker turns the BMP into "FM4 BigShot <date> <time>.png" in the screenshots folder (F12's
 //    PNG writer, gpu\screenshot.h), deletes the BMP and sets the status (0, or E_FAIL). With no task
 //    at +0x250 the tick leaves the status alone.
+//  - The BMP is deleted through the file system (RemoveCacheFile), never behind it (a
+//    delete on the host only left its entry in the file system's tree, and every later capture's
+//    create of the name was refused, 0xC0000022, until a restart). The capture's request deletes a
+//    BMP left from before, and the save converts only a BMP written since the request, of the size
+//    asked for, so an old picture is never saved as the new one.
 //  - The loading bar (reopened): the tick fills its second half from the upload task, so
 //    with no task it stopped at 50%; the worker fills it from the save's progress instead and holds
 //    it full for a moment before the status lets the popup close (Bar, Save).
@@ -41,8 +46,12 @@
 #include <thread>
 #include <vector>
 
+#include <rex/filesystem/devices/host_path_entry.h>
+#include <rex/filesystem/entry.h>
+#include <rex/filesystem/vfs.h>
 #include <rex/hook.h>
 #include <rex/logging.h>
+#include <rex/thread/mutex.h>
 
 #include "app/path_text.h"
 #include "game/guest_call.h"
@@ -77,8 +86,20 @@ constexpr auto kFullHold = std::chrono::milliseconds(400);  // the bar shown ful
 
 std::mutex g_mutex;
 std::filesystem::path g_cache;  // the cache: device's folder
+rex::filesystem::VirtualFileSystem* g_vfs = nullptr;  // the file system it is mounted in
 Clock::time_point g_requested{};
 std::atomic<bool> g_saving{false};
+
+// The last capture asked for (sub_824541E0): when, on the file clock, and its size. The save takes
+// a BMP written since then, of that size, and nothing else. A little slack for file systems that
+// keep times coarsely (FAT: 2 s).
+struct Request {
+  std::filesystem::file_time_type time{};
+  uint32_t width = 0, height = 0;
+};
+Request g_request;
+constexpr auto kTimeSlack = std::chrono::seconds(3);
+std::atomic<uint32_t> g_aside{0};  // the renamed-aside BMPs' numbers
 // Encoding seconds per megapixel, for a bar without the encoder's progress (Linux): a guess at the
 // first save, then the last save's.
 std::atomic<double> g_encode_seconds_per_mp{0.25};
@@ -154,6 +175,59 @@ std::filesystem::path FindFile(const std::filesystem::path& folder, const std::s
     if (lower(fm4::PathText(entry.path().filename())) == wanted) return entry.path();
   }
   return folder / name;
+}
+
+// Deletes the cache: file `name` (the BMP) through the file system, so its tree and the host agree:
+// the host file goes and so does its entry. Up to 0.7.6 the save deleted it on the host only; the
+// entry stayed, and the next capture's create of the name was refused. The file is
+// renamed aside first, so the name is free at once even where a delete waits for every handle to
+// close (a delete without POSIX semantics - FAT, exFAT, some network folders - while a virus
+// scanner reads the new file). Not while the game has it open (the capture writing it).
+enum class Removed { kNone, kRemoved, kFailed };
+Removed RemoveCacheFile(const std::string& name, std::string* why) {
+  rex::filesystem::VirtualFileSystem* vfs = nullptr;
+  std::filesystem::path folder;
+  {
+    std::lock_guard lock(g_mutex);
+    vfs = g_vfs;
+    folder = g_cache;
+  }
+  if (!vfs || folder.empty()) {
+    *why = "no cache: device";
+    return Removed::kFailed;
+  }
+  std::filesystem::path host = FindFile(folder, name);
+  // The file system's own lock: no guest open or close of the entry meanwhile (VirtualFileSystem's
+  // opens and the last close of a File hold it).
+  auto region = rex::thread::global_critical_region::AcquireDirect();
+  rex::filesystem::Entry* entry = vfs->ResolvePath("cache:\\" + name);
+  if (entry) {
+    if (entry->open_files() > 0) {
+      *why = "the game has it open";
+      return Removed::kFailed;
+    }
+    if (const auto* h = dynamic_cast<const rex::filesystem::HostPathEntry*>(entry)) host = h->host_path();
+  }
+  std::error_code ec;
+  const bool existed = std::filesystem::exists(host, ec);
+  if (existed) {
+    std::filesystem::path aside = host;
+    aside += ".old" + std::to_string(g_aside.fetch_add(1) + 1);
+    std::filesystem::rename(host, aside, ec);
+    std::error_code removed;
+    std::filesystem::remove(ec ? host : aside, removed);  // renamed aside, or (that refused) in place
+  }
+  // Its entry: with the host file gone the delete drops it from the tree (SDK patch 0190).
+  if (entry && !entry->Delete()) {
+    *why = "its entry stayed";
+    return Removed::kFailed;
+  }
+  const bool gone = !std::filesystem::exists(host, ec) && !ec;
+  if (!gone) {
+    *why = "the file stayed";
+    return Removed::kFailed;
+  }
+  return existed || entry ? Removed::kRemoved : Removed::kNone;
 }
 
 uint32_t Read16(const std::vector<uint8_t>& d, size_t at) { return d[at] | d[at + 1] << 8; }
@@ -260,7 +334,7 @@ class Bar {
 
 // The save, on a worker of its own; this thread fills the bar meanwhile, holds it full for a moment
 // and then sets the status (the popup closes and the result box shows).
-void Save(uint8_t* base, uint32_t popup, std::filesystem::path bmp) {
+void Save(uint8_t* base, uint32_t popup, std::filesystem::path bmp, std::string name, Request request) {
   const Clock::time_point start = Clock::now();
   Bar bar(base, popup);
   bar.Note(true);
@@ -278,7 +352,18 @@ void Save(uint8_t* base, uint32_t popup, std::filesystem::path bmp) {
   };
   std::thread work([&] {
     std::vector<uint8_t> bgr;
-    if (ReadBmp(bmp, &width, &height, &bgr, &why, [&](double f) { share.store(kReadShare * f); })) {
+    // Only this capture's BMP: written since its request, of the size asked for.
+    std::error_code ec;
+    const auto written = std::filesystem::last_write_time(bmp, ec);
+    const bool fresh = ec || request.time == std::filesystem::file_time_type{} ||
+                       written + kTimeSlack >= request.time;  // (no time: ReadBmp tells)
+    if (!fresh) {
+      why = "an older picture, not this Big Shot's";
+    } else if (ReadBmp(bmp, &width, &height, &bgr, &why, [&](double f) { share.store(kReadShare * f); }) &&
+               request.width && (width != request.width || height != request.height)) {
+      why = "a picture of " + std::to_string(width) + "x" + std::to_string(height) + ", not the " +
+            std::to_string(request.width) + "x" + std::to_string(request.height) + " asked for";
+    } else if (why.empty()) {
       read_ms = since() / 1000;
       encode_start_us.store(since());
       png = fm4::gpu::WritePicture("FM4 BigShot", width, height, bgr, [&](double f) {
@@ -288,10 +373,9 @@ void Save(uint8_t* base, uint32_t popup, std::filesystem::path bmp) {
       encode_ms = since() / 1000 - read_ms;
       if (png.empty()) why = "the PNG could not be written";
     }
-    std::error_code ec;
-    if (std::filesystem::exists(bmp, ec)) {
-      std::filesystem::remove(bmp, ec);
-      if (ec) REXLOG_WARN("[bigshot] could not delete {}: {}", fm4::PathText(bmp), ec.message());
+    std::string not_removed;
+    if (RemoveCacheFile(name, &not_removed) == Removed::kFailed) {
+      REXLOG_WARN("[bigshot] could not delete {}: {}", fm4::PathText(bmp), not_removed);
     }
     finished.store(true);
   });
@@ -341,8 +425,9 @@ void Save(uint8_t* base, uint32_t popup, std::filesystem::path bmp) {
 
 }  // namespace
 
-void SetCacheFolder(const std::filesystem::path& folder) {
+void SetCacheFolder(rex::filesystem::VirtualFileSystem* vfs, const std::filesystem::path& folder) {
   std::lock_guard lock(g_mutex);
+  g_vfs = vfs;
   g_cache = folder;
 }
 
@@ -372,12 +457,28 @@ REX_HOOK_RAW(sub_825B3C50) {
 }
 
 // The capture's request (r3 = link, r4 / r5 = width / height, then the BMP's path): every
-// write-back exact until it ends.
+// write-back exact until it ends. A BMP left from before (a save that could not delete it, a crash)
+// is deleted first, and the request noted, so the save takes only this capture's picture. (The one
+// caller, sub_825B41D0, passes the popup's path, CACHE:\ForzaBigshot.bmp.)
 REX_HOOK_RAW(sub_824541E0) {
   const uint32_t width = ctx.r4.u32, height = ctx.r5.u32;
   {
     std::lock_guard lock(g_mutex);
     g_requested = Clock::now();
+    g_request = {std::filesystem::file_time_type::clock::now(), width, height};
+  }
+  if (!g_saving.load()) {
+    std::string why;
+    switch (RemoveCacheFile(kDefaultFile, &why)) {
+      case Removed::kRemoved:
+        REXLOG_INFO("[bigshot] an earlier {} deleted before the capture", kDefaultFile);
+        break;
+      case Removed::kFailed:
+        REXLOG_WARN("[bigshot] an earlier {} could not be deleted before the capture: {}", kDefaultFile, why);
+        break;
+      case Removed::kNone:
+        break;
+    }
   }
   fm4::gpu::ExactWritebacks(true);
   REXLOG_INFO("[bigshot] capture of {}x{} started; write-backs exact meanwhile", width, height);
@@ -406,9 +507,11 @@ REX_HOOK_RAW(sub_825A5BC0) {
   fm4::gpu::ExactWritebacks(false);  // (the capture's end did; in case it did not run)
   Store32(base, kStatus, kStatusRunning);  // (a second BigShot in the same photo mode: anew)
   std::filesystem::path folder;
+  Request request;
   {
     std::lock_guard lock(g_mutex);
     folder = g_cache;
+    request = g_request;
   }
   const std::string name = FileName(base, popup);
   if (folder.empty()) {
@@ -424,5 +527,5 @@ REX_HOOK_RAW(sub_825A5BC0) {
   const std::filesystem::path bmp = FindFile(folder, name);
   REXLOG_INFO("[bigshot] saving {} as a PNG (no upload); popup {:08X} (vtable {:08X}), render share {:.2f}",
               fm4::PathText(bmp), popup, Load32(base, popup), LoadFloat(base, popup + kPopupRendered));
-  std::thread([base, popup, bmp] { Save(base, popup, bmp); }).detach();
+  std::thread([base, popup, bmp, name, request] { Save(base, popup, bmp, name, request); }).detach();
 }

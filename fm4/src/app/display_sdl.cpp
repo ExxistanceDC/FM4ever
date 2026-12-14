@@ -7,8 +7,14 @@
 #include <cmath>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include <SDL3/SDL.h>
+
+#if defined(__linux__)
+#include <dlfcn.h>
+#include <cstdlib>
+#endif
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
@@ -114,6 +120,92 @@ Display Describe(SDL_DisplayID id) {
   return d;
 }
 
+#if defined(__linux__)
+// gamescope's own refresh. Under gamescope (the Steam Deck's Game Mode) the game's X server is gamescope's
+// Xwayland, whose modes are the panel's top rate (~90 Hz on the OLED Deck); gamescope then runs the panel at the
+// rate the player set (60) a few seconds after the game starts, and SDL's desktop mode stays at the first one: Deck
+// run read 89.887 Hz all along while GAMESCOPE_DISPLAY_REFRESH_RATE_FEEDBACK and xrandr said 60 / 59.81, so the
+// VSYNC ON pacing (gpu\display_pacing.cpp: 60 is no whole fraction of 89.887) stood down the whole run. gamescope
+// puts the panel's rate on its X root window as GAMESCOPE_DISPLAY_REFRESH_RATE_FEEDBACK (CARDINAL; Hz, or mHz in
+// some versions); read here through libX11 opened at run time (SDL loads it the same way; nothing linked), on the
+// game's DISPLAY, then :0 and :1 (gamescope's Xwayland servers). 0: no gamescope, or the atom not there.
+class GamescopeRefresh {
+ public:
+  double Hz() {
+    if (!Load()) return 0.0;
+    for (Server& s : servers_) {
+      if (!s.display) continue;
+      unsigned long type = 0, items = 0, after = 0;
+      int format = 0;
+      unsigned char* data = nullptr;
+      const int r = get_(s.display, root_(s.display), s.atom, 0, 1, 0, kCardinal, &type, &format, &items, &after, &data);
+      double hz = 0.0;
+      if (r == 0 && data && type == kCardinal && format == 32 && items >= 1) {
+        const long v = *reinterpret_cast<long*>(data);  // format 32: C longs
+        hz = v > 1000 ? double(v) / 1000.0 : double(v);
+      }
+      if (data) free_(data);
+      if (hz >= 20.0 && hz <= 1000.0) return hz;
+    }
+    return 0.0;
+  }
+
+ private:
+  static constexpr unsigned long kCardinal = 6;  // XA_CARDINAL
+  struct Server {
+    void* display = nullptr;
+    unsigned long atom = 0;
+  };
+
+  bool Load() {
+    if (tried_) return !servers_.empty();
+    tried_ = true;
+    // Only under gamescope: it sets GAMESCOPE_WAYLAND_DISPLAY for the programs it runs.
+    if (!std::getenv("GAMESCOPE_WAYLAND_DISPLAY")) return false;
+    void* lib = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
+    if (!lib) return false;
+    using Open = void* (*)(const char*);
+    using Intern = unsigned long (*)(void*, const char*, int);
+    open_ = reinterpret_cast<Open>(dlsym(lib, "XOpenDisplay"));
+    intern_ = reinterpret_cast<Intern>(dlsym(lib, "XInternAtom"));
+    root_ = reinterpret_cast<unsigned long (*)(void*)>(dlsym(lib, "XDefaultRootWindow"));
+    get_ = reinterpret_cast<Get>(dlsym(lib, "XGetWindowProperty"));
+    free_ = reinterpret_cast<int (*)(void*)>(dlsym(lib, "XFree"));
+    using Close = int (*)(void*);
+    const Close close = reinterpret_cast<Close>(dlsym(lib, "XCloseDisplay"));
+    if (!open_ || !intern_ || !root_ || !get_ || !free_ || !close) return false;
+    std::string names[3] = {std::getenv("DISPLAY") ? std::getenv("DISPLAY") : "", ":0", ":1"};
+    for (int i = 0; i < 3; ++i) {
+      if (names[i].empty() || (i > 0 && names[i] == names[0])) continue;
+      void* display = open_(names[i].c_str());
+      if (!display) continue;
+      const unsigned long atom = intern_(display, "GAMESCOPE_DISPLAY_REFRESH_RATE_FEEDBACK", 1);  // only if it exists
+      if (!atom) {
+        close(display);
+        continue;
+      }
+      servers_.push_back({display, atom});
+      REXLOG_INFO("[display] gamescope: the panel's refresh read from its X server {} "
+                  "(GAMESCOPE_DISPLAY_REFRESH_RATE_FEEDBACK)",
+                  names[i]);
+    }
+    return !servers_.empty();
+  }
+
+  using Get = int (*)(void*, unsigned long, unsigned long, long, long, int, unsigned long, unsigned long*, int*,
+                      unsigned long*, unsigned long*, unsigned char**);
+  bool tried_ = false;
+  std::vector<Server> servers_;  // kept open for the process's life (one X connection each)
+  void* (*open_)(const char*) = nullptr;
+  unsigned long (*intern_)(void*, const char*, int) = nullptr;
+  unsigned long (*root_)(void*) = nullptr;
+  Get get_ = nullptr;
+  int (*free_)(void*) = nullptr;
+};
+
+GamescopeRefresh g_gamescope;  // UI thread (Refresh)
+#endif
+
 }  // namespace
 
 void Initialize(rex::ui::WindowedAppContext* context) {
@@ -152,6 +244,18 @@ void Refresh() {
   }
   if (!id) id = SDL_GetPrimaryDisplay();
   Display d = Describe(id);
+#if defined(__linux__)
+  // Under gamescope its own refresh, read again at every Refresh (RequestRefresh: every 2 s while the present path
+  // asks): the rate it runs the panel at, which changes after the game starts.
+  if (const double hz = g_gamescope.Hz(); hz > 0.0) {
+    if (std::abs(hz - d.refresh_hz) > 0.001 && std::abs(hz - g_display.refresh_hz) > 0.001) {
+      REXLOG_INFO("[display] gamescope runs the panel at {:.3f} Hz (SDL's mode says {:.3f}): the game follows "
+                  "gamescope's",
+                  hz, d.refresh_hz);
+    }
+    d.refresh_hz = hz;
+  }
+#endif
   std::lock_guard lock(g_mutex);
   if (d.id != g_display.id || d.desktop.width != g_display.desktop.width ||
       d.desktop.height != g_display.desktop.height || std::abs(d.refresh_hz - g_display.refresh_hz) > 0.001 ||

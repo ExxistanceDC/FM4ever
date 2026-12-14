@@ -1513,6 +1513,7 @@ def dash_uv(u, v):
 
 PARAM_EMISSIVE_TEXTURE = 0x6161E552   # gaugeface: the dial's emissive picture (..._gauges_emissive_...) [I]
 PARAM_STICKER_TEXTURE = 0x98265A4C    # livery_sticker: its picture, colour and alpha (the Cayman GTS's calliper) [V]
+WHEEL_STICKER_TINT = 0x1F0BBA20       # livery_sticker's own tint on a wheel (the Jesko's spoke lettering: 0.79 linear) [V data; I meaning]
 GLASS_TINT = 0x1925D9BF               # glass materials' tint, linear (clear (1, 1, 1); red lamp lenses) [V]
 EMISSIVE_TINT = 0x1D6AA640            # lamps' (emitter_ch1) emissive colour, linear (the Emira's tail (0.58, 0, 0), reversing (1, 1, 1)) [V]
 LIGHT_CHANNEL = 0x10B89985            # lamps' light channel: 1 the reversing lamp, 69 brake / tail, 71 turn / fog [V: two cars' lamps]
@@ -3242,6 +3243,17 @@ class Source:
         # registry wheel_paint_materials {FM2023 wheel material: [r, g, b]} and wheel_lip_material (build_wheel)
         self.wheel_paint_materials = {k.lower(): tuple(v) for k, v in (car.get("wheel_paint_materials") or {}).items()}
         self.wheel_lip_material = (car.get("wheel_lip_material") or "lip").lower()
+        # registry wheel_carbon_weave {"materials": [FM2023 wheel materials], "rgb": [[r, g, b], [r, g, b]], "texels": n,
+        # "why"}: a carbon wheel's carbon drawn as a woven picture on FM4's `rim` (build_wheel, WHEEL_WEAVE_TEXELS)
+        self.wheel_carbon_weave = car.get("wheel_carbon_weave")
+        # registry brake_ground_skip [calliper material]: never the ground a calliper decal is painted on (badge_ground) - a
+        # rivet beside a screw head took the screw's silver and drew as a grey square on the paint; unset, none
+        self.brake_ground_skip = frozenset(n.lower() for n in (car.get("brake_ground_skip") or []))
+        # registry wheel_stickers: a wheel's livery stickers (its picture under the sticker parameter) drawn as pictures on
+        # `wheel_emblem`, as build_brakes reads a calliper's; registry wheel_picture_size: the wheel pictures' size (texels)
+        # in place of WHEEL_PICTURE / _SMALL (build_wheel); unset, as before
+        self.wheel_stickers = bool(car.get("wheel_stickers"))
+        self.wheel_picture_size = car.get("wheel_picture_size")
         # registry wheel_zones [{"material": a wheel material, "r": [r0, r1] (the source wheel's units, its lip at 0.140),
         # "fm4": FM4 wheel material, "rgb": [r, g, b] or [r, g, b, a] (the swatch's alpha, 0 when not given: `rim`'s
         # shader takes the rim tint at alpha 0 only), "levels": "0" (optional: those levels only; a barrel material's LOD1
@@ -9560,6 +9572,16 @@ PARAM_NORMAL_TEXTURE = 0xF9E8078D    # a material's normal map (..._nrml_...swat
                                      # with one, the library's 1,015 `_nrml` textures]
 WHEEL_PICTURE = 248                  # fits the wheel sheet's free half (512 x 256) with PICTURE_PAD round it
 WHEEL_PICTURE_SMALL = 120            # eight to that half: a wheel with more than two pictures (build_wheel)
+# Registry wheel_carbon_weave (the Jesko's carbon wheels: FM2023's `rim` and `lip` are carbonfiber.materialbin).  FM4's
+# race shader packs have no carbon a wheel can use: carbon_fiber is the body's (no rim morph, not faded at speed under the
+# blur disc), and the rim_carbon_fiber / 2 / 3 techniques are showroom-only (media\shaders\Cars\CustomCarShaders.xml:
+# uiload true, inraceload false; not in shaders_v16.fxobj).  Taken by name the carbon `rim` fell to RIM_SILVER (it has no
+# colour of its own) and the lip to `inner_rim`: a silver wheel.  Instead the weave goes into the wheel's own sheet: one
+# picture of FM4's carbon tile (a 2 x 2 checker of tows, carbon_body_sheet's) mapped flat along the axle over the wheel's
+# disc, on `rim` (alpha 0: the rim shader's sheen), so the rim morph, the blur pictures and the sheen all stay FM4's.
+# WHEEL_WEAVE_TEXELS across the disc at one tow a texel: about 2.8 mm a tow on a 20-inch rim (FM4's LOD0 template is 14
+# inches and grows with the rim; the body's carbon 2.9 mm)
+WHEEL_WEAVE_TEXELS = 182
 KNOCKOFF_LIGHT = (-0.45, 0.55, 0.70)
 
 
@@ -10080,10 +10102,11 @@ def zone_swatch(rgb):
     return c[:3] + (c[3] if len(c) > 3 else 0,)
 
 
-def ring_swatches(faces, outer, n=256):
+def ring_swatches(faces, outer, n=256, voting=frozenset()):
     """[swatch or None] per ring (BLUR_STEP_RINGS over 0..outer, FM2023 units) of a wheel's LOD0 face seen along the axle:
     the swatch most of the ring's front-most BLUR_FACE surfaces carry (flat-coloured faces only; pictures and other
-    materials do not vote)."""
+    materials do not vote).  voting: indices of picture faces that vote with their swatch all the same (registry
+    wheel_carbon_weave: the woven carbon, its swatch the weave's mean)."""
     zb = [math.inf] * (n * n)
     who = [-1] * (n * n)
     for fi, (pts, m4, sw, uvs) in enumerate(faces):
@@ -10109,7 +10132,7 @@ def ring_swatches(faces, outer, n=256):
     for j in range(n):
         for i in range(n):
             fi = who[j * n + i]
-            if fi < 0 or faces[fi][1] not in BLUR_FACE or faces[fi][3] is not None:
+            if fi < 0 or faces[fi][1] not in BLUR_FACE or (faces[fi][3] is not None and fi not in voting):
                 continue
             r = math.hypot(i + 0.5 - n / 2, j + 0.5 - n / 2) / (n / 2)
             if r < 1.0:
@@ -10408,6 +10431,37 @@ def _wheel_model(src, lib, donor, tmpl, found, atlas, tex, report, mount_overrid
         md = src.reader.wheel_model(md)
     mats = {mid: lib.resolve(name, md.material_data[mid]) for mid, name in md.materials.items()}
     wheel_roles(md, mats, report)
+    if src.wheel_stickers:
+        # registry wheel_stickers: a livery sticker keeps its picture under its own parameter (the Jesko's spoke
+        # "Koenigsegg", wheel_badge3: koe_emblem_008); read as a badge's base it becomes a wheel_emblem picture (taken by
+        # name, "badge", it was a plain chrome_rim quad)
+        for mid, m in list(mats.items()):
+            if livery_sticker(m) and m.eff.get(PARAM_STICKER_TEXTURE, (None, None))[0] == 6:
+                eff = dict(m.eff)
+                eff[modelbin.PARAM_BASE_TEXTURE] = eff[PARAM_STICKER_TEXTURE]
+                tint = eff.get(WHEEL_STICKER_TINT, (None, None))
+                pic = tex.get(eff[PARAM_STICKER_TEXTURE][1])
+                mk = tex.get(eff.get(PARAM_ALPHA_TEXTURE, (None, None))[1])
+                weave_cfg_ = src.wheel_carbon_weave
+                if tint[0] == 1 and pic is not None and mk is not None and weave_cfg_:
+                    # its own tint (linear; the Jesko's 0.79: light grey lettering) in its mask's shape (red), over the
+                    # carbon's mean tone and opaque: FM2023 shows the letters on bare carbon, the spoke's white insert
+                    # stopping under them (cut out, the insert would show between the letters)
+                    rgb = [round(_srgb(min(1.0, v))) for v in tint[1][:3]]
+                    lo, hi = weave_cfg_["rgb"][0], weave_cfg_["rgb"][1]
+                    ground = [round(255 * ((((a / 255) ** 2.2 + (b / 255) ** 2.2) / 2) ** (1 / 2.2))) for a, b in zip(lo, hi)]
+                    w_, h_ = pic[0], pic[1]
+                    out_ = bytearray(w_ * h_ * 4)
+                    for j in range(h_):
+                        for i in range(w_):
+                            a = mk[2][((j * mk[1] // h_) * mk[0] + i * mk[0] // w_) * 4] / 255.0
+                            o = (j * w_ + i) * 4
+                            out_[o:o + 4] = bytes([round(ground[k] + a * (rgb[k] - ground[k])) for k in range(3)] + [255])
+                    key = f"stickertint:{bytes(rgb).hex()}:{eff[PARAM_STICKER_TEXTURE][1]}"
+                    tex.got[key.lower()] = (w_, h_, bytes(out_))
+                    eff[modelbin.PARAM_BASE_TEXTURE] = (6, key)
+                    eff.pop(PARAM_ALPHA_TEXTURE, None)
+                mats[mid] = Mat(m.name, m.base, m.shader, m.family, m.colour, eff)
     if src.wheel_crest:
         # registry wheel_crest {"material": the centre-lock nut's emblem, "base": a library picture, "alpha": its mask, "size":
         # the square quad's side (the wheel model's units), "why"}: another picture on the nut (a manual car's coloured
@@ -10480,6 +10534,105 @@ def _wheel_model(src, lib, donor, tmpl, found, atlas, tex, report, mount_overrid
     rim_colour = (face_paint.colour if face_paint is not None and face_paint.colour else
                   next((m.colour for m in mats.values() if m.name.lower() == "rim" and m.colour), RIM_SILVER[:3]))
     report["wheel colours"] = ", ".join(f"{m.name} {m.colour}" for m in mats.values() if m.family == "wheelpaint")
+    # registry wheel_carbon_weave (WHEEL_WEAVE_TEXELS): its carbon materials on `rim` over one woven picture; unset, no change
+    weave_cfg = src.wheel_carbon_weave
+    weave_names = {n.lower() for n in weave_cfg["materials"]} if weave_cfg else set()
+    weave_rgb = [tuple(int(v) for v in c[:3]) for c in weave_cfg["rgb"]] if weave_cfg else None
+    weave_swatch = (tuple((a + b) // 2 for a, b in zip(*weave_rgb)) + (0,)) if weave_cfg else None
+
+    def weave_of(mat):
+        return bool(weave_cfg) and mat.name.lower() in weave_names and mat.family == "carbon"
+    weave_r = max((math.hypot(p[1], p[2]) for m in md.meshes if "0" in m["levels"]
+                   and weave_of(mats.get(m["material"]) or Mat("?")) for tri in md.triangles(m) for p in tri),
+                  default=FM23_WHEEL_RADIUS) if weave_cfg else None
+
+    def weave_picture():
+        # FM4's carbon tile (a 2 x 2 checker of tows, carbon_body_sheet's), "tow_texels" texels a tow: the two tones
+        # alternating tow by tow, each tow shaded across its width by "shade" (its middle full, its edges darker by that
+        # part, in linear light: the round of the tow the body's weave gets from carbonFiberNormal), alpha "alpha" (0: the
+        # rim shader's sheen and tint, 255: neither)
+        n_ = int(weave_cfg.get("texels", WHEEL_WEAVE_TEXELS))
+        tt = max(1, int(weave_cfg.get("tow_texels", 1)))
+        # a repeating picture ("tile_src") one texel wider and taller, its last column and row its first again: the sheet's
+        # UVs run over texel centres, so 0..1 then spans exactly one repeat
+        period, n_ = n_, n_ + (1 if weave_cfg.get("tile_src") else 0)
+        shade = float(weave_cfg.get("shade", 0.0))
+        a_ = bytes((int(weave_cfg.get("alpha", 0)),))
+        lin = [tuple((c / 255.0) ** 2.2 for c in rgb) for rgb in weave_rgb]
+        rows = []
+        for y_ in range(n_):
+            row = bytearray()
+            y = y_ % period
+            for x_ in range(n_):
+                x = x_ % period
+                if weave_cfg.get("pattern") == "twill":
+                    # a 2/2 twill (FM2023's: diagonal steps of two tows over, two under; "tile_src" pictures repeat it)
+                    k = 0 if (x // tt - y // tt) % 4 < 2 else 1
+                else:
+                    k = (x // tt + y // tt) % 2
+                t = ((y % tt if k == 0 else x % tt) + 0.5) / tt
+                f = 1.0 - shade * (2.0 * t - 1.0) ** 2
+                row += bytes(min(255, round(255.0 * (c * f) ** (1 / 2.2))) for c in lin[k]) + a_
+            rows.append(bytes(row))
+        return n_, n_, b"".join(rows)
+
+    def weave_uvs(tris_):
+        # flat along the axle: the disc of radius weave_r onto the picture
+        return iter([tuple((0.5 + p[1] / (2 * weave_r), 0.5 + p[2] / (2 * weave_r)) for p in tri) for tri in tris_])
+
+    def weave_split(tris_):
+        """([triangle], iter of picture UVs) of a carbon mesh for a repeating weave picture (registry "tile_src": one
+        picture repeat in the source wheel's units, mapped flat along the axle): each triangle cut on the repeats' grid
+        lines (Sutherland-Hodgman, a shared edge cut at the same point from both sides) and each piece's UVs taken
+        within its own repeat - a fine weave stays sharp close up, where one picture over the disc cannot."""
+        T = float(weave_cfg["tile_src"])
+
+        def cut(a, b, axis, at):
+            # the point on edge a-b where coordinate `axis` of its tile position equals `at`, from the edge's ends in a
+            # fixed order so both triangles sharing the edge get the same point
+            if a > b:
+                a, b = b, a
+            t = (at - a[1][axis]) / (b[1][axis] - a[1][axis])
+            return (tuple(a[0][k] + t * (b[0][k] - a[0][k]) for k in range(3)),
+                    tuple(a[1][k] + t * (b[1][k] - a[1][k]) for k in range(2)))
+
+        def clip(poly, axis, at, keep_above):
+            out = []
+            for i, cur in enumerate(poly):
+                prev = poly[i - 1]
+                ci, pi = (cur[1][axis] >= at) == keep_above, (prev[1][axis] >= at) == keep_above
+                if ci:
+                    if not pi:
+                        out.append(cut(prev, cur, axis, at))
+                    out.append(cur)
+                elif pi:
+                    out.append(cut(prev, cur, axis, at))
+            return out
+        out_t, out_uv = [], []
+        for tri in tris_:
+            poly = [(tuple(p), (p[1] / T, p[2] / T)) for p in tri]
+            us, vs = [q[1][0] for q in poly], [q[1][1] for q in poly]
+            for i in range(math.floor(min(us)), math.ceil(max(us))):
+                col = clip(clip(poly, 0, i, True), 0, i + 1, False)
+                if len(col) < 3:
+                    continue
+                for j in range(math.floor(min(vs)), math.ceil(max(vs))):
+                    piece = clip(clip(col, 1, j, True), 1, j + 1, False)
+                    for k in range(1, len(piece) - 1):
+                        tri3 = (piece[0], piece[k], piece[k + 1])
+                        a = [tri3[1][0][c] - tri3[0][0][c] for c in range(3)]
+                        b = [tri3[2][0][c] - tri3[0][0][c] for c in range(3)]
+                        if (a[1] * b[2] - a[2] * b[1]) ** 2 + (a[2] * b[0] - a[0] * b[2]) ** 2 + (a[0] * b[1] - a[1] * b[0]) ** 2 < 1e-20:
+                            continue
+                        out_t.append(tuple(q[0] for q in tri3))
+                        out_uv.append(tuple((min(1.0, max(0.0, q[1][0] - i)), min(1.0, max(0.0, q[1][1] - j))) for q in tri3))
+        return out_t, iter(out_uv)
+    if weave_cfg:
+        report["wheel carbon weave"] = (f"{', '.join(sorted(m.name for m in mats.values() if weave_of(m)))} on rim: FM4's "
+                                        f"carbon tile {int(weave_cfg.get('texels', WHEEL_WEAVE_TEXELS))} texels across r "
+                                        f"{weave_r:.4f}, {int(weave_cfg.get('tow_texels', 1))} a tow, tones "
+                                        f"{weave_rgb[0]} / {weave_rgb[1]}, shade {float(weave_cfg.get('shade', 0.0)):g}, "
+                                        f"alpha {int(weave_cfg.get('alpha', 0))}")
     # Depth (x): FM2023 sizes the face apart from the radius. The hub's back (the
     # face's deepest point) bolts against the rotor's hat: FM2023 places the left-front
     # rotor that far inboard of the wheel's outer face (the car data file's transforms:
@@ -10634,6 +10787,8 @@ def _wheel_model(src, lib, donor, tmpl, found, atlas, tex, report, mount_overrid
                 if {l for l in m["levels"] if l in "012345"}
                 and wheel_material(mat, rim_colour, lip_is_barrel) is not None and picture_kind(mat, m)}
     psize = WHEEL_PICTURE if len(pictured) <= 2 else WHEEL_PICTURE_SMALL
+    if src.wheel_picture_size:
+        psize = int(src.wheel_picture_size)        # registry wheel_picture_size (room for a weave picture beside them)
     if psize != WHEEL_PICTURE:
         report["wheel pictures"] = f"{len(pictured)} ({', '.join(sorted(pictured))}) at {psize} texels"
     # The spinning-wheel stand-ins (BLUR_PICTURE): FM2023's blurLip meshes on FM4's `blur_lip` in the lip's own swatch
@@ -10642,6 +10797,8 @@ def _wheel_model(src, lib, donor, tmpl, found, atlas, tex, report, mount_overrid
         return mat.name.lower() == "blur_lip" or "wheelblur_lip" in mat.base.lower()
 
     def role(mat):
+        if weave_of(mat):
+            return "rim", weave_swatch
         got = wheel_material(mat, rim_colour, lip_is_barrel)
         if got is not None and got[0] in polished and mat.family in polished_families:
             got = (got[0], polished[got[0]])
@@ -10663,6 +10820,7 @@ def _wheel_model(src, lib, donor, tmpl, found, atlas, tex, report, mount_overrid
         else None
     step_lips = []                                 # its blurLip meshes, put once the face's swatches are known
     faces = []                                     # the LOD0 face for the pictures: (points, FM4 material, swatch, uv)
+    weave_faces = set()                            # of them, the woven carbon's (registry wheel_carbon_weave)
     for mi, m in enumerate(md.meshes):
         lv = {int(l) for l in m["levels"] if l in "012345"}
         mat = mats.get(m["material"]) or Mat("?")
@@ -10754,6 +10912,10 @@ def _wheel_model(src, lib, donor, tmpl, found, atlas, tex, report, mount_overrid
                                 lambda mat=mat: knockoff_picture(tex, mat, psize, mask=rivet_parts(tex, mat)[1],
                                                                  sunken=mat.name.lower() != "lug"))
             got = ("wheel_emblem", (255, 255, 255, 255))
+        if lv and weave_of(mat):
+            # registry wheel_carbon_weave: on `rim` over the woven picture (weave_uvs below)
+            badge = atlas.image(("wheel carbon weave",), weave_picture)
+            got = ("rim", weave_swatch)
         # (`black` is the tyre-placement ring by name whatever its family: the NSX's rubber, the 2023 Lotus Emira's
         # blackhole, x 0.005-0.010 at the lip's radius)
         if mat.family == "blackhole" and mat.name.lower() not in WHEEL_BARREL + ("black",):
@@ -10775,11 +10937,17 @@ def _wheel_model(src, lib, donor, tmpl, found, atlas, tex, report, mount_overrid
                 # radius, no outer_rim); head floats 1 / 3 read its x span (else LOD1 `rim`'s: the lip, 1 cm)
                 m4, sw4 = "inner_rim", polished.get("inner_rim", sw4)
             tris = []
-            uvs = md.triangle_uvs(m, 0) if badge else None
+            uvs = ((weave_uvs(md.triangles(m)) if weave_of(mat) else md.triangle_uvs(m, 0)) if badge else None)
             xm = ring_x if ring_from is not None and mat.name.lower() == "black" else xmap
             if mi in nut_meshes and nut_back:
                 xm = lambda x, nb=nut_back: xmap(x + nb)
             mesh_tris = md.triangles(m)
+            if badge and weave_of(mat) and weave_cfg.get("tile_src"):
+                if 0 in levels:
+                    mesh_tris, uvs = weave_split(list(md.triangles(m)))
+                else:
+                    # LOD1-5 (seen from afar, where the fine weave mips to its mean anyway): the weave's mean swatch, uncut
+                    uvs = None
             if badge and src.wheel_emblem_uv and mat.name.lower() == src.wheel_emblem_uv["material"].lower():
                 mesh_tris, uvs = emblem_uv_remap(list(md.triangles(m)), list(uvs), src.wheel_emblem_uv, report)
             elif badge and src.wheel_crest and mat.name.lower() == src.wheel_crest["material"].lower() and \
@@ -10812,6 +10980,8 @@ def _wheel_model(src, lib, donor, tmpl, found, atlas, tex, report, mount_overrid
                     if zone is not None:
                         zm4, zsw4 = zone["fm4"], zone_swatch(zone["rgb"])
                 if 0 in levels and mat.family != "blur":
+                    if weave_of(mat):
+                        weave_faces.add(len(faces))
                     faces.append((tri, zm4, zsw4, qb))
                 if zones:
                     zoned.setdefault((zm4, zsw4), []).append(t)
@@ -10831,7 +11001,7 @@ def _wheel_model(src, lib, donor, tmpl, found, atlas, tex, report, mount_overrid
         # the outer step's blur_lip, each triangle in the swatch of the face it stands for (ring_swatches; the lip's own
         # where no flat face votes), normals smoothed per swatch as the other meshes per mesh
         outer = max(lip_radii)
-        rings = ring_swatches(faces, outer)
+        rings = ring_swatches(faces, outer, voting=frozenset(weave_faces))
         took = Counter()
         for mi, m, mat, lv in step_lips:
             for levels, sc, key in (({0} & lv, s0, ("fm23", mi, 0)), (lv - {0}, s, ("fm23", mi))):
@@ -11277,16 +11447,17 @@ def brake_material(mat, kind):
     return "hub", rgba
 
 
-def badge_ground(md, mats, badge, lod0, kind):
+def badge_ground(md, mats, badge, lod0, kind, skip=frozenset()):
     """The colour a brake badge sits on: the brake colour of the surface nearest the badge's centre.  Not the part's
     largest mesh: a rear calliper's black inner body can outnumber its red paint (561 to 530 triangles), and the
-    lettering drawn on black showed as a black box on the red calliper."""
+    lettering drawn on black showed as a black box on the red calliper.  skip: material names
+    (lower case) never taken as the ground (registry brake_ground_skip)."""
     pts = [tuple(v[:3]) for tri in md.triangles(badge) for v in tri]
     c = tuple(sum(p[k] for p in pts) / len(pts) for k in range(3))
     best = None
     for m in lod0:
         mat = mats.get(m["material"]) or Mat("?")
-        if m is badge or "\\badge\\" in mat.base.lower():
+        if m is badge or "\\badge\\" in mat.base.lower() or mat.name.lower() in skip:
             continue
         for tri in md.triangles(m):
             q = closest_on_triangle(c, *(tuple(v[:3]) for v in tri))
@@ -11518,7 +11689,8 @@ def build_brakes(src, lib, atlas, templates, media, x0, report):
             cp = src.caliper_paint if kind == "caliper" else None
 
             def repaint(mat, got):
-                if cp and mat.name.lower() == cp["material"].lower():
+                # registry caliper_paint "material", or "materials" (a list: the front and rear callipers' own bodies)
+                if cp and mat.name.lower() in {n.lower() for n in cp.get("materials") or [cp["material"]]}:
                     return got[0], tuple(cp["rgb"]) + (255,)
                 return got
             main_mat = mats.get(main["material"]) or Mat("?")
@@ -11598,7 +11770,7 @@ def build_brakes(src, lib, atlas, templates, media, x0, report):
                       or src.brake_decals and PARAM_ALPHA_TEXTURE in eff and
                       any(k in mat.base.lower() for k in ("\\wheel\\mfr_wheel_badge", "\\detail\\screw"))
                       or lettering) and (tex or lettering):
-                    ground = badge_ground(md, mats, m, lod0, kind) or bg
+                    ground = badge_ground(md, mats, m, lod0, kind, src.brake_ground_skip) or bg
                     if cp and ground == brake_material(main_mat, kind)[1]:
                         ground = bg                  # caliper_paint: the badge on the new paint
                     elif cp:
@@ -11939,17 +12111,18 @@ def rim_grips(cockpit):
     return None
 
 
-def own_dash(zp, media, report, paths=False, arcs=False, static_defaults=False):
+def own_dash(zp, media, report, paths=False, arcs=False, static_defaults=False, curves=False):
     """{file: bytes} of digitalgauge\\: the FM2023 car's own dash page (UI\\<MediaName>.xaml) as an FM4 scene with
     its textures (xamldash.py).  Nothing of another car is used.
     A page that does not convert stops the build (the registry's "dash": "borrowed" is the fallback).
     paths: registry dash_paths, the page's polygons as bands; arcs: registry dash_arcs, its ed:Arc rings;
-    static_defaults: registry dash_static_texts, static texts' words as the .fbf default text."""
+    static_defaults: registry dash_static_texts, static texts' words as the .fbf default text; curves: registry dash_curves,
+    the page's other Paths (curved outlines) drawn as pictures its storyboards show and hide."""
     import anark
     import xamldash
     try:
         text, tex = xamldash.car_page(zp)
-        b, conv, page = xamldash.convert(text, media, tex, paths, arcs, static_defaults)
+        b, conv, page = xamldash.convert(text, media, tex, paths, arcs, static_defaults, curves=curves)
         files = b.build()
     except (xamldash.PageError, anark.SceneError) as e:
         raise ConvError(f"the FM2023 dash page does not convert ({e}); set \"dash\": \"borrowed\" for this car")
@@ -12548,6 +12721,7 @@ def apply_physics(f, rows, c, corners, faces, donor_id, rep):
                 raise ConvError(f"physics: {t} has no column {k}")
             one[t][k] = v
         done.append(f"{t} {len(cols)}")
+    _nine_gears(c, one, rep)
     card_tyres_match_rows(one, c["media"])
     dc, eng, cam = one["Data_Car"], one["Data_Engine"], one["List_UpgradeEngineCamshaft"]
     names = ("CurbWeight", "WeightDistribution", "SimPeakPower", "SimPeakTorque", "TopSpeed-mph", "BodyAeroLongitudinalDrag")
@@ -12586,6 +12760,32 @@ def apply_physics(f, rows, c, corners, faces, donor_id, rep):
                             + f"); GameDragScale {dc['GameDragScale']} kept")
     _chassis_rows(f, rows, ph, one, dc, old, corners, faces, rep, c.get("track_m"))
     rep["physics rows set"] = ", ".join(done)
+
+
+def _nine_gears(c, one, rep):
+    """Registry "nine_gears" {"ratio9": r}: a ninth forward gear (FM4ever's
+    game code, fm4\\src\\game\\nine_gears.cpp).  FM4's gearbox row holds reverse and eight forward ratios (GearRatio0-8);
+    a row with NumGears 10 is read by the game code as nine forward gears, its ninth ratio carried in the row's own
+    CVTShiftTime (a non-CVT gearbox's -1.0, unused by the game for it).  The physics block's GearRatio1-8 stay the
+    first eight; Data_Car.NumGears (the forward count the car's pages show) becomes 9.  Without the key nothing
+    changes."""
+    ng = c.get("nine_gears")
+    if not ng:
+        return
+    r9 = ng.get("ratio9")
+    tr = one.get("List_UpgradeDrivetrainTransmission")
+    if tr is None:
+        raise ConvError("nine_gears: no stock List_UpgradeDrivetrainTransmission row")
+    if not isinstance(r9, (int, float)) or not 0.1 <= r9 <= 6.0:
+        raise ConvError(f"nine_gears: ratio9 {r9!r} is not a gear ratio (0.1-6)")
+    r8 = tr.get("GearRatio8")
+    if not isinstance(r8, (int, float)) or r8 <= r9:
+        raise ConvError(f"nine_gears: ratio9 {r9} must be below the eighth ({r8})")
+    tr["NumGears"] = 10
+    tr["CVTShiftTime"] = float(r9)
+    one["Data_Car"]["NumGears"] = 9
+    rep["nine gears"] = (f"NumGears 10, ninth {r9} in CVTShiftTime (eighth {r8}); Data_Car.NumGears 9; "
+                         "the race gearbox upgrade keeps FM4's six-speed")
 
 
 def _torque_rows(f, rows, ph, t, one, dc, eng, cam, old, c, rep):
@@ -13701,7 +13901,7 @@ def build(args):
         rep["digital dash"] = "none: analog dials (needle parts and the cockpit's gauge records, above)"
     elif dash_mode == "own":
         dash = own_dash(zp, media, rep, bool(c.get("dash_paths")), bool(c.get("dash_arcs")),
-                        bool(c.get("dash_static_texts")))
+                        bool(c.get("dash_static_texts")), curves=bool(c.get("dash_curves")))
     else:
         dash = borrowed_dash(media)
         rep["digital dash"] = (f"{DASH_DONOR}'s scene and textures as {media}'s ({len(dash)} files; "
@@ -13837,6 +14037,13 @@ def build(args):
                 (cars_dir / f"colorshadersettings{seq}.xml").write_text(MATTE_COLOUR_SETTINGS, encoding="latin-1")
         finally:
             clib.close()
+
+
+
+
+
+
+
 
 
 

@@ -37,7 +37,8 @@ Rules:
   * Packs follow the Launch Track Pack (offer 21) layout: Media\\<offer>.puboffer,
     DLCZips\\<offer>_pri_65.zip (DB patch, track/ribbon files, UI art; stored), the loose folder
     DLCZips\\<offer>_pri_65\\Media\\ (AI, audio, collision), an optional string zip mounted by
-    zipmount.xml.
+    zipmount.xml.  (The environment ports, fm3env.py / fm1env.py, put the UI art in a zip of its own:
+    write_offer_zips.)
 Stdlib only.  Nothing here is copied from other tools.
 """
 import argparse
@@ -2503,6 +2504,42 @@ def content_header(package, display, license_mask):
     struct.pack_into(">Q", b, 0x138, 0)
     struct.pack_into(">I", b, 0x140, TITLE_ID)
     return bytes(b) + (struct.pack("<I", license_mask) if license_mask else b"")
+
+
+# A ported track's menu pictures (media/UI/...) go in a zip of their own, <offer>UI_pri_70.zip,
+# beside the offer's <offer>_pri_65.zip. FM4 mounts every content zip and loose folder in one list
+# sorted by the priority in its name, highest first (sub_824321A0 reads "_pri_<n>",
+# CMultiVolume::Mount sub_82978570 sorts), and finds a file by asking each entry in turn until one
+# holds it (sub_82973900). Every content package's loose <offer>_pri_65 folder is an entry at 65
+# that answers by asking the file system (CFileVolume, sub_82972F98; only game:\ has a file index),
+# so a picture in a 65 zip was asked of ~210 package folders first, four times a step on the layout
+# list (29 ms a step; FM4's own pictures sit in game:\media\ui\textures.zip at 80 and are found
+# before any package). At 70 the pictures are found right after the base game's zips (80 and up),
+# before every 65 entry. Exact: the pictures' names are the track's own, held by no other entry
+# from 65 up (the development build's fm4_debug_ui_zip_verify checks every answer in the game),
+# their bytes are the ones the offer zip held, and the offer zip keeps every other entry as before.
+UI_ZIP_PRIORITY = 70
+
+
+def ui_zip_name(offer):
+    return f"{offer}UI_pri_{UI_ZIP_PRIORITY}.zip"
+
+
+def write_offer_zips(dzd, offer, main, method):
+    """<offer>_pri_65.zip with `main`'s entries ({game path: bytes}) but the menu pictures (media/UI/...), and
+    ui_zip_name(offer) with those (none when there are none); each sorted by lower-case name, as before. Returns
+    (offer zip, UI zip or None, entries in each)."""
+    ui = {k: v for k, v in main.items() if k.lower().startswith("media/ui/")}
+    rest = [(k, v) for k, v in main.items() if k not in ui]
+    main_zip = dzd / f"{offer}_pri_65.zip"
+    write_zip(main_zip, sorted(rest, key=lambda e: e[0].lower()), method=method)
+    check_layout(main_zip)
+    ui_zip = None
+    if ui:
+        ui_zip = dzd / ui_zip_name(offer)
+        write_zip(ui_zip, sorted(ui.items(), key=lambda e: e[0].lower()), method=method)
+        check_layout(ui_zip)
+    return main_zip, ui_zip, len(rest), len(ui)
 
 
 # -- verify ---------------------------------------------------------------------------------------

@@ -116,6 +116,11 @@ void TestBindings() {
   Check(Is(menu, np, Letter('C'), kBack) && Is(menu, np, Letter('V'), kStart), "menu: C Back, V Start");
   Check(Is(menu, np, key::kUp, kDpadUp) && Is(menu, np, Letter('W'), 0, Axis::kLeftY, 1), "menu: arrows, WASD");
   Check(Bindings(menu, np).data() == Bindings(menu, nn).data(), "menu: the same in both layouts");
+  // Page Up / Page Down: the right stick's up / down (the follow-up, GitHub issue 65: the long lists).
+  Check(Is(menu, np, key::kPageUp, 0, Axis::kRightY, 1) && Is(menu, np, key::kPageDown, 0, Axis::kRightY, -1),
+        "menu: PgUp / PgDn the right stick's up / down");
+  Check(Is(menu, np, Letter('I'), 0, Axis::kRightY, 1) && Is(menu, np, Letter('K'), 0, Axis::kRightY, -1),
+        "menu: I / K still the right stick");
   // Free camera.
   Check(Is(cam, np, key::kPageUp, 0, Axis::kRightTrigger, 1) && Is(cam, np, key::kPageDown, 0, Axis::kLeftTrigger, 1),
         "camera: PgUp / PgDn up / down");

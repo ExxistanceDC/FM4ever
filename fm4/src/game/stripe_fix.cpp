@@ -54,6 +54,8 @@
 #include <rex/logging.h>
 #include <rex/ppc/func.h>
 
+#include "game/guest_call.h"
+
 REX_EXTERN(__imp__sub_82530900);
 REX_EXTERN(__imp__sub_82526FE8);
 REX_EXTERN(__imp__sub_823FBDD8);
@@ -136,6 +138,7 @@ class Guest {
     size_t i = 0;
     for (uint32_t a : args) regs[i++]->u64 = a;
     ctx_.r1.u32 = stack_;
+    fm4::guest::ThreadRegisters keep(ctx_);  // the hook's own registers left as they were
     rex::runtime::ResolveIndirectFunction(fn)(ctx_, base_);
     return ctx_.r3.u32;
   }

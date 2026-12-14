@@ -77,6 +77,7 @@
   "cars": [
     {
       "media": "FER_458Spider_12",
+      "split_pieces": false,
       "rev": 1,
       "name": "2011 Ferrari 458 Spider",
       "horizon_id": 1556,
@@ -102,6 +103,7 @@
     },
     {
       "media": "FOR_ShelbyGT500_13",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The body now collides with walls and other cars.",
       "name": "2013 Ford Shelby GT500",
@@ -131,6 +133,7 @@
     },
     {
       "media": "MIN_CoupeJCW_12",
+      "split_pieces": false,
       "rev": 1,
       "name": "2012 MINI John Cooper Works Coupe",
       "sibling": "MIN_JohnCooperWorks_09",
@@ -155,6 +158,7 @@
     },
     {
       "media": "EAE_Speedster_12",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The body now collides with walls and other cars.",
       "name": "2012 Eagle Speedster",
@@ -182,8 +186,11 @@
     },
     {
       "media": "AUS_MiniCooperS_65",
-      "rev": 2,
-      "rev_note": "The body now collides with walls and other cars.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race rear wing is black, not body colour, and no bumper shadow stays on the body when the bumpers are removed.",
+      "kit_fixes": ["paint_wing", "bumper_shade", "bumper_strip"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "1965 MINI Cooper S",
       "sibling": "MIN_JohnCooperWorks_09",
       "sibling_why": "FM4 has no 1960s Mini; same make, front-drive transverse four",
@@ -207,6 +214,7 @@
     },
     {
       "media": "KOE_CCXR_09",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The body now collides with walls and other cars.",
       "name": "2009 Koenigsegg CCX-R Edition",
@@ -231,6 +239,7 @@
     },
     {
       "media": "MIN_Coopers_11",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The body now collides with walls and other cars.",
       "name": "2011 MINI Cooper S",
@@ -257,8 +266,11 @@
     },
     {
       "media": "VW_BEETLE_68",
-      "rev": 3,
-      "rev_note": "The body now collides with walls and other cars.",
+      "split_pieces": false,
+      "rev": 4,
+      "rev_note": "No bumper shadow stays on the body when the bumpers are removed.",
+      "kit_fixes": ["bumper_shade", "bumper_strip"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "1967 Volkswagen Beetle",
       "sibling": "VW_Beetle_66",
       "sibling_why": "FM4's 1963 Beetle (car pack 35): same body and engine layout; not on FM4's disc (no model comparison)",
@@ -281,8 +293,11 @@
     },
     {
       "media": "LR_RangeRover_12",
-      "rev": 3,
-      "rev_note": "The body now collides with walls and other cars.",
+      "split_pieces": false,
+      "rev": 4,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103-110): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "2012 Land Rover Range Rover Supercharged",
       "sibling": "LR_RangeRover_08",
       "sibling_why": "the previous Range Rover Supercharged (L322); FM4 disc",
@@ -306,6 +321,7 @@
     },
     {
       "media": "LOT_EVORAS_11",
+      "split_pieces": false,
       "material_map": {
         "z_gauge_emissive_alpha": "badge"
       },
@@ -334,8 +350,11 @@
     },
     {
       "media": "CHE_CORVETTEGSC_10",
-      "rev": 2,
-      "rev_note": "The body now collides with walls and other cars.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, not grey, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "2010 Chevrolet Corvette Grand Sport Convertible",
       "sibling": "CHE_CorvetteGS_10",
       "sibling_why": "the coupe of the same car; FM4 disc",
@@ -359,6 +378,7 @@
     },
     {
       "media": "BEN_CONTINENTALGT_11",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The body now collides with walls and other cars.",
       "name": "2012 Bentley Continental GT",
@@ -384,6 +404,7 @@
     },
     {
       "media": "LAN_DeltaS4_86",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The body now collides with walls and other cars.",
       "name": "1986 Lancia Delta S4",
@@ -408,12 +429,15 @@
     },
     {
       "media": "BMW_Z4sDrive28i_12",
+      "split_pieces": false,
       "material_map": {
         "z_gauge_emissive_alpha": "badge"
       },
       "material_why": "Horizon's z_gauge_emissive_alpha is a cut-out decal material (labels, icons); on FM4's opaque gauge_emissive (the default map) its clear texels drew: red, white and blue solid blocks on the centre stack in place of small icons. FM4's cockpit badge alpha-tests and blends. Chosen per car from an offline driver's-eye render, built against cut out",
-      "rev": 3,
-      "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
+      "rev": 4,
+      "rev_note": "The race front bumper's tow hook is red, not blue, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "2012 BMW Z4 sDrive28i",
       "sibling": "BMW_Z4_11",
       "sibling_why": "the same E89 Z4 (sDrive35is); FM4 disc",
@@ -437,6 +461,7 @@
     },
     {
       "media": "FOR_FocusRS500_10",
+      "split_pieces": false,
       "material_map": {
         "z_gauge_emissive_alpha": "badge"
       },
@@ -465,6 +490,7 @@
     },
     {
       "media": "CIT_DS3Racing_11",
+      "split_pieces": false,
       "material_map": {
         "z_gauge_emissive_alpha": "badge"
       },
@@ -493,6 +519,7 @@
     },
     {
       "media": "LAM_ReventonRoadster_09",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The body now collides with walls and other cars.",
       "name": "2009 Lamborghini Reventon Roadster",
@@ -520,6 +547,7 @@
     },
     {
       "media": "MAS_MC12Corsa_08",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The body now collides with walls and other cars.",
       "name": "2008 Maserati MC12 Versione Corse",
@@ -545,6 +573,7 @@
     },
     {
       "media": "MER_S65AMG_12",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The body now collides with walls and other cars.",
       "name": "2012 Mercedes-Benz S65 AMG",
@@ -569,6 +598,7 @@
     },
     {
       "media": "FIA_595_68",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The body now collides with walls and other cars.",
       "name": "1968 Abarth 595 esseesse",
@@ -596,8 +626,11 @@
     },
     {
       "media": "AUD_R8GT_11",
-      "rev": 2,
-      "rev_note": "The body now collides with walls and other cars.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103-110): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "2011 Audi R8 GT",
       "sibling": "AUD_R8V10_10",
       "sibling_why": "the R8 GT is the lightened R8 V10; FM4 disc",
@@ -620,8 +653,11 @@
     },
     {
       "media": "AUD_R8GTSpyder_12",
-      "rev": 2,
-      "rev_note": "The body now collides with walls and other cars.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103-110): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "2012 Audi R8 GT Spyder",
       "sibling": "AUD_R8V10_10",
       "sibling_why": "the R8 V10 the GT Spyder derives from; FM4 disc",
@@ -644,6 +680,7 @@
     },
     {
       "media": "CHR_JeepGCSRT8_12",
+      "split_pieces": false,
       "rev": 4,
       "rev_note": "The body now collides with walls and other cars. The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -670,8 +707,11 @@
     },
     {
       "media": "DOD_ViperSRT10ACRX_12",
-      "rev": 2,
-      "rev_note": "The body now collides with walls and other cars.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's lip ends are black, not white, and its tow hook is red, with or without a livery.",
+      "kit_fixes": ["blank_trim", "tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "2010 Viper SRT10 ACR-X",
       "sibling": "DOD_ViperSRT10ACR_08",
       "sibling_why": "the ACR-X is the track-only ACR; FM4 disc",
@@ -694,6 +734,7 @@
     },
     {
       "media": "DOD_ChallengerSRT8392_12",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2012 Dodge Challenger SRT8 392",
@@ -719,6 +760,7 @@
     },
     {
       "media": "NIS_GTR_12",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The body now collides with walls and other cars.",
       "name": "2012 Nissan GT-R Black Edition",
@@ -744,6 +786,7 @@
     },
     {
       "media": "INF_IPLGCoupe_12",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The body now collides with walls and other cars.",
       "name": "2012 Infiniti IPL G Coupe",
@@ -769,6 +812,7 @@
     },
     {
       "media": "BMW_M6_13",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The body now collides with walls and other cars.",
       "name": "2013 BMW M6 Coupe",
@@ -794,6 +838,7 @@
     },
     {
       "media": "BOW_NemesisEXR_12",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2012 Bowler EXR-S",
@@ -826,6 +871,7 @@
     },
     {
       "media": "MAZ_RX3_73",
+      "split_pieces": false,
       "rev": 1,
       "name": "1973 Mazda RX-3",
       "source": "dlc",
@@ -854,6 +900,7 @@
     },
     {
       "media": "AUD_LCESportQuattro_83",
+      "split_pieces": false,
       "rev": 1,
       "name": "1983 Audi Sport quattro: LCE",
       "source": "dlc",
@@ -880,6 +927,7 @@
     },
     {
       "media": "VW_LCESciroccoR_11",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2011 Volkswagen Scirocco R LCE",
@@ -909,6 +957,7 @@
     },
     {
       "media": "FOR_LCESVTRaptor_12",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2011 Ford F-150 SVT Raptor LCE",
@@ -938,12 +987,15 @@
     },
     {
       "media": "MIT_LCELancerEvoXGSR_08",
+      "split_pieces": false,
       "material_map": {
         "z_gauge_emissive_alpha": "badge"
       },
       "material_why": "Horizon's z_gauge_emissive_alpha is a cut-out decal material (labels, icons); on FM4's opaque gauge_emissive (the default map) its clear texels drew: the hazard button drew as a solid red square and two plain white squares sat by the wheel. FM4's cockpit badge alpha-tests and blends. Chosen per car from an offline driver's-eye render, built against cut out",
-      "rev": 3,
-      "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
+      "rev": 4,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103-110): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "2008 Mitsubishi Lancer Evolution X GSR LCE",
       "source": "dlc",
       "horizon_pack": "38776C61",
@@ -969,6 +1021,7 @@
     },
     {
       "media": "DOD_LCEChargerSRT8_12",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2012 Dodge Charger SRT LCE",
@@ -996,6 +1049,7 @@
     },
     {
       "media": "LAM_AventadorJ_12",
+      "split_pieces": false,
       "rev": 1,
       "name": "2012 Lamborghini Aventador J",
       "source": "dlc",
@@ -1021,6 +1075,7 @@
     },
     {
       "media": "ALF_8CSpider_10",
+      "split_pieces": false,
       "rev": 1,
       "name": "2010 Alfa Romeo 8C Spider",
       "source": "dlc",
@@ -1047,6 +1102,7 @@
     },
     {
       "media": "BMW_M3GTS_10",
+      "split_pieces": false,
       "rev": 1,
       "name": "2010 BMW M3 GTS",
       "source": "dlc",
@@ -1073,7 +1129,11 @@
     },
     {
       "media": "FER_599XXEvolution_12",
-      "rev": 1,
+      "split_pieces": false,
+      "rev": 2,
+      "rev_note": "The hood and boot-lid pins are in the body colour.",
+      "kit_fixes": ["paint_kit"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103-110): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "2012 Ferrari 599XX Evoluzione",
       "source": "dlc",
       "horizon_pack": "38776C61",
@@ -1099,6 +1159,7 @@
     },
     {
       "media": "GUM_ApolloEnraged_12",
+      "split_pieces": false,
       "material_map": {
         "z_gauge_emissive_alpha": "badge"
       },
@@ -1132,7 +1193,13 @@
     },
     {
       "media": "LAM_GallardoLP570Spyder_12",
-      "rev": 1,
+      "split_pieces": false,
+      "rev": 2,
+      "rev_note": "The instrument cluster no longer glows white in daylight, and the Y emblems on the engine-cover stripe are green, white and red.",
+      "kit_fixes": ["stripe_kit"],
+      "kit_fixes_why": "(GitHub issue 122): kitfix.py's table for this car - the engine-cover stripe's Y emblems on the stripe-coloured material",
+      "shader_values": {"cockpit_gauge_emissive": {"MinCockpitShadow": 0.05}},
+      "shader_values_why": "(GitHub issue 122): Forza Horizon's dial-face block sets MinCockpitShadow 5 together with GaugeDirectionalAmt 0.01, which scales the lit term in Horizon's shader; FM4's shader has no GaugeDirectionalAmt (dropped), so 5 multiplied the sunlit faces fivefold and they bloomed to white. 0.05 = 5 x 0.01 (F10 replay frame-15622)",
       "name": "2012 Lamborghini Gallardo LP570-4 Spyder Performante",
       "source": "dlc",
       "horizon_pack": "AA8F5079",
@@ -1159,6 +1226,7 @@
     },
     {
       "media": "LEX_LFANurburgring_12",
+      "split_pieces": false,
       "rev": 1,
       "name": "2012 Lexus LFA Nurburgring Edition",
       "source": "dlc",
@@ -1185,6 +1253,7 @@
     },
     {
       "media": "SHE_1000_12",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2012 Shelby 1000",
@@ -1211,6 +1280,7 @@
     },
     {
       "media": "FOR_ShelbyGT500LCE_13",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The body now collides with walls and other cars.",
       "name": "2013 Ford Shelby GT500 Rockstar Energy",
@@ -1238,6 +1308,7 @@
     },
     {
       "media": "LOT_ExigeS_12",
+      "split_pieces": false,
       "material_map": {
         "z_gauge_emissive_alpha": "badge"
       },
@@ -1268,6 +1339,7 @@
     },
     {
       "media": "FER_F12_13",
+      "split_pieces": false,
       "rev": 1,
       "name": "2012 Ferrari F12berlinetta",
       "source": "dlc",
@@ -1293,7 +1365,11 @@
     },
     {
       "media": "BMW_M135i_13",
-      "rev": 1,
+      "split_pieces": false,
+      "rev": 2,
+      "rev_note": "The street rear bumper's diffuser strip is black, not white.",
+      "kit_fixes": ["blank_trim"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "2013 BMW M135i",
       "source": "dlc",
       "horizon_pack": "4E78F922",
@@ -1318,6 +1394,7 @@
     },
     {
       "media": "FOR_GTX1_06",
+      "split_pieces": false,
       "rev": 1,
       "name": "2006 Ford GTX1",
       "source": "dlc",
@@ -1344,6 +1421,7 @@
     },
     {
       "media": "HUM_H1AlphaOpenTop_06",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2006 HUMMER H1 Alpha Open Top",
@@ -1376,6 +1454,7 @@
     },
     {
       "media": "FOR_SVTRaptorHALO_12",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2011 Ford F-150 SVT Raptor: Halo Edition",
@@ -1408,6 +1487,7 @@
     },
     {
       "media": "CAD_Escalade_12",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2012 Cadillac Escalade ESV",
@@ -1437,6 +1517,7 @@
     },
     {
       "media": "HON_CivicSi_13",
+      "split_pieces": false,
       "rev": 1,
       "name": "2013 Honda Civic Si Coupe",
       "source": "dlc",
@@ -1462,6 +1543,7 @@
     },
     {
       "media": "HON_HPDRallyFit_10",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2012 Honda HPD Fit",
@@ -1489,6 +1571,7 @@
     },
     {
       "media": "HON_CivicSi_86",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The temperature and fuel gauges in the cockpit show as dials again.",
       "name": "1986 Honda Civic Si",
@@ -1520,6 +1603,7 @@
     },
     {
       "media": "TOY_FJCruiser_12",
+      "split_pieces": false,
       "material_map": {
         "z_gauge_emissive_alpha": "badge"
       },
@@ -1551,6 +1635,7 @@
     },
     {
       "media": "SUB_BRZ_13",
+      "split_pieces": false,
       "material_map": {
         "z_gauge_emissive_alpha": "badge"
       },
@@ -1582,7 +1667,11 @@
     },
     {
       "media": "ALF_ZagatoTZ3Stradale_12",
-      "rev": 1,
+      "split_pieces": false,
+      "rev": 2,
+      "rev_note": "The race front bumper's lower lip is black, not white.",
+      "kit_fixes": ["blank_trim"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "2011 Alfa Romeo TZ3 Stradale Zagato",
       "source": "dlc",
       "horizon_pack": "64A1E7AA",
@@ -1608,6 +1697,7 @@
     },
     {
       "media": "AUD_RS4Avant_13",
+      "split_pieces": false,
       "rev": 1,
       "name": "2013 Audi RS 4 Avant",
       "source": "dlc",
@@ -1634,6 +1724,7 @@
     },
     {
       "media": "FOR_F100_56",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "1956 Ford F100",
@@ -1661,6 +1752,7 @@
     },
     {
       "media": "AST_Vanquish_13",
+      "split_pieces": false,
       "material_map": {
         "z_gauge_emissive_alpha": "badge"
       },
@@ -1692,6 +1784,7 @@
     },
     {
       "media": "MER_G65AMG_13",
+      "split_pieces": false,
       "material_map": {
         "z_gauge_emissive_alpha": "badge"
       },
@@ -1723,12 +1816,15 @@
     },
     {
       "media": "LAM_Huracan_15",
+      "split_pieces": false,
       "material_map": {
         "z_gauge_emissive_alpha": "badge"
       },
       "material_why": "Horizon's z_gauge_emissive_alpha is a cut-out decal material (labels, icons); on FM4's opaque gauge_emissive (the default map) its clear texels drew: black boxes round the light and wiper icons. FM4's cockpit badge alpha-tests and blends. Chosen per car from an offline driver's-eye render, built against cut out",
-      "rev": 3,
-      "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
+      "rev": 4,
+      "rev_note": "The race rear wing's end plates are black, not white, and the exhaust tips are a light warm grey metal, not bright chrome.",
+      "kit_fixes": ["blank_trim"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "2014 Lamborghini Huracan LP 610-4",
       "game": "fh2",
       "sibling": "LAM_GallardoLP570_11",
@@ -1755,7 +1851,11 @@
     },
     {
       "media": "AUD_R8Plus_13",
-      "rev": 1,
+      "split_pieces": false,
+      "rev": 2,
+      "rev_note": "The race rear wing's end plates are black, not white, and the race front bumper's tow hook is red, with or without a livery.",
+      "kit_fixes": ["blank_trim", "tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "2013 Audi R8 Coupe V10 plus 5.2 FSI quattro",
       "game": "fh2",
       "sibling": "AUD_R8V10_10",
@@ -1781,6 +1881,7 @@
     },
     {
       "media": "FER_LaFerrari_13",
+      "split_pieces": false,
       "rev": 1,
       "name": "2013 Ferrari LaFerrari",
       "game": "fh2",
@@ -1806,6 +1907,7 @@
     },
     {
       "media": "MCL_P1_13",
+      "split_pieces": false,
       "material_map": {
         "z_gauge_emissive_alpha": "badge"
       },
@@ -1838,6 +1940,7 @@
     },
     {
       "media": "LAM_Veneno_13",
+      "split_pieces": false,
       "rev": 1,
       "name": "2013 Lamborghini Veneno",
       "game": "fh2",
@@ -1867,7 +1970,14 @@
     },
     {
       "media": "CHE_CorvetteStingray_14",
-      "rev": 1,
+      "rev": 3,
+      "rev_note": "The street front bumper's lower lip is black, not white, and the street front bumper and rear wing are Hennessey's; the black patches on the body's left door and right sill are gone; the race front bumper's tow hook stays red with a livery.",
+      "kit_fixes": ["blank_trim", "tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
+      "kit_makers": {"List_UpgradeCarBodyFrontBumper": {"1": 179}, "List_UpgradeRearWing": {"1": 179}},
+      "kit_makers_why": "(GitHub issue 107): the pick, Hennessey (179) on the street front bumper and street rear wing; its logo from the donor games' own (makelogos.PART_LOGOS)",
+      "kit_maker_rule": true,
+      "kit_maker_rule_why": "B (GitHub issue 90): the donor's kit rows on part maker 1 'Stock', whose logo decal364 is FM4's HPD picture (FM4 never puts maker 1 on a kit row); hzcar_db.kit_maker_rule gives them FM4's maker: Forza (492) on race kits, the car's own part maker on the rest",
       "name": "2014 Chevrolet Corvette Stingray",
       "game": "fh2",
       "sibling": "CHE_CorvetteGS_10",
@@ -1892,6 +2002,7 @@
     },
     {
       "media": "VAU_Astra_12",
+      "split_pieces": false,
       "rev": 1,
       "name": "2012 Vauxhall Astra VXR",
       "game": "fh2",
@@ -1917,6 +2028,7 @@
     },
     {
       "media": "FOR_MustangBoss302_69",
+      "split_pieces": false,
       "rev": 1,
       "name": "1969 Ford Mustang Boss 302",
       "game": "fh2",
@@ -1944,7 +2056,13 @@
     },
     {
       "media": "FOR_Capri_74",
-      "rev": 1,
+      "split_pieces": false,
+      "rev": 2,
+      "rev_note": "The Street Front Bumper's Cibie lamp covers are white, not body colour, and no bumper shadow stays on the body when a bumper is removed.",
+      "kit_fixes": ["paint_kit", "bumper_strip"],
+      "kit_fixes_why": "(GitHub issue 103): kitfix.py's table for this car - the Street Front Bumper's Cibie covers on the paint over see-through texels; the stock bumpers' baked shade moved with the bumpers (bumper_strip)",
+      "kit_parts": {"List_UpgradeCarBodyFrontBumper": {"4": 26}, "List_UpgradeCarBodyRearBumper": {"4": 53}},
+      "kit_parts_why": "FH2's remove-bumper rows name part string 0, which FM4 lacks; FM4's own BumperFz (26) / BumperRz (53), so the bumper strip's unshaded part (kitfix bumper_strip) draws with them",
       "name": "1974 Ford Capri RS3100",
       "game": "fh2",
       "sibling": "FOR_EscortRS1800_77",
@@ -1969,6 +2087,7 @@
     },
     {
       "media": "FER_250GTLusso_63",
+      "split_pieces": false,
       "rev": 1,
       "name": "1962 Ferrari 250 GT Berlinetta Lusso",
       "game": "fh2",
@@ -1994,7 +2113,11 @@
     },
     {
       "media": "MAS_Tipo61_60",
-      "rev": 1,
+      "split_pieces": false,
+      "rev": 2,
+      "rev_note": "The race front bumper's headlamp covers are yellow, not red.",
+      "kit_fixes": ["lamp_cover"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "1961 Maserati Tipo 61 Birdcage",
       "game": "fh2",
       "sibling": "MAS_300S_57",
@@ -2023,6 +2146,7 @@
     },
     {
       "media": "ALF_GiuliaTZ2_65",
+      "split_pieces": false,
       "rev": 1,
       "name": "1965 Alfa Romeo Giulia TZ2",
       "game": "fh2",
@@ -2050,8 +2174,11 @@
     },
     {
       "media": "REN_AlpineA110_73",
-      "rev": 2,
-      "rev_note": "The race front bumper's headlamp covers are yellow, not red.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "No bumper shadow stays on the body when a bumper is removed.",
+      "kit_fixes": ["bumper_strip"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body (bumper_strip: the shade moves with the bumper)",
       "name": "1973 Renault Alpine A110 1600S",
       "game": "fh2",
       "sibling": "LAN_Stratos_74",
@@ -2092,6 +2219,7 @@
     },
     {
       "media": "JEE_WillysMB_45",
+      "split_pieces": false,
       "rev": 1,
       "name": "1945 Jeep Willys MB",
       "game": "fh2",
@@ -2119,8 +2247,13 @@
     },
     {
       "media": "VW_Type2_63",
-      "rev": 2,
-      "rev_note": "FM4's own chase camera.",
+      "split_pieces": false,
+      "rev": 4,
+      "rev_note": "The race front bumper and race wing are black, not white, and no stock bumper shadow stays on the body when the bumpers are changed or removed.",
+      "kit_fixes": ["stripe_kit", "bumper_shade", "bumper_strip"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
+      "kit_maker_rule": true,
+      "kit_maker_rule_why": "B (GitHub issue 90): the donor's kit rows on part maker 1 'Stock', whose logo decal364 is FM4's HPD picture (FM4 never puts maker 1 on a kit row); hzcar_db.kit_maker_rule gives them FM4's maker: Forza (492) on race kits, the car's own part maker on the rest",
       "name": "1963 Volkswagen Type 2 De Luxe",
       "game": "fh2",
       "sibling": "VW_Beetle_66",
@@ -2146,6 +2279,7 @@
     },
     {
       "media": "MAS_GranTurismo_08",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "eye",
@@ -2176,6 +2310,7 @@
     },
     {
       "media": "FER_11_550Maranello_05",
+      "split_pieces": false,
       "rev": 1,
       "name": "2005 Ferrari #11 Larbre Competition 550 Maranello GTS",
       "game": "fm3",
@@ -2205,8 +2340,13 @@
     },
     {
       "media": "POR_BoxsterS_03",
-      "rev": 3,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 4,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery. The reversing lamps no longer blow out into a large white halo in reverse gear.",
+      "shader_values": {"reverse_light_lod0": {"ReverseLightColor": [0.98, 0.98, 0.98, 1.0]}},
+      "shader_values_why": "Lit (reverse gear), FM3's ReverseLightColor 5.0 (FM4 raises it to about 44 with its gamma) drew the lamps saturated white with a large bloom halo; 0.98 puts the lit lamp at the level of FM4's own Solstice GXP and the Solstice port (exposed level 0.22, against 0.21-0.27; no lamp pixel at the scene's ceiling) in the F10 replay (frame-93443)",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103-110): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "countdown_anchor": "grips_xy",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, fore-aft as built (the grips' own z would put the camera at the seat)",
       "name": "2003 Porsche Boxster S",
@@ -2237,8 +2377,13 @@
     },
     {
       "media": "POR_CaymanS_06",
-      "rev": 3,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 4,
+      "rev_note": "The race front bumper's lip in silver grey, the stock spoiler under the race wing and the wheels' silver centre caps; the race wing at its true size. The reversing lamps no longer blow out into a large white halo in reverse gear.",
+      "shader_values": {"reverse_light_lod0": {"ReverseLightColor": [0.88, 0.88, 0.88, 1.0]}},
+      "shader_values_why": "Lit (reverse gear), FM3's ReverseLightColor 5.0 (FM4 raises it to about 44 with its gamma) drew the lamps saturated white with a large bloom halo; 0.88 puts the lit lamp at the level of FM4's own Solstice GXP and the Solstice port (exposed level 0.24, against 0.21-0.27; no lamp pixel at the scene's ceiling) in the F10 replay (frame-79882)",
+      "model_cut": "cayman987_kits",
+      "model_cut_why": "(GitHub issue 63): FM3's race bumper lip mapped on the white chrome swatch (a flat white strip; silver grey as the 987's sport-package lip now), the stowed stock spoiler hidden under the race wing (its open recess read as a dark smudge), the wheel's centre cap on wheel_emblem (drawn white): carcut.py cayman987_kits",
       "countdown_anchor": "grips",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; PartId 9 at the cockpit's grips' midpoint, FM4's own rule",
       "name": "2006 Porsche Cayman S",
@@ -2267,11 +2412,14 @@
     },
     {
       "media": "CHE_Cobalt_05",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
       "countdown_anchor": "grips_xy",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, fore-aft as built (the grips' own z would put the camera at the seat)",
       "name": "2005 Chevrolet Cobalt SS Coupe",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 105-110): kitfix.py's table for this car - the race tow hook onto an opaque red swatch",
       "game": "fm3",
       "sibling": "CHE_CobaltSS_10",
       "sibling_why": "FM4's Cobalt SS Turbocharged '10: the same coupe body; FM4 disc",
@@ -2298,11 +2446,14 @@
     },
     {
       "media": "PON_GTO_04",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery. The RMR front bumper no longer shows dark smudges on its lower panels.",
       "countdown_anchor": "eye",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, the camera FM4's median 0.19 m behind the race eye (the grips' z frames it worse)",
       "name": "2004 Pontiac GTO",
+      "kit_fixes": ["tow_hook", "kit_shade"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 105-110): kitfix.py's table for this car - the race tow hook onto an opaque red swatch; the RMR front bumper's blotchy baked shade (FM3's per-vertex ambient) pulled toward its panel's median (stronger, 85 %)",
       "game": "fm3",
       "sibling": "PON_GTO_06",
       "sibling_why": "FM4's GTO '06: the same car two model years on; FM4 disc",
@@ -2328,6 +2479,7 @@
     },
     {
       "media": "PON_GTO_68",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -2360,6 +2512,7 @@
     },
     {
       "media": "HON_16_NSX_03",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -2391,6 +2544,7 @@
     },
     {
       "media": "ACU_42_NSX_02",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "eye",
@@ -2421,6 +2575,7 @@
     },
     {
       "media": "AUD_1_RS6_03",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "eye",
@@ -2451,6 +2606,7 @@
     },
     {
       "media": "VOL_24_S60R_04",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -2481,8 +2637,13 @@
     },
     {
       "media": "PON_Solstice_06",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The aftermarket bumpers' Pontiac badges are red and silver, and the reversing lamps no longer look lit; the race front bumper's tow hook stays red with a livery; the RK Sport rear bumper's lower panel is black and its second exhaust opening has a tip and pipe; the reversing lamps are no brighter than FM4's own Solstice GXP's.",
+      "shader_values": {"reverse_light_lod0": {"PaintScale": 0.1, "ReverseLightColor": [0.371, 0.371, 0.371, 1.0]}, "reverse_light": {"ReverseLightColor": [0.371, 0.371, 0.371, 1.0]}},
+      "shader_values_why": "(GitHub issue 74): FM4's default reverse_light_lod0 PaintScale 0.3 draws the unlit reversing lamps nearly white; 0.1 as some of FM4's own cars; lit (reverse gear), the port's light-sheet texel x FM4's default ReverseLightColor 1.0 drew a large bloom halo: 0.371 (0.1 linear after FM4's gamma) matches the lamp faces of FM4's own Solstice GXP (ReverseLightColor 3.0 on a darker texel) in the F10 replays (frame-14099 / 14123)",
+      "kit_fixes": ["kit_badge", "tow_hook", "blank_trim", "mirror_part"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "countdown_anchor": "eye",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, the camera FM4's median 0.19 m behind the race eye (the grips' z frames it worse)",
       "name": "2006 Pontiac Solstice",
@@ -2511,6 +2672,7 @@
     },
     {
       "media": "DOD_SRT4_03",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -2542,6 +2704,7 @@
     },
     {
       "media": "TOY_MR2TomsT020_95",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -2572,8 +2735,11 @@
     },
     {
       "media": "TOY_MRSTomsW123_02",
-      "rev": 2,
-      "rev_note": "FM4's own chase camera.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, not black, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "name": "2002 Toyota Tom's W123 MR-S",
       "game": "fm3",
       "sibling": "TOY_MRS_02",
@@ -2600,6 +2766,7 @@
     },
     {
       "media": "AUD_4_R8_01",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2001 Audi #4 Johansson Motorsport R8",
@@ -2630,6 +2797,7 @@
     },
     {
       "media": "AUD_5_R8_04",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2004 Audi #5 Audi Sport Japan Team Goh R8",
@@ -2660,6 +2828,7 @@
     },
     {
       "media": "AUD_1_S4_02",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -2690,6 +2859,7 @@
     },
     {
       "media": "MCL_41_McLarenF1GTR_97",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "eye",
@@ -2722,6 +2892,7 @@
     },
     {
       "media": "CAD_16_CTSV_04",
+      "split_pieces": false,
       "rev": 1,
       "name": "2004 Cadillac #16 Team Cadillac CTS-V",
       "game": "fm3",
@@ -2751,6 +2922,7 @@
     },
     {
       "media": "CHE_31_CorvetteZ06_05",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "eye",
@@ -2781,6 +2953,7 @@
     },
     {
       "media": "CHE_99_CorvetteZ06_05",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "eye",
@@ -2811,6 +2984,7 @@
     },
     {
       "media": "CHE_73_CorvetteZ06_03",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "eye",
@@ -2842,10 +3016,13 @@
     },
     {
       "media": "DOD_1_ViperGTSR_02",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The in-car shot of the race countdown now looks past the driver's seat.",
       "countdown_anchor": "grips_xy",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, fore-aft as built (the grips' own z would put the camera at the seat)",
+      "countdown_forward_m": 0.098,
+      "countdown_forward_m_why": "(GitHub issue 144): the countdown's in-car camera stood 5 cm behind the back of the driver's seat and filmed only the seat (offline); this puts it 5 cm in front of that panel, as FM4's own Viper GTS-R '03 (the same cockpit) keeps it 0.5-2 cm in front of its own",
       "name": "2002 Dodge #1 Team Zakspeed Viper GTS-R",
       "game": "fm3",
       "sibling": "DOD_126_ViperGTSR_03",
@@ -2873,6 +3050,7 @@
     },
     {
       "media": "DOD_22_ViperCC_04",
+      "split_pieces": false,
       "rev": 1,
       "name": "2004 Dodge #22 3R-Racing Viper Competition Coupe",
       "game": "fm3",
@@ -2900,6 +3078,7 @@
     },
     {
       "media": "DOD_23_ViperCC_03",
+      "split_pieces": false,
       "rev": 1,
       "name": "2003 Dodge #23 Magellan Financial Viper Competition Coupe",
       "game": "fm3",
@@ -2927,10 +3106,13 @@
     },
     {
       "media": "DOD_57_ViperGTSR_00",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The in-car shot of the race countdown now looks past the driver's seat.",
       "countdown_anchor": "grips_xy",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, fore-aft as built (the grips' own z would put the camera at the seat)",
+      "countdown_forward_m": 0.098,
+      "countdown_forward_m_why": "(GitHub issue 144): the countdown's in-car camera stood 5 cm behind the back of the driver's seat and filmed only the seat (offline); this puts it 5 cm in front of that panel, as FM4's own Viper GTS-R '03 (the same cockpit) keeps it 0.5-2 cm in front of its own",
       "name": "2000 Dodge #57 Carsport Holland Viper GTS-R",
       "game": "fm3",
       "sibling": "DOD_126_ViperGTSR_03",
@@ -2958,6 +3140,7 @@
     },
     {
       "media": "FER_72_550Maranello_03",
+      "split_pieces": false,
       "rev": 1,
       "name": "2003 Ferrari #72 Team Alphand Aventures 550 Maranello GTS",
       "game": "fm3",
@@ -2987,6 +3170,7 @@
     },
     {
       "media": "FER_88_550Maranello_03",
+      "split_pieces": false,
       "rev": 1,
       "name": "2003 Ferrari #88 Veloqx / Prodrive Racing 550 Maranello",
       "game": "fm3",
@@ -3016,6 +3200,7 @@
     },
     {
       "media": "FOR_10_Mustang_04",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -3046,6 +3231,7 @@
     },
     {
       "media": "HON_8_NSX_05",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -3077,6 +3263,7 @@
     },
     {
       "media": "MAS_35_MC12_05",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -3109,6 +3296,7 @@
     },
     {
       "media": "MAS_9_MC12_05",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -3141,8 +3329,11 @@
     },
     {
       "media": "POR_55_911GT3Cup_05",
-      "rev": 3,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 4,
+      "rev_note": "The reversing lamps light up clearly in reverse gear; they were barely visible.",
+      "shader_values": {"reverse_light_lod0": {"ReverseLightColor": [2.7, 2.7, 2.7, 1.0]}, "reverse_light": {"ReverseLightColor": [2.7, 2.7, 2.7, 1.0]}},
+      "shader_values_why": "FM3 names this car's block reverse_light_LOD0 (ReverseLightColor 13.6), which FM4 does not match (its lamps drew at the default 1.0: c89 1); 2.7 on the lower-case materials gives c89 10.2: its lens is small and mostly dark, so the lit face matches the GT3 Cup the that the player found fine at 1.0 (face mean 219 against 218 in frame-26621; its few bright texels at the ceiling, no halo) in that F10 replayed",
       "countdown_anchor": "grips_xy",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, fore-aft as built (the grips' own z would put the camera at the seat)",
       "name": "2005 Porsche #55 Applied Materials 911 GT3 Cup",
@@ -3171,6 +3362,7 @@
     },
     {
       "media": "NIS_23_GTR_03",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -3203,6 +3395,7 @@
     },
     {
       "media": "SAL_26_S7R_01",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -3233,6 +3426,7 @@
     },
     {
       "media": "TOY_35_Supra_04",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -3265,6 +3459,7 @@
     },
     {
       "media": "TOY_36_Supra_05",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "eye",
@@ -3297,8 +3492,11 @@
     },
     {
       "media": "POR_3_911GT3Cup_05",
-      "rev": 3,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 4,
+      "rev_note": "The reversing lamps no longer blow out into a large white halo in reverse gear.",
+      "shader_values": {"reverse_light_lod0": {"ReverseLightColor": [1.0, 1.0, 1.0, 1.0]}},
+      "shader_values_why": "Lit (reverse gear), FM3's ReverseLightColor 10.59 (FM4 raises it to about 256 with its gamma) drew the lamps saturated with a bloom halo, as the CTS-V '08's; 1.0 is set from this car's lens texel against the CTS-V's (lights sheet rasterised under the lamp's triangles: mean linear 0.600 against 0.587, 1.0 = (0.587 / 0.600) ^ (1 / 2.33)), an estimate with no F10 of this car",
       "countdown_anchor": "eye",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, the camera FM4's median 0.19 m behind the race eye (the grips' z frames it worse)",
       "name": "2005 Porsche #3 Lechner Racing School Team 1 911 GT3 Cup",
@@ -3327,8 +3525,11 @@
     },
     {
       "media": "POR_82_911GT3Cup_06",
-      "rev": 3,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 4,
+      "rev_note": "The reversing lamps no longer blow out into a large white halo in reverse gear.",
+      "shader_values": {"reverse_light_lod0": {"ReverseLightColor": [1.0, 1.0, 1.0, 1.0]}},
+      "shader_values_why": "Lit (reverse gear), FM3's ReverseLightColor 10.59 (FM4 raises it to about 256 with its gamma) drew the lamps saturated with a bloom halo, as the CTS-V '08's; 1.0 is set from this car's lens texel against the CTS-V's (lights sheet rasterised under the lamp's triangles: mean linear 0.600 against 0.587, 1.0 = (0.587 / 0.600) ^ (1 / 2.33)), an estimate with no F10 of this car",
       "countdown_anchor": "eye",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, the camera FM4's median 0.19 m behind the race eye (the grips' z frames it worse)",
       "name": "2006 Porsche #82 Red Bull 911 GT3 Cup",
@@ -3357,6 +3558,7 @@
     },
     {
       "media": "TOY_25_Supra_06",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -3389,6 +3591,7 @@
     },
     {
       "media": "POR_5_911GT3RSR_05",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -3420,6 +3623,7 @@
     },
     {
       "media": "SAL_11_S7R_02",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -3450,6 +3654,7 @@
     },
     {
       "media": "PAN_81_EsperanteGTLM_06",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -3482,8 +3687,11 @@
     },
     {
       "media": "PEU_8_908_07",
-      "rev": 2,
-      "rev_note": "FM4's own chase camera.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The in-car shot of the race countdown now frames the steering wheel, as on the No. 9.",
+      "countdown_anchor": "grips",
+      "countdown_anchor_why": "(GitHub issue 133): PartId 9 was FM3's PartId 4, 31 cm ahead of the grips, so the countdown's in-car camera sat 3.5 cm behind the race eye looking steeply down (the wheel's top -19.9 degrees, beyond all of FM4's cars); at the grips it is the camera of FM4's own 908 (the same cockpit), -8.8",
       "name": "2007 Peugeot #8 Peugeot Sport 908",
       "game": "fm3",
       "sibling": "PEU_9_908_09",
@@ -3510,6 +3718,7 @@
     },
     {
       "media": "AUD_8_R10_06",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2006 Audi #8 Audi Sport Team Joest Audi R10 TDI",
@@ -3538,6 +3747,7 @@
     },
     {
       "media": "POR_996GT1_98",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "1998 Porsche 911 GT1 Strassenversion",
@@ -3566,8 +3776,11 @@
     },
     {
       "media": "POR_997GT2_08",
-      "rev": 3,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 4,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103-110): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "countdown_anchor": "grips_xy",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, fore-aft as built (the grips' own z would put the camera at the seat)",
       "name": "2008 Porsche 911 GT2 (997)",
@@ -3596,6 +3809,7 @@
     },
     {
       "media": "PEU_1_207_DLC",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -3626,6 +3840,7 @@
     },
     {
       "media": "POR_45_GT3RSR_08",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -3656,8 +3871,11 @@
     },
     {
       "media": "POR_Cayenne_09",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's side grilles are black, not white, and the Gemballa rear bumper's exhaust tips are chrome, not white.",
+      "kit_fixes": ["blank_trim"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "countdown_anchor": "grips",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; PartId 9 at the cockpit's grips' midpoint, FM4's own rule",
       "name": "2009 Porsche Cayenne Turbo S",
@@ -3686,6 +3904,7 @@
     },
     {
       "media": "CHE_Aveo5_09",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "eye",
@@ -3716,6 +3935,7 @@
     },
     {
       "media": "CHE_50_CorvetteC5R_03",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -3746,6 +3966,7 @@
     },
     {
       "media": "POR_5_GT1_98",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "1998 Porsche #5 Zakspeed Racing 911 GT1-98",
@@ -3776,6 +3997,7 @@
     },
     {
       "media": "AUD_A4Touring_08",
+      "split_pieces": false,
       "rev": 1,
       "name": "2008 Audi A4 Touring Car",
       "game": "fm3",
@@ -3805,6 +4027,7 @@
     },
     {
       "media": "MER_CClassTouring_08",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2008 Mercedes-Benz C-Class Touring Car",
@@ -3835,8 +4058,11 @@
     },
     {
       "media": "BMW_X5_09",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103-110): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "countdown_anchor": "grips_xy",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, fore-aft as built (the grips' own z would put the camera at the seat)",
       "name": "2009 BMW Motorsport X5 xDrive48i",
@@ -3865,6 +4091,7 @@
     },
     {
       "media": "NIS_12_GTR_08",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -3895,6 +4122,7 @@
     },
     {
       "media": "TOY_36_SC430_08",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -3926,6 +4154,7 @@
     },
     {
       "media": "FER_71_F430GT_08",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2008 Ferrari #71 Tafel Racing F430GT",
@@ -3955,6 +4184,7 @@
     },
     {
       "media": "FER_30_333SP_98",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -3987,8 +4217,11 @@
     },
     {
       "media": "CHE_MonteCarloSSStockCar_07",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103-110): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "countdown_anchor": "eye",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, the camera FM4's median 0.19 m behind the race eye (the grips' z frames it worse)",
       "name": "2008 Chevrolet Monte Carlo SS Stock Car",
@@ -4019,8 +4252,11 @@
     },
     {
       "media": "FOR_FusionStockCar_07",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103-110): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "countdown_anchor": "eye",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, the camera FM4's median 0.19 m behind the race eye (the grips' z frames it worse)",
       "name": "2008 Ford Fusion Stock Car",
@@ -4051,10 +4287,13 @@
     },
     {
       "media": "DOD_ChargerStockCar_07",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The in-car shot of the race countdown now looks past the driver's seat.",
       "countdown_anchor": "grips",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; PartId 9 at the cockpit's grips' midpoint, FM4's own rule",
+      "countdown_forward_m": 0.132,
+      "countdown_forward_m_why": "(GitHub issue 144): the countdown's in-car camera stood 8 cm behind the back of the driver's seat and filmed only the seat (offline, the same cockpit as the Xbox 360 Charger's but its seat 9 cm further forward); this puts it 5 cm in front of that panel, as FM4's own Monte Carlo SS stock car '11 keeps it 0.5-2 cm in front of its own",
       "name": "2008 Dodge Charger Stock Car",
       "game": "fm3",
       "sibling": "CHE_2_MonteCarloSS_11",
@@ -4083,6 +4322,7 @@
     },
     {
       "media": "FOR_01_Falcon_09",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -4114,6 +4354,7 @@
     },
     {
       "media": "HOL_33_CommodoreVE_09",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -4145,6 +4386,7 @@
     },
     {
       "media": "PAN_50_LMP01_02",
+      "split_pieces": false,
       "rev": 1,
       "name": "2002 Panoz #50 Panoz Motor Sports LMP-01",
       "game": "fm3",
@@ -4174,7 +4416,11 @@
     },
     {
       "media": "CAD_8_CTSV_08",
-      "rev": 1,
+      "split_pieces": false,
+      "rev": 2,
+      "rev_note": "The reversing lamps no longer blow out into a large white halo in reverse gear.",
+      "shader_values": {"reverse_light_lod0": {"ReverseLightColor": [1.0, 1.0, 1.0, 1.0]}},
+      "shader_values_why": "Lit (reverse gear), FM3's ReverseLightColor 10.59 (FM4 raises it to about 256 with its gamma) on this lights sheet drew the lamps saturated white with a large bloom halo; 1.0 puts the lit lamp at FM4's own Solstice GXP's level (lamp face mean 175 against the GXP's 183, no halo) in the F10 replay (frame-85902 against frame-14123)",
       "name": "2008 Cadillac #8 Remington Shaving CTS-V",
       "game": "fm3",
       "sibling": "CAD_CTSV_04",
@@ -4203,6 +4449,7 @@
     },
     {
       "media": "NIS_23_R390_97",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -4233,6 +4480,7 @@
     },
     {
       "media": "CHE_4_CorvetteC6R_07",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "FM4's own chase camera.",
       "name": "2007 Chevrolet #4 Corvette Racing C6.R",
@@ -4261,6 +4509,7 @@
     },
     {
       "media": "HOL_39_CommodoreVE_09",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -4292,6 +4541,7 @@
     },
     {
       "media": "HOL_2_CommodoreVE_09",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -4323,6 +4573,7 @@
     },
     {
       "media": "HOL_51_CommodoreVE_09",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -4354,6 +4605,7 @@
     },
     {
       "media": "FOR_5_FGFalcon_09",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -4385,6 +4637,7 @@
     },
     {
       "media": "FOR_9_FGFalcon_09",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -4416,6 +4669,7 @@
     },
     {
       "media": "AST_008_DBR9_08",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -4447,6 +4701,7 @@
     },
     {
       "media": "FOR_25_FGFalcon_09",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -4478,6 +4733,7 @@
     },
     {
       "media": "HYU_GenesisCoupeHKS_10",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -4508,8 +4764,11 @@
     },
     {
       "media": "BMW_M5GameStop_09",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103-110): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "countdown_anchor": "grips_xy",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, fore-aft as built (the grips' own z would put the camera at the seat)",
       "name": "2009 BMW Motorsport GameStop M5 E60",
@@ -4540,8 +4799,11 @@
     },
     {
       "media": "BMW_M5MicroMania_09",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103-110): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "countdown_anchor": "grips_xy",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, fore-aft as built (the grips' own z would put the camera at the seat)",
       "name": "2009 BMW Motorsport MicroMania M5 E60",
@@ -4572,6 +4834,7 @@
     },
     {
       "media": "BMW_M3GAME_09",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -4602,8 +4865,11 @@
     },
     {
       "media": "BMW_M5Walmart_09",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103-110): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "countdown_anchor": "grips_xy",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, fore-aft as built (the grips' own z would put the camera at the seat)",
       "name": "2009 BMW Motorsport Walmart M5 E60",
@@ -4634,11 +4900,14 @@
     },
     {
       "media": "MIT_LancerEvoXGSRGameStation_08",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
       "countdown_anchor": "grips",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; PartId 9 at the cockpit's grips' midpoint, FM4's own rule",
       "name": "2008 Mitsubishi Gamestation Lancer Evolution X GSR",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 105-110): kitfix.py's table for this car - the race tow hook onto an opaque red swatch",
       "game": "fm3",
       "sibling": "MIT_LancerEvoXGSR_08",
       "sibling_why": "FM4's Lancer Evolution X GSR '08: the same car; FM4 disc",
@@ -4664,8 +4933,11 @@
     },
     {
       "media": "AUD_R8Community_10",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103-110): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "countdown_anchor": "grips_xy",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, fore-aft as built (the grips' own z would put the camera at the seat)",
       "name": "2010 Audi R8 5.2 Community Edition",
@@ -4696,6 +4968,7 @@
     },
     {
       "media": "ACU_ForzaNSX_05",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "eye",
@@ -4726,8 +4999,11 @@
     },
     {
       "media": "AST_ForzaDB9_05",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The reversing lamps no longer blow out into a large white halo in reverse gear.",
+      "shader_values": {"reverse_light_lod0": {"ReverseLightColor": [1.3, 1.3, 1.3, 1.0]}, "reverse_light": {"ReverseLightColor": [1.3, 1.3, 1.3, 1.0]}},
+      "shader_values_why": "Lit (reverse gear), FM3's ReverseLightColor 10.0 (FM4 raises it to about 224 with its gamma) drew the lamps saturated with a bloom halo, as the CTS-V '08's; 1.3 is set from this car's lens texel against the CTS-V's (lights sheet rasterised under the lamp's triangles: mean linear 0.319 against 0.587, 1.3 = (0.587 / 0.319) ^ (1 / 2.33)), an estimate with no F10 of this car",
       "countdown_anchor": "grips_xy",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, fore-aft as built (the grips' own z would put the camera at the seat)",
       "name": "2005 Aston Martin Forza Motorsport DB9 Coupe",
@@ -4756,11 +5032,14 @@
     },
     {
       "media": "NIS_ForzaFairladyZ_03",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
       "countdown_anchor": "eye",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, the camera FM4's median 0.19 m behind the race eye (the grips' z frames it worse)",
       "name": "2003 Nissan Forza Motorsport Fairlady Z",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 105-110): kitfix.py's table for this car - the race tow hook onto an opaque red swatch",
       "game": "fm3",
       "sibling": "NIS_FairladyZ_03",
       "sibling_why": "FM4's Fairlady Z '03: the car the edition is built on; FM4's 2001-2005 Model Year Car Pack (disc 2)",
@@ -4786,10 +5065,13 @@
     },
     {
       "media": "DOD_Xbox360Charger_08",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The in-car shot of the race countdown now looks past the driver's seat.",
       "countdown_anchor": "grips_xy",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, fore-aft as built (the grips' own z would put the camera at the seat)",
+      "countdown_forward_m": 0.1135,
+      "countdown_forward_m_why": "(GitHub issue 144): the countdown's in-car camera stood 6 cm behind the back of the driver's seat and filmed only the seat; this puts it 5 cm in front of that panel, as FM4's own Monte Carlo SS stock car '11 keeps it 0.5-2 cm in front of its own",
       "name": "2008 Dodge Xbox 360 Charger Stock Car",
       "game": "fm3",
       "sibling": "CHE_2_MonteCarloSS_11",
@@ -4818,6 +5100,7 @@
     },
     {
       "media": "AUD_ForzaR8V10_10",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -4848,6 +5131,7 @@
     },
     {
       "media": "MIN_CoupeConcept_10",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -4878,8 +5162,11 @@
     },
     {
       "media": "AUD_R8Ultimate_10",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
+      "kit_fixes": ["tow_hook"],
+      "kit_fixes_why": "(GitHub issues 74, 83-90, 103-110): kitfix.py's table for this car - the kit parts the source mapped on the wrong texel, or the stock bumper's baked shade left on the body",
       "countdown_anchor": "grips_xy",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, fore-aft as built (the grips' own z would put the camera at the seat)",
       "name": "2010 Audi Forza Ultimate R8 5.2 FSI quattro",
@@ -4908,6 +5195,7 @@
     },
     {
       "media": "AUD_TTUltimate_10",
+      "split_pieces": false,
       "rev": 2,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -4940,6 +5228,7 @@
     },
     {
       "media": "AUD_R15Ultimate_09",
+      "split_pieces": false,
       "rev": 1,
       "name": "2009 Audi Forza Ultimate R15 TDI",
       "game": "fm3",
@@ -4968,6 +5257,7 @@
     },
     {
       "media": "DOD_ChargerFast7_70",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The body now collides with walls and other cars all round.",
       "name": "1970 Dodge Charger R/T",
@@ -5003,6 +5293,7 @@
     },
     {
       "media": "DOD_ChargerFast7_15",
+      "split_pieces": false,
       "rev": 4,
       "rev_note": "The paint shop (Paint Car, Apply Decals, Tint Windows) no longer gets stuck loading. Vinyls: the car now has its own vinyl sides.",
       "name": "2015 Dodge Charger",
@@ -5036,6 +5327,7 @@
     },
     {
       "media": "DOD_ChallengerFast7_15",
+      "split_pieces": false,
       "rev": 3,
       "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips_xy",
@@ -5072,6 +5364,7 @@
     },
     {
       "media": "PLY_RoadRunnerFast7_70",
+      "split_pieces": false,
       "rev": 5,
       "rev_note": "The paint shop (Paint Car, Apply Decals, Tint Windows) no longer gets stuck loading. The in-car shot of the race countdown now looks over the steering wheel. Vinyls: the car now has its own vinyl sides.",
       "countdown_anchor": "eye",
@@ -5111,6 +5404,7 @@
     },
     {
       "media": "PLY_CudaFast7_70",
+      "split_pieces": false,
       "rev": 5,
       "rev_note": "The paint shop (Paint Car, Apply Decals, Tint Windows) no longer gets stuck loading. The in-car shot of the race countdown now looks over the steering wheel. Vinyls: the car now has its own vinyl sides.",
       "countdown_anchor": "eye",
@@ -5148,6 +5442,7 @@
     },
     {
       "media": "JEE_WranglerFast7_13",
+      "split_pieces": false,
       "rev": 4,
       "rev_note": "The body now collides with walls and other cars all round. The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "grips",
@@ -5193,6 +5488,7 @@
     },
     {
       "media": "NIS_GTRFast7_12",
+      "split_pieces": false,
       "rev": 4,
       "rev_note": "The body now collides with walls and other cars all round. The in-car shot of the race countdown now looks over the steering wheel.",
       "countdown_anchor": "eye",
@@ -5228,8 +5524,11 @@
     },
     {
       "media": "TOY_SupraFast7_98",
-      "rev": 2,
-      "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+      "split_pieces": false,
+      "rev": 3,
+      "rev_note": "A rear bumper option shows Toyota in the upgrade shop instead of the HPD logo.",
+      "kit_maker_rule": true,
+      "kit_maker_rule_why": "B (GitHub issue 90): the donor's kit rows on part maker 1 'Stock', whose logo decal364 is FM4's HPD picture (FM4 never puts maker 1 on a kit row); hzcar_db.kit_maker_rule gives them FM4's maker: Forza (492) on race kits, the car's own part maker on the rest",
       "countdown_anchor": "grips_xy",
       "countdown_anchor_why": "The countdown's in-car camera looked through the wheel's top; the grips' x and height, fore-aft as built (the grips' own z would put the camera at the seat) (supersedes the anchor by the decision)",
       "name": "1998 Toyota Supra",
@@ -5262,6 +5561,7 @@
     },
     {
       "media": "MAS_GhibliFast7_14",
+      "split_pieces": false,
       "rev": 4,
       "rev_note": "The paint shop (Paint Car, Apply Decals, Tint Windows) no longer gets stuck loading. Vinyls: the car now has its own vinyl sides.",
       "name": "2014 Maserati Ghibli S",

@@ -76,6 +76,10 @@ REXCVAR_DEFINE_INT32(fm4_renderer_base_resolution, -1, "FM4",
                      "BASE RESOLUTION with the exact scales: 0 FULL, 1 ULTRA QUALITY, 2 QUALITY, 3 BALANCED, 4 "
                      "PERFORMANCE, 5 ULTRA PERFORMANCE (0.77, 2/3, 0.58, 1/2, 1/3 of the output per side); "
                      "-1 (never chosen) the step nearest what fm4_renderer_fsr_scene_scale drew");
+REXCVAR_DEFINE_STRING(fm4_graphics_preset, "", "FM4",
+                      "PC GRAPHICS > PRESET as last picked or shown: low, default, ultra, extreme, "
+                      "steam_deck (the Linux build's), custom; the row reads it while its rows hold. Empty (a "
+                      "file saved before it): the row reads what the rows add up to");
 REXCVAR_DECLARE(int32_t, fm4_renderer_fsr_scene_scale);  // gpu\shadow_capture.cpp
 FM4_DEV_CVAR_STRING(fm4_debug_keys, "", "FM4",
                     "Test runs: key binds pressed at set times, as from the keyboard: "
@@ -271,6 +275,7 @@ constexpr const char* kKeys[] = {"fullscreen",
                                  "fm4_renderer_fsr_scene_scale",
                                  "fm4_renderer_base_resolution",
                                  "fm4_renderer_fsr_sharpness",
+                                 "fm4_graphics_preset",  // PRESET
 #if FM4_HAS_STREAMLINE
                                  "fm4_frame_generation",
                                  "fm4_low_latency",
@@ -1458,7 +1463,8 @@ std::vector<Setting> Build(const Values& value, const std::vector<Mode>& modes, 
               "B stops it. Your career and replays are not changed.");
   benchmark.choices = {PadWord("PRESS A")};
 
-  // PRESET: no cvar; what the rows above add up to.
+  // PRESET: what the rows above add up to, the choice last picked (fm4_graphics_preset) while
+  // its rows hold: a Linux page whose rows both STEAM DECK and DEFAULT hold reads the one picked.
   Setting& preset = rows[kPreset];
   preset.label = "PRESET";
 #if defined(_WIN32)
@@ -1473,7 +1479,8 @@ std::vector<Setting> Build(const Values& value, const std::vector<Mode>& modes, 
       "full screen resolution. Changing a detail row yourself shows CUSTOM.";
 #endif
   for (std::string_view name : presets::Names(kLinuxBuild)) preset.choices.emplace_back(name);
-  preset.current = MatchPreset([&rows](Row row) { return rows[row].current; });
+  preset.current = MatchPreset([&rows](Row row) { return rows[row].current; },
+                               presets::SavedChoice(value(presets::kSavedKey), kLinuxBuild));
   return rows;
 }
 
@@ -1521,6 +1528,12 @@ void Apply(size_t row, int choice) {
           custom = g_custom_aspect;
         }
         if (!custom.empty()) Set("fm4_aspect_ratio", custom);
+      }
+      break;
+    case kPreset:
+      // The row's own rows are set by the menu (pc_settings_menu.cpp FollowPreset); only the choice is kept here.
+      if (const std::string_view name = presets::SavedName(choice, kLinuxBuild); !name.empty()) {
+        Set(presets::kSavedKey, name);
       }
       break;
     case kHudWidth:
@@ -1792,7 +1805,7 @@ std::vector<Setting> BuildEnhancements(const Values& value) {
   // starts, so it applies from the next start. ON by the choice; OFF is the
   // Xbox 360's Event List. The save's results are never touched either way.
   Setting& ported = rows[kPortedTrackRaces];
-  ported.label = "PORTED TRACK RACES";
+  ported.label = "PORTED TRACKS IN EVENT LIST";  // (was PORTED TRACK RACES)
   ported.description =
       std::string("ON adds races on the ported tracks to some career events. Your results are kept when it is "
                   "OFF.") +
@@ -1815,13 +1828,14 @@ std::vector<Setting> BuildEnhancements(const Values& value) {
   grid.current = grid_cars == 0 ? 0 : grid_cars - 12;
 
   // fm4_prerace_vignette (gpu\shadow_capture.cpp, Executor::set_vignette): the heavy
-  // darkened screen edges of the camera shots behind the PRE-RACE menu (the pre-race scene, world
-  // mode 0). OFF draws those frames' composite without it, nothing else changed; replays, the 3-2-1
-  // shots, races, photo mode and the menus keep theirs. Applies at once. ON = the Xbox 360.
+  // darkened screen edges of the camera shots before a race starts (behind the PRE-RACE menu and the
+  // intro after START RACE, world modes 0 and 1). OFF draws those frames' composite without it,
+  // nothing else changed; replays, races, photo mode and the menus keep theirs. Applies at once. ON
+  // = the Xbox 360.
   Setting& vignette = rows[kVignette];
   vignette.label = "PRE-RACE VIGNETTE";
   vignette.description =
-      "Darkens the corners of the camera shots behind the PRE-RACE menu. ON matches the Xbox 360.";
+      "Darkens the corners of the camera shots before a race starts. ON matches the Xbox 360.";
   vignette.choices = {"OFF", "ON"};
   vignette.current = value("fm4_prerace_vignette") == "false" ? 0 : 1;
 
@@ -2545,6 +2559,11 @@ void StartOnSteamDeckPreset(const Mode& desktop) {
     Set(key, value);
     keys.push_back(key);
   }
+  // The choice itself, so the row reads STEAM DECK by it.
+  if (!from_run(presets::kSavedKey)) {
+    Set(presets::kSavedKey, presets::SavedName(presets::kSteamDeck, kLinuxBuild));
+    keys.push_back(presets::kSavedKey);
+  }
   std::vector<const char*> write;
   for (const std::string& key : keys) write.push_back(key.c_str());
   WriteUserConfigKeys(write);
@@ -2678,6 +2697,9 @@ std::vector<Setting> Snapshot(Page page) {
   const std::vector<Setting> reset = BuildPage(
       page,
       [&defaults](std::string_view key) {
+        // RESET TO DEFAULT's PRESET: DEFAULT while its rows hold, not STEAM DECK, whose rows are DEFAULT's too on a
+        // Deck at fm4.toml's resolution.
+        if (key == presets::kSavedKey) return std::string(presets::SavedName(presets::kDefault, kLinuxBuild));
         auto it = defaults.find(key);
         return it != defaults.end() ? it->second : Flag(key);
       },

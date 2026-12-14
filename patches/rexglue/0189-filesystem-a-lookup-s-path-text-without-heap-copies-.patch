@@ -1,0 +1,356 @@
+From af448192d4af26fe3a56070e8ca76848f901177c Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] filesystem: a lookup's path text without heap copies, and the
+ kept folders found by one hash along the path
+
+Forza Motorsport 4's track select asks every content package for each ported track's pictures:
+about 4,100 NtQueryFullAttributesFile calls a scroll step, each answered from the kept missing
+folders (0186), 3.1 ms of the game thread's step in the file layer. Two parts of each call did
+work the answer does not need:
+
+- NtQueryFullAttributesFile read the guest's path twice with TranslateAnsiPath, two heap strings
+  (one only for the trace). It now copies the path once into a 512-byte stack buffer and trims it
+  the same way (util::TrimmedPathInto / TranslateAnsiPathInto: the copy first, then
+  rex::string::trim, as trim_string(std::string(...)) did; a longer path goes into a std::string).
+  The same text reaches the trace, IsValidPath, QueryAttributes and ResolvePath.
+- KeptMissingFolder hashed every folder of the path from its first byte (std::hash per prefix,
+  about 8 a path). The kept folders are now a VirtualFileSystem::FolderSet, looked up by an
+  FNV-1a hash the walk extends one folder at a time, so the path's bytes are hashed once; a hash
+  shared by two texts compares the texts. Same rule as before: exact text, the shallowest folder
+  first, the same folders kept, dropped and verified.
+
+Measured on the track select's ported layout list (the scripted scroll, 87 steps): 29.2 to
+28.0 ms a step. Unit tests: FolderSet (insert, erase, the extended hash equal to the whole text's,
+texts compared), 210 packages' folders answered as a resolve answers, TrimmedPathInto against
+trim_string (in the buffer, at its size and past it).
+---
+ include/rex/filesystem/vfs.h                 | 36 +++++++-
+ include/rex/system/util/string_utils.h       | 25 ++++++
+ src/filesystem/virtual_file_system.cpp       | 56 +++++++++++-
+ src/kernel/xboxkrnl/xboxkrnl_io.cpp          | 11 ++-
+ tests/unit/core/vfs_attribute_cache_test.cpp | 89 ++++++++++++++++++++
+ 5 files changed, 209 insertions(+), 8 deletions(-)
+
+diff --git a/include/rex/filesystem/vfs.h b/include/rex/filesystem/vfs.h
+index db1bc8df..df58c7a3 100644
+--- a/include/rex/filesystem/vfs.h
++++ b/include/rex/filesystem/vfs.h
+@@ -188,12 +188,46 @@ class VirtualFileSystem {
+     using is_transparent = void;
+     size_t operator()(std::string_view s) const { return std::hash<std::string_view>{}(s); }
+   };
++
++ public:
++  /// The kept missing folders: a set of exact texts, looked up by a hash the caller extends one
++  /// folder at a time along a path (FNV-1a over the bytes), so a lookup of every folder of a path
++  /// reads each byte of it once. Equal texts only: a hash shared by two texts compares the texts.
++  class FolderSet {
++   public:
++    static constexpr uint64_t kBasis = 14695981039346656037ull;
++    static uint64_t Extend(uint64_t hash, std::string_view bytes) {
++      for (const char c : bytes) {
++        hash = (hash ^ static_cast<unsigned char>(c)) * 1099511628211ull;
++      }
++      return hash;
++    }
++    static uint64_t Hash(std::string_view text) { return Extend(kBasis, text); }
++    /// @p text kept; false when it already was.
++    bool Insert(std::string_view text);
++    /// @p text dropped; false when it was not kept.
++    bool Erase(std::string_view text);
++    /// Whether @p text is kept, @p hash being Hash(text).
++    bool Contains(uint64_t hash, std::string_view text) const;
++    bool empty() const { return size_ == 0; }
++    size_t size() const { return size_; }
++    void clear() {
++      texts_.clear();
++      size_ = 0;
++    }
++
++   private:
++    std::unordered_map<uint64_t, std::vector<std::string>> texts_;
++    size_t size_ = 0;
++  };
++
++ private:
+   std::atomic<AttributeCacheMode> attribute_cache_mode_{AttributeCacheMode::kOn};
+   std::function<void(const AttributeQueryEvent&)> attribute_query_observer_;
+   std::mutex attribute_cache_mutex_;  // the members below
+   std::unordered_map<std::string, PathAttributes, PathHash, std::equal_to<>> attribute_cache_;
+   // Folders (exact text) no path under which exists; QueryAttributes says when one is kept.
+-  std::unordered_set<std::string, PathHash, std::equal_to<>> missing_folders_;
++  FolderSet missing_folders_;
+   std::atomic<bool> missing_folder_cache_{true};
+   uint64_t attribute_cache_generation_ = 0;
+   AttributeCacheStats attribute_cache_stats_;
+diff --git a/include/rex/system/util/string_utils.h b/include/rex/system/util/string_utils.h
+index e2b04705..b40b2964 100644
+--- a/include/rex/system/util/string_utils.h
++++ b/include/rex/system/util/string_utils.h
+@@ -12,6 +12,7 @@
+ 
+ #pragma once
+ 
++#include <cstring>
+ #include <string>
+ #include <string_view>
+ 
+@@ -38,6 +39,30 @@ inline std::string TranslateAnsiPath(const memory::Memory* memory,
+   return rex::string::trim_string(std::string(TranslateAnsiString(memory, ansi_string)));
+ }
+ 
++// trim_string(raw) without a heap allocation when @p raw fits @p buffer: copied first (a snapshot,
++// as trim_string's std::string is), then trimmed the same way. A longer text goes into
++// @p overflow. The view is valid while both live.
++template <size_t N>
++inline std::string_view TrimmedPathInto(std::string_view raw, char (&buffer)[N],
++                                        std::string& overflow) {
++  if (raw.size() <= N) {
++    if (!raw.empty()) {
++      std::memcpy(buffer, raw.data(), raw.size());
++    }
++    return rex::string::trim(std::string_view(buffer, raw.size()));
++  }
++  overflow.assign(raw);
++  return rex::string::trim(std::string_view(overflow));
++}
++
++// TranslateAnsiPath's text, held in @p buffer (or @p overflow) instead of a new std::string.
++template <size_t N>
++inline std::string_view TranslateAnsiPathInto(const memory::Memory* memory,
++                                              const X_ANSI_STRING* ansi_string, char (&buffer)[N],
++                                              std::string& overflow) {
++  return TrimmedPathInto(TranslateAnsiString(memory, ansi_string), buffer, overflow);
++}
++
+ inline std::string_view TranslateAnsiStringAddress(const memory::Memory* memory,
+                                                    uint32_t guest_address) {
+   if (!guest_address) {
+diff --git a/src/filesystem/virtual_file_system.cpp b/src/filesystem/virtual_file_system.cpp
+index cf9375ed..39591fb5 100644
+--- a/src/filesystem/virtual_file_system.cpp
++++ b/src/filesystem/virtual_file_system.cpp
+@@ -159,10 +159,60 @@ bool PlainGuestPath(std::string_view path) {
+ }
+ }  // namespace
+ 
++bool VirtualFileSystem::FolderSet::Insert(std::string_view text) {
++  auto& texts = texts_[Hash(text)];
++  for (const std::string& t : texts) {
++    if (t == text) {
++      return false;
++    }
++  }
++  texts.emplace_back(text);
++  ++size_;
++  return true;
++}
++
++bool VirtualFileSystem::FolderSet::Erase(std::string_view text) {
++  auto it = texts_.find(Hash(text));
++  if (it == texts_.end()) {
++    return false;
++  }
++  auto& texts = it->second;
++  for (auto t = texts.begin(); t != texts.end(); ++t) {
++    if (*t == text) {
++      texts.erase(t);
++      if (texts.empty()) {
++        texts_.erase(it);
++      }
++      --size_;
++      return true;
++    }
++  }
++  return false;
++}
++
++bool VirtualFileSystem::FolderSet::Contains(uint64_t hash, std::string_view text) const {
++  auto it = texts_.find(hash);
++  if (it == texts_.end()) {
++    return false;
++  }
++  for (const std::string& t : it->second) {
++    if (t == text) {
++      return true;
++    }
++  }
++  return false;
++}
++
+ size_t VirtualFileSystem::KeptMissingFolder(std::string_view path) const {
++  // The path's folders from the shortest, as before; each folder's hash extends the one before it,
++  // so the path's bytes are hashed once in all instead of once per folder.
++  uint64_t hash = FolderSet::kBasis;
++  size_t hashed = 0;
+   for (size_t pos = path.find('\\', 1); pos != std::string_view::npos;
+        pos = path.find('\\', pos + 1)) {
+-    if (missing_folders_.find(path.substr(0, pos)) != missing_folders_.end()) {
++    hash = FolderSet::Extend(hash, path.substr(hashed, pos - hashed));
++    hashed = pos;
++    if (missing_folders_.Contains(hash, path.substr(0, pos))) {
+       return pos;
+     }
+   }
+@@ -341,7 +391,7 @@ PathAttributes VirtualFileSystem::QueryAttributes(const std::string_view path) {
+         if (answer.found) {
+           ++attribute_cache_stats_.folder_mismatches;
+           event.mismatch = true;
+-          missing_folders_.erase(std::string(path.substr(0, kept_folder)));
++          missing_folders_.Erase(path.substr(0, kept_folder));
+         }
+       }
+     } else if (unchanged && missing_folder) {
+@@ -350,7 +400,7 @@ PathAttributes VirtualFileSystem::QueryAttributes(const std::string_view path) {
+         missing_folders_.clear();
+         ++attribute_cache_stats_.flushes;
+       }
+-      if (missing_folders_.emplace(path.substr(0, missing_folder)).second) {
++      if (missing_folders_.Insert(path.substr(0, missing_folder))) {
+         ++attribute_cache_stats_.folders_kept;
+       }
+     } else if (unchanged) {
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_io.cpp b/src/kernel/xboxkrnl/xboxkrnl_io.cpp
+index 548693fa..5830884f 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_io.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_io.cpp
+@@ -549,8 +549,13 @@ u32 NtRemoveIoCompletion_entry(u32 handle, mapped_u32 key_context, mapped_u32 ap
+ u32 NtQueryFullAttributesFile_entry(ppc_ptr_t<X_OBJECT_ATTRIBUTES> obj_attribs,
+                                     ppc_ptr_t<X_FILE_NETWORK_OPEN_INFORMATION> file_info) {
+   auto object_name = REX_KERNEL_MEMORY()->TranslateVirtual<X_ANSI_STRING*>(obj_attribs->name_ptr);
+-  auto path_str = util::TranslateAnsiPath(REX_KERNEL_MEMORY(), object_name);
+-  REXKRNL_IMPORT_TRACE("NtQueryFullAttributesFile", "path={}", path_str);
++  // The path's text once, on the stack (a menu step can ask thousands of times): the same text
++  // TranslateAnsiPath gave, which this read twice into two heap strings.
++  char path_buffer[512];
++  std::string path_overflow;
++  const std::string_view target_path =
++      util::TranslateAnsiPathInto(REX_KERNEL_MEMORY(), object_name, path_buffer, path_overflow);
++  REXKRNL_IMPORT_TRACE("NtQueryFullAttributesFile", "path={}", target_path);
+ 
+   object_ref<XFile> root_file;
+   if (obj_attribs->root_directory != 0xFFFFFFFD &&  // ObDosDevices
+@@ -561,8 +566,6 @@ u32 NtQueryFullAttributesFile_entry(ppc_ptr_t<X_OBJECT_ATTRIBUTES> obj_attribs,
+     assert_always();
+   }
+ 
+-  auto target_path = util::TranslateAnsiPath(REX_KERNEL_MEMORY(), object_name);
+-
+   // Enforce that the path is ASCII.
+   if (!IsValidPath(target_path, false)) {
+     return X_STATUS_OBJECT_NAME_INVALID;
+diff --git a/tests/unit/core/vfs_attribute_cache_test.cpp b/tests/unit/core/vfs_attribute_cache_test.cpp
+index 3d85450f..75bcc73b 100644
+--- a/tests/unit/core/vfs_attribute_cache_test.cpp
++++ b/tests/unit/core/vfs_attribute_cache_test.cpp
+@@ -4,6 +4,7 @@
+ #include <memory>
+ #include <span>
+ #include <string>
++#include <vector>
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
+@@ -11,6 +12,7 @@
+ #include <rex/filesystem/devices/host_path_device.h>
+ #include <rex/filesystem/entry.h>
+ #include <rex/filesystem/vfs.h>
++#include <rex/system/util/string_utils.h>
+ 
+ using rex::X_STATUS;
+ using rex::filesystem::AttributeCacheMode;
+@@ -495,3 +497,90 @@ TEST_CASE("VFS missing folders: verify mode checks every path under a kept folde
+   CHECK(s.folder_mismatches == 1);
+   vfs.set_attribute_cache_mode(AttributeCacheMode::kOn);
+ }
++
++// ---- The kept folders' set and the path text (the track select's layout list, ~4,100 asks a step) ----
++
++TEST_CASE("VFS FolderSet keeps exact texts, found by a hash extended along the path",
++          "[filesystem][vfs]") {
++  using FolderSet = VirtualFileSystem::FolderSet;
++  // The hash of a path's folder extended by the rest is the hash of the longer text.
++  const std::string_view path = "DLCRoot3:\\media\\dlczips\\0001_pri_65\\Media\\UI\\x.xds";
++  uint64_t h = FolderSet::kBasis;
++  size_t done = 0;
++  for (size_t pos = path.find('\\', 1); pos != std::string_view::npos; pos = path.find('\\', pos + 1)) {
++    h = FolderSet::Extend(h, path.substr(done, pos - done));
++    done = pos;
++    CHECK(h == FolderSet::Hash(path.substr(0, pos)));
++  }
++  FolderSet set;
++  CHECK(set.empty());
++  CHECK(set.Insert("dlc:\\media\\db"));
++  CHECK_FALSE(set.Insert("dlc:\\media\\db"));  // already kept
++  CHECK(set.Insert("dlc:\\Media\\DB"));         // another spelling: its own text
++  CHECK(set.size() == 2);
++  CHECK(set.Contains(FolderSet::Hash("dlc:\\media\\db"), "dlc:\\media\\db"));
++  CHECK_FALSE(set.Contains(FolderSet::Hash("dlc:\\media\\dB"), "dlc:\\media\\dB"));
++  // A hash given with another text never matches it (the texts are compared).
++  CHECK_FALSE(set.Contains(FolderSet::Hash("dlc:\\media\\db"), "dlc:\\media\\dc"));
++  CHECK(set.Erase("dlc:\\media\\db"));
++  CHECK_FALSE(set.Erase("dlc:\\media\\db"));
++  CHECK_FALSE(set.Contains(FolderSet::Hash("dlc:\\media\\db"), "dlc:\\media\\db"));
++  CHECK(set.size() == 1);
++  set.clear();
++  CHECK(set.empty());
++  CHECK_FALSE(set.Contains(FolderSet::Hash("dlc:\\Media\\DB"), "dlc:\\Media\\DB"));
++}
++
++TEST_CASE("VFS missing folders of many packages answer as a resolve does", "[filesystem][vfs]") {
++  // ~210 content packages, each asked for a picture under a folder it lacks, as the track select
++  // asks: every answer the plain resolve's, each package's folder kept once and hit after.
++  constexpr int kPackages = 210;
++  std::vector<std::unique_ptr<ScopedFolder>> folders;
++  VirtualFileSystem vfs;
++  for (int i = 0; i < kPackages; ++i) {
++    folders.push_back(std::make_unique<ScopedFolder>("pkgs"));
++    MakePackage(*folders.back());
++    Mount(vfs, *folders.back(), "\\Content\\" + std::to_string(i + 1) + "\\",
++          "DLCRoot" + std::to_string(i) + ":", false, true);
++  }
++  auto picture = [](int i, int n) {
++    return "DLCRoot" + std::to_string(i) +
++           ":\\media\\ui\\textures\\ui4\\logos\\mini_track_ribbons\\rib_sidewinder" +
++           std::to_string(n) + ".xds";
++  };
++  for (int n = 1; n <= 3; ++n) {
++    for (int i = 0; i < kPackages; ++i) {
++      const std::string path = picture(i, n);
++      INFO(path);
++      CHECK_FALSE(vfs.QueryAttributes(path).found);
++      CHECK(vfs.QueryAttributes(path) == Resolved(vfs, path));
++    }
++  }
++  const auto s = vfs.attribute_cache_stats();
++  CHECK(s.folders_kept == kPackages);              // DLCRoot<i>:\media\ui, once each
++  CHECK(s.folder_hits == kPackages * (3 * 2 - 1));  // every ask after the first of each package
++  // What exists is still found, in every package.
++  for (int i = 0; i < kPackages; i += 37) {
++    CheckAll(vfs, {"DLCRoot" + std::to_string(i) + ":\\media\\audio\\a.bin"});
++    CHECK(vfs.QueryAttributes("DLCRoot" + std::to_string(i) + ":\\media\\audio\\a.bin").found);
++  }
++}
++
++TEST_CASE("TrimmedPathInto gives TranslateAnsiPath's text without a heap string", "[filesystem]") {
++  char buffer[16];
++  std::string overflow;
++  for (std::string_view raw :
++       {"", " ", "\t\r\n ", "game:\\a.bin", "  game:\\a.bin\t", "game:\\a b.bin", " x ",
++        "0123456789abcdef", " 0123456789abcde", "0123456789abcdefg", "  0123456789abcdefgh  "}) {
++    INFO(std::string(raw));
++    overflow.clear();
++    const std::string_view got = rex::system::util::TrimmedPathInto(raw, buffer, overflow);
++    CHECK(got == rex::string::trim_string(raw));
++    // Held by the buffer when the untrimmed text fits it, else by the overflow string.
++    if (raw.size() <= sizeof(buffer)) {
++      CHECK(overflow.empty());
++    } else {
++      CHECK(got.data() >= overflow.data());
++    }
++  }
++}
+\ No newline at end of file
+-- 
+2.56.0.windows.1
+

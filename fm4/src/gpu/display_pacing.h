@@ -8,10 +8,16 @@
 // for a mid-refresh slot N refreshes after the last (the phase lock, which also holds each frame for N
 // refreshes where the API has no sync interval N), at N = 1 it goes as drawn. The loop's start is steered so the
 // frames arrive with the most margin. The grid: Windows, a thread on IDXGIOutput::WaitForVBlank of the game's
-// display (either graphics API); elsewhere, the times the Vulkan presents were shown (VK_KHR_present_wait).
+// display (either graphics API); elsewhere, the times the Vulkan presents were shown (VK_KHR_present_wait), since
+// 0.7.7's only with fm4_present_grid_from_presents (under gamescope they are no refresh grid).
+// Since 0.7.7 (gpu\display_pacing_plan.h) the slot while the loop follows the display is planned from the
+// vblank the frame before goes up at, and the frames arrive earlier before it: the GPU work has 1.2 to 1.7 refreshes
+// at N >= 2 as the GPU's measured frames need (one in 0.7.6) and 0.95 of the refresh at N = 1 (half in 0.7.6).
 #pragma once
 
 #include <cstdint>
+
+#include "gpu/display_pacing_plan.h"
 
 namespace fm4::display_pacing {
 
@@ -45,14 +51,22 @@ bool GridFresh(const Grid& grid, int64_t now);
 void NotePresentShown(int64_t t);
 // Whether the grid comes from the shown presents (NotePresentShown) here.
 bool GridFromPresents();
+// Whether the display's vblank grid is used here (ShownPresentGridUsed): always on Windows; on Linux and
+// the Deck only with fm4_present_grid_from_presents, else no grid - the game loop on the vblank, presents as drawn.
+bool DisplayGridUsed();
 
 // The loop's side (game\loop_rate.cpp): the grid, N and the start offset after a vblank (QPC ticks) while the present
 // path offers the cadence, else false. Game thread, each loop iteration.
 struct LoopCadence {
   double origin = 0.0, period = 0.0, offset = 0.0;
   uint32_t n = 0;
+  int slip = 0;  // refreshes the loop's start moves from now on (+ later), taken by this call
 };
 bool GetLoopCadence(LoopCadence* out);
+
+// A frame's GPU time (the native renderer's, every frame it finishes; the GPU thread): how early the plan has frames
+// arrive (LeadFor).
+void NoteGpuFrame(double gpu_ms);
 
 // The present path's side: one per presenter, called on its presenting thread before each present.
 class Pacer {
@@ -75,10 +89,24 @@ class Pacer {
 
  private:
   Outcome Lock(const Frame& f, bool display, const Grid& grid, int64_t now);
+  Outcome PlanDisplay(const Frame& f, const Grid& grid, int64_t now);
+  void ResetPlan() {
+    planner_.Reset();
+    steer_.Reset();
+    lead_ = 0.0;
+  }
 
   const char* who_;
+  // The slot planned from the vblank the frame before goes up at (fm4_present_display_plan) and the loop's steering;
+  // the plan's logged cadence.
+  SlotPlanner planner_;
+  PhaseSteer steer_;
+  uint32_t plan_logged_n_ = 0;
+  // The arrival's lead now (refreshes; moves toward LeadFor's a little each frame), the one last logged and when.
+  double lead_ = 0.0, lead_logged_ = 0.0;
+  int64_t lead_logged_at_ = 0;
   // The slot: the grid point of the last locked present, its interval and time; the logged state (0 none, 1 waiting
-  // for vblanks, 2 locked, 3 off with VRR, 4 the loop paced by the display).
+  // for vblanks, 2 locked, 3 off with VRR, 4 the loop paced by the display, 5 the same with the plan).
   int64_t lock_j_ = 0, lock_last_call_ = 0;
   uint32_t lock_n_ = 0;
   bool lock_anchored_ = false;

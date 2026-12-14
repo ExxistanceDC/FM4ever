@@ -5517,6 +5517,73 @@ static void RoomKitsTests(const fs::path& scratch) {
   fs::remove_all(base, ec);
 }
 
+// The shared strings pack's revision (inventory "strings_pack", the names cache's "strings_rev"): an installed pack built
+// at a lower one is behind, and setup makes it again with no question (after an update's game code, or with any
+// install); no pack, no names cache or the same revision: nothing to make.
+static void StringsPackRevTests(const fs::path& repo, const fs::path& scratch) {
+  std::error_code ec;
+  const fs::path base = scratch / "strings pack rev";
+  fs::remove_all(base, ec);
+  fs::create_directories(base / "user", ec);
+  const fs::path inv_path = base / "inventory.json";
+  // (an inventory of earlier also had "update_name", the offer's words: still read without complaint)
+  std::ofstream(inv_path, std::ios::binary | std::ios::trunc)
+      << "{\"schema\": 1, \"sources\": [{\"id\": \"fm4.disc1\", \"game\": \"fm4\", \"kind\": \"disc\", "
+         "\"display_name\": \"Forza Motorsport 4 Disc 1\"}], \"strings_pack\": {\"package\": \"4D5309104800FFFF\", "
+         "\"rev\": 2, \"update_name\": \"the manufacturer logos\"}}";
+  Inventory inv;
+  std::string err;
+  Check(LoadInventory(inv_path, inv, &err) && inv.strings_package == "4d5309104800ffff" && inv.strings_rev == 2,
+        "strings pack rev: the inventory's strings_pack is read (" + err + ")");
+  {
+    // the shipped inventory: revision 3 (the career opponents), no offer's words any more
+    Inventory shipped;
+    std::string serr;
+    const bool loaded = LoadInventory(repo / "content" / "inventory.json", shipped, &serr);
+    Check(loaded && shipped.strings_package == "4d5309104800ffff" && shipped.strings_rev >= 3,
+          "strings pack rev: content\\inventory.json's strings pack is at revision 3 or later (" + serr + ")");
+  }
+  Layout lay;
+  lay.paths.user = base / "user";
+  lay.paths.game = base / "game";
+  auto cache = [&](const std::string& text) {
+    std::ofstream(lay.paths.user / kNamesCacheName, std::ios::binary | std::ios::trunc) << text;
+  };
+  {
+    const ContentState s = ComputeState(inv, lay, ScanResult{});
+    Check(StringsPackBuiltRev(lay) == -1 && !s.strings_behind && s.strings_missing,
+          "strings pack rev: no names cache and no pack (an install with none of the ported content): the pack is missing, "
+          "built with the next install (the make logos)");
+  }
+  cache("{\"cars\": {}, \"strings_rev\": 1}");
+  {
+    const ContentState s = ComputeState(inv, lay, ScanResult{});
+    Check(StringsPackBuiltRev(lay) == 1 && !s.strings_behind && s.strings_missing,
+          "strings pack rev: a names cache but no pack installed: missing, not behind");
+  }
+  const fs::path store = ContentStore(lay);
+  fs::create_directories(store / "00000002" / "4d5309104800ffff", ec);
+  fs::create_directories(store / "Headers" / "00000002", ec);
+  std::ofstream(store / "Headers" / "00000002" / "4d5309104800ffff.header", std::ios::binary) << "h";
+  Check(ComputeState(inv, lay, ScanResult{}).strings_behind && !ComputeState(inv, lay, ScanResult{}).strings_missing,
+        "strings pack rev: the installed pack built at rev 1 is behind: made again");
+  cache("{\"cars\": {}}");
+  Check(StringsPackBuiltRev(lay) == 0 && ComputeState(inv, lay, ScanResult{}).strings_behind,
+        "strings pack rev: a names cache from before the revision (0.7.6) counts as 0: behind, made again");
+  cache("{\"cars\": {}, \"strings_rev\": 2}");
+  Check(!ComputeState(inv, lay, ScanResult{}).strings_behind, "strings pack rev: built at the inventory's rev: up to date");
+  fs::remove(lay.paths.user / kNamesCacheName, ec);
+  Check(!ComputeState(inv, lay, ScanResult{}).strings_behind && !ComputeState(inv, lay, ScanResult{}).strings_missing,
+        "strings pack rev: no names cache to rebuild it from: not offered");
+  // an inventory without strings_pack (an older setup's): never offered
+  Inventory old_inv = inv;
+  old_inv.strings_rev = 0;
+  fs::remove_all(store / "00000002" / "4d5309104800ffff", ec);
+  Check(!ComputeState(old_inv, lay, ScanResult{}).strings_missing && !ComputeState(old_inv, lay, ScanResult{}).strings_behind,
+        "strings pack rev: no revision in the inventory: nothing offered");
+  fs::remove_all(base, ec);
+}
+
 static void ArchiveSafetyTests(const fs::path& scratch) {
   std::error_code ec;
   const fs::path base = scratch / "archive safety";
@@ -7244,6 +7311,7 @@ int main(int argc, char** argv) {
     return g_failed ? 1 : 0;
   }
   ArchiveSafetyTests(scratch);
+  StringsPackRevTests(repo, scratch);
   PackReleaseTests(scratch);
   RelicensedTests(repo, scratch);
   XeniaSaveTests(scratch);

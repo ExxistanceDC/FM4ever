@@ -2380,6 +2380,12 @@ class Executor {
   // This frame's scene was upscaled into its colour surface's render target at the scale: the post
   // chain drawn into that surface after it (motion blur, the bloom and luminance chain) stays there.
   bool scene_upscaled_ = false;
+  // Temporal upscaling: whether the last draw with a colour target on a depth buffer was
+  // one of the scene's, and that depth buffer's EDRAM base - the depth / stencil-only draws after it on
+  // the same buffer (the cars' depth pre-pass, the ground shadow's stencil box) are the scene's and are
+  // jittered as its colour draws are.
+  bool scene_depth_pass_ = false;
+  uint32_t scene_depth_pass_base_ = UINT32_MAX;
 
 
 

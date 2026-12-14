@@ -645,7 +645,7 @@ void ShadowRenderer::ApplyRequestedSettings() {
     executor_->set_vignette(!vignette_off);
     if (!options_.vignette) {
       REXLOG_INFO("[shadow] frame {}: the game's vignette {}", frame_,
-                  vignette_off ? "removed (the pre-race scene)" : "drawn (not the pre-race scene)");
+                  vignette_off ? "removed (before the race starts)" : "drawn (not before the race starts)");
     }
   }
   const uint64_t requested_scale = requested_scale_.exchange(kNoRequest64);

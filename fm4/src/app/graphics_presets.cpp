@@ -104,6 +104,29 @@ int Match(const std::function<int(Row)>& choice_of, bool linux_build, bool exact
   return custom;
 }
 
+namespace {
+// SavedName's names, in the Linux build's order (the Windows build has no "steam_deck").
+constexpr std::string_view kSavedNames[] = {"low", "default", "ultra", "extreme", "steam_deck", "custom"};
+}  // namespace
+
+std::string_view SavedName(int preset, bool linux_build) {
+  if (preset < 0 || preset > Custom(linux_build)) return {};
+  if (preset == Custom(linux_build)) return "custom";
+  return kSavedNames[size_t(preset)];
+}
+
+int SavedChoice(std::string_view saved, bool linux_build) {
+  saved = Trim(saved);
+  for (int preset = 0; preset <= Custom(linux_build); ++preset) {
+    if (saved == SavedName(preset, linux_build)) return preset;
+  }
+  return -1;
+}
+
+int Shown(const std::function<int(Row)>& choice_of, bool linux_build, bool exact_scales, std::string_view saved) {
+  return Match(choice_of, linux_build, exact_scales, SavedChoice(saved, linux_build));
+}
+
 bool DeckPresetMovesTo720(const std::function<int(Row)>& choice_of, bool saved_fast_scene_on) {
   return saved_fast_scene_on && Match(choice_of, true, false) == kSteamDeck &&
          choice_of(Row::kInternalResolution) == kMatchDisplay;

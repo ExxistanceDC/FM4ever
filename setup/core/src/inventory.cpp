@@ -359,6 +359,11 @@ bool LoadInventory(const std::filesystem::path& path, Inventory& out, std::strin
         out.homespaces.push_back(std::move(room));
       }
     }
+    // The shared strings pack's revision
+    if (const JsonValue* sp = root.Find("strings_pack"); sp && sp->IsObject()) {
+      out.strings_package = Lower(sp->Str("package"));
+      out.strings_rev = std::max(0, int(sp->Num("rev")));
+    }
   } catch (const std::exception& e) {
     if (error) *error = PathToUtf8(path) + ": " + e.what();
     return false;

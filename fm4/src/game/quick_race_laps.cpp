@@ -136,7 +136,7 @@ std::unordered_map<int, int> g_ribbons;
 
 // The choice (game thread): `g_chosen` laps on track `g_chosen_track`; 0 = the mode's DEFAULT (Quick Race the
 // track's own count, Hot Lap UNLIMITED). `g_chosen_grid` the Quick Race field on that track:
-// 0 = GRID SIZE's, else 12-16 cars.
+// 0 = GRID SIZE's, else 2-16 cars (the dialog's NUMBER OF OPPONENTS plus the player).
 int g_chosen_track = -1;
 uint32_t g_chosen_mode = 0;  // the game mode the choice was made in
 int g_chosen = 0;
@@ -236,7 +236,7 @@ void CarryOut(Guest& g, uint32_t screen) {
     // A point-to-point track: its one run as the game has it (the builder's laps untouched), the field only.
     g_chosen = 0;
     REXLOG_INFO("[quick race laps] point-to-point track {}: grid {}", g_focus.track,
-                g_chosen_grid ? std::to_string(g_chosen_grid) : "GRID SIZE's");
+                g_chosen_grid ? std::to_string(g_chosen_grid) + " cars" : "GRID SIZE's");
     return;
   }
   // Hot Lap: UNLIMITED is its DEFAULT, so the track's own count kept there is held as a choice.
@@ -249,7 +249,7 @@ void CarryOut(Guest& g, uint32_t screen) {
   }
   SetLapsText(g, screen, laps);
   REXLOG_INFO("[quick race laps] track {}: {} laps{}, grid {}", g_focus.track, laps,
-              g_chosen ? "" : " (the track's own)", g_chosen_grid ? std::to_string(g_chosen_grid) : "GRID SIZE's");
+              g_chosen ? "" : " (the track's own)", g_chosen_grid ? std::to_string(g_chosen_grid) + " cars" : "GRID SIZE's");
 }
 
 // FM4ever's LT item's index in the bar's list, -1 if none; `count` the bar's items.

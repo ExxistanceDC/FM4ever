@@ -1,21 +1,23 @@
 // Quick Race and Hot Lap's RACE SETTINGS dialog (the GRID row and the title); see laps_dialog.h.
 //
 // The look is FM4's own pop-up (app\popup_look.h, mocked up from the game's SETUP MANAGER): the window
-// dimmed, the column x 305-975 of the game's 1280x720 frame centred in the window (an ultrawide window keeps
-// it in the middle), the title RACE SETTINGS, its rule, the rows LAPS and (Quick Race only: Hot Lap has no
-// other cars) GRID - the focused row's red-edged bar holding its name, its value and the game's spinner
-// arrows (the box at the bar's end; an arrow greys at an end: FM4's own lists do not wrap), the other row's
-// text grey; DEFAULT beside the track's own count and beside 12 cars, MAX beside 16 - the line beside the
-// list, the light rule and A SELECT, B CANCEL, Y DEFAULTS (FM4's OPTIONS order: A SAVE, B CANCEL, Y RESET TO
-// DEFAULT) with the controller style's button pictures (pad_glyphs). Up / down (D-pad, left stick, the arrow
-// keys) move between the rows; left / right change the focused one (held, they repeat; LAPS speeds up to
-// steps of five). On a point-to-point track (Quick Race only) LAPS shows 1 in the look's darker grey and
-// cannot be chosen: the focus starts on GRID and stays there. A (Enter) keeps both, B (Escape) leaves both
-// as they were. Y (the R key, the menus' Y) puts LAPS at its DEFAULT, the track's own count, and GRID at
-// ENHANCEMENTS > GRID SIZE's field, the number the row opens on untouched; on a point-to-point track GRID
-// only - and the dialog stays open. In Hot Lap LAPS starts with UNLIMITED (the 360's endless session),
-// marked DEFAULT and where Y puts it; one step right is 1 lap. Each sounds as FM4's own lists and OPTIONS
-// rows do (game\ui_sound.h; Y as RESET TO DEFAULT, every press). The game's pad is blocked while the dialog
+// dimmed, the column x 305-975 of the game's 1280x720 frame centred in the window (an ultrawide window
+// keeps it in the middle), the title RACE SETTINGS, its rule, the rows LAPS and (Quick Race only: Hot Lap
+// has no other cars) GRID, named NUMBER OF OPPONENTS (the follow-up; it read GRID SIZE before) and
+// showing the field less the player's car, 1 to 15 - the focused row's red-edged bar holding its name,
+// its value and the game's spinner arrows (the box at the bar's end; an arrow greys at an end: FM4's own
+// lists do not wrap), the other row's text grey; DEFAULT beside the track's own count and beside 11
+// opponents (12 cars), MAX beside 15 (16) - the line beside the list, the light rule and A SELECT, B
+// CANCEL, Y DEFAULTS (FM4's OPTIONS order: A SAVE, B CANCEL, Y RESET TO DEFAULT) with the controller
+// style's button pictures (pad_glyphs). Up / down (D-pad, left stick, the arrow keys) move between the
+// rows; left / right change the focused one (held, they repeat; LAPS speeds up to steps of five). On a
+// point-to-point track (Quick Race only) LAPS shows 1 in the look's darker grey and cannot be chosen: the
+// focus starts on GRID and stays there. A (Enter) keeps both, B (Escape) leaves both as they were. Y (the
+// R key, the menus' Y) puts LAPS at its DEFAULT, the track's own count, and GRID at ENHANCEMENTS > GRID
+// SIZE's field, the number the row opens on untouched; on a point-to-point track GRID only - and the
+// dialog stays open. In Hot Lap LAPS starts with UNLIMITED (the 360's endless session), marked DEFAULT
+// and where Y puts it; one step right is 1 lap. Each sounds as FM4's own lists and OPTIONS rows do
+// (game\ui_sound.h; Y as RESET TO DEFAULT, every press). The game's pad is blocked while the dialog
 // shows; what is still held when it closes stays hidden from the game until released (host_input).
 #include "app/laps_dialog.h"
 
@@ -126,7 +128,8 @@ class LapsDialog final : public rex::ui::ImGuiDialog {
       const int count = choices_[size_t(index_)];
       const int grid = rows_ > 1 ? laps::kGridChoices[grid_] : -1;
       laps::Keep(count, grid);
-      REXLOG_INFO("[quick race laps] dialog: {} laps, grid {} kept", LapsName(count), grid);
+      REXLOG_INFO("[quick race laps] dialog: {} laps, {} cars ({} opponents) kept", LapsName(count), grid,
+                  grid > 0 ? laps::Opponents(grid) : -1);
       Close();
       return;
     }
@@ -143,8 +146,8 @@ class LapsDialog final : public rex::ui::ImGuiDialog {
     grid_ = d.grid;
     ui_sound::Reset();
     if (rows_ > 1) {
-      REXLOG_INFO("[quick race laps] dialog: defaults ({} laps, grid {}: GRID SIZE's)",
-                  LapsName(choices_[size_t(index_)]), laps::kGridChoices[grid_]);
+      REXLOG_INFO("[quick race laps] dialog: defaults ({} laps, {} opponents: GRID SIZE's)",
+                  LapsName(choices_[size_t(index_)]), laps::Opponents(laps::kGridChoices[grid_]));
     } else {
       REXLOG_INFO("[quick race laps] dialog: defaults ({} laps)", LapsName(choices_[size_t(index_)]));
     }
@@ -201,10 +204,11 @@ class LapsDialog final : public rex::ui::ImGuiDialog {
         more_left = index_ > 0;
         more_right = index_ < int(choices_.size()) - 1;
       } else {
-        // As ENHANCEMENTS > GRID SIZE: 12 (DEFAULT, the Xbox 360's field) ... 16 (MAX).
+        // NUMBER OF OPPONENTS (the follow-up): the field less the player's car, 1 to 15 (MAX, 16 cars);
+        // DEFAULT beside 11, the Xbox 360's 12-car field.
         const int cars = laps::kGridChoices[grid_];
-        value = std::to_string(cars);
-        if (grid_ == 0) note = "DEFAULT";
+        value = std::to_string(laps::Opponents(cars));
+        if (cars == laps::kGridDefaultCars) note = "DEFAULT";
         if (grid_ == laps::kGridCount - 1) note = "MAX";
         more_left = grid_ > 0;
         more_right = grid_ < laps::kGridCount - 1;
@@ -213,8 +217,8 @@ class LapsDialog final : public rex::ui::ImGuiDialog {
         look::RowBar(draw, f, kColumnLeft, bar_right, row);
         look::Arrows(draw, f, bar_right, row, more_left, more_right);
       }
-      art_.Text(draw, look::Face::kRow, i == kLapsRow ? "LAPS" : "GRID", f.X(kColumnLeft + look::kRowTextIn), cap_top,
-                text);
+      art_.Text(draw, look::Face::kRow, i == kLapsRow ? "LAPS" : "NUMBER OF OPPONENTS", f.X(kColumnLeft + look::kRowTextIn),
+                cap_top, text);
       const float width = art_.Text(draw, look::Face::kRow, value, value_right, cap_top, text, 1.0f);
       if (note) {
         art_.Text(draw, look::Face::kNote, note, value_right - width - 14.0f * f.s, f.Y(row + look::kNoteCapDown),

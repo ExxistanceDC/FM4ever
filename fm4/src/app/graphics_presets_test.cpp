@@ -179,6 +179,72 @@ int main(int argc, char** argv) {
     Check(Match([&](Row r) { return old_deck.count(r) ? old_deck[r] : -1; }, true, true) == kDefault,
           "exact scales: a Deck page at MATCH DISPLAY (800 rows) reads DEFAULT, the resolution being the player's");
   }
+  // The saved choice (fm4_graphics_preset): a name per choice, the same in both builds.
+  {
+    Check(std::string(kSavedKey) == "fm4_graphics_preset", "the saved choice's key");
+    const std::vector<std::string_view> lin = {"low", "default", "ultra", "extreme", "steam_deck", "custom"};
+    const std::vector<std::string_view> win = {"low", "default", "ultra", "extreme", "custom"};
+    for (int p = 0; p <= Custom(true); ++p) {
+      Check(SavedName(p, true) == lin[size_t(p)], "Linux: choice " + std::to_string(p) + "'s saved name");
+      Check(SavedChoice(lin[size_t(p)], true) == p, "Linux: saved name " + std::string(lin[size_t(p)]) + " read back");
+    }
+    for (int p = 0; p <= Custom(false); ++p) {
+      Check(SavedName(p, false) == win[size_t(p)], "Windows: choice " + std::to_string(p) + "'s saved name");
+      Check(SavedChoice(win[size_t(p)], false) == p, "Windows: saved name " + std::string(win[size_t(p)]) + " read back");
+    }
+    Check(SavedName(-1, true).empty() && SavedName(Custom(true) + 1, true).empty() &&
+              SavedName(Custom(false) + 1, false).empty(),
+          "no name for a choice the build does not have");
+    Check(SavedChoice("steam_deck", false) == -1, "Windows: a saved STEAM DECK is not a choice there");
+    Check(SavedChoice("custom", false) == Custom(false) && SavedChoice("custom", true) == Custom(true),
+          "CUSTOM by name in both builds (its index differs)");
+    Check(SavedChoice("", true) == -1 && SavedChoice("", false) == -1, "an older file (no key, or empty): none");
+    Check(SavedChoice("DEFAULT", true) == -1 && SavedChoice("medium", true) == -1, "an unknown name: none");
+    Check(SavedChoice(" default ", true) == kDefault, "spaces around the name are ignored");
+  }
+  // The row as the page opens with a saved choice. A Deck that picked DEFAULT and
+  // saved read STEAM DECK on coming back. A Deck page holds both STEAM DECK's rows and DEFAULT's.
+  {
+    auto shown = [](std::map<Row, int> rows, bool linux_build, bool exact, std::string_view saved) {
+      return Shown([&rows](Row r) { return rows.count(r) ? rows[r] : -1; }, linux_build, exact, saved);
+    };
+    const std::map<Row, int> deck = AsMap(Targets(kSteamDeck, true, true));  // exact scales: INTERNAL RESOLUTION DEFAULT
+    Check(shown(deck, true, true, "default") == kDefault, "a Deck that picked DEFAULT reads DEFAULT");
+    Check(shown(deck, true, true, "steam_deck") == kSteamDeck, "a Deck that picked STEAM DECK reads STEAM DECK");
+    Check(shown(deck, true, true, "") == kSteamDeck, "an older file on STEAM DECK's rows: STEAM DECK, as before");
+    Check(shown(deck, true, true, "ultra") == kSteamDeck,
+          "a saved choice whose rows no longer hold (the file changed by hand): what the rows add up to");
+    Check(shown(deck, true, true, "custom") == kSteamDeck, "a saved CUSTOM whose rows add up to a preset: the preset");
+    Check(shown(deck, true, false, "default") == kDefault, "the same without the exact scales");
+    // STEAM DECK saved, then a row changed by hand and saved: the rows win.
+    std::map<Row, int> rows = deck;
+    rows[Row::kInternalResolution] = 0;  // MATCH DISPLAY: the panel's 800 rows
+    Check(shown(rows, true, true, "steam_deck") == kDefault, "STEAM DECK saved, INTERNAL RESOLUTION changed: DEFAULT");
+    rows = deck;
+    rows[Row::kMotionBlur] = 0;
+    Check(shown(rows, true, true, "steam_deck") == Custom(true), "STEAM DECK saved, a detail row changed: CUSTOM");
+    Check(shown(rows, true, true, "custom") == Custom(true), "CUSTOM saved: CUSTOM");
+    // RESET TO DEFAULT (user_settings.cpp Snapshot: its row is built with DEFAULT saved) on a Deck: DEFAULT.
+    Check(shown(deck, true, true, std::string(SavedName(kDefault, true))) == kDefault, "RESET TO DEFAULT reads DEFAULT");
+    // Other presets read themselves whatever is saved; another preset saved does not take them over.
+    for (int p = 0; p < Custom(true); ++p) {
+      for (int s = 0; s <= Custom(true); ++s) {
+        if (p == kSteamDeck && s == kDefault) continue;  // the case above: both hold
+        Check(shown(AsMap(Targets(p, true, true)), true, true, SavedName(s, true)) == p,
+              "Linux: preset " + std::to_string(p) + " with " + std::string(SavedName(s, true)) + " saved");
+      }
+    }
+    // Windows: no two presets hold at once, so the saved choice never changes what the row reads.
+    for (int p = 0; p < Custom(false); ++p) {
+      for (std::string_view s : {"", "low", "default", "ultra", "extreme", "custom", "steam_deck"}) {
+        Check(shown(AsMap(Targets(p, false, true)), false, true, s) == MatchOf(AsMap(Targets(p, false)), false),
+              "Windows: preset " + std::to_string(p) + " with " + std::string(s) + " saved reads as before");
+      }
+    }
+    std::map<Row, int> win_custom = kDefaultRows;
+    win_custom[Row::kCarDetail] = 1;
+    Check(shown(win_custom, false, true, "default") == Custom(false), "Windows: DEFAULT saved, a row changed: CUSTOM");
+  }
   // BASE RESOLUTION's steps for a value saved before them (base_resolution_steps.h): the share per side its menu
   // showed, to the nearest step below FULL.
   {

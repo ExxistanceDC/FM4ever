@@ -40,6 +40,7 @@ ContentManager writes it.  With --no-strings (the batch, hzbatch.py) the pack ha
 stringtables.xml or zipmount.xml: one shared strings pack names every port.
 """
 import argparse
+import json
 import math
 import re
 import shutil
@@ -52,6 +53,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import carbin                                    # noqa: E402
+import car_native                                # noqa: E402
 import hzcar_db                                  # noqa: E402
 import hzdash                                    # noqa: E402
 import hzmodelfix                                # noqa: E402
@@ -359,9 +361,48 @@ def collision_frame_z(text):
     return float(m.group(1)) if m else 0.0
 
 
+def _subs_c(subs):
+    """Subsections as fm4cars takes them: the index buffers joined, then arrays of offsets, counts, sizes, prims."""
+    import array
+    offs, o = [], 0
+    for s in subs:
+        offs.append(o)
+        o += len(s.ib.data)
+    q = lambda xs: array.array("q", xs or [0])                       # noqa: E731
+    return (b"".join(s.ib.data for s in subs) or b"\0", q(offs), q([s.ib.count for s in subs]),
+            q([s.ib.size for s in subs]), q([s.prim for s in subs]))
+
+
+def _ptr(arr):
+    import ctypes
+    return ctypes.c_void_p(arr.buffer_info()[0])
+
+
 def body_points(c, frame_z=0.0):
     """A body model's LOD0 vertices in a maxdata.xml's frame (x, y, minus z minus frame_z), the wheel, mirror and
-    aerial parts left out."""
+    aerial parts left out.  The vertex loop in C when fm4native is there (car_native), the same values."""
+    L = car_native.lib()
+    if L is not None:
+        import array
+        P = []
+        for p in c.model.parts:
+            if COLL_SKIP_PARTS.match(p.name):
+                continue
+            off, hm = hzmodelfix.part_scale(p)
+            subs = [s for s in p.subs if s.lod == 0]
+            n = p.pool_lod0.count
+            if not n:
+                continue
+            ibs, a_off, a_cnt, a_sz, a_pr = _subs_c(subs)
+            out = array.array("d", bytes(24 * n))
+            a_xyz = array.array("d", off)              # held here: the C reads it during the call
+            m = L.fm4cars_body_points(car_native.ro(p.pool_lod0.data), p.pool_lod0.stride, n, ibs, _ptr(a_off),
+                                      _ptr(a_cnt), _ptr(a_sz), _ptr(a_pr), len(subs), _ptr(a_xyz),
+                                      hm, frame_z, _ptr(out))
+            if m < 0:
+                raise MemoryError("fm4cars_body_points")
+            P += zip(out[0:3 * m:3], out[1:3 * m:3], out[2:3 * m:3])
+        return P
     P = []
     for p in c.model.parts:
         if COLL_SKIP_PARTS.match(p.name):
@@ -385,6 +426,13 @@ def body_extents(P):
     'top', 'front', 'rear'}, or None without vertices."""
     if not P:
         return None
+    L = car_native.lib()
+    if L is not None:
+        import array
+        flat = array.array("d", [x for q in P for x in q])
+        out = array.array("d", bytes(32))
+        if L.fm4cars_body_extents(_ptr(flat), len(P), COLL_SLAB, _ptr(out)) == 0:
+            return {"x": out[0], "top": out[1], "front": out[2], "rear": out[3]}
     full = [max(q[k] for q in P) - min(q[k] for q in P) for k in range(3)]
 
     def edge(axis, across, sign):
@@ -426,6 +474,19 @@ def _hull_xz(P):
 def wall_profile(P):
     """(floor, {wall height: plan hull of the body points below it}) for wall_intrusion; the floor is the 0.5th
     percentile of the points' heights."""
+    L = car_native.lib()
+    if L is not None and P:
+        import array
+        n = len(P)
+        flat = array.array("d", [x for q in P for x in q])
+        hs = array.array("d", [math.nan if h is None else h for h in COLL_WALL_HEIGHTS])
+        hull = array.array("q", bytes(8 * len(hs) * (2 * n + 1)))
+        cnt = array.array("q", bytes(8 * len(hs)))
+        fl = array.array("d", [0.0])
+        if L.fm4cars_wall_profile(_ptr(flat), n, _ptr(hs), len(hs), _ptr(fl), _ptr(hull), _ptr(cnt)) == 0:
+            stride = 2 * n + 1
+            return fl[0], {h: [P[i] for i in hull[k * stride:k * stride + cnt[k]]]
+                           for k, h in enumerate(COLL_WALL_HEIGHTS)}
     ys = sorted(q[1] for q in P)
     floor = ys[int(0.005 * (len(ys) - 1))]
     return floor, {h: _hull_xz([q for q in P if h is None or q[1] <= floor + h]) for h in COLL_WALL_HEIGHTS}
@@ -983,6 +1044,58 @@ def build_tires(src, media, tires_from, sibling, stage, material_map, rep, known
 
 
 
+def apply_kit_fixes(args, media, models, rep, known, car_dir=None):
+    """The registry's kit_fixes (kitfix.py): the named fixes of this car's table applied to its converted
+    body models (brake files untouched); without the key the models are returned as they are."""
+    names = [f for f in (getattr(args, "kit_fixes", None) or "").split(",") if f]
+    if not names:
+        return models
+    import kitfix
+    body = OrderedDict((n, d) for n, d in models.items() if not re.search(r"caliper|rotor", n))
+    krep = Counter()
+    try:
+        body = kitfix.apply(media, names, body, krep, known=known)
+    except carbin.CarbinError as e:
+        raise SystemExit(f"{media}: kit_fixes: {e}")
+    if car_dir is not None:
+        try:
+            kitfix.apply_textures(media, names, car_dir, krep)       # swatches the fixes sample (written sheets)
+        except carbin.CarbinError as e:
+            raise SystemExit(f"{media}: kit_fixes: {e}")
+    for k, v in sorted(krep.items()):
+        log(rep, f"  kit fixes: {k}: {v:,}")
+    out = OrderedDict()
+    for n, d in models.items():
+        out[n] = body.get(n, d)
+    return out
+
+
+def apply_split_pieces(args, models, rep, known):
+    """Every subsection of more than 20,000 indices split as FM4's own cars are built
+    (carcut.split_pieces): FM4 draws a bigger one in chunks, and a chunk starting inside a
+    strip run on an odd triangle leaves a hole. On unless --split-pieces off (the
+    registry's split_pieces false: the ports converted before the split, kept as they are)."""
+    if getattr(args, "split_pieces", "on") == "off":
+        return models
+    import carcut
+    srep = Counter()
+    out = OrderedDict()
+    for n, d in models.items():
+        c = carbin.Carbin.parse(d)
+        try:
+            added = carcut.split_pieces(c, report=srep, name=n)
+        except carbin.CarbinError as e:
+            raise SystemExit(f"split_pieces: {e}")
+        if added:
+            d = c.to_bytes()
+            for p in carbin.check(carbin.Carbin.parse(d), strict_rev=carbin.FM4, known_materials=known):
+                raise SystemExit(f"{n}: the piece split fails the FM4 checks: {p}")
+        out[n] = d
+    for k, v in sorted(srep.items()):
+        log(rep, f"  split pieces: {k}: {v:,}")
+    return out
+
+
 def build_files(src, media, car_id, stage, material_map, args, rep, known):
     """Write media\\cars\\<media>, media\\wheels\\<media>, audio XML and thumbnail into `stage`.  Returns the car's
     lamp file (bytes, or None: lamp_step) for the package's loose folder (finish_pack)."""
@@ -1071,6 +1184,7 @@ def build_files(src, media, car_id, stage, material_map, args, rep, known):
     else:
         under = [m for m in (getattr(args, "underside_from", None) or "").split(",") if m]
         lod0 = None
+        built = OrderedDict()
         for name, data in convert_models(models, material_map, not args.keep_headlights_in_cockpit, rep, known,
                                          args.allow_unknown_materials).items():
             if under and not carbin.is_cockpit_name(name):
@@ -1102,9 +1216,15 @@ def build_files(src, media, car_id, stage, material_map, args, rep, known):
                     data = c.to_bytes()
                     for p in carbin.check(carbin.Carbin.parse(data), strict_rev=carbin.FM4, known_materials=known):
                         raise SystemExit(f"{name}: part_uv fails the FM4 checks: {p}")
-            (car_dir / name).write_bytes(data)
+            built[name] = data
             if name.endswith("_lod0.carbin") and not re.search(r"caliper|rotor", name):
                 lod0 = data
+        built = apply_kit_fixes(args, media, built, rep, known, car_dir)
+        built = apply_split_pieces(args, built, rep, known)
+        for name, data in built.items():
+            (car_dir / name).write_bytes(data)
+        if getattr(args, "shader_values", None):
+            shader_values(car_dir, json.loads(args.shader_values), known, tokens, rep)
 
 
 
@@ -1495,6 +1615,43 @@ def fm4_metal_paint(car_dir, rep):
              "FM3's metal colour)")
 
 
+def shader_values(car_dir, items, known_materials, tokens, rep):
+    """Registry shader_values {material: {parameter: number}}: those values set in the car's shadersettings.xml (a
+    block or parameter added when missing; a new file for a car without one), after every other step.  For a look FM4's
+    defaults give a port wrongly that FM4's own cars set per car (FM3's Solstice's reversing lamps: FM4's default
+    reverse_light_lod0 PaintScale 0.3 draws the unlit lamp nearly white; FM4's own cars set 0.1-1.3)."""
+    path = car_dir / "shadersettings.xml"
+    root = ET.fromstring(path.read_text(encoding="latin-1")) if path.is_file() else ET.Element("ShaderSettings")
+    for material, params in items.items():
+        if material.lower() not in known_materials and material not in tokens:
+            raise SystemExit(f"shader_values: material {material!r} unknown to FM4")
+        block = root.find(material)
+        if block is None:
+            block = ET.SubElement(root, material)
+        for name, value in params.items():
+            if name not in tokens:
+                raise SystemExit(f"shader_values: parameter {name!r} unknown to FM4's shaders")
+            p = block.find(name)
+            if isinstance(value, list):              # a colour: [r, g, b, a] (ReverseLightColor, BrakeColor, ...)
+                if len(value) != 4:
+                    raise SystemExit(f"shader_values: {material}/{name}: a colour takes four numbers (r, g, b, a)")
+                old = ",".join(p.get(k, "?") for k in "rgba") if p is not None else "unset"
+                if p is None:
+                    p = ET.SubElement(block, name)
+                new = [f"{float(x):.6f}" for x in value]
+                for k, x in zip("rgba", new):
+                    p.set(k, x)
+                log(rep, f"  shadersettings: <{material}>/<{name}> {old} -> {','.join(new)} (registry shader_values)")
+                continue
+            old = p.get("value") if p is not None else "unset"
+            if p is None:
+                p = ET.SubElement(block, name)
+            p.set("value", f"{float(value):.6f}")
+            log(rep, f"  shadersettings: <{material}>/<{name}> {old} -> {float(value):.6f} (registry shader_values)")
+    ET.indent(root, space="  ")
+    path.write_text(ET.tostring(root, encoding="unicode") + "\n", encoding="latin-1", newline="\n")
+
+
 def build_files_fm3(src, media, car_id, stage, args, rep, known, h):
     """Write media\\cars\\<media>, media\\wheels\\<wheel>, audio XML and thumbnail of an FM3 car into `stage`:
     models through fm3conv (car-level damage flags), colour textures header-patched, carattribs.xml as
@@ -1582,6 +1739,10 @@ def build_files_fm3(src, media, car_id, stage, args, rep, known, h):
             raise SystemExit(f"{media}: model cut {args.model_cut}: {e}")
         for k, v in sorted(crep.items()):
             log(rep, f"  model cut {args.model_cut}: {k}: {v:,}")
+    conv = apply_kit_fixes(args, media, conv, rep, known, car_dir)
+    conv = apply_split_pieces(args, conv, rep, known)
+    if getattr(args, "shader_values", None):
+        shader_values(car_dir, json.loads(args.shader_values), known, tokens, rep)
     fm3_sizes = {fm3conv.fm4_file_name(n): len(d) for n, d in models.items()}
     for name, data in conv.items():
         (car_dir / name).write_bytes(data)
@@ -1618,7 +1779,18 @@ def build_files_fm3(src, media, car_id, stage, args, rep, known, h):
             (wdir / rel.lower()).parent.mkdir(parents=True, exist_ok=True)
             (wdir / rel.lower()).write_bytes(data)
         wrep = Counter()
-        for name, data in fm3conv.convert_car(wmodels, wrep, known=known).items():
+        wconv = fm3conv.convert_car(wmodels, wrep, known=known)
+        if getattr(args, "model_cut", None):
+            # registry model_cut: the recipe's wheel material renames, when it has any (carcut.py)
+            import carcut
+            wcrep = Counter()
+            try:
+                wconv = carcut.apply_wheel(args.model_cut, wconv, wcrep, known=known)
+            except carbin.CarbinError as e:
+                raise SystemExit(f"{media}: model cut {args.model_cut}: {e}")
+            for k, v in sorted(wcrep.items()):
+                log(rep, f"  model cut {args.model_cut}: {k}: {v:,}")
+        for name, data in wconv.items():
             (wdir / name).write_bytes(data)
             log(rep, f"  {name}: {len(data):,} bytes")
         for k, v in sorted(wrep.items()):
@@ -2194,7 +2366,11 @@ def build(args):
                             card_ratings=getattr(args, "card_ratings", None),
                             chase_camera=getattr(args, "chase_camera", None),
                             countdown_anchor=countdown_anchor_of(args, media, game),
-                            tire_compounds_from=getattr(args, "tire_compounds_from", None))
+                            tire_compounds_from=getattr(args, "tire_compounds_from", None),
+                            kit_maker_fix=getattr(args, "kit_maker_rule", False),
+                            kit_makers=json.loads(args.kit_makers) if getattr(args, "kit_makers", None) else None,
+                            kit_parts=json.loads(args.kit_parts) if getattr(args, "kit_parts", None) else None,
+                            countdown_forward=getattr(args, "countdown_forward", None))
     if args.string_names and not args.no_strings:
         raise SystemExit("--string-names are the shared strings pack's names: add --no-strings")
     patch = stage / "media" / "db" / "patch" / f"{args.offer * 1000}_merge.slt"
@@ -2204,7 +2380,7 @@ def build(args):
     for k in ("car id renumbered", "make", "family ids FM4 does not list", "strings", "renumbered",
               "shared engines kept as FM4 has them", "shared drivetrains kept as FM4 has them", "leaf rows renumbered",
               "IsUnicorn", "PI", "ratings to FM4's scale", "steering", "classification", "FM3 fills", "cockpit eye",
-              "spec columns the donor leaves at -1", "chase camera", "countdown camera") \
+              "spec columns the donor leaves at -1", "chase camera", "countdown camera", "countdown camera forward") \
             + hzcar_db.PHYSICS_REPORT_KEYS:
         if k in db_rep:
             log(rep, f"  {k}: {db_rep[k]}")
@@ -2467,7 +2643,21 @@ def verify(args):
         ck = next((nm for nm in names if media and nm.lower() == f"media/cars/{media.lower()}/{media.lower()}_cockpit.carbin"),
                   None)
         if ck and p9:
-            el = countdown_rim_elevation(carbin.Carbin.parse(z.read(ck)), p9)
+            ck_model = carbin.Carbin.parse(z.read(ck))
+
+
+
+
+
+
+
+
+
+
+
+
+
+            el = countdown_rim_elevation(ck_model, p9)
             if el is None:
                 print("  countdown camera: no steering_wheel part ahead of it to check")
             elif el > COUNTDOWN_RIM_LIMIT:
@@ -2689,6 +2879,14 @@ def main():
                         "(hzbatch.py passes the registry's sound_substitutes; none since fsb3to4.py)")
     b.add_argument("--sound-from", metavar="FM4_MEDIANAME",
                    help="FM3 only: this FM4 car's engine tuning instead of FM3's (registry sound_from)")
+    b.add_argument("--shader-values", metavar="JSON",
+                   help='values set in the car\'s shadersettings.xml after every other step, as '
+                        '{"material": {"Parameter": number}} (registry shader_values)')
+    b.add_argument("--kit-fixes", metavar="FIX,...",
+                   help="the car's kit-part / bumper-shade fixes of kitfix.py's table (registry kit_fixes)")
+    b.add_argument("--split-pieces", choices=("on", "off"), default="on",
+                   help="split every model subsection of more than 20,000 indices as FM4's own cars are built "
+                        "(default on; off: the registry's split_pieces false, ports converted before it)")
     b.add_argument("--model-cut", metavar="RECIPE",
                    help="FM3 only: a carcut.py recipe applied to the converted models and carattribs.xml on "
                         "every build (registry model_cut; e.g. boxster986_roadster)")
@@ -2713,9 +2911,20 @@ def main():
     b.add_argument("--tire-compounds-from", metavar="MEDIANAME",
                    help="the tyre-compound rows (stock and upgrades) of this FM4 car instead of the donor's "
                         "(registry tire_compounds_from)")
+    b.add_argument("--kit-makers", metavar="JSON",
+                   help='a chosen part maker on kit rows, {"<upgrade table>": {"<level>": maker}} (registry kit_makers)')
+    b.add_argument("--kit-parts", metavar="JSON",
+                   help='a chosen part string on bumper rows, {"<upgrade table>": {"<level>": List_PartsStrings id}} '
+                        '(registry kit_parts)')
+    b.add_argument("--kit-maker-rule", action="store_true",
+                   help="kit rows on part maker 1 ('Stock', FM4's HPD logo) take FM4's maker (registry kit_maker_rule)")
     b.add_argument("--countdown-anchor", choices=hzcar_db.COUNTDOWN_ANCHORS,
                    help="PartId 9 from the cockpit's grips so the countdown's in-car camera looks over the wheel, the "
                         "race eye kept (registry countdown_anchor; hzcar_db.apply_countdown_anchor)")
+    b.add_argument("--countdown-forward", type=float, metavar="M",
+                   help="PartId 9 that far forward after --countdown-anchor so the countdown's in-car camera is in front "
+                        "of the seat, the race eye kept (registry countdown_forward_m; "
+                        "hzcar_db.apply_countdown_forward)")
     b.add_argument("--hands-offset", metavar="X,Y,Z",
                    help="carattribs DriverHandsOffset, model space metres (registry hands_offset; set)")
     b.add_argument("--hands-spread", type=float,
@@ -2777,8 +2986,10 @@ def main():
     if args.cmd == "build":
         if args.thumbnail and args.mirror_thumbnail:
             ap.error("--thumbnail and --mirror-thumbnail exclude each other")
+        car_native.setup()                         # the converter's C: required when there is a library
         return build(args)
     if args.cmd == "verify":
+        car_native.setup()
         return verify(args)
     if args.cmd == "install":
         return install(args)

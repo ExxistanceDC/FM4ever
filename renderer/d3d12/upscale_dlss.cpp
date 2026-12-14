@@ -229,6 +229,25 @@ ID3D12Device* g_ngx_device = nullptr;
 std::wstring g_search_folder;
 const wchar_t* g_search_paths[1] = {};
 
+// The model NGX's log names while a feature is made (exec\dlss_preset.h ModelFromNgxMessage): its
+// verbose messages pass through this callback (only at NGX's start and at a feature's creation; nothing per frame),
+// and only the one naming the model is kept.
+std::mutex g_seen_mutex;
+exec::dlss_preset::SeenModel g_seen_model;
+
+void NVSDK_CONV NgxLogMessage(const char* message, NVSDK_NGX_Logging_Level, NVSDK_NGX_Feature) {
+  exec::dlss_preset::SeenModel seen;
+  if (message && exec::dlss_preset::ModelFromNgxMessage(message, &seen)) {
+    std::lock_guard lock(g_seen_mutex);
+    g_seen_model = std::move(seen);
+  }
+}
+
+exec::dlss_preset::SeenModel TakeSeenModel() {
+  std::lock_guard lock(g_seen_mutex);
+  return std::exchange(g_seen_model, {});
+}
+
 NVSDK_NGX_Result NgxAcquire(ID3D12Device* device) {
   const NgxLocation l = Location();
   std::lock_guard lock(g_ngx_mutex);
@@ -248,6 +267,11 @@ NVSDK_NGX_Result NgxAcquire(ID3D12Device* device) {
     NVSDK_NGX_FeatureCommonInfo common = {};
     common.PathListInfo.Path = g_search_paths;
     common.PathListInfo.Length = 1;
+    common.LoggingInfo.LoggingCallback = NgxLogMessage;
+    common.LoggingInfo.MinimumLoggingLevel = NVSDK_NGX_LOGGING_LEVEL_VERBOSE;
+    // Only to the callback: NGX's own log files (GPU,
+    // driver and path details) stay unwritten, as before.
+    common.LoggingInfo.DisableOtherLoggingSinks = true;
     const NVSDK_NGX_Result r = NVSDK_NGX_D3D12_Init_with_ProjectID(
         kProjectId, NVSDK_NGX_ENGINE_TYPE_CUSTOM, "FM4ever", logs.c_str(), device, &common,
         NVSDK_NGX_Version_API);
@@ -540,6 +564,7 @@ class DlssBackend : public UpscaleBackend {
                                   NVSDK_NGX_DLSS_Feature_Flags_MVLowRes |
                                   NVSDK_NGX_DLSS_Feature_Flags_AutoExposure |
                                   (f.depth_inverted ? NVSDK_NGX_DLSS_Feature_Flags_DepthInverted : 0);
+    TakeSeenModel();
     const NVSDK_NGX_Result r =
         NGX_D3D12_CREATE_DLSS_EXT(list, 1, 1, &feature->handle, feature->params, &create);
     if (NVSDK_NGX_FAILED(r) || !feature->handle) {
@@ -547,6 +572,8 @@ class DlssBackend : public UpscaleBackend {
       Release(*feature);
       return false;
     }
+    REXLOG_INFO("[upscale] {}", exec::dlss_preset::ModelLine(TakeSeenModel(), preset_ ? char('A' + preset_ - 1) : 0,
+                                                             unsigned(create.Feature.InPerfQualityValue)));
     feature->width = f.width;
     feature->height = f.height;
     feature->output_width = f.output_width;

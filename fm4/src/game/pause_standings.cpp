@@ -31,8 +31,11 @@
 #include "game/pause_standings.h"
 
 #include <atomic>
+#include <bit>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <string>
 
 #include <rex/hook.h>
@@ -42,8 +45,10 @@
 #include <rex/ui/window.h>
 #include <rex/ui/window_listener.h>
 
+#include "app/grid_scroll_bar.h"
 #include "app/host_input.h"
 #include "game/grid_size_rules.h"
+#include "game/paint_names.h"
 #include "game/guest_call.h"
 #include "game/guide_game.h"
 
@@ -51,6 +56,7 @@ REX_EXTERN(__imp__sub_825B3288);  // CPauseMenu: its OPTION and STANDING lists m
 REX_EXTERN(__imp__sub_825A4B40);  // CPauseMenu: the screen's input (screen, input)
 REX_EXTERN(__imp__sub_8264C600);  // CScrollBar: place its window and pointer (bar)
 REX_EXTERN(__imp__sub_82601CD0);  // CStartingGrid: its STANDING list made (screen)
+REX_EXTERN(__imp__sub_825E2328);  // CStartingGrid: the screen's input (screen, input)
 REX_EXTERN(__imp__sub_82639790);  // ANIMATED_SCROLLING_LIST: refresh (the list's interface, list + 0x6C)
 REX_EXTERN(__imp__sub_825C7C38);  // CPostRace (results): its DRIVER list made (screen; the list at + 0x174)
 REX_EXTERN(__imp__sub_8254D548);  // the other post-race results screen's (screen; the list at + 0x164)
@@ -239,6 +245,107 @@ uint32_t g_grid_list = 0;  // the starting grid's list, game thread
 uint32_t g_results_lists[2] = {};  // the results screens' lists, game thread
 constexpr uint32_t kBarCount = 0xF8;
 
+// The list's rows (its data source's count, as refresh reads it), or -1.
+int SourceRows(PPCContext& ctx, uint8_t* base, uint32_t list) {
+  const uint32_t source = Load32(base, list + kListSource);
+  if (!Plausible(source)) return -1;
+  guest::Guest g(ctx, base);
+  return int(g.CallVirtual(source, kSourceCount, {source, Load32(base, list + kListSourceArg)}));
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------------------------------
+// The STARTING GRID's scroll marker (the follow-up). The pause standings and the results draw the
+// game's CScrollBar beside their lists; this scene has none: its list's contract has
+// BOOLEAN_HAS_POSITION_INDICATOR 0 and CONTROL_POSITION_INDICATOR 'this' (the pause standings': 1
+// and 'parent.NAV_POSITION_INDICATOR', the bar's elements under the list; the list's bind
+// sub_82631520 makes the bar from them, list + 0x140), and the scene's files cannot take new
+// elements as they are read. So FM4ever draws the pause menu's marker over it
+// (app\grid_scroll_bar.cpp) at the place those screens use (game\grid_size_rules.h
+// StartingGridMarker), worked out from the scene's own values while the screen has the controller
+// (its input, sub_825E2328, every frame), the list's rows past what it shows and the list slid in:
+//   the component's scene binding at + 0x54: + 0xC the element its contract is read on (sub_829988E0), found as
+//   STANDING_LIST (or a child of it), whose parent (element + 0xC) is Group_STARTING_GRID (names checked, full
+//   32-bit hashes as the tree keeps them, paint_names::SceneNameHash); their position.x / position.y read from the
+//   elements' attribute records as the game's animation leaves them (sub_8233C638's walk, as game\paint_name.cpp
+//   reads them): the group slides in from x 640 to -369 (the scene's tracks); the marker shows once it is there.
+//   The list's top (+ 0x154) of its rows (the data source's count) past the rows shown (+ 0x150, 14).
+namespace {
+
+constexpr uint32_t kComponentBinding = 0x54, kBindingElement = 0xC;
+constexpr uint32_t kElementName = 0, kElementParent = 0xC;
+constexpr uint32_t kAttrPositionX = 0x027C230D, kAttrPositionY = 0x027D234C;
+constexpr uint32_t kNameStandingList = paint_names::SceneNameHash("STANDING_LIST");
+constexpr uint32_t kNameGridGroup = paint_names::SceneNameHash("Group_STARTING_GRID");
+
+// An element's float attribute as the game keeps it (sub_8233C638's records); false when it has none.
+bool ReadAttribute(const uint8_t* base, uint32_t element, uint32_t hash, float* value) {
+  if (!Plausible(element)) return false;
+  uint16_t flags;
+  std::memcpy(&flags, base + element + 0x1C, 2);
+  flags = __builtin_bswap16(flags);
+  uint32_t at = element + ((flags & 1) ? 0x44 : 0x20);
+  const uint8_t count = base[element + 0x1F];
+  for (uint8_t i = 0; i < count; ++i, at += 8) {
+    if ((Load32(base, at) >> 5) == hash) {
+      *value = std::bit_cast<float>(Load32(base, at + 4));
+      return true;
+    }
+  }
+  return false;
+}
+
+// STANDING_LIST's element and its parent group for the starting grid's list, or false.
+bool GridElements(const uint8_t* base, uint32_t list, uint32_t* list_element, uint32_t* group) {
+  const uint32_t binding = Load32(base, list + kComponentBinding);
+  if (!Plausible(binding)) return false;
+  uint32_t e = Load32(base, binding + kBindingElement);
+  for (int up = 0; up < 3 && Plausible(e); ++up, e = Load32(base, e + kElementParent)) {
+    if (Load32(base, e + kElementName) != kNameStandingList) continue;
+    const uint32_t parent = Load32(base, e + kElementParent);
+    if (!Plausible(parent) || Load32(base, parent + kElementName) != kNameGridGroup) return false;
+    *list_element = e;
+    *group = parent;
+    return true;
+  }
+  return false;
+}
+
+bool g_marker_logged = false;  // game thread: the first marker of a screen logged
+
+// The starting grid has the controller this frame (its input, before the game's own).
+void OnGridInput(PPCContext& ctx, uint8_t* base, uint32_t screen) {
+  const uint32_t list = Plausible(screen) ? Load32(base, screen + kGridScreenList) : 0;
+  if (!list || list != g_grid_list) {
+    grid_scroll_bar::Hide();
+    return;
+  }
+  const int shown = int(Load32(base, list + kListShown));
+  const int rows = SourceRows(ctx, base, list);
+  uint32_t list_element = 0, group = 0;
+  float gx = 0, gy = 0, lx = 0, ly = 0;
+  if (shown <= 0 || rows <= shown || rows > 64 || !GridElements(base, list, &list_element, &group) ||
+      !ReadAttribute(base, group, kAttrPositionX, &gx) || !ReadAttribute(base, group, kAttrPositionY, &gy) ||
+      !ReadAttribute(base, list_element, kAttrPositionY, &ly)) {
+    grid_scroll_bar::Hide();
+    return;
+  }
+  ReadAttribute(base, list_element, kAttrPositionX, &lx);  // 0 in the scene; absent reads as 0
+  if (std::abs(gx - grid_size::kGridGroupRestX) > 0.5f) {  // sliding in or out
+    grid_scroll_bar::Hide();
+    return;
+  }
+  const int top = int(Load32(base, list + kListTop));
+  const grid_size::Marker m = grid_size::StartingGridMarker(gx, gy, lx, ly, top, rows, shown);
+  grid_scroll_bar::Show(m.x0, m.y0, m.x1, m.y1, m.track_x0, m.track_y0, m.track_x1, m.track_y1);
+  if (!g_marker_logged) {
+    g_marker_logged = true;
+    REXLOG_INFO("[starting grid] {} rows, {} shown: the scroll marker drawn beside the list (group at {:.0f},{:.0f}, "
+                "list at {:.0f},{:.0f})", rows, shown, gx, gy, lx, ly);
+  }
+}
+
 void OnGridRefreshed(PPCContext& ctx, uint8_t* base, uint32_t list) {
   if (!g_grid_list || list != g_grid_list || !base[list + kListAnimated]) return;
   const uint32_t first = Load32(base, list + kListSlots), last = Load32(base, list + kListSlots + 4);
@@ -268,8 +375,12 @@ void Install(rex::ui::Window* window) {
 // known here), so the slots outside its view are emptied now too, before the screen's first frame.
 void OnGridMade(PPCContext& ctx, uint8_t* base, uint32_t list) {
   g_grid_list = list;
+  g_marker_logged = false;
+  grid_scroll_bar::Hide();
   if (list) OnGridRefreshed(ctx, base, list);
 }
+
+void OnGridScreenInput(PPCContext& ctx, uint8_t* base, uint32_t screen) { OnGridInput(ctx, base, screen); }
 
 // The results screens' lists (CPostRace, scene 924_post_race: a scrolling
 // DRIVER list with the scroll bar of the pause standings, scrolled, showed none
@@ -318,6 +429,12 @@ REX_HOOK_RAW(sub_82601CD0) {
   const uint32_t screen = ctx.r3.u32;
   __imp__sub_82601CD0(ctx, base);
   fm4::pause_standings::OnGridMade(ctx, base, screen ? fm4::guest::Load32(base, screen + 0x160) : 0);
+}
+
+// CStartingGrid's input (r3 the screen, r4 the input; every frame it has the controller): its scroll marker.
+REX_HOOK_RAW(sub_825E2328) {
+  fm4::pause_standings::OnGridScreenInput(ctx, base, ctx.r3.u32);
+  __imp__sub_825E2328(ctx, base);
 }
 
 // Every ANIMATED_SCROLLING_LIST's refresh (r3 its interface, list + 0x6C): the starting grid's is trimmed to its

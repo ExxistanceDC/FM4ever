@@ -178,10 +178,22 @@ FM4_DEV_CVAR_INT32(fm4_debug_race_db_budget_kb, 0, "FM4",
 namespace {
 constexpr uint32_t kGameRaceBudget = 0x80000;      // 512 KB, sub_826E0968's
 constexpr uint32_t kRaceBudget = 2048u * 1024u;    // 2 MB
+std::atomic<int64_t> g_race_budget_at{0};          // steady clock ticks of the last call with a budget; 0 = none
 }  // namespace
+
+double fm4::block_deflate::SecondsSinceRaceBudget() {
+  const int64_t at = g_race_budget_at.load(std::memory_order_relaxed);
+  if (!at) return -1.0;
+  return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch() -
+                                       std::chrono::steady_clock::duration(at))
+      .count();
+}
 
 REX_HOOK_RAW(sub_8285BC38) {
   const uint32_t game = ctx.r4.u32;
+  if (game != 0) {
+    g_race_budget_at.store(std::chrono::steady_clock::now().time_since_epoch().count(), std::memory_order_relaxed);
+  }
   uint32_t budget = game;
   if (const int32_t kb = REXCVAR_GET(fm4_debug_race_db_budget_kb); kb > 0 && game != 0) {
     budget = uint32_t(kb) * 1024u;

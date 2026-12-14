@@ -25,6 +25,9 @@
 // told to stop after that many seconds (as when a game starts), to check that nothing reached the store.
 // --install-all (tests): --install-optional with the required game files and the game code as well (Scope
 // kAll: the whole first install, its steps side by side); each queue line's start and end are printed with the time.
+// --refresh-strings (tests): the step an FM4ever update runs after the game code, without the window: the
+// manufacturer logos and career opponents made again when the installed strings pack is missing or behind (no
+// question asked); exit 1 only when it ran and failed (the install is left as it was).
 // --jobs=<n> (debugging): the install's and the arcade step's jobs at once (default: every core). --jobs=1 runs
 // every step one after another, one job at a time, as setup did before (the game code, then the cars, then the tracks).
 // FM4SETUP_FAKE_RELEASE (development build only): a made-up GitHub /releases/latest reply
@@ -451,7 +454,7 @@ int main(int argc, char** argv) {
 #endif
   fm4setup::SetupOptions options;
   std::string shots, update_from;
-  bool install_game = false, install_optional = false, install_arcade = false;
+  bool install_game = false, install_optional = false, install_arcade = false, refresh_strings = false;
   bool finish_headless = false, update_latest = false;
   for (int i = 1; i < argc; ++i) {
     if (std::strncmp(argv[i], "--update-from=", 14) == 0) update_from = argv[i] + 14;
@@ -468,6 +471,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[i], "--install-optional") == 0) install_optional = true;
     if (std::strcmp(argv[i], "--install-all") == 0) install_optional = options.install_all = true;
     if (std::strcmp(argv[i], "--install-arcade") == 0) install_arcade = true;
+    if (std::strcmp(argv[i], "--refresh-strings") == 0) refresh_strings = true;
     if (std::strncmp(argv[i], "--arcade-stop-after=", 20) == 0) options.arcade_stop_after_s = std::atoi(argv[i] + 20);
     if (std::strncmp(argv[i], "--jobs=", 7) == 0) options.jobs = std::max(0, std::atoi(argv[i] + 7));
     if (std::strncmp(argv[i], "--only-cars=", 12) == 0) {
@@ -662,7 +666,7 @@ int main(int argc, char** argv) {
     return rc;
   }
 
-  if (install_game || install_optional || install_arcade || update_headless) {
+  if (install_game || install_optional || install_arcade || refresh_strings || update_headless) {
     options.no_update_check = true;
     options.headless_update = update_headless;
     int rc = 1;
@@ -680,6 +684,7 @@ int main(int argc, char** argv) {
       } else {
         rc = (install_game       ? headless_app.AutoInstallGame(&report)
               : install_optional ? headless_app.AutoInstallOptional(&report)
+              : refresh_strings  ? headless_app.AutoRefreshStrings(&report)
                                  : headless_app.AutoInstallArcade(&report))
                  ? 0
                  : 1;

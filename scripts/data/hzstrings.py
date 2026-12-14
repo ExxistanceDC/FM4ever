@@ -50,6 +50,12 @@ highest-priority zip mounted at game:\\Media\\cars\\shared\\cameras\\) unchanged
 with a registry `thumb_cam_from` (an FM4 car id), that car's <Thumb> lines under the port's id, so the
 game frames the port's garage / purchase render as FM4 frames that car.
 
+The same pack carries the make logos FM4 draws on a white card (Mitsubishi, Porsche, Wiesmann), made from this PC's
+own files like the other makes' (makelogos.py): makelogos.ZIP_NAME, mounted at game:\\ above the title update. The
+logos are part of every install, so FM4ever Setup builds the pack for an install with none of the ported content too
+(after the game files): FM4's own tables unchanged, the new makes (the dealership lists a make only with cars) and the
+logos.
+
 On a player's PC (FM4ever Setup): --fm4-store adds the installed FM4 packs' zips (Disc 2's too);
 with no download pack the base is Disc 2's newest string zip and the disc's tables and cameras.
 --names-cache keeps every port's text between builds, so a build without a donor game's files keeps
@@ -77,6 +83,7 @@ import fm3track                                   # noqa: E402
 import homespace                                  # noqa: E402
 import hzcar_db                                   # noqa: E402
 import hzmakes                                    # noqa: E402
+import makelogos                                  # noqa: E402
 import strtable                                   # noqa: E402
 from fzip import FZip, write_zip, check_layout    # noqa: E402
 
@@ -697,6 +704,12 @@ def build(args):
         write_zip(mz, files)
         check_layout(mz)
         log(f"  {len(files)} files: database patch, {len(files) - 2} logos, badge rules")
+    # The make logos FM4 draws on a white card (Mitsubishi, Porsche, Wiesmann), made from this PC's own files like the
+    # other makes' (makelogos.py): their own zip, mounted at game:\ (not named in zipmount.xml) above the title update
+    logos = makelogos.build_entries(makelogos.Sources(store=store, fm4dlc=args.fm4_dlc), log=log)
+    if logos:
+        makelogos.write(dz / makelogos.ZIP_NAME, logos)
+        log(f"{makelogos.ZIP_NAME}: {len(logos)} maker logos (make logos without their white card, part maker logos)")
     hdr.write_bytes(content_header(sp["package"], sp["display"], 1))
     log(f"{out_zip.name}: {n} tables; {2 * len(cars)} names ({len(cars)} cars) in Data_Car.str of "
         f"{len(langs)} languages ({', '.join(langs)})")
@@ -709,6 +722,7 @@ def build(args):
         new_cache["fm4_base"] = fm4_base_stamp(args.fm4_dlc, store)
         new_cache["track_packs"] = track_packs_stamp(store)
         new_cache["track_names_rev"] = TRACK_NAMES_REV
+        new_cache["strings_rev"] = STRINGS_REV
         p = Path(args.names_cache)
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_name(p.name + ".tmp")
@@ -731,6 +745,15 @@ def installed_packages(store):
 # snake names, started it at 1; a cache without it counts as 0), so FM4ever Setup's hzbatch.py strings
 # --if-changed rebuilds a pack built with the old text.
 TRACK_NAMES_REV = 1
+
+# The revision of what every build of the pack holds, beyond the names of what is installed: raised in a
+# commit that changes it (1: the make logos without their white card, makelogos.py; 2: the upgrade shop's Edo
+# Competition and Hennessey logos from the donor games' own, makelogos.PART_LOGOS; 3: the career races' extra
+# AI opponents, not in this pack, but built by the same step, hzbatch.py strings --install), with
+# content\inventory.json's "strings_pack" rev (takes it from here). Each build writes it into the names cache;
+# when an installed pack's is lower (fm4setup ContentState::strings_behind) FM4ever Setup makes it again with
+# no question (after an update's game code, or with any install: hzbatch.py strings --if-changed rebuilds it).
+STRINGS_REV = 3
 
 
 def track_packs_stamp(store):
@@ -922,6 +945,18 @@ def verify(args):
               f"{en.text.get(strtable.key_hash(names[1][0]))!r}")
     bz.close()
     sz.close()
+    # the make logos' zip: exactly the logos a build makes now from this PC's files
+    lz = dz / makelogos.ZIP_NAME
+    want = dict(makelogos.build_entries(makelogos.Sources(store=getattr(args, "fm4_store", None), fm4dlc=args.fm4_dlc),
+                                        log=lambda s: None))
+    have = {}
+    if lz.is_file():
+        z = FZip(lz)
+        have = {i.filename: z.read(i) for i in z.infos()}
+        z.close()
+    if have != want:
+        problems.append(f"{lz.name}: not the {len(want)} make logos a build makes now (rebuild the pack)")
+    print(f"  {lz.name}: {len(have)} maker logos" if have else f"  {lz.name}: none")
     if not (dz / f"{sp['offer']}_pri_65").is_dir():
         problems.append("loose folder missing")
     hb = hdr.read_bytes() if hdr.is_file() else b""

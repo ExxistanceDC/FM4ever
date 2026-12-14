@@ -488,9 +488,15 @@ class FlipWatch {
         unresolved_ += skipped + 1;
       } else {
         dropped_ += skipped;
-        const int64_t refreshes = int64_t(stats.PresentRefreshCount) - int64_t(last_refresh_);
-        ++held_[std::clamp<int64_t>(refreshes, 0, 4)];
+        int64_t refreshes = int64_t(stats.PresentRefreshCount) - int64_t(last_refresh_);
         const double ms = QpcMs(after - last_seen_);
+        // A window on this PC gave every present the same refresh count: then the refreshes
+        // from the polls' times (to within a poll).
+        if (!refreshes && ms > 0.5 * period_ms) {
+          refreshes = std::llround(ms / period_ms);
+          ++held_by_time_;
+        }
+        ++held_[std::clamp<int64_t>(refreshes, 0, 4)];
         held_ms_min_ = std::min(held_ms_min_, ms);
         held_ms_max_ = std::max(held_ms_max_, ms);
         held_ms_sum_ += ms;
@@ -541,6 +547,7 @@ class FlipWatch {
   void StartWindow(int64_t now) {
     window_start_ = now;
     for (uint64_t& h : held_) h = 0;
+    held_by_time_ = 0;
     dropped_ = unresolved_ = disjoint_ = unavailable_polls_ = empty_polls_ = 0;
     for (uint64_t& m : modes_) m = 0;
     queue_max_ = 0;
@@ -633,11 +640,12 @@ class FlipWatch {
       return;
     }
     REXLOG_INFO("[flips] {:.1f} s: {} frames shown, held 1 / 2 / 3 / 4+ refreshes: {} / {} / {} / {} "
-                "({} under one); {} never shown, {} not told apart, {} restarts; on screen {:.1f}-{:.1f} "
+                "({} under one{}); {} never shown, {} not told apart, {} restarts; on screen {:.1f}-{:.1f} "
                 "ms, mean {:.2f}; sync interval {}, display {:.3f} Hz, {}{}; queue up to {}; Present() "
                 "up to {:.2f} ms, statistics call up to {:.2f} ms; {} UI paints{}",
                 QpcMs(now - window_start_) / 1000.0, shown, held_[1], held_[2], held_[3], held_[4],
-                held_[0], dropped_, unresolved_, disjoint_, held_ms_min_, held_ms_max_,
+                held_[0], held_by_time_ ? fmt::format(", {} by the polls' times", held_by_time_) : std::string(),
+                dropped_, unresolved_, disjoint_, held_ms_min_, held_ms_max_,
                 held_ms_sum_ / double(shown), interval, refresh_hz_, vrr,
                 modes_[4] == asked ? std::string() : "; " + path, queue_max_,
                 QpcMs(present_ticks_max_.load(std::memory_order_relaxed)), QpcMs(poll_ticks_max_),
@@ -660,6 +668,7 @@ class FlipWatch {
   fm4::gpu::VrrState vrr_ = fm4::gpu::VrrState::kUnknown;
   UINT last_id_ = 0, last_refresh_ = 0;
   uint64_t held_[5] = {};  // frames held under one, 1, 2, 3, 4+ refreshes
+  uint64_t held_by_time_ = 0;  // of them, counted from the polls' times (the refresh counts stood still)
   uint64_t dropped_ = 0, unresolved_ = 0, disjoint_ = 0, unavailable_polls_ = 0, empty_polls_ = 0;
   uint32_t queue_max_ = 0;
   double held_ms_min_ = 1e9, held_ms_max_ = 0.0, held_ms_sum_ = 0.0;

@@ -37,6 +37,7 @@
 
 #include "game/benchmark.h"
 #include "app/dev_tools.h"
+#include "game/guest_call.h"
 #include "game/page_jump_menu.h"
 #include "app/path_text.h"
 
@@ -117,6 +118,7 @@ class Guest {
     size_t i = 0;
     for (uint64_t a : args) regs[i++]->u64 = a;
     const uint32_t r1 = ctx_.r1.u32;
+    fm4::guest::ThreadRegisters keep(ctx_);  // the hook's own registers left as they were
     fn(ctx_, base_);
     ctx_.r1.u32 = r1;
     return ctx_.r3.u32;

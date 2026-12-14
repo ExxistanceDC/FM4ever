@@ -182,6 +182,12 @@ struct Inventory {
   std::vector<InventoryPort> pending;
   std::vector<InventoryTrack> tracks;
   std::vector<InventoryHomespace> homespaces;
+  // The shared strings pack (scripts\data\hzstrings.py: the ported content's names, the new makes, the make logos
+  // without their white card), inventory "strings_pack": its package and its revision (hzstrings.STRINGS_REV; 0 when
+  // absent). An installed pack built at a lower revision is behind (ContentState::strings_behind): setup makes it again
+  // with no question.
+  std::string strings_package;
+  int strings_rev = 0;
   // The other prints of FM4's Disc 1 (inventory "editions"; no rows of their own: each installs as its
   // edition_of row). Their file lists are resolved when loaded (another list, less some folders, with
   // the files that differ).

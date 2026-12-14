@@ -265,8 +265,13 @@ Executor::DealerMap Executor::DealershipAnchor(const DrawInput& input, const Dxb
       r1 = dealer_box_.y1;
     }
     DealerMap fill;
-    const float s = (u1 - u0) / kLabelStrip;
-    fill.map = HudMap{s / k, u0 / k};
+    // The quad one guest column wider than its clip on each side: the clip (whole guest columns,
+    // each edge shared with the next strip) then decides alone which host columns a strip covers,
+    // as the loading screen's strips do. A quad mapped exactly onto its columns rounded its edges
+    // differently from the scissor at a scale that is not whole: a host column in every five
+    // uncovered at 5/4 (stripes).
+    const float q0 = u0 / k - 1.0f, q1 = std::max(u0, u1) / k + 1.0f;
+    fill.map = HudMap{(q1 - q0) / kLabelStrip, q0};
     fill.clip0 = u0 / k;
     fill.clip1 = std::max(u0, u1) / k;
     fill.round_clip = true;

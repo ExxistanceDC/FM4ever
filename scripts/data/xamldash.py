@@ -235,10 +235,182 @@ def point(v):
     return (fnum(a[0]), fnum(a[1]) if len(a) > 1 else 0.0)
 
 
+CURVE_SCALE = 1              # texels per canvas unit of a drawn Path's picture (curve_picture)
+CURVE_SUPERSAMPLE = 3        # sampled this many times finer each way, then reduced (smooth edges)
+
+
+def path_data(d):
+    """[[(x, y), ...] per figure] of a Path's Data (the geometry mini-language's M, L, C, Z as FM2023's pages use them;
+    each cubic Bezier flattened into 12 lines), or None when it uses anything else."""
+    toks = re.findall(r"[A-Za-z]|-?\d*\.?\d+(?:[eE][-+]?\d+)?", d or "")
+    figs, cur, cmd, last, i = [], [], None, (0.0, 0.0), 0
+    while i < len(toks):
+        t = toks[i]
+        if t.isalpha():
+            if t not in "MLCZz":
+                return None
+            cmd, i = t, i + 1
+            if t in "Zz":
+                if cur:
+                    figs.append(cur)
+                cur = []
+            continue
+        if cmd == "M":
+            if cur:
+                figs.append(cur)
+            last = (float(toks[i]), float(toks[i + 1]))
+            cur, i, cmd = [last], i + 2, "L"
+        elif cmd == "L":
+            last = (float(toks[i]), float(toks[i + 1]))
+            cur.append(last)
+            i += 2
+        elif cmd == "C":
+            p = [float(x) for x in toks[i:i + 6]]
+            if len(p) < 6:
+                return None
+            i += 6
+            p0 = last
+            for k in range(1, 13):
+                u = k / 12.0
+                a, b, c, e = (1 - u) ** 3, 3 * (1 - u) ** 2 * u, 3 * (1 - u) * u * u, u ** 3
+                cur.append((a * p0[0] + b * p[0] + c * p[2] + e * p[4], a * p0[1] + b * p[1] + c * p[3] + e * p[5]))
+            last = (p[4], p[5])
+        else:
+            return None
+    if cur:
+        figs.append(cur)
+    return [f for f in figs if len(f) >= 2] or None
+
+
+def curve_shape(e, ox=0.0, oy=0.0):
+    """(figures in canvas units at offset ox, oy, fill RGBA or None, stroke RGBA or None, stroke width) of a Path element
+    in its own Width x Height box (Stretch Fill maps the geometry's bounds onto the box less the stroke, as WPF does), or
+    None when it cannot be drawn (no size, no paint, an unsupported command)."""
+    figs = path_data(attr(e, "Data"))
+    w, h = fnum(attr(e, "Width"), 0.0), fnum(attr(e, "Height"), 0.0)
+    fill, stroke = colour(attr(e, "Fill")), colour(attr(e, "Stroke"))
+    sw = fnum(attr(e, "StrokeThickness"), 0.0) if stroke else 0.0
+    if not figs or w <= 0 or h <= 0 or not (fill or sw > 0):
+        return None
+    xs = [p[0] for f in figs for p in f]
+    ys = [p[1] for f in figs for p in f]
+    x0, y0 = min(xs), min(ys)
+    if (attr(e, "Stretch") or "None") == "Fill":
+        kx = (w - sw) / max(1e-6, max(xs) - x0)
+        ky = (h - sw) / max(1e-6, max(ys) - y0)
+        bx, by = sw / 2.0 - x0 * kx, sw / 2.0 - y0 * ky
+    else:
+        kx, ky, bx, by = 1.0, 1.0, 0.0, 0.0
+    return ([[(ox + bx + p[0] * kx, oy + by + p[1] * ky) for p in f] for f in figs], fill, stroke, sw)
+
+
+def curve_picture(shapes, w, h):
+    """(tw, th, RGBA bytes) of shapes (curve_shape's, canvas units) drawn in order over a w x h canvas area, CURVE_SCALE
+    texels a canvas unit, each sampled CURVE_SUPERSAMPLE times finer each way (smooth edges), its stroke over its fill."""
+    tw, th = max(2, int(math.ceil(w * CURVE_SCALE))), max(2, int(math.ceil(h * CURVE_SCALE)))
+    s = CURVE_SUPERSAMPLE
+    k = CURVE_SCALE * s                                  # samples a canvas unit
+    out = bytearray(tw * th * 4)
+    for figs, fill, stroke, sw in shapes:
+        polys = [[(p[0] * k, p[1] * k) for p in f] for f in figs]
+        r = sw * k / 2.0
+        xs = [p[0] for q in polys for p in q]
+        ys = [p[1] for q in polys for p in q]
+        # the shape's box in output texels (with its stroke), clipped to the picture
+        X0, Y0 = max(0, int((min(xs) - r) // s) - 1), max(0, int((min(ys) - r) // s) - 1)
+        X1, Y1 = min(tw, int((max(xs) + r) // s) + 2), min(th, int((max(ys) + r) // s) + 2)
+        if X1 <= X0 or Y1 <= Y0:
+            continue
+        bw, bh = (X1 - X0) * s, (Y1 - Y0) * s
+        loc = [[(p[0] - X0 * s, p[1] - Y0 * s) for p in q] for q in polys]
+        fill_m = bytearray(bw * bh)
+        if fill:
+            _scan_fill(fill_m, bw, bh, [q for q in loc if len(q) >= 3], even_odd=True)
+        stroke_m = bytearray(bw * bh) if sw > 0 else None
+        if stroke_m is not None:
+            for q in loc:
+                for a, b in zip(q, q[1:] + q[:1]):
+                    dx, dy = b[0] - a[0], b[1] - a[1]
+                    ln = math.hypot(dx, dy)
+                    if ln < 1e-9:
+                        continue
+                    nx, ny = -dy / ln * r, dx / ln * r
+                    _scan_fill(stroke_m, bw, bh, [[(a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny),
+                                                   (b[0] - nx, b[1] - ny), (a[0] - nx, a[1] - ny)]])
+                    # a round join at each corner
+                    _scan_fill(stroke_m, bw, bh, [[(b[0] + r * math.cos(j * math.pi / 6),
+                                                    b[1] + r * math.sin(j * math.pi / 6)) for j in range(12)]])
+        cov_f = _reduce(fill_m, bw, bh, s) if fill else None
+        cov_s = _reduce(stroke_m, bw, bh, s) if stroke_m is not None else None
+        n = s * s
+        cw = X1 - X0
+        for ty in range(Y1 - Y0):
+            for tx in range(cw):
+                i = ty * cw + tx
+                af = (fill[3] * cov_f[i] / n / 255.0) if cov_f else 0.0
+                ast = (stroke[3] * cov_s[i] / n / 255.0) if cov_s else 0.0
+                a = ast + af * (1.0 - ast)                   # the shape: its stroke over its fill
+                if a <= 0.0:
+                    continue
+                col = [((stroke[c] * ast) if cov_s else 0.0) + ((fill[c] * af * (1.0 - ast)) if cov_f else 0.0)
+                       for c in range(3)]
+                o = ((Y0 + ty) * tw + X0 + tx) * 4
+                da = out[o + 3] / 255.0                      # over what is already drawn
+                ra = a + da * (1.0 - a)
+                for c in range(3):
+                    out[o + c] = min(255, round((col[c] + out[o + c] * da * (1.0 - a)) / ra))
+                out[o + 3] = min(255, round(ra * 255))
+    return tw, th, bytes(out)
+
+
+def _reduce(mask, bw, bh, s):
+    """[samples set per output texel] of a 0 / 1 mask reduced s x s."""
+    cw = bw // s
+    acc = [0] * (cw * (bh // s))
+    for y in range(bh):
+        row = mask[y * bw:(y + 1) * bw]
+        if not any(row):
+            continue
+        base = (y // s) * cw
+        for x in range(cw):
+            v = sum(row[x * s:x * s + s])
+            if v:
+                acc[base + x] += v
+    return acc
+
+
+def _scan_fill(mask, w, h, polys, even_odd=False):
+    """Set the mask's texels (1) inside the polygons, sampled at texel centres: even_odd the figures together by the
+    even-odd rule (a Path's fill: holes stay open), else each polygon on its own (the stroke's quads and joins)."""
+    groups = [polys] if even_odd else [[p] for p in polys]
+    for grp in groups:
+        edges = [(a, b) for p in grp for a, b in zip(p, p[1:] + p[:1]) if a[1] != b[1]]
+        if not edges:
+            continue
+        y0 = max(0, int(math.floor(min(min(a[1], b[1]) for a, b in edges))))
+        y1 = min(h - 1, int(math.ceil(max(max(a[1], b[1]) for a, b in edges))))
+        for y in range(y0, y1 + 1):
+            yc = y + 0.5
+            xs = sorted(a[0] + (yc - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) for a, b in edges
+                        if (a[1] <= yc < b[1]) or (b[1] <= yc < a[1]))
+            row = y * w
+            for i in range(0, len(xs) - 1, 2):
+                xa = max(0, int(math.ceil(xs[i] - 0.5)))
+                xb = min(w - 1, int(math.floor(xs[i + 1] - 0.5)))
+                if xb >= xa:
+                    mask[row + xa:row + xb + 1] = b"\x01" * (xb - xa + 1)
+
+
 class Page:
-    def __init__(self, text, paths=False, arcs=False):
+    def __init__(self, text, paths=False, arcs=False, curves=False):
         self.paths = paths           # read Path elements with an outline of straight lines (Converter.path_bands)
         self.arcs = arcs             # read ed:Arc elements and the Ellipses that mask them (Converter.arc_segments)
+        # read every other drawable Path (its Data's lines and curves) as a picture of its own (curve_picture), an image
+        # the storyboards can show and hide: a page drawn in curved shapes, its rev / fuel / boost bars rows of segments
+        # switched on by Visibility keys (84 Paths, without this only its texts converted)
+        self.curves = curves
+        self.curve_textures = {}
+        self.curve_nodes = []
         try:
             self.xml = ET.fromstring(text)
         except ET.ParseError as e:
@@ -292,6 +464,44 @@ class Page:
         for key, anims in self.storyboards.items():
             if key not in sought and anims:
                 self.unsupported[f"storyboard nobody seeks ({key})"] += 1
+        if self.curve_nodes:
+            self.curve_pictures()
+
+    def curve_pictures(self):
+        """The drawn Paths' pictures (curves): the ones no storyboard moves or shows (panels, scale marks, icons, a bar's
+        empty segments) drawn in paint order into one picture of the page, which takes the first one's place in the tree;
+        each animated one (a lit segment the tach / fuel / boost shows) a small picture of its own.  One picture for the
+        fixed shapes keeps the scene to a few textures (a picture each made 83 of up to 1 MB)."""
+        def offset(n):
+            x = y = 0.0
+            p = n
+            while p is not None:
+                if any(p.xf[k] != (1.0 if k in ("sx", "sy") else 0.0) for k in p.xf):
+                    return None                       # a transformed shape or canvas: drawn on its own
+                x, y = x + p.left, y + p.top
+                p = p.parent
+            return x, y
+        static, first = [], None
+        for n in list(self.root.walk()):           # a list: the fixed shapes leave the tree as they are drawn
+            if n not in self.curve_nodes:
+                continue
+            o = offset(n)
+            if not n.anims and n.visible and n.opacity > 0.0 and o is not None:
+                static.append(curve_shape(n.e, o[0], o[1]))
+                if first is None:
+                    first = n
+                else:
+                    n.parent.children.remove(n)
+            else:
+                self.curve_textures[n.source] = curve_picture([curve_shape(n.e)], n.width or 1.0, n.height or 1.0)
+        if first is not None:
+            # the first fixed shape becomes the page-sized picture of them all (its parents' offsets taken back)
+            o = offset(first.parent) if first.parent is not None else (0.0, 0.0)
+            first.left, first.top = -o[0], -o[1]
+            first.width, first.height = self.width, self.height
+            first.name = first.name or "Curves"
+            self.curve_textures[first.source] = curve_picture(static, self.width, self.height)
+            self.curve_static = len(static)
 
     def read_storyboard(self, sb):
         out = []
@@ -354,6 +564,11 @@ class Page:
                 n.fill = fill
                 n.points = [point(attr(fig, "StartPoint"))] + [point(attr(c, "Point")) for c in lines]
                 return n
+        if tag == "Path" and self.curves and attr(e, "Data") and curve_shape(e) is not None:
+            n = XNode("image", e, parent)
+            n.source = f"__curve{len(self.curve_nodes):03d}"
+            self.curve_nodes.append(n)
+            return n
         if tag in ("Arc", "Ellipse") and self.arcs and colour(attr(e, "Fill")):
             n = XNode(tag.lower(), e, parent)
             n.fill = colour(attr(e, "Fill"))
@@ -1023,12 +1238,15 @@ def apply_config(b, page, bindings):
         b.set("FLOAT_MAX_BOOST", anark.f2u(fnum(c.get("MaxBoost"))))
 
 
-def convert(page_text, media, textures, paths=False, arcs=False, static_defaults=False):
+def convert(page_text, media, textures, paths=False, arcs=False, static_defaults=False, curves=False):
     """(DashBuilder, report): the FM2023 page as an FM4 scene.  textures: {name (lower): (w, h, rgba)}.  paths: Path
     elements of straight lines as bands (Converter.path_bands; per car, the frozen dashes are built without).
     arcs: ed:Arc elements as rings (Converter.arc_segments; per car as well).  static_defaults: static texts keep
-    their words as the .fbf default text (Converter.text; per car)."""
-    page = Page(page_text, paths, arcs)
+    their words as the .fbf default text (Converter.text; per car).  curves: every other Path drawn as a picture of its
+    own (curve_picture; per car), shown and hidden by its storyboards like any image."""
+    page = Page(page_text, paths, arcs, curves)
+    if page.curve_textures:
+        textures = dict(textures, **page.curve_textures)
     report = OrderedDict()
     conv = Converter(page, media, textures, report, static_defaults)
     b = conv.run()

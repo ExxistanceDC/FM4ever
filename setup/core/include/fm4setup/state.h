@@ -90,6 +90,12 @@ struct ContentState {
   // FM4ever's own homespaces (InventoryHomespace::key): installed (the package and its header in the store), and of
   // those, the ones whose recorded rev is lower than the inventory's.
   std::set<std::string> installed_homespaces, behind_homespaces;
+  // The shared strings pack is installed and was built at a lower revision than the inventory's strings_pack rev
+  // (StringsPackBuiltRev): its update is offered (setup rebuilds it, hzbatch.py strings --if-changed).
+  bool strings_behind = false;
+  // ... or it isn't installed at all (it carries the make logos without their white card, part of every install: an
+  // install with none of the ported content builds it too).
+  bool strings_missing = false;
   // FM4's Disc 1 print the install is (or will be) made from: the installed one, else the one found;
   // nullptr when neither (taken as the NTSC-U original's needs: the title update and Disc 2).
   const InventorySource* disc1_edition = nullptr;
@@ -128,6 +134,12 @@ bool HasOwnEngineBanks(const std::filesystem::path& package_folder);
 std::map<std::string, InstalledPort> InstalledPorts(const Layout& layout);
 
 ContentState ComputeState(const Inventory& inv, const Layout& layout, const ScanResult& scan);
+
+// The ported content's names between conversions, in the saves' folder (hzstrings.py --names-cache): <user>\ + this.
+inline constexpr const char* kNamesCacheName = "fm4_ported_names.json";
+// The revision the installed shared strings pack was built at: the names cache's "strings_rev" (each build writes it;
+// 0 for a cache from before it), or -1 with no names cache (nothing setup could rebuild it from).
+int StringsPackBuiltRev(const Layout& layout);
 
 // The print of FM4's Disc 1 installed in layout.paths.game (its default.xex's media id): the fm4.disc1
 // row, an edition, or nullptr (none installed, or one setup doesn't know).

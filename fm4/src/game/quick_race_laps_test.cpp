@@ -104,20 +104,30 @@ int main() {
     Expect("ones up past 10 before the fives", fives_from > 10.0, 1);
   }
 
-  // GRID: 12 (DEFAULT) to 16 (MAX), as GRID SIZE.
-  Expect("grid choices", kGridCount, 5);
-  Expect("grid 12 first", kGridChoices[0], 12);
+  // GRID (the follow-up, GitHub issue 64): 2 to 16 cars, one at a time, shown as NUMBER OF OPPONENTS 1 to
+  // 15; DEFAULT beside 11 (12 cars), MAX at 15 (16 cars).
+  Expect("grid choices", kGridCount, 15);
+  Expect("grid 2 first", kGridChoices[0], 2);
   Expect("grid MAX last", kGridChoices[kGridCount - 1], 16);
-  Expect("grid index of 12", GridIndexOf(12), 0);
-  Expect("grid index of 14", GridIndexOf(14), 2);
-  Expect("grid index of 16", GridIndexOf(16), 4);
-  Expect("grid index of 0: 12", GridIndexOf(0), 0);
-  Expect("grid index of 20: 12", GridIndexOf(20), 0);
+  for (int i = 1; i < kGridCount; ++i) Expect("grid one car a step", kGridChoices[i] - kGridChoices[i - 1], 1);
+  Expect("shown: 2 cars = 1 opponent", Opponents(kGridChoices[0]), 1);
+  Expect("shown: MAX = 15 opponents", Opponents(kGridChoices[kGridCount - 1]), 15);
+  Expect("shown: DEFAULT = 11 opponents", Opponents(kGridDefaultCars), 11);
+  Expect("DEFAULT is the Xbox 360's 12", kGridDefaultCars, 12);
+  Expect("grid index of 2", GridIndexOf(2), 0);
+  Expect("grid index of 12", GridIndexOf(12), 10);
+  Expect("grid index of 14", GridIndexOf(14), 12);
+  Expect("grid index of 16", GridIndexOf(16), 14);
+  Expect("grid index of 0: 12", GridIndexOf(0), GridIndexOf(12));
+  Expect("grid index of 1: 12", GridIndexOf(1), GridIndexOf(12));
+  Expect("grid index of 20: 12", GridIndexOf(20), GridIndexOf(12));
   // The kept field: the setting's own number is no override; any other is.
   Expect("kept = setting 12", KeptGrid(12, 12), 0);
   Expect("kept = setting 15", KeptGrid(15, 15), 0);
   Expect("16 over setting 12", KeptGrid(16, 12), 16);
   Expect("12 under setting 16", KeptGrid(12, 16), 12);
+  Expect("2 under setting 12", KeptGrid(2, 12), 2);
+  Expect("8 under setting 14", KeptGrid(8, 14), 8);
 
   // Y DEFAULTS: LAPS to the track's own count, GRID to GRID SIZE's field (the row's opening number, kept = no
   // override); a point-to-point track's fixed LAPS stays.

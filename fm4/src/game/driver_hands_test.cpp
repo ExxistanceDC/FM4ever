@@ -5,7 +5,8 @@
 //   2. ShiftBones on a world pose buffer in guest (big-endian) layout: only the listed bones' translation rows change;
 //      an empty list or a zero move leaves every byte as it was.
 //   3. The car frame: model -> world -> model with a mirrored rotation (FM4's cars' world rows have determinant -1).
-//   4. The built-in table: rows counted (a car without a row runs FM4's own code only).
+//   4. The grip: OpenGrip on a small hand against the pose rebuilt from turned locals; grip 0 writes nothing.
+//   5. The built-in table: rows counted (a car without a row runs FM4's own code only).
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -19,8 +20,28 @@ namespace {
 
 const Row kRows[] = {
 #include "game/driver_hands_table.inc"
-    {0u, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {{0, 0, 0}, {0, 0, 0}}},
+    {0u, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {{0, 0, 0}, {0, 0, 0}}, {{0, 0}, {0, 0}}},
 };
+
+// a rotation about an axis (row-vector), a scale and a translation
+M4 Affine(double ax, double ay, double az, double ang, double scale, double tx, double ty, double tz) {
+  const double l = std::sqrt(ax * ax + ay * ay + az * az);
+  ax /= l; ay /= l; az /= l;
+  const double c = std::cos(ang), s = std::sin(ang), t = 1 - c;
+  const double r[3][3] = {{t * ax * ax + c, t * ax * ay + s * az, t * ax * az - s * ay},
+                          {t * ax * ay - s * az, t * ay * ay + c, t * ay * az + s * ax},
+                          {t * ax * az + s * ay, t * ay * az - s * ax, t * az * az + c}};
+  M4 m{};
+  for (int i = 0; i < 3; ++i)
+    for (int j = 0; j < 3; ++j) m.m[i][j] = r[i][j] * scale;
+  m.m[3][0] = tx; m.m[3][1] = ty; m.m[3][2] = tz; m.m[3][3] = 1;
+  return m;
+}
+// the joint's turn, written out here (GripTurn's rows, checked against it below)
+M4 Rz(double deg) {
+  const double r = -deg / 3.0 * 3.14159265358979323846 / 180.0, c = std::cos(r), s = std::sin(r);
+  return M4{{{1, 0, 0, 0}, {0, c, -s, 0}, {0, s, c, 0}, {0, 0, 0, 1}}};
+}
 
 int g_failed = 0;
 void Check(bool ok, const char* what) {
@@ -100,7 +121,63 @@ int main() {
                   std::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2])) < 1e-3,
         "a move keeps its length in world space");
 
-  // 4. the table
+  // 4. the grip: a hand with a finger of three joints and a tip, and a thumb joint, posed from known
+  //    locals with the world pose's scale (Granny's 0.05 x DriverHandsScale) and a car's world matrix; OpenGrip
+  //    against the pose rebuilt with each joint's local turned, L' = Rz . L (the tool's world_pose_open)
+  {
+    M4 local[5] = {Affine(0.2, 1, 0.3, 0.7, 0.05, 3.4, 0.9, -7.4), Affine(0, 0, 1, 0.4, 1, 1.2, 0.1, 0.0),
+                   Affine(0.1, 0.2, 1, 0.5, 1, 0.9, 0.0, 0.05), Affine(0, 0.1, 1, 0.3, 1, 0.7, 0.02, 0.0),
+                   Affine(1, 0.3, 0.2, -0.6, 1, 0.5, -0.6, 0.4)};
+    const int parent[5] = {-1, 0, 1, 2, 0};
+    const int8_t kind[5] = {-1, 0, 0, -1, 1};  // the hand, finger 00 / 01, the tip (03), the thumb
+    const int16_t slot[5] = {-1, 0, 1, 2, 0};
+    const uint16_t list[5] = {0, 1, 2, 3, 4};
+    auto pose = [&](const double ang[2], M4 out[5]) {
+      for (int j = 0; j < 5; ++j) {
+        M4 l = local[j];
+        if (kind[j] >= 0 && ang[kind[j]] != 0) l = MulM4(Rz(ang[kind[j]]), l);
+        out[j] = parent[j] < 0 ? l : MulM4(l, out[parent[j]]);
+      }
+    };
+    std::vector<uint8_t> g(64 + 5 * 64);
+    const double none[2] = {0, 0}, ang[2] = {30.0, -15.0};
+    M4 w[5], want[5];
+    pose(none, w);
+    for (int j = 0; j < 5; ++j) StoreM4(g.data(), 64 + 64 * j, w[j]);
+    const std::vector<uint8_t> was = g;
+    Check(OpenGrip(g.data(), 64, 5, list, kind, slot, 5, none) == 0 && g == was,
+          "grip 0: nothing written, the pose byte-identical");
+    pose(ang, want);
+    const int written = OpenGrip(g.data(), 64, 5, list, kind, slot, 5, ang);
+    double err = 0;
+    for (int j = 0; j < 5; ++j) {
+      const M4 got = LoadM4(g.data(), 64 + 64 * j);
+      for (int a = 0; a < 4; ++a)
+        for (int b = 0; b < 3; ++b) err = std::fmax(err, std::fabs(got.m[a][b] - want[j].m[a][b]));
+    }
+    std::printf("      OpenGrip against the rebuilt pose: %d bones written, largest difference %.2g\n", written, err);
+    Check(written == 4 && err < 2e-5, "OpenGrip = the pose rebuilt from turned locals (floats in guest memory)");
+    Check(std::memcmp(g.data() + 64, was.data() + 64, 64) == 0, "the hand itself is not written");
+    {
+      // GripTurn = the tool's turn about the file's local Z, carried into the game's axes (game x = -file z,
+      // y = file x, z = -file y)
+      const double deg = 21.0, r = -deg / 3.0 * 3.14159265358979323846 / 180.0, c = std::cos(r), s = std::sin(r);
+      const M4 file = {{{c, s, 0, 0}, {-s, c, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
+      const M4 a = {{{0, 1, 0, 0}, {0, 0, -1, 0}, {-1, 0, 0, 0}, {0, 0, 0, 1}}};   // file axis -> game coordinates
+      const M4 ai = {{{0, 0, -1, 0}, {1, 0, 0, 0}, {0, -1, 0, 0}, {0, 0, 0, 1}}};
+      const M4 game = MulM4(MulM4(ai, file), a), t = GripTurn(deg);
+      double e = 0;
+      for (int i = 0; i < 4; ++i)
+        for (int j = 0; j < 4; ++j) e = std::fmax(e, std::fabs(game.m[i][j] - t.m[i][j]));
+      Check(e < 1e-15, "GripTurn = the tool's file-axes turn in the game's axes");
+    }
+    Check(GripClass("Bone_FingerA_L00") == 0 && GripClass("Bone_FingerD_R02") == 2 && GripClass("Bone_Thumb_R01") == 3 &&
+              GripClass("Bone03") == 1 && GripClass("Bone04") == -1 && GripClass("Bone_FingerB_L03") == -1 &&
+              GripClass("Bone_HandL") == -1,
+          "GripClass = the tool's open_class");
+  }
+
+  // 5. the table
   int rows = 0;
   for (const Row& row : kRows) {
     if (row.car_id == 0) break;

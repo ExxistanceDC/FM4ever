@@ -169,6 +169,25 @@ std::wstring g_search_folder, g_logs_folder;
 const wchar_t* g_search_paths[1] = {};
 NVSDK_NGX_FeatureCommonInfo g_common = {};
 
+// The model NGX's log names while a feature is made (exec/dlss_preset.h ModelFromNgxMessage): its
+// verbose messages pass through this callback (only at NGX's start and at a feature's creation; nothing per frame),
+// and only the one naming the model is kept.
+std::mutex g_seen_mutex;
+exec::dlss_preset::SeenModel g_seen_model;
+
+void NVSDK_CONV NgxLogMessage(const char* message, NVSDK_NGX_Logging_Level, NVSDK_NGX_Feature) {
+  exec::dlss_preset::SeenModel seen;
+  if (message && exec::dlss_preset::ModelFromNgxMessage(message, &seen)) {
+    std::lock_guard lock(g_seen_mutex);
+    g_seen_model = std::move(seen);
+  }
+}
+
+exec::dlss_preset::SeenModel TakeSeenModel() {
+  std::lock_guard lock(g_seen_mutex);
+  return std::exchange(g_seen_model, {});
+}
+
 // Fills the path list and the logs folder from the location (g_ngx_mutex held).
 void SetSearch(const exec::DlssLocation& l) {
   std::error_code ec;
@@ -180,6 +199,11 @@ void SetSearch(const exec::DlssLocation& l) {
   g_common = {};
   g_common.PathListInfo.Path = g_search_paths;
   g_common.PathListInfo.Length = 1;
+  g_common.LoggingInfo.LoggingCallback = NgxLogMessage;
+  g_common.LoggingInfo.MinimumLoggingLevel = NVSDK_NGX_LOGGING_LEVEL_VERBOSE;
+  // Only to the callback: NGX's own log files (GPU,
+  // driver and path details) stay unwritten, as before.
+  g_common.LoggingInfo.DisableOtherLoggingSinks = true;
 }
 
 // The mode asked for at 1:1: DLAA, or (a DLL without DLAA, DLSS 2.x) its quality mode at 1:1 when the
@@ -545,6 +569,7 @@ class DlssBackend final : public exec::UpscaleBackend {
     create.InFeatureCreateFlags = NVSDK_NGX_DLSS_Feature_Flags_IsHDR | NVSDK_NGX_DLSS_Feature_Flags_MVLowRes |
                                   NVSDK_NGX_DLSS_Feature_Flags_AutoExposure |
                                   (f.depth_inverted ? NVSDK_NGX_DLSS_Feature_Flags_DepthInverted : 0);
+    TakeSeenModel();
     const NVSDK_NGX_Result r = NGX_VULKAN_CREATE_DLSS_EXT1(device_->device(), commands, 1, 1, &feature->handle,
                                                            feature->params, &create);
     if (NVSDK_NGX_FAILED(r) || !feature->handle) {
@@ -552,6 +577,8 @@ class DlssBackend final : public exec::UpscaleBackend {
       Release(*feature);
       return false;
     }
+    REXLOG_INFO("[upscale] {}", exec::dlss_preset::ModelLine(TakeSeenModel(), preset_ ? char('A' + preset_ - 1) : 0,
+                                                             unsigned(create.Feature.InPerfQualityValue)));
     feature->width = f.width;
     feature->height = f.height;
     feature->output_width = f.output_width;

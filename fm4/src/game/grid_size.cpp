@@ -139,14 +139,14 @@ void OnQuickRaceBuild(PPCContext& ctx, uint8_t* base, int chosen) {
   const uint32_t mode = front ? guest::Load32(base, front + kGameMode) : 0;
   // The normal look for a field over 12 chosen in the dialog (with the setting over 12 it is on anyway).
   g_chosen_over_12 = mode == kModeQuickRace && chosen > 12;
-  if (cars == 0 && chosen < 12) return;
+  if (cars == 0 && chosen < kFewestChosenCars) return;
   if (!front) return;
   const uint32_t ai = ctx.r5.u32 & 0xFF;
   const uint32_t field = QuickRaceAiChosen(mode, ai, cars, chosen);
   if (field == ai) return;
   ctx.r5.u64 = field;
   REXLOG_INFO("[grid size] Quick Race on track {}: {} AI cars (the game's {}; {})", ctx.r3.u32, field, ai,
-              chosen >= 12 ? "the race settings' GRID" : "GRID SIZE");
+              chosen >= kFewestChosenCars ? "the race settings' NUMBER OF OPPONENTS" : "GRID SIZE");
 }
 
 // The race setup's query (sub_82492210 formats `kSetupQuery` through sub_8235E110, whose hook is
@@ -162,7 +162,7 @@ REX_HOOK_RAW(sub_823AA6C0) {
 }
 
 // sub_826DE348(name r3, count r4, splitscreen r5): the render scenario by car count (top of the file). With
-// GRID SIZE on, a Quick Race whose GRID was set over 12 in the race settings, or the development
+// GRID SIZE on, a Quick Race whose field was set over 12 in the race settings, or the development
 // probe's fm4_debug_ai_field_normal_look, fields over 12 cars keep the 12-car look.
 REX_HOOK_RAW(sub_826DE348) {
   const uint32_t count = ctx.r4.u32;

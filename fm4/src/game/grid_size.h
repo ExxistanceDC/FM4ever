@@ -15,8 +15,8 @@
 namespace fm4::grid_size {
 
 // The quick-race builder is called (sub_8248DF10, game\quick_race_laps.cpp's hook, before it calls through):
-// Quick Race's AI count (r5) raised to the field, or set to `chosen` cars (12-16: the RACE SETTINGS dialog's GRID
-// for this Quick Race; 0 = the setting's). Game thread.
+// Quick Race's AI count (r5) raised to the field, or set to `chosen` cars (2-16: the RACE SETTINGS dialog's NUMBER
+// OF OPPONENTS plus the player, for this Quick Race; 0 = the setting's). Game thread.
 void OnQuickRaceBuild(PPCContext& ctx, uint8_t* base, int chosen);
 
 // The field GRID SIZE gives a Quick Race now: 12 (the Xbox 360's, the setting off) to 16 cars. Any thread.

@@ -221,3 +221,170 @@ address = 0x828AE850
 name = "FM4TireCompound"
 registers = ["r23"]
 after_instruction = true
+
+# Nine forward gears (fm4\src\game\nine_gears.cpp). A car
+# whose gearbox row says NumGears 10 gets forward gears 1..9 and neutral at gear index 10 instead of 9. Every hook
+# reads the gearbox count first and changes nothing when it is 9 or less (every other car).
+# The ninth ratio: the gearbox row loader sub_828A8E38 (r30 = car data +0xC48) stores the row's NumGears as read at
+# 0x828A8F4C (`stw r3, 0xc(r30)`, clamped to 9 later) and the CVTShiftTime column at 0x828A8F90 (`stfs f1,
+# 0x34(r30)`): for a NumGears 10 row the second hook stores the CVT column's value (its ninth ratio) as a marker.
+[[midasm_hook]]
+address = 0x828A8F4C
+name = "FM4NineGearsLoaderCount"
+registers = ["r3", "r30"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x828A8F90
+name = "FM4NineGearsLoaderCvt"
+registers = ["f1", "r30"]
+
+# Right after the loader the car data builder sub_828B1560 makes the car a CVT unless that slot holds -1.0:
+# `lfs f13, 0xc7c(r31)`, `fcmpu cr6, f13, f0` (f0 = -1.0 from 0x82000F30) at 0x828B2098, `beq` -> car data +0x2CB0 = 0,
+# else 1 (the gearbox init turns it into the CVT mode: gear 1 held, the ratio sliding). After the compare the hook
+# answers "equal" for the marker, so the nine-speed car is no CVT.
+[[midasm_hook]]
+address = 0x828B2098
+name = "FM4NineGearsCvtFlag"
+registers = ["f13", "cr6"]
+after_instruction = true
+
+# The neutral tests: after each game compare of a gear with 9 (`cmplwi` / `cmpwi ..., 9`, cr6 read by the branch
+# that follows with no cr6 write between) the hook recomputes cr6 against 10 for a nine-speed car.
+# The shift machine sub_822F6100 (automatic and manual; r31 = the dynamics, r11 = the target gear `lbz 0x121d`):
+# 0x822F6200 shift up allowed from neutral, 0x822F6208 up from neutral -> 1, 0x822F629C down from neutral -> reverse,
+# 0x822F6654 a neutral target taken at once (a jump-table case).
+[[midasm_hook]]
+address = 0x822F6200
+name = "FM4NineGearsShiftUpAllowed"
+registers = ["r11", "r31", "cr6"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x822F6208
+name = "FM4NineGearsShiftUpFromNeutral"
+registers = ["r11", "r31", "cr6"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x822F629C
+name = "FM4NineGearsShiftDownFromNeutral"
+registers = ["r11", "r31", "cr6"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x822F6654
+name = "FM4NineGearsNeutralAtOnce"
+registers = ["r11", "r31", "cr6"]
+after_instruction = true
+
+# The same four in the manual-with-clutch machine sub_82823CD8 (r31 = the dynamics, r11 = the target gear).
+[[midasm_hook]]
+address = 0x82823DC4
+name = "FM4NineGearsClutchShiftUpAllowed"
+registers = ["r11", "r31", "cr6"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x82823DD0
+name = "FM4NineGearsClutchShiftUpFromNeutral"
+registers = ["r11", "r31", "cr6"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x82823E68
+name = "FM4NineGearsClutchShiftDownFromNeutral"
+registers = ["r11", "r31", "cr6"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x82824174
+name = "FM4NineGearsClutchNeutralAtOnce"
+registers = ["r11", "r31", "cr6"]
+after_instruction = true
+
+# The automatic sub_82302BD8 (r31 = the dynamics): a neutral current gear (r11 `lbz 0x121c`, 0x82302C90; a `stb` and
+# an `stvx128` sit before its `beq`, neither writes cr6) or target gear (r9 `lbz 0x121d`, 0x82302CA4) -> gear 1.
+[[midasm_hook]]
+address = 0x82302C90
+name = "FM4NineGearsAutoCurrent"
+registers = ["r11", "r31", "cr6"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x82302CA4
+name = "FM4NineGearsAutoTarget"
+registers = ["r9", "r31", "cr6"]
+after_instruction = true
+
+# No torque at neutral: sub_82303820 (r3 = the dynamics, r11 = the gear) and sub_82342038 (r3, r10); the engine-speed
+# match skipped at neutral in sub_82304998 (r30 = the gearbox +0x121C, r11 = its gear `lbz 0(r30)`; an `fsubs` sits
+# before the `beq`).
+[[midasm_hook]]
+address = 0x82303834
+name = "FM4NineGearsTorqueAtNeutral"
+registers = ["r11", "r3", "cr6"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x82342054
+name = "FM4NineGearsTorqueAtNeutral2"
+registers = ["r10", "r3", "cr6"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x82304A00
+name = "FM4NineGearsEngineMatch"
+registers = ["r11", "r30", "cr6"]
+after_instruction = true
+
+# The is-neutral getter sub_82306C48 (CCarDynamics vtable 0x820D0B5C slot 243; r3 = the getters' view, r11 = the
+# gear `lbz 0x8bc`; an `li` sits before the `bne`).
+[[midasm_hook]]
+address = 0x82306C58
+name = "FM4NineGearsIsNeutral"
+registers = ["r11", "r3", "cr6"]
+after_instruction = true
+
+# The digital dash sub_82368800: r28 = the car's dynamics (getters' view, `mr r28, r3` at 0x82368878, its slot +0xAC
+# gives the gear at 0x8236897C). 0x82368A4C `cmpwi r11, 9`: the neutral text. 0x823689AC `addi r10, r11, -9`: the
+# geared indicator's branch-free test (subfic / subfe / and: neutral -> 0); after it the hook makes it gear - 10.
+[[midasm_hook]]
+address = 0x82368A4C
+name = "FM4NineGearsDashText"
+registers = ["r11", "r28", "cr6"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x823689AC
+name = "FM4NineGearsDashIndicator"
+registers = ["r10", "r11", "r28"]
+after_instruction = true
+
+# The HUD's gear (CHudControl, sub_82372EE8: r30 = the car's dynamics, r11 = its slot +0xAC's gear) and the in-race
+# telemetry pages' (CTelemetryHud, sub_825F9B60: r31 = the dynamics, r4 = the gear): 9 -> the neutral text.
+[[midasm_hook]]
+address = 0x82372F64
+name = "FM4NineGearsHudText"
+registers = ["r11", "r30", "cr6"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x825FA274
+name = "FM4NineGearsTelemetryText"
+registers = ["r4", "r31", "cr6"]
+after_instruction = true
+
+# The direct gear request (manual modes): sub_822F6100 and sub_82823CD8 store the request (after their clamp) as the
+# target gear, `stb r11, 0x121d(r31)` at 0x822F6350 / 0x82823F24 (both branch targets: the hook sits after the label),
+# and skip the shift event right after when the request (r8) is 9, neutral. Before the store the hook makes a neutral
+# request neutral 10 for a nine-speed car.
+[[midasm_hook]]
+address = 0x822F6350
+name = "FM4NineGearsRequest"
+registers = ["r11", "r31"]
+
+[[midasm_hook]]
+address = 0x82823F24
+name = "FM4NineGearsClutchRequest"
+registers = ["r11", "r31"]

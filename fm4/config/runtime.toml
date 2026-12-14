@@ -121,6 +121,10 @@ fm4_wide_art_dir = "art"
 # Each game frame is shown at the display's next refresh, without tearing; PC DISPLAY > VSYNC OFF
 # shows it at once, with tearing allowed.
 
+# Smooth gradients on a standard (non-HDR) display: a faint noise, less than one shade, hides the
+# steps in dark gradients (skies, the shops' fades). With HDR on it is not needed and not used.
+present_dither = true
+
 # FM4ever's own renderer draws the game (false: the slower compatibility renderer instead).
 fm4_renderer_present = true
 # Pipeline precompile (fm4_renderer_pipeline_cache, on by default): the graphics pipelines the game

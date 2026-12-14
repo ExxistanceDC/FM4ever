@@ -54,6 +54,7 @@
 #include "game/scene_tiling.h"
 #include "game/stutter_log.h"
 #include "gpu/cpu_read_trace.h"
+#include "gpu/display_pacing.h"
 #if FM4_HAS_STREAMLINE
 #include "gpu/framegen.h"
 #endif
@@ -206,10 +207,10 @@ REXCVAR_DEFINE_BOOL(fm4_motion_blur, true, "FM4",
                     "its pass without blur. Applies at once");
 REXCVAR_DEFINE_BOOL(fm4_prerace_vignette, true, "FM4",
                     "ENHANCEMENTS > PRE-RACE VIGNETTE: the darkened screen edges of the camera "
-                    "shots behind the PRE-RACE menu (the race world's pre-race scene, world mode "
-                    "0). true = as on the Xbox 360; false draws those frames' final composite "
-                    "without it. Replays, the 3-2-1 shots, races, photo mode and the menus "
-                    "keep theirs either way. Applies at once");
+                    "shots before a race starts: behind the PRE-RACE menu and the intro after "
+                    "START RACE (the race world's modes 0 and 1). true = as on the Xbox 360; "
+                    "false draws those frames' final composite without it. Replays, races, "
+                    "photo mode and the menus keep theirs either way. Applies at once");
 REXCVAR_DEFINE_INT32(fm4_renderer_resolution_scale, 1, "FM4",
                      "Native renderer enhancement (PC GRAPHICS > INTERNAL RESOLUTION): render at "
                      "this many times the Xbox 360's rows (1 = 1280x720 as on the console, 2 = "
@@ -482,6 +483,12 @@ void CheckDisplayScale() {
 // same picture. Any thread.
 bool GameMotionBlurWanted() { return REXCVAR_GET(fm4_motion_blur) || fm4::benchmark::Active(); }
 
+// Where PRE-RACE VIGNETTE OFF applies: the race world's pre-race scene (mode 0, the shots behind
+// the PRE-RACE menu) and the intro after START RACE (mode 1, its camera shots and the countdown).
+// the capture of an intro shot with the row OFF was a mode-1 frame drawn with the depth-of-field
+// + vignette composite. Replays (4), photo mode (5), races (2) and menus (-1) keep it.
+bool PreRaceWorldMode(int32_t mode) { return mode == 0 || mode == 1; }
+
 // GPU thread, at a swap: a change of GameMotionBlurWanted goes to the renderer, which applies it
 // between frames.
 void CheckGameMotionBlur() {
@@ -678,7 +685,9 @@ std::string SequenceInfo(const std::string& request, int32_t images_every) {
   info += fmt::format("motion_blur={}\n", GameMotionBlurWanted() ? 1 : 0);
   // PRE-RACE VIGNETTE OFF removes it in the pre-race scene only.
   info += fmt::format("vignette={}\n",
-                      !REXCVAR_GET(fm4_prerace_vignette) && fm4::gpu::GameWorldMode() == 0 ? 0 : 1);
+                      !REXCVAR_GET(fm4_prerace_vignette) && PreRaceWorldMode(fm4::gpu::GameWorldMode())
+                          ? 0
+                          : 1);
   // REAL WHEELS also changes what the game draws (game\wheel_blur.cpp keeps the 3D rims); it
   // applies in races and replays only.
   info += fmt::format("real_wheels={}\n",
@@ -870,9 +879,9 @@ renderer::live::ShadowRenderer* InstallShadowRenderer(rex::system::IGraphicsSyst
   options.anisotropy = uint32_t(std::max(0, REXCVAR_GET(fm4_renderer_anisotropic_filtering)));
   options.game_motion_blur = GameMotionBlurWanted();
   options.vignette = REXCVAR_GET(fm4_prerace_vignette);
-  // The pre-race scene (world mode 0: the shots behind the PRE-RACE menu), by the frame the GPU
+  // The pre-race shots (world modes 0 and 1, PreRaceWorldMode), by the frame the GPU
   // executes (game\aspect.h FrameWorldMode).
-  options.vignette_here = [] { return fm4::aspect::FrameWorldMode() == 0; };
+  options.vignette_here = [] { return PreRaceWorldMode(fm4::aspect::FrameWorldMode()); };
   const fm4::settings::RenderScale render_scale =
       fm4::settings::RenderScaleFor(ScaleSetting(REXCVAR_GET(fm4_renderer_upscaler) != 0));
   options.resolution_scale.x = render_scale.x;
@@ -974,6 +983,7 @@ renderer::live::ShadowRenderer* InstallShadowRenderer(rex::system::IGraphicsSyst
   options.on_frame_stats = [](const renderer::live::ShadowRenderer::FrameStats& s) {
     NotePerfOverlayFrameCost(s.gpu_ms, s.cpu_ms);
     fm4::first_run::OnFrame(s.gpu_ms);  // A new install's opening race measured
+    fm4::display_pacing::NoteGpuFrame(s.gpu_ms);  // How early VSYNC ON's frames arrive
     fm4::game::probe::GpuFrame(s.frame);  // The game's threads per frame (dev build)
     // The [stutter] line for a late frame, every build.
     fm4::stutter::Frame frame;

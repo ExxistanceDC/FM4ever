@@ -6830,8 +6830,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005f0",
-   "rev": 2,
-   "rev_note": "The body now collides with walls and other cars."
+   "rev": 3,
+   "rev_note": "The race rear wing is black, not body colour, and no bumper shadow stays on the body when the bumpers are removed."
   },
   {
    "media": "KOE_CCXR_09",
@@ -6860,8 +6860,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005f3",
-   "rev": 3,
-   "rev_note": "The body now collides with walls and other cars.",
+   "rev": 4,
+   "rev_note": "No bumper shadow stays on the body when the bumpers are removed.",
    "fm4_bank_needs": [
     {
      "bank": "4N0_VWBug_EngAmb.fsb",
@@ -6900,8 +6900,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005f4",
-   "rev": 3,
-   "rev_note": "The body now collides with walls and other cars."
+   "rev": 4,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "LOT_EVORAS_11",
@@ -6920,8 +6920,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000622",
-   "rev": 2,
-   "rev_note": "The body now collides with walls and other cars."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, not grey, with or without a livery."
   },
   {
    "media": "BEN_CONTINENTALGT_11",
@@ -6959,8 +6959,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d5309104800062a",
-   "rev": 3,
-   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
+   "rev": 4,
+   "rev_note": "The race front bumper's tow hook is red, not blue, with or without a livery.",
    "fm4_bank_needs": [
     {
      "bank": "4T2_S15_EngAmb.fsb",
@@ -7081,8 +7081,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d5309104800060f",
-   "rev": 2,
-   "rev_note": "The body now collides with walls and other cars."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "AUD_R8GTSpyder_12",
@@ -7091,8 +7091,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000610",
-   "rev": 2,
-   "rev_note": "The body now collides with walls and other cars."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "CHR_JeepGCSRT8_12",
@@ -7111,8 +7111,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000613",
-   "rev": 2,
-   "rev_note": "The body now collides with walls and other cars.",
+   "rev": 3,
+   "rev_note": "The race front bumper's lip ends are black, not white, and its tow hook is red, with or without a livery.",
    "fm4_bank_needs": [
     {
      "make": 104,
@@ -7313,8 +7313,8 @@
    "other_sources": [
     "fh1.dlc.b75175be"
    ],
-   "rev": 3,
-   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them."
+   "rev": 4,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "DOD_LCEChargerSRT8_12",
@@ -7401,7 +7401,8 @@
    "other_sources": [
     "fh1.dlc.b75175be"
    ],
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The hood and boot-lid pins are in the body colour."
   },
   {
    "media": "GUM_ApolloEnraged_12",
@@ -7423,7 +7424,8 @@
    "source": "fh1.dlc.aa8f5079",
    "install_default": true,
    "package": "4d53091048000641",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "The instrument cluster no longer glows white in daylight, and the Y emblems on the engine-cover stripe are green, white and red.",
    "fm4_bank_needs": [
     {
      "sibling": "LAM_GallardoLP570_11",
@@ -7496,7 +7498,8 @@
    "source": "fh1.dlc.4e78f922",
    "install_default": true,
    "package": "4d53091048000655",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The street rear bumper's diffuser strip is black, not white."
   },
   {
    "media": "FOR_GTX1_06",
@@ -7641,7 +7644,8 @@
    "source": "fh1.dlc.64a1e7aa",
    "install_default": true,
    "package": "4d5309104800063c",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "The race front bumper's lower lip is black, not white.",
    "fm4_bank_needs": [
     {
      "bank": "10N3_ViperACRX_10_Exh.fsb",
@@ -7724,8 +7728,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d5309104800064b",
-   "rev": 3,
-   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
+   "rev": 4,
+   "rev_note": "The race rear wing's end plates are black, not white, and the exhaust tips are a light warm grey metal, not bright chrome.",
    "fm4_bank_needs": [
     {
      "sibling": "LAM_GallardoLP570_11",
@@ -7742,7 +7746,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d5309104800064c",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The race rear wing's end plates are black, not white, and the race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "FER_LaFerrari_13",
@@ -7800,7 +7805,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d53091048000650",
-   "rev": 1
+   "rev": 3,
+   "rev_note": "The street front bumper's lower lip is black, not white, and the street front bumper and rear wing are Hennessey's; the black patches on the body's left door and right sill are gone; the race front bumper's tow hook stays red with a livery."
   },
   {
    "media": "VAU_Astra_12",
@@ -7827,7 +7833,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d53091048000652",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "The Street Front Bumper's Cibie lamp covers are white, not body colour, and no bumper shadow stays on the body when a bumper is removed.",
    "fm4_bank_needs": [
     {
      "sibling": "FOR_EscortRS1800_77",
@@ -7853,7 +7860,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d53091048000656",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "The race front bumper's headlamp covers are yellow, not red.",
    "fm4_bank_needs": [
     {
      "sibling": "MAS_300S_57",
@@ -7887,8 +7895,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d530910480005b1",
-   "rev": 2,
-   "rev_note": "The race front bumper's headlamp covers are yellow, not red."
+   "rev": 3,
+   "rev_note": "No bumper shadow stays on the body when a bumper is removed."
   },
   {
    "media": "JEE_WillysMB_45",
@@ -7936,8 +7944,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d530910480005ad",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 4,
+   "rev_note": "The race front bumper and race wing are black, not white, and no stock bumper shadow stays on the body when the bumpers are changed or removed.",
    "fm4_bank_needs": [
     {
      "bank": "4N0_VWBug_EngAmb.fsb",
@@ -7995,8 +8003,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800011d",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+   "rev": 4,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery. The reversing lamps no longer blow out into a large white halo in reverse gear.",
    "fm4_bank_needs": [
     {
      "sibling": "POR_BoxsterS_10",
@@ -8019,8 +8027,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000125",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+   "rev": 4,
+   "rev_note": "The race front bumper's lip in a satin grey that matches the wheels, the stock spoiler under the race wing and the wheels' silver centre caps; the race wing at its true size. The reversing lamps no longer blow out into a large white halo in reverse gear.",
    "fm4_bank_needs": [
     {
      "sibling": "POR_CaymanR_12",
@@ -8043,8 +8051,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000131",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "PON_GTO_04",
@@ -8053,8 +8061,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d53091048000164",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery. The RMR front bumper no longer shows dark smudges on its lower panels."
   },
   {
    "media": "PON_GTO_68",
@@ -8113,8 +8121,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d530910480001c1",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The aftermarket bumpers' Pontiac badges are red and silver, and the reversing lamps no longer look lit; the race front bumper's tow hook stays red with a livery; the RK Sport rear bumper's lower panel is black and its second exhaust opening has a tip and pipe; the reversing lamps are no brighter than FM4's own Solstice GXP's."
   },
   {
    "media": "DOD_SRT4_03",
@@ -8143,8 +8151,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d530910480001d3",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, not black, with or without a livery."
   },
   {
    "media": "AUD_4_R8_01",
@@ -8232,8 +8240,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000202",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks past the driver's seat."
   },
   {
    "media": "DOD_22_ViperCC_04",
@@ -8260,8 +8268,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d53091048000208",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks past the driver's seat."
   },
   {
    "media": "FER_72_550Maranello_03",
@@ -8328,8 +8336,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000215",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+   "rev": 4,
+   "rev_note": "The reversing lamps light up clearly in reverse gear; they were barely visible.",
    "fm4_bank_needs": [
     {
      "bank": "6N3_GT3R_EngAmb.fsb",
@@ -8413,8 +8421,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d53091048000236",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+   "rev": 4,
+   "rev_note": "The reversing lamps no longer blow out into a large white halo in reverse gear.",
    "fm4_bank_needs": [
     {
      "bank": "6N3_GT3R_EngAmb.fsb",
@@ -8450,8 +8458,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000247",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+   "rev": 4,
+   "rev_note": "The reversing lamps no longer blow out into a large white halo in reverse gear.",
    "fm4_bank_needs": [
     {
      "bank": "6N3_GT3R_EngAmb.fsb",
@@ -8562,8 +8570,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000276",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now frames the steering wheel, as on the No. 9."
   },
   {
    "media": "AUD_8_R10_06",
@@ -8613,8 +8621,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d530910480003f6",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+   "rev": 4,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
    "fm4_bank_needs": [
     {
      "bank": "6N1_996GT3_EngAmb.fsb",
@@ -8691,8 +8699,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800041a",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+   "rev": 3,
+   "rev_note": "The race front bumper's side grilles are black, not white, and the Gemballa rear bumper's exhaust tips are chrome, not white.",
    "fm4_bank_needs": [
     {
      "bank": "8N3_StangGTR_Exh.fsb",
@@ -8807,8 +8815,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000437",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "NIS_12_GTR_08",
@@ -8857,8 +8865,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000460",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "FOR_FusionStockCar_07",
@@ -8867,8 +8875,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000461",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "DOD_ChargerStockCar_07",
@@ -8877,8 +8885,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000463",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks past the driver's seat."
   },
   {
    "media": "FOR_01_Falcon_09",
@@ -8916,7 +8924,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000471",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The reversing lamps no longer blow out into a large white halo in reverse gear."
   },
   {
    "media": "NIS_23_R390_97",
@@ -9025,8 +9034,8 @@
    "source": "fm3.dl.PreOrder",
    "install_default": true,
    "package": "4d530910480004a8",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "BMW_M5MicroMania_09",
@@ -9035,8 +9044,8 @@
    "source": "fm3.dl.PreOrder",
    "install_default": true,
    "package": "4d530910480004a9",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "BMW_M3GAME_09",
@@ -9055,8 +9064,8 @@
    "source": "fm3.dl.PreOrder",
    "install_default": true,
    "package": "4d530910480004ab",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "MIT_LancerEvoXGSRGameStation_08",
@@ -9065,8 +9074,8 @@
    "source": "fm3.dl.PreOrder",
    "install_default": true,
    "package": "4d530910480004ac",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "AUD_R8Community_10",
@@ -9075,8 +9084,8 @@
    "source": "fm3.dl.PreOrder",
    "install_default": true,
    "package": "4d530910480004b6",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "ACU_ForzaNSX_05",
@@ -9095,8 +9104,8 @@
    "source": "fm3.pack.0030",
    "install_default": true,
    "package": "4d5309104800048c",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The reversing lamps no longer blow out into a large white halo in reverse gear."
   },
   {
    "media": "NIS_ForzaFairladyZ_03",
@@ -9105,8 +9114,8 @@
    "source": "fm3.pack.0030",
    "install_default": true,
    "package": "4d5309104800048d",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "DOD_Xbox360Charger_08",
@@ -9115,8 +9124,8 @@
    "source": "fm3.pack.0030",
    "install_default": true,
    "package": "4d5309104800048e",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The in-car shot of the race countdown now looks past the driver's seat."
   },
   {
    "media": "AUD_ForzaR8V10_10",
@@ -9145,8 +9154,8 @@
    "source": "fm3.pack.0040",
    "install_default": true,
    "package": "4d5309104800051e",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
   },
   {
    "media": "AUD_TTUltimate_10",
@@ -9291,8 +9300,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d53091048000507",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "A rear bumper option shows Toyota in the upgrade shop instead of the HPD logo."
   },
   {
    "media": "MAS_GhibliFast7_14",
@@ -9439,8 +9448,8 @@
    "source_files": [
     "media/pcfamily/cars/lam_huracanp_18.zip"
    ],
-   "rev": 5,
-   "rev_note": "The body now collides with walls and other cars more closely, nose and tail.",
+   "rev": 6,
+   "rev_note": "The brake discs now turn on the wheel's axis: the callipers no longer wobble in motion.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9550,8 +9559,8 @@
    "source_files": [
     "media/pcfamily/cars/lot_emira_23.zip"
    ],
-   "rev": 9,
-   "rev_note": "The body now collides with walls and other cars more closely, nose and tail.",
+   "rev": 10,
+   "rev_note": "The brake discs now turn on the wheel's axis: the callipers no longer wobble in motion.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9588,9 +9597,9 @@
    "needs": [
     "fm3.disc1"
    ],
-   "size": 99149065,
-   "rev": 4,
-   "rev_note": "Adds races to some career events."
+   "size": 99149087,
+   "rev": 5,
+   "rev_note": "Smoother scrolling through the menus that show this track."
   },
   {
    "key": "lemansbugatti",
@@ -9600,9 +9609,9 @@
    "needs": [
     "fm3.disc1"
    ],
-   "size": 283903340,
-   "rev": 3,
-   "rev_note": "Adds races to some career events."
+   "size": 283903362,
+   "rev": 4,
+   "rev_note": "Smoother scrolling through the menus that show this track."
   },
   {
    "key": "positano",
@@ -9625,9 +9634,9 @@
    "optional": [
     "fm3.tu4"
    ],
-   "size": 261412827,
-   "rev": 5,
-   "rev_note": "Fixed the starting grids on the stage layouts."
+   "size": 261412849,
+   "rev": 6,
+   "rev_note": "Smoother scrolling through the menus that show this track."
   },
   {
    "key": "sidewinder",
@@ -9641,9 +9650,9 @@
     "fm3.disc1",
     "fm3.dl.MotorsportLegends"
    ],
-   "size": 180546665,
-   "rev": 5,
-   "rev_note": "The layouts are named after their Forza Motorsport 2 snakes."
+   "size": 180546687,
+   "rev": 6,
+   "rev_note": "Smoother scrolling through the menus that show this track."
   },
   {
    "key": "crownjewel",
@@ -9667,10 +9676,10 @@
     "fm1.disc"
    ],
    "builder": "fm1env",
-   "size": 84852184,
+   "size": 84852206,
    "note": "takes about 3 minutes and 4 GB of memory to build",
-   "rev": 7,
-   "rev_note": "Building shadows are baked onto the road with soft edges, the road fades smoothly into the tunnels, and the black building at turn 2 is fixed."
+   "rev": 8,
+   "rev_note": "Smoother scrolling through the menus that show this track."
   }
  ],
  "homespaces": [
@@ -9685,5 +9694,9 @@
    "line": "An extra homespace for your garage and paint shop",
    "rev": 1
   }
- ]
+ ],
+ "strings_pack": {
+  "package": "4d5309104800ffff",
+  "rev": 3
+ }
 }

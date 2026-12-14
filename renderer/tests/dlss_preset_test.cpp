@@ -152,6 +152,34 @@ int main() {
   }());
   Expect("none's NGX value", Choose(Nvidia(0x2C02, "310.9.1")).value() == 0u);
 
+  // The model NGX's log names, messages as DLL 310.7.128 writes them.
+  {
+    SeenModel k, j, u, other, none;
+    Expect("K's training set", ModelFromNgxMessage("[NgxDltss::CreateDlssInstance:3097] Dltss training set is : \n"
+                                                   "garrulous_pillbug_424_weightsdesc\n", &k) && k.letter == 'K');
+    Expect("J's training set", ModelFromNgxMessage("Dltss training set is : ochre_eagle_519_weightsdesc", &j) &&
+                                   j.letter == 'J');
+    Expect("M / L's unified mode",
+           ModelFromNgxMessage("[NGXDLAA::CreateDlssInstance:2151] DLSS-D Mode \nNVSDK_NGX_DLSS_Denoise_Mode_DLUnified (1)",
+                               &u) && u.letter == 'U');
+    Expect("denoise mode off names nothing",
+           !ModelFromNgxMessage("DLSS-D Mode \nNVSDK_NGX_DLSS_Denoise_Mode_Off (0)", &none));
+    Expect("an unknown training set", ModelFromNgxMessage("Dltss training set is : brave_newt_1_weightsdesc", &other) &&
+                                          other.letter == 0 && other.text.find("brave_newt_1") != std::string::npos);
+    const auto overridden = [](const std::string& line) { return line.find("driver override") != std::string::npos; };
+    Expect("default K at Quality, K seen", !overridden(ModelLine(k, 0, 2)));
+    Expect("default M at Performance, unified seen", !overridden(ModelLine(u, 0, 0)));
+    Expect("default K at Quality, unified seen: an override", overridden(ModelLine(u, 0, 2)));
+    Expect("K asked at Performance, K seen", !overridden(ModelLine(k, 'K', 0)));
+    Expect("K asked, J seen: an override", overridden(ModelLine(j, 'K', 2)));
+    Expect("M asked, unified seen", !overridden(ModelLine(u, 'M', 2)));
+    Expect("nothing seen: no claim", !overridden(ModelLine(none, 'K', 2)) &&
+                                         ModelLine(none, 'K', 2).find("not named") != std::string::npos);
+    Expect("the line", ModelLine(k, 0, 2) ==
+                           "DLSS model in use: K (NGX's training set garrulous_pillbug_424); asked: none (the DLL's "
+                           "default, K for this mode)");
+  }
+
   std::printf("%d of %d cases passed\n", g_cases - g_failed, g_cases);
   return g_failed ? 1 : 0;
 }

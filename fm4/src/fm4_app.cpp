@@ -40,6 +40,7 @@
 #include "app/rerate_percent.h"
 #include "app/game_code_message.h"
 #include "app/gpu_check.h"
+#include "app/grid_scroll_bar.h"
 #include "app/guide.h"
 #include "app/install_paths.h"
 #include "app/log_privacy.h"
@@ -338,6 +339,7 @@ void Fm4App::OnPostSetup() {
   fm4::gameplay_credit::Initialize(&app_context());  // GAMEPLAY's credit line
   fm4::rerate_percent::Initialize(&app_context());   // the one-off re-rate's percentage
   fm4::options_prompt::Initialize(&app_context());  // the mode select's OPTIONS prompt
+  fm4::grid_scroll_bar::Initialize(&app_context());  // the STARTING GRID's scroll marker
   fm4::title_version::Initialize(&app_context());   // FM4ever's version on the title
   fm4::achievements_page::Initialize(&app_context());
   fm4::custom_music::Initialize();  // the player's own music: nothing runs with CUSTOM MUSIC OFF
@@ -494,7 +496,7 @@ void Fm4App::MountCacheDevices() {
     }
     vfs->RegisterSymbolicLink(m.link, m.device);
     REXLOG_INFO("fm4: mounted {} -> {}", m.link, fm4::PathText(host));
-    if (std::string_view(m.link) == "cache:") fm4::bigshot::SetCacheFolder(host);  // its BMP
+    if (std::string_view(m.link) == "cache:") fm4::bigshot::SetCacheFolder(vfs, host);  // its BMP
   }
 }
 

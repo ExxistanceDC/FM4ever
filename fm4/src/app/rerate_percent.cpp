@@ -33,8 +33,14 @@ namespace look = fm4::popup_look;
 rex::ui::WindowedAppContext* g_context = nullptr;
 std::atomic<bool> g_showing{false};  // the dialog exists
 
-// The ring's light grey (190 on the ring's 160 segments).
-constexpr ImU32 kGrey = IM_COL32(190, 190, 190, 255);
+// The grey of the screen's own message line ("SAVING CONTENT. PLEASE DON'T TURN OFF ...") as the display shows it
+// (190 before). Evidence, capture
+// data\captures\ultrawide\1927-title-saving-content.fpk: the line's 44 glyph draws (pixel shader 57B9400F6B398736)
+// take ps c0 = 0.364706 (93/255) with alpha 1 and write sqrt(c0) = 0.6039 into the 10-bit frontbuffer (fpk frontbuffer:
+// a plateau of 154); the presenter then puts it through the game's gamma ramp before our overlay is drawn on top: its
+// logged points (10-bit 512 -> 501, 768 -> 766) and the title's frontbuffer against an F12 screenshot (104 -> 100,
+// 183 -> 182) give 154 -> 152.1. So 152 lands on screen as the message does.
+constexpr ImU32 kGrey = IM_COL32(152, 152, 152, 255);
 
 class Percentage final : public rex::ui::ImGuiDialog {
  public:

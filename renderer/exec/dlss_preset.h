@@ -151,4 +151,56 @@ inline Choice Choose(const Inputs& in) {
   return c;
 }
 
+// The model a DLSS feature actually runs. NGX has no query for it: the SDK's parameters set a preset
+// (DLSS.Hint.Render.Preset.*) but none reads one back, and a driver override (NVIDIA app > DLSS Override, Profile
+// Inspector) is applied inside NGX. NGX's own log names it while it makes the feature (verbose level, NGX's
+// LoggingInfo callback; nothing per frame): "Dltss training set is : <name>_weightsdesc" for the transformer
+// presets J / K, "DLSS-D Mode NVSDK_NGX_DLSS_Denoise_Mode_DLUnified (1)" for M and L, which the log does not tell
+// apart. The names are NGX's internal ones, read from DLL 310.7.128 with each preset asked for (FM4_DEBUG_DLSS_PRESET):
+// K garrulous_pillbug_424, J ochre_eagle_519; another DLL may name others (then the name is logged as it is).
+struct SeenModel {
+  char letter = 0;   // 'J', 'K', 'U' (M or L), 0: not seen / a name not in the table
+  std::string text;  // for the log
+};
+
+// One NGX log message; true when it named the model of the feature being made.
+inline bool ModelFromNgxMessage(std::string_view m, SeenModel* out) {
+  constexpr std::string_view kSet = "Dltss training set is :";
+  if (const size_t at = m.find(kSet); at != std::string_view::npos) {
+    std::string_view name = m.substr(at + kSet.size());
+    while (!name.empty() && std::isspace(static_cast<unsigned char>(name.front()))) name.remove_prefix(1);
+    while (!name.empty() && std::isspace(static_cast<unsigned char>(name.back()))) name.remove_suffix(1);
+    if (const size_t s = name.rfind("_weightsdesc"); s != std::string_view::npos) name = name.substr(0, s);
+    out->letter = name == "garrulous_pillbug_424" ? 'K' : name == "ochre_eagle_519" ? 'J' : 0;
+    out->text = out->letter ? std::string(1, out->letter) + " (NGX's training set " + std::string(name) + ")"
+                            : "a model NGX names " + std::string(name) + " (not in FM4ever's table)";
+    return true;
+  }
+  if (m.find("DLSS-D Mode") != std::string_view::npos && m.find("DLUnified") != std::string_view::npos) {
+    out->letter = 'U';
+    out->text = "M or L (NGX's unified model; its log does not tell the two apart)";
+    return true;
+  }
+  return false;
+}
+
+// The DLL's own default for a quality mode (NVSDK_NGX_PerfQuality_Value: 0 MaxPerf, 1 Balanced, 2 MaxQuality,
+// 3 UltraPerformance, 4 UltraQuality, 5 DLAA), as the SDK's preset comments give it for DLSS 4.5: M at
+// Performance, L at Ultra Performance, K otherwise.
+inline char DefaultPresetFor(unsigned perf_quality) {
+  return perf_quality == 0 ? 'M' : perf_quality == 3 ? 'L' : 'K';
+}
+
+// The log line after a feature is made: what ran, what was asked, and whether the two disagree (a driver override).
+inline std::string ModelLine(const SeenModel& seen, char asked, unsigned perf_quality) {
+  const char expected = asked ? asked : DefaultPresetFor(perf_quality);
+  std::string line = "DLSS model in use: " + (seen.text.empty() ? std::string("not named by NGX's log") : seen.text) +
+                     "; asked: " + (asked ? std::string("preset ") + asked : std::string("none (the DLL's default, ") +
+                                                                               expected + " for this mode)");
+  const bool unified = expected == 'M' || expected == 'L';
+  const bool agrees = !seen.letter || (unified ? seen.letter == 'U' : seen.letter == expected);
+  if (!agrees) line += " - not what was asked: a driver override (NVIDIA app DLSS Override or Profile Inspector)?";
+  return line;
+}
+
 }  // namespace renderer::exec::dlss_preset

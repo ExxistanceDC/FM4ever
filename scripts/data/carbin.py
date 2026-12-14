@@ -539,6 +539,16 @@ def widen_vertices(data, count):
     out = bytearray(count * 32)
     src = memoryview(data)
     tbl = [max(-32767, min(32767, int(round(v * 32767 / 127)))) for v in range(-128, 128)]
+    import car_native
+    L = car_native.lib()
+    if L is not None and count:
+        # the same loop in C (fm4cars)
+        import array
+        import ctypes
+        t = array.array("q", tbl)
+        if L.fm4cars_widen_vertices(car_native.ro(data), count, ctypes.c_void_p(t.buffer_info()[0]),
+                                    car_native.rw(out)) == 0:
+            return bytes(out)
     for i in range(count):
         s = i * 28
         d = i * 32

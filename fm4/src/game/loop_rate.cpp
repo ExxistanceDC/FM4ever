@@ -295,6 +295,7 @@ struct Pacing {
   // and the start's offset after a vblank.
   double origin = 0.0, period = 0.0, offset = 0.0;
   uint32_t n = 0;
+  int slip = 0;  // kDisplay: whole refreshes the start moves from now on (+ later; the present path's plan)
   // kDisplay: the rate the settings ask for (60, or FRAME RATE's), the one the frame period reports: the present
   // paths' cadence (refresh / frame rate) is then decided from it, not from the fitted grid's own noise (a grid
   // 0.8 % off, measured, flipped the cadence on and off every frame).
@@ -323,6 +324,7 @@ Pacing DisplayPacing(bool loading) {
   p.period = c.period;
   p.offset = c.offset;
   p.n = c.n;
+  p.slip = c.slip;
   p.nominal_hz = 60.0;
   return p;
 }
@@ -771,6 +773,9 @@ void FM4LoopPace(PPCRegister& r11, PPCRegister& r31) {
     const int64_t start = behind ? QpcNow() : now;
     const double frame = pacing.period * double(pacing.n);
     auto at = [&](int64_t j) { return pacing.origin + double(j) * pacing.period + pacing.offset; };
+    // The present path's steering slipped the starts by whole refreshes (the frames a refresh or more off the plan's
+    // target two frames in a row: a start, a late frame that moved the plan; gpu\display_pacing_plan.h PhaseSteer).
+    if (g_display_anchored) g_display_j += pacing.slip;
     if (g_display_anchored) {
       const double due = at(g_display_j);
       if (double(start) - due > 0.5 * frame || due - double(start) > frame + pacing.period) {

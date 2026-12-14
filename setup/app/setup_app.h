@@ -155,6 +155,10 @@ class SetupApp {
   // Tests (--install-arcade): the arcade step as setup runs it on start (the arcade folder's ROM
   // sets converted and installed), without the window; waits for it. False when a car failed or nothing ran.
   bool AutoInstallArcade(std::string* report);
+  // Tests (--refresh-strings): the step an FM4ever update runs after the game code (QuietStringsStep: the
+  // manufacturer logos and career opponents when the installed strings pack is missing or behind), after the first
+  // scan, without the window. False when it ran and failed.
+  bool AutoRefreshStrings(std::string* report);
   // The update without a window, on the same functions as the buttons; both return an exit code
   // (main.cpp lists them). --update-from=<zip>: the zip's check, then the update, up to starting the new setup.
   int AutoUpdateFrom(const std::filesystem::path& zip, std::string* report);
@@ -388,6 +392,17 @@ class SetupApp {
   // possible here), and its one line on Optional content. Ticked like a row, by kArcadeRow in unticked_.
   int ArcadeUpdateCars();
   void ArcadeUpdateRow();
+  // The shared strings pack (inventory "strings_pack") built at an older revision or not installed at
+  // all (ContentState::strings_behind / strings_missing): it carries the make logos and builds the
+  // career opponents, part of every install, so it is never offered: an install builds it with its other
+  // work (the game files' install after them), and an FM4ever update after the game code
+  // (QuietStringsStep). False without the converter or the game's own files (installed, or in `queued`).
+  bool StringsUpdate(const std::vector<InstallItem>* queued = nullptr);
+  // On a worker: the strings pack (and the career opponents) rebuilt when StringsUpdate says so and no game runs, with
+  // its one progress line; a failure is only logged (FM4's own logos and fields stay; the next update or install tries
+  // again). False only when it ran and failed. `why` names the caller in the log.
+  bool QuietStringsStep(const char* why);
+  std::string names_line_;  // under mu_: the names line's name in the queue (kNamesLine or kLogosLine)
   static constexpr const char* kArcadeRow = "arcade.update";
   // FM4ever's own homespaces (fm4setup/studio_kit.h: The Photo Studio), one row each on Optional content, ticked by
   // default. The tick is whether the player wants the room: an install puts a ticked one in (or its newer version) and
@@ -617,6 +632,7 @@ class SetupApp {
     bool finishing = false;  // the new files are in: "Finishing the update"
     bool building = false;   // making the game code; its progress is install_progress_
     bool ports = false;      // the game code is done: looking for ported cars with a newer version
+    bool strings = false;    // the game code is done: the manufacturer logos and career opponents made
     bool from_file = false;
     uint64_t download_bytes = 0;
     std::string to;

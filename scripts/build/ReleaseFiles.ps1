@@ -215,6 +215,8 @@ function Get-LinuxProgramProblems {
 # The pipeline key list: optional, as the game works without it, so not a required file. The release scripts
 # say when it is missing, or when its stamp is not this build's (a stamp change drops every key).
 $ReleasePipelineKeyList = 'bin/pipeline-keys.fm4pkey'
+# Printed beside the list's line: a new track, car pack or homespace needs its keys in the list before it ships.
+$ReleasePipelineKeyListReminder = 'A new track, car pack or homespace in this release? Its pipeline keys go into the list first (Each release).'
 
 # Setup builds these on the player's PC (setup\core\include\fm4setup\gamebuild.h), into bin\: never in a release's
 # list, and the update must not delete them as "no longer shipped". The names, as release.json's built_by_setup

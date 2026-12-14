@@ -4,8 +4,10 @@
 #include <algorithm>
 #include <cctype>
 #include <fstream>
+#include <iterator>
 #include <vector>
 
+#include "fm4setup/json.h"
 #include "fm4setup/ports_record.h"
 #include "fm4setup/stfs.h"
 #include "fm4setup/xiso.h"
@@ -35,6 +37,15 @@ bool IsPackageInstalled(const Layout& layout, const std::string& file_name) {
   std::error_code ec;
   return fs::is_directory(store / "00000002" / PathFromUtf8(file_name), ec) &&
          fs::exists(store / "Headers" / "00000002" / PathFromUtf8(file_name + ".header"), ec);
+}
+
+int StringsPackBuiltRev(const Layout& layout) {
+  std::ifstream f(layout.paths.user / kNamesCacheName, std::ios::binary);
+  if (!f) return -1;
+  const std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+  JsonValue v;
+  if (!ParseJson(text, v, nullptr) || !v.IsObject()) return 0;
+  return std::max(0, int(v.Num("strings_rev")));
 }
 
 namespace {
@@ -438,6 +449,14 @@ ContentState ComputeState(const Inventory& inv, const Layout& layout, const Scan
       st.installed_homespaces.insert(h.key);
       if (record.Rev(h.package) < h.rev) st.behind_homespaces.insert(h.key);
     }
+  }
+
+  // The shared strings pack built at an older revision (a release that changes what every build of it holds)
+  if (inv.strings_rev > 0 && IsPackageInstalled(layout, inv.strings_package)) {
+    const int built = StringsPackBuiltRev(layout);
+    st.strings_behind = built >= 0 && built < inv.strings_rev;
+  } else if (inv.strings_rev > 0 && !inv.strings_package.empty()) {
+    st.strings_missing = true;  // not installed: built with the next install (the make logos)
   }
 
   for (SourceState& ss : st.sources) {

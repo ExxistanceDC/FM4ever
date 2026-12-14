@@ -13,7 +13,7 @@ using key::Numpad;
 // Menus, replays, the pre-race and results scenes (FM2023's UI context, the same in both of its presets):
 // Enter / Space A, Esc / Backspace / the right mouse button B, F X, R Y, [ ] the bumpers, - = (and the numpad's)
 // the triggers, C Back, V Start, ; ' the stick presses, the arrows the D-pad, W A S D the left stick, I J K L the
-// right stick.
+// right stick (and in the menus Page Up / Page Down its up and down, kMenu).
 #define FM4_MENU_KEYS                                                                    \
   {key::kEnter, kA}, {key::kSpace, kA}, {key::kEscape, kB}, {key::kBackspace, kB},       \
       {key::kRightMouse, kB}, {Letter('F'), kX}, {Letter('R'), kY},                      \
@@ -28,7 +28,12 @@ using key::Numpad;
       {Letter('I'), 0, Axis::kRightY, 1}, {Letter('K'), 0, Axis::kRightY, -1},           \
       {Letter('J'), 0, Axis::kRightX, -1}, {Letter('L'), 0, Axis::kRightX, 1}
 
-constexpr Binding kMenu[] = {FM4_MENU_KEYS};
+// The menus also take Page Up / Page Down as the right stick's up and down (the follow-up, GitHub issue 65:
+// the long lists that scroll by the right stick - the pre-race STARTING GRID, the pause menu's standings - scrolled
+// by keys a keyboard player looks for; I / K stay). Not in the macro: the free camera and FREE LOOK give the two
+// keys to the triggers.
+constexpr Binding kMenu[] = {{key::kPageUp, 0, Axis::kRightY, 1}, {key::kPageDown, 0, Axis::kRightY, -1},
+                             FM4_MENU_KEYS};
 
 // A free camera (FM2023's free-camera context): the menu keys, and Page Up / Page Down up and down (the
 // triggers), Z / X zoom in and out (D-pad up / down), Q / E roll (D-pad left / right).

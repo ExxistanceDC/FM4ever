@@ -2340,9 +2340,8 @@ def build(args):
     dzd = pkg / "Media" / "DLCZips"
     dzd.mkdir(parents=True, exist_ok=True)
     (pkg / "Media" / f"{cfg['offer']}.puboffer").write_bytes(b" \r\n")
-    main_zip = dzd / f"{cfg['offer']}_pri_65.zip"
-    write_zip(main_zip, sorted(main.items(), key=lambda e: e[0].lower()), method=TRACK_ZIP_METHOD)
-    check_layout(main_zip)
+    # the menu pictures in a zip of their own at priority 70 (fm3track.write_offer_zips)
+    main_zip, ui_zip, n_main, n_ui = fm3track.write_offer_zips(dzd, cfg["offer"], main, TRACK_ZIP_METHOD)
     lroot = dzd / f"{cfg['offer']}_pri_65" / "Media"
     for rel, data in loose.items():
         p = lroot / rel
@@ -2356,8 +2355,9 @@ def build(args):
     (dzd / "zipmount.xml").write_bytes(("\r\n".join(lines) + "\r\n").encode("ascii"))
     (pack_root / f"{cfg['package']}.header").write_bytes(fm3track.content_header(cfg["package"], cfg["display"], 1))
     size = sum(f.stat().st_size for f in pkg.rglob("*") if f.is_file())
-    log(rep, f"package: {main_zip.name} {main_zip.stat().st_size:,} bytes ({len(main)} entries), loose {len(loose)} "
-             f"files, {arc_name} {arc.stat().st_size:,} bytes; {size / 2 ** 20:.1f} MB in all")
+    log(rep, f"package: {main_zip.name} {main_zip.stat().st_size:,} bytes ({n_main} entries), "
+             + (f"{ui_zip.name} {ui_zip.stat().st_size:,} bytes ({n_ui} menu pictures), " if ui_zip else "")
+             + f"loose {len(loose)} files, {arc_name} {arc.stat().st_size:,} bytes; {size / 2 ** 20:.1f} MB in all")
     log(rep, "BORROWED from FM4 (temporary stand-ins):")
     for b in borrowed:
         log(rep, f"  - {b}")

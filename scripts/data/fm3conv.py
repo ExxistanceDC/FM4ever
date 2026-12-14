@@ -67,6 +67,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import carbin                                     # noqa: E402
+import car_native                                 # noqa: E402
 import fm3carbin                                  # noqa: E402
 from carbin import CarbinError                    # noqa: E402
 
@@ -493,8 +494,203 @@ def wheel_head_floats(c):
             f8, max(v[3] for v in l1_rim), f10, g(3, (1, "tire"))]
 
 
+KIND_CODE = {KIND_BODY: 0, KIND_BRAKE: 1, KIND_WHEEL: 2}
+
+
 def convert_part(p, kind, damaged, report):
-    """One FM3 part -> carbin.Part (FM4 revision)."""
+    """One FM3 part -> carbin.Part (FM4 revision). The vertex loops in C when fm4native is there (car_native):
+    convert_part_c, the same bytes; this Python is the reference and runs a part the C declines."""
+    L = car_native.lib()
+    if L is not None:
+        local = Counter()
+        q = convert_part_c(L, p, kind, damaged, local)
+        if q is not None:
+            for k, v in local.items():
+                report[k] += v
+            return q
+    return convert_part_py(p, kind, damaged, report)
+
+
+def _pool_c(L, pool, kind, sub_zero):
+    """decode_pool in C: a FlatVerts (flat arrays: pos 3n, uv0 / uv1 2n, normal / tangent 3n, damage bytes, morph)."""
+    import array
+    import ctypes
+    v = FlatVerts()
+    n = v.n = pool.count
+    st = pool.stride
+    want = {KIND_BODY: 40, KIND_BRAKE: 16, KIND_WHEEL: 44}[kind]
+    if n and st != want:
+        raise CarbinError(f"{kind} vertex stride {st}, expected {want}")
+    v.pos, v.uv0, v.uv1 = array.array("d", bytes(24 * n)), array.array("d", bytes(16 * n)), array.array("d", bytes(16 * n))
+    v.normal, v.tangent = array.array("d", bytes(24 * n)), array.array("d", bytes(24 * n))
+    v.damage = bytearray(4 * n)
+    v.morph = array.array("q", bytes(8 * n))
+    v.data = pool.data
+    if n:
+        a = lambda arr: ctypes.c_void_p(arr.buffer_info()[0])     # noqa: E731
+        v.nonfinite = L.fm4cars_fm3_decode(car_native.ro(pool.data), n, KIND_CODE[kind], 1 if sub_zero else 0,
+                                           a(v.pos), a(v.uv0), a(v.uv1), a(v.normal), a(v.tangent),
+                                           car_native.rw(v.damage), a(v.morph))
+    else:
+        v.nonfinite = 0
+    v.has_tan = bytearray(b"\x01" * n) if kind == KIND_BODY else bytearray(n)
+    return v
+
+
+class FlatVerts:
+    """One pool's decoded vertices as flat arrays (convert_part_c)."""
+    __slots__ = ("n", "pos", "uv0", "uv1", "normal", "tangent", "has_tan", "damage", "morph", "nonfinite", "data")
+
+
+def _uv_tangents_c(L, v, subs):
+    """uv_tangents in C: v.tangent / v.has_tan."""
+    import array
+    import ctypes
+    ibs = b"".join(s.ib.data for s in subs)
+    offs, o = [], 0
+    for s in subs:
+        offs.append(o)
+        o += len(s.ib.data)
+    q = lambda xs: array.array("q", xs)                            # noqa: E731
+    a_off, a_cnt, a_sz, a_pr = q(offs), q([s.ib.count for s in subs]), q([s.ib.size for s in subs]), q([s.prim for s in subs])
+    a = lambda arr: ctypes.c_void_p(arr.buffer_info()[0]) if len(arr) else None   # noqa: E731
+    L.fm4cars_uv_tangents(a(v.pos), a(v.uv0), v.n, ibs, a(a_off), a(a_cnt), a(a_sz), a(a_pr), len(subs),
+                          a(v.tangent), car_native.rw(v.has_tan) if v.n else None)
+
+
+def _wheel_morph_pool_flat(v, offset, lod0):
+    """wheel_morph_pool on flat arrays (the same arithmetic)."""
+    out = bytearray()
+    P = v.pos
+    for i in range(v.n):
+        base = tuple(offset[k] + P[3 * i + k] for k in range(3))
+        tgt = wheel_morph_target(base, v.morph[i]) if lod0 else base
+        out += f16_position(tgt) + f16_position(base)
+    return bytes(out)
+
+
+def convert_part_c(L, p, kind, damaged, report):
+    """convert_part with its vertex loops in C (fm4native's fm4cars: decode, brake / wheel tangents, the 32-byte
+    encode); every other step as convert_part_py does it, in its order. None when the C declines (a value Python's
+    round() would refuse): the caller then runs convert_part_py."""
+    import array
+    import ctypes
+    q = carbin.Part()
+    q.version = 5
+    q.offset = None
+    xf = list(p.xform)
+    brake_abs = kind == KIND_BRAKE and not any(xf)
+    pools = {}
+    for which in ("pool_lod", "pool_lod0"):
+        pools[which] = _pool_c(L, getattr(p, which), kind, not brake_abs)
+        if pools[which].nonfinite:
+            report["FM3 FLOAT16 infinities / NaNs read as 0 (positions, UVs)"] += pools[which].nonfinite
+    morph = kind == KIND_WHEEL and any(pools["pool_lod0"].morph)
+    if brake_abs:
+        vs = list(pools.values())
+        if any(v.n for v in vs):
+            lo = [min(x for v in vs for x in v.pos[k::3]) for k in range(3)]
+            hi = [max(x for v in vs for x in v.pos[k::3]) for k in range(3)]
+            off = [f32((lo[k] + hi[k]) / 2) for k in range(3)]
+            half = [f32((hi[k] - lo[k]) / 2) for k in range(3)]
+            xf = off + [-h for h in half] + half
+            for v in vs:
+                P = v.pos
+                v.pos = array.array("d", (P[i] - off[i % 3] for i in range(len(P))))
+            report["brake offsets / extents computed (FM3's are zero)"] += 1
+    q.xform = struct.pack(">9f", *xf)
+    hm = math.sqrt(sum(x * x for x in xf[6:9]))
+    main = pools["pool_lod0"] if pools["pool_lod0"].n else pools["pool_lod"]
+    if any(p.xform):
+        mean = p.raw28[4:16]
+    else:
+        n = main.n or 1
+        mean = struct.pack(">3f", *(sum(main.pos[k::3]) / n for k in range(3)))
+    q.raw28 = struct.pack(">f", 1.0) + mean + p.raw28[16:28]
+    q.n16 = len(p.recs16) // 16
+    q.recs16 = p.recs16
+    q.raw4 = p.raw4
+    q.m2 = len(p.recs2) // 2
+    q.recs2 = p.recs2
+    q.raw12 = p.raw8[:4] + b"\x00\x00\x00\x00" + p.raw8[4:8]
+    q.name = p.name
+    q.one = p.one
+    q.subs = []
+    for s in p.subs:
+        t = carbin.Subsection()
+        t.offset = None
+        t.head5 = b"\x00\x00\x00\x03" + bytes([s.flag])
+        t.raw36 = bytes(32) + struct.pack(">I", s.x)
+        new = MATERIAL_MAP_LOWER.get(s.material.lower())
+        if new:
+            report[f"material {s.material} -> {new}"] += 1
+        t.material = new or s.material
+        t.lod, t.prim, t.raw24, t.raw32, t.ib, t.tail4 = s.lod, s.prim, s.raw24, s.raw32, s.ib, s.tail4
+        t.uvx = bytes(32)
+        q.subs.append(t)
+    a = lambda arr: ctypes.c_void_p(arr.buffer_info()[0])         # noqa: E731
+    for which, auxname in (("pool_lod", "aux_lod"), ("pool_lod0", "aux_lod0")):
+        v = pools[which]
+        subs = [(si, s) for si, s in enumerate(p.subs) if (s.lod == 0) == (which == "pool_lod0")]
+        if v.n and kind != KIND_BODY:
+            _uv_tangents_c(L, v, [s for _, s in subs])
+        gid = array.array("i", [-1]) * v.n
+        gtr = array.array("d")
+        groups, used = uv_groups([s for _, s in subs], v.n)
+        for g in groups:
+            idx = sorted(set().union(*(used[k] for k in g)))
+            if not idx:
+                continue
+            tr = []
+            for uvl in (v.uv0, v.uv1):
+                for axis in (0, 1):
+                    tr += list(uv_transform([uvl[2 * i + axis] for i in idx]))
+            for k in g:
+                q.subs[subs[k][0]].uvx = struct.pack(">8f", *tr)
+            gi = len(gtr) // 8
+            gtr.extend(tr)
+            for i in idx:
+                gid[i] = gi
+        out = bytearray(32 * v.n)
+        if v.n:
+            sh = None if kind == KIND_BRAKE else car_native.ro(v.data)
+            outside = L.fm4cars_fm3_encode(v.n, a(v.pos), a(v.uv0), a(v.uv1), a(v.normal), a(v.tangent),
+                                           car_native.rw(v.has_tan), sh, 44 if kind == KIND_WHEEL else 40,
+                                           16 if kind == KIND_WHEEL else 20, a(gid),
+                                           a(gtr) if len(gtr) else None, hm, BRAKE_SH_C00, BRAKE_SH_L1,
+                                           car_native.rw(out))
+            if outside < 0:
+                return None
+            if outside:
+                report["vertices outside the part's extent (length clamped)"] += outside
+        pool = carbin.Pool()
+        pool.version, pool.count, pool.stride, pool.flag, pool.value, pool.offset = 2, v.n, 32 if v.n else 0, None, None, None
+        pool.data = bytes(out)
+        setattr(q, which, pool)
+        aux = carbin.Pool()
+        aux.version, aux.flag, aux.value, aux.offset = 2, None, None, None
+        if damaged and v.n and kind == KIND_BODY:
+            aux.count, aux.stride, aux.data = v.n, 4, bytes(v.damage)
+        elif morph and v.n:
+            aux.count, aux.stride, aux.data = v.n, 16, _wheel_morph_pool_flat(v, xf[:3], which == "pool_lod0")
+        else:
+            aux.count, aux.stride, aux.data = 0, 0, b""
+        setattr(q, auxname, aux)
+        if kind == KIND_BODY and v.n:
+            report["vertices"] += v.n
+        elif v.n:
+            report[f"{kind} vertices (tangents from UVs" + (", SH synthesised)" if kind == KIND_BRAKE else ")")] += v.n
+    q.one2 = 1
+    q.flag = 1 if (damaged and kind == KIND_BODY) or morph else 0
+    if q.flag and kind == KIND_BODY:
+        report["parts with damage pools"] += 1
+    elif morph:
+        report["wheel parts with the 14-24 inch rim morph (FM4's 16-byte pools)"] += 1
+    return q
+
+
+def convert_part_py(p, kind, damaged, report):
+    """convert_part in Python: the reference (FM4_NATIVE_PURE=1, and a part the C declines)."""
     q = carbin.Part()
     q.version = 5
     q.offset = None

@@ -179,14 +179,20 @@ def ports_db(patches):
     no keys): the ids they use count as taken when this port renumbers."""
     mem = sqlite3.connect("file:ports?mode=memory&cache=private", uri=True)
     for p in patches:
-        mem.execute("ATTACH DATABASE ? AS filedb", (f"file:{Path(p).as_posix()}?mode=ro&immutable=1",))
-        for name, sql in mem.execute("SELECT name, sql FROM filedb.sqlite_master WHERE type='table'").fetchall():
-            if not mem.execute("SELECT 1 FROM main.sqlite_master WHERE type='table' AND name=?", (name,)).fetchone():
-                mem.execute(sql)
-            mem.execute(f"INSERT INTO main.[{name}] SELECT * FROM filedb.[{name}]")
-        mem.commit()
-        mem.execute("DETACH DATABASE filedb")
+        ports_db_add(mem, p)
     return mem
+
+
+def ports_db_add(mem, p):
+    """One more port's patch into a ports_db() database (the batch grows one database a car instead of making it again
+    from every earlier patch: the same tables and rows in the same order)."""
+    mem.execute("ATTACH DATABASE ? AS filedb", (f"file:{Path(p).as_posix()}?mode=ro&immutable=1",))
+    for name, sql in mem.execute("SELECT name, sql FROM filedb.sqlite_master WHERE type='table'").fetchall():
+        if not mem.execute("SELECT 1 FROM main.sqlite_master WHERE type='table' AND name=?", (name,)).fetchone():
+            mem.execute(sql)
+        mem.execute(f"INSERT INTO main.[{name}] SELECT * FROM filedb.[{name}]")
+    mem.commit()
+    mem.execute("DETACH DATABASE filedb")
 
 
 def string_id(name, table="Data_Car"):
@@ -507,15 +513,47 @@ def choose_free(f, used_check, start):
     return v
 
 
+_PI_FIT = {}
+
+
 def pi_fit(f, h, car_id, k=15):
     """Local linear fit of FM4 PerformanceIndex on Horizon's over the cars both games share
     (same Id and MediaName), using the k shared cars nearest in Horizon PI.  Returns
-    (estimate, neighbours, leave-one-out median absolute error in display PI)."""
+    (estimate, neighbours, leave-one-out median absolute error in display PI).  Kept per process for the same two
+    databases unchanged (their connections and change counts): the batch asks it of each car twice."""
+    key = (id(f), f.total_changes, id(h), h.total_changes, car_id, k)
+    hit = _PI_FIT.get(key)
+    if hit is not None and hit[0] is f and hit[1] is h:
+        est, near, err, n = hit[2]
+        return est, list(near), err, n
+    res = _pi_fit(f, h, car_id, k)
+    if len({(id(v[0]), id(v[1])) for v in _PI_FIT.values()} | {(id(f), id(h))}) > 8:
+        _PI_FIT.clear()                            # the entries hold their databases: a few pairs of them kept
+    _PI_FIT[key] = (f, h, (res[0], list(res[1]), res[2], res[3]))
+    return res
+
+
+def _pi_fit(f, h, car_id, k=15):
     fm = {r[0]: (r[1], r[2]) for r in f.execute("SELECT Id, MediaName, PerformanceIndex FROM Data_Car")}
     hz = {r[0]: (r[1], r[2]) for r in h.execute("SELECT Id, MediaName, PerformanceIndex FROM Data_Car")}
     pairs = [(hz[i][1], fm[i][1], i) for i in fm if i in hz and fm[i][0] == hz[i][0] and i != car_id
              and fm[i][1] and hz[i][1]]
     x0 = hz[car_id][1]
+    import car_native
+    L = car_native.lib()
+    if L is not None and len(pairs) > 1 and all(type(p[0]) is float and type(p[1]) is float for p in pairs) \
+            and type(x0) is float:
+        # the fits in C (fm4cars): the same sums (CPython's compensated float sum), the same neighbours
+        import array
+        import ctypes
+        a = lambda arr: ctypes.c_void_p(arr.buffer_info()[0])         # noqa: E731
+        px, py = array.array("d", [p[0] for p in pairs]), array.array("d", [p[1] for p in pairs])
+        est_c, near_c, loo = array.array("d", [0.0]), array.array("q", [0] * k), array.array("d", bytes(8 * len(pairs)))
+        nn = L.fm4cars_pi_fit(a(px), a(py), len(pairs), x0, k, a(est_c), a(near_c), a(loo))
+        if nn > 0:
+            classes = class_table(f)
+            errs = sorted(abs(display_pi(classes, loo[i]) - display_pi(classes, p[1])) for i, p in enumerate(pairs))
+            return est_c[0], [pairs[i] for i in near_c[:nn]], errs[len(errs) // 2], len(pairs)
 
     def predict(x, pool):
         near = sorted(pool, key=lambda p: abs(p[0] - x))[:k]
@@ -973,11 +1011,106 @@ def same_car_torque(f, rows, sibling, why, report):
     scale_from_sibling(f, rows, sibling, "GameTorqueScale", "torque_from_sibling", why, report)
 
 
-# List_UpgradeTireCompound from an FM4 car (registry `tire_compounds_from`, with `tire_compounds_why`).  Forza
-# Horizon 2's compound ids name FM4's compounds (1_Touring .. 9_DragTire), but FH2 gives its road cars ones 1-3 grades
-# above FM4's for their siblings (its LP 610-4 on 8_RacingSlick, FM4's LP570-4 Superleggera on 7, its R8 V10 on 6), and
-# a single stock row with no upgrade.  The port then takes the named FM4 car's rows as they are: its stock compound and
-# its upgrades, at that car's levels and prices.
+# List_UpgradeTireCompound from an FM4 car (registry `tire_compounds_from`, with `tire_compounds_why`). Forza
+# Horizon 2's compound ids name FM4's compounds (1_Touring .. 9_DragTire), but FH2 gives its road cars ones
+# 1-3 grades above FM4's for their siblings (its LP 610-4 on 8_RacingSlick, FM4's LP570-4 Superleggera on 7,
+# its R8 V10 on 6), and a single stock row with no upgrade. The port then takes the named FM4 car's rows as
+# they are: its stock compound and its upgrades, at that car's levels and prices. Kit rows on part maker 1
+# (registry `kit_maker_rule`, with `kit_maker_rule_why`; b). FM4's List_PartManufacturer 1 is "Stock" with
+# logo decal364, FM4's HPD picture, and FM4 never puts it on a kit row: its race kits and race hoods are 492
+# "Forza Motorsport 4" (538 of 543 race bumpers, 528 of 534 race wings, 112 of 112 race hoods), its street /
+# sport kits a tuner or the car's own make (fm4-car-porting-rules.md, Makers on kit rows,
+# fm4upgrades.kit_maker). Some donor kit rows name 1 (FH2's Type 2 and Corvette Stingray '14, FH2 F&F's
+# Supra), so the shop titled them "Stock" over the HPD logo. Opt-in per car: every released port is frozen.
+KIT_MAKER_TABLES = ("List_UpgradeCarBodyFrontBumper", "List_UpgradeCarBodyRearBumper", "List_UpgradeRearWing",
+                    "List_UpgradeCarBodySideSkirts", "List_UpgradeCarBodyHood")
+KIT_STOCK_MAKER = 1
+KIT_FORZA_MAKER = 492
+KIT_RACE_HOODS = (132, 133)          # List_PartsStrings hoodPSrace / hoodCIrace
+
+
+def kit_maker_rule(rows, report):
+    """Kit rows on maker 1 take FM4's maker: Forza on race kits (level 3) and race hoods, else the car's own part
+    maker, the commonest maker on the port's own upgrade rows other than 0 / 1 / 492."""
+    def col(r, name):
+        return next((c for c in r if c.lower() == name), None)
+    count = Counter()
+    for t, rs in rows.items():
+        if not t.startswith("List_Upgrade"):
+            continue
+        for r in rs:
+            c = col(r, "manufacturerid")
+            if c is not None and r[c] not in (None, 0, KIT_STOCK_MAKER, KIT_FORZA_MAKER):
+                count[r[c]] += 1
+    own = count.most_common(1)[0][0] if count else None
+    changed = []
+    for t in KIT_MAKER_TABLES:
+        for r in rows.get(t, []):
+            c, lv, ps, st = col(r, "manufacturerid"), col(r, "level"), col(r, "partsstringid"), col(r, "isstock")
+            if c is None or r[c] != KIT_STOCK_MAKER or (st is not None and r[st] == 1):
+                continue
+            race = (lv is not None and r[lv] == 3) or (ps is not None and int(r[ps]) in KIT_RACE_HOODS)
+            new = KIT_FORZA_MAKER if race or own is None else own
+            r[c] = new
+            changed.append(f"{t[12:]} level {r[lv] if lv else '?'} part {r[ps] if ps else '?'} -> {new}")
+    if not changed:
+        raise SystemExit("kit_maker_rule: the port has no kit row on part maker 1")
+    report["kit maker rule"] = f"the car's own part maker {own}; " + "; ".join(changed)
+
+
+def apply_kit_makers(rows, makers, report):
+    """The registry's kit_makers {upgrade table: {level: part maker}}: those kit rows (not the stock row) take that
+    maker (the upgrade shop's name and logo: List_PartManufacturer), after kit_maker_rule. A table or level with no such
+    row stops the build."""
+    def col(r, name):
+        return next((c for c in r if c.lower() == name), None)
+    changed = []
+    for t, levels in sorted(makers.items()):
+        if t not in KIT_MAKER_TABLES:
+            raise SystemExit(f"kit_makers: {t} is not a kit table ({', '.join(KIT_MAKER_TABLES)})")
+        for lv, maker in sorted(levels.items()):
+            hit = 0
+            for r in rows.get(t, []):
+                c, lc, st = col(r, "manufacturerid"), col(r, "level"), col(r, "isstock")
+                if c is None or lc is None or r[lc] != int(lv) or (st is not None and r[st] == 1):
+                    continue
+                changed.append(f"{t[12:]} level {lv}: {r[c]} -> {int(maker)}")
+                r[c] = int(maker)
+                hit += 1
+            if not hit:
+                raise SystemExit(f"kit_makers: the port has no {t} row of level {lv}")
+    report["kit makers (registry)"] = "; ".join(changed)
+
+
+KIT_PART_TABLES = ("List_UpgradeCarBodyFrontBumper", "List_UpgradeCarBodyRearBumper")
+
+
+def apply_kit_parts(rows, parts, report):
+    """The registry's kit_parts {upgrade table: {level: List_PartsStrings id}}: those kit rows (not the stock row) name
+    that part. FM4 draws the part a fitted row names and hides the slot's others; a Horizon "remove bumper" row with
+    part string 0 (no such string in FM4) names nothing, so a part that should draw only with it (the bumper strip
+    without its shade, kitfix bumper_strip) needs FM4's own removal strings, BumperFz 26 / BumperRz 53. A table or
+    level with no such row stops the build."""
+    def col(r, name):
+        return next((c for c in r if c.lower() == name), None)
+    changed = []
+    for t, levels in sorted(parts.items()):
+        if t not in KIT_PART_TABLES:
+            raise SystemExit(f"kit_parts: {t} is not a bumper table ({', '.join(KIT_PART_TABLES)})")
+        for lv, ps in sorted(levels.items()):
+            hit = 0
+            for r in rows.get(t, []):
+                c, lc, st = col(r, "partsstringid"), col(r, "level"), col(r, "isstock")
+                if c is None or lc is None or r[lc] != int(lv) or (st is not None and r[st] == 1):
+                    continue
+                changed.append(f"{t[12:]} level {lv}: part string {r[c]} -> {int(ps)}")
+                r[c] = type(r[c])(int(ps)) if r[c] is not None else int(ps)
+                hit += 1
+            if not hit:
+                raise SystemExit(f"kit_parts: the port has no {t} row of level {lv}")
+    report["kit parts (registry)"] = "; ".join(changed)
+
+
 def tire_compounds_from_car(f, rows, media, report):
     t = "List_UpgradeTireCompound"
     src = f.execute("SELECT Id FROM Data_Car WHERE MediaName=?", (media,)).fetchone()
@@ -1511,6 +1644,27 @@ def apply_countdown_anchor(out, rule, grips, report):
         + ", ".join(f"{o[f'CamCockpitOffset{a}']:g}" for a in "XYZ") + "); race eye unchanged")
 
 
+def apply_countdown_forward(out, metres, report):
+    """PartId 9 moved `metres` forward (physics +z) after the countdown anchor, CamCockpitOffsetZ less the same so the
+    race eye stays (registry countdown_forward_m, GitHub issue 144). The 3-2-1 camera sits
+    0.66 m behind PartId 9 (COUNTDOWN_OFFSET); in a cramped FM3 race cabin that is behind
+    the driver's seat, and the shot showed only the seat's back (the camera 6 cm behind the
+    seat's back panel; FM4's own Monte Carlo SS '11 and Viper GTS-R keep it 0.5-2 cm in
+    front of theirs). Chosen per car offline to put the camera 5 cm in front of that panel."""
+    o = next(iter(out.get("CameraOverrides", [])), None)
+    p9 = next((r for r in out.get("CarPartPositions", []) if r["PartId"] == 9), None)
+    if o is None or p9 is None:
+        raise SystemExit("countdown_forward_m: the car has no CameraOverrides row or no CarPartPositions PartId 9")
+    if not 0 < metres < 0.5:
+        raise SystemExit(f"countdown_forward_m {metres!r}: a move forward of 0-0.5 m")
+    old_z, old_off = p9["PartPosZ"], o["CamCockpitOffsetZ"] or 0.0
+    eye_z = old_z + old_off
+    p9["PartPosZ"] = round(old_z + metres, 6)
+    o["CamCockpitOffsetZ"] = round(eye_z - p9["PartPosZ"], 6)
+    report["countdown camera forward"] = (f"PartId 9 z {old_z:g} -> {p9['PartPosZ']:g}, CamCockpitOffsetZ {old_off:g} -> "
+                                          f"{o['CamCockpitOffsetZ']:g} ({metres:g} m forward; race eye unchanged)")
+
+
 # Data_Car's spec columns that Forza Horizon 2 Presents Fast & Furious leaves at -1 on all 49 of its cars
 # (FH1, FH2-360 and FM4 fill them on every car), and how the others derive them:
 # EngineConfigID / CylinderID / AspirationTypeId = the stock engine's Data_Engine ConfigID / CylinderID /
@@ -1557,7 +1711,7 @@ def convert(f, h, car_id, offer, offer_id64, mapping_ids, report, new_id=None, o
             pi_display=None, sibling=None, pi_offset=None, sibling_variant=False, make=None, game="fh1",
             classify=None, stripe_tints=None, physics=PHYSICS_CONVERSIONS, pi_index=None, drag_from_sibling=None,
             torque_from_sibling=None, card_ratings=None, chase_camera=None, tire_compounds_from=None,
-            countdown_anchor=None):
+            countdown_anchor=None, kit_maker_fix=False, kit_makers=None, kit_parts=None, countdown_forward=None):
     """The car's FM4 rows {table: [row]}.  car_id: Horizon's id; new_id: the FM4 id when it differs;
     others: ports_db() of the ports built before this one (their ids count as taken); names: the
     string names (DisplayName, ModelShort) the shared strings pack gives the car, default
@@ -1583,7 +1737,10 @@ def convert(f, h, car_id, offer, offer_id64, mapping_ids, report, new_id=None, o
     "fm4" (None: the default) = the chase columns of CameraOverrides at 0, "sibling" = the FM4 sibling's,
     "donor" = the donor's row as it is; tire_compounds_from: an FM4 car whose tyre-compound rows the port takes
     (tire_compounds_from_car); countdown_anchor: (the registry's countdown_anchor, the donor cockpit's grips'
-    midpoint from donor_cockpit_grips) or None."""
+    midpoint from donor_cockpit_grips) or None; kit_maker_fix: the registry's kit_maker_rule, kit rows on part
+    maker 1 take FM4's maker (kit_maker_rule); kit_makers: the registry's kit_makers, a chosen part maker on
+    named kit rows (apply_kit_makers); kit_parts: the registry's kit_parts, a chosen part string on named bumper rows
+    (apply_kit_parts); countdown_forward: the registry's countdown_forward_m or None (apply_countdown_forward)."""
     chase_camera = chase_camera or CHASE_CAMERA_DEFAULT
     if chase_camera not in CHASE_CAMERA_CHOICES:
         raise SystemExit(f"chase_camera {chase_camera!r}: one of {', '.join(CHASE_CAMERA_CHOICES)} or unset")
@@ -1690,6 +1847,12 @@ def convert(f, h, car_id, offer, offer_id64, mapping_ids, report, new_id=None, o
         dc0["MakeName"] = make_name
         report["make"] = f"Horizon {hz_make} -> FM4 {fm_make} ({why}); MakeName {make_name}; " \
                          f"stock-part ManufacturerID {hz_make} -> {fm_make} in {n} rows"
+    if kit_maker_fix:
+        kit_maker_rule(rows, report)
+    if kit_makers:
+        apply_kit_makers(rows, kit_makers, report)
+    if kit_parts:
+        apply_kit_parts(rows, kit_parts, report)
     # ---- family ids FM4 does not list: FH2-360's new cars name FamilyBodyID 24-38 and FamilyModelID 47 /
     # 51, which FH2's own List_FamilyBody / List_FamilyModel lack too.  FamilyBody is
     # a body class (2 city cars ... 10 classic and GT, 11 supercars, 17-22 race classes): the FM4
@@ -2071,6 +2234,8 @@ def convert(f, h, car_id, offer, offer_id64, mapping_ids, report, new_id=None, o
         fm4_chase_camera(out, report, f, sibling if chase_camera == "sibling" else None)
     if countdown_anchor is not None:
         apply_countdown_anchor(out, countdown_anchor[0], countdown_anchor[1], report)
+    if countdown_forward is not None:
+        apply_countdown_forward(out, countdown_forward, report)
     report["fm4 rows"] = sum(len(v) for v in out.values())
     report["fm4 tables"] = len(out)
     return out

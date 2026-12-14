@@ -48,7 +48,9 @@
 #include <rex/system/kernel_state.h>
 #include <rex/system/xmemory.h>
 #include "app/dev_tools.h"
+#include "game/block_deflate.h"
 #include "game/garage.h"
+#include "game/guest_call.h"
 #include "game/save_timing.h"
 #include "game/stutter_log.h"
 
@@ -75,6 +77,13 @@ FM4_DEV_CVAR_BOOL(fm4_debug_save_check, false, "FM4",
 FM4_DEV_CVAR_STRING(fm4_debug_save_check_dir, "", "FM4",
                     "Test aid: with fm4_debug_save_check, each PlayerDatabase save's "
                     "written bytes are kept in this folder as save-<n>.bin (scratch only)")
+    .debug_only();
+
+FM4_DEV_CVAR_INT32(fm4_debug_race_save_test, 0, "FM4",
+                   "Test: this many seconds after a race load packs the profile database, the game's "
+                   "thread saves it once (sub_8242CBA8 on the frame hook's own registers, as the tuning "
+                   "screen's save runs), test profiles only (user_data_root data/user-test...). 0 = off")
+    .range(0, 600)
     .debug_only();
 
 REX_EXTERN(__imp__sub_823F2A70);  // garage full?
@@ -148,6 +157,7 @@ class Guest {
     size_t i = 0;
     for (uint32_t a : args) regs[i++]->u64 = a;
     const uint32_t r1 = ctx_.r1.u32;
+    fm4::guest::ThreadRegisters keep(ctx_);  // the hook's own registers left as they were
     fn(ctx_, base_);
     ctx_.r1.u32 = r1;
     return ctx_.r3.u32;
@@ -422,6 +432,7 @@ std::unordered_map<uint32_t, StreamStats> g_streams;
 double Percent(uint64_t part, uint64_t whole) { return whole ? 100.0 * double(part) / whole : 0.0; }
 
 std::atomic<int32_t> g_cars{-1};  // fm4::garage::CarsInGarage
+std::atomic<uint32_t> g_profile{0};  // the last profile loaded (sub_8240FDA8's), for fm4_debug_race_save_test
 
 }  // namespace
 
@@ -434,6 +445,48 @@ void fm4::garage::CountRows(PPCContext& ctx, uint8_t* base, uint32_t profile, in
   *cars = counts.cars;
   *parts = counts.parts;
   *changes = counts.changes;
+}
+
+// fm4_debug_race_save_test: the in-race save of GitHub issue 91 without the menus. The tuning
+// screen's apply ends in sub_824351C8, which calls the database's save sub_8242CBA8 on the game thread's
+// own registers; this calls the same (hooked) entry the same way, on the frame hook's registers, once the
+// race load has kept the database packed for the given seconds (block_deflate.cpp's race-time budget
+// hook). Saving is switched on first as the debug fill does (a scripted run may not have confirmed the
+// storage). The frame hook's registers are put back afterwards. With fm4_debug_guest_registers_kept_off
+// this reproduces 0.7.6: the save hook's row count runs the game's inflater on these registers.
+void fm4::garage::RaceSaveTest(PPCContext& ctx, uint8_t* base) {
+#if FM4EVER_DEV_TOOLS
+  static std::atomic<bool> done{false};
+  const int32_t after = REXCVAR_GET(fm4_debug_race_save_test);
+  if (after <= 0 || done.load(std::memory_order_relaxed)) return;
+  const double packed = fm4::block_deflate::SecondsSinceRaceBudget();
+  if (packed < double(after)) return;
+  done.store(true, std::memory_order_relaxed);
+  const uint32_t profile = g_profile.load(std::memory_order_relaxed);
+  if (!IsTestUserData() || !profile) {
+    REXLOG_WARN("[garage] race save test: not run ({})", profile ? "only for user_data_root data/user-test"
+                                                                 : "no profile loaded");
+    return;
+  }
+  const PPCContext saved = ctx;
+  const bool saving = base[profile + 0x1A] != 0;
+  if (!saving) {
+    ctx.r3.u64 = profile;
+    sub_823EAC98(ctx, base);
+    ctx = saved;
+  }
+  REXLOG_INFO("[garage] race save test: the database packed for {:.1f} s; saving profile {:08X} on the frame "
+              "hook's registers (r1 {:08X}){}",
+              packed, profile, ctx.r1.u32, saving ? "" : ", saving switched on first");
+  ctx.r3.u64 = profile;
+  ctx.lr = 0x82435200;  // as sub_824351C8's call
+  sub_8242CBA8(ctx, base);
+  const uint32_t result = ctx.r3.u32;
+  ctx = saved;
+  REXLOG_INFO("[garage] race save test: the save returned {} ({})", result, result ? "saved" : "not saved");
+#else
+  (void)ctx, (void)base;
+#endif
 }
 
 // Garage full? (r3 = garage) -> r3 = 0/1. At the Xbox 360 limit the game's own answer stands;
@@ -498,6 +551,7 @@ void FM4GaragePartsLimit(PPCRegister& r3) {
 REX_HOOK_RAW(sub_8240FDA8) {
   const uint32_t profile = ctx.r3.u32;
   __imp__sub_8240FDA8(ctx, base);
+  g_profile.store(profile, std::memory_order_relaxed);
   Guest g(ctx, base);
   const std::string prefix = Prefix(g, profile);
   // The garage's cars, for GARAGE LIMIT's note on the settings page (one count).

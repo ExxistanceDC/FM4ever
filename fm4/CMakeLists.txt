@@ -16,7 +16,7 @@ endif()
 # all take it from here. Three parts, major.minor.patch (the Windows version resources need them). The
 # tester builds ran 0.4.x up to 0.4.12; the first public release is 0.7.0. Bump
 # it before each release.
-set(FM4EVER_VERSION 0.7.6)
+set(FM4EVER_VERSION 0.7.7)
 string(REPLACE "." ";" _fm4ever_parts "${FM4EVER_VERSION}")
 list(GET _fm4ever_parts 0 FM4EVER_VERSION_MAJOR)
 list(GET _fm4ever_parts 1 FM4EVER_VERSION_MINOR)
@@ -192,6 +192,7 @@ set(FM4_SOURCES
     src/app/game_code_cpu.cpp
     src/app/game_code_message.cpp
     src/app/gpu_check.cpp
+    src/app/grid_scroll_bar.cpp
     src/app/guide.cpp
     src/app/guide_chord.cpp
     src/app/host_input.cpp
@@ -266,6 +267,8 @@ set(FM4_SOURCES
     src/game/block_deflate.cpp
     src/game/block_deflate_core.cpp
     src/game/new_car_marks.cpp
+    src/game/content_order_verify.cpp
+    src/game/nine_gears.cpp
     src/game/mode_select.cpp
     src/game/mode_select_options.cpp
     src/game/guide_game.cpp
@@ -304,6 +307,7 @@ set(FM4_SOURCES
     src/game/time_of_day_labels.cpp
     src/game/title_skip.cpp
     src/game/view_light_guard.cpp
+    src/game/track_lod_guard.cpp
     src/game/track_textures.cpp
     src/game/ui_sound.cpp
     src/game/wheel_blur.cpp
@@ -415,6 +419,10 @@ target_include_directories(fm4_mix_declick_test PRIVATE ${CMAKE_CURRENT_SOURCE_D
 # cmake --build out\fm4 --target fm4_audio_repeat_test, then out\fm4\fm4_audio_repeat_test.exe.
 add_executable(fm4_audio_repeat_test EXCLUDE_FROM_ALL src/game/audio_repeat_test.cpp)
 target_include_directories(fm4_audio_repeat_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The track LOD walk's check; built only when asked for:
+# cmake --build out\fm4 --target fm4_track_lod_guard_test, then out\fm4\fm4_track_lod_guard_test.exe.
+add_executable(fm4_track_lod_guard_test EXCLUDE_FROM_ALL src/game/track_lod_guard_test.cpp)
+target_include_directories(fm4_track_lod_guard_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # The in-game guide's BACK + START chord and card sizes; built only when asked for:
 # cmake --build out\fm4 --target fm4_guide_test, then out\fm4\fm4_guide_test.exe.
 add_executable(fm4_guide_test EXCLUDE_FROM_ALL src/app/guide_chord_test.cpp src/app/guide_chord.cpp)
@@ -541,6 +549,10 @@ target_include_directories(fm4_system_load_test PRIVATE ${CMAKE_CURRENT_SOURCE_D
 # cmake --build out\fm4 --target fm4_stutter_test, then out\fm4\fm4_stutter_test.exe.
 add_executable(fm4_stutter_test EXCLUDE_FROM_ALL src/game/stutter_log_test.cpp)
 target_include_directories(fm4_stutter_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The unit test of the present slot's plan and its model of the swap chain (src/gpu/display_pacing_plan.h);
+# built only when asked for: cmake --build out\fm4 --target fm4_display_pacing_test.
+add_executable(fm4_display_pacing_test EXCLUDE_FROM_ALL src/gpu/display_pacing_test.cpp)
+target_include_directories(fm4_display_pacing_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # miniz 3.0.2 (MIT, setup/thirdparty/miniz, the copy setup vendors): the native deflate of the race-time database
 # blocks (src/game/block_deflate_core.h), in FM4ever on Windows and Linux.
 enable_language(C)
@@ -557,6 +569,11 @@ target_link_libraries(fm4_block_deflate_test PRIVATE fm4_miniz)
 # asked for: cmake --build out\fm4 --target fm4_new_car_marks_test, then out\fm4\fm4_new_car_marks_test.exe.
 add_executable(fm4_new_car_marks_test EXCLUDE_FROM_ALL src/game/new_car_marks_test.cpp)
 target_include_directories(fm4_new_car_marks_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The unit test of the nine-gear rules (src/game/nine_gears_rules.h): every changed compare against the
+# game's for every legacy gearbox count and gear; built only when asked for: cmake --build out\fm4 --target
+# fm4_nine_gears_test, then out\fm4\fm4_nine_gears_test.exe.
+add_executable(fm4_nine_gears_test EXCLUDE_FROM_ALL src/game/nine_gears_test.cpp)
+target_include_directories(fm4_nine_gears_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # The unit test of the Linux build's SDL sounds across a restart of SDL's audio (src/app/sdl_sound.h; SDK patch 0168),
 # against the SDK's SDL on Windows too; built only when asked for: cmake --build out\fm4 --target fm4_sdl_sound_test,
 # then out\fm4\fm4_sdl_sound_test.exe.

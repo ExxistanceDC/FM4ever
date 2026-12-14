@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Triangle-level edits of converted FM4 car models (.carbin, FM4 revision): drop connected pieces or
-triangles out of shared strip subsections, clip a mesh along a surface, add generated geometry, and the
-per-car recipes the build applies (an open-top car made from a closed one).
+"""Triangle-level edits of converted FM4 car models (.carbin, FM4 revision): drop
+connected pieces or triangles out of shared strip subsections, clip a mesh along
+a surface, add generated geometry, and the per-car recipes the build applies (an
+open-top car made from a closed one; a car's race-kit and wheel-cap fixes).
 
     python carcut.py list                                   the recipes
     python carcut.py apply <recipe> <in dir> <out dir>      apply a recipe to the FM4 .carbin files of one
@@ -667,6 +668,136 @@ def triangle_count(c):
                         run.append(v)
             out[(p.name, s.material, s.lod)] += n
     return out
+
+
+# ----------------------------------------------------------------------------------------------
+# big subsections split as FM4's own cars are built
+
+PIECE_LIMIT = 20000          # FM4 draws a subsection of more indices in chunks of 20,000 (+ 2 overlap): a chunk that
+                             # starts inside a strip run on an odd triangle flips the winding of the rest of that run,
+                             # which is then culled (holes). FM4's own cars stay at or under 20,002.
+
+
+def oriented_triangles(s):
+    """Counter of a subsection's non-degenerate triangles, each as its index triple rotated to start at the smallest
+    index (winding kept)."""
+    rs = RESTARTS[s.ib.size]
+    idx = s.ib.indices()
+    out = Counter()
+
+    def add(a, b, cc):
+        if a != b and b != cc and a != cc:
+            t = (a, b, cc)
+            i = t.index(min(t))
+            out[t[i:] + t[:i]] += 1
+    if s.prim == 4:
+        for k in range(0, len(idx) - 2, 3):
+            add(*idx[k:k + 3])
+        return out
+    run = []
+    for v in list(idx) + [rs[0]]:
+        if v in rs:
+            for k in range(len(run) - 2):
+                a, b, cc = run[k:k + 3]
+                add(*((b, a, cc) if k & 1 else (a, b, cc)))
+            run = []
+        else:
+            run.append(v)
+    return out
+
+
+def _strip_pieces(idx, rs, limit):
+    """A strip's index list cut into pieces of at most `limit` indices: at the last restart inside the window when
+    there is one (the next piece starts a run), else inside the run on an even triangle of it with the two indices
+    of the cut repeated, so every triangle keeps its winding and appears exactly once."""
+    out = []
+    s, n = 0, len(idx)
+    while s < n and idx[s] in rs:
+        s += 1
+    while n > s and idx[n - 1] in rs:
+        n -= 1
+    while n - s > limit:
+        w = s + limit
+        r = next((i for i in range(w, s, -1) if idx[i] in rs), None)
+        if r is not None:
+            e = r
+            while e > s and idx[e - 1] in rs:
+                e -= 1
+            out.append(idx[s:e])
+            s = r + 1
+            while s < n and idx[s] in rs:
+                s += 1
+            continue
+        start = s                                       # the run starts at s (a run start or an even cut)
+        c = w - 2
+        if (c - start) & 1:
+            c -= 1
+        out.append(idx[s:c + 2])
+        s = c
+    if n > s:
+        out.append(idx[s:n])
+    return out
+
+
+def split_pieces(c, limit=PIECE_LIMIT, report=None, name=""):
+    """Every subsection of more than `limit` indices of a parsed model split into subsections of at most `limit` (the
+    same part, LOD, material, UV transform and vertices; each new one entered in the draw list right after the one
+    it came from). The file's oriented triangles per part / LOD / material are checked unchanged. Returns the
+    number of subsections added."""
+    import copy
+    m = c.model
+    before = Counter()
+    for pi, p in enumerate(m.parts):
+        for s in p.subs:
+            for t, k in oriented_triangles(s).items():
+                before[(pi, s.lod, s.material, t)] += k
+    added = 0
+    for pi, p in enumerate(m.parts):
+        for si in range(len(p.subs)):
+            s = p.subs[si]
+            if s.ib.count <= limit:
+                continue
+            idx = s.ib.indices()
+            if s.prim == 4:
+                step = limit - limit % 3
+                pieces = [idx[k:k + step] for k in range(0, len(idx), step)]
+            elif s.prim == 6:
+                pieces = _strip_pieces(idx, RESTARTS[s.ib.size], limit)
+            else:
+                raise CarbinError(f"{name}: {p.name}/{s.material}: primitive type {s.prim}")
+            code = "H" if s.ib.size == 2 else "I"
+
+            def pack(seq):
+                return struct.pack(">%d%s" % (len(seq), code), *seq)
+            s.ib.count, s.ib.data = len(pieces[0]), pack(pieces[0])
+            entry = (pi << 16) | si
+            lst = next(x for x in m.lists if entry in x)
+            at = lst.index(entry)
+            for piece in pieces[1:]:
+                t = carbin.Subsection()
+                t.offset = None
+                t.head5, t.uvx, t.raw36, t.lod, t.prim = s.head5, s.uvx, s.raw36, s.lod, s.prim
+                t.raw24, t.raw32, t.tail4, t.material = s.raw24, s.raw32, s.tail4, s.material
+                t.ib = copy.copy(s.ib)
+                t.ib.count, t.ib.data, t.ib.offset = len(piece), pack(piece), None
+                p.subs.append(t)
+                at += 1
+                lst.insert(at, (pi << 16) | (len(p.subs) - 1))
+                added += 1
+            if report is not None:
+                report[f"{name}: pieces over {limit:,} indices split"] += 1
+                report[f"{name}: subsections added by the split"] += len(pieces) - 1
+    after = Counter()
+    for pi, p in enumerate(m.parts):
+        for s in p.subs:
+            if s.ib.count > limit:
+                raise CarbinError(f"{name}: {p.name}/{s.material}: {s.ib.count} indices after the split")
+            for t, k in oriented_triangles(s).items():
+                after[(pi, s.lod, s.material, t)] += k
+    if before != after:
+        raise CarbinError(f"{name}: the split changed the triangles ({sum((before - after).values())} lost, "
+                          f"{sum((after - before).values())} gained)")
+    return added
 
 
 # ----------------------------------------------------------------------------------------------
@@ -1630,11 +1761,193 @@ def boxster986_roadster(files, report):
     return {n0: L0, nck: CK, nlo: LO}, dict(rim=rim, hz=hz, hy=hy)
 
 
+# ----------------------------------------------------------------------------------------------
+# FM3's 2006 Cayman S: its race front bumper's lip, the stock wing under the race wing, the wheel's centre cap
+# (GitHub issue 63; only this recipe changes the car)
+
+# The race front bumper's lower lip (bumperFrace / matte_colors) is the stock bumper's lip (bumperFa /
+# matte_colors) corner for corner at LOD0-2 (every vertex within 0.7 mm of one; the stock lip's cell is near
+# black, (16, 14, 16)), but FM3 mapped the race one onto the sheet's chrome swatch, pure white (255): matte_colors
+# (FM3's and FM4's defaults alike: PaintColor 0, SpecularAmount 0.75, SpecularPower 20) drew it a flat bright
+# white strip. The UVs are FM3's own (the source's FLOAT16 UVs read the same). A contrasting lip is right: the
+# real 987's sport package has a silver one, so the lip keeps matte_colors on a grey cell. The sheet's uniform 197
+# grey (the hood button's ground, u 0.66 v 0.31) still read nearly white in FM4's shop (lip pixels 190-205); the
+# lip takes the grey of the wheels' spokes. In that F10, replayed, the near front wheel's spokes read 86-96
+# (neutral) and the lip beside them 166 today; a flat grey texel g draws the lip's near end at about 0.93 g - 17,
+# so the spokes' grey is a texel of about 111-122. Neither sheet has a large flat cell of it, and the two sheets'
+# layouts differ there, so CAYMAN_LIP_GREY_UV is per LOD: on nodamage_lod0 a flat (115, 114, 115) patch in the
+# grille's top band (texels x 756-759, y 268-269; the point at its middle, 1 texel from its sides, half a texel
+# from its top and bottom), on nodamage a flat (115, 113, 115) patch (texels x 534-536, y 165-167; the point at
+# its middle texel's centre). Every lip vertex of a LOD shares the one UV, so the lip samples that point at the
+# base level (16-bit UVs: under 0.03 texel off). The F10 replayed with it: the lip's near end 91 against the
+# spokes' 86-96. Each LOD's box round the chrome swatch (LOD0 on nodamage_lod0, u 0.678-0.687 v 0.90-0.99; LOD1-4
+# on nodamage, u 0.037-0.071 v 0.214-0.216; no other matte_colors vertex of the part lies in them):
+CAYMAN_LIP_CHROME_UV = {0: (0.670, 0.895, 0.695, 0.995), 1: (0.030, 0.210, 0.078, 0.220),
+                        2: (0.030, 0.210, 0.078, 0.220), 3: (0.030, 0.210, 0.078, 0.220),
+                        4: (0.030, 0.210, 0.078, 0.220)}
+CAYMAN_LIP_GREY_UV = {0: (758 / 2048, 269 / 2048), 1: (535.5 / 1024, 166.5 / 1024), 2: (535.5 / 1024, 166.5 / 1024),
+                      3: (535.5 / 1024, 166.5 / 1024), 4: (535.5 / 1024, 166.5 / 1024)}
+
+
+def _f32(v):
+    return struct.unpack(">f", struct.pack(">f", v))[0]
+
+
+def _u16(v):
+    return max(0, min(65535, int(round(v * 65535.0))))
+
+
+def set_uvs(view, new_uv, what):
+    """New UV0s {pool vertex: (u, v)} for vertices of SubView `view`. A pool vertex keeps one encoding, so the
+    subsections sharing vertices with this one (fm3conv's UV groups: the LOD1-5 pool's same material over several
+    LODs) share one UV0 transform: it is refitted over all their vertices (fm3conv's rule: offset = min, scale =
+    max - min, as float32), every one of them re-encoded and the transform set on each."""
+    sub, vp = view.sub, view.vp
+    rs = RESTARTS[sub.ib.size]
+    pool = [s for s in view.part.subs if (s.lod == 0) == (sub.lod == 0)]
+    verts = {id(s): {i for i in s.ib.indices() if i not in rs and i < vp.n0} for s in pool}
+    group, own = [sub], set(verts[id(sub)])
+    grew = True
+    while grew:
+        grew = False
+        for s in pool:
+            if s not in group and own & verts[id(s)]:
+                group.append(s)
+                own |= verts[id(s)]
+                grew = True
+    tr = struct.unpack(">8f", sub.uvx)
+    if any(s.uvx[:16] != sub.uvx[:16] for s in group):
+        raise CarbinError(f"{view.part.name}/{view.material} LOD{view.lod}: subsections sharing vertices have "
+                          f"different UV transforms; {what} cannot refit them")
+    uv = {}
+    for i in own:
+        ru, rv = struct.unpack_from(">2H", vp.data, i * 32 + 8)
+        uv[i] = new_uv.get(i, (tr[0] + ru / 65535.0 * tr[1], tr[2] + rv / 65535.0 * tr[3]))
+    fit = []
+    for k in (0, 1):
+        lo = min(p[k] for p in uv.values())
+        hi = max(p[k] for p in uv.values())
+        fit.append((_f32(lo), _f32(hi - lo)))
+    for i, p in uv.items():
+        struct.pack_into(">2H", vp.data, i * 32 + 8,
+                         *(0 if sc == 0 else _u16((p[k] - off) / sc) for k, (off, sc) in enumerate(fit)))
+    for s in group:
+        s.uvx = struct.pack(">4f", fit[0][0], fit[0][1], fit[1][0], fit[1][1]) + s.uvx[16:]
+    vp.turned = True                                   # data changed: commit() writes the pool back
+    return len(new_uv)
+
+
+def grow_part_box(part, points, vp=None):
+    """The part's box grown to hold `points`, symmetric about the part's offset as FM4's own parts' boxes are (min =
+    -max on every axis). FM4 scales a part by its bounding radius max(|min|, |max|) (the paint shader's per-part
+    c144.w) while the stored positions are a direction x length / |max| (VPool): a box grown on the min side only
+    made FM4 draw the whole part scaled about its centre (the Cayman S '06's race wing, ~6 %). When the radius grows,
+    the stored lengths of the part's open pool `vp` are re-encoded (vertices move by under 0.02 mm); the part's other,
+    unopened pool must be empty."""
+    f = list(part.floats())
+    off, mn, mx = f[0:3], f[3:6], f[6:9]
+    ext = [max([abs(mn[k]), abs(mx[k])] + [abs(p[k] - off[k]) + 1e-6 for p in points]) for k in range(3)]
+    old_r = math.sqrt(sum(x * x for x in mx))
+    r = math.sqrt(sum(x * x for x in ext))
+    if r > old_r * (1 + 1e-9):
+        if vp is None:
+            raise CarbinError(f"{part.name}: the box's radius grows and no vertex pool to re-encode was given")
+        other = part.pool_lod if vp.attr == "pool_lod0" else part.pool_lod0
+        if other.count:
+            raise CarbinError(f"{part.name}: the box's radius grows and its other vertex pool is not open")
+        for i in range(vp.n):
+            o = i * 32 + 6
+            w = struct.unpack_from(">h", vp.data, o)[0]
+            struct.pack_into(">h", vp.data, o, max(-32767, min(32767, int(round(w * old_r / r)))))
+        vp.hm = r
+        vp.turned = True
+    part.xform = struct.pack(">9f", *off, *[-x for x in ext], *ext)
+    check_part_radius(part)
+
+
+def check_part_radius(part):
+    """Raises if FM4 would draw the part scaled: its bounding radius max(|min|, |max|) above |max|, the radius the
+    stored positions are encoded against."""
+    f = part.floats()
+    rmin = math.sqrt(sum(x * x for x in f[3:6]))
+    rmax = math.sqrt(sum(x * x for x in f[6:9]))
+    if rmin > rmax * (1 + 1e-6):
+        raise CarbinError(f"{part.name}: FM4 would draw it scaled by {rmin / rmax:.5f} (|box min| {rmin:.4f} > "
+                          f"|box max| {rmax:.4f})")
+
+
+def copy_part_into(e, src, dst, lods, what, counts):
+    """The triangles of part `src` at these LODs added to part `dst`, one new subsection per source subsection (same
+    material and UV transform; the vertices re-encoded in dst's position frame with their UVs, tangent frame, ambient
+    and damage word). FM4 draws only the fitted part of a kit slot, so a stock piece a kit part stands on has to be
+    in that kit part."""
+    for lod in lods:
+        svs = e.subs(src, None, [lod])
+        dvs = e.subs(dst, None, [lod])
+        if not svs or not dvs:
+            raise CarbinError(f"{e.name}: {what}: no {src} / {dst} at LOD{lod}")
+        sp, dp = svs[0].vp, dvs[0].vp
+        made = {}
+        for sv in svs:
+            nv = e.new_sub(dvs[0], sv.material)
+            nv.sub.uvx = sv.sub.uvx
+            for t in sv.ids():
+                tri = []
+                for i in sv.tris[t]:
+                    key = (i, sv.sub.uvx)
+                    if key not in made:
+                        n, tg = sp.frame(i)
+                        dmg = bytes(sp.aux[i * sp.aux_stride:(i + 1) * sp.aux_stride]) if sp.aux is not None else None
+                        made[key] = dp.add(sp.pos[i], n, bytes(sp.data[i * 32 + 8:i * 32 + 16]), t=tg,
+                                           sh=bytes(sp.data[i * 32 + 24:i * 32 + 32]), dmg=dmg)
+                    tri.append(made[key])
+                nv.add_tri(*tri)
+                counts[f"{e.name}: {what} triangles (LOD{lod})"] += 1
+        grow_part_box(e.c.model.parts[e.part_index(dst)], [dp.pos[v] for v in made.values()], vp=dp)
+
+
+def cayman987_kits(files, report):
+    n0, nlo = _find(files, "_lod0.carbin"), _find(files, "")
+    L0 = ModelEdit(files[n0], n0)
+    LO = ModelEdit(files[nlo], nlo)
+    counts = Counter()
+    # --- the race front bumper's lip: each vertex on the chrome swatch onto the spokes' grey
+    for e in (L0, LO):
+        for v in e.subs("bumperFrace", ["matte_colors"]):
+            box = CAYMAN_LIP_CHROME_UV.get(v.lod)
+            if box is None:
+                continue
+            tr = struct.unpack(">8f", v.sub.uvx)
+            new = {}
+            for i in sorted({i for t in v.ids() for i in v.tris[t]}):
+                ru, rv = struct.unpack_from(">2H", v.vp.data, i * 32 + 8)
+                u, w = tr[0] + ru / 65535.0 * tr[1], tr[2] + rv / 65535.0 * tr[3]
+                if box[0] <= u <= box[2] and box[1] <= w <= box[3]:
+                    new[i] = CAYMAN_LIP_GREY_UV[v.lod]
+            if new:
+                counts[f"{e.name}: race bumper lip vertices off the chrome swatch (LOD{v.lod})"] += \
+                    set_uvs(v, new, "the race lip's UVs")
+    # --- the stowed stock wing under the race wing. The race wing's feet stand on the stowed blade (their foot at
+    # y 0.591, the blade's top 0.595), so it is an add-on; FM4 hides winga when WingRace is fitted, which left the
+    # blade's recess open under the race wing (the issue's "dark smudge" on the deck). winga copied into wingrace.
+    copy_part_into(L0, "winga", "wingrace", [0], "stock wing blade under the race wing", counts)
+    copy_part_into(LO, "winga", "wingrace", [1, 2, 3, 4, 5], "stock wing blade under the race wing", counts)
+    report.update(counts)
+    return {n0: L0, nlo: LO}, {}
+
+
 RECIPES = {
     # the open-top Boxster: models, and carattribs <General OpenCockpit="1"/> (FM4's only open-car flag:
     # its 20 open disc cars, the Z8, Cobra, 250 GT California ... have 1)
     "boxster986_roadster": dict(models=boxster986_roadster, carattribs={"General": {"OpenCockpit": "1"}},
                                 what="FM3's 2003 Boxster S with its top down"),
+    # the Cayman S's race kit and wheel cap. The wheel: FM4's wheel_emblem draws the cap's picture flat
+    # and bright (light grey 210 read white in the shop); FM3 drew it silver (the issue's FM3 capture: the cap about
+    # 1.6 x the spokes' brightness, FM4 today about 3 x). The car's LOD1-5 already draw the same cap on `rim` from
+    # wheel.xds; on `rim` at LOD0 too, the cap is the spokes' polished metal over its own picture (texel 210 against the
+    # spokes' 150), and its alpha 255 keeps FM4's rim paint off it (the rim shader ignores the tint at alpha 255)
+    "cayman987_kits": dict(models=cayman987_kits, wheel_materials={0: {"wheel_emblem": "rim"}},
+                           what="FM3's 2006 Cayman S: race bumper lip, stock wing under the race wing, wheel cap"),
 }
 
 
@@ -1667,6 +1980,38 @@ def apply(name, models, report=None, known=None):
             raise CarbinError(f"{name}: {n} fails FM4's checks after the cut: {probs[:3]}")
         after = triangle_count(parsed[n])
         report[f"{n}: triangles {sum(before[n].values()):,} -> {sum(after.values()):,}"] += 1
+        out[n] = b
+    return out
+
+
+def apply_wheel(name, models, report=None, known=None):
+    """{file name: FM4 .carbin bytes} of the car's own converted wheel -> the same with the recipe's wheel material
+    renames (`wheel_materials` {LOD: {old: new}}). A recipe without them returns the models as given."""
+    ren = recipe(name).get("wheel_materials")
+    if not ren:
+        return models
+    if report is None:
+        report = Counter()
+    out = OrderedDict(models)
+    for n, data in models.items():
+        if not n.lower().endswith(".carbin"):
+            continue
+        c = carbin.Carbin.parse(data)
+        hits = 0
+        for p in c.model.parts:
+            for s in p.subs:
+                new = ren.get(s.lod, {}).get(s.material)
+                if new:
+                    report[f"{n}: LOD{s.lod} {s.material} -> {new}"] += 1
+                    s.material = new
+                    hits += 1
+        if not hits:
+            continue
+        carbin.relist(c.model)
+        b = c.to_bytes()
+        probs = carbin.check(carbin.Carbin.parse(b), strict_rev=carbin.FM4, known_materials=known)
+        if probs:
+            raise CarbinError(f"{name}: wheel {n} fails FM4's checks: {probs[:3]}")
         out[n] = b
     return out
 

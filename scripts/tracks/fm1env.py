@@ -5368,31 +5368,40 @@ BRAKE_FACTOR = 4
 # what a build reads of the disc [M: a read trace]; `manifest` hashes them
 FM1_FILES = {"tokyo": ("media/cabs/Mega.ca2", "media/Tracks/Tokyo/QuickPreview1.xb2", "media/Tracks/Tokyo/QuickPreview1.pvs",
                        "media/Tracks/Tokyo/QuickPreview1.col", "media/FrontEnd/Loading_Track_bkgd/Load_Tokyo.xpr")}
-# Only logged (zip_check): another numpy or Pillow build may round differently, and nobody has tried
-# one. The zips are LZX (fzip.TRACK_ZIP_METHOD): the same entries as the stored zips of
+# Only logged (zip_check): another numpy or Pillow build may round differently, and nobody has
+# tried one. The zips are LZX (fzip.TRACK_ZIP_METHOD): the same entries as the stored zips of
 # KNOWN_ZIPS_STORED, which FM4_ZIP_LZX=0 builds (checked: the LZX zips rewritten stored give those
 # hashes). 4107_pri_65.zip: its database's ContentOffersMapping id 5520 -> 4107000
 # (fm3track.mapping_id), nothing else (was a40c05b7... / c40b6cdd..., stored d626847f... /
 # 84808a98...). Tokyo_pri_65.zip: the sky's clouds_wrap, only the sky texture's two entries
 # (_0x00000c66.bix / _b.bix; _0x00000c65 with no logo boards) changed (was bbdaa008... /
-# 520970cb..., stored d2a4be7e... / 1eb49d7f...); 4107_pri_65.zip unchanged. Both (cfg "sharp_signs"
-# "base": 147 signs FM1's own picture enlarged, not Real-ESRGAN's): only those signs' textures and
-# 18 texture slots' stand-in colours (the .pvs) changed (every board was d3e2cae6... / 5f905915...,
-# stored 371a98ce... / c51e0b30...; no logo boards 93729aac... / baff586b..., stored 94d60dfb... /
-# 5259439c...). Tokyo_pri_65.zip again the same day (cfg "cutout_alpha": 49 small cut-out textures
-# keep their see-through texels): only those textures changed (every board was db2e8317..., stored
-# e7e9e936...; no logo boards 3a00e37c..., stored f9cdb424...); 4107_pri_65.zip unchanged.
+# 520970cb..., stored d2a4be7e... / 1eb49d7f...); 4107_pri_65.zip unchanged. Both (cfg
+# "sharp_signs" "base": 147 signs FM1's own picture enlarged, not Real-ESRGAN's): only those signs'
+# textures and 18 texture slots' stand-in colours (the .pvs) changed (every board was d3e2cae6... /
+# 5f905915..., stored 371a98ce... / c51e0b30...; no logo boards 93729aac... / baff586b..., stored
+# 94d60dfb... / 5259439c...). Tokyo_pri_65.zip again the same day (cfg "cutout_alpha": 49 small
+# cut-out textures keep their see-through texels): only those textures changed (every board was
+# db2e8317..., stored e7e9e936...; no logo boards 3a00e37c..., stored f9cdb424...); 4107_pri_65.zip
+# unchanged. 4107_pri_65.zip since the follow-up: its 8 menu pictures moved to 4107UI_pri_70.zip
+# (fm3track.write_offer_zips), the other entries' bytes the same (every board was eb1d9faa... /
+# stored c470161c...; no logo boards 3ccce73d... / 3f1d26f7...). Both values from this PC's
+# --art-patches builds of that day, whose Tokyo_pri_65.zip already differed from its known value
+# before the change (a69188ec... / c934ecac..., stored a4eac6d4... / f971acec...).
 KNOWN_ZIPS = {
     "every board": {"Tokyo_pri_65.zip": "77105520c7fec4bcd65d31c2b7ecabee78b7dff03bf5ddf790cb94e580a8fb9a",
-                    "4107_pri_65.zip": "eb1d9faa51a3c2308c5e6d563516f3ab3c8630e2fe09e6cd66865b93a3803452"},
+                    "4107_pri_65.zip": "ccac907f6fd997b71bae1099159d81996a51fbf500dfba0ea7187c110bbfda9e",
+                    "4107UI_pri_70.zip": "414b965bd5bf3d216034dba092736faa807b62c7c5fc13b4dcb4b77f6233e60f"},
     "no logo boards": {"Tokyo_pri_65.zip": "752592c611250464ba911fe6e8d27067eb40d306367c223cd79823b94117ba03",
-                       "4107_pri_65.zip": "3ccce73d2b8f6038a11def8137e9c18ca7aefe1921303a7ce62b5250128f7fd3"},
+                       "4107_pri_65.zip": "4ccc4a985894082b204dd8ac751e6b60afaa4f63d298cf29800af9f18c08f5dd",
+                       "4107UI_pri_70.zip": "414b965bd5bf3d216034dba092736faa807b62c7c5fc13b4dcb4b77f6233e60f"},
 }
 KNOWN_ZIPS_STORED = {
     "every board": {"Tokyo_pri_65.zip": "1b10a3d741cd82e1de3eba96c29ca6dd8fb741a01b87a4c38a7247cb594c4296",
-                    "4107_pri_65.zip": "c470161cb377c51628f7e41e8a2cd04b40434ad66ac9ad74000342950c583bc0"},
+                    "4107_pri_65.zip": "11f1f27dd45b7477bb6dc5f7f7bf73d94438424cfd537066a22d73772a324167",
+                    "4107UI_pri_70.zip": "ae83a99a274cb1ef32a6a4dbb75284fdc537852ef1c169e0ee6a7788f50e8db4"},
     "no logo boards": {"Tokyo_pri_65.zip": "379bb7274e8c6a196ffb8d8c86f0b7d1e9a55f597466a9328db7749b0c149141",
-                       "4107_pri_65.zip": "3f1d26f701640b1bf7d3cab20233104e249733668a37befb0e798ea7e4fb642f"},
+                       "4107_pri_65.zip": "edbeb82a9d9f9ce3f09d7670ee3322c95fa1081aeac31375099764b3c7bef6b2",
+                       "4107UI_pri_70.zip": "ae83a99a274cb1ef32a6a4dbb75284fdc537852ef1c169e0ee6a7788f50e8db4"},
 }
 _PROGRESS = None             # build --progress / --stop-file: {"on": bool, "stop": path or None}
 # the dev tree's 2x pictures of the logo boards, over SHARP_DIR's set (build; setup's are in the set it makes)
@@ -5734,7 +5743,9 @@ def zip_check(cfg, pkg, rep):
     boards = sum((art_dir(cfg) / rel).is_file() for short, rel in cfg.get("texture_art", {}).items() if short in LOGO_BOARDS)
     which = "every board" if boards == len(LOGO_BOARDS) else "no logo boards" if not boards else None
     dz = pkg / "Media" / "DLCZips"
-    for name in (f"{cfg['env']}_pri_65.zip", f"{cfg['offer']}_pri_65.zip"):
+    for name in (f"{cfg['env']}_pri_65.zip", f"{cfg['offer']}_pri_65.zip", fm3track.ui_zip_name(cfg["offer"])):
+        if not (dz / name).is_file():
+            continue
         h = hashlib.sha256()
         with open(dz / name, "rb") as f:
             for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -9354,9 +9365,8 @@ def build(args):
     dzd = pkg / "Media" / "DLCZips"
     dzd.mkdir(parents=True, exist_ok=True)
     (pkg / "Media" / f"{cfg['offer']}.puboffer").write_bytes(b" \r\n")
-    main_zip = dzd / f"{cfg['offer']}_pri_65.zip"
-    write_zip(main_zip, sorted(main.items(), key=lambda e: e[0].lower()), method=TRACK_ZIP_METHOD)
-    check_layout(main_zip)
+    # the menu pictures in a zip of their own at priority 70 (fm3track.write_offer_zips)
+    main_zip, ui_zip, n_main, n_ui = fm3track.write_offer_zips(dzd, cfg["offer"], main, TRACK_ZIP_METHOD)
     lroot = dzd / f"{cfg['offer']}_pri_65" / "Media"
     for rel, data in loose.items():
         p = lroot / rel
@@ -9370,8 +9380,9 @@ def build(args):
     (dzd / "zipmount.xml").write_bytes(("\r\n".join(lines) + "\r\n").encode("ascii"))
     (pack_root / f"{cfg['package']}.header").write_bytes(fm3track.content_header(cfg["package"], cfg["display"], 1))
     size = sum(f.stat().st_size for f in pkg.rglob("*") if f.is_file())
-    log(rep, f"package: {main_zip.name} {main_zip.stat().st_size:,} bytes ({len(main)} entries), loose {len(loose)} "
-             f"files, {arc_name} {arc.stat().st_size:,} bytes; {size / 2 ** 20:.1f} MB in all")
+    log(rep, f"package: {main_zip.name} {main_zip.stat().st_size:,} bytes ({n_main} entries), "
+             + (f"{ui_zip.name} {ui_zip.stat().st_size:,} bytes ({n_ui} menu pictures), " if ui_zip else "")
+             + f"loose {len(loose)} files, {arc_name} {arc.stat().st_size:,} bytes; {size / 2 ** 20:.1f} MB in all")
     log(rep, "BORROWED from FM4 (stand-ins):")
     for b in borrowed:
         log(rep, f"  - {b}")

@@ -23,6 +23,7 @@
 #include <thread>
 #include <vector>
 
+#include <fmt/format.h>
 #include <rex/cvar.h>
 #include <rex/logging.h>
 
@@ -47,6 +48,19 @@ REXCVAR_DEFINE_BOOL(fm4_present_display_pacing, true, "FM4",
                     "when the refresh is not exactly 60 x N (119.98 or 59.94 Hz), on Direct3D 12 and "
                     "Vulkan. The game's speed is unchanged (each frame advances its measured time). false: the "
                     "loop on the vblank, as in 0.7.5");
+REXCVAR_DEFINE_BOOL(fm4_present_display_plan, true, "FM4",
+                    "While the game loop is paced by the display (fm4_present_display_pacing), each frame's "
+                    "present is planned from the vblank the frame before goes up at, and the frame arrives "
+                    "earlier before it: its GPU work has 1.2 to 1.7 refreshes at 2+ refreshes a frame (60 on 120 "
+                    "Hz; as the GPU's measured frames need) and 0.95 of the refresh at one (60 on 60 Hz) "
+                    "before its vblank (0.7.7). false: 0.7.6's slot (one refresh of GPU time; half at one refresh a frame)");
+REXCVAR_DEFINE_BOOL(fm4_present_grid_from_presents, false, "FM4",
+                    "Linux and the Steam Deck: the display's vblank grid for VSYNC ON's pacing from the times "
+                    "the presents were shown (VK_KHR_present_wait). Under gamescope those are no refresh grid "
+                    "and the game fell to 20 fps for seconds at a time. false: no grid there, the game loop on "
+                    "the Xbox 360's vblank and each frame presented as drawn, as in 0.7.6. Windows has a vblank "
+                    "wait of its own and ignores this")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 FM4_DEV_CVAR_DOUBLE(fm4_debug_present_phase, 0.5, "FM4",
                     "Test aid: where in a refresh fm4_present_phase_lock calls Present (0 = at a "
                     "vblank, 0.5 = the middle)");
@@ -337,6 +351,37 @@ VblankClock& Clock_() {
 std::atomic<uint32_t> g_cadence_n{0};
 std::atomic<int64_t> g_cadence_stamp{0};
 std::atomic<double> g_loop_offset{0.0};
+// Whole refreshes the loop's start moves (+ later), from the plan's steering; taken by the loop.
+std::atomic<int> g_loop_slip{0};
+
+// The native renderer's GPU time of the last 128 frames (ms; NoteGpuFrame), and their 98th percentile on request.
+class GpuTimes {
+ public:
+  void Add(double ms) {
+    std::lock_guard lock(mutex_);
+    ms_[count_++ % kN] = ms;
+  }
+  double P98() {
+    double copy[kN];
+    size_t n;
+    {
+      std::lock_guard lock(mutex_);
+      n = std::min<size_t>(count_, kN);
+      std::copy(ms_, ms_ + n, copy);
+    }
+    if (n < 16) return 0.0;
+    const size_t at = n * 98 / 100;
+    std::nth_element(copy, copy + at, copy + n);
+    return copy[at];
+  }
+
+ private:
+  static constexpr size_t kN = 128;
+  std::mutex mutex_;
+  double ms_[kN] = {};
+  size_t count_ = 0;
+};
+GpuTimes g_gpu_times;
 
 // How far before its slot (refreshes) the phase control places a frame's arrival at N >= 2. Measured (the
 // benchmark replay, windowed): with a quarter refresh the replay's heaviest moments brought frames 5-7 ms later than
@@ -376,8 +421,20 @@ bool GridFromPresents() {
 #endif
 }
 
+bool DisplayGridUsed() {
+#if defined(_WIN32)
+  return ShownPresentGridUsed(true, REXCVAR_GET(fm4_present_grid_from_presents));
+#else
+  return ShownPresentGridUsed(false, REXCVAR_GET(fm4_present_grid_from_presents));
+#endif
+}
+
 void NotePresentShown(int64_t t) {
-  if (GridFromPresents()) Clock_().Feed(t);
+  if (GridFromPresents() && DisplayGridUsed()) Clock_().Feed(t);
+}
+
+void NoteGpuFrame(double gpu_ms) {
+  if (gpu_ms > 0.0 && gpu_ms < 1000.0) g_gpu_times.Add(gpu_ms);
 }
 
 bool GetLoopCadence(LoopCadence* out) {
@@ -393,6 +450,7 @@ bool GetLoopCadence(LoopCadence* out) {
   out->period = grid.period;
   out->offset = g_loop_offset.load(std::memory_order_relaxed);
   out->n = n;
+  out->slip = g_loop_slip.exchange(0, std::memory_order_relaxed);
   return true;
 }
 
@@ -415,6 +473,12 @@ Pacer::Outcome Pacer::Before(const Frame& f) {
   if (f.ui) return {};
   const int64_t now = QpcNow();
   Grid grid;
+  // No grid used here (Linux and the Deck without fm4_present_grid_from_presents): presented as drawn, the
+  // loop on the vblank.
+  if (!DisplayGridUsed()) {
+    g_cadence_n.store(0, std::memory_order_relaxed);
+    return {};
+  }
   bool want = f.n >= 1 && REXCVAR_GET(fm4_present_display_pacing) && !f.vrr;
   if (want) {
     grid = DisplayGrid();
@@ -423,6 +487,7 @@ Pacer::Outcome Pacer::Before(const Frame& f) {
   if (!want) {
     g_cadence_n.store(0, std::memory_order_relaxed);
     phase_init_ = false;
+    ResetPlan();
     if (!grid.period && f.n >= 2) grid = DisplayGrid();
     return Lock(f, false, grid, now);
   }
@@ -432,8 +497,11 @@ Pacer::Outcome Pacer::Before(const Frame& f) {
     // The loop still on the vblank (a loading screen, a scene the game draws every other frame, the first frames):
     // the slot alone, as before.
     phase_init_ = false;
+    ResetPlan();
     return Lock(f, false, grid, now);
   }
+  if (REXCVAR_GET(fm4_present_display_plan)) return PlanDisplay(f, grid, now);
+  ResetPlan();
   if (lock_state_ != 4) {
     lock_state_ = 4;
     REXLOG_INFO("[present] {}: the game loop is paced by the display, every {} refresh{} (the display's vblanks every "
@@ -475,6 +543,63 @@ Pacer::Outcome Pacer::Before(const Frame& f) {
   Outcome locked = Lock(f, true, grid, now);
   locked.display = true;
   return locked;
+}
+
+// The loop paced by the display, 0.7.7 (gpu\display_pacing_plan.h): each frame's call planned from the
+// vblank the frame before goes up at, the frame steered to arrive `lead` before it (fine steps of the loop's start,
+// whole-refresh slips), the lead following the GPU's measured frame times. GitHub issue 50 (0.7.6, a 2080 Ti at ~8 ms
+// a frame, 119.982 Hz, 60): frames called on time at 0.7.6's mid-refresh slot went up a refresh late, "4.2 ms before
+// the refresh it missed", one every 3-20 s: their GPU work had one refresh from the frame's arrival; now 1.2 to 1.7.
+Pacer::Outcome Pacer::PlanDisplay(const Frame& f, const Grid& grid, int64_t now) {
+  const SlotTiming timing = SlotTimingFor(f.n);
+  const double period = grid.period;
+  // The lead: toward what the GPU's frames need (their 98th percentile, 1.5 ms spare), 0.003 refresh a frame at most,
+  // about the loop's own fine steps (0.02 ms a frame at 120 Hz), so the frames follow it without a slip.
+  const double gpu = g_gpu_times.P98() * QpcPerMs() / period;
+  const double wanted = LeadFor(f.n, gpu, 1.5 * QpcPerMs() / period);
+  const bool first = lead_ <= 0.0;
+  lead_ = first ? wanted : lead_ + std::clamp(wanted - lead_, -0.003, 0.003);
+  const auto budget_ms = [&] { return (double(f.n) - timing.after + lead_) * period / QpcPerMs(); };
+  if (lock_state_ != 5 || plan_logged_n_ != f.n) {
+    lock_state_ = 5;
+    plan_logged_n_ = f.n;
+    lead_logged_ = lead_;
+    lead_logged_at_ = now;
+    REXLOG_INFO("[present] {}: the game loop is paced by the display, every {} refresh{} (the display's vblanks every "
+                "{:.4f} ms{}); each frame presented {:.1f} ms before its vblank, its GPU work given {:.1f} ms from its "
+                "arrival (the GPU's frames up to {:.1f} ms)",
+                who_, f.n, f.n == 1 ? "" : "es", period / QpcPerMs(),
+                GridFromPresents() ? ", from the shown presents" : "", (double(f.n) - timing.after) * period / QpcPerMs(),
+                budget_ms(), gpu * period / QpcPerMs());
+  } else if (std::abs(lead_ - lead_logged_) >= 0.1 && now - lead_logged_at_ > int64_t(QpcPerMs() * 10000.0)) {
+    lead_logged_ = lead_;
+    lead_logged_at_ = now;
+    REXLOG_INFO("[present] {}: the GPU's frames take up to {:.1f} ms: each frame's GPU work now given {:.1f} ms", who_,
+                gpu * period / QpcPerMs(), budget_ms());
+  }
+  Outcome out;
+  out.display = true;
+  if (!f.new_frame) return out;
+  auto refreshes = [&](int64_t qpc) { return (double(qpc) - grid.origin) / period; };
+  // This frame's arrival against the target the plan set for it (the next slot less the lead).
+  const bool measured = planner_.anchored() && planner_.n() == f.n;
+  const double err = measured ? refreshes(now) - (planner_.NextSlot() - lead_) : 0.0;
+  const SlotPlanner::Plan plan = planner_.PlanFrame(refreshes(now), f.n, lead_);
+  const int64_t call = int64_t(grid.origin + plan.call * period);
+  if (call > QpcNow()) WaitUntilQpc(call);
+  out.hold = std::max<int64_t>(0, call - now);
+  out.locked = true;
+  int slip = 0;
+  const double step = steer_.Step(err, measured && !plan.fresh, f.n, &slip);
+  const double most = QpcPerMs() * 0.02;
+  const double limit = 2.0 * double(std::max<uint32_t>(f.n, 1)) * period;
+  if (step != 0.0) {
+    g_loop_offset.store(
+        std::clamp(g_loop_offset.load(std::memory_order_relaxed) - std::clamp(step * period, -most, most), -limit, limit),
+        std::memory_order_relaxed);
+  }
+  if (slip) g_loop_slip.fetch_add(slip, std::memory_order_relaxed);
+  return out;
 }
 
 // The slot: the frame's present waits for `origin + (j + 0.5) * period`, j = the last call's + N, so no

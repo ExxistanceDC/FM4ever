@@ -219,7 +219,7 @@ class VulkanLatency final : public rex::ui::vulkan::VulkanPresentHook {
 #if FM4EVER_DEV_TOOLS
     if (REXCVAR_GET(fm4_debug_vulkan_flips_seconds) > 0) return true;
 #endif
-    return fm4::display_pacing::GridFromPresents();
+    return fm4::display_pacing::GridFromPresents() && fm4::display_pacing::DisplayGridUsed();
   }
 
   // OFF: the presenter's plain swapchain (made again when the setting changes).
@@ -236,13 +236,22 @@ class VulkanLatency final : public rex::ui::vulkan::VulkanPresentHook {
         if (!wait_logged_) {
           wait_logged_ = true;
           REXLOG_INFO("[present] Vulkan: each present's showing waited for (VK_KHR_present_wait){}",
-                      fm4::display_pacing::GridFromPresents() ? ": the display's vblank grid from them" : "");
+                      fm4::display_pacing::GridFromPresents() && fm4::display_pacing::DisplayGridUsed()
+                          ? ": the display's vblank grid from them"
+                          : "");
         }
       }
     } else if (fm4::display_pacing::GridFromPresents() && !wait_logged_) {
       wait_logged_ = true;
-      REXLOG_INFO("[present] Vulkan: no VK_KHR_present_wait here: no vblank grid, the game loop stays on the "
-                  "vblank (VSYNC ON as before)");
+      if (!fm4::display_pacing::DisplayGridUsed()) {
+        // Under gamescope the shown presents are no refresh grid.
+        REXLOG_INFO("[present] Vulkan: no vblank grid here (the display's vblanks are not known; the times presents "
+                    "were shown are not used, fm4_present_grid_from_presents): the game loop stays on the Xbox 360's "
+                    "vblank and each frame is presented as drawn (VSYNC ON as in 0.7.6)");
+      } else {
+        REXLOG_INFO("[present] Vulkan: no VK_KHR_present_wait here: no vblank grid, the game loop stays on the "
+                    "vblank (VSYNC ON as before)");
+      }
     }
     if (!device.low_latency_nv()) return;
     std::unique_lock lock(mutex_);

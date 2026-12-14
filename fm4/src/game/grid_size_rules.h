@@ -26,12 +26,17 @@ constexpr uint32_t QuickRaceAi(uint32_t mode, uint32_t ai, int cars) {
   return ai < want ? want : ai;
 }
 
-// The AI count with Quick Race's own GRID choice (the RACE SETTINGS dialog): `chosen` 12-16 cars sets
-// that field exactly (12 the game's own 11 AI, also under a bigger setting; more than 16 is 16), 0 (no choice) leaves
-// it to the setting's field `cars` as QuickRaceAi. Other modes as the game has them.
+// The fewest cars Quick Race's own choice may set: the player and one opponent (the follow-up, GitHub issue
+// 64; the game's 1-on-1 career races run such a field).
+inline constexpr int kFewestChosenCars = 2;
+
+// The AI count with Quick Race's own GRID choice (the RACE SETTINGS dialog's NUMBER OF OPPONENTS):
+// `chosen` 2-16 cars sets that field exactly (12 the game's own 11 AI, also under a bigger setting; 2 one AI; more
+// than 16 is 16), 0 (no choice) leaves it to the setting's field `cars` as QuickRaceAi. Other modes as the game has
+// them.
 constexpr uint32_t QuickRaceAiChosen(uint32_t mode, uint32_t ai, int cars, int chosen) {
   if (mode != kModeQuickRace) return ai;
-  if (chosen < 12) return QuickRaceAi(mode, ai, cars);
+  if (chosen < kFewestChosenCars) return QuickRaceAi(mode, ai, cars);
   return uint32_t((chosen > 16 ? 16 : chosen) - 1);
 }
 
@@ -135,6 +140,47 @@ struct StickRepeat {
     return 0;
   }
 };
+
+// The pre-race STARTING GRID's scroll marker (the follow-up; game\pause_standings.cpp,
+// app\grid_scroll_bar.cpp): the pause menu's own (scene 925_pause_menu, its list's
+// NAV_POSITION_INDICATOR: the POINTER, an orange 5 x 40 rectangle, on the track BODY, a grey line
+// 1 wide - both ending at the rows' right end + 1 - running from just under the heading's line
+// down 34 units a row less 2, 406 for 12 rows; the pointer's place along it (track - 40) x the
+// scroll's share; the line from the heading's line to the list's foot, the pointer's right column
+// on it) drawn beside the starting grid's list (scene 923_starting_grid: rows 858 wide from the
+// list's x, 34 a row, 14 shown, the heading's line at y 169, the first row centred at 187, the
+// frame's lower line at 653, the same; the list's slot 0 holds the row above the view and is
+// lifted over the heading once the list refreshes, 9.6). In the game's 1280 x 720 frame, y down,
+// from the scene's values (centre origin, y up): `group_x` / `group_y` Group_STARTING_GRID's
+// position, `list_x` / `list_y` STANDING_LIST's (192 there: the scene's GRID_8 slide).
+struct Marker {
+  float x0 = 0, y0 = 0, x1 = 0, y1 = 0;  // the pointer
+  float track_x0 = 0, track_y0 = 0, track_x1 = 0, track_y1 = 0;  // the line it runs on
+};
+inline constexpr float kMarkerRowPitch = 34.0f, kMarkerLength = 40.0f, kMarkerWidth = 5.0f, kTrackWidth = 1.0f;
+inline constexpr float kMarkerRight = 859.0f;  // their right edge from the list's x (the rows end at 858)
+inline constexpr float kMarkerTrackDown = 2.0f;  // the track's top below the list's y (just under the heading's line)
+// The colours as the game draws them (its 2D layer's output, not the scene's material values 217 60 33 and
+// 148 142 131): the pause pointer in the screenshot 212 44 17; the grey of the scene's lines in the
+// guest frame (frame-6650's heading line) 139 133 121, the same material as the track.
+inline constexpr unsigned kMarkerColour[3] = {212, 44, 17};
+inline constexpr unsigned kTrackColour[3] = {139, 133, 121};
+// The share of the scroll for a list of `rows` showing `shown` from row `top` (0 at the top, 1 at the end).
+constexpr float ScrollShare(int top, int rows, int shown) {
+  if (rows <= shown || shown <= 0) return 0.0f;
+  const float share = float(top) / float(rows - shown);
+  return share < 0.0f ? 0.0f : share > 1.0f ? 1.0f : share;
+}
+constexpr Marker StartingGridMarker(float group_x, float group_y, float list_x, float list_y, int top, int rows,
+                                    int shown) {
+  const float right = 640.0f + group_x + list_x + kMarkerRight;
+  const float track_top = 360.0f - (group_y + list_y) + kMarkerTrackDown;
+  const float track = kMarkerRowPitch * float(shown) - 2.0f;
+  const float y0 = track_top + (track - kMarkerLength) * ScrollShare(top, rows, shown);
+  return {right - kMarkerWidth, y0, right, y0 + kMarkerLength, right - kTrackWidth, track_top, right, track_top + track};
+}
+// Group_STARTING_GRID's x once it has slid in (the scene's tracks: 640 -> -369); the marker shows only there.
+inline constexpr float kGridGroupRestX = -369.0f;
 
 // Whether `format` (one %u) formatted with `id` fits a buffer of `size` bytes with its terminating zero.
 inline bool Fits(std::string_view format, uint32_t id, size_t size) {

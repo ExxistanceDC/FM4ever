@@ -52,6 +52,18 @@ std::vector<Row> SetRows(bool linux_build);
 // still shows DEFAULT.
 int Match(const std::function<int(Row)>& choice_of, bool linux_build, bool exact_scales = false, int prefer = -1);
 
+// The PRESET row's choice as saved: fm4_graphics_preset in fm4.user.toml, a name ("low", "default",
+// "ultra", "extreme", "steam_deck", "custom") so the two builds' lists agree. SavedName: `preset`'s name (empty for
+// a choice the build does not have). SavedChoice: the choice a saved name is in this build, -1 for none (an older
+// file without the key, "", or a name this build does not have: STEAM DECK's on Windows).
+inline constexpr const char* kSavedKey = "fm4_graphics_preset";
+std::string_view SavedName(int preset, bool linux_build);
+int SavedChoice(std::string_view saved, bool linux_build);
+// What the PRESET row reads when the page opens: Match with the saved choice preferred, so a Linux page whose rows
+// both STEAM DECK and DEFAULT hold reads the one picked last. With nothing saved (an older file) Match's own
+// order: STEAM DECK first on Linux, as earlier.
+int Shown(const std::function<int(Row)>& choice_of, bool linux_build, bool exact_scales, std::string_view saved);
+
 // A Deck's page saved on STEAM DECK before the exact scales: INTERNAL RESOLUTION MATCH DISPLAY, which drew 720
 // rows there and draws the panel's 800 with them. Such a page moves to DEFAULT, the preset's 720 rows now, and
 // still reads STEAM DECK. True when `choice_of` (a row's choice) reads that page and `saved_fast_scene_on`:

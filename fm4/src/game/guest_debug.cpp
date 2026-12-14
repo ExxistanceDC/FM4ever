@@ -7,9 +7,61 @@
 #include <windows.h>
 #endif
 
+#include <atomic>
+#include <iterator>
+#include <string>
+
 #include <fmt/format.h>
 
+#include <rex/cvar.h>
+#include <rex/logging.h>
 #include <rex/memory/utils.h>
+
+#include "app/dev_tools.h"
+#include "game/guest_call.h"
+
+FM4_DEV_CVAR_BOOL(fm4_debug_guest_registers_kept_off, false, "FM4",
+                  "Test aid: a guest call made from a hook on registers of its own no longer puts the "
+                  "thread's registers back afterwards (0.7.6's behaviour); what a call changed is logged "
+                  "either way")
+    .debug_only();
+
+// A guest call made on registers of its own leaves the thread's as it found them (guest_call.h). The
+// development build compares first and logs the first calls that changed them: with the registers put
+// back, those lines are the only trace of the fault (the r3 / lr a fibre left), so a session's log shows
+// whether any hook still reaches one.
+void fm4::guest::ThreadRegisters::PutBack(PPCContext& thread, const PPCContext& saved) {
+#if FM4EVER_DEV_TOOLS
+  static constexpr PPCRegister PPCContext::*kGprs[] = {
+      &PPCContext::r0,  &PPCContext::r1,  &PPCContext::r2,  &PPCContext::r3,  &PPCContext::r4,  &PPCContext::r5,
+      &PPCContext::r6,  &PPCContext::r7,  &PPCContext::r8,  &PPCContext::r9,  &PPCContext::r10, &PPCContext::r11,
+      &PPCContext::r12, &PPCContext::r13, &PPCContext::r14, &PPCContext::r15, &PPCContext::r16, &PPCContext::r17,
+      &PPCContext::r18, &PPCContext::r19, &PPCContext::r20, &PPCContext::r21, &PPCContext::r22, &PPCContext::r23,
+      &PPCContext::r24, &PPCContext::r25, &PPCContext::r26, &PPCContext::r27, &PPCContext::r28, &PPCContext::r29,
+      &PPCContext::r30, &PPCContext::r31};
+  std::string changed;
+  for (size_t i = 0; i < std::size(kGprs); ++i) {
+    const uint64_t before = (saved.*kGprs[i]).u64, after = (thread.*kGprs[i]).u64;
+    if (before != after) changed += fmt::format("{}r{} {:08X} -> {:08X}", changed.empty() ? "" : ", ", i,
+                                                uint32_t(before), uint32_t(after));
+  }
+  if (saved.lr != thread.lr) {
+    changed += fmt::format("{}lr {:08X} -> {:08X}", changed.empty() ? "" : ", ", uint32_t(saved.lr),
+                           uint32_t(thread.lr));
+  }
+  if (!changed.empty()) {
+    static std::atomic<uint32_t> calls{0};
+    const bool kept_off = REXCVAR_GET(fm4_debug_guest_registers_kept_off);
+    const uint32_t n = calls.fetch_add(1, std::memory_order_relaxed) + 1;
+    if (n <= 20) {
+      REXLOG_INFO("[guest] a guest call changed the thread's registers (call {}): {}; {}", n, changed,
+                  kept_off ? "left changed (fm4_debug_guest_registers_kept_off)" : "put back");
+    }
+    if (kept_off) return;
+  }
+#endif
+  thread = saved;
+}
 
 namespace fm4 {
 

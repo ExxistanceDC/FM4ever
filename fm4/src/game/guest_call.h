@@ -9,6 +9,7 @@
 
 #include <rex/ppc/context.h>
 #include <rex/ppc/func.h>
+#include <rex/system/thread_state.h>
 
 REX_EXTERN(sub_82853370);  // operator new(size)
 REX_EXTERN(sub_822CC078);  // CUserString::CUserString(const wchar_t*, int length)
@@ -27,6 +28,40 @@ inline void Store32(uint8_t* base, uint32_t address, uint32_t value) {
   value = __builtin_bswap32(value);
   std::memcpy(base + address, &value, 4);
 }
+
+// The thread's own registers, put back after a guest call made on a register set of its own. A
+// hook that calls guest code with registers of its own (every Guest helper: this file's,
+// garage.cpp's, rerate.cpp's, stripe_fix.cpp's, thumbnail_render.cpp's) must leave the
+// registers of the guest code it was called from as they were. The SDK's fibre functions do
+// not: SwitchToFiber and a new fibre's body work on the thread's register set, not the
+// caller's, so a guest call that reaches one of the game's fibres (its inflater, for a database
+// statement while a race keeps the database packed) ran that fibre on the hook's registers and
+// left r3 and lr changed; the profile save hook then handed the save a garbage profile (GitHub
+// issue 91). So each guest call copies the thread's registers first and puts them back after.
+class ThreadRegisters {
+ public:
+  explicit ThreadRegisters(const PPCContext& own) {
+    auto* state = rex::runtime::ThreadState::Get();
+    PPCContext* thread = state ? state->context() : nullptr;
+    if (thread && thread != &own) {
+      thread_ = thread;
+      saved_ = *thread;
+    }
+  }
+  ~ThreadRegisters() {
+    if (thread_) PutBack(*thread_, saved_);
+  }
+  ThreadRegisters(const ThreadRegisters&) = delete;
+  ThreadRegisters& operator=(const ThreadRegisters&) = delete;
+
+  // guest_debug.cpp: `thread` = `saved`; the development build first logs what the call changed
+  // (fm4_debug_guest_registers_kept_off leaves the change in place, as 0.7.6 did: a test aid).
+  static void PutBack(PPCContext& thread, const PPCContext& saved);
+
+ private:
+  PPCContext* thread_ = nullptr;
+  PPCContext saved_;
+};
 
 // Calls into guest code from a hook with its own registers, and scratch memory on the guest stack
 // below the hook's frame (free: the hooked function would have used it itself).
@@ -49,6 +84,7 @@ class Guest {
     for (uint32_t a : args) regs[i++]->u64 = a;
     ctx_.f1.f64 = f1;
     const uint32_t r1 = ctx_.r1.u32;
+    ThreadRegisters keep(ctx_);
     fn(ctx_, base_);
     ctx_.r1.u32 = r1;
     return ctx_.r3.u32;

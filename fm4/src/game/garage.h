@@ -19,4 +19,10 @@ int32_t CarsInGarage();
 void CountRows(PPCContext& ctx, uint8_t* base, uint32_t profile, int64_t* cars, int64_t* parts,
                int64_t* changes);
 
+// Development test aid fm4_debug_race_save_test, once a frame on the game's thread (ctx: the
+// frame hook's, after its original): that many seconds after a race load packs the database, saves the
+// loaded profile's database once, on the frame hook's own registers as the game's tuning screen does
+// (test profiles only). Nothing in the end-user build.
+void RaceSaveTest(PPCContext& ctx, uint8_t* base);
+
 }  // namespace fm4::garage

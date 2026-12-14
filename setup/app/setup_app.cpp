@@ -200,8 +200,11 @@ uint64_t QueueBytes(const std::vector<InstallItem>& items) {
 // conversion of another game keeps them, and the shared strings pack is rebuilt from them after FM4
 // packs are installed (its names sit on FM4's newest string tables; built on older ones it would hide
 // the new packs' car names).
-constexpr const char* kNamesCache = "fm4_ported_names.json";
+constexpr const char* kNamesCache = kNamesCacheName;
 constexpr const char* kNamesLine = "Ported cars: updating their names";
+// The same step when the shared strings pack brings this player only the make logos (none of the ported content),
+// with the career races' extra AI opponents it builds from the installed cars (FM4's packs too)
+constexpr const char* kLogosLine = "Manufacturer logos and career opponents";
 uint64_t NamesWeight() { return uint64_t(30) * kBytesPerSecond; }
 
 // The cars' staging with the ported tracks' files in it too (convert_sources.py prepare --also-tracks):
@@ -1162,7 +1165,11 @@ void SetupApp::StartInstall(Scope scope) {
     arcade_update_requested_ = true;
     arcade_due_ = true;
   }
-  if (items.empty() && cars.cars.empty() && cars.tracks.empty() && !build_code && !rooms_work) return;
+  // The shared strings pack built at an older revision (a release changed what it holds: the make logos) or not there
+  // at all (the logos are part of every install, the game files' install too): built with this install (by the cars'
+  // or tracks' step when they run, else by the names line, after the game files and packs).
+  const bool strings_work = StringsUpdate(&items);
+  if (items.empty() && cars.cars.empty() && cars.tracks.empty() && !build_code && !rooms_work && !strings_work) return;
   StopArcade();  // the arcade step waits for the install (it writes the same content store); due again after it
   // Disc 1 and the update go next to the game; packs to the saves' folder (another drive for a
   // normal install). Space per drive.
@@ -1263,11 +1270,22 @@ void SetupApp::StartInstall(Scope scope) {
   // A homespace of FM4ever's own put in or taken out: the strings pack follows it too (its stamp names the
   // room's package), with no names cache needed (hzbatch.py strings builds it for an installed room).
   std::error_code nec;
-  const bool refresh_names = (fm4_packs || rooms_work) && cars.cars.empty() && cars.tracks.empty() &&
+  const bool refresh_names = (fm4_packs || rooms_work || strings_work) && cars.cars.empty() && cars.tracks.empty() &&
                              FindConverter(ExecutableFolder()).ok() && !ConvertPathTooLong(layout_) &&
-                             (rooms_work || fs::exists(layout_.paths.user / kNamesCache, nec));
+                             (rooms_work || strings_work || fs::exists(layout_.paths.user / kNamesCache, nec));
+  // The line's name: the make logos when that is all the pack brings this player (none of the ported content is
+  // installed or goes in, or only its newer revision is the reason), else the names
+  std::string names_line = kNamesLine;
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    const bool no_ported = state_.ports_installed == 0 && state_.tracks_installed == 0 &&
+                           state_.installed_homespaces.empty() && !rooms_work;
+    const bool logos_only = strings_work && !rooms_work && !fm4_packs;
+    if (refresh_names && (logos_only || no_ported)) names_line = kLogosLine;
+    names_line_ = names_line;
+  }
   InstallItem names_item;
-  names_item.display_name = kNamesLine;
+  names_item.display_name = names_line;
   names_item.bytes = NamesWeight();
   // The rooms' line: "The Photo Studio" (put in or updated), "Removing The Photo Studio" (only taken out).
   InstallItem rooms_item;
@@ -1468,10 +1486,21 @@ void SetupApp::StartInstall(Scope scope) {
           cerr = "The names list wasn't updated, so " + HomespacesText(rooms.install) +
                  " may show without a name. Install again to try once more; if it happens again, it's a fault in FM4ever.";
         }
-        convert_error_ = cerr;
-        convert_details_ = details;
+        // (with FM4 packs just installed it is their names too: an error then, as for the names line)
+        const bool fm4_pack_in = std::any_of(items.begin(), items.end(), [this](const InstallItem& it) {
+          const InventorySource* s = inv_.Find(it.source_id);
+          return it.kind == InstallItem::Kind::kPackage && s && s->game == "fm4";
+        });
+        if (names_line_ == kLogosLine && !fm4_pack_in && (!items.empty() || rooms.install.empty())) {
+          // only the manufacturer logos and career opponents (a quiet step): FM4's own stay (and the old pack, if
+          // there was one); the next update or install tries again. Logged, never an install's error.
+          SDL_Log("manufacturer logos and career opponents: not made (tried again next time): %s", cerr.c_str());
+        } else {
+          convert_error_ = cerr;
+          convert_details_ = details;
+        }
       }
-      EndLineLocked(QueueIndex(install_items_, kNamesLine));
+      EndLineLocked(QueueIndex(install_items_, names_line_));
     }
     ScanResult scan;
     {
@@ -2496,7 +2525,7 @@ bool SetupApp::RunNamesRefresh(uint64_t before, uint64_t weight, std::string* er
   (void)before, (void)weight;  // the line's place and weight are its queue item's (ReportLineLocked)
   auto report = [&](double frac, const char* phase) {
     std::lock_guard<std::mutex> lock(mu_);
-    ReportLineLocked(install_items_.empty() ? 0 : install_items_.size() - 1, frac, kNamesLine, phase);
+    ReportLineLocked(install_items_.empty() ? 0 : install_items_.size() - 1, frac, names_line_, phase);
   };
   auto on_line = [&](const std::string& l) {
     log << l << "\n";
@@ -6963,6 +6992,83 @@ int SetupApp::ArcadeUpdateCars() {
   return arcade_update_requested_ || arcade_busy_ ? 0 : arcade_behind_;
 }
 
+bool SetupApp::StringsUpdate(const std::vector<InstallItem>* queued) {
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    if (!have_state_ || !(state_.strings_behind || state_.strings_missing)) return false;
+    // the converter reads FM4's own files: the game and its update must be in (or go in with this install)
+    for (const char* id : {"fm4.disc1", "fm4.tu8"}) {
+      if (std::string_view(id) == "fm4.tu8" && !state_.NeedsUpdate()) continue;
+      const SourceState* s = state_.Find(id);
+      const bool in_queue = queued && std::any_of(queued->begin(), queued->end(),
+                                                  [&](const InstallItem& it) { return it.source_id == id; });
+      if (!in_queue && (!s || s->light != Light::kInstalled)) return false;
+    }
+  }
+  return FindConverter(ExecutableFolder()).ok() && !ConvertPathTooLong(layout_);
+}
+
+// The shared strings pack missing or behind (a new FM4ever's STRINGS_REV): made again with no question asked, one
+// progress line (the names step, RunNamesRefresh: hzbatch.py strings --if-changed --install, which also brings the
+// career opponents up to date with the installed cars). Never fails what called it: a failure is logged, FM4's own
+// logos and fields stay, and the names cache keeps the old revision, so the next update or install tries again.
+bool SetupApp::QuietStringsStep(const char* why) {
+  if (options_.no_writes || !StringsUpdate()) return true;
+  if (GameRunning() || AnyFm4everRunning()) {
+    SDL_Log("manufacturer logos and career opponents (%s): a game runs, left for next time", why);
+    return true;
+  }
+  InstallItem line;
+  line.display_name = kLogosLine;
+  line.bytes = NamesWeight();
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    names_line_ = kLogosLine;
+    install_items_ = {line};
+    line_state_.assign(1, LineState{});
+    install_progress_ = {};
+    install_progress_.count = 1;
+    install_progress_.current = kLogosLine;
+    update_view_.strings = true;
+  }
+  SDL_Log("manufacturer logos and career opponents (%s): the installed strings pack is missing or behind: making it",
+          why);
+  const auto t0 = std::chrono::steady_clock::now();
+  std::string err, details;
+  const bool ok = RunNamesRefresh(0, line.bytes, &err, &details);
+  const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+  if (ok) {
+    SDL_Log("manufacturer logos and career opponents (%s): made in %.1f s", why, seconds);
+  } else {
+    SDL_Log("manufacturer logos and career opponents (%s): not made, tried again next time (%s): %s", why,
+            PathToUtf8(layout_.paths.user / "fm4_convert.log").c_str(), err.c_str());
+  }
+  ContentState st = ComputeState(inv_, layout_, ScanResult{});
+  std::lock_guard<std::mutex> lock(mu_);
+  EndLineLocked(0);
+  update_view_.strings = false;
+  state_.strings_behind = st.strings_behind;
+  state_.strings_missing = st.strings_missing;
+  return ok;
+}
+
+bool SetupApp::AutoRefreshStrings(std::string* report) {
+  if (!WaitForUpdateWork()) {
+    *report = "an earlier update isn't settled";
+    return false;
+  }
+  JoinWorker();  // the first scan
+  job_ = Job::kNone;
+  const bool due = StringsUpdate();
+  const bool ok = QuietStringsStep("--refresh-strings");
+  ContentState st = ComputeState(inv_, layout_, ScanResult{});
+  *report = std::string(!due ? "nothing to do: the strings pack is up to date"
+                        : ok ? "made: the manufacturer logos and career opponents"
+                             : "not made (logged; the install is as it was)") +
+            "; now " + (st.strings_missing ? "missing" : st.strings_behind ? "behind" : "up to date");
+  return ok;
+}
+
 // The arcade set's newer version: one line, ticked like a found row, below the ported cars.
 void SetupApp::ArcadeUpdateRow() {
   const int cars = ArcadeUpdateCars();
@@ -8061,8 +8167,8 @@ void SetupApp::PageProgress() {
       long_build = "Building " + t.name + " from your " + GameName(t.game) + " disc. This " + note + ".";
     }
   }
-  bool converting =
-      building || tracks || p.current.rfind("Ported cars", 0) == 0 || p.current.rfind("Converting", 0) == 0;
+  bool converting = building || tracks || p.current.rfind("Ported cars", 0) == 0 ||
+                    p.current.rfind("Converting", 0) == 0 || p.current == kLogosLine;
   bool with_update = true;  // a disc with the update built in: from Disc 1 alone
   std::string room_line;    // FM4ever's own homespaces' line, when queued
   {
@@ -8081,8 +8187,11 @@ void SetupApp::PageProgress() {
                               "depending on the speed of your PC.")
             : building ? std::string("Recompiling FM4's game code for this PC. This takes a few minutes and keeps "
                                      "the PC busy.")
-            : p.current == kNamesLine ? (room_line.empty() ? "Updating car names for the new packs."
-                                                           : "Updating the game's lists of names.")
+            : p.current == kLogosLine ? std::string("Making the manufacturer logos and career opponents from your "
+                                                    "game files.")
+            : p.current == kNamesLine ? (room_line.empty() ? std::string("Updating car names and career opponents "
+                                                                         "for the new packs.")
+                                                           : std::string("Updating the game's lists of names."))
             : !room_text.empty() ? room_text
             : !long_build.empty() ? long_build
             : tracks     ? "Building ported tracks from your discs and packs."
@@ -8336,6 +8445,8 @@ void SetupApp::Footer() {
     // The game code: Disc 1 and the update are in, the code for this PC is not built yet.
     const bool code_needed = game_only && GameCodeNeeded();
     std::string label;
+    // (the shared strings pack's newer revision is never offered, an update makes
+    // it after the game code, and any install makes it with its other work)
     const bool converts = !cars.cars.empty() || !cars.tracks.empty() || arcade_update > 0 || !rooms.install.empty() ||
                           !rooms.remove.empty();
     auto join = [](const std::vector<std::string>& parts) {
@@ -9536,6 +9647,14 @@ void SetupApp::SettleOnWorker(int wait_ms) {
       update_lock_.Release();
       UpdateLog("update: complete: " + s.summary.from + " to " + s.summary.to);
       RefreshGameCode();
+      // The manufacturer logos and career opponents of this version, when the installed strings pack is missing or
+      // behind (never offered: "it should be a stealth update"); a failure is logged and leaves the update done.
+      if (!cancel_) {
+        const bool due = StringsUpdate();
+        const bool made = QuietStringsStep("update");
+        if (due) UpdateLog(made ? "update: the manufacturer logos and career opponents made"
+                                : "update: the manufacturer logos and career opponents not made (tried again next time)");
+      }
       // The last row: installed ported cars and tracks this version has a newer revision of. Nothing is
       // converted here; the done page says so, and Optional content offers them.
       {
@@ -9894,7 +10013,9 @@ void SetupApp::PageUpdate() {
   }
   Heading(v.finishing ? "FINISHING THE UPDATE" : "UPDATING FM4EVER");
   ImGui::Dummy(ImVec2(0, S(2)));
-  Paragraph(v.finishing ? "FM4ever " + v.to + " is in place. The game code is recompiled for this PC from your own " +
+  Paragraph(v.finishing && v.strings ? std::string("Making the manufacturer logos and career opponents from your game "
+                                                   "files.")
+            : v.finishing ? "FM4ever " + v.to + " is in place. The game code is recompiled for this PC from your own " +
                               (with_update ? "Disc 1 and Title Update." : "Disc 1.")
                         : "Setup is putting FM4ever " + v.to + " in place. Keep this window open; it takes a few minutes.",
             kMuted);
@@ -9917,6 +10038,7 @@ void SetupApp::PageUpdate() {
   else if (v.stage == UpdateStage::kReplace) cur = first + 1;
 
   const float frac = v.ports ? 0.5f
+                     : v.strings ? 1.0f  // the game code's row, done; the step's own line below
                      : v.building ? (code.current_total ? float(double(code.current_done) / double(code.current_total)) : 0.0f)
                                   : (v.total ? std::min(1.0f, float(double(v.done) / double(v.total))) : 0.0f);
   // Their usual share of the time, roughly.
@@ -9929,6 +10051,9 @@ void SetupApp::PageUpdate() {
   std::string current, nums;
   if (v.finishing && v.ports) {
     current = "LOOKING FOR PORTED CARS WITH A NEWER VERSION";
+  } else if (v.finishing && v.strings) {
+    current = "MANUFACTURER LOGOS AND CAREER OPPONENTS";
+    nums = code.phase;
   } else if (v.finishing) {
     current = "RECOMPILING GAME CODE";
     nums = v.building ? code.phase : std::string();

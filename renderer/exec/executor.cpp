@@ -355,6 +355,8 @@ void Executor::BeginUpscaleFrame(float frame_ms) {
   ++jitter_generation_;
   scene_color_ = scene_depth_ = nullptr;
   scene_upscaled_ = false;
+  scene_depth_pass_ = false;
+  scene_depth_pass_base_ = UINT32_MAX;
 }
 
 void Executor::PacketMemory::Reset(const ir::FramePacket& packet) {
@@ -4718,7 +4720,25 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
         dp.render_target_edram_bases[1], dp.render_target_formats[1],
         (dp.bound_render_targets & 2) != 0, (dp.bound_render_targets & 1) != 0, samples_log2,
         regs.Get<reg::PA_CL_VTE_CNTL>().vtx_xy_fmt != 0);
-    scene_draw = scene_targets && upscale_ && upscale_->active();
+    // Depth / stencil-only draws inside the scene's pass: the cars' depth pre-pass, which
+    // their colour pass then tests GEQUAL against (the Hot Lap ghost's faces vanished in every other
+    // frame), and the ground shadow's stencil box, which bounds the dark footprint drawn after it.
+    // Unjittered, they disagreed with the jittered colour draws by the jitter. Test aid:
+    // FM4_DEBUG_UPSCALE_DEPTH_ONLY_JITTER=off, as before.
+    static const bool depth_only_jitter = [] {
+      const char* v = FM4_TEST_ENV("FM4_DEBUG_UPSCALE_DEPTH_ONLY_JITTER");
+      return !v || std::strcmp(v, "off") != 0;
+    }();
+    bool scene_depth_only = false;
+    if ((dp.bound_render_targets & 1) && !(dp.bound_render_targets & ~1u)) {
+      scene_depth_only = depth_only_jitter && scene_depth_pass_ && samples_log2 == 0 &&
+                         dp.render_target_edram_bases[0] == scene_depth_pass_base_ &&
+                         regs.Get<reg::PA_CL_VTE_CNTL>().vtx_xy_fmt == 0;
+    } else if (dp.bound_render_targets & 1) {
+      scene_depth_pass_ = scene_targets;
+      scene_depth_pass_base_ = dp.render_target_edram_bases[0];
+    }
+    scene_draw = (scene_targets || scene_depth_only) && upscale_ && upscale_->active();
     if (scene_targets) {
       for (size_t k = 0; k < binding_count; ++k) {
         if (slots[k] == 0) scene_color_ = targets[k];

@@ -409,6 +409,10 @@ def upgrade_tree(f, rows, ids, rep, engine_template, body_template, rim_steps=No
             r["MomentInertia"] = round(st["MomentInertia"] * STEP_GEARBOX[lv - lvl], 6)
             if lv == 3:
                 r.update(RACE_GEARBOX)
+                if st.get("NumGears") == 10:
+                    # a nine-speed stock gearbox's CVTShiftTime carries its ninth ratio (fm23car "nine_gears"); FM4's
+                    # race six-speed gets a non-CVT gearbox's -1.0
+                    r["CVTShiftTime"] = -1.0
             add(t, r)
         notes.append(f"Transmission stock {lvl} (shift {st['GearShiftTime']} s) -> " + ", ".join(
             f"L{r['Level']} shift {r['GearShiftTime']}" + (" FM4's race 6-speed" if r["Level"] == 3 else "")
