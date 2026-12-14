@@ -467,6 +467,31 @@ trademarks of their respective owners.
 <summary>Version history</summary>
 <br>
 
+**Version 0.7.7 (12/14/2026)**
+
+*New*
+- Ported and DLC cars race as AI opponents in career events, alongside FM4's own cars. Setup picks them from the cars you have installed
+- Quick Race can race as few as one opponent, the race settings row is now called NUMBER OF OPPONENTS (1 to 15)
+- The Mitsubishi, Porsche and Wiesmann logos no longer sit on a white card, they now match the other makes, with white lettering and FM4's soft shadow
+- The upgrade shop shows the Edo Competition and Hennessey logos on their parts, made from your own Forza Motorsport 3 or Forza Horizon files
+
+*Improvements*
+- Smoother 60 fps with VSYNC ON on 120 Hz and 60 Hz screens when the graphics card is busy
+- Fewer first-time stutters with DLSS or FSR on the ported tracks, as more shaders are prepared before the race
+- The pre-race STARTING GRID shows a scroll bar when the field has more cars than fit on the screen, and Page Up / Page Down scroll it and the pause menu's standings
+- Smoother scrolling through the layouts of the ported tracks in track select
+- Setup converts the ported Forza Horizon and Forza Motorsport 3 cars about a third faster
+- In ENHANCEMENTS, PORTED TRACK RACES is now called PORTED TRACKS IN EVENT LIST
+
+*Fixes*
+- Taking a second Big Shot in the same session no longer fails to save
+- A rare crash when a track loads in the background during a race or replay
+- A crash when applying a tune with an event loaded, when DIAGNOSTIC LOG was set to FULL
+- PRE-RACE VIGNETTE OFF now also removes the dark corners from the intro shots after START RACE
+- Thin stripes in the dark fade beside the 3D view on ultrawide screens, and less banding in dark gradients with HDR off
+- On the Steam Deck, PC GRAPHICS > PRESET now keeps the preset you picked
+- Fixes to many ported cars, including aftermarket part colors and logos, bumper shadows left when a bumper is removed, red race tow hooks, reversing lamps, the Emira's and Huracán Performante's brake calipers, holes in the Corvette Stingray '14, and the in-car countdown shot on the Charger stock cars, Viper GTS-Rs and Peugeot 908 No. 8. Setup offers to update the cars
+
 **Version 0.7.6 (12/12/2026)**
 
 *New*
