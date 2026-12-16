@@ -442,6 +442,7 @@ and can't include, and what you agree to when you send one.
 	- yuiikale007
 
 - **Special Thanks**
+	- BlackBirdOsaka's FM4 Disc 3 mod
 	- See Third Party Notices for all the various open source software to which others have so graciously devoted their time and talent, without which this project would not be possible.
 
 ## License
