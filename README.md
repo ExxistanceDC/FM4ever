@@ -468,6 +468,31 @@ trademarks of their respective owners.
 <summary>Version history</summary>
 <br>
 
+**Version 0.7.8 (12/17/2026)**
+
+*New*
+- Rebind every key in My Profile > OPTIONS > KEYBOARD + MOUSE > KEY BINDINGS, for driving, menus and cameras, up to three keys each, the mouse's side buttons and wheel included. The on-screen button pictures follow your keys
+- In a race, hold the right mouse button and move the mouse to look around the car. Thanks to Eggtooth for both ideas
+- Setup can keep your DLC and ported cars and tracks on another drive, next to the game files or in a folder you pick (Install type > OPTIONAL CONTENT FOLDER). Your saves stay where they are
+- Setup can download NVIDIA's DLSS and frame generation files from NVIDIA's GitHub with one button. Importing your own files still works. Thanks to CobraFerus for the idea
+- In photo mode, START now cycles three views, the HUD hidden with the viewfinder reticle, everything hidden for a clean shot, then the HUD back
+
+*Improvements*
+- Setup names the Title Update file it needs (tu00000008_00000000) and where to find it, says which disc it found when it doesn't know a Forza Motorsport 4 disc, and warns when it's started from a different folder than your install
+- Setup also takes the European / Australian disc's own final Title Update (tu00000009_00000000)
+- The cars from Forza Horizon and Forza Horizon 2, the Fast & Furious cars too, now dent and scrape in crashes like Forza Motorsport 4's own cars
+- The steering wheel and dash screens of the Forza Motorsport 3 race cars now work, shift lights included, on the Nissan R390 No. 23, the four Holden Commodore VEs, the Xanavi and Calsonic Nissan GT-Rs, the No. 25 and No. 35 Toyota Supras, the Corvette C6.R and the Porsche 911 GT3 Cup No. 55
+- The bonnet camera on the Acura NSX '17, Porsche Cayman GTS '15, Mercedes-AMG ONE '21, Lotus Emira '23 and Chevrolet Corvette Stingray '20 now sits where Forza Motorsport 4 places it on its own cars
+
+*Fixes*
+- Pressing FOCUS in photo mode after a race could freeze the picture while the game kept running
+- With DLSS or FSR on, skies, distant mountains and homespace backgrounds no longer sway slightly
+- Logitech wheels (G29, G920, G923) no longer start with the pedals inverted or the brake and clutch swapped, and force feedback no longer drops out until restarted
+- Setup no longer fails to update ported cars when another mod's pack is in the game's content folder, and it names any pack that would hide FM4ever's car names
+- On discs with the Title Update built in (the later US and European discs and the Essentials Edition), the Wiesmann logo now updates too, and Setup's step for the manufacturer logos and career opponents no longer fails
+- Exhaust tips went missing up close on the SEAT Leon Cupra '07 and ten more Forza Motorsport 4 cars with some rear bumpers, an original game bug. Setup fixes the cars on your PC
+- Fixes to many ported cars, including the driver's hands clipping through the steering wheel, backfire flames from the wrong place, aftermarket rims on the 1965 MINI Cooper S and Abarth 595 esseesse, the Corvette Stingray '14's side skirt logo and the Jeep Willys MB's collision. Setup offers to update the cars
+
 **Version 0.7.7 (12/14/2026)**
 
 *New*
