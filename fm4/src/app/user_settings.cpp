@@ -12,6 +12,9 @@
 #include "app/graphics_presets.h"
 #include "app/host_input.h"
 #include "app/install_paths.h"
+#include "app/keybind_model.h"
+#include "app/keyboard_input.h"
+#include "app/key_prompts.h"
 #include "app/log_cleanup.h"
 #include "app/next_start_label.h"
 #include "app/pad_glyphs.h"
@@ -227,6 +230,7 @@ enum ControllerRow : size_t {
 };
 // KEYBOARD + MOUSE rows (app\keyboard_input.cpp).
 enum ControlsRow : size_t {
+  kKeyBindings,  // Opens the KEY BINDINGS screen (pc_settings_menu.cpp)
   kKeyboardLayout,
   kSpeedSteering,
   kMouseLook,
@@ -339,6 +343,9 @@ constexpr const char* kKeys[] = {"fullscreen",
                                  "fm4_mouse_look",
                                  "fm4_mouse_sensitivity",
                                  "fm4_mouse_steering",
+                                 "fm4_keys_menu",  // KEY BINDINGS (app\keyboard_input.cpp)
+                                 "fm4_keys_race",
+                                 "fm4_keys_camera",
                                  "window_position",
                                  "window_maximized",
                                  "fm4_window_monitor",
@@ -2207,6 +2214,35 @@ void ApplyController(size_t row, int choice) {
 // The KEYBOARD + MOUSE page (app\keyboard_input.cpp), with `current` from `value`.
 std::vector<Setting> BuildControls(const Values& value) {
   std::vector<Setting> rows(kControlsCount);
+  // KEY BINDINGS: A opens the bindings screen over the page (app\keybind_dialog.h).
+  // No setting of its own: its value says how many actions are off the layout's keys, read from the bindings as
+  // they are (the screen saves them itself); pc_settings_menu.cpp keeps the shown text on it while the page is up.
+  Setting& bindings = rows[kKeyBindings];
+  bindings.label = "KEY BINDINGS";
+  bindings.description = "Choose the key for every action: driving, menus and cameras. Up to three keys each.";
+  // MOUSE LOOK's description names the race's mouse camera key: the right mouse button unless rebound.
+  std::string camera_key;
+  // One value, so the spinner has nothing to step to (and the page's scene hides its arrows, game\kbm_keyboard.cpp);
+  // pc_settings_menu.cpp rewrites its text as the count changes.
+  {
+    namespace kp = fm4::keyboard_pad;
+    kp::Overrides overrides;
+    for (kp::Group g : {kp::Group::kMenus, kp::Group::kRace, kp::Group::kCameras}) {
+      kp::ParseOverrides(g, value(kp::CvarName(g)), &overrides);
+    }
+    const kp::Layout key_layout = ToInt(value("fm4_keyboard_layout")) == 1 ? kp::Layout::kNoNumpad : kp::Layout::kNumpad;
+    const kp::BindingSet set(std::move(overrides));
+    bindings.choices = {KeyBindingsValue(kp::ChangedCount(set, key_layout))};
+    const kp::KeyList& keys = set.Keys(kp::Group::kRace, key_layout, kp::kRaceMouseCamera);
+    if (keys.count) {
+      switch (keys.keys[0]) {
+        case kp::key::kLeftMouse: camera_key = "the left mouse button"; break;
+        case kp::key::kRightMouse: camera_key = "the right mouse button"; break;
+        case kp::key::kMiddleMouse: camera_key = "the middle mouse button"; break;
+        default: camera_key = fm4::key_prompts::WordOf(keys.keys[0], false); break;
+      }
+    }
+  }
   Setting& layout = rows[kKeyboardLayout];
   layout.label = "KEYBOARD LAYOUT";
   layout.description =
@@ -2222,7 +2258,12 @@ std::vector<Setting> BuildControls(const Values& value) {
   speed.current = std::clamp(ToInt(value("fm4_speed_steering")), 0, 3);
   Setting& look = rows[kMouseLook];
   look.label = "MOUSE LOOK";
-  look.description = "The mouse turns the camera in photo mode, the Extreme Camera and Autovista.";
+  look.description =
+      camera_key.empty()
+          ? "The mouse turns the camera in photo mode, the Extreme Camera and Autovista. In a race too, once MOUSE "
+            "CAMERA has a key in KEY BINDINGS."
+          : "The mouse turns the camera in photo mode, the Extreme Camera and Autovista. In a race, hold " + camera_key +
+                " and move the mouse to look around the car.";
   look.choices = {"OFF", "ON"};
   look.current = value("fm4_mouse_look") == "false" ? 0 : 1;
   Setting& sensitivity = rows[kMouseSensitivity];
@@ -2928,6 +2969,10 @@ int MatchingPreset(const std::vector<int>& choices, int prefer) {
 }
 
 size_t DeleteLogsRow() { return kDeleteLogs; }
+
+size_t KeyBindingsRow() { return kKeyBindings; }
+
+std::string KeyBindingsValue(size_t changed) { return changed ? fmt::format("{} CHANGED", changed) : "DEFAULT"; }
 
 void DeleteLogsAndReports() {
   // On the UI thread, after the saves queued before it (the page's own SAVE), then a worker thread:

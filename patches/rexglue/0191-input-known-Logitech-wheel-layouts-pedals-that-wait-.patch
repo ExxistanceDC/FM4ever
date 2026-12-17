@@ -1,0 +1,1340 @@
+From 35ca69a18f0f81a0db20daa088ae1960045ef633 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] input: known Logitech wheel layouts, pedals that wait for a
+ real reading, force feedback that restarts
+
+A wheel's pedal direction came from the axis' first sample, taken the moment the wheel was opened.
+On DirectInput that sample is the device's placeholder state before its first input report: a
+Logitech G29 read 0 on every axis, so its pedals, which rest at the top of the range, were taken as
+resting low and then read fully pressed at rest. A pedal now reads released until its axis has once
+read near an end, and that reading decides: the user's wheel_pedals_inverted, else the known wheel's
+rest (Logitech pedals rest high, so one held down at start still comes out right), else the end it
+was read at. A pedal that stays in the middle never reads pressed and is logged once.
+
+rex/input/wheel_layout.h: the known wheels' axes and buttons, used unless the user set the
+wheel_* settings. G29 (and G923 PlayStation): gas Y, clutch Z, brake Rz (axes 1, 2, 3), circle B and
+square X; G920 (and G923 Xbox): gas Y, brake Z, clutch Rz, buttons in Xbox order (unconfirmed);
+G27 / G25 / DFGT: the pedal rest only; SDL's HIDAPI Logitech driver numbered as it sends them. The
+log names the layout, its source and the settings that override it, and one line per pedal with the
+reading that decided it and when.
+
+Force feedback: DirectInput stops every effect when the device is unacquired and SDL acquires it
+again without starting them, so the wheel could stay limp until the game reset its effects. Where
+the wheel reports effect status, Flush checks once a second and starts a stopped effect again. A
+failed create is tried again every 2 s instead of dropped; effect types the wheel lacks are left out
+with one line; create, update, start and stop failures log SDL's error once; the forces held and
+back on with the window's focus are logged. A wheel in its Xbox mode (an XInput route) is logged as
+such.
+
+Unit tests: tests/unit/input/wheel_layout_test.cpp, the recorded G29 case among them.
+---
+ include/rex/input/sdl/sdl_wheel.h      |  37 ++-
+ include/rex/input/wheel_layout.h       | 102 +++++++
+ src/input/CMakeLists.txt               |   1 +
+ src/input/sdl/sdl_input_driver.cpp     |   8 +
+ src/input/sdl/sdl_wheel.cpp            | 392 +++++++++++++++++++------
+ src/input/wheel_layout.cpp             | 242 +++++++++++++++
+ tests/unit/CMakeLists.txt              |   1 +
+ tests/unit/input/wheel_layout_test.cpp | 240 +++++++++++++++
+ 8 files changed, 929 insertions(+), 94 deletions(-)
+ create mode 100644 include/rex/input/wheel_layout.h
+ create mode 100644 src/input/wheel_layout.cpp
+ create mode 100644 tests/unit/input/wheel_layout_test.cpp
+
+diff --git a/include/rex/input/sdl/sdl_wheel.h b/include/rex/input/sdl/sdl_wheel.h
+index b84b97e2..b833a907 100644
+--- a/include/rex/input/sdl/sdl_wheel.h
++++ b/include/rex/input/sdl/sdl_wheel.h
+@@ -17,6 +17,7 @@
+ #include <vector>
+ 
+ #include <rex/input/input_driver.h>
++#include <rex/input/wheel_layout.h>
+ 
+ #include <SDL3/SDL.h>
+ 
+@@ -27,6 +28,9 @@ class SdlWheel {
+   /// A device to open as a wheel: one SDL knows as a wheel on a route that has no gamepad layout of
+   /// its own, or the device named by wheel_device.
+   static bool IsWheel(SDL_JoystickID instance_id);
++  /// A device SDL knows as a wheel that is in its Xbox mode (an XInput-class route): it stays a
++  /// pad, without force feedback.
++  static bool IsXboxModeWheel(SDL_JoystickID instance_id);
+   /// A separate pedal set or shifter named by wheel_pedals_device / wheel_shifter_device.
+   static bool IsPedals(SDL_JoystickID instance_id);
+   static bool IsShifter(SDL_JoystickID instance_id);
+@@ -71,16 +75,28 @@ class SdlWheel {
+     bool changed = false;
+     bool run = false;      // what the guest asks
+     bool running = false;  // what the wheel was told
++    // Flush's own: a failed create waits before the next try; each failure kind logs once until
++    // it next succeeds.
++    uint64_t retry_ms = 0;
++    bool create_failed = false;
++    bool update_failed = false;
++    bool run_failed = false;
++    bool restarted = false;  // started again after the wheel said it had stopped
+   };
+-  // Where one pedal reads from; a pedal's rest decides its direction (see wheel_pedals_inverted).
++  // One pedal: its axis, and the reader that decides its direction (see PedalReader).
+   struct PedalAxis {
+-    bool known = false;
+-    bool inverted = false;
++    int axis = -1;
++    wheel::PedalReader reader;
++    bool waiting_logged = false;
+   };
+ 
+   SdlWheel() = default;
+-  float ReadPedal(SDL_Joystick* joystick, int axis, PedalAxis& pedal) const;
++  // The axes and buttons from the settings the user set, else the wheel's known layout, else the
++  // generic one; again when a setting changes.
++  void ResolveLayout();
++  float ReadPedal(SDL_Joystick* joystick, size_t which);
+   void LogChanges(SDL_Joystick* joystick);
++  void CheckEffectsPlaying(uint64_t now_ms);
+ 
+   SDL_Joystick* joystick_ = nullptr;
+   SDL_Joystick* pedals_ = nullptr;
+@@ -94,9 +110,14 @@ class SdlWheel {
+   std::string backend_;
+   uint16_t vendor_ = 0;
+   uint16_t product_ = 0;
++  const wheel::Layout* layout_ = nullptr;  // the known wheel's, else the generic one
++  uint64_t opened_ms_ = 0;                 // SDL_GetTicks when opened
++  uint64_t settings_generation_ = ~0ull;   // rex::cvar::ValueGeneration at the last ResolveLayout
++  std::string resolved_key_;               // what ResolveLayout last set up
+ 
++  int steering_axis_ = 0;
+   std::array<PedalAxis, 4> pedal_axes_ = {};
+-  std::vector<int> button_map_;  // per wheel button: the X_INPUT_GAMEPAD button, or 0
++  std::vector<uint16_t> button_map_;  // per wheel button: the X_INPUT_GAMEPAD button, or 0
+   std::array<int, 9> gear_buttons_ = {};  // [0] reverse, [1-8] gears: a shifter button, or -1
+   bool has_gears_ = false;
+ 
+@@ -106,6 +127,12 @@ class SdlWheel {
+   bool active_ = true;
+   bool holding_ = false;  // Flush's: the wheel was told to stop for an inactive window
+   std::atomic<bool> flush_queued_{false};
++  // Flush's: SDL's haptic features, the last check that the running effects still play, and
++  // whether the driver's answer to that check can be trusted.
++  uint32_t features_ = 0;
++  uint64_t status_checked_ms_ = 0;
++  bool status_unreliable_ = false;
++  uint32_t missing_types_logged_ = 0;  // bit per WheelEffectType the wheel lacks, logged
+ 
+   // input_wheel_log: the last raw values logged.
+   std::vector<int16_t> logged_axes_;
+diff --git a/include/rex/input/wheel_layout.h b/include/rex/input/wheel_layout.h
+new file mode 100644
+index 00000000..51f41a23
+--- /dev/null
++++ b/include/rex/input/wheel_layout.h
+@@ -0,0 +1,102 @@
++#pragma once
++/**
++ * @file        rex/input/wheel_layout.h
++ * @brief       Known racing wheels' controls (which joystick axis is the steering, gas, brake and
++ *              clutch, which button is A / B / X / Y), and the direction of each pedal: no SDL here,
++ *              so the rules can be tested on recorded and made-up readings.
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ *
++ * @remarks     Axis numbers are SDL's joystick axes. On Windows SDL's DirectInput driver sorts a
++ *              device's axes by their DIJOYSTATE2 offset (X, Y, Z, Rx, Ry, Rz, sliders;
++ *              SDL_dinputjoystick.c SortDevObjects); Linux's evdev driver lists them in ABS code
++ *              order, which is the same order for the HID usages X, Y, Z, Rz. SDL's HIDAPI driver for
++ *              the older Logitech wheels (SDL_hidapi_lg4ff.c, off on Windows) numbers them its own
++ *              way, so it has rows of its own. Each row names its evidence.
++ */
++
++#include <cstdint>
++#include <string_view>
++#include <vector>
++
++namespace rex::input::wheel {
++
++/// Where a wheel's separate pedals rest: at the top of the axis range (+32767) or the bottom.
++enum class PedalRest : uint8_t { kUnknown, kLow, kHigh };
++
++struct Layout {
++  const char* name;  // "Logitech G29"
++  int steering;      // SDL joystick axes; -1: none
++  int throttle;
++  int brake;
++  int clutch;
++  int handbrake;
++  const char* buttons;  // in wheel_buttons' form: "a=0,b=1,..."
++  PedalRest pedals;     // kUnknown: from each pedal's own first reading
++  const char* source;   // the evidence, for the log and the notes
++};
++
++/// The layout for a wheel nobody has described: the wheel_* settings' defaults.
++const Layout& GenericLayout();
++
++/// A known wheel by USB ids. `hidapi`: SDL reads it through its HIDAPI driver (GUID letter 'h'),
++/// which numbers the axes differently from DirectInput / evdev. Null when not known.
++const Layout* FindLayout(uint16_t vendor, uint16_t product, bool hidapi);
++
++/// The guest's button (X_INPUT_GAMEPAD_*) for a name of wheel_buttons ("a", "rb", "start"...), 0
++/// for an unknown name.
++uint16_t GuestButton(std::string_view name);
++
++/// A "name=number,..." list as a per-joystick-button table of guest buttons (0: unused). Numbers
++/// outside 0..buttons-1 are dropped.
++std::vector<uint16_t> ParseButtonMap(std::string_view list, int buttons);
++
++/// One pedal's reading, from its raw SDL axis value to 0 (released) .. 1 (pressed).
++///
++/// A separate pedal rests at one end of its range. Until the axis has once read near an end it
++/// is taken as released and no direction is chosen: a device just opened can report the middle
++/// (0) before its first input report reaches the driver (DirectInput did exactly that for a
++/// player's G29), and a pedal that sits in the middle is not a separate pedal (a wheel set to
++/// combined pedals) and must not read half pressed. The first reading near an end decides the
++/// direction: the user's setting if there is one, else the wheel's known rest (Logitech's pedals
++/// rest high, whichever end the first reading is at, so a pedal held down while the game starts
++/// still comes out right), else the end it was read at.
++class PedalReader {
++ public:
++  /// A raw value at least this far from the middle counts as at an end.
++  static constexpr int kEndThreshold = 16384;
++
++  enum class Decided : uint8_t { kNotYet, kBySetting, kByTable, kByReading };
++
++  /// `setting`: wheel_pedals_inverted (-1 from the rest, 0 low at rest, 1 high at rest).
++  void Configure(int setting, PedalRest table) {
++    setting_ = setting;
++    table_ = table;
++    decided_ = Decided::kNotYet;
++    inverted_ = false;
++    rest_ = 0;
++  }
++
++  /// The pedal's position for a raw axis value. Sets *just_decided when this reading chose the
++  /// direction (once).
++  float Read(int raw, bool* just_decided = nullptr);
++
++  Decided decided() const { return decided_; }
++  bool inverted() const { return inverted_; }
++  /// The reading that decided (the first one near an end).
++  int rest() const { return rest_; }
++  /// The table and the reading disagree (a table pedal first seen at its pressed end).
++  bool against_table() const {
++    return decided_ == Decided::kByTable && ((rest_ > 0) != (table_ == PedalRest::kHigh));
++  }
++
++ private:
++  int setting_ = -1;
++  PedalRest table_ = PedalRest::kUnknown;
++  Decided decided_ = Decided::kNotYet;
++  bool inverted_ = false;
++  int rest_ = 0;
++};
++
++}  // namespace rex::input::wheel
+diff --git a/src/input/CMakeLists.txt b/src/input/CMakeLists.txt
+index 4efec48e..9669caa6 100644
+--- a/src/input/CMakeLists.txt
++++ b/src/input/CMakeLists.txt
+@@ -6,6 +6,7 @@ add_library(rexinput OBJECT
+     device_assignment.cpp
+     dualsense.cpp
+     state_merge.cpp
++    wheel_layout.cpp
+     mnk/mnk_input_driver.cpp
+     nop/nop_input_driver.cpp
+ )
+diff --git a/src/input/sdl/sdl_input_driver.cpp b/src/input/sdl/sdl_input_driver.cpp
+index 592d6e86..95209f88 100644
+--- a/src/input/sdl/sdl_input_driver.cpp
++++ b/src/input/sdl/sdl_input_driver.cpp
+@@ -981,6 +981,14 @@ void SDLInputDriver::OnJoystickDeviceAddedLocked(const SDL_Event& event) {
+     }
+     return;
+   }
++  if (SdlWheel::IsXboxModeWheel(id)) {
++    // A Logitech G920 / G923 for Xbox comes up like this until Logitech G HUB switches it to its
++    // PC mode (a new product id, opened as a force-feedback wheel).
++    REXLOG_INFO(
++        "Wheel: \"{}\" ({:04x}:{:04x}) is in its Xbox mode: it reads as a pad, without force "
++        "feedback.",
++        name ? name : "?", SDL_GetJoystickVendorForID(id), SDL_GetJoystickProductForID(id));
++  }
+   if (SdlWheel::IsPedals(id) || SdlWheel::IsShifter(id)) {
+     SDL_Joystick* joystick = SDL_OpenJoystick(id);
+     if (!joystick) {
+diff --git a/src/input/sdl/sdl_wheel.cpp b/src/input/sdl/sdl_wheel.cpp
+index 2f99f396..001ec070 100644
+--- a/src/input/sdl/sdl_wheel.cpp
++++ b/src/input/sdl/sdl_wheel.cpp
+@@ -9,6 +9,9 @@
+  * say which of them exist: the left stick's X reads 900 for a 900-degree wheel, the right stick's X
+  * holds the number of gears in its high byte when there is a shifter.
+  *
++ * Which joystick axis and button is which comes from the settings the user set, else from the
++ * wheel's known layout (rex/input/wheel_layout.h), else from the settings' defaults.
++ *
+  * @license     BSD 3-Clause License
+  *              See LICENSE file in the project root for full license text.
+  */
+@@ -29,16 +32,24 @@ REXCVAR_DEFINE_STRING(wheel_pedals_device, "", "Input",
+                       "A separate pedal set, as vendor:product in hex; empty: on the wheel");
+ REXCVAR_DEFINE_STRING(wheel_shifter_device, "", "Input",
+                       "A separate shifter, as vendor:product in hex; empty: on the wheel");
+-REXCVAR_DEFINE_INT32(wheel_steering_axis, 0, "Input", "The wheel's steering axis");
+-REXCVAR_DEFINE_INT32(wheel_throttle_axis, 1, "Input", "The throttle pedal's axis, -1 for none");
+-REXCVAR_DEFINE_INT32(wheel_brake_axis, 2, "Input", "The brake pedal's axis, -1 for none");
+-REXCVAR_DEFINE_INT32(wheel_clutch_axis, 3, "Input", "The clutch pedal's axis, -1 for none");
+-REXCVAR_DEFINE_INT32(wheel_handbrake_axis, -1, "Input", "The handbrake's axis, -1 for none");
++REXCVAR_DEFINE_INT32(wheel_steering_axis, 0, "Input",
++                     "The wheel's steering axis; unset: the known wheel's");
++REXCVAR_DEFINE_INT32(wheel_throttle_axis, 1, "Input",
++                     "The throttle pedal's axis, -1 for none; unset: the known wheel's");
++REXCVAR_DEFINE_INT32(wheel_brake_axis, 2, "Input",
++                     "The brake pedal's axis, -1 for none; unset: the known wheel's");
++REXCVAR_DEFINE_INT32(wheel_clutch_axis, 3, "Input",
++                     "The clutch pedal's axis, -1 for none; unset: the known wheel's");
++REXCVAR_DEFINE_INT32(wheel_handbrake_axis, -1, "Input",
++                     "The handbrake's axis, -1 for none; unset: the known wheel's");
+ REXCVAR_DEFINE_INT32(wheel_pedals_inverted, -1, "Input",
+-                     "Pedal direction: 0 low at rest, 1 high at rest, -1 from where each rests")
++                     "Pedal direction: 0 low at rest, 1 high at rest, -1 the known wheel's or from "
++                     "where each rests")
+     .range(-1, 1);
+ REXCVAR_DEFINE_STRING(wheel_buttons, "a=0,b=1,x=2,y=3,rb=4,lb=5,back=8,start=9,rthumb=10,lthumb=11",
+-                      "Input", "The wheel's buttons for the guest's: name=button number");
++                      "Input",
++                      "The wheel's buttons for the guest's: name=button number; unset: the known "
++                      "wheel's");
+ REXCVAR_DEFINE_STRING(wheel_gears, "", "Input",
+                       "An H-pattern shifter's buttons: r=button,1=button,2=button...; empty: none");
+ REXCVAR_DEFINE_INT32(wheel_force_strength, 100, "Input",
+@@ -57,9 +68,14 @@ namespace {
+ constexpr uint16_t kCapsDegrees900 = 900;
+ constexpr uint16_t kCapsDegreesSmall = 270;
+ constexpr size_t kPedalThrottle = 0, kPedalBrake = 1, kPedalClutch = 2, kPedalHandbrake = 3;
+-// A raw value this far off centre at rest means the axis is a pedal that rests at an end.
+-constexpr int kPedalRestThreshold = 16384;
++constexpr const char* kPedalNames[] = {"gas", "brake", "clutch", "handbrake"};
+ constexpr int kLoggedAxisStep = 2048;
++// A pedal still in the middle this long after the wheel opened is reported once.
++constexpr uint64_t kPedalWaitReportMs = 10000;
++// How often Flush asks the wheel whether the effects it was told to run still play, and how long
++// a failed effect waits before it is created again.
++constexpr uint64_t kStatusCheckMs = 1000;
++constexpr uint64_t kCreateRetryMs = 2000;
+ 
+ bool ParseVendorProduct(std::string_view text, uint16_t* vendor, uint16_t* product) {
+   const size_t colon = text.find(':');
+@@ -100,32 +116,8 @@ std::string BackendOf(SDL_GUID guid) {
+   }
+ }
+ 
+-int GuestButton(std::string_view name) {
+-  static constexpr struct {
+-    std::string_view name;
+-    int button;
+-  } kButtons[] = {
+-      {"a", X_INPUT_GAMEPAD_A},
+-      {"b", X_INPUT_GAMEPAD_B},
+-      {"x", X_INPUT_GAMEPAD_X},
+-      {"y", X_INPUT_GAMEPAD_Y},
+-      {"lb", X_INPUT_GAMEPAD_LEFT_SHOULDER},
+-      {"rb", X_INPUT_GAMEPAD_RIGHT_SHOULDER},
+-      {"back", X_INPUT_GAMEPAD_BACK},
+-      {"start", X_INPUT_GAMEPAD_START},
+-      {"lthumb", X_INPUT_GAMEPAD_LEFT_THUMB},
+-      {"rthumb", X_INPUT_GAMEPAD_RIGHT_THUMB},
+-      {"up", X_INPUT_GAMEPAD_DPAD_UP},
+-      {"down", X_INPUT_GAMEPAD_DPAD_DOWN},
+-      {"left", X_INPUT_GAMEPAD_DPAD_LEFT},
+-      {"right", X_INPUT_GAMEPAD_DPAD_RIGHT},
+-  };
+-  for (const auto& entry : kButtons) {
+-    if (entry.name == name) {
+-      return entry.button;
+-    }
+-  }
+-  return 0;
++bool IsXboxClassBackend(const std::string& backend) {
++  return backend == "XInput" || backend == "WGI" || backend == "GameInput";
+ }
+ 
+ // Calls `use(name, number)` per "name=number" of a comma-separated list.
+@@ -142,6 +134,12 @@ void ForEachPair(std::string_view list, Use use) {
+   }
+ }
+ 
++// A setting the user set (config file, environment, command line or at run time) wins over the
++// wheel's known layout; one left at its default does not.
++bool UserSet(std::string_view name) {
++  return rex::cvar::GetFlagSource(name) != rex::cvar::Source::kDefault;
++}
++
+ int Scaled(int value) {
+   return value * std::clamp(REXCVAR_GET(wheel_force_strength), 0, 100) / 100;
+ }
+@@ -154,6 +152,57 @@ Uint16 ToSdlUnsigned(int value) {
+   return static_cast<Uint16>(std::clamp(value * 257, 0, 65535));
+ }
+ 
++Uint32 SdlFeatureOf(WheelEffectType type) {
++  switch (type) {
++    case WheelEffectType::kConstant:
++      return SDL_HAPTIC_CONSTANT;
++    case WheelEffectType::kSpring:
++      return SDL_HAPTIC_SPRING;
++    case WheelEffectType::kDamper:
++      return SDL_HAPTIC_DAMPER;
++    case WheelEffectType::kInertia:
++      return SDL_HAPTIC_INERTIA;
++    case WheelEffectType::kFriction:
++      return SDL_HAPTIC_FRICTION;
++  }
++  return 0;
++}
++
++const char* TypeName(WheelEffectType type) {
++  switch (type) {
++    case WheelEffectType::kConstant:
++      return "constant force";
++    case WheelEffectType::kSpring:
++      return "spring";
++    case WheelEffectType::kDamper:
++      return "damper";
++    case WheelEffectType::kInertia:
++      return "inertia";
++    case WheelEffectType::kFriction:
++      return "friction";
++  }
++  return "?";
++}
++
++std::string FeatureList(Uint32 features) {
++  std::string out;
++  const auto add = [&](Uint32 bit, const char* name) {
++    if (features & bit) {
++      out += out.empty() ? "" : ", ";
++      out += name;
++    }
++  };
++  add(SDL_HAPTIC_CONSTANT, "constant");
++  add(SDL_HAPTIC_SPRING, "spring");
++  add(SDL_HAPTIC_DAMPER, "damper");
++  add(SDL_HAPTIC_INERTIA, "inertia");
++  add(SDL_HAPTIC_FRICTION, "friction");
++  add(SDL_HAPTIC_GAIN, "gain");
++  add(SDL_HAPTIC_AUTOCENTER, "autocentre");
++  add(SDL_HAPTIC_STATUS, "status");
++  return out;
++}
++
+ SDL_HapticEffect ToSdlEffect(const WheelEffect& effect) {
+   SDL_HapticEffect out = {};
+   const int gain = std::clamp(effect.gain, 0, 255);
+@@ -203,8 +252,12 @@ bool SdlWheel::IsWheel(SDL_JoystickID instance_id) {
+   }
+   // A wheel in its Xbox mode already reads as an XInput pad with a wheel's subtype. SDL has no
+   // force feedback for it, and its layout is the pad's: left on the gamepad path.
+-  const std::string backend = BackendOf(SDL_GetJoystickGUIDForID(instance_id));
+-  return backend != "XInput" && backend != "WGI" && backend != "GameInput";
++  return !IsXboxClassBackend(BackendOf(SDL_GetJoystickGUIDForID(instance_id)));
++}
++
++bool SdlWheel::IsXboxModeWheel(SDL_JoystickID instance_id) {
++  return SDL_GetJoystickTypeForID(instance_id) == SDL_JOYSTICK_TYPE_WHEEL &&
++         IsXboxClassBackend(BackendOf(SDL_GetJoystickGUIDForID(instance_id)));
+ }
+ 
+ bool SdlWheel::IsPedals(SDL_JoystickID instance_id) {
+@@ -225,6 +278,7 @@ std::shared_ptr<SdlWheel> SdlWheel::Open(SDL_JoystickID instance_id, DeviceId id
+   wheel->joystick_ = joystick;
+   wheel->instance_id_ = instance_id;
+   wheel->id_ = id;
++  wheel->opened_ms_ = SDL_GetTicks();
+   const char* name = SDL_GetJoystickName(joystick);
+   wheel->name_ = name ? name : "";
+   const char* path = SDL_GetJoystickPath(joystick);
+@@ -236,24 +290,10 @@ std::shared_ptr<SdlWheel> SdlWheel::Open(SDL_JoystickID instance_id, DeviceId id
+   wheel->backend_ = BackendOf(guid);
+   wheel->vendor_ = SDL_GetJoystickVendor(joystick);
+   wheel->product_ = SDL_GetJoystickProduct(joystick);
+-
+-  const int buttons = std::max(SDL_GetNumJoystickButtons(joystick), 0);
+-  wheel->button_map_.assign(static_cast<size_t>(buttons), 0);
+-  ForEachPair(REXCVAR_GET(wheel_buttons), [&](std::string_view guest, int number) {
+-    if (number >= 0 && number < buttons) {
+-      wheel->button_map_[static_cast<size_t>(number)] = GuestButton(guest);
+-    }
+-  });
+-  wheel->gear_buttons_.fill(-1);
+-  ForEachPair(REXCVAR_GET(wheel_gears), [&](std::string_view gear, int number) {
+-    const size_t index = gear == "r" ? 0 : static_cast<size_t>(std::atoi(std::string(gear).c_str()));
+-    if (index < wheel->gear_buttons_.size() && number >= 0) {
+-      wheel->gear_buttons_[index] = number;
+-      wheel->has_gears_ = true;
+-    }
+-  });
++  wheel->layout_ = wheel::FindLayout(wheel->vendor_, wheel->product_, wheel->backend_ == "HIDAPI");
+ 
+   SDL_Haptic* haptic = SDL_OpenHapticFromJoystick(joystick);
++  std::string haptic_note;
+   if (haptic) {
+     const Uint32 features = SDL_GetHapticFeatures(haptic);
+     if (features & SDL_HAPTIC_CONSTANT) {
+@@ -265,23 +305,96 @@ std::shared_ptr<SdlWheel> SdlWheel::Open(SDL_JoystickID instance_id, DeviceId id
+         SDL_SetHapticGain(haptic, 100);
+       }
+       wheel->haptic_ = haptic;
++      wheel->features_ = features;
++      haptic_note = " (" + FeatureList(features) + ")";
+     } else {
++      haptic_note = " (no constant force; it has " + FeatureList(features) + ")";
+       SDL_CloseHaptic(haptic);
+     }
++  } else {
++    haptic_note = std::string(" (") + SDL_GetError() + ")";
+   }
+   REXLOG_INFO(
+       "Wheel: \"{}\" ({:04x}:{:04x}, {}), {} axes, {} buttons, {} hats, force feedback: {}{}",
+       wheel->name_, wheel->vendor_, wheel->product_, wheel->backend_, SDL_GetNumJoystickAxes(joystick),
+-      buttons, SDL_GetNumJoystickHats(joystick), wheel->haptic_ ? "yes" : "no",
+-      wheel->haptic_ ? "" : (std::string(" (") + SDL_GetError() + ")").c_str());
++      SDL_GetNumJoystickButtons(joystick), SDL_GetNumJoystickHats(joystick),
++      wheel->haptic_ ? "yes" : "no", haptic_note);
++  wheel->ResolveLayout();
+   return wheel;
+ }
+ 
+ SdlWheel::~SdlWheel() = default;
+ 
++void SdlWheel::ResolveLayout() {
++  settings_generation_ = rex::cvar::ValueGeneration();
++  const wheel::Layout& layout = layout_ ? *layout_ : wheel::GenericLayout();
++  std::string overridden;
++  const auto pick = [&](std::string_view setting, int value, int from_layout) {
++    if (!UserSet(setting)) {
++      return from_layout;
++    }
++    overridden += overridden.empty() ? "" : ", ";
++    overridden += setting;
++    return value;
++  };
++  steering_axis_ = pick("wheel_steering_axis", REXCVAR_GET(wheel_steering_axis), layout.steering);
++  const int axes[4] = {
++      pick("wheel_throttle_axis", REXCVAR_GET(wheel_throttle_axis), layout.throttle),
++      pick("wheel_brake_axis", REXCVAR_GET(wheel_brake_axis), layout.brake),
++      pick("wheel_clutch_axis", REXCVAR_GET(wheel_clutch_axis), layout.clutch),
++      pick("wheel_handbrake_axis", REXCVAR_GET(wheel_handbrake_axis), layout.handbrake),
++  };
++  const std::string buttons = UserSet("wheel_buttons") ? REXCVAR_GET(wheel_buttons) : layout.buttons;
++  if (UserSet("wheel_buttons")) {
++    overridden += overridden.empty() ? "wheel_buttons" : ", wheel_buttons";
++  }
++  const int setting = REXCVAR_GET(wheel_pedals_inverted);
++  if (UserSet("wheel_pedals_inverted") && setting >= 0) {
++    overridden += overridden.empty() ? "wheel_pedals_inverted" : ", wheel_pedals_inverted";
++  }
++  // Any setting moves the generation; only a change of the wheel's own ones starts over (a pedal
++  // decides its direction again from its next reading at an end).
++  std::string key = std::to_string(steering_axis_);
++  for (int axis : axes) {
++    key += "," + std::to_string(axis);
++  }
++  key += "|" + buttons + "|" + std::to_string(setting) + "|" + REXCVAR_GET(wheel_gears);
++  if (key == resolved_key_) {
++    return;
++  }
++  resolved_key_ = key;
++  for (size_t i = 0; i < pedal_axes_.size(); i++) {
++    PedalAxis& pedal = pedal_axes_[i];
++    pedal.axis = axes[i];
++    pedal.reader.Configure(setting, layout.pedals);
++    pedal.waiting_logged = false;
++  }
++
++  const int button_count = std::max(SDL_GetNumJoystickButtons(joystick_), 0);
++  button_map_ = wheel::ParseButtonMap(buttons, button_count);
++  gear_buttons_.fill(-1);
++  has_gears_ = false;
++  ForEachPair(REXCVAR_GET(wheel_gears), [&](std::string_view gear, int number) {
++    const size_t index = gear == "r" ? 0 : static_cast<size_t>(std::atoi(std::string(gear).c_str()));
++    if (index < gear_buttons_.size() && number >= 0) {
++      gear_buttons_[index] = number;
++      has_gears_ = true;
++    }
++  });
++  REXLOG_INFO(
++      "Wheel: layout \"{}\"{}: steering axis {}, gas {}, brake {}, clutch {}, handbrake {}; "
++      "buttons {}{}{}",
++      layout.name, layout_ ? "" : " (not a known wheel)", steering_axis_, axes[0], axes[1], axes[2],
++      axes[3], buttons, overridden.empty() ? "" : "; set by the user: ", overridden);
++  if (layout_) {
++    REXLOG_INFO("Wheel: the \"{}\" layout's source: {}.", layout.name, layout.source);
++  }
++}
++
+ void SdlWheel::SetPedals(SDL_Joystick* joystick) {
+   pedals_ = joystick;
+-  pedal_axes_ = {};
++  settings_generation_ = ~0ull;  // the pedals decide their direction again
++  resolved_key_.clear();
+ }
+ 
+ void SdlWheel::SetShifter(SDL_Joystick* joystick) {
+@@ -291,7 +404,8 @@ void SdlWheel::SetShifter(SDL_Joystick* joystick) {
+ void SdlWheel::ForgetDevice(SDL_Joystick* joystick) {
+   if (pedals_ == joystick) {
+     pedals_ = nullptr;
+-    pedal_axes_ = {};
++    settings_generation_ = ~0ull;
++    resolved_key_.clear();
+   }
+   if (shifter_ == joystick) {
+     shifter_ = nullptr;
+@@ -331,24 +445,44 @@ void SdlWheel::FillCapabilities(X_INPUT_CAPABILITIES* caps) const {
+   }
+ }
+ 
+-float SdlWheel::ReadPedal(SDL_Joystick* joystick, int axis, PedalAxis& pedal) const {
+-  if (axis < 0 || !joystick) {
++float SdlWheel::ReadPedal(SDL_Joystick* joystick, size_t which) {
++  PedalAxis& pedal = pedal_axes_[which];
++  if (pedal.axis < 0 || !joystick || pedal.axis >= SDL_GetNumJoystickAxes(joystick)) {
+     return 0.0f;
+   }
+-  const int raw = SDL_GetJoystickAxis(joystick, axis);
+-  if (!pedal.known) {
+-    Sint16 rest = 0;
+-    if (!SDL_GetJoystickAxisInitialState(joystick, axis, &rest)) {
+-      return 0.0f;
++  const int raw = SDL_GetJoystickAxis(joystick, pedal.axis);
++  bool decided = false;
++  const float value = pedal.reader.Read(raw, &decided);
++  const uint64_t since_open = SDL_GetTicks() - opened_ms_;
++  if (decided) {
++    const char* how = "";
++    switch (pedal.reader.decided()) {
++      case wheel::PedalReader::Decided::kBySetting:
++        how = "wheel_pedals_inverted";
++        break;
++      case wheel::PedalReader::Decided::kByTable:
++        how = pedal.reader.against_table()
++                  ? "the known wheel's rule; it was read at the pressed end, held down at start?"
++                  : "the known wheel's rule, matching the reading";
++        break;
++      default:
++        how = "from that reading";
++        break;
+     }
+-    const int setting = REXCVAR_GET(wheel_pedals_inverted);
+-    pedal.inverted = setting < 0 ? rest > kPedalRestThreshold : setting == 1;
+-    pedal.known = true;
+-    REXLOG_INFO("Wheel: pedal axis {} rests at {}: {}.", axis, static_cast<int>(rest),
+-                pedal.inverted ? "high at rest" : "low at rest");
+-  }
+-  const float full = (static_cast<float>(raw) + 32768.0f) / 65535.0f;
+-  return std::clamp(pedal.inverted ? 1.0f - full : full, 0.0f, 1.0f);
++    REXLOG_INFO("Wheel: {} pedal (axis {}) first read {} at an end, {} ms after the wheel opened: "
++                "rests {}, read {} ({}).",
++                kPedalNames[which], pedal.axis, pedal.reader.rest(), since_open,
++                pedal.reader.inverted() ? "high" : "low",
++                pedal.reader.inverted() ? "inverted" : "as is", how);
++  } else if (pedal.reader.decided() == wheel::PedalReader::Decided::kNotYet &&
++             !pedal.waiting_logged && since_open >= kPedalWaitReportMs) {
++    pedal.waiting_logged = true;
++    REXLOG_WARN("Wheel: {} pedal (axis {}) still reads {}, the middle, {} ms after the wheel "
++                "opened; it reads released until it is seen at an end (combined pedals in the "
++                "wheel's software, or not a pedal axis?).",
++                kPedalNames[which], pedal.axis, raw, since_open);
++  }
++  return value;
+ }
+ 
+ void SdlWheel::LogChanges(SDL_Joystick* joystick) {
+@@ -375,23 +509,22 @@ void SdlWheel::LogChanges(SDL_Joystick* joystick) {
+ 
+ void SdlWheel::ReadState(X_INPUT_GAMEPAD* gamepad) {
+   *gamepad = {};
++  if (settings_generation_ != rex::cvar::ValueGeneration()) {
++    ResolveLayout();
++  }
+   if (REXCVAR_GET(input_wheel_log)) {
+     LogChanges(joystick_);
+   }
+ 
+-  const int steering = SDL_GetJoystickAxis(joystick_, REXCVAR_GET(wheel_steering_axis));
++  const int steering = steering_axis_ >= 0 ? SDL_GetJoystickAxis(joystick_, steering_axis_) : 0;
+   gamepad->thumb_lx = static_cast<int16_t>(std::max(steering, -32767));
+ 
+   SDL_Joystick* pedals = pedals_ ? pedals_ : joystick_;
+   const auto to_stick = [](float value) { return static_cast<int16_t>(value * 32767.0f); };
+-  gamepad->right_trigger = static_cast<uint8_t>(
+-      ReadPedal(pedals, REXCVAR_GET(wheel_throttle_axis), pedal_axes_[kPedalThrottle]) * 255.0f);
+-  gamepad->left_trigger = static_cast<uint8_t>(
+-      ReadPedal(pedals, REXCVAR_GET(wheel_brake_axis), pedal_axes_[kPedalBrake]) * 255.0f);
+-  gamepad->thumb_ry =
+-      to_stick(ReadPedal(pedals, REXCVAR_GET(wheel_clutch_axis), pedal_axes_[kPedalClutch]));
+-  gamepad->thumb_ly =
+-      to_stick(ReadPedal(pedals, REXCVAR_GET(wheel_handbrake_axis), pedal_axes_[kPedalHandbrake]));
++  gamepad->right_trigger = static_cast<uint8_t>(ReadPedal(pedals, kPedalThrottle) * 255.0f);
++  gamepad->left_trigger = static_cast<uint8_t>(ReadPedal(pedals, kPedalBrake) * 255.0f);
++  gamepad->thumb_ry = to_stick(ReadPedal(pedals, kPedalClutch));
++  gamepad->thumb_ly = to_stick(ReadPedal(pedals, kPedalHandbrake));
+ 
+   uint16_t buttons = 0;
+   for (size_t i = 0; i < button_map_.size(); i++) {
+@@ -481,6 +614,45 @@ bool SdlWheel::SetActive(bool active) {
+   return true;
+ }
+ 
++// A wheel can drop the effects it was told to play without SDL hearing of it: DirectInput stops
++// every effect when the device is unacquired (a USB reset, another program taking the device),
++// and SDL acquires it again on its next call without starting them. Where the wheel can say what
++// it plays, an effect that should run and does not is started again.
++void SdlWheel::CheckEffectsPlaying(uint64_t now_ms) {
++  if (!(features_ & SDL_HAPTIC_STATUS) || status_unreliable_ ||
++      now_ms - status_checked_ms_ < kStatusCheckMs) {
++    return;
++  }
++  status_checked_ms_ = now_ms;
++  for (size_t i = 0; i < slots_.size(); i++) {
++    Slot& sent = slots_[i];
++    if (sent.sdl_id < 0 || !sent.running) {
++      continue;
++    }
++    const int status = SDL_GetHapticEffectStatus(haptic_, sent.sdl_id);
++    if (status != 0) {
++      sent.restarted = false;  // playing, or the wheel cannot tell (-1)
++      continue;
++    }
++    if (sent.restarted) {
++      // Started again a check ago and still "not playing": this driver's answer means nothing.
++      status_unreliable_ = true;
++      REXLOG_INFO("Wheel: the wheel reports effects as stopped right after they start; no longer "
++                  "asking it.");
++      return;
++    }
++    if (SDL_RunHapticEffect(haptic_, sent.sdl_id, 1)) {
++      sent.restarted = true;
++      REXLOG_WARN("Wheel: effect {} ({}) had stopped on the wheel; started again.", i,
++                  TypeName(sent.effect.type));
++    } else {
++      sent.running = false;
++      REXLOG_WARN("Wheel: effect {} ({}) had stopped on the wheel and did not start again: {}", i,
++                  TypeName(sent.effect.type), SDL_GetError());
++    }
++  }
++}
++
+ void SdlWheel::Flush() {
+   flush_queued_ = false;
+   if (!haptic_) {
+@@ -507,47 +679,89 @@ void SdlWheel::Flush() {
+       }
+       slot.sdl_id = -1;
+       slot.running = false;
++      slot.retry_ms = 0;
++      slot.restarted = false;
+     }
+   }
+   if (!active) {
+     if (!holding_) {
+       SDL_StopHapticEffects(haptic_);
+       holding_ = true;
++      REXLOG_INFO("Wheel: forces held at zero while the game window is inactive.");
+     }
+     return;
+   }
+   const bool resume = holding_;
++  if (resume) {
++    REXLOG_INFO("Wheel: the game window is active again; forces back on.");
++  }
+   holding_ = false;
++  const uint64_t now_ms = SDL_GetTicks();
+   for (size_t i = 0; i < slots.size(); i++) {
+     const Slot& wanted = slots[i];
+-    Slot& sent = slots_[i];  // sdl_id and running are Flush's alone
++    Slot& sent = slots_[i];  // sdl_id, running and the failure state are Flush's alone
+     if (!wanted.used) {
+       continue;
+     }
++    const Uint32 feature = SdlFeatureOf(wanted.effect.type);
++    if (!(features_ & feature)) {
++      // A wheel without inertia, say: the other effects go on without it.
++      const uint32_t bit = 1u << (static_cast<uint32_t>(wanted.effect.type) & 31);
++      if (!(missing_types_logged_ & bit)) {
++        missing_types_logged_ |= bit;
++        REXLOG_INFO("Wheel: the wheel has no {} effect; the game's is left out.",
++                    TypeName(wanted.effect.type));
++      }
++      continue;
++    }
+     if (sent.sdl_id < 0 || wanted.changed) {
+       SDL_HapticEffect effect = ToSdlEffect(wanted.effect);
+       if (sent.sdl_id < 0) {
++        if (now_ms < sent.retry_ms) {
++          continue;
++        }
+         sent.sdl_id = SDL_CreateHapticEffect(haptic_, &effect);
+         if (sent.sdl_id < 0) {
+-          // A wheel without inertia, say: the other effects go on without it.
+-          REXLOG_WARN("Wheel: effect {} (type {}) not created: {}", i,
+-                      static_cast<uint32_t>(wanted.effect.type), SDL_GetError());
+-          std::lock_guard guard(effects_mutex_);
+-          slots_[i].used = false;
++          if (!sent.create_failed) {
++            REXLOG_WARN("Wheel: effect {} ({}) not created, trying again every {} s: {}", i,
++                        TypeName(wanted.effect.type), kCreateRetryMs / 1000, SDL_GetError());
++          }
++          sent.create_failed = true;
++          sent.retry_ms = now_ms + kCreateRetryMs;
+           continue;
+         }
++        if (sent.create_failed) {
++          REXLOG_INFO("Wheel: effect {} ({}) created after all.", i, TypeName(wanted.effect.type));
++        }
++        sent.create_failed = false;
+         sent.running = false;
+       } else if (!SDL_UpdateHapticEffect(haptic_, sent.sdl_id, &effect)) {
+-        REXLOG_WARN("Wheel: effect {} not updated: {}", i, SDL_GetError());
++        if (!sent.update_failed) {
++          REXLOG_WARN("Wheel: effect {} ({}) not updated: {}", i, TypeName(wanted.effect.type),
++                      SDL_GetError());
++        }
++        sent.update_failed = true;
++      } else {
++        sent.update_failed = false;
+       }
+     }
+     if (wanted.run && (!sent.running || resume)) {
+       sent.running = SDL_RunHapticEffect(haptic_, sent.sdl_id, 1);
++      if (!sent.running && !sent.run_failed) {
++        REXLOG_WARN("Wheel: effect {} ({}) did not start: {}", i, TypeName(wanted.effect.type),
++                    SDL_GetError());
++      }
++      sent.run_failed = !sent.running;
++      sent.restarted = false;
+     } else if (!wanted.run && sent.running) {
+-      SDL_StopHapticEffect(haptic_, sent.sdl_id);
++      if (!SDL_StopHapticEffect(haptic_, sent.sdl_id)) {
++        REXLOG_WARN("Wheel: effect {} ({}) did not stop: {}", i, TypeName(wanted.effect.type),
++                    SDL_GetError());
++      }
+       sent.running = false;
+     }
+   }
++  CheckEffectsPlaying(now_ms);
+ }
+ 
+ void SdlWheel::Close() {
+diff --git a/src/input/wheel_layout.cpp b/src/input/wheel_layout.cpp
+new file mode 100644
+index 00000000..46b55290
+--- /dev/null
++++ b/src/input/wheel_layout.cpp
+@@ -0,0 +1,242 @@
++/**
++ * @file        input/wheel_layout.cpp
++ * @brief       Known racing wheels' controls and the pedal direction rule (rex/input/wheel_layout.h).
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ *
++ * @remarks     Evidence for the Logitech rows (no wheel was at hand; the FM4 project's research
++ *              note on racing wheels has the detail):
++ *              - The G29's input report (SDL_hidapi_lg4ff.c, and the field names of
++ *                sonik-br/lgff_wheel_adapter reports.h that it cites): a 4-bit hat, then the
++ *                buttons cross, square, circle, triangle, R1, L1, R2, L2, share, options, R3, L3,
++ *                shifter 1-6, shifter R, plus, minus, dial cw, dial ccw, enter, PS (25), the 16-bit
++ *                wheel, then the gas, brake and clutch bytes. R1 / L1 are the right / left paddles.
++ *              - The G29's pedal usages: the Linux driver's combine_pedals puts the combined gas
++ *                and brake on the Y axis (sysfs-driver-hid-logitech-lg4ff) by rewriting byte 6, the
++ *                gas, so the gas is Y; the brake reads on Rz (evtest, Wine merge request 11319, which
++ *                also says Windows games expect it there); the clutch is the remaining Z. All three
++ *                read 255, the top, at rest (evtest dump, berarma/new-lg4ff issue 91).
++ *              - The G920 (PC mode, 046d:c262): Wine's winebus.sys bus_sdl.c gives its four axes
++ *                the usages X wheel, Y accelerator, Z brake, Rz clutch, as Windows has them. Its
++ *                pedals read full at rest in Logitech G HUB and DirectInput games (users' reports).
++ *                Its button numbers are not documented; the row's are the Xbox order (A, B, X, Y,
++ *                right paddle, left paddle, Menu, View, right stick, left stick), unconfirmed.
++ *              - SDL's HIDAPI Logitech driver (Linux and macOS when it can open the device) sends
++ *                the wheel as axis 0, the clutch byte as 1, the gas as 2 and the brake as 3, the
++ *                buttons in report order, and the pedals as byte * 257 - 32768 (255 at rest: the top).
++ */
++
++#include <rex/input/wheel_layout.h>
++
++#include <algorithm>
++#include <cstdlib>
++#include <string>
++
++#include <rex/input/input.h>
++
++namespace rex::input::wheel {
++
++namespace {
++
++constexpr Layout kGeneric = {
++    "generic", 0, 1, 2, 3, -1, "a=0,b=1,x=2,y=3,rb=4,lb=5,back=8,start=9,rthumb=10,lthumb=11",
++    PedalRest::kUnknown, "the settings' defaults"};
++
++// The G29's report order with the PlayStation symbols at the Xbox positions: cross A, circle B,
++// square X, triangle Y; share Back, options Start.
++constexpr const char* kG29Buttons = "a=0,x=1,b=2,y=3,rb=4,lb=5,back=8,start=9,rthumb=10,lthumb=11";
++
++constexpr Layout kG29 = {"Logitech G29",
++                         0,
++                         1,
++                         3,
++                         2,
++                         -1,
++                         kG29Buttons,
++                         PedalRest::kHigh,
++                         "G29 report order (SDL lg4ff driver); gas Y, clutch Z, brake Rz (Linux "
++                         "lg4ff, Wine MR 11319); pedals rest high (evtest)"};
++constexpr Layout kG923Ps = {"Logitech G923 (PlayStation / PC)", 0, 1, 3, 2, -1, kG29Buttons,
++                            PedalRest::kHigh, "taken as the G29's (its successor), unconfirmed"};
++constexpr Layout kG920 = {"Logitech G920",
++                          0,
++                          1,
++                          2,
++                          3,
++                          -1,
++                          "a=0,b=1,x=2,y=3,rb=4,lb=5,start=6,back=7,rthumb=8,lthumb=9",
++                          PedalRest::kHigh,
++                          "axes from Wine's G920 table (gas Y, brake Z, clutch Rz); pedals rest "
++                          "high (G HUB); buttons in Xbox order, unconfirmed"};
++constexpr Layout kG923Xbox = {"Logitech G923 (Xbox / PC)",
++                              0,
++                              1,
++                              2,
++                              3,
++                              -1,
++                              "a=0,b=1,x=2,y=3,rb=4,lb=5,start=6,back=7,rthumb=8,lthumb=9",
++                              PedalRest::kHigh,
++                              "taken as the G920's (its successor), unconfirmed"};
++// Older Logitech wheels: only the pedal rest is known (their pedal bytes rest at 255, as the
++// G29's); axes and buttons stay the generic ones.
++constexpr Layout kG27 = {"Logitech G27",
++                         0,
++                         1,
++                         2,
++                         3,
++                         -1,
++                         kGeneric.buttons,
++                         PedalRest::kHigh,
++                         "pedals rest high (Logitech); axes and buttons generic"};
++constexpr Layout kG25 = {"Logitech G25",       0, 1, 2, 3, -1, kGeneric.buttons, PedalRest::kHigh,
++                         kG27.source};
++constexpr Layout kDfgt = {"Logitech Driving Force GT", 0, 1, 2, 3, -1, kGeneric.buttons,
++                          PedalRest::kHigh, kG27.source};
++
++// SDL's HIDAPI Logitech driver: wheel 0, clutch 1, gas 2, brake 3, buttons in report order.
++constexpr Layout kG29Hidapi = {"Logitech G29 (SDL HIDAPI)",
++                               0,
++                               2,
++                               3,
++                               1,
++                               -1,
++                               kG29Buttons,
++                               PedalRest::kHigh,
++                               "SDL lg4ff driver: wheel 0, clutch 1, gas 2, brake 3; report order"};
++constexpr Layout kG27Hidapi = {"Logitech G27 / G25 (SDL HIDAPI)",
++                               0,
++                               2,
++                               3,
++                               1,
++                               -1,
++                               kGeneric.buttons,
++                               PedalRest::kHigh,
++                               "SDL lg4ff driver: wheel 0, clutch 1, gas 2, brake 3"};
++
++constexpr uint16_t kLogitech = 0x046d;
++
++struct Row {
++  uint16_t product;
++  const Layout* layout;
++};
++
++constexpr Row kRows[] = {
++    {0xc24f, &kG29},       // G29 (PlayStation 3 mode, the one PCs see); G923 PS in its G29 mode
++    {0xc260, &kG29},       // G29 (PlayStation 4 mode)
++    {0xc266, &kG923Ps},    // G923 for PlayStation 4 and PC (PC mode)
++    {0xc267, &kG923Ps},    // G923 for PlayStation 4 and PC (PlayStation 4 mode)
++    {0xc262, &kG920},      // G920 (PC mode, after Logitech's software switches it)
++    {0xc26e, &kG923Xbox},  // G923 for Xbox and PC (PC mode)
++    {0xc29b, &kG27},       // G27
++    {0xc299, &kG25},       // G25
++    {0xc29a, &kDfgt},      // Driving Force GT
++};
++
++constexpr Row kHidapiRows[] = {
++    {0xc24f, &kG29Hidapi},
++    {0xc29b, &kG27Hidapi},
++    {0xc299, &kG27Hidapi},
++};
++
++}  // namespace
++
++const Layout& GenericLayout() { return kGeneric; }
++
++const Layout* FindLayout(uint16_t vendor, uint16_t product, bool hidapi) {
++  if (vendor != kLogitech) {
++    return nullptr;
++  }
++  if (hidapi) {
++    for (const Row& row : kHidapiRows) {
++      if (row.product == product) {
++        return row.layout;
++      }
++    }
++    // SDL's HIDAPI driver also opens the DFGT / DFP, numbered otherwise: only their rest is known.
++    if (product == 0xc29a) {
++      return &kDfgt;
++    }
++    return nullptr;
++  }
++  for (const Row& row : kRows) {
++    if (row.product == product) {
++      return row.layout;
++    }
++  }
++  return nullptr;
++}
++
++uint16_t GuestButton(std::string_view name) {
++  static constexpr struct {
++    std::string_view name;
++    uint16_t button;
++  } kButtons[] = {
++      {"a", X_INPUT_GAMEPAD_A},
++      {"b", X_INPUT_GAMEPAD_B},
++      {"x", X_INPUT_GAMEPAD_X},
++      {"y", X_INPUT_GAMEPAD_Y},
++      {"lb", X_INPUT_GAMEPAD_LEFT_SHOULDER},
++      {"rb", X_INPUT_GAMEPAD_RIGHT_SHOULDER},
++      {"back", X_INPUT_GAMEPAD_BACK},
++      {"start", X_INPUT_GAMEPAD_START},
++      {"lthumb", X_INPUT_GAMEPAD_LEFT_THUMB},
++      {"rthumb", X_INPUT_GAMEPAD_RIGHT_THUMB},
++      {"up", X_INPUT_GAMEPAD_DPAD_UP},
++      {"down", X_INPUT_GAMEPAD_DPAD_DOWN},
++      {"left", X_INPUT_GAMEPAD_DPAD_LEFT},
++      {"right", X_INPUT_GAMEPAD_DPAD_RIGHT},
++  };
++  for (const auto& entry : kButtons) {
++    if (entry.name == name) {
++      return entry.button;
++    }
++  }
++  return 0;
++}
++
++std::vector<uint16_t> ParseButtonMap(std::string_view list, int buttons) {
++  std::vector<uint16_t> map(static_cast<size_t>(std::max(buttons, 0)), 0);
++  while (!list.empty()) {
++    const size_t comma = list.find(',');
++    const std::string_view item = list.substr(0, comma);
++    const size_t equals = item.find('=');
++    if (equals != std::string_view::npos) {
++      const int number = std::atoi(std::string(item.substr(equals + 1)).c_str());
++      if (number >= 0 && number < buttons) {
++        map[static_cast<size_t>(number)] = GuestButton(item.substr(0, equals));
++      }
++    }
++    list = comma == std::string_view::npos ? std::string_view{} : list.substr(comma + 1);
++  }
++  return map;
++}
++
++float PedalReader::Read(int raw, bool* just_decided) {
++  if (just_decided) {
++    *just_decided = false;
++  }
++  if (decided_ == Decided::kNotYet) {
++    if (raw > -kEndThreshold && raw < kEndThreshold) {
++      return 0.0f;  // no real reading yet, or not a separate pedal: released
++    }
++    rest_ = raw;
++    if (setting_ == 0 || setting_ == 1) {
++      inverted_ = setting_ == 1;
++      decided_ = Decided::kBySetting;
++    } else if (table_ != PedalRest::kUnknown) {
++      inverted_ = table_ == PedalRest::kHigh;
++      decided_ = Decided::kByTable;
++    } else {
++      inverted_ = raw > 0;
++      decided_ = Decided::kByReading;
++    }
++    if (just_decided) {
++      *just_decided = true;
++    }
++  }
++  const float full = (static_cast<float>(raw) + 32768.0f) / 65535.0f;
++  return std::clamp(inverted_ ? 1.0f - full : full, 0.0f, 1.0f);
++}
++
++}  // namespace rex::input::wheel
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index 757aaae9..7a919857 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -31,6 +31,7 @@ add_executable(unit_tests
+     system/concurrent_function_map_test.cpp
+     input/input_assignment_test.cpp
+     input/dualsense_test.cpp
++    input/wheel_layout_test.cpp
+     audio/sdl_audio_driver_test.cpp
+     audio/endpoint_watch_test.cpp
+     audio/xma_loop_test.cpp
+diff --git a/tests/unit/input/wheel_layout_test.cpp b/tests/unit/input/wheel_layout_test.cpp
+new file mode 100644
+index 00000000..85510cea
+--- /dev/null
++++ b/tests/unit/input/wheel_layout_test.cpp
+@@ -0,0 +1,240 @@
++/**
++ * @file        tests/unit/input/wheel_layout_test.cpp
++ * @brief       Unit tests for the known wheel layouts and the pedal direction rule
++ *              (rex/input/wheel_layout.h)
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ *
++ * @remarks     The recorded case is a player's Logitech G29 on DirectInput (SDL's "system" route):
++ *              opened with 4 axes, 25 buttons and 1 hat, all three pedal axes read 0 when the wheel
++ *              had just opened, so the old rule (the direction from that first sample) took them
++ *              as resting low and every pedal then read fully pressed at rest. Logitech pedals rest
++ *              at the top of the range (+32767).
++ */
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <array>
++#include <cmath>
++#include <cstdint>
++
++#include <rex/input/input.h>
++#include <rex/input/wheel_layout.h>
++
++namespace wheel = rex::input::wheel;
++using rex::input::X_INPUT_GAMEPAD_A;
++using rex::input::X_INPUT_GAMEPAD_B;
++using rex::input::X_INPUT_GAMEPAD_BACK;
++using rex::input::X_INPUT_GAMEPAD_LEFT_SHOULDER;
++using rex::input::X_INPUT_GAMEPAD_LEFT_THUMB;
++using rex::input::X_INPUT_GAMEPAD_RIGHT_SHOULDER;
++using rex::input::X_INPUT_GAMEPAD_RIGHT_THUMB;
++using rex::input::X_INPUT_GAMEPAD_START;
++using rex::input::X_INPUT_GAMEPAD_X;
++using rex::input::X_INPUT_GAMEPAD_Y;
++
++namespace {
++
++using Decided = wheel::PedalReader::Decided;
++
++bool Near(float a, float b) { return std::fabs(a - b) < 1e-3f; }
++
++// The guest's triggers and clutch from a wheel's raw axes, as SdlWheel::ReadState reads them.
++struct Pedals {
++  float gas, brake, clutch;
++};
++struct PedalSet {
++  const wheel::Layout& layout;
++  wheel::PedalReader gas, brake, clutch;
++  explicit PedalSet(const wheel::Layout& l, int setting = -1) : layout(l) {
++    gas.Configure(setting, l.pedals);
++    brake.Configure(setting, l.pedals);
++    clutch.Configure(setting, l.pedals);
++  }
++  Pedals Read(const std::array<int, 4>& axes) {
++    return {gas.Read(axes[layout.throttle]), brake.Read(axes[layout.brake]),
++            clutch.Read(axes[layout.clutch])};
++  }
++};
++
++}  // namespace
++
++TEST_CASE("Logitech wheels have known layouts; others do not", "[input][wheel]") {
++  const wheel::Layout* g29 = wheel::FindLayout(0x046d, 0xc24f, false);
++  REQUIRE(g29 != nullptr);
++  CHECK(g29->steering == 0);
++  CHECK(g29->throttle == 1);  // Y
++  CHECK(g29->clutch == 2);    // Z
++  CHECK(g29->brake == 3);     // Rz
++  CHECK(g29->pedals == wheel::PedalRest::kHigh);
++
++  const wheel::Layout* g920 = wheel::FindLayout(0x046d, 0xc262, false);
++  REQUIRE(g920 != nullptr);
++  CHECK(g920->throttle == 1);  // Y
++  CHECK(g920->brake == 2);     // Z
++  CHECK(g920->clutch == 3);    // Rz
++  CHECK(g920->pedals == wheel::PedalRest::kHigh);
++
++  // SDL's HIDAPI driver numbers the G29's pedals its own way: clutch 1, gas 2, brake 3.
++  const wheel::Layout* g29_hidapi = wheel::FindLayout(0x046d, 0xc24f, true);
++  REQUIRE(g29_hidapi != nullptr);
++  CHECK(g29_hidapi->throttle == 2);
++  CHECK(g29_hidapi->brake == 3);
++  CHECK(g29_hidapi->clutch == 1);
++
++  REQUIRE(wheel::FindLayout(0x046d, 0xc29b, false) != nullptr);  // G27: the rest only
++  CHECK(wheel::FindLayout(0x046d, 0xc29b, false)->pedals == wheel::PedalRest::kHigh);
++  CHECK(wheel::FindLayout(0x046d, 0xc261, false) == nullptr);  // G920 in its Xbox mode: a pad
++  CHECK(wheel::FindLayout(0x044f, 0xb66e, false) == nullptr);  // a Thrustmaster: generic
++  CHECK(wheel::GenericLayout().pedals == wheel::PedalRest::kUnknown);
++  CHECK(wheel::GenericLayout().brake == 2);
++}
++
++TEST_CASE("The G29's buttons put the PlayStation symbols at the Xbox positions",
++          "[input][wheel]") {
++  const wheel::Layout* g29 = wheel::FindLayout(0x046d, 0xc24f, false);
++  REQUIRE(g29 != nullptr);
++  const auto map = wheel::ParseButtonMap(g29->buttons, 25);
++  REQUIRE(map.size() == 25);
++  CHECK(map[0] == X_INPUT_GAMEPAD_A);               // cross
++  CHECK(map[1] == X_INPUT_GAMEPAD_X);               // square
++  CHECK(map[2] == X_INPUT_GAMEPAD_B);               // circle
++  CHECK(map[3] == X_INPUT_GAMEPAD_Y);               // triangle
++  CHECK(map[4] == X_INPUT_GAMEPAD_RIGHT_SHOULDER);  // right paddle: shift up
++  CHECK(map[5] == X_INPUT_GAMEPAD_LEFT_SHOULDER);   // left paddle: shift down
++  CHECK(map[6] == 0);                               // R2
++  CHECK(map[7] == 0);                               // L2
++  CHECK(map[8] == X_INPUT_GAMEPAD_BACK);            // share
++  CHECK(map[9] == X_INPUT_GAMEPAD_START);           // options
++  CHECK(map[10] == X_INPUT_GAMEPAD_RIGHT_THUMB);    // R3
++  CHECK(map[11] == X_INPUT_GAMEPAD_LEFT_THUMB);     // L3
++  for (size_t i = 12; i < map.size(); i++) {
++    CHECK(map[i] == 0);  // shifter, plus / minus, dial, enter, PS
++  }
++}
++
++TEST_CASE("A button list drops unknown names and numbers outside the wheel", "[input][wheel]") {
++  const auto map = wheel::ParseButtonMap("a=0,b=40,nonsense=1,y=-2,start=3", 4);
++  REQUIRE(map.size() == 4);
++  CHECK(map[0] == X_INPUT_GAMEPAD_A);
++  CHECK(map[1] == 0);
++  CHECK(map[2] == 0);
++  CHECK(map[3] == X_INPUT_GAMEPAD_START);
++  CHECK(wheel::ParseButtonMap("", 0).empty());
++}
++
++TEST_CASE("The recorded G29: pedals read released before the first report, then right",
++          "[input][wheel]") {
++  const wheel::Layout* g29 = wheel::FindLayout(0x046d, 0xc24f, false);
++  REQUIRE(g29 != nullptr);
++  PedalSet pedals(*g29);
++
++  // Just opened: DirectInput's placeholder state, every axis 0 (the log's "rests at 0").
++  Pedals p = pedals.Read({0, 0, 0, 0});
++  CHECK(p.gas == 0.0f);
++  CHECK(p.brake == 0.0f);
++  CHECK(p.clutch == 0.0f);
++  CHECK(pedals.gas.decided() == Decided::kNotYet);
++
++  // The first real report: Logitech pedals at rest read the top.
++  p = pedals.Read({0, 32767, 32767, 32767});
++  CHECK(p.gas == 0.0f);
++  CHECK(p.brake == 0.0f);
++  CHECK(p.clutch == 0.0f);
++  CHECK(pedals.gas.decided() == Decided::kByTable);
++  CHECK(pedals.gas.inverted());
++  CHECK_FALSE(pedals.gas.against_table());
++
++  // Brake (Rz, axis 3) fully down; gas and clutch untouched.
++  p = pedals.Read({0, 32767, 32767, -32768});
++  CHECK(p.gas == 0.0f);
++  CHECK(Near(p.brake, 1.0f));
++  CHECK(p.clutch == 0.0f);
++
++  // Gas half down, brake released, clutch (Z, axis 2) fully down.
++  p = pedals.Read({0, 0, -32768, 32767});
++  CHECK(Near(p.gas, 0.5f));
++  CHECK(Near(p.clutch, 1.0f));
++  CHECK(p.brake == 0.0f);
++}
++
++TEST_CASE("The recorded G29 under the old rule and layout read every pedal pressed at rest",
++          "[input][wheel]") {
++  // The old build: the generic axes (gas 1, brake 2, clutch 3) and the direction from the first
++  // sample (0: "low at rest", not inverted). Reproduced with the setting that forces low.
++  PedalSet old(wheel::GenericLayout(), 0);
++  old.Read({0, 0, 0, 0});
++  const Pedals p = old.Read({0, 32767, 32767, 32767});
++  CHECK(Near(p.gas, 1.0f));
++  CHECK(Near(p.brake, 1.0f));   // the G29's clutch pedal, read as the brake
++  CHECK(Near(p.clutch, 1.0f));  // the G29's brake pedal, read as the clutch
++}
++
++TEST_CASE("A known wheel's pedal held down at start still comes out right", "[input][wheel]") {
++  wheel::PedalReader pedal;
++  pedal.Configure(-1, wheel::PedalRest::kHigh);
++  CHECK(pedal.Read(0) == 0.0f);
++  CHECK(Near(pedal.Read(-32768), 1.0f));  // pressed: the table, not the reading, decides
++  CHECK(pedal.decided() == Decided::kByTable);
++  CHECK(pedal.against_table());
++  CHECK(pedal.Read(32767) == 0.0f);  // let go: released
++}
++
++TEST_CASE("An unknown wheel's pedal takes its direction from its first reading at an end",
++          "[input][wheel]") {
++  wheel::PedalReader low;
++  low.Configure(-1, wheel::PedalRest::kUnknown);
++  CHECK(low.Read(0) == 0.0f);
++  CHECK(low.Read(-16383) == 0.0f);  // not yet at an end
++  CHECK(low.decided() == Decided::kNotYet);
++  CHECK(low.Read(-32768) == 0.0f);
++  CHECK(low.decided() == Decided::kByReading);
++  CHECK_FALSE(low.inverted());
++  CHECK(Near(low.Read(32767), 1.0f));
++
++  wheel::PedalReader high;
++  high.Configure(-1, wheel::PedalRest::kUnknown);
++  bool decided = false;
++  CHECK(Near(high.Read(16384, &decided), 0.25f));  // a quarter of the way from the top
++  CHECK(decided);
++  CHECK(high.inverted());
++  CHECK(high.rest() == 16384);
++  CHECK(Near(high.Read(-32768), 1.0f));
++}
++
++TEST_CASE("wheel_pedals_inverted wins over the known wheel", "[input][wheel]") {
++  wheel::PedalReader pedal;
++  pedal.Configure(0, wheel::PedalRest::kHigh);
++  CHECK(Near(pedal.Read(32767), 1.0f));
++  CHECK(pedal.decided() == Decided::kBySetting);
++  CHECK_FALSE(pedal.inverted());
++
++  pedal.Configure(1, wheel::PedalRest::kUnknown);
++  CHECK(pedal.decided() == Decided::kNotYet);
++  CHECK(pedal.Read(32767) == 0.0f);
++  CHECK(pedal.decided() == Decided::kBySetting);
++  CHECK(pedal.inverted());
++}
++
++TEST_CASE("A pedal that stays in the middle never reads pressed", "[input][wheel]") {
++  // Combined pedals (one axis, both pedals) rest in the middle: not a separate pedal.
++  wheel::PedalReader pedal;
++  pedal.Configure(-1, wheel::PedalRest::kHigh);
++  for (int raw : {0, 1200, -9000, 16383, -16383, 40}) {
++    CHECK(pedal.Read(raw) == 0.0f);
++  }
++  CHECK(pedal.decided() == Decided::kNotYet);
++}
++
++TEST_CASE("A decision is made once", "[input][wheel]") {
++  wheel::PedalReader pedal;
++  pedal.Configure(-1, wheel::PedalRest::kUnknown);
++  bool decided = false;
++  pedal.Read(32767, &decided);
++  CHECK(decided);
++  pedal.Read(-32768, &decided);
++  CHECK_FALSE(decided);
++  CHECK(pedal.inverted());
++  CHECK(pedal.rest() == 32767);
++}
+-- 
+2.56.0.windows.1
+

@@ -73,7 +73,9 @@ class RoomList final : public rex::ui::ImGuiDialog {
     using namespace rex::input;
     const double now = ImGui::GetTime();
     pad_.Update(now);
-    const bool keys = !first_frame_;
+    // The arrows, Enter and Esc as such only without the keyboard's pad (with it, the D-pad's, A's and B's keys reach
+    // the pad by the bindings).
+    const bool keys = !first_frame_ && FixedKeys();
     if (rooms_.empty()) {
       Close();
       return;

@@ -22,7 +22,7 @@
 #endif
 
 /* The interface version: car_native.py checks it before use. */
-#define FM4CARS_VERSION 3
+#define FM4CARS_VERSION 4
 
 FM4CARS_API int fm4cars_version(void) { return FM4CARS_VERSION; }
 
@@ -928,4 +928,208 @@ FM4CARS_API double fm4cars_vgrid_median(int64_t h, double x, double y, double z,
   free(vals);
   *found = 1;
   return r;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Dent words made for a port (dentsynth.py): a vertex pool's per-vertex damage words from its positions
+ * alone. dentsynth.word() step for step; frame = (cx, cy, cz, ex, ey, ez, lo_y), seed the crc32 of the MediaName.*/
+
+static double dent_smooth(double a, double b, double x) {
+  double t = (x - a) / (b - a);
+  if (t < 0.0)
+    t = 0.0;
+  else if (t > 1.0)
+    t = 1.0;
+  return t * t * (3.0 - 2.0 * t);
+}
+
+static double dent_hash3(int64_t ix, int64_t iy, int64_t iz, uint32_t seed) {
+  uint32_t h = ((uint32_t)ix * 0x8DA6B343u) ^ ((uint32_t)iy * 0xD8163841u) ^ ((uint32_t)iz * 0xCB1AB31Fu) ^ seed;
+  h ^= h >> 15;
+  h *= 0x2C1B3C6Du;
+  h ^= h >> 12;
+  h *= 0x297A2D39u;
+  h ^= h >> 15;
+  return (double)(h >> 8) / 16777216.0;
+}
+
+static double dent_noise(double x, double y, double z, double cell, uint32_t seed) {
+  double qx = x / cell, qy = y / cell, qz = z / cell;
+  double fx = floor(qx), fy = floor(qy), fz = floor(qz);
+  double tx = qx - fx, ty = qy - fy, tz = qz - fz;
+  double wx = tx * tx * (3.0 - 2.0 * tx), wy = ty * ty * (3.0 - 2.0 * ty), wz = tz * tz * (3.0 - 2.0 * tz);
+  int64_t ix = (int64_t)fx, iy = (int64_t)fy, iz = (int64_t)fz;
+  double out = 0.0;
+  int dx, dy, dz;
+  for (dx = 0; dx < 2; dx++) {
+    double ax = dx ? wx : 1.0 - wx;
+    for (dy = 0; dy < 2; dy++) {
+      double ay = dy ? wy : 1.0 - wy;
+      for (dz = 0; dz < 2; dz++) {
+        double az = dz ? wz : 1.0 - wz;
+        out = out + dent_hash3(ix + dx, iy + dy, iz + dz, seed) * ax * ay * az;
+      }
+    }
+  }
+  return out;
+}
+
+static int32_t dent_clamp(double v, int32_t lim) {
+  double r = nearbyint(v);
+  if (r > (double)lim) return lim;
+  if (r < (double)-lim) return -lim;
+  return (int32_t)r;
+}
+
+static uint32_t dent_word(double x, double y, double z, const double* fr, uint32_t seed) {
+  double rz = fabs(z - fr[2]) / fr[5];
+  double ry = (y - fr[6]) / (2.0 * fr[4]);
+  double end = dent_smooth(0.45, 1.0, rz);
+  double base = 0.016 + 0.048 * end;
+  double roof = dent_smooth(0.55, 0.80, ry) * (1.0 - 0.8 * end) * 0.85;
+  double n = 0.7 * dent_noise(x, y, z, 0.34, seed) + 0.3 * dent_noise(x, y, z, 0.34 / 2.1, seed ^ 0x5BD1E995u);
+  double depth = base * (1.0 - roof) * dent_smooth(0.40, 0.58, n) * (0.5 + n);
+  double ddx, ddy, ddz, L, ux, uy, uz;
+  int32_t f0, f1, f2;
+  if (depth > 0.15) depth = 0.15;
+  ddx = fr[0] - x;
+  ddy = fr[1] - y;
+  ddz = fr[2] - z;
+  L = sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
+  if (!(L > 1e-6)) return 0x3FFu;
+  f1 = (int32_t)nearbyint(depth / 2.0 * 1023.0);
+  if (f1 <= 0) return 0x3FFu;
+  ux = ddx / L;
+  uy = ddy / L;
+  uz = ddz / L;
+  if (uy < 0.0) {
+    ux = -ux;
+    uz = -uz;
+    f1 = -f1;
+  }
+  f0 = dent_clamp(ux * 1023.0, 1023);
+  f2 = dent_clamp(uz * 511.0, 511);
+  return ((uint32_t)f0 & 0x7FFu) | (((uint32_t)f1 & 0x7FFu) << 11) | (((uint32_t)f2 & 0x3FFu) << 22);
+}
+
+/* dentsynth.pool_words: `count` big-endian words into `out` for the pool's vertices (position decode as
+ * hzmodelfix.read_pos with off, hm). Returns count. */
+FM4CARS_API int64_t fm4cars_dent_synth(const uint8_t* pool, int64_t stride, int64_t count, const double* off,
+                                       double hm, const double* frame, int64_t seed, uint8_t* out) {
+  int64_t i;
+  for (i = 0; i < count; i++) {
+    const uint8_t* q = pool + i * stride;
+    int16_t q0 = (int16_t)be16(q), q1 = (int16_t)be16(q + 2), q2 = (int16_t)be16(q + 4), q3 = (int16_t)be16(q + 6);
+    double s = q3 / 32767.0 * hm / 32767.0;
+    uint32_t w = dent_word(off[0] + q0 * s, off[1] + q1 * s, off[2] + q2 * s, frame, (uint32_t)seed);
+    out[4 * i] = (uint8_t)(w >> 24);
+    out[4 * i + 1] = (uint8_t)(w >> 16);
+    out[4 * i + 2] = (uint8_t)(w >> 8);
+    out[4 * i + 3] = (uint8_t)w;
+  }
+  return count;
+}
+typedef struct {
+  int64_t k[3];
+  int64_t j;
+} dent_key;
+
+static void dent_pos_key(const uint8_t* q, const double* off, double hm, int64_t* k) {
+  int16_t q0 = (int16_t)be16(q), q1 = (int16_t)be16(q + 2), q2 = (int16_t)be16(q + 4), q3 = (int16_t)be16(q + 6);
+  double s = q3 / 32767.0 * hm / 32767.0;
+  k[0] = (int64_t)nearbyint((off[0] + q0 * s) * 1000.0);
+  k[1] = (int64_t)nearbyint((off[1] + q1 * s) * 1000.0);
+  k[2] = (int64_t)nearbyint((off[2] + q2 * s) * 1000.0);
+}
+
+static int dent_key_cmp3(const int64_t* a, const int64_t* b) {
+  int t;
+  for (t = 0; t < 3; t++)
+    if (a[t] != b[t]) return a[t] < b[t] ? -1 : 1;
+  return 0;
+}
+
+static int dent_key_cmp(const void* x, const void* y) {
+  const dent_key *a = (const dent_key*)x, *b = (const dent_key*)y;
+  int c = dent_key_cmp3(a->k, b->k);
+  if (c) return c;
+  return a->j < b->j ? -1 : a->j > b->j;
+}
+
+/* dentsynth.copy_words: each vertex of the pool that sits on a reference vertex (1 mm grid; the first such one) takes
+ * that one's word in `words` (4 bytes a vertex, in place). Returns the number taken, -1 out of memory. */
+FM4CARS_API int64_t fm4cars_dent_copy(const uint8_t* pool, int64_t stride, int64_t count, const double* off, double hm,
+                                      const uint8_t* rpool, int64_t rstride, int64_t rcount, const double* roff,
+                                      double rhm, const uint8_t* rwords, uint8_t* words) {
+  dent_key* t;
+  int64_t i, n = 0;
+  if (count <= 0 || rcount <= 0) return 0;
+  t = (dent_key*)malloc(sizeof(dent_key) * (size_t)rcount);
+  if (!t) return -1;
+  for (i = 0; i < rcount; i++) {
+    dent_pos_key(rpool + i * rstride, roff, rhm, t[i].k);
+    t[i].j = i;
+  }
+  qsort(t, (size_t)rcount, sizeof(dent_key), dent_key_cmp);
+  for (i = 0; i < count; i++) {
+    int64_t k[3], lo = 0, hi = rcount;
+    dent_pos_key(pool + i * stride, off, hm, k);
+    while (lo < hi) { /* the first entry not below k */
+      int64_t mid = lo + (hi - lo) / 2;
+      if (dent_key_cmp3(t[mid].k, k) < 0)
+        lo = mid + 1;
+      else
+        hi = mid;
+    }
+    if (lo < rcount && dent_key_cmp3(t[lo].k, k) == 0) {
+      memcpy(words + 4 * i, rwords + 4 * t[lo].j, 4);
+      n++;
+    }
+  }
+  free(t);
+  return n;
+}
+/* dentsynth.frame's box: lo / hi (box[0..2], box[3..5]) widened by every vertex of the pool (position decode as
+ * fm4cars_dent_synth); a coordinate replaces the bound only when strictly beyond it. Returns count. */
+FM4CARS_API int64_t fm4cars_dent_box(const uint8_t* pool, int64_t stride, int64_t count, const double* off, double hm,
+                                     double* box) {
+  int64_t i;
+  int k;
+  for (i = 0; i < count; i++) {
+    const uint8_t* q = pool + i * stride;
+    int16_t q0 = (int16_t)be16(q), q1 = (int16_t)be16(q + 2), q2 = (int16_t)be16(q + 4), q3 = (int16_t)be16(q + 6);
+    double s = q3 / 32767.0 * hm / 32767.0;
+    double v[3];
+    v[0] = off[0] + q0 * s;
+    v[1] = off[1] + q1 * s;
+    v[2] = off[2] + q2 * s;
+    for (k = 0; k < 3; k++) {
+      if (v[k] < box[k]) box[k] = v[k];
+      if (v[k] > box[3 + k]) box[3 + k] = v[k];
+    }
+  }
+  return count;
+}
+/* hzcar._dark_clear_texel: the first 4 x 4 block (row-major over 4-aligned blocks) of an RGBA picture whose 16 texels
+ * all have alpha 0 and no channel above `dark`. Writes its corner to xy; returns 1, or 0 when there is none. */
+FM4CARS_API int64_t fm4cars_dark_block(const uint8_t* px, int64_t w, int64_t h, int64_t dark, int64_t* xy) {
+  int64_t x, y, xx, yy;
+  for (y = 0; y + 3 < h; y += 4)
+    for (x = 0; x + 3 < w; x += 4) {
+      int ok = 1;
+      for (yy = y; ok && yy < y + 4; yy++)
+        for (xx = x; xx < x + 4; xx++) {
+          const uint8_t* o = px + 4 * (yy * w + xx);
+          if (o[3] || o[0] > dark || o[1] > dark || o[2] > dark) {
+            ok = 0;
+            break;
+          }
+        }
+      if (ok) {
+        xy[0] = x;
+        xy[1] = y;
+        return 1;
+      }
+    }
+  return 0;
 }

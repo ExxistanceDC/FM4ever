@@ -64,9 +64,28 @@ struct XexInfo {
   uint32_t base_version = 0;
   uint32_t title_id = 0;
   uint8_t disc_number = 0, disc_count = 0;
+  // The game regions of the security info (+0x178, for naming a print setup doesn't know): NTSC-U 0xFF,
+  // NTSC-J 0xFF00 (Japan 0x100, China 0x200, the rest of Asia 0xFC00), PAL 0xFF0000 (Australia / New Zealand
+  // 0x10000, the rest of Europe 0xFE0000). has_regions false when the header was too short to hold it.
+  uint32_t regions = 0;
+  bool has_regions = false;
 };
 bool ParseXexInfo(const uint8_t* data, size_t size, XexInfo& out);
 bool ReadXexInfo(const std::filesystem::path& xex, XexInfo& out);
+// A title update's patch (.xexp, an XEX2 with a delta patch descriptor, 0x000005FF): the executable versions it
+// patches from and to, and its game regions (an extracted update folder named by what it is for: FM4's US
+// update 0.0.0.8 -> 0.0.4.8; another print's own update patches that print's version).
+struct XexPatchInfo {
+  uint32_t source_version = 0, target_version = 0;
+  uint32_t regions = 0;
+  bool has_regions = false;
+};
+bool ParseXexPatchInfo(const uint8_t* data, size_t size, XexPatchInfo& out);
+bool ReadXexPatchInfo(const std::filesystem::path& xexp, XexPatchInfo& out);
+// "Europe, Australia / New Zealand", "Japan", "all regions": the regions as players say them.
+std::string XexRegionText(uint32_t regions);
+// An executable's version as Xbox 360 tools write it: "0.0.4.8" (major.minor.build.qfe).
+std::string XexVersionText(uint32_t version);
 
 // An original-Xbox executable's title id (XBE header, its certificate), from the file's first bytes. Such a disc
 // has no default.xex (Forza Motorsport, 4D53006E).

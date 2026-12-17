@@ -52,7 +52,8 @@ struct SourceState {
   int ports_update = 0, ports_update_waiting = 0;
   int tracks_update = 0, tracks_update_waiting = 0;
   // FM4's Disc 1: the print installed (the game folder's default.xex), else the one found; and the
-  // found file's own (nullptr: none found).
+  // found file's own (nullptr: none found). FM4's Title Update row: the European disc's final update when
+  // that is the one installed (edition) or found (found_edition); nullptr for the US update.
   const InventorySource* edition = nullptr;
   const InventorySource* found_edition = nullptr;
   // Disc 1 installed and a Disc 1 of another print found: that print's inventory entry. It is not used
@@ -69,6 +70,9 @@ struct SourceState {
   // update_row): an older one for the row's disc, or one for another edition (that update's media id; the first).
   bool older_update = false;
   uint32_t other_edition_update = 0;
+  // ... an older update of a print whose final update setup takes (the European disc's v1 / v2): that final
+  // update's inventory edition (the row then names both files FM4ever takes).
+  const InventorySource* older_edition_update = nullptr;
 };
 
 struct ContentState {
@@ -131,7 +135,39 @@ struct InstalledPort {
 // Media/audio/cars/Engines/Soundbanks/LOD1 (fm23car.py fm2023_engine_sound; a car built with its sound donor's FM4
 // sound has none there).
 bool HasOwnEngineBanks(const std::filesystem::path& package_folder);
-std::map<std::string, InstalledPort> InstalledPorts(const Layout& layout);
+// With the inventory: when two packages hold the same car (a copy of one of FM4ever's under another name), the
+// one the inventory names for that car (InventoryPort::package) is the car's; without it, or when neither is, the last
+// in directory order (as before).
+std::map<std::string, InstalledPort> InstalledPorts(const Layout& layout, const Inventory* inv = nullptr);
+
+// What is in the content store's 00000002 folder besides the packages setup put there. The game
+// lists every folder there as a pack; setup's builders read only FM4's packs (Disc 2's and the
+// download packs: the inventory's fm4 rows of content type 2, by file name) and FM4ever's own
+// (4d53091048xxxxxx, 4d53091054xxxxxx; scripts\data\store_packs.py has the same rule).
+inline constexpr int kStringsPackPriority = 25999;  // the shared strings pack's StringTables / cameras zips
+                                                    // (scripts\data\horizon_ports.json strings_pack.priority)
+struct StorePackage {
+  std::string name;              // the folder's name
+  std::string display;           // its .header's display name ("" with no header, or unreadable)
+  std::vector<int> strings;      // its Media\DLCZips\StringTables_pri_<n>.zip, ascending
+  std::vector<int> cameras;      // ... cameras_pri_<n>.zip
+  bool leftover = false;         // <one of FM4ever's>.fm4old / .fm4new: an install that stopped part way
+  // the cars (lower-case media names) it holds that one of FM4ever's own packages, named so by the inventory, holds too
+  std::vector<std::string> copies_of;
+  // a string or camera zip numbered at or above the strings pack's: in the game its tables hide FM4ever's names / cameras
+  bool HidesNames() const { return !strings.empty() && strings.back() >= kStringsPackPriority; }
+  bool HidesCameras() const { return !cameras.empty() && cameras.back() >= kStringsPackPriority; }
+};
+bool IsFm4Package(const Inventory& inv, const std::string& name);
+bool IsOwnPackageName(const std::string& name);
+// The packages that are neither FM4's nor FM4ever's, the leftovers, and FM4ever-named packages the inventory doesn't
+// name for the cars they hold (a renamed copy), in name order (without case).
+std::vector<StorePackage> ForeignPackages(const Inventory& inv, const Layout& layout);
+// One line each for the log (without a prefix): folder, display name, string / camera zips, what it means.
+std::vector<std::string> ForeignPackageLogLines(const std::vector<StorePackage>& foreign);
+// The player's text after an install while a foreign package's string or camera zip would hide FM4ever's in the game
+// ("" when none does): what is installed, what won't show, and what to do.
+std::string ForeignPacksNotice(const std::vector<StorePackage>& foreign);
 
 ContentState ComputeState(const Inventory& inv, const Layout& layout, const ScanResult& scan);
 
@@ -157,5 +193,20 @@ bool IsPortSourceRow(const InventorySource& s);
 std::vector<const InventoryTrack*> TracksUsingUpdate(const Inventory& inv, const std::string& id);
 // That game's title update row whose files go into its cars' conversion (no track reads it), or nullptr.
 const InventorySource* CarsTitleUpdate(const Inventory& inv, const std::string& game);
+
+// An earlier install's game files (a Discord "when Exxistance updates the launcher everything breaks and
+// have to reinstall EVERYTHING"). Setup's own update keeps game\, update\ and the game code's work in place; a new
+// version unzipped into a new folder (Windows' Extract All offers Downloads\FM4ever-<version>\) has none of them, and a
+// normal install shares its data folder (user\: saves, packs, ported cars) with every program folder. So setup records
+// the program folder that holds the game files in the data folder (<user>\fm4_program_folder.txt), and a setup in a
+// folder without them can name the install that has them. Portable installs keep everything in their own folder and
+// share nothing: neither is done for them, nor for a layout a path setting moved (the dev tree, layout.from_config).
+inline constexpr const char* kProgramFolderRecord = "fm4_program_folder.txt";
+// Writes the record when this folder holds Disc 1 (game\default.xex) and the record names another folder or none.
+// False only when writing failed.
+bool RecordProgramFolder(const Layout& layout);
+// The recorded folder, when this folder has no Disc 1, the install isn't portable, and that folder is another one that
+// still holds an install (FM4ever-Setup) with Disc 1; else empty.
+std::filesystem::path EarlierInstallWithGame(const Layout& layout);
 
 }  // namespace fm4setup

@@ -58,6 +58,13 @@ struct ArcadeCar {
 bool LoadArcadeRegistry(const std::filesystem::path& path, std::vector<ArcadeCar>& out, std::string* error,
                         int* set_rev = nullptr);
 
+// The arcade folder made, empty, for the player's ROM zips, when it isn't there. Not when the
+// cars' list wasn't read (`cars` nullptr) or an arcade car is installed: PlanArcade takes an
+// empty folder as the set gone and removes the cars, and an install whose player removed the
+// folder keeps its cars as before. True when it was made; `note` (may be nullptr) gets a line
+// for the log when it was made or was left unmade for a reason, else "".
+bool CreateArcadeFolder(const Layout& layout, const std::vector<ArcadeCar>* cars, std::string* note);
+
 // The ROM set an unlock group's voice (the code's confirmation, unlock.wav) comes from (model3car.py
 // GAME_VOICE): "scuda.zip" for scud, "daytona.zip" for daytona; empty for another group.
 std::string ArcadeUnlockVoiceSet(const std::string& unlock);

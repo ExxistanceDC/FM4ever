@@ -38,6 +38,8 @@
 
 #include "app/game_font.h"
 #include "app/game_ui_art.h"
+#include "app/key_prompt_art.h"
+#include "app/key_prompts.h"
 #include "game/kbm_keyboard.h"
 #include "app/path_text.h"
 #include "gpu/port_label_art.h"
@@ -62,6 +64,8 @@ using rex::graphics::xenos::TextureFormat;
 std::atomic<float> g_title_panel_reach{0.0f};  // TitlePanelReach
 std::atomic<bool> g_howto_keyboard[2];         // HowToPlayKeyboard: numpad, no numpad
 std::atomic<bool> g_kbm_keyboard{false};       // KbmKeyboard
+std::atomic<bool> g_kbm_list{false};           // KbmList
+std::atomic<bool> g_howto_card{false};         // HowToPlayCard
 // PromptWideAspect: by style and file, written once by LoadWideArt before any reader.
 std::mutex g_wide_mutex;
 std::map<std::pair<uint32_t, std::string>, float> g_wide_aspects;
@@ -197,11 +201,11 @@ constexpr StyledOriginal kPromptOriginals[] = {
 };
 // The style folders, by the renderer's style index (pad_style::RendererIndex): Xbox, PlayStation,
 // Nintendo, and Nintendo with SWAP A / B on (the confirm prompt is Nintendo's A, the right-hand
-// button; a file missing there is taken from nintendo\); then the keyboard's four sets of keys (made by a
-// development tool): the menus, a race in the numpad and the no-numpad layout, the free cameras
-// (a file missing in the last three is taken from keyboard\). A keyboard folder's wide\ holds its long keys
-// (Enter, Space, Shift, Tab, Backspace, Numpad 0) as wide keys with their words; wide\a.png is drawn for A in the
-// help bars, whose layout gives it the room (game\prompt_keys.cpp); the square pictures stay for the rest.
+// button; a file missing there is taken from nintendo\); then the keyboard's four sets of keys: the
+// menus, a race in the numpad and the no-numpad layout, the free cameras. The keyboard's keys are no files: they are
+// composed from the key bindings with the cap library (app\key_prompt_art.h), their names the
+// sets' names; wide\a.png, the help bars' A as a wide key when its key is long (game\prompt_keys.cpp). The keyboard\
+// folder holds only the KEYBOARD + MOUSE and HOW TO PLAY pictures.
 constexpr const char* kStyleFolders[] = {"xbox",     "playstation",   "nintendo",               "nintendo_swap",
                                          "keyboard", "keyboard_race", "keyboard_race_nonumpad", "keyboard_camera"};
 constexpr int kNintendoStyle = 2, kNintendoSwapStyle = 3, kKeyboardStyle = 4;
@@ -356,14 +360,62 @@ void LoadKbmKeyboard(const std::filesystem::path& dir, std::vector<renderer::exe
                 "not be read)");
     return;
   }
+  // The race lists that take a picture's place after a rebind: layout pictures 2 and 3 on the
+  // same quad, empty until app\key_prompt_art.cpp draws them (renderer::exec::ReplaceWideArtImage by name).
+  for (int layout = 0; layout < 2; ++layout) {
+    renderer::exec::WideArtImage list;
+    list.name = KbmListName(layout);
+    list.kind = WideArtKind::kReplacement;
+    list.width = kMicWidth;
+    list.height = kMicHeight;
+    list.format = kDxt5;
+    list.hash = kMicHash;
+    list.layout = binding_pictures::kListPicture + layout;
+    list.quad_aspect = loaded[layout].quad_aspect;
+    list.quad_width = loaded[layout].quad_width;
+    list.image_width = list.image_height = 1;
+    list.rgba.assign(4, 0);
+    images->push_back(std::move(list));
+  }
   for (renderer::exec::WideArtImage& image : loaded) images->push_back(std::move(image));
   renderer::exec::SetKeyboardPictureSource(&kbm_keyboard::RendererLayout);
   g_kbm_keyboard = true;
+  g_kbm_list = true;
   REXLOG_INFO("[wide art] the KEYBOARD + MOUSE page's keyboard pictures loaded ({}x{}, labels in FM4's font)",
               kKbmPictureWidth, kKbmPictureHeight);
 }
 
+// A keyboard set's picture of `file` as the key bindings make it now.
+bool ComposedPicture(int style, const char* file, key_caps::Image* out) {
+  if (style < kKeyboardStyle || style >= int(std::size(kStyleFolders))) return false;
+  for (size_t p = 0; p < key_prompts::kPictureCount; ++p) {
+    if (std::strcmp(key_prompts::PictureFile(key_prompts::Picture(p)), file) != 0) continue;
+    return key_prompt_art::Picture(key_prompts::Set(style - kKeyboardStyle), key_prompts::Picture(p), out);
+  }
+  return false;
+}
+
 }  // namespace
+
+std::filesystem::path ArtFolder() {
+  return fm4setup::ResolveSetting(rex::filesystem::GetExecutableFolder(), REXCVAR_GET(fm4_wide_art_dir));
+}
+
+bool KeyboardPromptImage(uint32_t style, const char* file, std::string* name, bool* swap_red_blue) {
+  if (style < uint32_t(kKeyboardStyle) || style >= std::size(kStyleFolders)) return false;
+  for (const StyledOriginal& original : kPromptOriginals) {
+    if (!original.icon || std::strcmp(original.file, file) != 0) continue;
+    *name = fmt::format("{} ({})", original.name, kStyleFolders[style]);
+    *swap_red_blue = original.format == k8888;
+    return true;
+  }
+  return false;
+}
+
+void SetPromptWideAspect(uint32_t style, const char* file, float aspect) {
+  std::lock_guard lock(g_wide_mutex);
+  g_wide_aspects[{style, file}] = aspect;
+}
 
 std::vector<renderer::exec::WideArtImage> LoadWideArt() {
   std::vector<renderer::exec::WideArtImage> images;
@@ -428,19 +480,23 @@ std::vector<renderer::exec::WideArtImage> LoadWideArt() {
     for (const StyledOriginal& original : kPromptOriginals) {
       if (original.icon && style == 0) continue;  // the Xbox style keeps the game's own icons
       if (original.stretch && style < kKeyboardStyle) continue;
+      // The keyboard's keys: composed from the bindings with the cap library
+      // (app\key_prompt_art.h); without the library none (the game's own pictures are drawn).
+      key_caps::Image composed;
+      const bool keyboard_key = style >= kKeyboardStyle && original.icon;
+      const bool from_keys =
+          keyboard_key && key_prompt_art::Ready() && ComposedPicture(style, original.file, &composed);
+      if (keyboard_key && !from_keys) continue;
       std::filesystem::path path = dir / "prompts" / kStyleFolders[style] / original.file;
       std::error_code ec;
       if (!std::filesystem::exists(path, ec) && style == kNintendoSwapStyle) {
         path = dir / "prompts" / kStyleFolders[kNintendoStyle] / original.file;
       }
-      if (!std::filesystem::exists(path, ec) && style > kKeyboardStyle) {
-        path = dir / "prompts" / kStyleFolders[kKeyboardStyle] / original.file;
-      }
-      // The pad pictures with the keyboard: the Xbox style's (no keyboard pictures yet), not the game's 360 pad.
+      // The pad pictures with the keyboard: the Xbox style's (no keyboard pictures), not the game's 360 pad.
       if (!std::filesystem::exists(path, ec) && style >= kKeyboardStyle && !original.icon) {
         path = dir / "prompts" / kStyleFolders[0] / original.file;
       }
-      if (!std::filesystem::exists(path, ec)) continue;
+      if (!from_keys && !std::filesystem::exists(path, ec)) continue;
       renderer::exec::WideArtImage image;
       image.name = fmt::format("{} ({})", original.name, kStyleFolders[style]);
       image.kind = WideArtKind::kReplacement;
@@ -450,7 +506,11 @@ std::vector<renderer::exec::WideArtImage> LoadWideArt() {
       image.format = original.format;
       image.hash = original.hash;
       image.stretch = original.stretch;
-      if (!Decode(path, &image.image_width, &image.image_height, &image.rgba)) {
+      if (from_keys) {
+        image.image_width = composed.width;
+        image.image_height = composed.height;
+        image.rgba = std::move(composed.rgba);
+      } else if (!Decode(path, &image.image_width, &image.image_height, &image.rgba)) {
         REXLOG_WARN("[wide art] {}: cannot read {}", image.name, fm4::PathText(path));
         continue;
       }
@@ -543,7 +603,28 @@ std::vector<renderer::exec::WideArtImage> LoadWideArt() {
     images.push_back(std::move(image));
     g_howto_keyboard[layout].store(true);
   }
+  // HOW TO PLAY's six-key card after a rebind (game\howto_keyboard.cpp makes the pad picture's
+  // quad its shape): empty until app\key_prompt_art.cpp draws it.
+  for (const StyledOriginal& original : kPromptOriginals) {
+    if (std::strcmp(original.file, "howto_pad.png") != 0) continue;
+    renderer::exec::WideArtImage card;
+    card.name = HowToPlayCardName();
+    card.kind = WideArtKind::kReplacement;
+    card.width = original.width;
+    card.height = original.height;
+    card.format = original.format;
+    card.hash = original.hash;
+    card.quad_aspect = (binding_pictures::kCardRight - binding_pictures::kCardLeft) /
+                       (binding_pictures::kCardBottom - binding_pictures::kCardTop);
+    card.image_width = card.image_height = 1;
+    card.rgba.assign(4, 0);
+    images.push_back(std::move(card));
+    g_howto_card = true;
+  }
   LoadKbmKeyboard(dir, &images);
+  // The race keys' pictures drawn for the bindings in force (renderer::exec::ReplaceWideArtImage reaches the images
+  // above when the renderer takes them).
+  if (g_kbm_list.load() || g_howto_card.load()) key_prompt_art::RefreshBindingArt();
   return images;
 }
 
@@ -552,6 +633,26 @@ float TitlePanelReach() { return g_title_panel_reach.load(); }
 bool HowToPlayKeyboard(int layout) { return layout >= 0 && layout < 2 && g_howto_keyboard[layout].load(); }
 
 bool KbmKeyboard() { return g_kbm_keyboard.load(); }
+
+bool KbmList() { return g_kbm_list.load(); }
+
+bool HowToPlayCard() { return g_howto_card.load(); }
+
+const char* KbmListName(int layout) {
+  return layout == 1 ? "KEYBOARD + MOUSE race list (no numpad)" : "KEYBOARD + MOUSE race list (numpad)";
+}
+
+const char* HowToPlayCardName() { return "how-to-play keyboard card"; }
+
+binding_pictures::ListLook KbmListLook() {
+  binding_pictures::ListLook look;
+  look.width = kKbmPictureWidth;
+  look.height = kKbmPictureHeight;
+  look.pixels_per_unit = kKbmPixelsPerUnit;
+  look.label_em = kKbmLabelEm;
+  for (int c = 0; c < 3; ++c) look.label_colour[c] = kKbmLabelColour[c];
+  return look;
+}
 
 float PromptWideAspect(uint32_t style, const char* file) {
   std::lock_guard lock(g_wide_mutex);

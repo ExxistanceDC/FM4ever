@@ -24,7 +24,8 @@ The recipe, applied to a logo's top image level (decoded from its .xds):
      2): the wordmarks, Wiesmann's script; the diamonds and Porsche's crest keep their colours and black lines;
   4. the big one (_LG): FM4's drop shadow, by the make builder's own routine (hzmakes.Image.shadowed).
 Then encoded into a template (the source itself; Wiesmann's: the disc's copy of the same size and format with one
-level, as every other FM4 make logo - the title update's carry a mip chain).
+level, as every other FM4 make logo - the title update's carry a mip chain; on a Rev 1 disc, whose Wiesmann is the
+update's, the disc's Mitsubishi of the same slot, which gives the same bytes).
 
 The same zip carries the upgrade shop's maker logos FM4 lists but has no picture for (PART_LOGOS: Edo Competition,
 Hennessey), from the donor game's own copy (Forza Motorsport 3 / Forza Horizon / Forza Horizon 2, whichever this PC
@@ -32,9 +33,12 @@ has, as the converters' staging puts them): steps 1 and 2 of the recipe, then th
 tile size (part_py), encoded into FM4's own logo of that slot. A names-only refresh stages no donor game, so the copy
 in the strings pack installed before is kept when it is one of the recorded results.
 
-The sources and templates are checked against the SHA-256s below before use and the results after: a logo whose
-source isn't the known one (another print, an edited file) or whose result differs is left out with a log line, and
-FM4's own logo stays. Nothing of FM4's pixels ships: the recipe runs on the player's PC.
+The sources are checked before use and the results after, each by its SHA-256 or, when the bytes differ, by the
+SHA-256 of its decoded pixels (pixels_sha256: the top level, alpha included), so another edition's copy of the same
+art is taken wherever the install has it (Wiesmann: the title update's media.zip, or a Rev 1 disc's own Textures.zip,
+which carries the update's files). A logo whose source is another picture (another design, an edited file) or whose
+result differs is left out with a log line, and FM4's own logo stays. Nothing of FM4's pixels ships: the recipe runs
+on the player's PC.
 
 The shared strings pack (hzstrings.py) carries the result as its own zip ZIP_NAME, mounted at game:\\ (not named in
 zipmount.xml) at a priority above the title update's 100000, so it is found before every original (the disc's 80,
@@ -93,57 +97,103 @@ def _ci(root, *names):
         p = hit
     return p
 
-# (make, logo base name, slot, source, SHA-256 of the source entry, template (None: the source), its SHA-256, SHA-256
-# of the result). A source: ("disc", member of the disc's media\UI\Textures.zip), ("porsche", member of the Porsche
-# pack's main zip), ("tu", member of the title update's media.zip).
+# (make, logo base name, slot, places, SHA-256 of the source, SHA-256 of its pixels (pixels_sha256), templates, SHA-256
+# of the result, SHA-256 of its pixels). Places: where the source may be, in order; the first that holds the known
+# picture is taken, by its bytes or, another edition's or packing's copy, by its decoded pixels: ("disc", member of
+# the game's media\UI\Textures.zip), ("porsche", member of the Porsche pack's main zip), ("tu", member of the title
+# update's media.zip). Templates: None, the source itself; or ((place, SHA-256), ...): the first known one, else the
+# first there (the result is checked either way). A result is taken when its bytes or its pixels are the recorded
+# ones.
+#
+# Wiesmann: the title update's design. A US, Japanese or European / Australian disc has it in the title update's
+# media.zip (the European final update's is the same file); a Rev 1 disc (US or Europe, the Essentials Edition: the
+# update built in, no update installed) in its own Textures.zip, at the disc's path. The template
+# is a one-level texture of the slot: the original disc's Wiesmann, or on Rev 1 (its Wiesmann is the update's, with a
+# mip chain) the disc's Mitsubishi of the same slot: the same header and the same bytes outside the picture, so the
+# same result to the byte.
+_WIESMANN_TEMPLATE_SHA = {
+    "Manufacturer_Logos_LG": ("825b6413ebd34e03c926008cc7d99e7c81610b80fe66a8d331f316891a839ef5",
+                              "8e0851a638971ffba9cd48b150b0ff9176c555ce87148fd5de2563447bd9e22b"),
+    "Manufacturer_Logos_I": ("82f1967a815c48b8ed6b0d73abb3c1bfa6490aa552f47dfe949e4c82187d2c16",
+                             "580b053e9a1991f1d5dd4328f59c9d8f000fa3eae39188df9c16105e7dd7f44a"),
+    "Manufacturer_Logos_SM": ("2ae0ad7abbf5d15b0f30c05945b67582c12c47a4a9c24229ecd47d93f766cafb",
+                              "af4f88a3555c376e85e2babf4f35f8cd9333dd8210ed2e7b6a63c20f04ba0775"),
+}
+
+
+def _wiesmann_places(slot):
+    return (("tu", f"ui/textures/ui4/logos/{slot.lower()}/l_man_wiesmann_logo.xds"),
+            ("disc", f"UI4/Logos/{slot}/L_MAN_Wiesmann_Logo.xds"))
+
+
+def _wiesmann_templates(slot):
+    own, mitsubishi = _WIESMANN_TEMPLATE_SHA[slot]
+    return ((("disc", f"UI4/Logos/{slot}/L_MAN_Wiesmann_Logo.xds"), own),
+            (("disc", f"UI4/Logos/{slot}/L_MAN_Mitsubishi_Logo.xds"), mitsubishi))
+
+
 LOGOS = (
     ("Mitsubishi", "Mitsubishi", "Manufacturer_Logos_LG",
-     ("disc", "UI4/Logos/Manufacturer_Logos_LG/L_MAN_Mitsubishi_Logo.xds"),
-     "8e0851a638971ffba9cd48b150b0ff9176c555ce87148fd5de2563447bd9e22b", None, None,
-     "67a7b4b1396a1e2e9dedd434d95765801f5985ab12ffe8fbfb56d0a2bf39b7fa"),
+     (("disc", "UI4/Logos/Manufacturer_Logos_LG/L_MAN_Mitsubishi_Logo.xds"),),
+     "8e0851a638971ffba9cd48b150b0ff9176c555ce87148fd5de2563447bd9e22b",
+     "efc617299fde0fd50c6d2564af1e1cf0edac18ae40229b0825cbef651c72357c", None,
+     "67a7b4b1396a1e2e9dedd434d95765801f5985ab12ffe8fbfb56d0a2bf39b7fa",
+     "a24283214bafb21c28989078e62f3e070cb3111351a4aca9bfd4e1629b4fcade"),
     ("Mitsubishi", "Mitsubishi", "Manufacturer_Logos_I",
-     ("disc", "UI4/Logos/Manufacturer_Logos_I/L_MAN_Mitsubishi_Logo.xds"),
-     "580b053e9a1991f1d5dd4328f59c9d8f000fa3eae39188df9c16105e7dd7f44a", None, None,
-     "c2f9b1e8024a5e01a0c91a0e361f9162a3b1e9bfa7cdf356053f039564c58d43"),
+     (("disc", "UI4/Logos/Manufacturer_Logos_I/L_MAN_Mitsubishi_Logo.xds"),),
+     "580b053e9a1991f1d5dd4328f59c9d8f000fa3eae39188df9c16105e7dd7f44a",
+     "f69d7cbdf93ac1868bcf12f1a749971f7992dc0ddd99b6e9d04b04cc726b9193", None,
+     "c2f9b1e8024a5e01a0c91a0e361f9162a3b1e9bfa7cdf356053f039564c58d43",
+     "fd79e2225c2f306a51045de0fe0bd6574132f70a456f8c3e39109d77ca71f15d"),
     ("Mitsubishi", "Mitsubishi", "Manufacturer_Logos_SM",
-     ("disc", "UI4/Logos/Manufacturer_Logos_SM/L_MAN_Mitsubishi_Logo.xds"),
-     "af4f88a3555c376e85e2babf4f35f8cd9333dd8210ed2e7b6a63c20f04ba0775", None, None,
-     "40c81e7d96f7569f78fa14e93004dc5739865921277b0b65052c5064d6492f80"),
+     (("disc", "UI4/Logos/Manufacturer_Logos_SM/L_MAN_Mitsubishi_Logo.xds"),),
+     "af4f88a3555c376e85e2babf4f35f8cd9333dd8210ed2e7b6a63c20f04ba0775",
+     "e661dda3c16a0a873b172bac8d1f1140fd3b1be724993f3d25dcb53b75d937f4", None,
+     "40c81e7d96f7569f78fa14e93004dc5739865921277b0b65052c5064d6492f80",
+     "c2c85ee262745770e581d61e833e07995d60f11a95974cef810a24844a52d14c"),
     # the dealership's grid tile (colour design): its card goes too, the lettering stays black
     ("Mitsubishi", "Mitsubishi", "Manufacturer_Logos",
-     ("disc", "UI4/Logos/Manufacturer_Logos/L_MAN_Mitsubishi_Logo.xds"),
-     "3872d648e721da0dbaa7ec4fabe8907345a87e6fd94b0f99da5f581cb0105dc0", None, None,
-     "2b281983e9b9b6ec581dd66cb10b99629c3d223c53b2a76d50a77c72e141a672"),
+     (("disc", "UI4/Logos/Manufacturer_Logos/L_MAN_Mitsubishi_Logo.xds"),),
+     "3872d648e721da0dbaa7ec4fabe8907345a87e6fd94b0f99da5f581cb0105dc0",
+     "efc84694faa60337bc4e0abb008dfb29fc7bb75b8fc52df585ab74c1fa245b4f", None,
+     "2b281983e9b9b6ec581dd66cb10b99629c3d223c53b2a76d50a77c72e141a672",
+     "c7d81951bbd09bf07f831d95429dc78926760d5e9a6a6dd34e2666d84236e927"),
     ("Porsche", "POR", "Manufacturer_Logos_LG",
-     ("porsche", "media/UI/Textures/UI4/Logos/Manufacturer_Logos_LG/L_MAN_POR_Logo.xds"),
-     "b01987572c3b1c10c040d160dca04ce246ca3b75bf04526f4fde4b1d69cd1500", None, None,
-     "f056565a8d7af54fe83ca17de5885bba3263577db11b5058063790277a1d521b"),
+     (("porsche", "media/UI/Textures/UI4/Logos/Manufacturer_Logos_LG/L_MAN_POR_Logo.xds"),),
+     "b01987572c3b1c10c040d160dca04ce246ca3b75bf04526f4fde4b1d69cd1500",
+     "788c3815dab279aab2cb63dd51761bfddc1fa1b1f9c30cda86ff87696e7c3925", None,
+     "f056565a8d7af54fe83ca17de5885bba3263577db11b5058063790277a1d521b",
+     "710a5e447ee001699eb247fb6cb8185bf059cbbe3e2908ff296ed9c006b43cfb"),
     ("Porsche", "POR", "Manufacturer_Logos_I",
-     ("porsche", "media/UI/Textures/UI4/Logos/Manufacturer_Logos_I/L_MAN_POR_Logo.xds"),
-     "b2db38a961a42200376a22dc023475815d932679826b119d6ff05c65d6d5dd6d", None, None,
-     "40464e5612c756a6f3aedc9b2ed8cb35138efaf23c2001904232b98d60ea5205"),
+     (("porsche", "media/UI/Textures/UI4/Logos/Manufacturer_Logos_I/L_MAN_POR_Logo.xds"),),
+     "b2db38a961a42200376a22dc023475815d932679826b119d6ff05c65d6d5dd6d",
+     "d5f12c1420cf45f6e3e2831c371de99b9a005e882b7cfceb0a45213ef567b75b", None,
+     "40464e5612c756a6f3aedc9b2ed8cb35138efaf23c2001904232b98d60ea5205",
+     "8f5c349a2adab7f7e33e66b93be4a1f5f2dd1722565e6aa387d35a49f49c9fbe"),
     ("Porsche", "POR", "Manufacturer_Logos_SM",
-     ("porsche", "media/UI/Textures/UI4/Logos/Manufacturer_Logos_SM/L_MAN_POR_Logo.xds"),
-     "346e6e9db05ac18a56538a3fc8fc6d92e07a4aaee9f4e512421121909c5dd1d2", None, None,
-     "de786aa1ef9921eb8d393c5d5626f957b14c824643f208da4ad5e723f08fdcc0"),
-    ("Wiesmann", "Wiesmann", "Manufacturer_Logos_LG",
-     ("tu", "ui/textures/ui4/logos/manufacturer_logos_lg/l_man_wiesmann_logo.xds"),
+     (("porsche", "media/UI/Textures/UI4/Logos/Manufacturer_Logos_SM/L_MAN_POR_Logo.xds"),),
+     "346e6e9db05ac18a56538a3fc8fc6d92e07a4aaee9f4e512421121909c5dd1d2",
+     "a390da27ae32670695f74503a6c785a390eaf1d86218b6dbb30a5c85e4863fe9", None,
+     "de786aa1ef9921eb8d393c5d5626f957b14c824643f208da4ad5e723f08fdcc0",
+     "62b8d4a4a4b636a10ebd91119e6e54081837fbe789962cdf25d8e8b7d983e7c0"),
+    ("Wiesmann", "Wiesmann", "Manufacturer_Logos_LG", _wiesmann_places("Manufacturer_Logos_LG"),
      "b01f520d205634d10104e9b191922c94cdc82662259c07312ea9b55f4f5a80a0",
-     ("disc", "UI4/Logos/Manufacturer_Logos_LG/L_MAN_Wiesmann_Logo.xds"),
-     "825b6413ebd34e03c926008cc7d99e7c81610b80fe66a8d331f316891a839ef5",
-     "ad55f9bbdf6990dbb373c989fb71ec52ce483f01344b74fbac7901f7b5030ad7"),
-    ("Wiesmann", "Wiesmann", "Manufacturer_Logos_I",
-     ("tu", "ui/textures/ui4/logos/manufacturer_logos_i/l_man_wiesmann_logo.xds"),
+     "c5cdee0ac6976d5f498d0e2abe3fad3e388920c2734baa3c7560c53255758188",
+     _wiesmann_templates("Manufacturer_Logos_LG"),
+     "ad55f9bbdf6990dbb373c989fb71ec52ce483f01344b74fbac7901f7b5030ad7",
+     "3f05b9e41b581a9516a25ad633601eb3640687e079c80b33f1db1aba547b56e8"),
+    ("Wiesmann", "Wiesmann", "Manufacturer_Logos_I", _wiesmann_places("Manufacturer_Logos_I"),
      "6f300a591860437c9e14db32ae80ee634c4d8ba6bcff3b4cd6cff6d5ddb02290",
-     ("disc", "UI4/Logos/Manufacturer_Logos_I/L_MAN_Wiesmann_Logo.xds"),
-     "82f1967a815c48b8ed6b0d73abb3c1bfa6490aa552f47dfe949e4c82187d2c16",
-     "ab614609b218ffb3abd2c44e314d46a6f6a5a393f286648493de33bd69df3511"),
-    ("Wiesmann", "Wiesmann", "Manufacturer_Logos_SM",
-     ("tu", "ui/textures/ui4/logos/manufacturer_logos_sm/l_man_wiesmann_logo.xds"),
+     "c000dd631f62b35adfc2ae70351a2031717af4e0ed28a336f2ba60d763549ddc",
+     _wiesmann_templates("Manufacturer_Logos_I"),
+     "ab614609b218ffb3abd2c44e314d46a6f6a5a393f286648493de33bd69df3511",
+     "46010e557451b8e87480e6fa3c2607ced3a6fe04fa1c2e59d024c5e59e693557"),
+    ("Wiesmann", "Wiesmann", "Manufacturer_Logos_SM", _wiesmann_places("Manufacturer_Logos_SM"),
      "1555ff2abeca31c971111e7c3422d73f7befd37648b527e554d0c3288065684d",
-     ("disc", "UI4/Logos/Manufacturer_Logos_SM/L_MAN_Wiesmann_Logo.xds"),
-     "2ae0ad7abbf5d15b0f30c05945b67582c12c47a4a9c24229ecd47d93f766cafb",
-     "2966ae9c8779417035e5ae00224196d3667ad36abfa9ab0ff38b4f6378882bea"),
+     "6aa8c9cfaa0ee4697a5344a8ca13309d69ac82cc2818b5cdd4ae6699275793ad",
+     _wiesmann_templates("Manufacturer_Logos_SM"),
+     "2966ae9c8779417035e5ae00224196d3667ad36abfa9ab0ff38b4f6378882bea",
+     "7fab2e295a28929993c76deaa7cfcb7de9f2c10496cc99a9d83ea0c3235449fd"),
 )
 
 
@@ -157,54 +207,67 @@ def zip_path(base, slot):
 # through part_py: colour to alpha, the edge cleared, moved to the middle of FM4's tile size. Templates: FM4's own logos
 # of the same slot and size (the disc's decal081, FM4's 220 x 123 big tiles; decal146, a 132 x 68 small one).
 # (maker, LogoPath, slot, sources [(game, member of its media\UI\Textures.zip, SHA-256, SHA-256 of the result: FM3's
-# copies decode to other pixels than the Horizons')] in order of preference, template, its SHA-256).
+# copies decode to other pixels than the Horizons', SHA-256 of its pixels: another edition's copy of the same art
+# is taken too)] in order of preference, template, its SHA-256).
 PART_LOGOS = (
     ("Edo Competition", "decal122", "Car_Parts_Logos",
      (("fm3", "UI4/Logos/Car_Parts_Logos/decal122.xds",
        "b7f045b2123e9e751418aa7f85c2cd55d7687b59701c58e3f295b9b3a3d2e64f",
-       "7f0bafd902945e90884beed7935c8efc4331b7c3b757df11334ffcadd6b4a4ef"),
+       "7f0bafd902945e90884beed7935c8efc4331b7c3b757df11334ffcadd6b4a4ef",
+       "4e5dc26a97e3a555bea058b136bfbe092d04434b0f905ecac463389293569246"),
       ("fh1", "UI4/Logos/Car_Parts_Logos/decal122.xds",
        "3d5dd6f4d52eb1f3f4b15c13edf47de7044e8f0cc3c7c059eee1b0276bdbddef",
-       "20638ef0ea34f6b08824391b02b9852b82d332e13d4c1e2461c681b34437c785"),
+       "20638ef0ea34f6b08824391b02b9852b82d332e13d4c1e2461c681b34437c785",
+       "b58b3afdcc19f37b3593d4d85d34980b8917994690f2418f48f262af7c9a78f8"),
       ("fh2", "UI4/Logos/Car_Parts_Logos/decal122.xds",
        "3d5dd6f4d52eb1f3f4b15c13edf47de7044e8f0cc3c7c059eee1b0276bdbddef",
-       "20638ef0ea34f6b08824391b02b9852b82d332e13d4c1e2461c681b34437c785")),
+       "20638ef0ea34f6b08824391b02b9852b82d332e13d4c1e2461c681b34437c785",
+       "b58b3afdcc19f37b3593d4d85d34980b8917994690f2418f48f262af7c9a78f8")),
      ("disc", "UI4/Logos/Car_Parts_Logos/decal081.xds"),
      "2b80bb31c14e9652796e27e7ac52275c0d53188948ceb027156699cdef82ce0d"),
     ("Edo Competition", "decal122", "Car_Parts_Logos_SM",
      (("fm3", "UI4/Logos/Car_Parts_Logos_SM/decal122.xds",
        "fdf3945e77416eacd8e827ed125ff1e9a4f5e0e47ae24a4823ac458698945b0c",
-       "3294ba32e13ca23ef3fc225b5de9a2da7a98ff7a220ede258a6c37b1ecb10894"),
+       "3294ba32e13ca23ef3fc225b5de9a2da7a98ff7a220ede258a6c37b1ecb10894",
+       "5cbcdab593492a1af1e98b2e28968d6da7daa61ef68f0972a0845d6f1c364231"),
       ("fh1", "UI4/Logos/Car_Parts_Logos_SM/decal122.xds",
        "24845811124657227dde5b92165141c9a8862c380386be99acca28304fdb5c6d",
-       "2b9ca330a72dbc4048f98c156837d6de9713295fc85dd3862b5b9dce105ef723"),
+       "2b9ca330a72dbc4048f98c156837d6de9713295fc85dd3862b5b9dce105ef723",
+       "cc60b8e2ae7f0dc9a9a2f2195e4ebdb50957f735bc5cf9e13d4c6366d7d7b101"),
       ("fh2", "UI4/Logos/Car_Parts_Logos_SM/decal122.xds",
        "24845811124657227dde5b92165141c9a8862c380386be99acca28304fdb5c6d",
-       "2b9ca330a72dbc4048f98c156837d6de9713295fc85dd3862b5b9dce105ef723")),
+       "2b9ca330a72dbc4048f98c156837d6de9713295fc85dd3862b5b9dce105ef723",
+       "cc60b8e2ae7f0dc9a9a2f2195e4ebdb50957f735bc5cf9e13d4c6366d7d7b101")),
      ("disc", "UI4/Logos/Car_Parts_Logos_SM/decal146.xds"),
      "e4d137bd982d50b4d913df22597c7080e7c10b8559d5c4bef06c31192b2c0bb9"),
     ("Hennessey", "decal176", "Car_Parts_Logos",
      (("fh2", "UI4/Logos/Car_Parts_Logos/decal176.xds",
        "4f05a715a7d1c1d065f8c3d6b1b4b3fbb8dff8c7cbeecc14dd44d683ad7edc98",
-       "ff60cfe1b3c8713aceeb29a1d6ba9bfc4bc0e314ca730d79f0b9b089a6bb7b8b"),
+       "ff60cfe1b3c8713aceeb29a1d6ba9bfc4bc0e314ca730d79f0b9b089a6bb7b8b",
+       "b5125c004601a79e0c253ad2599abc16749d3961b8357f97ba69ee37b1d6bf3d"),
       ("fh1", "UI4/Logos/Car_Parts_Logos/decal176.xds",
        "4f05a715a7d1c1d065f8c3d6b1b4b3fbb8dff8c7cbeecc14dd44d683ad7edc98",
-       "ff60cfe1b3c8713aceeb29a1d6ba9bfc4bc0e314ca730d79f0b9b089a6bb7b8b"),
+       "ff60cfe1b3c8713aceeb29a1d6ba9bfc4bc0e314ca730d79f0b9b089a6bb7b8b",
+       "b5125c004601a79e0c253ad2599abc16749d3961b8357f97ba69ee37b1d6bf3d"),
       ("fm3", "UI4/Logos/Car_Parts_Logos/decal176.xds",
        "275fe12aa42565545245c1606d0f4a800a28f1bd4c4e500715dfd1da9b1d90e1",
-       "e65640a3ed2f194466be59def93e25e2778b224c8ffe311b067f892eb824483e")),
+       "e65640a3ed2f194466be59def93e25e2778b224c8ffe311b067f892eb824483e",
+       "da0c5bdd504ca88670377a3e2fbd2ff69ea6c28b6289a0e9bd8759a6d2ba423a")),
      ("disc", "UI4/Logos/Car_Parts_Logos/decal081.xds"),
      "2b80bb31c14e9652796e27e7ac52275c0d53188948ceb027156699cdef82ce0d"),
     ("Hennessey", "decal176", "Car_Parts_Logos_SM",
      (("fh2", "UI4/Logos/Car_Parts_Logos_SM/decal176.xds",
        "9756d232da930eb7b17491c3ab99067471f123edc7659aa356a3c6f7b4918cbc",
-       "c936c4d0a1aa70d99847c0fcdd6db647ab6d7c524205267bc30f5da4eda0cd1e"),
+       "c936c4d0a1aa70d99847c0fcdd6db647ab6d7c524205267bc30f5da4eda0cd1e",
+       "9461aae0aba99555c53dce9ed8aeb9cfa2f9304641fadbb133a9758c52c72847"),
       ("fh1", "UI4/Logos/Car_Parts_Logos_SM/decal176.xds",
        "9756d232da930eb7b17491c3ab99067471f123edc7659aa356a3c6f7b4918cbc",
-       "c936c4d0a1aa70d99847c0fcdd6db647ab6d7c524205267bc30f5da4eda0cd1e"),
+       "c936c4d0a1aa70d99847c0fcdd6db647ab6d7c524205267bc30f5da4eda0cd1e",
+       "9461aae0aba99555c53dce9ed8aeb9cfa2f9304641fadbb133a9758c52c72847"),
       ("fm3", "UI4/Logos/Car_Parts_Logos_SM/decal176.xds",
        "e2dc163cad357c89a70826e00a2be569ed8e3d65ca53b952c935211f584b5110",
-       "c3146e412bba919cb968f5df3afac971b702a6318a5fb1bb61d30921a11e50a1")),
+       "c3146e412bba919cb968f5df3afac971b702a6318a5fb1bb61d30921a11e50a1",
+       "70d4edab448a4f43f3ac8b7fb19aee40d4fa846587b4b7a66981044aeb997da3")),
      ("disc", "UI4/Logos/Car_Parts_Logos_SM/decal146.xds"),
      "e4d137bd982d50b4d913df22597c7080e7c10b8559d5c4bef06c31192b2c0bb9"),
 )
@@ -438,6 +501,25 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def pixels_sha256(data):
+    """SHA-256 of what a texture shows: its top level (the level the recipe reads) decoded to RGBA, alpha included,
+    after its size as "<w>x<h>\\n"; None when it can't be read. The same with the C decoder or the Python one."""
+    got = decode_c(data) if lib() is not None else None
+    if got is None:
+        try:
+            got = xds.Xds(data, "texture").decode_rgba()
+        except (ValueError, IndexError, KeyError, TypeError):
+            return None
+    w, h, rgba = got
+    return hashlib.sha256(f"{w}x{h}\n".encode() + bytes(rgba)).hexdigest()
+
+
+def known(data, sha, px):
+    """The bytes are the known file's, or they decode to the known picture (another edition's or another packing's
+    copy of the same art)."""
+    return sha256(data) == sha or (px is not None and pixels_sha256(data) == px)
+
+
 def _zip_entry(path, member):
     from fzip import FZip
     z = FZip(path)
@@ -455,7 +537,9 @@ class Sources:
 
     def __init__(self, store=None, fm4dlc=None, fm4_root=None, data=None, donors=None):
         data = Path(data) if data else DATA
-        self.disc_zip = Path(fm4_root or data / "extracted" / "disc1") / "media" / "UI" / "Textures.zip"
+        game = Path(fm4_root or data / "extracted" / "disc1")
+        # whatever its case (a case-sensitive file system: the disc's folder is Media\UI)
+        self.disc_zip = _ci(game, "media", "ui", "textures.zip") or game / "media" / "UI" / "Textures.zip"
         # the donor games' UI textures (the part maker logos), where the converters' staging puts them; a names-only
         # refresh stages none, so the strings pack installed before (made from them, result-checked) is read too
         roots = {"fm3": data / "fm3" / "disc1", "fh1": data / "horizon" / "disc", "fh2": data / "fh2" / "disc"}
@@ -539,26 +623,59 @@ def _job(args):
         return i, None, str(e)
 
 
-def build_entries(sources, log=print, pure=False, jobs=None):
-    """[(zip path, .xds bytes)] of every logo whose source and template are the known ones and whose result is the
-    recorded one, sorted by path as FM4's zips are; each logo left out gets a log line (FM4's own stays)."""
+PLACES = {"disc": "the game's media\\UI\\Textures.zip", "tu": "the title update's media.zip",
+          "porsche": "the Porsche Expansion pack"}
+
+
+def pick_source(sources, places, sha, px):
+    """(bytes, None) of the first place that holds the known picture (by its bytes, else by its pixels), or
+    (None, why)."""
+    whys = []
+    for spec in places:
+        data, why = sources.read(spec)
+        if data is not None and known(data, sha, px):
+            return data, None
+        if data is not None:
+            why = f"{PLACES.get(spec[0], spec[0])} has another picture (another design or an edited file)"
+        if why not in whys:
+            whys.append(why)
+    return None, "; ".join(whys)
+
+
+def pick_template(sources, templates):
+    """(bytes, None) of the first template that is a known one; with none known, the first that is there (the result
+    check decides); or (None, why)."""
+    there = []
+    for spec, sha in templates:
+        data, _why = sources.read(spec)
+        if data is not None and sha256(data) == sha:
+            return data, None
+        if data is not None:
+            there.append(data)
+    if there:
+        return there[0], None
+    return None, "no template here (the game's media\\UI\\Textures.zip)"
+
+
+def build_entries(sources, log=print, pure=False, jobs=None, logos=None, parts=None):
+    """[(zip path, .xds bytes)] of every logo whose source is the known picture (LOGOS: by its bytes or its decoded
+    pixels, from the first place that has it) and whose result is the recorded one (by its bytes or its pixels),
+    sorted by path as FM4's zips are; each logo left out gets a log line (FM4's own stays). logos / parts: other
+    tables than LOGOS / PART_LOGOS (the tests)."""
+    logos = LOGOS if logos is None else logos
     work = []
-    for i, (make_name, base, slot, src_spec, src_sha, tmpl_spec, tmpl_sha, _out) in enumerate(LOGOS):
+    for i, (make_name, base, slot, places, src_sha, src_px, templates, _out, _opx) in enumerate(logos):
         what = f"the {make_name} logo {slot}"
-        src, why = sources.read(src_spec)
-        if src is not None and sha256(src) != src_sha:
-            src, why = None, "its source is not the known one (another version of the file)"
+        src, why = pick_source(sources, places, src_sha, src_px)
         tmpl = src
-        if src is not None and tmpl_spec is not None:
-            tmpl, why = sources.read(tmpl_spec)
-            if tmpl is not None and sha256(tmpl) != tmpl_sha:
-                tmpl, why = None, "its template is not the known one (another version of the file)"
+        if src is not None and templates is not None:
+            tmpl, why = pick_template(sources, templates)
         if src is None or tmpl is None:
             log(f"  logos: {what} left out, FM4's own stays: {why}")
             continue
         work.append((i, src, tmpl, FLAGS[slot], pure))
     if not work:
-        return sorted(part_entries(sources, log=log, pure=pure), key=lambda e: e[0].lower())
+        return sorted(part_entries(sources, log=log, pure=pure, parts=parts), key=lambda e: e[0].lower())
     n = max(1, min(len(work), jobs or os.cpu_count() or 1))
     if pure or lib() is None:
         # the Python: one process per logo (the shadow's blur is the slow part)
@@ -570,24 +687,24 @@ def build_entries(sources, log=print, pure=False, jobs=None):
             done = list(pool.map(_job, work))
     out = []
     for i, data, why in done:
-        make_name, base, slot, _s, _ss, _t, _ts, out_sha = LOGOS[i]
-        if data is not None and sha256(data) != out_sha:
+        make_name, base, slot, _p, _ss, _sp, _t, out_sha, out_px = logos[i]
+        if data is not None and not known(data, out_sha, out_px):
             data, why = None, "the result differs from the recorded one"
         if data is None:
             log(f"  logos: the {make_name} logo {slot} left out, FM4's own stays: {why}")
             continue
         out.append((zip_path(base, slot), data))
-    out += part_entries(sources, log=log, pure=pure)
+    out += part_entries(sources, log=log, pure=pure, parts=parts)
     out.sort(key=lambda e: e[0].lower())
     return out
 
 
-def part_entries(sources, log=print, pure=False):
-    """[(zip path, .xds bytes)] of the part maker logos (PART_LOGOS): from the first donor copy that is the known one,
-    or, with none here, the installed pack's copy; each result checked against the recorded one. A logo with neither
-    is left out with a log line (the tile stays empty, as in FM4)."""
+def part_entries(sources, log=print, pure=False, parts=None):
+    """[(zip path, .xds bytes)] of the part maker logos (PART_LOGOS): from the first donor copy that is a known one (by
+    its bytes or its decoded pixels), or, with none here, the installed pack's copy; each result checked against the
+    recorded one. A logo with neither is left out with a log line (the tile stays empty, as in FM4)."""
     out = []
-    for maker, decal, slot, srcs, tmpl_spec, tmpl_sha in PART_LOGOS:
+    for maker, decal, slot, srcs, tmpl_spec, tmpl_sha in (PART_LOGOS if parts is None else parts):
         what = f"the {maker} part logo {slot}"
         path = part_zip_path(decal, slot)
         tmpl, why = sources.read(tmpl_spec)
@@ -596,11 +713,11 @@ def part_entries(sources, log=print, pure=False):
         data = None
         if tmpl is not None:
             why = "no donor game's copy here"
-            for game, member, src_sha, out_sha in srcs:
+            for game, member, src_sha, out_sha, src_px in srcs:
                 src, _w = sources.read((game, member))
                 if src is None:
                     continue
-                if sha256(src) != src_sha:
+                if not known(src, src_sha, src_px):
                     why = f"the {game.upper()} copy is not the known one"
                     continue
                 try:
@@ -660,6 +777,8 @@ def cmd_check(args):
             data = got.get(zip_path(base, slot))
             ok = data is not None
             msg = "the recorded result" if ok else "not made (above)"
+            if ok and sha256(data) != _rest[4]:
+                msg = "the recorded picture (other bytes: another edition's template)"
             if ok and args.png_dir:
                 png = Path(args.png_dir) / {"POR": "Porsche_POR"}.get(base, base) / f"{slot}.png"
                 w, h, want, _ = xds.read_png(png)
@@ -793,6 +912,9 @@ def cmd_selftest(args):
         bad += 1
     print(f"selftest: {args.rounds} rounds of made-up images and textures, C == Python" if not bad
           else f"selftest: {bad} difference(s)")
+    bad += _editions_made_up(random.Random(4321))
+    if args.sources and not bad:
+        bad += _editions_real(args)
     if args.sources and not bad:
         src = Sources(fm4dlc=args.fm4_dlc)
         lines = []
@@ -808,7 +930,7 @@ def cmd_selftest(args):
             # every donor copy of the part maker logos here: the C equals the Python and the recorded result
             for maker, decal, slot, srcs, tmpl_spec, _tsha in PART_LOGOS:
                 tmpl, _ = src.read(tmpl_spec)
-                for game, member, _ssha, out_sha in srcs:
+                for game, member, _ssha, out_sha, _spx in srcs:
                     s, _ = src.read((game, member))
                     if s is None or tmpl is None:
                         continue
@@ -818,6 +940,156 @@ def cmd_selftest(args):
                               f"{'the' if sha256(c) == out_sha else 'not the'} recorded result")
                         bad += 1
     return 1 if bad else 0
+
+
+class _Places:
+    """A made-up install for the edition tests: {spec: bytes}; Sources.read's answers."""
+
+    def __init__(self, files):
+        self.files = files
+
+    def read(self, spec):
+        data = self.files.get(spec)
+        return (data, None) if data is not None else (None, f"{spec[1]} is not here")
+
+    def installed_entry(self, path):
+        return None
+
+
+def _identity_xds(rnd, w, h):
+    """A made-up one-level texture whose four channels are its four components (every pixel byte counts)."""
+    import struct
+    data = bytearray(_made_up_xds(rnd, w, h))
+    data[0x28:0x2C] = struct.pack(">I", sum(i << (1 + 3 * i) for i in range(4)))
+    return bytes(data)
+
+
+def _editions_made_up(rnd):
+    """Where a logo's source and template are on each edition, on made-up textures (no game files): the update's
+    copy, a Rev 1 disc's (no update, its own template replaced), another packing of the same pixels, another picture
+    (refused); the C and the Python the same. Returns the number of failures."""
+    bad = 0
+    w, h = 40, 23
+    tex = _identity_xds(rnd, w, h)
+    src = xds.Xds(tex, "src").encode_rgba(w, h, _made_up_image(rnd, w, h))
+    tmpl = _identity_xds(rnd, w, h)
+    import struct
+    # the update's copy as a Rev 1 disc has it at the template's path: a mip chain (fetch dword 4: the last level)
+    mip_chain = tmpl[:0x2C] + struct.pack(">I", 3 << 6) + tmpl[0x30:]
+    slot = "Manufacturer_Logos_LG"
+    out = make_py(src, tmpl, FLAGS[slot])
+    row = ("Made", "Made", slot, (("tu", "u"), ("disc", "own")), sha256(src), pixels_sha256(src),
+           ((("disc", "own_t"), sha256(tmpl)), (("disc", "other_t"), sha256(tmpl))), sha256(out), pixels_sha256(out))
+    other = bytearray(src)
+    other[0x34 + xds.Xds(src, "s").fetch.base_address] ^= 0x5A    # a byte of the first texel: another picture
+    cases = (
+        # (name, files, made, the same bytes as the recorded result)
+        ("US / Japan / Europe: the update's copy, the disc's template",
+         {("tu", "u"): src, ("disc", "own_t"): tmpl}, True, True),
+        ("Rev 1: no update, the disc's own copy; its own template replaced by a mip chain, the other one taken",
+         {("disc", "own"): src, ("disc", "own_t"): mip_chain, ("disc", "other_t"): tmpl}, True, True),
+        ("another packing of the same pixels (bytes after the level)",
+         {("tu", "u"): src + bytes(4096), ("disc", "own_t"): tmpl}, True, True),
+        ("no known template: another one of the slot, the result checked by its pixels",
+         {("tu", "u"): src, ("disc", "own_t"): tmpl + bytes(4096)}, True, False),
+        ("another picture in the update, none on the disc: refused",
+         {("tu", "u"): bytes(other), ("disc", "own_t"): tmpl}, False, False),
+        ("no update, the disc's copy another picture (the original disc's design): refused",
+         {("disc", "own"): bytes(other), ("disc", "own_t"): tmpl}, False, False),
+        ("no copy at all: refused", {("disc", "own_t"): tmpl}, False, False),
+        ("no template at all: refused", {("tu", "u"): src}, False, False),
+    )
+    for name, files, made, same in cases:
+        got = []
+        for pure in (False, True) if lib() is not None else (True,):
+            lines = []
+            e = build_entries(_Places(files), log=lines.append, pure=pure, jobs=1, logos=(row,), parts=())
+            got.append((e, lines))
+        e, lines = got[0]
+        ok = all(g == got[0] for g in got)
+        ok = ok and (len(e) == 1) == made and (not made or (sha256(e[0][1]) == sha256(out)) == same)
+        ok = ok and (made or any("left out" in ln for ln in lines))
+        if made and not same:
+            ok = ok and pixels_sha256(e[0][1]) == pixels_sha256(out)
+        if not ok:
+            print(f"  editions (made-up): {name}: FAILED ({len(e)} made; {lines})")
+            bad += 1
+    print("selftest editions (made-up): " + ("every case as expected" if not bad else f"{bad} case(s) failed"))
+    return bad
+
+
+def _editions_real(args):
+    """This PC's game files laid out as other editions would have them, the logos made from each: a Rev 1 disc (its
+    Textures.zip with the update's Wiesmann at the disc's paths, no update installed), and, with --eu-tu, the European
+    final update's media.zip in place of ours: every logo the recorded result. A source with one byte of its pixels
+    changed is refused. Skipped where the files aren't. Returns the number of failures."""
+    import shutil
+    import tempfile
+    from fzip import FZip, write_zip
+    base = Sources(fm4dlc=args.fm4_dlc)
+    if not base.disc_zip.is_file() or not base.tu_zips[0].is_file() or not base.porsche:
+        print("selftest editions (this PC's files): the disc, the update or the Porsche pack isn't here, skipped")
+        return 0
+    want = dict(build_entries(base, log=lambda s: None))
+    bad = 0
+    if len(want) != len(LOGOS) + len(PART_LOGOS):
+        print("  editions: this PC's own install doesn't give every logo")
+        return 1
+    donors = {g: (z.parents[2] if z is not None else Path("-")) for g, z in base.donor_zips.items()}
+    store = Path(base.porsche[0]).parents[3]
+    tmp = Path(tempfile.mkdtemp(prefix="fm4logos-"))
+    try:
+        disc, tu = FZip(base.disc_zip), FZip(base.tu_zips[0])
+        names = {spec[1] for row in LOGOS for spec in row[3] if spec[0] == "disc"}
+        names |= {spec[1] for row in LOGOS if row[6] for spec, _ in row[6]}
+        names |= {p[4][1] for p in PART_LOGOS}
+        entries = []
+        for n in sorted(names, key=str.lower):
+            if "wiesmann" in n.lower():
+                # the Rev 1 disc: the update's file at the disc's path
+                entries.append((n, tu.read(tu.find(f"ui/textures/{n.lower()}"))))
+            else:
+                entries.append((n, disc.read(disc.find(n))))
+        disc.close()
+        tu.close()
+        game = tmp / "rev1" / "game" / "Media" / "UI"
+        game.mkdir(parents=True)
+        write_zip(game / "Textures.zip", entries, method=0)
+        rev1 = Sources(store=store, fm4_root=tmp / "rev1" / "game", data=tmp / "rev1" / "data", donors=donors)
+        layouts = [("Rev 1 (no update; the update's Wiesmann in the disc's Textures.zip)", rev1)]
+        if getattr(args, "eu_tu", None):
+            eu = Path(args.eu_tu)
+            eu = eu if eu.is_file() else _ci(eu, "media.zip")
+            data = tmp / "eu" / "data"
+            (data / "update" / "tu00000008" / "disc001").mkdir(parents=True)
+            shutil.copyfile(eu, data / "update" / "tu00000008" / "disc001" / "media.zip")
+            layouts.append(("the European final update's media.zip",
+                            Sources(store=store, fm4_root=base.disc_zip.parents[2], data=data, donors=donors)))
+        for name, s in layouts:
+            lines = []
+            got = dict(build_entries(s, log=lines.append))
+            same = got == want
+            print(f"selftest editions: {name}: {len(got)} of {len(want)} logos, "
+                  f"{'byte for byte the recorded results' if same else 'NOT the recorded results'}")
+            for ln in lines:
+                print(ln)
+            bad += not same
+        # one byte of the Wiesmann's pixels changed: refused
+        tu_bytes = rev1.read(_wiesmann_places("Manufacturer_Logos_SM")[1])[0]
+        changed = bytearray(tu_bytes)
+        changed[0x34 + xds.Xds(tu_bytes, "w").fetch.base_address + 0x1000] ^= 0xFF   # a texel of the second tile
+        row = next(r for r in LOGOS if r[0] == "Wiesmann" and r[2] == "Manufacturer_Logos_SM")
+        files = {spec: rev1.read(spec)[0] for spec, _ in row[6]}
+        files[row[3][1]] = bytes(changed)
+        lines = []
+        got = build_entries(_Places(files), log=lines.append, logos=(row,), parts=())
+        refused = not got and any("another picture" in ln for ln in lines)
+        print(f"selftest editions: a Wiesmann with one byte of its pixels changed: "
+              f"{'refused' if refused else 'NOT refused'} ({'; '.join(lines)})")
+        bad += not refused
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return bad
 
 
 def main():
@@ -840,6 +1112,8 @@ def main():
     s = sub.add_parser("selftest")
     s.add_argument("rounds", nargs="?", type=int, default=40)
     s.add_argument("--sources", action="store_true")
+    s.add_argument("--eu-tu", help="with --sources: the European final update's media.zip (or its folder), laid out "
+                                   "in place of ours")
     common(s)
     args = ap.parse_args()
     return {"build": cmd_build, "check": cmd_check, "export": cmd_export, "selftest": cmd_selftest}[args.cmd](args)

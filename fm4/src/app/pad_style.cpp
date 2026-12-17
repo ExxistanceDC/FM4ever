@@ -9,6 +9,7 @@
 #include <rex/input/input_system.h>
 
 #include "app/host_input.h"
+#include "app/key_prompt_art.h"
 #include "app/keyboard_input.h"
 #include "exec/wide_art.h"  // the native renderer's pad style source
 
@@ -131,8 +132,10 @@ uint32_t RendererIndex() {
 }
 
 uint32_t Generation() {
-  Current();
-  return g_generation.load();
+  // The keyboard's pictures and words also change with its keys.
+  const Style style = Current();
+  const uint32_t keys = style == Style::kKeyboard ? uint32_t(key_prompt_art::Generation()) : 0u;
+  return g_generation.load() + keys;
 }
 
 void Install(rex::input::InputSystem* input) {

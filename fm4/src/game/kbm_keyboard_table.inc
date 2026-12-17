@@ -15,7 +15,7 @@ constexpr uint64_t kFbfTailHash = 0x84C77C450E08CC25ULL;
 // The icon M_LOB_Mic_Full (model 571): its vertex data offset in the .fbf, its first vertex's x and y.
 constexpr Mesh kIcon = {571, 0x183D6, 0xC2480000, 0xC2480000};
 // Its vertices made the picture's rectangle: x' = x * sx + dx, y' = y * sy + dy.
-constexpr Quad kQuad = {26.65625f, -1640.625f, 9.09375f, 543.75f};
+constexpr Quad kQuad = {23.990625f, -1640.625f, 8.184375000000001f, 494.99999999999994f};
 // Its material (576): the colour's r, g, b in the .fbf (the bits found), made 1.0 - the game draws the
 // icon at 0.4 grey.
 constexpr Value kColour[] = {{0x7FEA, 0x3ECCCCCD}, {0x7FEE, 0x3ECCCCCD}, {0x7FF2, 0x3ECCCCCD}};
@@ -58,4 +58,26 @@ constexpr Value kZeros[] = {
     {0x15FA7, 0x42C80000},  // t 502 handle 100.0
     {0x15FAF, 0x3547FFFF},  // t 502 handle 7.45058002848964e-07
     {0x15FB7, 0x00000000},  // t 1000 value 0.0
+};
+// The .bgf's values made 0.0 while the KEY BINDINGS row is the list's first: every value that shows
+// the first spinner's ARROWS group (element id 26, of I_SPINNER_ITEM_LG id 20) - its Focus / Focused / Blur
+// slides' opacity, its fade tracks' keyframes, its ENABLE / ENABLED actions' opacity - so the row has no arrows.
+constexpr Value kArrowZeros[] = {
+    {0xF1AF, 0x35480000},  // track t 0 handle
+    {0xF1B7, 0x42C80000},  // track t 0 handle
+    {0xF1BF, 0x42C80000},  // track t 100 value
+    {0xF1E3, 0x42C80000},  // track t 0 value
+    {0xF1EB, 0x42855555},  // track t 0 handle
+    {0xF1F3, 0x42055555},  // track t 0 handle
+    {0x1AD63, 0x42C80000},  // action ENABLE value
+    {0x1AD77, 0x42C80000},  // action ENABLE value
+    {0x1AD8B, 0x42C80000},  // action ENABLE value
+    {0x1AD9F, 0x42C80000},  // action ENABLE value
+    {0x1AE13, 0x42C80000},  // action ENABLED value
+    {0x1AE27, 0x42C80000},  // action ENABLED value
+    {0x1AE3B, 0x42C80000},  // action ENABLED value
+    {0x1AE4F, 0x42C80000},  // action ENABLED value
+    {0x1C8FC, 0x42C80000},  // slide Focus value
+    {0x1CB88, 0x42C80000},  // slide Focused value
+    {0x1CE0C, 0x42C80000},  // slide Blur value
 };

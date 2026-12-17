@@ -87,6 +87,7 @@
 #include "exec/hud.h"
 #include "game/benchmark.h"
 #include "game/guest_call.h"
+#include "game/photo_hud.h"
 
 REXCVAR_DEFINE_BOOL(fm4_extreme_camera, true, "FM4",
                     "Enhancement: Y in the dealership's and garage's car view and the career "
@@ -638,10 +639,14 @@ void ClearFade(const PPCContext& parent, uint8_t* base) {
   rex::runtime::ResolveIndirectFunction(Load32(base, vtable + 0xC0))(c, base);
 }
 }  // namespace
-// The UI hands the input to a screen (r3; r4 = the input) - down its child chain.
+// The UI hands the input to a screen (r3; r4 = the input) - down its child chain. Photo mode's full-screen
+// view (game\photo_hud.cpp) looks before and after the game handles it.
 REX_HOOK_RAW(sub_82985620) {
-  const uint32_t screen = InputScreen(base, ctx.r3.u32);
+  const uint32_t root = ctx.r3.u32;
+  const uint32_t screen = InputScreen(base, root);
+  fm4::photo_hud::BeforeInput(ctx, base, root, screen, ctx.r4.u32);
   __imp__sub_82985620(ctx, base);
+  fm4::photo_hud::AfterInput(base, screen);
   OnInput(ctx, base, screen);
 }
 

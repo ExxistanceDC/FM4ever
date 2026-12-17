@@ -522,11 +522,24 @@ class Atlas:
 
 def fill_opaque(img, size, tris, rgba, grow=1.5):
     """Draws `tris` (UV triangles, 0..1) into the RGBA sheet `img` (size square) in `rgba`, each grown by `grow` texels
-    (the bilinear filter at their edges: a texel within sqrt 2 of an edge point is read
-    there). A texel is drawn when its centre is inside the triangle or within `grow` of one
-    of its edges, as a segment: the corners grow round. Testing each edge's line alone spiked
-    past every sharp corner of the thin stripe triangles, and the body under the stripe reads
-    the same texels: notches along the stripe's edges (the striped mid-engine port)."""
+    (the bilinear filter at their edges: a texel within sqrt 2 of an edge point is read there). A texel is drawn
+    when its centre is inside the triangle or within `grow` of one of its edges, as a segment: the corners grow
+    round. Testing each edge's line alone spiked past every sharp corner of the thin stripe triangles, and the
+    body under the stripe reads the same texels: notches along the stripe's edges (the striped mid-engine port).
+    In C when the library is there (newer_native.fill_opaque), this Python the reference."""
+    nat = _newer_native()
+    if nat and isinstance(img, bytearray):
+        ref = bytearray(img) if nat.CHECK else None
+        if nat.fill_opaque(img, size, tris, rgba, grow):
+            if ref is not None:
+                _fill_opaque_py(ref, size, tris, rgba, grow)
+                nat.check("fill_opaque", bytes(img), bytes(ref))
+            return
+    _fill_opaque_py(img, size, tris, rgba, grow)
+
+
+def _fill_opaque_py(img, size, tris, rgba, grow=1.5):
+    """fill_opaque in Python (the reference)."""
     px = bytes(rgba)
     g2 = grow * grow
     for q in tris:
@@ -1386,6 +1399,13 @@ def driver_controls(src, pieces, block, report):
     if (old[12][0] < 0) != (centre[0] < 0):
         hip = (-hip[0], hip[1], hip[2])
     v[14] = tuple(centre[k] + hip[k] for k in range(3))
+    hip_how = "the template's offset from its wheel"
+    if src.hip_from_source and "anchor_butt" in bones:
+        # SOURCE_FIRST: the hip from FM2023's own seat point, the skeleton's anchor_butt (every FM2023 skeleton has one; on the
+        # V12 hybrid it sat where the hand-tuned hip did, 0.456 m under the wheel centre; its IKAnchorBones.xml offset
+        # left out: its axes are not known and it moved that car's 13 cm back).  The template's offset put the hip where
+        # the donor's seat is: 7-24 cm from the bone on the ports measured
+        v[14], hip_how = bones["anchor_butt"][0], "FM2023's anchor_butt"
     if src.hip_offset:
         # registry hip_offset_m [x, y, z] (model space, -z forward): the driver's hip moved from the template's place (an
         # upright bucket seat closer to the wheel than the template's: the back of FM4's reclined driver showed through
@@ -1416,9 +1436,38 @@ def driver_controls(src, pieces, block, report):
         f"mid-plane); grips at the rim's {r_out:.3f} / {r_in:.3f} m, "
         f"{angles[0]:.1f} / {angles[1]:.1f} degrees above level (the template's), midpoint {mid[0]:+.4f} "
         f"{mid[1]:+.4f} {mid[2]:+.4f}; hip {v[14][0]:+.4f} {v[14][1]:+.4f} "
-        f"{v[14][2]:+.4f} (the template's offset from its wheel); shifter {v[15][0]:+.4f} {v[15][1]:+.4f} "
-        f"{v[15][2]:+.4f} ({shift_how})")
+        f"{v[14][2]:+.4f} ({hip_how}{' + registry hip_offset_m' if src.hip_offset else ''}); shifter {v[15][0]:+.4f} "
+        f"{v[15][1]:+.4f} {v[15][2]:+.4f} ({shift_how})")
+    # the roof over the hip (a report line: the cabin's room for FM4's driver figure, carattribs BodyScale / BodyLean)
+    src.headroom = driver_headroom(pieces, v[14])
     return bytes(b), mid
+
+
+# The driver's headroom: the highest LOD0 point of the car's own body above the hip (within HEADROOM_BOX of it across /
+# along, at least HEADROOM_MIN over it), the parts that are not the roof left out (seats, the wheel, mirrors, cage, wings,
+# gauges, wheels, bumpers, lamps, side glass, the hood and trunk) [V: the measure of FM4's 310 disc cars, closed cars p10
+# 0.83, median 0.93, the lowest 0.686 m; FM4's artists leaned the driver (BodyLean ~0.12, BodyScale ~0.96) in the cabins
+# under 0.78]
+HEADROOM_SKIP = ("seat", "steering", "mirror", "cage", "wing", "fuel_", "speed_", "tach_", "wheel", "bumper", "exhaust",
+                 "headlight", "taillight", "skirt", "glasslhl", "glassrhl", "glasslrtl", "undercarr", "hood", "trunk", "boost")
+HEADROOM_BOX, HEADROOM_MIN = (0.12, 0.20), 0.35
+HEADROOM_LOW = 0.78
+
+
+def driver_headroom(pieces, hip):
+    """The roof's height over the hip (metres) from the pieces' LOD0 triangles (HEADROOM_SKIP), or None (an open car).
+    Vectorised (numpy) over each piece list's corners."""
+    import numpy as np
+    top = None
+    for (part, _, _, _), (levels, tris) in pieces.lists.items():
+        if 0 not in levels or not tris or part.lower().startswith(HEADROOM_SKIP):
+            continue
+        P = np.array([t.p for t in tris], dtype=float).reshape(-1, 3)
+        sel = P[(np.abs(P[:, 0] - hip[0]) < HEADROOM_BOX[0]) & (np.abs(P[:, 2] - hip[2]) < HEADROOM_BOX[1])
+                & (P[:, 1] > hip[1] + HEADROOM_MIN), 1]
+        if len(sel) and (top is None or float(sel.max()) > top):
+            top = float(sel.max())
+    return None if top is None else top - hip[1]
 
 
 def body_controls(body, tmpl_cockpit, cockpit, report):
@@ -1548,6 +1597,9 @@ STRIPE_SLOT_CHANNEL = 0x2
 # (nodamageRedStripe) and the Horizon ports' have their stripes: the
 # livery render lays the factory colour's StripeColors tint there.
 STRIPE_LIVERY = False
+# registry stripe_schemes "off_shared": true - other paint faces whose livery UVs fall on the stripes' opaque texels take the
+# plain paint cell (build_models).  Unset, they keep the livery layout, as on the earlier cars
+STRIPE_OFF_SHARED = False
 # Combo_Colors.BaseTexture of a stripe_schemes car's plain colours: a body texture
 # without the stripes, as FM4's 1990 Camaro IROC-Z. Their stripes in their own colour
 # alone (no texture of their own) left the stripes' outline: the livery is composited
@@ -2746,6 +2798,334 @@ def slod_patch_region(zip_path, base, patch, report):
 # material_overrides (the V12 hybrid's matte side pods beside its gloss carbon): a per-car shader block of its own
 CARBON_WEAVES = ("carbon_fiber", "carbon_fiber2", "carbon_fiber3")
 
+# Source first (SOURCE_FIRST: offer SOURCE_FIRST_FROM_OFFER on, or registry "source_first"). Carbon: the
+# weave's size from FM2023's own tiling (PARAM_UV_SCALE on its mask, two tows a tile, the same as FM4's
+# carbonFiber), gloss or matte from each instance's CARBON_ROUGHNESS, and the car's <carbon_fiber> /
+# <carbon_fiber2> blocks written whole (the donor's block left out; registry shader_settings still wins
+# setting by setting). FM2023's own carbon colours (car_carbonfiber.shaderbin: 0.0097 / 0.0037 linear)
+# read as carbon only under its clear coat and lighting; in FM4 they draw near black. The tones are
+# matched to FM2023's look instead (carbon about 0.85 x the paint beside it): FM4's only own carbon tones
+# (LAM_SestoElemento_11: 0.19, sheen 0.45 at power 5, Fresnel 1.1 / 0.135) with FM2023's stronger weave
+# contrast (0.40), the pick on the hypercar, then in game "carbon needs to be darker": both tones x 2/3
+# (0.13 / 0.27, the contrast kept), then: the clear coat as FM4's paint's index (1.55) at 0.6 of its
+# reflection (the Sesto's 1.1 / 0.135, FM4's carbon default 1.95 / 0.15) and FM4's default sheen power 12
+# (tighter than the Sesto's 5). Matte: the same tones without the clear coat's Fresnel and with a dull
+# sheen (the matte block). Earlier cars are kept: before the offer, unset = as before. Also source
+# first: FM2023's own vertex normals (source_mesh_normals; registry source_normals), the hood camera at
+# FM4's own placement over the built windscreen (windscreen_base; registry hood_camera wins), the driver's
+# hip from the skeleton's anchor_butt (driver_controls; registry hip_from_source) with FM4's most common
+# BodyScale 1 / BodyLean 0 (registry driver_pose wins), the donor's StripeColors rows left out (registry
+# donor_stripes) and the template colour row's body texture the car's own nodamage.tga (factory_colours)
+SOURCE_FIRST = False
+SOURCE_FIRST_FROM_OFFER = 3142
+CARBON_ROUGHNESS = 0x18A539DD        # an FM2023 carbon instance's clear-coat roughness (car_carbonfiber.shaderbin default 0)
+CARBON_MATTE_FROM = 0.2              # [I: the V12 hybrid's matte side pods 0.3 and interior 0.2; the hypercar's fenders 0.24-0.5]
+CARBON_GLOSS_BLOCK = {"FresnelIndex": 1.55, "FresnelScalar": 0.6,
+                      "CarbonFiberDiffuseColor": [0.13, 0.13, 0.13, 2.000151],
+                      "CarbonFiberDiffuseColor2": [0.27, 0.27, 0.27, 0.0],
+                      "CarbonFiberSpecularColor2": [0.45, 0.45, 0.45, 0.0], "CarbonFiberSpecularPower2": 12.0}
+CARBON_MATTE_BLOCK = {"FresnelScalar": 0.0,
+                      "CarbonFiberDiffuseColor": [0.13, 0.13, 0.13, 2.000151],
+                      "CarbonFiberDiffuseColor2": [0.27, 0.27, 0.27, 0.0],
+                      "CarbonFiberSpecularColor2": [0.25, 0.25, 0.25, 0.0], "CarbonFiberSpecularPower2": 3.0,
+                      "CarbonFiberMipBias": 1.0}
+SOURCE_SHADER_BLOCKS = {}            # FM4 material -> {setting: value}: the source-first blocks of this build (build_models)
+SOURCE_SHADER_JOIN = {}              # FM4 material -> {setting: value}: source-first settings joined to the donor's block
+# Source first, lamps: FM2023 keeps each lamp's brightness in LAMP_INTENSITY (powers of root 2: hypercar's tail
+# strips and reversing lamp 128, its third brake lamp 90.5, head lamps 22.6, daytime lamps 5.66). FM4 lights a brake
+# lamp with BrakeColor x its swatch's linear red and a reversing lamp with ReverseLightColor x its swatch. The glow
+# per FM2023 unit the player settled on in game: the W16 hypercar's tails (3.6 x 0.644 / 64) and the third brake lamp
+# (5 x 0.644 / 90.5) 0.036, the V12 hybrid's 5 x 0.644 / 64 0.050, the reversing lamp ("a little low" at 4, asked up:
+# 6 x 0.855 / 128) 0.040 [I: the 918's dark 120 lens, 3 x 0.188 / 45 = 0.013, the odd one out]. The car's main lamp
+# of each kind (the FM2023 material with the most LOD0 triangles on tail_light / reverse_light) sets the strength;
+# FM4 has one per material, so a dimmer lamp on the same material glows as the main one unless its swatch is darker
+LAMP_INTENSITY = 0xE76C20ED
+LAMP_GLOW = 0.04
+# Source first, grain and grille sizes (the list, item 3).  FM2023 tiles its leather, plastic and grille maps over UV set
+# 1 x PARAM_UV_SCALE: set 1 is 2 units a metre on every mesh (the hypercar, LOD0: p10-p90 1.7-2.2 inside, 1.9-2.1
+# outside), where UV0 is no tiling coordinate outside (0.01-0.16 units a metre) [V]; that set 1 carries the pattern is
+# verified on the grilles (the hexagons' size) and inferred for leather and plastic [I: the shader
+# code is not in the .shaderbin].  An unset PARAM_UV_SCALE is the shader's default, 3 in car_standard.shaderbin and
+# car_standard_fabric.shaderbin (their default tables) [V].  A grain's size is its relief's main frequency (grain_cycles,
+# cycles a tile): FM4's Shared.zip leather_NRM 17.5, plastic_NRM 9.8 (64 x 64); FM2023's lambskin 147.7, leather_fine
+# 55.2, bull_leather_small_grain 235.2, bull_leather_large_grain 72.8 (its cells: about 40 a tile), plastic_fine_sand_grain
+# 427.1 (1024) [V: measured; I: that it is the size the eye compares; the slopes' median frequency put FM4's pebbles at
+# twice FM2023's sand grain, against the pictures].  FM4's bump_* materials read their map over a box
+# projection (project_details), so the density is FM2023's tiles a metre x its frequency / FM4's.  A grille keeps
+# FM2023's own set-1 mapping (as the honeycomb does) scaled by the root of the two patterns' openings a tile
+# (grille_openings): FM4's grille1_alpha 8 diamonds, FM2023's ptn_grilldiamond_007 2 [V], both a centred square lattice
+FM2023_UV1_PER_M = 2.0
+SHADER_UV_SCALE = 3.0
+FM4_GRAIN_CYCLES = {"bump_leather": 17.5, "bump_plastic": 9.8}
+GRAIN_BINS = 8                       # grain_cycles' bins an octave
+GRAIN_MAIN = 0.5                     # and its main lobe: the bins from this fraction of the largest
+FM4_GRILLE_OPENINGS = {"grille1_alpha": 8}
+GRILLE_OPENINGS_RANGE = (1, 64)      # a pattern whose count falls outside (strips, noise, solid) keeps the donor's box
+# Source first, plastic finish (item 6). FM2023's roughness of a plastic is its rmao map's red
+# (mean: smooth_rmao 0, plastic_fine_sand_grain 0.51, fine 0.47, metal_painted 0.25, corrugated
+# 0.18) plus the instance's PLASTIC_ROUGH_OFFSET (plastic.materialbin 0.1, the instances -0.5
+# to +0.42) [I: additive, by the values]. Against the player's calls on FM2023's dark plastics:
+# matte at 0.205 (the 911 GT3 RS's engine-lid panel), 0.35 (its sills, vents, bumper lowers),
+# 0.61 (the hypercar's rear honeycomb), 0.24-0.61; gloss kept at 0.104 / 0.187 / 0 (the
+# Corvette's door blades, rear bumper, body trim). From PLASTIC_MATTE_FROM a dark plastic is
+# FM4's matte_colors in its FM2023 colour; under it FM4's gloss black_glass as before
+PLASTIC_ROUGH_OFFSET = 0x4E282123
+PLASTIC_MATTE_FROM = 0.2
+SOURCE_LIB = None                    # the FM2023 MaterialLib of a source-first build (build): its textures for the above
+_SOURCE_MEASURES = {}
+
+
+def _source_texture(game_path):
+    """(w, h, RGBA bytes) of a library texture of SOURCE_LIB, or None."""
+    lib = SOURCE_LIB
+    if lib is None or not game_path:
+        return None
+    info = lib.tinfo.get(game_path.lower().split("textures\\", 1)[-1].replace("\\", "/"))
+    if info is None:
+        return None
+    try:
+        w, h, rgba = modelbin.swatch_rgba(lib.tz.read(info), 0)
+    except ValueError:
+        return None
+    return w, h, bytes(rgba)
+
+
+def grain_cycles(w, h, rgba):
+    """A normal map's relief size (cycles a tile): the peak of its height field's energy per octave.  The height is the
+    slopes (red / green about their means) integrated in Fourier space; its power summed over integer rings x the ring's
+    frequency (energy per log band), averaged in GRAIN_BINS bins an octave, the largest bin refined on a parabola through
+    its neighbours (log energy).  None for a flat map or a non-square one."""
+    import numpy as np
+    if w != h:
+        return None
+    a = np.frombuffer(rgba, np.uint8).reshape(h, w, 4)[..., :2].astype(np.float64)
+    a -= a.mean((0, 1))
+    f = np.fft.fftfreq(w) * w
+    kx, ky = f[None, :], f[:, None]
+    k2 = kx ** 2 + ky ** 2
+    k2[0, 0] = 1.0
+    hp = np.abs(kx * np.fft.fft2(a[..., 0]) + ky * np.fft.fft2(a[..., 1])) ** 2 / k2 ** 2
+    hp[0, 0] = 0.0
+    ring = np.bincount(np.rint(np.sqrt(k2)).astype(np.int64).ravel(), hp.ravel())[:w // 2 + 1]
+    if ring.sum() <= 1e-9:
+        return None
+    k = np.arange(1, len(ring))
+    b = np.floor(np.log2(k) * GRAIN_BINS).astype(np.int64)
+    n = np.bincount(b)
+    e = np.bincount(b, ring[1:] * k) / np.maximum(1, n)
+    main = (n > 0) & (e >= GRAIN_MAIN * e.max())
+    c = (np.arange(len(e)) + 0.5) / GRAIN_BINS
+    return round(float(2 ** ((e[main] * c[main]).sum() / e[main].sum())), 1)
+
+
+def grille_openings(w, h, rgba):
+    """Openings a tile of a grille mask (texels under half: its alpha, or red when the alpha is flat): the Euler number
+    of the open texels as closed squares on the torus (V - E + F), one a hole that is a disc."""
+    import numpy as np
+    a = np.frombuffer(rgba, np.uint8).reshape(h, w, 4)
+    ch = a[..., 3] if a[..., 3].min() != a[..., 3].max() else a[..., 0]
+    x = ch < 128
+    rx, ry = np.roll(x, 1, 1), np.roll(x, 1, 0)
+    return int((x | rx | ry | np.roll(rx, 1, 0)).sum() - (x | rx).sum() - (x | ry).sum() + x.sum())
+
+
+def _source_measure(kind, game_path):
+    key = (kind, game_path)
+    if key not in _SOURCE_MEASURES:
+        got = _source_texture(game_path)
+        _SOURCE_MEASURES[key] = None if got is None else (grain_cycles if kind == "grain" else grille_openings)(*got)
+    return _SOURCE_MEASURES[key]
+
+
+def source_grain_density(mat, fm4_mat):
+    """SOURCE_FIRST: box-projected repeats a metre of FM4's `fm4_mat` (bump_leather / bump_plastic) for FM2023's grain
+    of `mat` (its normal map at PARAM_UV_SCALE over set 1), or None (no library normal map, a flat one)."""
+    if not SOURCE_FIRST or fm4_mat not in FM4_GRAIN_CYCLES:
+        return None
+    f = _source_measure("grain", mat.eff.get(PARAM_NORMAL_TEXTURE, (None, None))[1])
+    if not f:
+        return None
+    s = [mat.eff.get(h, (2, SHADER_UV_SCALE))[1] for h in PARAM_UV_SCALE]
+    s = [v if isinstance(v, float) and v > 0 else SHADER_UV_SCALE for v in s]
+    return FM2023_UV1_PER_M * math.sqrt(s[0] * s[1]) * f / FM4_GRAIN_CYCLES[fm4_mat]
+
+
+def source_grille_scale(mat, fm4_mat):
+    """SOURCE_FIRST: the factor on FM2023's grille UVs (set 1 x PARAM_UV_SCALE) for FM4's `fm4_mat`, or None (no
+    pattern count in GRILLE_OPENINGS_RANGE)."""
+    if not SOURCE_FIRST or fm4_mat not in FM4_GRILLE_OPENINGS:
+        return None
+    a = mat.eff.get(PARAM_ALPHA_TEXTURE, (None, None))[1]
+    n = _source_measure("grille", a) if a and "flat_texture" not in a.lower() else None
+    if n is None or not GRILLE_OPENINGS_RANGE[0] <= n <= GRILLE_OPENINGS_RANGE[1]:
+        return None
+    return math.sqrt(n / FM4_GRILLE_OPENINGS[fm4_mat])
+
+
+def source_roughness(mat):
+    """SOURCE_FIRST: an FM2023 instance's roughness (its rmao map's mean red + PLASTIC_ROUGH_OFFSET, 0..1), or None."""
+    lib = SOURCE_LIB
+    rm = mat.eff.get(PARAM_RMAO_TEXTURE, (None, None))[1]
+    if not SOURCE_FIRST or lib is None or not rm:
+        return None
+    mean = lib.mean(rm)
+    if mean is None:
+        return None
+    off = mat.eff.get(PLASTIC_ROUGH_OFFSET, (2, 0.0))[1]
+    return min(1.0, max(0.0, mean[0] / 255 + (off if isinstance(off, float) else 0.0)))
+LAMP_SETTINGS = (("BrakeColor", ("tail_light", "tail_light_lod0")),
+                 ("ReverseLightColor", ("reverse_light", "reverse_light_lod0")))
+
+
+def source_lamps(pieces, report):
+    """SOURCE_FIRST: BrakeColor / ReverseLightColor from FM2023's lamp brightness (LAMP_INTENSITY, LAMP_GLOW) into
+    SOURCE_SHADER_JOIN; the report's "lamps (source)" line."""
+    notes = []
+    for setting, mats in LAMP_SETTINGS:
+        count = Counter()
+        info = {}
+        for (part, mat, sw, mesh), (levels, tris) in pieces.lists.items():
+            if mat not in mats or 0 not in levels or not tris:
+                continue
+            src = tris[0].src
+            v = src.eff.get(LAMP_INTENSITY, (None, None))[1]
+            if not isinstance(v, float) or v <= 0:
+                continue
+            key = (src.name, v, sw[0] if setting == "BrakeColor" else max(sw[:3]))
+            count[key] += len(tris)
+        if not count:
+            continue
+        (name, inten, chan), n = max(count.items(), key=lambda kv: (kv[1], kv[0][1]))
+        lin = _lin(float(chan))
+        if lin <= 0:
+            continue
+        val = round(LAMP_GLOW * inten / lin, 3)
+        rgba = [val, 0.0, 0.0, 0.0] if setting == "BrakeColor" else [val, val, val, 1.0]
+        for m in mats:
+            SOURCE_SHADER_JOIN.setdefault(m, {})[setting] = rgba
+        notes.append(f"{setting} {val} ({name}, FM2023 brightness {inten:g}, {n} LOD0 triangles, swatch {chan})")
+    if notes:
+        report["lamps (source)"] = ("FM2023's lamp brightness x " + f"{LAMP_GLOW}" + " over the swatch's linear colour: "
+                                    + "; ".join(notes))
+
+
+def carbon_matte(mat):
+    """SOURCE_FIRST: an FM2023 carbon instance whose clear-coat roughness makes it matte (CARBON_MATTE_FROM)."""
+    v = mat.eff.get(CARBON_ROUGHNESS, (2, 0.0))[1]
+    return SOURCE_FIRST and isinstance(v, float) and v >= CARBON_MATTE_FROM
+
+
+def source_weave(tris):
+    """(FM4 carbonFiber tiles a metre for FM2023's own weave, metres2) over carbon triangles.  FM2023's weave tile
+    (carbonfiber_001's mask) is a 2 x 2 checker, two tows a tile, as FM4's carbonFiber is [V: the mask's 1024 texels flip
+    twice a row and a column; the normal map's fibres turn square by square].  It repeats PARAM_UV_SCALE times
+    a UV unit (default 50, car_carbonfiber.shaderbin) over UV set 1, FM2023_UV1_PER_M units a metre as its grain maps [I:
+    UV0 is no tiling coordinate, 0.004-0.13 units a metre on the hypercar's panels]: 2 x scale tiles a metre in both
+    games (50: a 5 mm tow).  The factor 2 was first read as four tows a tile box-projected at scale a metre: the same number.
+    Area-weighted (Tri.area) over the triangles; forged carbon (its own maps and scale) is no weave and left out.  The
+    sums in C when the library is there (newer_native.weave_sums), _weave_sums_py the reference."""
+    scales = {}
+    areas, per = [], []
+    for t in tris:
+        if is_forged(t.src):
+            continue
+        key = id(t.src)
+        if key not in scales:
+            v = t.src.eff.get(PARAM_UV_SCALE[0], (2, 50.0))[1]
+            scales[key] = v if isinstance(v, float) and v > 0 else 50.0
+        areas.append(t.area)
+        per.append(scales[key])
+    nat = _newer_native()
+    got = nat.weave_sums(areas, per) if nat else None
+    if got is None or nat.CHECK:
+        ref = _weave_sums_py(areas, per)
+        if got is not None:
+            nat.check("weave_sums", got, ref)
+        got = ref
+    a3, s = got
+    return (s / a3 if a3 else 0.0), a3
+
+
+def _weave_sums_py(areas, scales):
+    """source_weave's sums in Python (the reference): (the areas' sum, sum of area x 2 x scale) over areas >= 1e-8."""
+    a3 = s = 0.0
+    for area, v in zip(areas, scales):
+        if area < 1e-8:
+            continue
+        a3 += area
+        s += area * 2 * v
+    return a3, s
+
+
+def source_mesh_normals(md, m):
+    """SOURCE_FIRST: FM2023's own vertex normals of one mesh (modelbin's triangle_normals: authored, hard edges already
+    split vertices) in place of smooth_normals_subset's, as (9 floats a triangle: its
+    corners in the order Source.load writes them, 0 / 2 / 1, FM4's axes, z negated, unit length; the triangles turned) or
+    None (no NORMAL element, a corner out of the buffers, a stored length far off 1).  A triangle whose corners' normals
+    point against the face the converter writes (their dots with its face normal summed below 0) has all three negated:
+    a mesh with inverted winding has its normals inverted too (the 458's seatBeltR_a), and FM4 lights a face from its
+    front.  The loop in C when the library is there (newer_native.mesh_normals), _mesh_normals_py the reference."""
+    noff = md.normal_offsets.get(m["layout"])
+    ib, pb, ab = md.index, md.buffers.get(-1), md.buffers.get(m["attr_buffer"])
+    if noff is None or ib is None or pb is None or ab is None:
+        return None
+    nat = _newer_native()
+    got = None
+    if nat:
+        w = md.bones[m["bone"]]["world"] if 0 <= m["bone"] < len(md.bones) else None
+        got = nat.mesh_normals(ib.data, ib.stride, m["start"], m["count"], pb.data, pb.count, ab.data, ab.stride, ab.count,
+                               m["base"], noff, m["scale"], m["offset"], w)
+    if got is None or nat.CHECK:
+        ref = _mesh_normals_py(md, m)
+        if got is not None:
+            nat.check("mesh_normals", (got[0].tolist(), got[1]), ref)
+        return ref
+    return got
+
+
+def _mesh_normals_py(md, m):
+    """source_mesh_normals in Python (the reference): (list of 9 floats a triangle, triangles turned) or None."""
+    nt = md.triangle_normals(m)
+    if nt is None:
+        return None
+    out, flipped = [], 0
+    try:
+        for ns, p in zip(nt, md.triangles(m)):
+            if ns is None:
+                return None
+            a = (p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2])
+            b = (p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2])
+            c = (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+            d = 0.0
+            tri = []
+            for n in ns:
+                l2 = n[0] * n[0] + n[1] * n[1] + n[2] * n[2]
+                if not (l2 >= 0.25 and l2 <= 2.25):
+                    return None
+                d = d + (c[0] * n[0] + c[1] * n[1] + c[2] * n[2])
+                ln = math.sqrt(l2)
+                tri.append((n[0] / ln, n[1] / ln, -(n[2] / ln)))
+            if d < 0.0:
+                tri = [(-x, -y, -z) for x, y, z in tri]
+                flipped += 1
+            out += [*tri[0], *tri[2], *tri[1]]
+    except struct.error:
+        return None
+    return out, flipped
+
+
+def _metal_badge_py(px, tw, th, rpx, rw, rh, lut, rgb):
+    """Source.metal_badges' picture in Python (the reference): px (tw x th RGBA) with each texel's colour rgb where the
+    rmao (rw x rh) is green, the tint table's (lut: 3 x 256, channel-major) elsewhere, mixed by that green; alpha kept."""
+    buf = bytearray(px)
+    for y in range(th):
+        for x in range(tw):
+            o = (y * tw + x) * 4
+            g = rpx[((y * rh // th) * rw + x * rw // tw) * 4 + 1] / 255.0
+            for k in range(3):
+                buf[o + k] = round(rgb[k] * g + lut[k * 256 + px[o + k]] * (1 - g))
+    return buf
+
 
 def project_details(pieces, tmpl, report):
     """FM4's detail-map coordinates at the donor's densities: UV1 of the cockpit's bump_leather /
@@ -2753,11 +3133,41 @@ def project_details(pieces, tmpl, report):
     dens = {m: tiling_density(tmpl["cockpit"], m, uvset=1, which="cockpit") for m in ("bump_leather", "bump_plastic")}
     carbon = {True: tiling_density(tmpl["cockpit"], "carbon_fiber", which="cockpit"),
               False: tiling_density(tmpl["lod0"], "carbon_fiber", which="lod0")}
+    source_note = ""
+    if SOURCE_FIRST:
+        # the weave at FM2023's own size: CarbonFiberScale = FM2023's tiles a metre outside / the donor's outside UV0
+        # density, and the inside's UV0 at FM2023's inside tiles / that scale (one scale for both: today the inside tow
+        # came out at the donor's finer inside density).  Measured on LOD0 (a box_uv keeps a weave's size, any LOD)
+        own = {k: [t for (part, mat, sw, mesh), (levels, tris) in pieces.lists.items()
+                   if mat in CARBON_WEAVES and 0 in levels and is_cockpit_part(part) == k for t in tris] for k in (True, False)}
+        src_out, m_out = source_weave(own[False])
+        src_in, m_in = source_weave(own[True])
+        scale = None
+        if src_out and m_out:
+            scale = src_out / carbon[False]
+            if src_in and m_in:
+                carbon[True] = src_in / scale
+        elif src_in and m_in:
+            scale = src_in / carbon[True]
+        if scale:
+            used = {mat for (part, mat, sw, mesh) in pieces.lists}
+            for m, block in (("carbon_fiber", CARBON_GLOSS_BLOCK), ("carbon_fiber2", CARBON_MATTE_BLOCK)):
+                if m in used:
+                    SOURCE_SHADER_BLOCKS[m] = dict({"CarbonFiberScale": round(scale, 3)}, **block)
+            source_note = (f"; source first: FM2023's weave as {src_out:.1f} FM4 tiles a metre outside "
+                           f"({1000 / (2 * src_out) if src_out else 0:.2f} mm tow), {src_in:.1f} inside "
+                           f"({1000 / (2 * src_in) if src_in else 0:.2f} mm): CarbonFiberScale {scale:.3f}, the "
+                           f"inside's UV0 at {carbon[True]:.0f} a metre")
     counts = Counter()
+    grain = {}                  # SOURCE_FIRST: (FM2023 material name, FM4 material, density) -> LOD0 triangles
     for (part, mat, sw, mesh), (levels, tris) in pieces.lists.items():
         if mat in dens and 0 in levels:
             for t in tris:
-                t.uv1 = box_uv(t, dens[mat])
+                d = source_grain_density(t.src, mat) if SOURCE_FIRST else None
+                if d is not None:
+                    key = (t.src.name, mat, round(d, 1))
+                    grain[key] = grain.get(key, 0) + 1
+                t.uv1 = box_uv(t, dens[mat] if d is None else d)
             counts[mat] += len(tris)
         elif mat in CARBON_WEAVES:
             for t in tris:
@@ -2766,7 +3176,13 @@ def project_details(pieces, tmpl, report):
             counts[mat] += len(tris)
     report["detail maps"] = (", ".join(f"{m} UV1 {d:.0f} per metre" for m, d in dens.items()) +
                              f", carbon_fiber UV0 {carbon[True]:.0f} inside / {carbon[False]:.0f} outside (the "
-                             f"donor's); triangles: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+                             f"donor's); triangles: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) +
+                             source_note)
+    if SOURCE_FIRST:
+        report["detail maps (source)"] = (
+            "FM2023's grain size (its normal map's frequency x PARAM_UV_SCALE over set 1, 2 a metre) in FM4's map: " +
+            (", ".join(f"{n} {m} {d} a metre ({k})" for (n, m, d), k in sorted(grain.items())) or "none") +
+            "; the rest at the donor's density")
 
 
 def _clip(poly, axis, bound, keep_above):
@@ -2923,7 +3339,7 @@ def cockpit_material(mat):
     if fam == "label":
         return "badge", sw(0, (64, 64, 64))
     if fam == "carbon":
-        return "carbon_fiber", CARBON[:3] + (91,)
+        return ("carbon_fiber2" if carbon_matte(mat) else "carbon_fiber"), CARBON[:3] + (91,)
     if fam == "chrome" or (fam == "metal" and col and _luma(col) > 180):
         return "chrome", sw(0, (205, 205, 210))
     if fam == "metal":
@@ -3101,7 +3517,7 @@ def fm4_material(mat, part, lod, interior, clear_marker=False):
     if fam == "screen":
         return "black_glass", (8, 8, 10, 255)
     if fam == "carbon":
-        return "carbon_fiber", CARBON
+        return ("carbon_fiber2" if carbon_matte(mat) else "carbon_fiber"), CARBON
     if fam == "wheelpaint":
         return "matte_colors", RIM_SILVER
     if fam == "interiorlod":
@@ -3133,6 +3549,9 @@ def fm4_material(mat, part, lod, interior, clear_marker=False):
         return "matte_colors", rgba
     b = mat.base.lower()
     if "\\plastic\\" in b or "\\paint\\" in b:
+        r = source_roughness(mat)
+        if r is not None and r >= PLASTIC_MATTE_FROM:
+            return "matte_colors", rgba        # SOURCE_FIRST: a plastic FM2023 draws matte (PLASTIC_MATTE_FROM)
         return "black_glass", rgba             # gloss black plastic / paint: FM4's opaque glossy black
     return "black", rgba
 
@@ -3223,6 +3642,11 @@ class Source:
         self.brake_badge_fit = bool(car.get("brake_badge_fit"))      # fit_badge_ink
         self.solid_grilles = bool(car.get("solid_grilles"))          # grille_solid, GRILLE_BACKING
         self.angle_normals = bool(car.get("angle_normals"))          # smooth_normals_subset
+        # SOURCE_FIRST: FM2023's own vertex normals on the car's own files (source_mesh_normals; build sets it, FM2023 only)
+        self.source_normals = False
+        # SOURCE_FIRST: the driver's hip from the skeleton's anchor_butt (driver_controls; build sets it)
+        self.hip_from_source = False
+        self.headroom = None             # the roof over the built hip (driver_controls), metres
         self.wheel_badge_masks = bool(car.get("wheel_badge_masks"))
         self.wheel_tint_badges = bool(car.get("wheel_tint_badges"))     # emblem_picture mask_only
         self.brakes_on_axle = bool(car.get("brakes_on_axle"))           # build_brakes
@@ -3636,7 +4060,9 @@ class Source:
         tex = None                       # FM2023 pictures (the defroster's wires), opened when needed
         clear_decals = []                # outside lower-detail decals left out (outside_clear_decal)
         details = Counter()              # outside details baked (outside_detail), triangles by file and material
+        self.normal_counts = Counter()   # SOURCE_FIRST: meshes / triangles on FM2023's own normals (source_mesh_normals)
         self.kits = OrderedDict()
+        self.file_rel = {}               # file key -> the path it was loaded from (same-named files, below)
         from_ao = {}                     # parts_from car -> its (ao_uses, ao_maps)
         for rel, data, ctx in self.load_entries():
             low = rel.lower()
@@ -3682,6 +4108,19 @@ class Source:
             if part is None and not kit:
                 self.left_out[base] += 1
                 continue
+            fbase = base                 # the file's own name (its AO map's key)
+            # only a file from another path: a reader may yield one path twice on purpose (FH5's PrimaryLights/glassrfl_a,
+            # the second the lens a registry add_meshes names), and the second replaced the first before this key existed
+            if ctx is None and not kit and base in self.files and self.file_rel.get(base, rel) != rel:
+                # a second file of a name already loaded keys as "<folder>/<name>" (registry part_map,
+                # file:material keys): the hypercar has Exterior/BumperF/wing_a (the nose's four moving
+                # blades) and Exterior/Trunk/wing_a (the rear wing). Under one key the second replaced
+                # the first and kept its moving-part map by mesh number: the nose blades were gone and
+                # the rear wing's stands moved on their bones. No other port has two files of one name
+                base = f"{low.rsplit('/', 2)[-2]}/{fbase}"
+                part = self.part_map.get(base, part)
+                self.report["same-named files"] = ", ".join(filter(None, (
+                    self.report["same-named files"] if "same-named files" in self.report else "", f"{rel} as {base}")))
             md = data if isinstance(data, modelbin.Model) else modelbin.Model(data)
             self.skeleton = self.skeleton or md.bones
             mats = {mid: self.lib.resolve(name, md.material_data[mid]) for mid, name in md.materials.items()}
@@ -3796,8 +4235,8 @@ class Source:
                     aomap = f_maps.get(f_uses.get(base, ""))
                     ao_key = None
                 else:
-                    ao_key = (ao_uses.get(base, "") if self.reader is None else
-                              ao_uses.get(base) or ao_uses.get(self.reader.real.get(base, ""), ""))
+                    ao_key = (ao_uses.get(fbase, "") if self.reader is None else
+                              ao_uses.get(fbase) or ao_uses.get(self.reader.real.get(fbase, ""), ""))
                     aomap = ao_maps.get(ao_key)
                 if aomap and mat.family == "paint":
                     aomap = self.paint_ao.get(ao_key, aomap)
@@ -3817,8 +4256,18 @@ class Source:
                               else md.triangle_uvs(m, GRILLE_UVSET) or md.triangle_uvs(m, 0))
                 livery = md.triangle_uvs(m, LIVERY_UVSET) if mat.family == "paint" and not interior else None
                 morph = md.triangle_morphs(m) if not interior else None
+                # SOURCE_FIRST: FM2023's own normals on the car's own files (placed by a translation and the z flip only); a
+                # parts_from file (moved by its map or warp) and a mesh without them keep smooth_normals_subset's
+                own_n = source_mesh_normals(md, m) if self.source_normals and ctx is None and not needle else None
+                if self.source_normals and ctx is None and not needle:
+                    self.normal_counts["meshes" if own_n is not None else "meshes recomputed"] += 1
+                    if own_n is not None:
+                        self.normal_counts["triangles"] += len(own_n[0]) // 9
+                        self.normal_counts["triangles turned"] += own_n[1]
+                    else:
+                        self.normal_counts["triangles recomputed"] += m["count"] // 3
                 tris = []
-                for tri in md.triangles(m):
+                for ti, tri in enumerate(md.triangles(m)):
                     if ctx is None:
                         p = [(x, y + self.dy, -z + self.dz) for x, y, z in tri]
                     elif lin is not None:
@@ -3836,6 +4285,9 @@ class Source:
                             a = [1.0 - (1.0 - v) * PAINT_AO for v in a]
                         ao = (a[0], a[2], a[1])
                     t = Tri((p[0], p[2], p[1]), mat, ao)
+                    if own_n is not None:
+                        a_, o_ = own_n[0], 9 * ti
+                        t.n = [tuple(a_[o_:o_ + 3]), tuple(a_[o_ + 3:o_ + 6]), tuple(a_[o_ + 6:o_ + 9])]
                     if screen is not None:
                         q = next(screen)
                         t.uv0 = (q[0], q[2], q[1])
@@ -3886,19 +4338,28 @@ class Source:
                 if not kit and bone is not None and bone["name"] in self.bone_parts:
                     self.mesh_part[(base, len(meshes))] = self.bone_parts[bone["name"]]
                 meshes.append((m["name"], frozenset(lv), tris))
-            # normals: per file, each mesh smoothed with the meshes of its lowest level
+            # normals: per file, each mesh smoothed with the meshes of its lowest level (SOURCE_FIRST: the triangles with
+            # FM2023's own normals keep them; their faces still count for their neighbours')
             for lvl in "012345":
                 group = [t for _, lv, ts in meshes if lvl in lv for t in ts]
-                own = [t for _, lv, ts in meshes if min(lv) == lvl for t in ts]
+                own = [t for _, lv, ts in meshes if min(lv) == lvl for t in ts if t.n is None]
                 if own:
                     smooth_normals_subset(group, own, self.angle_normals)
             (self.kits if kit else self.files)[base] = (part, interior, meshes)
+            if not kit:
+                self.file_rel[base] = rel
         if tex is not None:
             tex.close()
         if clear_decals:
             self.report["outside decals left out (LOD1-5)"] = ", ".join(clear_decals)
         if details:
             self.report["outside details as decals"] = ", ".join(f"{k} {v}" for k, v in sorted(details.items()))
+        if self.source_normals:
+            nc = self.normal_counts
+            self.report["normals (source)"] = (
+                f"FM2023's own on {nc['meshes']} meshes, {nc['triangles']} triangles ({nc['triangles turned']} turned to "
+                f"the winding written); recomputed on {nc['meshes recomputed']} meshes without them "
+                f"({nc['triangles recomputed']} triangles), parts_from files, needles and generated geometry")
         missing = sorted(set(kit_bases) - set(self.kits))
         if missing:
             raise ConvError(f"registry kits name FM2023 part files the car does not have: {missing}")
@@ -4532,12 +4993,15 @@ class Source:
 
     def metal_badges(self):
         """Registry metal_badges: a badge picture whose metal parts (its rmao map's green) are drawn in rgb, at every level.  The
-        2021 AMG ONE's rear roundel at the foot of the fin (trunkBadge_a, mer_badge_014:
-        Mercedes-Benz, star and wreath) is a mirror-metal disc round a rough star and lettering,
-        the whole tinted 0.007 (linear); FM4's paint shader has no metal, so the tint drew it
-        black, unseen on the black strip under it. Where the green is, rgb; elsewhere the
-        picture x the tint, as before; the new picture from virtual_textures, the tint then 1.
-        Its lower levels are baked too (Mat.outside): flat they were the black mean."""
+        2021 AMG ONE's rear roundel at the foot of the fin (trunkBadge_a, mer_badge_014: Mercedes-Benz, star and
+        wreath) is a mirror-metal disc round a rough star and lettering, the whole tinted 0.007 (linear); FM4's
+        paint shader has no metal, so the tint drew it black, unseen on the black strip under it. Where the green
+        is, rgb; elsewhere the picture x the tint, as before; the new picture from virtual_textures, the tint then
+        1. Its lower levels are baked too (Mat.outside): flat they were the black mean. A flat base (flat_texture_*:
+        the hypercar's steering-wheel roundel, its speedmark only in the normal map and rmao, a near-black tint) is
+        its flat colour at the rmao's size. A badge in the cockpit stays a cockpit label (the interior sheet,
+        bake_decals): only an outside one is cut out on the outside sheet (Mat.outside / off_paint). The texel loop
+        in C when the library is there (newer_native.metal_badge), _metal_badge_py the reference."""
         if not self.metal_badge_cfg:
             return
         tex = TexCache(self.lib, self.zip)
@@ -4554,19 +5018,21 @@ class Source:
                 rp = m.eff.get(PARAM_RMAO_TEXTURE, (None, None))[1]
                 if bp not in done:
                     got, rm = tex.get(bp), tex.get(rp)
+                    if got is None and rm is not None and tex.flat(bp) is not None:
+                        got = (rm[0], rm[1], bytes(int(round(v)) for v in tex.flat(bp)) * (rm[0] * rm[1]))
                     if got is None or rm is None:
                         raise ConvError(f"registry metal_badges: {base} {m.name} has no base or rmao picture")
                     tw, th, px = got
                     rw, rh, rpx = rm
                     tint = label_tint(m.eff)
-                    lut = [[_srgb(tint[k] * _lin(v)) for v in range(256)] for k in range(3)]
-                    buf = bytearray(px)
-                    for y in range(th):
-                        for x in range(tw):
-                            o = (y * tw + x) * 4
-                            g = rpx[((y * rh // th) * rw + x * rw // tw) * 4 + 1] / 255.0
-                            for k in range(3):
-                                buf[o + k] = round(cfg["rgb"][k] * g + lut[k][px[o + k]] * (1 - g))
+                    lut = [_srgb(tint[k] * _lin(v)) for k in range(3) for v in range(256)]
+                    nat = _newer_native()
+                    buf = nat.metal_badge(px, tw, th, rpx, rw, rh, lut, cfg["rgb"]) if nat else None
+                    if buf is None or nat.CHECK:
+                        ref = _metal_badge_py(px, tw, th, rpx, rw, rh, lut, cfg["rgb"])
+                        if buf is not None:
+                            nat.check("metal_badge", bytes(buf), bytes(ref))
+                        buf = ref
                     path = f"{base}_{m.name}_metal".lower()
                     self.virtual_textures[path] = (tw, th, bytes(buf))
                     done[bp] = path
@@ -4574,7 +5040,8 @@ class Source:
                 eff[modelbin.PARAM_COLOUR] = (1, (1.0, 1.0, 1.0, 1.0))
                 eff[modelbin.PARAM_BASE_TEXTURE] = (6, done[bp])
                 clone = Mat(m.name, m.base, m.shader, m.family, m.colour, eff)
-                clone.outside, clone.off_paint = True, True      # cut out (outside_detail): its lower levels are quads
+                if not interior:
+                    clone.outside, clone.off_paint = True, True  # cut out (outside_detail): its lower levels are quads
                 for t in ts:
                     t.src = clone
                     # the picture's own repeat: the roundel's v runs -0.98..0, past DECAL_UV_LIMIT, so it had stayed flat
@@ -4945,6 +5412,60 @@ def damage_word(d):
     f0 = max(-1023, min(1023, int(round(x * 1023))))
     f2 = max(-511, min(511, int(round(z * 511))))
     return struct.pack(">I", (f0 & 0x7FF) | ((f1 & 0x7FF) << 11) | ((f2 & 0x3FF) << 22))
+
+
+FM4_DAMAGE_CAR = "AUD_R8V10_10"      # registry fm4_damage: FM4's standard damage response (5 / 35 / 98 mph, 249 of 314 cars)
+
+
+def fm4_damage_table(ca, donor):
+    """carattribs text with FM4 car `donor`'s three <DamageScalars>, <DamageScrape>, <PartDropGlobalScalar> and
+    <CarDebris> in place of the template's (registry fm4_damage); the template's partDrop rows kept. Read from
+    the player's FM4 files on every build."""
+    other = model3car.donor_files(model3car.template_files(donor))["carattribs.xml"].decode("latin-1")
+    nl = "\r\n" if "\r\n" in ca else "\n"
+    rows = re.findall(r"<DamageScalars\b[^>]*/>", other)
+    mine = list(re.finditer(r"<DamageScalars\b[^>]*/>", ca))
+    if len(rows) != 3 or len(mine) != 3:
+        raise ConvError(f"registry fm4_damage: {len(rows)} DamageScalars rows in {donor}, {len(mine)} in the car's "
+                        f"carattribs (three each expected)")
+    for m, row in reversed(list(zip(mine, rows))):
+        ca = ca[:m.start()] + row + ca[m.end():]
+    for pat in (r"<DamageScrape\b[^>]*/>", r"<PartDropGlobalScalar\b[^>]*/>", r"<CarDebris\s*/>|<CarDebris>.*?</CarDebris>"):
+        theirs = re.search(pat, other, re.S)
+        if theirs is None or not re.search(pat, ca, re.S):
+            raise ConvError(f"registry fm4_damage: {pat[:22]} missing in {donor} or in the car's carattribs")
+        block = re.sub(r"\r?\n", nl, theirs.group(0))
+        ca = re.sub(pat, lambda _: block, ca, count=1, flags=re.S)
+    return ca
+
+
+def fm4_damage_dents(files, media, rep, known=None):
+    """{name: bytes} of the car's model files with every body file's dent words made by dentsynth
+    (registry fm4_damage): FM4's look, a word from each vertex's position, the same for a point in
+    every part, LOD and the cockpit's copies; FM2023's own morph words replaced. Brake files untouched."""
+    import car_native
+    import dentsynth
+    lod0 = next((n for n in files if n.lower() == f"{media.lower()}_lod0.carbin"), None)
+    if lod0 is None:
+        raise ConvError(f"registry fm4_damage: no {media.lower()}_lod0.carbin among the car's files")
+    fr = dentsynth.frame(carbin.Carbin.parse(files[lod0]), car_native.dent_box)
+    seed = dentsynth.seed_of(media)
+    out = {}
+    lines = []
+    for n, d in files.items():
+        if not n.lower().endswith(".carbin") or re.search(r"caliper|rotor", n.lower()):
+            out[n] = d
+            continue
+        cb = carbin.Carbin.parse(d)
+        added = dentsynth.add_pools(cb)
+        made = dentsynth.apply(cb, fr, seed, car_native.dent_words)
+        d = cb.to_bytes()
+        for p in carbin.check(carbin.Carbin.parse(d), strict_rev=carbin.FM4, known_materials=known):
+            raise ConvError(f"{n}: the dent words fail the FM4 checks: {p}")
+        lines.append(f"{n} {made:,} vertices" + (f" (words given to {', '.join(added)})" if added else ""))
+        out[n] = d
+    rep["dents"] = "; ".join(lines) + f"; seed {seed:08x} (registry fm4_damage, dentsynth)"
+    return out
 
 
 def decode_damage_word(w):
@@ -8932,6 +9453,19 @@ PAINT_STRIPE_POINT_CLEAR = 12    # texels of the outside sheet: the lettering's 
 PAINT_STRIPE_OFF_GROW = 1.5      # texels past the stripes' fill within which other parts' paint leaves the livery layout
 
 
+def _cover_probe_py(tris, size, cover):
+    """build_models' stripe_schemes off_shared test in Python (the reference; newer_native.cover_probe): per face (its
+    livery UVs, 0..1) 1 when a corner, an edge's middle or the centre lies on a texel of cover whose alpha is not 0."""
+    out = bytearray(len(tris))
+    for j, liv in enumerate(tris):
+        probe = list(liv) + [tuple((liv[i][k] + liv[(i + 1) % 3][k]) / 2 for k in range(2)) for i in range(3)] + \
+            [tuple(sum(c[k] for c in liv) / 3 for k in range(2))]
+        if any(0.0 <= u < 1.0 and 0.0 <= v < 1.0 and cover[(int(v * size) * size + int(u * size)) * 4 + 3]
+               for u, v in probe):
+            out[j] = 1
+    return bytes(out)
+
+
 def build_models(src, template, media, eye, report, lib, donor, own_dash=True, kits=None, gauges=None):
     """{file: bytes} of the car's models and textures, plus facts for the database (lamps, steering wheel).
     gauges: the registry's analog gauges (needle_parts), else the template's cockpit records stay."""
@@ -8980,6 +9514,30 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
             else:
                 t.uv = (cell, cell, cell)
                 n["paint swatch (no livery)"] += 1
+        if STRIPE_OFF_SHARED and atlas.opaque:
+            # registry stripe_schemes "off_shared": other paint whose livery UVs lie on the stripes' opaque
+            # texels would show the stripe colour: FM2023's layout can give a fin's outer face (carPaint) the
+            # same chart as its inner face (carPaint_secondary), the hypercar's front fender blades orange
+            # outside as well as in the intakes. Those faces take the plain paint cell, as paint_stripes'
+            # other parts: tested at corners, edge middles and centre on the opaque fill grown
+            # PAINT_STRIPE_OFF_GROW more. Unset, such faces keep the livery layout, as on the cars before it
+            size = atlas.ext_size
+            cover = bytearray(size * size * 4)
+            fill_opaque(cover, size, atlas.opaque, (255, 255, 255, 255), atlas.opaque_grow + PAINT_STRIPE_OFF_GROW)
+            faces = [t for t in outside
+                     if t.src.name.lower() not in STRIPE_MATERIALS and t.uv != (cell, cell, cell)]
+            nat = _newer_native()
+            hits = nat.cover_probe([t.uv for t in faces], size, cover) if nat else None
+            if hits is None or nat.CHECK:
+                ref = _cover_probe_py([t.uv for t in faces], size, cover)
+                if hits is not None:
+                    nat.check("cover_probe", hits, ref)
+                hits = ref
+            for t, hit in zip(faces, hits):
+                if hit:
+                    t.uv = (cell, cell, cell)
+                    n["livery layout"] -= 1
+                    n["paint swatch (its livery UVs on a stripe's texels: stripe_schemes off_shared)"] += 1
         report["livery"] = (f"FM2023's livery layout (TEXCOORD {LIVERY_UVSET}) as the paint's UV0, in place (the "
                             f"masks' texture space); swatch cells {atlas.cell} texels of {SHEET}, {atlas.cols} a row "
                             f"at {atlas.grid}, clear of the masks; paint triangles (all LODs, kits included): " +
@@ -9111,9 +9669,12 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
                                float(src.relief_metals.get("relief", 1.0)))[2], FORGED_SIZE)
     tex.close()
     project_details(pieces, tmpl, report)
+    if SOURCE_FIRST:
+        source_lamps(pieces, report)
     # FM4's tiling grille: a box projection of each triangle at the donor's own tiling density
     density = tiling_density(tmpl["lod0"], "grille1_alpha", which="lod0")
     n_grille, n_hex, n_planar = 0, 0, 0
+    n_source = Counter()        # SOURCE_FIRST: (FM2023 material, its UV factor) -> grille1 triangles on FM2023's mapping
     for (part, mat, sw, _), (levels, tris) in pieces.lists.items():
         if mat not in ("grille1_alpha", "grille2_alpha"):
             continue
@@ -9149,6 +9710,14 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
                     and all(isinstance(r, (int, float)) and r for r in rep)):
                 t.uv = tuple((q[1] * rep[1], q[0] * rep[0]) for q in t.uv0)
                 n_hex += 1
+            elif (SOURCE_FIRST and t.uv is None and mat == "grille1_alpha" and t.uv0 is not None
+                  and all(isinstance(r, (int, float)) and r for r in rep)
+                  and source_grille_scale(t.src, mat) is not None):
+                # SOURCE_FIRST: FM4's diamond mesh on FM2023's own grille mapping (set 1 x PARAM_UV_SCALE), scaled so a
+                # diamond covers what one of FM2023's openings does (source_grille_scale); U and V as FM2023's
+                k = source_grille_scale(t.src, mat)
+                t.uv = tuple((q[0] * rep[0] * k, q[1] * rep[1] * k) for q in t.uv0)
+                n_source[(t.src.name, round(k, 3), tuple(rep))] += 1
             elif t.uv is None and t.fn is not None:
                 a = max(range(3), key=lambda k: abs(t.fn[k]))
                 u_ax, v_ax = {0: (2, 1), 1: (0, 2), 2: (0, 1)}[a]
@@ -9158,7 +9727,11 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
                 t.uv = [(0.0, 0.0)] * 3
     report["grilles"] = (f"{n_hex} honeycomb triangles (grille2_alpha) on FM2023's own grille mapping; {n_grille} "
                          f"box-projected at {density:.2f} repeats per metre (the donor's grille1_alpha)" +
-                         (f"; {n_planar} of them across their mesh's own plane (registry grille_planar)" if n_planar else ""))
+                         (f"; {n_planar} of them across their mesh's own plane (registry grille_planar)" if n_planar else "") +
+                         ("; source first, grille1_alpha on FM2023's own mapping: " +
+                          ", ".join(f"{n} {v} triangles (FM2023 {r[0]:g} x {r[1]:g} a set-1 unit, x {k}: "
+                                    f"{FM2023_UV1_PER_M * r[0] * k:.1f} x {FM2023_UV1_PER_M * r[1] * k:.1f} FM4 tiles a metre)"
+                                    for (n, k, r), v in sorted(n_source.items())) if n_source else ""))
     if src.solid_grilles or src.grille_backing:
         # registry solid_grilles: a honeycomb FM2023 draws solid (grille_solid:
         # the cells only in its normal and roughness maps) keeps FM4's cut-out
@@ -12111,6 +12684,53 @@ def rim_grips(cockpit):
     return None
 
 
+# Where FM4 puts the hood (bonnet) camera [V: windscreen_base on the 260 of FM4's own disc cars with a
+# `glassF` part against their CameraOverrides, FM4ever; had 0.236 / -0.015 from 56 cars measured over the
+# whole screen's width]: CCamHood stands at (0, HOOD_CAM_FIXED[0] + CamHoodHeightOffset, HOOD_CAM_FIXED[1] +
+# CamHoodZOffset) in the car's frame (+z forward: model z negated), and FM4's artists put it a fixed way from
+# the windscreen's base: HOOD_CAM_UP above it (median; MAD 1.9 cm) and HOOD_CAM_FWD ahead (2.9 cm behind; MAD
+# 4.8 cm), HOOD_CAM_BAND their 10th..90th percentiles. The donor's pair fits the donor's windscreen: kept on
+# another body the camera sat 0.10-0.25 m behind or ahead of the port's screen on about ten ports. FM2023's
+# car files hold no camera at all (its Locators.xml carLocator_hood is the bonnet's pin). HOOD_CAM_COLUMNS:
+# FM4's own range of the two columns (501 of its 503 rows; a value outside is clamped and said)
+HOOD_CAM_FIXED = (0.45, 0.6)
+HOOD_CAM_UP, HOOD_CAM_FWD = 0.215, -0.029
+HOOD_CAM_BAND = ((0.182, 0.265), (-0.123, 0.128))
+HOOD_CAM_COLUMNS = {"CamHoodHeightOffset": (0.235, 0.866), "CamHoodZOffset": (-0.6, 0.978)}
+HOOD_CAM_GLASS_X = 0.45              # the windscreen's points this near the centre line (a wide screen's corners curve down)
+HOOD_CAM_GLASS_LOW = 0.04            # its lowest this many metres: the base
+# the near (FollowLow) and far (FollowHigh) chase cameras' CameraOverrides columns (registry chase_camera)
+CHASE_CAM_COLUMNS = ("CamFollowLowHeightOffset", "CamFollowLowRadiusOffset", "CamFollowLowTargetYOffset",
+                     "CamFollowHighHeightOffset", "CamFollowHighRadiusOffset", "CamFollowHighTargetYOffset")
+
+
+def windscreen_base(carbins):
+    """(y, forward) of the built windscreen's base (model space; forward = -z): the LOD0 points of the `glassF` part within
+    HOOD_CAM_GLASS_X of the centre line, those within HOOD_CAM_GLASS_LOW of the lowest, averaged; from the first of
+    `carbins` (built .carbin bytes: the cockpit file, then LOD0) that has such a part; or None."""
+    for data in carbins:
+        if not data:
+            continue
+        for p in carbin.Carbin.parse(data).model.parts:
+            if p.name.lower() != "glassf" or not p.pool_lod0.count:
+                continue
+            o = struct.unpack(">9f", p.xform)
+            mx = math.sqrt(sum(v * v for v in o[6:9]))
+            pts = []
+            for i in range(p.pool_lod0.count):
+                x, y, z, s = struct.unpack_from(">4h", p.pool_lod0.data, i * p.pool_lod0.stride)
+                k = s / 32767 * mx / 32767
+                q = (x * k + o[0], y * k + o[1], z * k + o[2])
+                if abs(q[0]) < HOOD_CAM_GLASS_X:
+                    pts.append(q)
+            if not pts:
+                continue
+            low = min(q[1] for q in pts)
+            base = [q for q in pts if q[1] < low + HOOD_CAM_GLASS_LOW]
+            return (sum(q[1] for q in base) / len(base), -sum(q[2] for q in base) / len(base))
+    return None
+
+
 def own_dash(zp, media, report, paths=False, arcs=False, static_defaults=False, curves=False):
     """{file: bytes} of digitalgauge\\: the FM2023 car's own dash page (UI\\<MediaName>.xaml) as an FM4 scene with
     its textures (xamldash.py).  Nothing of another car is used.
@@ -13010,6 +13630,11 @@ def factory_colours(zp, lib, car_id, rows, f, rep, extra=(), own=True, own_rgb=N
     classes = [(cid, ((ui >> 16) & 255, (ui >> 8) & 255, ui & 255)) for cid, name, ui in
                f.execute("SELECT ColorClassId, ColorClass, UIColor FROM List_ColorClass") if name != "Odd"]
     template = dict(rows["Combo_Colors"][0])
+    if SOURCE_FIRST and "BaseTexture" in template:
+        # SOURCE_FIRST: the car's own body texture on every colour (a colour's own sheet below where a key names one); the
+        # donor's first row is only the columns' template, and 7 of FM4's 503 cars give colour 1 a texture of their own
+        # (nodamage_black.tga, ...), which a port does not ship
+        template["BaseTexture"] = "nodamage.tga"
     # registry stripe_schemes "channel": the scheme slot that holds the stripe paint (default STRIPE_SLOT_CHANNEL, the livery
     # slot 0x2): e.g. accent strips in carPaint_secondary, ManufacturerColors.bin's secondary slot 0xf00
     # (its silver scheme's burnt orange; the green schemes repeat the body paint there, the carbon schemes a carbon)
@@ -13423,9 +14048,13 @@ def build(args):
     global STRIPE_LIVERY, DIAL_FACES, PAINT_STRIPES, PAINT_BAND_POINT_MATERIALS, PAINT_BAND_BLACK, STRIPE_BADGES_CUT
     global PAINT_BAND_SHEETS, DECAL_RECOLOUR_SHEETS, BADGE_MAX_SIDE, BRAKE_INK_BOX, STRIPE_OVERLAYS, CARBON_SHEETS
     global LIVERY_EXACT, DECAL_PART_DENSITY, BADGE_TEXTURE_DENSITY, TILE_PATTERNS, DECAL_UV_LIMIT, FH5_WHEEL_DETAIL, FH5_REVERSE_CHANNEL
-    global KITS_KEEP_STOCK, STRIPE_STICKERS_CUT
+    global KITS_KEEP_STOCK, STRIPE_STICKERS_CUT, STRIPE_OFF_SHARED, SOURCE_FIRST, SOURCE_LIB
     reg = load_registry()
     c = entry_of(reg, args.media)
+    # registry "source_first": true / false over the default (from offer SOURCE_FIRST_FROM_OFFER on)
+    SOURCE_FIRST = bool(c.get("source_first", (c.get("offer") or 0) >= SOURCE_FIRST_FROM_OFFER))
+    SOURCE_SHADER_BLOCKS.clear()
+    SOURCE_SHADER_JOIN.clear()
     KITS_KEEP_STOCK = c.get("kits_keep_stock_layout") or False
     if KITS_KEEP_STOCK is not True and not isinstance(KITS_KEEP_STOCK, (bool, list)):
         raise SystemExit(f"{c['media']}: registry kits_keep_stock_layout is true or a list of FM4 kit part names")
@@ -13473,6 +14102,7 @@ def build(args):
     FH5_WHEEL_DETAIL = game == "fh5"
     FH5_REVERSE_CHANNEL = game == "fh5"
     STRIPE_LIVERY = bool(c.get("stripe_schemes"))
+    STRIPE_OFF_SHARED = bool((c.get("stripe_schemes") or {}).get("off_shared"))
     STRIPE_MATERIALS = frozenset(m.lower() for m in (c.get("stripe_paint") or c.get("stripe_schemes") or {})
                                  .get("materials", ()))
     PAINT_STRIPES = c.get("paint_stripes") or None
@@ -13540,9 +14170,18 @@ def build(args):
     donor_id = f.execute("SELECT Id FROM Data_Car WHERE MediaName=?", (donor,)).fetchone()[0]
     mid_z, wheel_y, wheels = donor_axles(f, donor_id)
     lib = source_lib()
+    # SOURCE_FIRST reads FM2023's own textures for the grain, grille and plastic finish (FM2023 only)
+    SOURCE_LIB = lib if SOURCE_FIRST and not fm7 and not fh5 else None
     STRIPE_RGBA = (stripe_rgb(lib, c["stripe_paint"]) + (255,) if c.get("stripe_paint") else
                    STRIPE_SCHEME_CELL if c.get("stripe_schemes") else None)
     src = Source(zp, c, rep, lib)
+    # SOURCE_FIRST: FM2023's own vertex normals in place of the recomputed ones (source_mesh_normals; registry
+    # "source_normals" over the default; FM2023 only: the decoding is checked on FM2023's cars).  The registry's
+    # angle_normals then smooths only what has none of its own
+    src.source_normals = bool(c.get("source_normals", SOURCE_FIRST)) and not fm7 and not fh5
+    # SOURCE_FIRST: the driver's hip from the skeleton's anchor_butt (registry "hip_from_source" over the default); registry
+    # hip_offset_m still nudges it
+    src.hip_from_source = bool(c.get("hip_from_source", SOURCE_FIRST))
     if fm7:
         src.reader = fm7src.Reader(src.part_map.get)
     elif fh5:
@@ -13607,6 +14246,7 @@ def build(args):
     files, geo, dz = build_models(src, template, media, eye, rep, lib, donor, own_dash=dash_mode == "own", kits=kits,
                                   gauges=gauges)
     lib.close()
+    SOURCE_LIB = None
     # The hands: FM4 poses them against the anchor (PartId 9), which on FM4's own cars sits a
     # fixed way from the rim's 9 and 3 o'clock grips: 5-11 cm above (mostly about 6) and 0.5-4 cm
     # in front, on its x (18 disc cars; the R8: 5.6 cm above, 1.6 cm in front). So the anchor
@@ -13652,6 +14292,8 @@ def build(args):
             f"model z {anchor[2]:+.4f}, the cut's camera at z {anchor[2] + 0.6645:+.4f}")
     cars_dir = stage / "media" / "cars" / media
     cars_dir.mkdir(parents=True, exist_ok=True)
+    if c.get("fm4_damage"):
+        files = fm4_damage_dents(files, media, rep)
     for name, data in files.items():
         (cars_dir / name).write_bytes(data)
     wdir = stage / "media" / "wheels" / media
@@ -13732,8 +14374,15 @@ def build(args):
         # registry "driver_pose" {"BodyScale": s, "BodyLean": l}: the third-person driver's size and lean (carattribs <Driver>;
         # FM4's own cars 0.9-1.1 and 0-0.24), for a cabin lower than the donor's (the V12 hybrid's roof 0.81 m over the
         # hip against its donor's 0.86: the donor's 1.085 driver's helmet came through the roof in the pre-race shots).  Unset,
-        # the donor's, as every port before
-        for k, val in (c.get("driver_pose") or {}).items():
+        # the donor's, as every port before.  SOURCE_FIRST: FM4's most common pair (BodyScale 1.0 on 52 % of its cars,
+        # BodyLean 0 on 75 %; FM2023 has neither) under the registry's
+        pose = dict(c.get("driver_pose") or {})
+        pose_how = {k: "registry driver_pose" for k in pose}
+        if SOURCE_FIRST:
+            for k, val in (("BodyScale", 1.0), ("BodyLean", 0.0)):
+                if k not in pose:
+                    pose[k], pose_how[k] = val, "FM4's most common, source first"
+        for k, val in pose.items():
             if k not in ("BodyScale", "BodyLean"):
                 raise ConvError(f"registry driver_pose: {k} (BodyScale, BodyLean)")
             md2 = re.search(r"<Driver\b[^>]*>", ca)
@@ -13742,7 +14391,19 @@ def build(args):
             if n2 != 1:
                 raise ConvError(f"registry driver_pose: no {k} in the donor's <Driver>")
             ca = ca.replace(tag2, new2, 1)
-            rep["car attributes"] += f"; driver {k} {float(val):g} (registry driver_pose)"
+            rep["car attributes"] += f"; driver {k} {float(val):g} ({pose_how[k]})"
+    # the driver's headroom (driver_controls' measure) against FM4's own cabins, every port (a report line: no pack changes)
+    if src.headroom is not None:
+        md3 = re.search(r"<Driver\b[^>]*>", ca)
+        sc_ = re.search(r'BodyScale="(-?[\d.]+)"', md3.group(0)) if md3 else None
+        ln_ = re.search(r'BodyLean="(-?[\d.]+)"', md3.group(0)) if md3 else None
+        low_ = src.headroom < HEADROOM_LOW and not (ln_ and float(ln_.group(1)) > 0)
+        rep["driver headroom"] = (
+            f"{'WARNING: a low cabin with an upright driver; ' if low_ else ''}the roof {src.headroom:.3f} m over the hip "
+            f"(BodyScale {sc_.group(1) if sc_ else '?'}, BodyLean {ln_.group(1) if ln_ else '?'}); FM4's closed cars: 10th "
+            f"percentile 0.83, median 0.93, lowest 0.686; under {HEADROOM_LOW} FM4 leans its driver (about 0.12, scale 0.96)")
+    else:
+        rep["driver headroom"] = "no roof over the hip (an open car, or the template's driver controls)"
     # the driver's shifting: paddles on a car with them (the registry's "paddle_shift"; FM4's
     # own cars set HasPaddleShifter on the GT-R SpecV, M6 '10, 333 SP, B09, Thunderbird; the
     # driver otherwise works a lever) the hands' spread on the rim: carattribs
@@ -13807,7 +14468,13 @@ def build(args):
         rep["car attributes"] += (f"; the driver's side is the donor's mirror (anchor x {anchor[0]:+.3f}, the donor's "
                                   f"{d_x[0]:+.3f})" + (f": ButtOffset.x {mb.group(1)} mirrored"
                                                        if mb and float(mb.group(1)) else ""))
-    if c.get("damage_table"):
+    if c.get("fm4_damage"):
+        # registry fm4_damage: FM4's standard damage response (FM4_DAMAGE_CAR's DamageScalars, DamageScrape,
+        # PartDropGlobalScalar and CarDebris crumbs) whatever the donor carries (the DLC donors' weak rows, the Veyron's,
+        # all zeros), the donor's partDrop rows kept; the dent words are made by dentsynth (fm4_damage_dents)
+        ca = fm4_damage_table(ca, FM4_DAMAGE_CAR)
+        rep["car attributes"] += f"; damage response (DamageScalars, DamageScrape, PartDropGlobalScalar, CarDebris) {FM4_DAMAGE_CAR}'s"
+    elif c.get("damage_table"):
         # registry damage_table: an FM4 car whose <DamageScalars> rows and <DamageScrape>
         # replace the donor's (impact speed mph -> dent radius and depth; -3). The Veyron's
         # 60 / 120 / 180 mph rows gave the W16 hypercar a tenth of a standard car's dent at
@@ -13827,10 +14494,21 @@ def build(args):
             ca = re.sub(r"<PartDropGlobalScalar [^>]*>", lambda _: glob.group(0), ca, count=1)
         rep["car attributes"] += f"; damage table (DamageScalars, DamageScrape, PartDropGlobalScalar) {c['damage_table']}'s"
     (cars_dir / "carattribs.xml").write_bytes(ca.encode("latin-1"))
-    if c.get("shader_settings"):
+    # SOURCE_FIRST: the source's blocks (SOURCE_SHADER_BLOCKS: carbon) in place of the donor's, the registry's settings over them
+    shader_sets = {m: dict(v) for m, v in SOURCE_SHADER_BLOCKS.items()}
+    for m, vals in SOURCE_SHADER_JOIN.items():          # joined to the donor's block, as the registry's settings
+        shader_sets.setdefault(m, {}).update(vals)
+    for m, vals in (c.get("shader_settings") or {}).items():
+        shader_sets.setdefault(m, {}).update(vals)
+    if shader_sets:
         # registry shader_settings: {FM4 material: {setting: value}} added to the donor's file (FM4's per-car overrides of
         # Shared.zip's ShaderSettings\Normal.xml)
         ss = dz.get("shadersettings.xml", b"<ShaderSettings>\n</ShaderSettings>").decode("latin-1")
+        for m in SOURCE_SHADER_BLOCKS:
+            if re.search(rf"<{m}>.*?</{m}>", ss, re.S):
+                ss = re.sub(rf"[ \t]*<{m}>.*?</{m}>[ \t]*\r?\n?", "", ss, count=1, flags=re.S)
+                prev = rep.get("shader settings")
+                rep["shader settings"] = (f"{prev}; " if prev else "") + f"{m}: the source's block, {donor}'s left out"
 
         def setting(k, v):
             # a colour ([r, g, b, a]: FM4's BrakeColor and the like) or one value
@@ -13838,7 +14516,7 @@ def build(args):
                 return f'    <{k} r="{v[0]:.6f}" g="{v[1]:.6f}" b="{v[2]:.6f}" a="{v[3]:.6f}"/>\n'
             return f'    <{k} value="{v:.6f}"/>\n'
         new = {}
-        for m, vals in c["shader_settings"].items():
+        for m, vals in shader_sets.items():
             got = re.search(rf"<{m}>(.*?)</{m}>", ss, re.S)
             if got:
                 # the donor's file sets this material already (the Veyron's <tail_light> PaintScale 0.05): the registry's
@@ -13978,11 +14656,35 @@ def build(args):
     # seen from inside.  Move it by the windscreen base's offset from the donor's.  Absent: the donor's values, as
     # every port before.
     hood = c.get("hood_camera")
+    # SOURCE_FIRST: FM4's own placement against the car's built windscreen
+    # (windscreen_base, HOOD_CAM_UP / HOOD_CAM_FWD); a registry hood_camera still wins
+    wbase = windscreen_base([files.get(f"{media.lower()}_cockpit.carbin"), files.get(f"{media.lower()}_lod0.carbin")])
+    hood_how = "registry hood_camera" if hood else "the donor's"
+    if SOURCE_FIRST and not hood and wbase is not None:
+        hood_how, clamped = "FM4's placement over the built windscreen's base", []
+        for k, v in (("CamHoodHeightOffset", wbase[0] + HOOD_CAM_UP - HOOD_CAM_FIXED[0]),
+                     ("CamHoodZOffset", wbase[1] + HOOD_CAM_FWD - HOOD_CAM_FIXED[1])):
+            lo_, hi_ = HOOD_CAM_COLUMNS[k]
+            camera[k] = round(min(hi_, max(lo_, v)), 4)
+            if camera[k] != round(v, 4):
+                clamped.append(f"{k} {v:.4f} clamped to FM4's {lo_}..{hi_}")
+        if clamped:
+            hood_how += " (" + "; ".join(clamped) + ")"
     if hood:
         bad = sorted(set(hood) - {"CamHoodHeightOffset", "CamHoodZOffset", "CamHoodPitchOffset"})
         if bad:
             raise ConvError(f"registry hood_camera: unknown columns {bad}")
         camera.update({k: float(v) for k, v in hood.items()})
+    # registry "chase_camera": the chase cameras' CameraOverrides columns (CHASE_CAM_COLUMNS), which otherwise stay the
+    # donor's.  A non-zero value replaces FM4's global chase setting for that car; 0 keeps the global (502 of FM4's 503
+    # disc rows are 0, the Hummer H1 the one override).  A donor with its own row
+    # passes it on unless this key sets the columns.  Absent: the donor's values, as every port before
+    chase = c.get("chase_camera")
+    if chase:
+        bad = sorted(set(chase) - set(CHASE_CAM_COLUMNS))
+        if bad:
+            raise ConvError(f"registry chase_camera: unknown columns {bad}")
+        camera.update({k: float(v) for k, v in chase.items()})
     rep["CameraOverrides set"] = ", ".join(f"{k} {v}" for k, v in camera.items())
     # registry "wheel_id": the car's own List_Wheels ID, pinned when another port's search from 11000 + car id would end on
     # the same free id (no other newer port may name the same one)
@@ -13993,7 +14695,22 @@ def build(args):
             raise ConvError(f"registry wheel_id {c['wheel_id']} is also {dup}'s")
     rows = model3car.clone_rows(f, others, donor_id, car_id, media, c["string_names"], c["year"], c["offer"],
                                 int(c["offer_id"], 16), c["mapping_id"], lamps, rep, wheel=True, camera=camera,
-                                wheel_id=c.get("wheel_id"))
+                                wheel_id=c.get("wheel_id"), engine_id=c.get("engine_id"))
+    # the hood camera against FM4's own placement, every port (a report line: no pack changes)
+    cam_row = (rows.get("CameraOverrides") or [{}])[0]
+    if wbase is None:
+        rep["hood camera"] = f"{hood_how}; no glassF in the built cockpit / LOD0 files: not checked against FM4's placement"
+    elif "CamHoodHeightOffset" in cam_row:
+        up_ = HOOD_CAM_FIXED[0] + cam_row["CamHoodHeightOffset"] - wbase[0]
+        fw_ = HOOD_CAM_FIXED[1] + cam_row["CamHoodZOffset"] - wbase[1]
+        out_ = not (HOOD_CAM_BAND[0][0] <= up_ <= HOOD_CAM_BAND[0][1] and HOOD_CAM_BAND[1][0] <= fw_ <= HOOD_CAM_BAND[1][1])
+        warn_ = "WARNING: outside the band of FM4's own cars; " if out_ else ""
+        rep["hood camera"] = (
+            f"{warn_}CamHoodHeightOffset {cam_row['CamHoodHeightOffset']:.4f}, "
+            f"CamHoodZOffset {cam_row['CamHoodZOffset']:.4f} ({hood_how}): {up_:+.3f} m over the built windscreen's base "
+            f"(y {wbase[0]:.3f}), {fw_:+.3f} ahead of it (forward {wbase[1]:+.3f}); FM4's own cars {HOOD_CAM_UP:+.3f} / "
+            f"{HOOD_CAM_FWD:+.3f}, 10th..90th percentile {HOOD_CAM_BAND[0][0]:+.3f}..{HOOD_CAM_BAND[0][1]:+.3f} over, "
+            f"{HOOD_CAM_BAND[1][0]:+.3f}..{HOOD_CAM_BAND[1][1]:+.3f} ahead")
     dc = rows["Data_Car"][0]
     # clone_rows keeps the donor's HasLivery / HasRaceLivery (livery=False): a car with a livery flag shows
     # no player paint (the NSX white in every colour)
@@ -14022,6 +14739,7 @@ def build(args):
         rep["engine / drivetrain make"] = f"ManufacturerID -> make {dc['MakeID']} in {n_make} rows (the donor's before)"
     # the car's own factory paints (registry "colours": "fm2023"), else the donor's
     paint_swatches = []
+    donor_stripe_rows = rows.get("StripeColors")         # the donor's (factory_colours replaces the list with its own)
 
 
 
@@ -14051,9 +14769,14 @@ def build(args):
     # stripe tint over every opaque texel of the paint shader, so badges baked on the paint take the donor's
     # stripe colours: an R8's red (A40001) on colour 1 turned a port's lime-green scripts red.  Without rows the texels show
     # their own colour, as on most FM4 cars (no StripeColors)
-    if c.get("donor_stripes") is False and not c.get("stripe_paint") and not c.get("stripe_schemes"):
+    # SOURCE_FIRST: left out by default (the car's own stripes come from its own keys: stripe_paint, stripe_schemes,
+    # colours_extra "stripe", each of which writes its own rows); registry donor_stripes true keeps them
+    donor_stripes = c.get("donor_stripes", False if SOURCE_FIRST else None)
+    if (donor_stripes is False and not c.get("stripe_paint") and not c.get("stripe_schemes")
+            and (not SOURCE_FIRST or rows.get("StripeColors") is donor_stripe_rows)):
         dropped = len(rows.pop("StripeColors", None) or [])
-        rep["stripe colour"] = f"none: the donor's {dropped} StripeColors rows left out (registry donor_stripes)"
+        rep["stripe colour"] = (f"none: the donor's {dropped} StripeColors rows left out ("
+                                f"{'registry donor_stripes' if 'donor_stripes' in c else 'source first'})")
     apply_physics(f, rows, c, corners, faces, donor_id, rep)
     # the stance as built: the roof over the ground the tyres stand on against the maker's height, and each tyre
     # top's gap under its arch lip (built_stance, the audit's measure)
@@ -14442,6 +15165,57 @@ def pack_dir(args, c):
 
 
 
+SHARED_KEY_TABLES = ("Data_Engine", "Data_Drivetrain", "List_TorqueCurve")   # + every List_UpgradeEngine* / Drivetrain*
+
+
+def shared_row_problems(c, out):
+    """Engine, drivetrain and torque-curve rows of this port's database patch whose key another
+    port's patch (the other newer ports', the Horizon ports', FM4's download packs') also
+    defines with other values. FM4 merges every installed patch into one database, so such a
+    key keeps one row and the cars sharing it get the same engine: the Valkyrie, the Jesko
+    and the hypercar all on 1028. An identical row (a donor's curve copied the same) changes
+    nothing and passes. The comparison runs in SQLite (ATTACH, EXCEPT)."""
+    import sqlite3
+    own = sorted((Path(out) / c["media"] / "stage" / "media" / "db" / "patch").glob("*_merge.slt"))
+    if not own:
+        return []
+    others = [p for p in sorted((DATA / "mods" / "newer").glob("*/stage/media/db/patch/*_merge.slt"))
+              if p.parts[-6].lower() != c["media"].lower()]
+    others += [p for p in model3car.ports_patches()]
+    others += sorted((DATA / "horizon" / "fm4dlc").glob("*/main/media/db/patch/*_merge.slt"))
+    con = sqlite3.connect(f"file:{own[0]}?mode=ro", uri=True)
+    tables = [t for (t,) in con.execute("SELECT name FROM sqlite_master WHERE type='table'")
+              if t in SHARED_KEY_TABLES or t.startswith(("List_UpgradeEngine", "List_UpgradeDrivetrain"))]
+    cols = {t: [r[1] for r in con.execute(f"PRAGMA table_info([{t}])")] for t in tables}
+    problems = []
+    for i, p in enumerate(others):
+        if p.resolve() == own[0].resolve():
+            continue
+        con.execute("ATTACH DATABASE ? AS o", (f"file:{p}?mode=ro",))
+        try:
+            have = {t for (t,) in con.execute("SELECT name FROM o.sqlite_master WHERE type='table'")}
+            for t in tables:
+                if t not in have or not cols[t]:
+                    continue
+                theirs = {r[1] for r in con.execute(f"PRAGMA o.table_info([{t}])")}
+                common = [k for k in cols[t] if k in theirs]
+                key = cols[t][0]
+                if key not in theirs:
+                    continue
+                sel = ", ".join(f"[{k}]" for k in common)
+                clash = [r[0] for r in con.execute(
+                    f"SELECT [{key}] FROM (SELECT {sel} FROM main.[{t}] WHERE [{key}] IN (SELECT [{key}] FROM o.[{t}]) "
+                    f"EXCEPT SELECT {sel} FROM o.[{t}])")]
+                if clash:
+                    problems.append(f"{t} {key} {sorted(clash)[:4]}{' ...' if len(clash) > 4 else ''} also in "
+                                    f"{p.parts[-6] if 'stage' in p.parts else p.name} with other values: in game one "
+                                    f"car's row wins for both (registry engine_id / a free id)")
+        finally:
+            con.execute("DETACH DATABASE o")
+    con.close()
+    return problems
+
+
 def verify(args):
     import hzcar
     c = entry_of(load_registry(), args.media)
@@ -14466,6 +15240,8 @@ def verify(args):
                 if not (1 <= int(nb) <= 15 and 1 <= int(nk) <= 15):
                     problems.append(f"{i.filename}: burbles={int(nb)} backfires={int(nk)} (FM4 needs 1..15 of each)")
         z.close()
+    # no other port's (or download pack's) different engine / drivetrain / torque-curve row under one of this car's keys
+    problems += shared_row_problems(c, args.out)
 
 
 

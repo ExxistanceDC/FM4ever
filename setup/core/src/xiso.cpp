@@ -321,9 +321,65 @@ bool ParseXexInfo(const uint8_t* d, size_t size, XexInfo& out) {
     out.title_id = Be32(d + off + 12);
     out.disc_number = d[off + 0x12];
     out.disc_count = d[off + 0x13];
+    // The security info (its offset at 0x10): the game regions at +0x178 (NTSC-U disc 0xFF).
+    const uint32_t sec = Be32(d + 0x10);
+    if (sec >= 0x18 && sec <= size && size - sec >= 0x17C) {
+      out.regions = Be32(d + sec + 0x178);
+      out.has_regions = true;
+    }
     return true;
   }
   return false;
+}
+
+bool ParseXexPatchInfo(const uint8_t* d, size_t size, XexPatchInfo& out) {
+  if (size < 0x18 || std::memcmp(d, "XEX2", 4) != 0) return false;
+  const uint32_t count = Be32(d + 0x14);
+  bool found = false;
+  for (uint32_t i = 0; i < count && 0x18 + i * 8 + 8 <= size; ++i) {
+    const uint8_t* h = d + 0x18 + i * 8;
+    if (Be32(h) != 0x000005FF) continue;  // XEX_HEADER_DELTA_PATCH_DESCRIPTOR: size, target version, source version
+    const uint32_t off = Be32(h + 4);
+    if (off > size || size - off < 12) return false;
+    out.target_version = Be32(d + off + 4);
+    out.source_version = Be32(d + off + 8);
+    found = true;
+    break;
+  }
+  if (!found) return false;
+  const uint32_t sec = Be32(d + 0x10);
+  if (sec >= 0x18 && sec <= size && size - sec >= 0x17C) {
+    out.regions = Be32(d + sec + 0x178);
+    out.has_regions = true;
+  }
+  return true;
+}
+
+bool ReadXexPatchInfo(const fs::path& xexp, XexPatchInfo& out) {
+  std::ifstream f(xexp, std::ios::binary);
+  std::vector<uint8_t> d(0x10000);
+  f.read(reinterpret_cast<char*>(d.data()), std::streamsize(d.size()));
+  return ParseXexPatchInfo(d.data(), size_t(f.gcount()), out);
+}
+
+std::string XexRegionText(uint32_t r) {
+  if (r == 0xFFFFFFFFu) return "all regions";
+  static const struct {
+    uint32_t mask;
+    const char* name;
+  } kRegions[] = {{0xFF, "North America"}, {0x100, "Japan"},     {0x200, "China"},
+                  {0xFC00, "Asia"},        {0x10000, "Australia / New Zealand"},
+                  {0xFE0000, "Europe"},    {0xFF000000u, "other regions"}};
+  std::string s;
+  for (const auto& g : kRegions) {
+    if (r & g.mask) s += (s.empty() ? "" : ", ") + std::string(g.name);
+  }
+  return s.empty() ? "no region" : s;
+}
+
+std::string XexVersionText(uint32_t v) {
+  return std::to_string(v >> 28) + "." + std::to_string((v >> 24) & 0xF) + "." + std::to_string((v >> 8) & 0xFFFF) + "." +
+         std::to_string(v & 0xFF);
 }
 
 bool ParseXbeTitle(const uint8_t* d, size_t size, uint32_t* title) {

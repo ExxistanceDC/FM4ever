@@ -1,0 +1,80 @@
+From 7c6c65b0b47f7cacf9c8259c267c18e4ff426ba1 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] content: a root of its own for the content every profile
+ shares
+
+ContentManager::SetSharedContentRoot: XUID 0's content (Marketplace content, InstallContent's packages) lives under
+<shared root>/0000000000000000/... when one is set, in place of content_root/0000000000000000/...; package paths, the
+listing and the headers alike. Empty (the default) keeps it under content_root. shared_content_root() names the root
+in use. Profiles' own content is unchanged.
+
+The app can keep its installed packs on another drive than the saves.
+---
+ include/rex/system/xam/content_manager.h | 16 ++++++++++++++++
+ src/system/xam/content_manager.cpp       |  8 ++++----
+ 2 files changed, 20 insertions(+), 4 deletions(-)
+
+diff --git a/include/rex/system/xam/content_manager.h b/include/rex/system/xam/content_manager.h
+index 453d3b61..78adf4f5 100644
+--- a/include/rex/system/xam/content_manager.h
++++ b/include/rex/system/xam/content_manager.h
+@@ -193,7 +193,22 @@ class ContentManager {
+     path_override_ = std::move(path_override);
+   }
+ 
++  // The content shared by every profile (XUID 0: Marketplace content, InstallContent's packages) can
++  // live under a root of its own: <shared_root>/0000000000000000/... in place of
++  // content_root/0000000000000000/... Empty (the default) keeps it under content_root. Set it before
++  // the title runs.
++  void SetSharedContentRoot(std::filesystem::path shared_root) {
++    shared_root_ = std::move(shared_root);
++  }
++  const std::filesystem::path& shared_content_root() const {
++    return shared_root_.empty() ? root_path_ : shared_root_;
++  }
++
+  private:
++  // The root a XUID's content lives under: shared_root_ for XUID 0 when one is set.
++  const std::filesystem::path& RootFor(uint64_t xuid) const {
++    return xuid == 0 ? shared_content_root() : root_path_;
++  }
+   std::filesystem::path ResolvePackageRoot(uint64_t xuid, XContentType content_type,
+                                            uint32_t title_id = -1);
+   std::filesystem::path ResolvePackagePath(uint64_t xuid, const XCONTENT_AGGREGATE_DATA& data);
+@@ -209,6 +224,7 @@ class ContentManager {
+ 
+   KernelState* kernel_state_;
+   std::filesystem::path root_path_;
++  std::filesystem::path shared_root_;
+   PackagePathOverride path_override_;
+ 
+   // TODO(benvanik): remove use of global lock, it's bad here!
+diff --git a/src/system/xam/content_manager.cpp b/src/system/xam/content_manager.cpp
+index 61a90846..281f536a 100644
+--- a/src/system/xam/content_manager.cpp
++++ b/src/system/xam/content_manager.cpp
+@@ -111,8 +111,8 @@ std::filesystem::path ContentManager::ResolvePackageRoot(uint64_t xuid, XContent
+   auto content_type_str = fmt::format("{:08X}", uint32_t(content_type));
+ 
+   // Package root path:
+-  // content_root/xuid/title_id/content_type/
+-  return root_path_ / xuid_str / title_id_str / content_type_str;
++  // content_root/xuid/title_id/content_type/ (XUID 0: the shared root, when set)
++  return RootFor(xuid) / xuid_str / title_id_str / content_type_str;
+ }
+ 
+ std::filesystem::path ContentManager::ResolvePackagePath(uint64_t xuid,
+@@ -152,8 +152,8 @@ std::filesystem::path ContentManager::ResolvePackageHeaderPath(const std::string
+   std::string final_name = std::string(file_name) + ".header";
+ 
+   // Header root path:
+-  // content_root/xuid/title_id/Headers/content_type/filename.header
+-  return root_path_ / xuid_str / title_id_str / kGameContentHeaderDirName / content_type_str /
++  // content_root/xuid/title_id/Headers/content_type/filename.header (XUID 0: the shared root, when set)
++  return RootFor(xuid) / xuid_str / title_id_str / kGameContentHeaderDirName / content_type_str /
+          final_name;
+ }
+ 
+-- 
+2.56.0.windows.1
+

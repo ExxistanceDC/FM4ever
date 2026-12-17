@@ -58,27 +58,43 @@ void ApplyConfig(const fs::path& file, Layout& layout) {
     layout.paths.dlss = ResolveSetting(layout.exe_dir, *v);
   }
   if (auto v = t["fm4_require_game_stamp"].value<bool>()) layout.require_game_stamp = *v;
+  // The packs folder: the last file that names it wins, an empty value too (back to the user folder).
+  if (auto v = t[kContentRootKey].value<std::string>()) layout.content_setting = *v;
 }
 
 }  // namespace
 
-Layout ResolveLayout(const fs::path& exe_dir, const fs::path& user_override) {
+Layout ResolveLayout(const fs::path& exe_dir, const fs::path& user_override, const fs::path& user_config) {
   Layout layout;
   layout.exe_dir = exe_dir;
   layout.paths = DefaultInstallPaths(exe_dir);
   ApplyConfig(exe_dir / "fm4.toml", layout);
-  ApplyConfig(exe_dir / "fm4.user.toml", layout);
+  ApplyConfig(user_config.empty() ? exe_dir / "fm4.user.toml" : user_config, layout);
   if (!user_override.empty()) {
     layout.paths.user = user_override;
     layout.user_override = true;
   }
+  // A portable install keeps everything in its own folder: a packs folder named for it is ignored, by the game
+  // too (fm4\src\app\install_paths.h ContentRoot).
+  if (layout.paths.portable && !layout.content_setting.empty()) {
+    layout.content_ignored = layout.content_setting;
+    layout.content_setting.clear();
+  }
+  layout.paths.content =
+      layout.content_setting.empty() ? layout.paths.user : ResolveSetting(exe_dir, layout.content_setting);
   return layout;
+}
+
+bool PacksFolderMissing(const Layout& layout) {
+  if (layout.content_setting.empty()) return false;
+  std::error_code ec;
+  return !fs::is_directory(LongPath(PacksFolder(layout)) / "0000000000000000", ec);
 }
 
 // Extended-length (\\?\) forms: an installed pack holds paths up to 178 characters below the user
 // folder, past MAX_PATH for a deep install. For showing, DisplayPath().
 fs::path ContentStore(const Layout& layout) {
-  return LongPath(layout.paths.user) / "0000000000000000" / "4D530910";
+  return LongPath(PacksFolder(layout)) / "0000000000000000" / "4D530910";
 }
 
 fs::path MarkerFolder(const Layout& layout) { return LongPath(layout.paths.user) / "fm4_installed"; }

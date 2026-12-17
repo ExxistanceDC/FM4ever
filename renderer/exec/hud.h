@@ -21,6 +21,10 @@ inline std::atomic<bool> g_hide_hud{false};
 // text flickering in for the first seconds of the camera (471 of the
 // 39 600 HUD draws of frames 7801-8400 drawn, the camera on throughout).
 inline std::atomic<bool> g_hide_hud_camera{false};
+// Photo mode's own full-screen view (START, game\photo_hud.cpp): the game takes its overlay away
+// but for the focus reticle, whose draws the executor then leaves out too (Executor::PhotoReticle) - set
+// once as the view starts, cleared once as it ends.
+inline std::atomic<bool> g_photo_full_screen{false};
 
 // Test aid (fm4_debug_draw_only_vertices): when the first entry is not 0, the executor
 // draws only those indexed draws one of whose vertex buffers holds one of these vertex counts (a

@@ -3,9 +3,12 @@
 // the data root's dlss\ (fm4setup/dlss.h), where the game looks first. No GUI here: unit-tested.
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <string>
+#include <string_view>
 
 namespace fm4setup {
 
@@ -94,5 +97,122 @@ bool ImportDlssgFiles(const std::filesystem::path& picked, const std::filesystem
 // Deletes folder\sl.dlss_g.dll and folder\nvngx_dlssg.dll (only those) and the folder when it is
 // then empty.
 bool RemoveDlssgFiles(const std::filesystem::path& folder, std::string* error);
+
+// --- NVIDIA's files downloaded from NVIDIA's GitHub, on the request ---------------------------
+//
+// The DLSS page's "Download from NVIDIA", beside the file pickers (which stay for any file a player brings): the
+// files the page would otherwise import, fetched only from the pinned release of NVIDIA's own repositories (no
+// mirror; HttpsDownload's host rules, github.com and *.githubusercontent.com), checked against the SHA-256 pinned
+// here, then through the importer's own checks and copy (CheckDlssFile / ImportDlssFile, CheckDlssgFiles /
+// ImportDlssgFiles), so a downloaded file ends where an imported one does, in the same state. Nothing downloads
+// until the button is pressed, and nothing of NVIDIA's is in FM4ever's repository, release or installer.
+//
+// The pins follow the SDKs FM4ever is built with (bootstrap\toolchain.json "dlss" and "streamline"); setup's unit
+// test holds them to it: the DLSS pins to bootstrap\toolchain.lock.json's hashes of the same files, the Streamline
+// version to toolchain.json's and to kDlssgPluginVersion. To move them with a new SDK:
+//   DLSS        the tag in both addresses, the Linux file's name, kNvidiaDlssVersion, each file's size and SHA-256
+//               (the lock file's hashes once bootstrap\Install-Toolchain.ps1 has fetched the new SDK; the sizes
+//               from the files in Tools\dlss), and the licence address.
+//   Streamline  the release zip's address, size and SHA-256 (GitHub's release page lists the zip's digest), and
+//               each entry's size and SHA-256 (the files in the zip's bin/x64 folder), kNvidiaDlssgModelVersion
+//               (nvngx_dlssg.dll's file version), kDlssgPluginVersion when its major.minor moves, and the licence
+//               address.
+// then the unit test (fm4ever_setup_tests), and one real download with fm4ever_update_tool nvidia-dlss /
+// nvidia-dlssg.
+struct NvidiaFilePin {
+  const char* name;    // the file's name as the importer takes it
+  const char* url;     // where it is downloaded from: the file itself, or the zip it is in (entry)
+  const char* entry;   // its name in that zip; null: url is the file
+  uint64_t size;       // its size (uncompressed)
+  const char* sha256;  // lower-case hex
+};
+struct NvidiaZipPin {
+  const char* url;
+  uint64_t size;
+  const char* sha256;  // the whole zip's, lower-case hex
+};
+
+// NVIDIA DLSS SDK 310.9.1 (github.com/NVIDIA/DLSS, tag v310.9.1): the files in its lib/<system>/rel folders.
+inline constexpr const char* kNvidiaDlssVersion = "310.9.1";
+inline constexpr NvidiaFilePin kNvidiaDlssWindows = {
+    "nvngx_dlss.dll", "https://raw.githubusercontent.com/NVIDIA/DLSS/v310.9.1/lib/Windows_x86_64/rel/nvngx_dlss.dll",
+    nullptr, 58956912, "3975567b8943c53acce397f2b72380092f84f162d00b0d2c7d08a1025c563983"};
+inline constexpr NvidiaFilePin kNvidiaDlssLinux = {
+    "libnvidia-ngx-dlss.so.310.9.1",
+    "https://raw.githubusercontent.com/NVIDIA/DLSS/v310.9.1/lib/Linux_x86_64/rel/libnvidia-ngx-dlss.so.310.9.1", nullptr,
+    59481944, "7561f16cab74e2b7ccf791bf44bb9cc43abb44bcf78f33c5663520ad4e857e02"};
+inline constexpr const char* kNvidiaDlssLicence = "https://github.com/NVIDIA/DLSS/blob/v310.9.1/LICENSE.txt";
+
+// NVIDIA Streamline SDK 2.14.1 (github.com/NVIDIA-RTX/Streamline, release v2.14.1): frame generation's plugin and
+// model are only in the release's zip (276 MB). Its two entries are read by byte ranges (about 4 MB); the whole zip
+// only when the server won't send ranges.
+inline constexpr const char* kNvidiaStreamlineVersion = "2.14.1";
+inline constexpr NvidiaZipPin kNvidiaStreamlineZip = {
+    "https://github.com/NVIDIA-RTX/Streamline/releases/download/v2.14.1/streamline-sdk-v2.14.1.zip", 275994000,
+    "92c4d954631a1710da86ca3fa8d5034f2b9503838c95fc4ae977ae149319781b"};
+inline constexpr NvidiaFilePin kNvidiaDlssgPlugin = {
+    "sl.dlss_g.dll", kNvidiaStreamlineZip.url, "bin/x64/sl.dlss_g.dll", 636032,
+    "f4a6b2b14dcc0b1485989e430d3b4e3a44ac1800b92ba1ad74f476e64fb2b09c"};
+inline constexpr NvidiaFilePin kNvidiaDlssgModel = {
+    "nvngx_dlssg.dll", kNvidiaStreamlineZip.url, "bin/x64/nvngx_dlssg.dll", 7460976,
+    "ff6e90eb78b827927dff5b4ecc6b1c870c2e9bca29ed9f48c7d348cc9e170b82"};
+inline constexpr const char* kNvidiaDlssgModelVersion = "310.9.1";
+inline constexpr const char* kNvidiaDlssgLicence =
+    "https://github.com/NVIDIA-RTX/Streamline/blob/v2.14.1/external/ngx-sdk/license.txt";
+
+// This system's DLSS pin: Windows' DLL, Linux's library; null elsewhere (no DLSS).
+const NvidiaFilePin* NvidiaDlssPinHere();
+
+// The working folder a download uses inside the DLSS folder; removed when the download ends, however it ends.
+inline constexpr const char* kNvidiaDownloadFolder = ".download";
+
+enum class NvidiaDownloadOutcome {
+  kAdded,         // downloaded, checked and copied into the DLSS folder
+  kCancelled,     // stopped: nothing changed
+  kOffline,       // NVIDIA's GitHub couldn't be reached
+  kFailed,        // the transfer failed on the way (a stall, a reset, a reply that isn't the file, a certificate)
+  kWrongFile,     // what arrived isn't the pinned file (its size, the zip's CRC, its SHA-256)
+  kNotSigned,     // the importer's checks refused it (NVIDIA's signature, what the file says it is)
+  kDisk,          // it couldn't be written: the disk is full, most likely
+  kCopyFailed,    // the importer's copy into the folder failed (detail; a running game holding the file, say)
+  kNotAvailable,  // no HTTPS on this system
+};
+const char* NvidiaDownloadOutcomeName(NvidiaDownloadOutcome outcome);  // one word, for the log
+
+struct NvidiaDownloadResult {
+  NvidiaDownloadOutcome outcome = NvidiaDownloadOutcome::kFailed;
+  std::string message;  // for the player; empty for kAdded and kCancelled
+  std::string detail;   // for the log
+  uint64_t bytes = 0;   // received
+};
+
+class DownloadTransport;
+struct NvidiaDownloadOptions {
+  const std::atomic<bool>* cancel = nullptr;
+  std::function<void(uint64_t done, uint64_t total)> progress;  // total 0: not known yet
+  // Tests and the development tool only; FM4ever-Setup.exe sets none of these. Another transport, other pins, any
+  // https host as the first address (its redirects still held to the rules), the whole zip instead of its ranges,
+  // and a change made to a downloaded file before its checks.
+  DownloadTransport* transport = nullptr;
+  const NvidiaFilePin* dlss_pin = nullptr;
+  const NvidiaZipPin* zip_pin = nullptr;
+  const NvidiaFilePin* plugin_pin = nullptr;
+  const NvidiaFilePin* model_pin = nullptr;
+  bool any_first_host = false;
+  bool whole_zip = false;
+  std::function<void(const std::filesystem::path& file)> tamper;
+};
+
+// DLSS: this system's pinned file into folder (Windows nvngx_dlss.dll, Linux libnvidia-ngx-dlss.so.<version>).
+// The folder keeps what it had unless the download is added whole: the file is downloaded into
+// folder\.download, checked, then put in place by ImportDlssFile (a temporary name and a rename).
+NvidiaDownloadResult DownloadNvidiaDlss(const std::filesystem::path& folder, const NvidiaDownloadOptions& options = {});
+// Frame generation (Windows): the pinned sl.dlss_g.dll and nvngx_dlssg.dll out of Streamline's release zip, likewise
+// (ImportDlssgFiles).
+NvidiaDownloadResult DownloadNvidiaDlssg(const std::filesystem::path& folder, const NvidiaDownloadOptions& options = {});
+
+// Whether "Download from NVIDIA" would give something the folder lacks: nothing usable there, or a version older
+// than the pinned one. installed: the folder's file's version ("" when none is usable).
+bool NvidiaDownloadOffered(std::string_view installed, std::string_view pinned);
 
 }  // namespace fm4setup

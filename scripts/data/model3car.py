@@ -3970,7 +3970,7 @@ LEAF_ROWS = {"Combo_Engines"}
 
 
 def clone_rows(f, others, donor_id, car_id, media, names, year, offer, offer_id64, mapping_id, lamps, report,
-               wheel=False, camera=None, make_id=None, livery=False, wheel_id=None):
+               wheel=False, camera=None, make_id=None, livery=False, wheel_id=None, engine_id=None):
     import hzcar_db
     rows, keys = hzcar_db.collect(f, donor_id, hzcar_db.fm4_levels(f))
     dropped = Counter()
@@ -4044,7 +4044,15 @@ def clone_rows(f, others, donor_id, car_id, media, names, year, offer, offer_id6
     ren = {}
     for kind, t, col in (("engine", "Data_Engine", "EngineID"), ("drivetrain", "Data_Drivetrain", "DrivetrainID")):
         (old,) = keys[kind]
-        new = free(t, col, car_id, span=(kind == "engine"))
+        if kind == "engine" and engine_id is not None:
+            # registry "engine_id": the port's engine id pinned.  The search below sees FM4's tables and the Horizon
+            # ports' patches only, not the other newer ports': three newer ports all took 1028 from it (the first
+            # id over FM4's download cars' 1021-1030), so in game the last pack loaded gave all three its engine
+            new = int(engine_id)
+            if free(t, col, new, span=True) != new:
+                raise ValueError(f"registry engine_id {new}: taken in FM4's tables or another port's patch")
+        else:
+            new = free(t, col, car_id, span=(kind == "engine"))
         ren[col] = (old, new)
     for t, rs in rows.items():
         for r in rs:

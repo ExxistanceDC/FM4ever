@@ -10,6 +10,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
 #include <thread>
@@ -28,6 +29,7 @@
 #include "fm4setup/jobs.h"
 #include "fm4setup/layout.h"
 #include "fm4setup/music_folder.h"
+#include "fm4setup/packs_move.h"
 #include "fm4setup/save360.h"
 #include "fm4setup/save_restore.h"
 #include "fm4setup/scan.h"
@@ -103,7 +105,7 @@ struct StepOverlap {
 // One screen for --shots (FM4ever-Setup.exe --shots=<dir>): a page, maybe a dialog over it.
 struct ShotSpec {
   enum class Page { kInstall, kGame, kProfile, kContent, kSave, kDlss, kMusic, kOptions, kProgress, kUninstall, kUninstalling, kUninstalled } page = Page::kInstall;
-  enum class Dialog { kNone, kFound, kSpace, kReadOnly, kWrongDisc, kInstalled, kImported, kDeleteSaves, kRestoreSave, kRestored } dialog = Dialog::kNone;
+  enum class Dialog { kNone, kFound, kSpace, kReadOnly, kWrongDisc, kInstalled, kImported, kDeleteSaves, kRestoreSave, kRestored, kUpdateHelp } dialog = Dialog::kNone;
   int profile_mode = 0;  // Profile with no profile yet: 0 new, 1 360 career, 2 later
   const char* name = "";
   bool end = false;      // scrolled to the end of the page
@@ -115,7 +117,8 @@ struct ShotSpec {
   // chosen folder that is gone, 4 a chosen folder while the game runs, 5 still counting.
   int variant = 0;
   // The NVIDIA DLSS page: 0 not set up, 1 NVIDIA DLSS 4.5 added, 2 a picked file
-  // refused, 3 no NVIDIA card, 4 added but its certificate unchecked, 5 added, the game running.
+  // refused, 3 no NVIDIA card, 4 added but its certificate unchecked, 5 added, the game running: 6 downloading
+  // from NVIDIA, 7 a download from NVIDIA that failed (no network).
   int dlss = 0;
   // The update checker: 0 answered (nothing shown), 1 not asked yet (the
   // question), 2 checking, a newer version found, 3 the same with its notice hidden, 4 checking, up to date.
@@ -138,6 +141,10 @@ struct ShotSpec {
   int ports = 0;
   // The game code banner over the pages (Disc 1 and the update installed, the game code not built for this PC).
   bool code_needed = false;
+  // The packs folder's card on Install type, on a made-up install with its packs on another drive: 1 the
+  // choices, 2 asking to move them to an SD card, 3 moving, 4 moved, 5 not enough space, 6 the drive not connected,
+  // 7 asking to move them to a network drive, 8 a portable install (no card).
+  int packs = 0;
 };
 
 class SetupApp {
@@ -198,10 +205,18 @@ class SetupApp {
   void QueueUpdateZip(std::filesystem::path path);
   // From Custom music's folder dialog (any thread).
   void QueueMusicPick(std::filesystem::path path);
+  // From the packs folder's "Another folder..." dialog (any thread).
+  void QueuePacksPick(std::filesystem::path path);
+  // Tests (--move-packs=<with-saves|next-to-game|folder>): the packs folder moved as the card's Move does,
+  // without the window, after the first look; progress lines to stdout. 0 moved, 1 failed or refused (nothing
+  // changed), 2 already there.
+  int AutoMovePacks(const std::string& where, std::string* report);
+  // Tests (--uninstall=<keep-saves|delete-saves>): the uninstall as its page runs it, without the window.
+  int AutoUninstall(const std::string& saves, std::string* report);
 
  private:
   enum class Page { kInstall, kGame, kProfile, kContent, kSave, kDlss, kMusic, kOptions, kUninstall };
-  enum class Job { kNone, kScan, kInstall, kImport, kUninstall, kUpdate, kUpdateCheck, kRestore };
+  enum class Job { kNone, kScan, kInstall, kImport, kUninstall, kUpdate, kUpdateCheck, kRestore, kMovePacks };
   struct Modal {
     enum class Kind {
       kNone, kFound, kError, kInstallDone, kDeleteSaves,
@@ -221,6 +236,7 @@ class SetupApp {
     std::vector<std::string> notes;  // the update's boxes: "What's new", from the signed list
     bool release_page = false;       // kUpdateRefused: offer the release page
     bool good = false;               // kError: a plain message with a green tick (the game code put right)
+    bool info = false;               // kError: help, not an error (the update's "Where is it?")
   };
 
   // Work on the background thread.
@@ -236,6 +252,11 @@ class SetupApp {
   ConvertPlan PlannedCars(bool ticked_only = true);
   using Gate = StepGate;
   using Overlap = StepOverlap;
+  // On the worker thread, after the packages and before any step that installs into the content store: what an
+  // earlier run's replace left there when it stopped part way (scripts\data\pack_install.py --sweep, every package's
+  // <name>.fm4old / .fm4new). Once, here, because the installs then run side by side and each replace sweeps only
+  // its own package's.
+  void SweepPackLeftovers();
   // On the worker thread, after the packages: the converter (staging, building, installing), its
   // progress into install_progress_. False + a plain error and the log's tail (details) on a failure.
   bool RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t weight, std::string* error,
@@ -304,6 +325,7 @@ class SetupApp {
   void Sidebar(float w, float h);
   void PageInstall();
   void PageGame();
+  void ShowUpdateHelp();  // the Title Update row's "Where is it?"
   void PageContent();
   void PageSave();
   void PageDlss();  // NVIDIA DLSS: its own sidebar entry, under Saves
@@ -365,10 +387,33 @@ class SetupApp {
   void ScreenUninstalled(float w, float h);  // the whole window once it is done
   void StartUninstall();
   void ShotUninstallPlan(bool portable);
+  // The packs folder (fm4setup/packs_move.h): Install type's PACKS FOLDER card. A choice is asked first (its
+  // size and where), then moved on worker_ (Job::kMovePacks) with its progress in the card; Cancel stops a copy.
+  void PacksCard();
+  void ReloadLayout();                         // layout_ again from the settings files (after a move)
+  void AskPacksMove(const PacksTarget& target);  // the card asks: plan made, shown with its size
+  void StartPacksMove();                        // the asked move, on worker_
+  struct PacksUi {
+    int state = 0;  // 0 the choices, 1 asking, 2 moving, 3 moved, 4 failed or refused
+    PacksTarget target;
+    PacksMovePlan plan;
+    PacksMoveProgress progress;
+    PacksMoveResult result;
+    DriveKind kind = DriveKind::kLocal;  // the asked folder's drive
+  };
+  PacksUi packs_;                                   // under mu_ while moving
+  std::vector<std::filesystem::path> packs_picked_;  // under mu_: picks from the folder dialog
+  std::atomic<bool> packs_cancel_{false};
+  DriveKind packs_kind_ = DriveKind::kLocal;        // the packs folder's drive now (ReloadLayout)
+  std::vector<std::filesystem::path> packs_drives_;  // removable drives for a one-click choice (Linux; ReloadLayout)
+  int shot_packs_ = 0;                              // --shots: ShotSpec::packs
+  void ShotPacks(int variant);                      // --shots: a made-up install and move for the card
+  std::optional<Layout> shot_base_layout_;          // --shots: the scratch layout, put back after a packs shot
   void Footer();
   void ModalWindow();
   // The dialogs' texts, shared by the real paths and --shots.
-  void ModalReadOnly(const std::string& why);
+  void ModalReadOnly(const std::string& why, const std::filesystem::path& packs_folder = {});
+  void ModalPacksMissing();  // the packs folder's drive isn't connected
   void ModalSpace(const SpaceCheck& space, uint64_t need);
   void ModalInstallDone();
   void ModalImported(const SaveInfo& s, bool play);
@@ -451,6 +496,9 @@ class SetupApp {
   std::string inventory_error_;
   std::map<std::string, PackNeeds> needs_;
   std::vector<std::filesystem::path> remembered_;
+  // An earlier install with the game files, when this folder has none (a new version unzipped into a new folder
+  // starts over; Required game files says where the install is). Read at start.
+  std::filesystem::path earlier_install_;
 
   Page StartPage();  // where the window opens, once the first scan is in
   Page page_ = Page::kInstall;
@@ -491,6 +539,9 @@ class SetupApp {
   size_t convert_cars_ = 0;
   int converted_ = 0;
   std::string convert_error_, convert_details_;
+  // After the last install, a third-party pack in the content folder whose string or camera zip would hide FM4ever's
+  // (ForeignPacksNotice): said with the install's result; empty when none.
+  std::string foreign_notice_;
   // The ported tracks of the last install, likewise.
   size_t convert_tracks_ = 0;
   int built_tracks_ = 0;
@@ -545,8 +596,9 @@ class SetupApp {
   // nvngx_dlssg.dll, the player's own too).
   void DlssLine(bool frame_gen = false);
   // Checks the files in the DLSS folder (picked empty), or a picked file and adds it when it passes
-  // (frame_gen: the frame generation pair).
-  void StartDlssCheck(std::filesystem::path picked, bool frame_gen = false);
+  // (frame_gen: the frame generation pair). download: NVIDIA's pinned file(s) downloaded from NVIDIA's
+  // GitHub instead of a picked one (fm4setup::DownloadNvidiaDlss / DownloadNvidiaDlssg), then the same.
+  void StartDlssCheck(std::filesystem::path picked, bool frame_gen = false, bool download = false);
   struct DlssState {
     bool checked = false;    // the folder looked at
     bool possible = true;    // Windows with an NVIDIA card
@@ -560,12 +612,20 @@ class SetupApp {
     bool fg_present = false;
     DlssgFilesCheck fg;
     std::string fg_refused, fg_refused_detail, fg_error;
+    // As shown (ShownDlss): a download from NVIDIA in progress (0 none, 1 DLSS, 2 frame generation).
+    int downloading = 0;
+    uint64_t download_done = 0, download_total = 0;
   } dlss_;                   // under mu_
   DlssState ShownDlss(bool* running, bool* checking);  // this PC's state, or --shots' made-up one
   std::thread dlss_worker_;
   std::atomic<bool> dlss_busy_{false};
   std::vector<std::pair<std::filesystem::path, bool>> dlss_picked_;  // under mu_; bool: frame_gen
   int shot_dlss_ = -1;  // --shots: the DLSS line's state (ShotSpec::dlss); -1 the real one
+  // "Download from NVIDIA": which card is downloading (0 none, 1 DLSS, 2 frame generation), its bytes,
+  // and its Cancel.
+  std::atomic<int> dlss_downloading_{0};
+  std::atomic<uint64_t> dlss_download_done_{0}, dlss_download_total_{0};
+  std::atomic<bool> dlss_download_cancel_{false};
 
   // The update checker (fm4setup/update_check.h): off until the player says yes (asked once,
   // kept in fm4_setup.txt); at most one check a start, on a thread of its own that nothing waits for.

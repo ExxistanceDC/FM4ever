@@ -4,7 +4,10 @@
 #include <atomic>
 #include <cmath>
 #include <cstring>
+#include <map>
+#include <memory>
 #include <mutex>
+#include <string>
 #include <utility>
 
 #include <rex/logging.h>
@@ -91,8 +94,61 @@ bool LastPromptAnchor(PromptAnchor* anchor, uint64_t* newer) {
   return true;
 }
 
+namespace {
+// The latest replacement of each image, by name (ReplaceWideArtImage), and a counter of them.
+struct Replacement {
+  uint32_t width = 0, height = 0;
+  std::shared_ptr<const std::vector<uint8_t>> rgba;
+};
+std::mutex g_replace_mutex;
+std::map<std::string, Replacement> g_replacements;  // under g_replace_mutex
+std::atomic<uint64_t> g_replace_generation{0};
+}  // namespace
+
+void ReplaceWideArtImage(const std::string& name, uint32_t width, uint32_t height, std::vector<uint8_t> rgba) {
+  if (!width || !height || rgba.size() != size_t(width) * height * 4) return;
+  {
+    std::lock_guard lock(g_replace_mutex);
+    g_replacements[name] = {width, height, std::make_shared<const std::vector<uint8_t>>(std::move(rgba))};
+  }
+  g_replace_generation.fetch_add(1, std::memory_order_acq_rel);
+}
+
+void WideArt::ApplyPending() {
+  const uint64_t generation = g_replace_generation.load(std::memory_order_acquire);
+  if (generation == applied_generation_) return;
+  std::map<std::string, Replacement> replacements;
+  {
+    std::lock_guard lock(g_replace_mutex);
+    replacements = g_replacements;
+  }
+  applied_generation_ = generation;
+  size_t applied = 0;
+  for (size_t i = 0; i < images_.size(); ++i) {
+    const auto it = replacements.find(images_[i].name);
+    if (it == replacements.end() || applied_pixels_[i] == it->second.rgba.get()) continue;
+    WideArtImage& image = images_[i];
+    image.image_width = it->second.width;
+    image.image_height = it->second.height;
+    image.rgba = *it->second.rgba;
+    applied_pixels_[i] = it->second.rgba.get();
+    ++applied;
+    // Every crop of the old pixels given up: released with the next submission, the shader tables made with them
+    // not reused (as for a crop given up for a new width).
+    for (auto c = crops_.lower_bound({int(i), 0u}); c != crops_.end() && c->first.first == int(i);) {
+      for (const auto& [key, handle] : c->second.views) free_views_.push_back(handle);
+      if (c->second.texture) retired_.push_back(std::move(c->second.texture));
+      views_reused_ = true;
+      c = crops_.erase(c);
+    }
+  }
+  if (applied) REXLOG_INFO("[wide art] {} picture(s) replaced while running", applied);
+}
+
 WideArt::WideArt(gfx::Device& device, std::vector<WideArtImage> images)
     : device_(device), images_(std::move(images)) {
+  applied_pixels_.assign(images_.size(), nullptr);
+  ApplyPending();
   style_variants_.resize(images_.size());
   for (const WideArtImage& image : images_) {
     has_layout_pictures_ = has_layout_pictures_ || (image.layout >= 0 && image.quad_aspect > 0.0f);
@@ -258,6 +314,7 @@ int WideArt::Match(uint32_t width, uint32_t height, rex::graphics::xenos::Textur
 
 gfx::CpuDescriptor WideArt::Srv(int index, float aspect, gfx::Format format, uint32_t mapping) {
   if (index < 0 || size_t(index) >= images_.size() || !heap_) return {};
+  ApplyPending();
   // The images are 8-bit RGBA; views of other formats would read them differently. A replacement
   // of a block-compressed original (DXT1 / DXT4-5: the pad pictures and their callout lines)
   // decodes to R, G, B, A as the image holds them: viewed as 8-bit RGBA with its mapping.

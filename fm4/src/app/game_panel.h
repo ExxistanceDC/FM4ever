@@ -25,6 +25,8 @@
 #include <rex/ui/imgui_drawer.h>
 
 #include "app/host_input.h"
+#include "app/imgui_keys.h"
+#include "app/keyboard_input.h"
 #include "app/pad_glyphs.h"
 #include "app/path_text.h"
 
@@ -326,9 +328,31 @@ inline void PadDirection(const host_input::PadState& pad, int* dx, int* dy) {
   }
 }
 
+// The keys on FM4ever's pages. While the keyboard is the pad (mnk_mode, the default) a page reads
+// its keys only as the pad (PadReader), by the player's bindings: a rebound menu key acts on the page as in the game's
+// menus, and the old key no longer. A page's fixed keys (Enter, Esc, the arrows ...) are read only without it.
+inline bool FixedKeys() { return !keyboard_input::KeyboardIsPad(); }
+
+// A page's own key, with no pad control behind it (the benchmark results' X and Y letters, the achievements' Home and
+// End): it acts unless the menus' bindings give the key to something, which then has it.
+inline bool OwnKeyPressed(uint8_t key, bool repeat) {
+  return (FixedKeys() || keyboard_input::MenuKeyFree(key)) && imgui_keys::Pressed(key, repeat);
+}
+
+// A MENUS action a page reads as keys rather than as the pad (the achievements' LIST UP / DOWN, which the keyboard's
+// pad gives as the right stick, a page jump there): its keys in force; without the keyboard's pad, `fixed`.
+inline bool MenuActionPressed(std::string_view action, uint8_t fixed, bool repeat) {
+  if (FixedKeys()) return imgui_keys::Pressed(fixed, repeat);
+  const keyboard_pad::KeyList keys = keyboard_input::MenuKeys(action);
+  for (uint8_t key : keys.view()) {
+    if (imgui_keys::Pressed(key, repeat)) return true;
+  }
+  return false;
+}
+
 // The pad for host UI. With mnk_mode the keyboard also drives a pad (Enter = A, Esc = B, the arrows
-// the D-pad), so on a page the player types into (`mute_while_typing`: the on-screen
-// keyboard) the pad is ignored while keys are down; elsewhere the keys work as the pad.
+// the D-pad by default), so on a page the player types into (`mute_while_typing`: the
+// on-screen keyboard) the pad is ignored while keys are down; elsewhere the keys work as the pad.
 class PadReader {
  public:
   explicit PadReader(bool mute_while_typing = false) : mute_while_typing_(mute_while_typing) {}

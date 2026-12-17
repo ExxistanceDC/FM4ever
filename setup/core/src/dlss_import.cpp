@@ -10,7 +10,11 @@
 #include <vector>
 
 #include "fm4setup/dlss.h"
+#include "fm4setup/https_download.h"
 #include "fm4setup/install_layout.h"
+#include "fm4setup/release_partial.h"
+#include "fm4setup/sha256.h"
+#include "fm4setup/zip.h"
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -622,6 +626,342 @@ bool DlssPossibleHere(std::string* why) {
   *why = "DLSS works on Windows and Linux with an NVIDIA GeForce RTX graphics card only.";
   return false;
 #endif
+}
+
+// --- Downloaded from NVIDIA's GitHub (see dlss_import.h) ----------------------------------------------------
+
+const NvidiaFilePin* NvidiaDlssPinHere() {
+#ifdef _WIN32
+  return &kNvidiaDlssWindows;
+#elif defined(__linux__)
+  return &kNvidiaDlssLinux;
+#else
+  return nullptr;
+#endif
+}
+
+const char* NvidiaDownloadOutcomeName(NvidiaDownloadOutcome outcome) {
+  switch (outcome) {
+    case NvidiaDownloadOutcome::kAdded: return "added";
+    case NvidiaDownloadOutcome::kCancelled: return "cancelled";
+    case NvidiaDownloadOutcome::kOffline: return "offline";
+    case NvidiaDownloadOutcome::kFailed: return "failed";
+    case NvidiaDownloadOutcome::kWrongFile: return "wrong-file";
+    case NvidiaDownloadOutcome::kNotSigned: return "not-signed";
+    case NvidiaDownloadOutcome::kDisk: return "disk";
+    case NvidiaDownloadOutcome::kCopyFailed: return "copy-failed";
+    case NvidiaDownloadOutcome::kNotAvailable: return "not-available";
+  }
+  return "?";
+}
+
+bool NvidiaDownloadOffered(std::string_view installed, std::string_view pinned) {
+  const DlssVersion have = ParseDlssVersion(installed), pin = ParseDlssVersion(pinned);
+  if (!have.ok() || !pin.ok()) return true;
+  if (have.major != pin.major) return have.major < pin.major;
+  if (have.minor != pin.minor) return have.minor < pin.minor;
+  return have.build < pin.build;
+}
+
+namespace {
+
+// The download's working folder inside the DLSS folder: emptied first (a run cut short by a crash or a power cut
+// leaves one), removed at the end however the download ends, and the DLSS folder too when this made it and it is
+// still empty. So the folder holds only what it held before, or the added files.
+class DownloadWork {
+ public:
+  explicit DownloadWork(const fs::path& folder) : folder_(folder), work_(folder / kNvidiaDownloadFolder) {
+    std::error_code ec;
+    existed_ = fs::exists(folder_, ec);
+    fs::remove_all(work_, ec);
+  }
+  ~DownloadWork() {
+    std::error_code ec;
+    fs::remove_all(work_, ec);
+    if (!existed_ && fs::is_directory(folder_, ec) && fs::is_empty(folder_, ec)) fs::remove(folder_, ec);
+  }
+  bool Make() {
+    std::error_code ec;
+    fs::create_directories(work_, ec);
+    return !ec && fs::is_directory(work_, ec);
+  }
+  const fs::path& path() const { return work_; }
+
+ private:
+  fs::path folder_, work_;
+  bool existed_ = false;
+};
+
+NvidiaDownloadOutcome FromStatus(DownloadStatus s) {
+  switch (s) {
+    case DownloadStatus::kOk: return NvidiaDownloadOutcome::kAdded;
+    case DownloadStatus::kCancelled: return NvidiaDownloadOutcome::kCancelled;
+    case DownloadStatus::kOffline: return NvidiaDownloadOutcome::kOffline;
+    case DownloadStatus::kDisk: return NvidiaDownloadOutcome::kDisk;
+    case DownloadStatus::kNotAvailable: return NvidiaDownloadOutcome::kNotAvailable;
+    case DownloadStatus::kTooLarge: return NvidiaDownloadOutcome::kWrongFile;  // bigger than the pinned file
+    default: return NvidiaDownloadOutcome::kFailed;
+  }
+}
+
+
+std::string NvidiaMessage(NvidiaDownloadOutcome o, bool files, const std::string& copy_error) {
+  const char* what = files ? "The downloaded files aren't" : "The downloaded file isn't";
+  switch (o) {
+    case NvidiaDownloadOutcome::kAdded:
+    case NvidiaDownloadOutcome::kCancelled: return {};
+    case NvidiaDownloadOutcome::kOffline:
+      return "Setup couldn't reach NVIDIA's GitHub. Check your internet connection, then try again.";
+    case NvidiaDownloadOutcome::kFailed:
+      return files ? "The download from NVIDIA's GitHub didn't finish. Try again, or import the files yourself."
+                   : "The download from NVIDIA's GitHub didn't finish. Try again, or import the file yourself.";
+    case NvidiaDownloadOutcome::kWrongFile:
+      return std::string(what) + (files ? " the ones Setup expects, so they weren't added. Try again, or import the "
+                                          "files yourself."
+                                        : " the one Setup expects, so it wasn't added. Try again, or import the file "
+                                          "yourself.");
+    case NvidiaDownloadOutcome::kNotSigned:
+      return std::string(what) + (files ? " signed by NVIDIA, so they weren't added. Try again, or import the files "
+                                          "yourself."
+                                        : " signed by NVIDIA, so it wasn't added. Try again, or import the file "
+                                          "yourself.");
+    case NvidiaDownloadOutcome::kDisk:
+      return "Setup couldn't save the download. Check there's free space on the drive, then try again.";
+    case NvidiaDownloadOutcome::kCopyFailed:
+      return (files ? "The frame generation files couldn't be added: " : "The DLSS file couldn't be added: ") +
+             copy_error + ".";
+    case NvidiaDownloadOutcome::kNotAvailable:
+      return files ? "Setup can't download on this PC. Import the files yourself."
+                   : "Setup can't download on this PC. Import the file yourself.";
+  }
+  return {};
+}
+
+NvidiaDownloadResult Ended(NvidiaDownloadOutcome o, bool files, std::string detail, uint64_t bytes,
+                           const std::string& copy_error = {}) {
+  NvidiaDownloadResult r;
+  r.outcome = o;
+  r.message = NvidiaMessage(o, files, copy_error);
+  r.detail = std::move(detail);
+  r.bytes = bytes;
+  return r;
+}
+
+std::string Hosts(const std::vector<std::string>& hosts) {
+  std::string s;
+  for (const std::string& h : hosts) s += (s.empty() ? "" : " > ") + h;
+  return s;
+}
+
+// The file's SHA-256 against its pin; detail gets both when they differ.
+bool PinnedHash(const fs::path& file, const NvidiaFilePin& pin, std::string* detail) {
+  const std::string got = Sha256File(file);
+  if (got == pin.sha256) return true;
+  *detail += std::string("; ") + pin.name + " sha256 " + (got.empty() ? std::string("unreadable") : got) + ", pinned " +
+             pin.sha256;
+  return false;
+}
+
+bool Cancelled(const std::atomic<bool>* cancel) { return cancel && cancel->load(); }
+
+}  // namespace
+
+NvidiaDownloadResult DownloadNvidiaDlss(const fs::path& folder, const NvidiaDownloadOptions& o) {
+  const NvidiaFilePin* pin = o.dlss_pin ? o.dlss_pin : NvidiaDlssPinHere();
+  if (!pin) return Ended(NvidiaDownloadOutcome::kNotAvailable, false, "no DLSS on this system", 0);
+  DownloadWork work(folder);
+  if (!work.Make()) return Ended(NvidiaDownloadOutcome::kDisk, false, "cannot make " + PathToUtf8(work.path()), 0);
+  const fs::path file = work.path() / PathFromUtf8(pin->name);
+  DownloadRequest q;
+  q.url = pin->url;
+  q.dest = file;
+  q.max_bytes = pin->size;
+  q.exact_size = true;
+  q.cancel = o.cancel;
+  q.progress = o.progress;
+  q.transport = o.transport;
+  q.any_first_host = o.any_first_host;
+  const DownloadResult d = HttpsDownload(q);
+  std::string detail = std::string(pin->url) + ": " + DownloadStatusName(d.status) +
+                       (d.error.empty() ? std::string() : " (" + d.error + ")") + ", " + std::to_string(d.bytes) +
+                       " bytes, hosts " + Hosts(d.hosts);
+  if (d.status != DownloadStatus::kOk) return Ended(FromStatus(d.status), false, detail, d.bytes);
+  if (o.tamper) o.tamper(file);
+  if (!PinnedHash(file, *pin, &detail)) return Ended(NvidiaDownloadOutcome::kWrongFile, false, detail, d.bytes);
+  // The importer's own checks and copy: a downloaded file ends as an imported one does.
+  const DlssFileCheck c = CheckDlssFile(file);
+  detail += "; " + c.detail;
+  if (!c.usable()) {
+    return Ended(c.verdict == DlssVerdict::kNotSigned ? NvidiaDownloadOutcome::kNotSigned : NvidiaDownloadOutcome::kWrongFile,
+                 false, detail, d.bytes);
+  }
+  if (Cancelled(o.cancel)) return Ended(NvidiaDownloadOutcome::kCancelled, false, detail, d.bytes);
+  std::string error;
+  if (!ImportDlssFile(file, folder, &error)) {
+    return Ended(NvidiaDownloadOutcome::kCopyFailed, false, detail + "; " + error, d.bytes, error);
+  }
+  return Ended(NvidiaDownloadOutcome::kAdded, false, detail, d.bytes);
+}
+
+NvidiaDownloadResult DownloadNvidiaDlssg(const fs::path& folder, const NvidiaDownloadOptions& o) {
+  const NvidiaZipPin& zip = o.zip_pin ? *o.zip_pin : kNvidiaStreamlineZip;
+  const NvidiaFilePin* pins[2] = {o.plugin_pin ? o.plugin_pin : &kNvidiaDlssgPlugin,
+                                  o.model_pin ? o.model_pin : &kNvidiaDlssgModel};
+#ifndef _WIN32
+  if (!o.zip_pin) return Ended(NvidiaDownloadOutcome::kNotAvailable, true, "frame generation is Windows only", 0);
+#endif
+  DownloadWork work(folder);
+  if (!work.Make()) return Ended(NvidiaDownloadOutcome::kDisk, true, "cannot make " + PathToUtf8(work.path()), 0);
+  std::string detail = std::string(zip.url);
+  uint64_t bytes = 0;
+  // The two entries, out of the zip's bytes as they lie in a file of their own (an entry's local header, its data):
+  // UnzipEntryTo reads them there, checking the CRC-32 the directory gives.
+  const auto unzip = [&](const fs::path& from, const ZipEntry& e, uint64_t at, const NvidiaFilePin& pin,
+                         std::string* why) {
+    ZipEntry placed = e;
+    placed.local_offset = at;
+    return UnzipEntryTo(from, placed, work.path() / PathFromUtf8(pin.name), nullptr, {}, why);
+  };
+  const auto find = [&](const std::vector<ZipEntry>& entries, const NvidiaFilePin& pin) -> const ZipEntry* {
+    for (const ZipEntry& e : entries) {
+      if (e.name == pin.entry) return &e;
+    }
+    return nullptr;
+  };
+
+  bool have = false;
+  if (!o.whole_zip) {
+    // By ranges: the zip's directory (about 110 KB), then each entry's span.
+    RangeReaderOptions ro;
+    ro.url = zip.url;
+    ro.total = zip.size;
+    ro.cancel = o.cancel;
+    ro.transport = o.transport;
+    ro.any_first_host = o.any_first_host;
+    HttpsRangeReader reader(ro);
+    std::vector<ZipEntry> entries;
+    ZipDirectoryInfo info;
+    std::map<std::string, ZipSpan> spans;
+    DownloadStatus s = DownloadStatus::kOk;
+    std::string why;
+    const bool listed = ReadRemoteZipDirectory(reader, zip.size, entries, info, spans, s, why);
+    const auto transfer_end = [&](DownloadStatus st, const std::string& w) {
+      detail += std::string(": ranges ") + DownloadStatusName(st) + " (" + w + "), hosts " + Hosts(reader.hosts());
+      return Ended(FromStatus(st), true, detail, reader.bytes());
+    };
+    // A server that won't send ranges (or a file that changed under them) gets the whole zip below; anything else on
+    // the way ends here.
+    const auto whole_instead = [](DownloadStatus st) {
+      return st == DownloadStatus::kNoRange || st == DownloadStatus::kChanged;
+    };
+    if (!listed && s != DownloadStatus::kOk && !whole_instead(s)) return transfer_end(s, why);
+    if (!listed) {
+      detail += "; ranges: " + why + ", the whole zip instead";
+    } else {
+      uint64_t total = 0;
+      const ZipEntry* found[2] = {find(entries, *pins[0]), find(entries, *pins[1])};
+      for (int i = 0; i < 2; ++i) {
+        if (!found[i] || found[i]->size != pins[i]->size) {
+          detail += std::string("; the zip has no ") + pins[i]->entry + " of the pinned size";
+          return Ended(NvidiaDownloadOutcome::kWrongFile, true, detail, reader.bytes());
+        }
+        total += spans[found[i]->name].size;
+      }
+      bool whole = false;
+      uint64_t done = 0;
+      for (int i = 0; i < 2 && !whole; ++i) {
+        const ZipSpan span = spans[found[i]->name];
+        const fs::path part = work.path() / PathFromUtf8(std::string(pins[i]->name) + ".zipentry");
+        std::ofstream out(part, std::ios::binary | std::ios::trunc);
+        bool written = bool(out);
+        s = reader.Read(span.offset, span.size, [&](const void* p, size_t n) {
+          out.write(static_cast<const char*>(p), std::streamsize(n));
+          if (!out) {
+            written = false;
+            return false;
+          }
+          done += n;
+          if (o.progress) o.progress(done, total);
+          return true;
+        }, &why);
+        out.close();
+        if (!written || !out) return Ended(NvidiaDownloadOutcome::kDisk, true, detail + "; cannot write " + PathToUtf8(part), reader.bytes());
+        if (s != DownloadStatus::kOk) {
+          if (!whole_instead(s)) return transfer_end(s, why);
+          detail += std::string("; ranges ") + DownloadStatusName(s) + " (" + why + "), the whole zip instead";
+          whole = true;
+          break;
+        }
+        std::string unzip_why;
+        if (!unzip(part, *found[i], 0, *pins[i], &unzip_why)) {
+          detail += "; " + unzip_why;
+          return Ended(NvidiaDownloadOutcome::kWrongFile, true, detail, reader.bytes());
+        }
+        std::error_code ec;
+        fs::remove(part, ec);
+      }
+      bytes = reader.bytes();
+      if (!whole) {
+        detail += "; ranges, " + std::to_string(reader.requests()) + " requests, hosts " + Hosts(reader.hosts());
+        have = true;
+      }
+    }
+    bytes = reader.bytes();
+  }
+  if (!have) {
+    // The whole zip, its own hash checked, then the two entries out of it; the zip goes with the working folder.
+    const fs::path file = work.path() / "streamline.zip";
+    DownloadRequest q;
+    q.url = zip.url;
+    q.dest = file;
+    q.max_bytes = zip.size;
+    q.exact_size = true;
+    q.cancel = o.cancel;
+    q.progress = o.progress;
+    q.transport = o.transport;
+    q.any_first_host = o.any_first_host;
+    const DownloadResult d = HttpsDownload(q);
+    bytes += d.bytes;
+    detail += std::string("; whole zip ") + DownloadStatusName(d.status) + (d.error.empty() ? std::string() : " (" + d.error + ")") +
+              ", " + std::to_string(d.bytes) + " bytes, hosts " + Hosts(d.hosts);
+    if (d.status != DownloadStatus::kOk) return Ended(FromStatus(d.status), true, detail, bytes);
+    const std::string got = Sha256File(file);
+    if (got != zip.sha256) {
+      detail += "; zip sha256 " + got + ", pinned " + zip.sha256;
+      return Ended(NvidiaDownloadOutcome::kWrongFile, true, detail, bytes);
+    }
+    std::vector<ZipEntry> entries;
+    std::string why;
+    if (!ReadZipDirectory(file, entries, &why)) return Ended(NvidiaDownloadOutcome::kWrongFile, true, detail + "; " + why, bytes);
+    for (const NvidiaFilePin* pin : pins) {
+      const ZipEntry* e = find(entries, *pin);
+      if (!e || e->size != pin->size || !unzip(file, *e, e->local_offset, *pin, &why)) {
+        detail += std::string("; ") + pin->entry + ": " + (e ? why : std::string("not in the zip"));
+        return Ended(NvidiaDownloadOutcome::kWrongFile, true, detail, bytes);
+      }
+    }
+    std::error_code ec;
+    fs::remove(file, ec);
+  }
+  for (const NvidiaFilePin* pin : pins) {
+    if (o.tamper) o.tamper(work.path() / PathFromUtf8(pin->name));
+  }
+  bool hashes = true;
+  for (const NvidiaFilePin* pin : pins) hashes = PinnedHash(work.path() / PathFromUtf8(pin->name), *pin, &detail) && hashes;
+  if (!hashes) return Ended(NvidiaDownloadOutcome::kWrongFile, true, detail, bytes);
+  // The importer's own checks and copy.
+  const DlssgFilesCheck c = CheckDlssgFiles(work.path() / kDlssgPluginName);
+  detail += "; " + c.detail;
+  if (!c.usable()) {
+    return Ended(c.verdict == DlssVerdict::kNotSigned ? NvidiaDownloadOutcome::kNotSigned : NvidiaDownloadOutcome::kWrongFile,
+                 true, detail, bytes);
+  }
+  if (Cancelled(o.cancel)) return Ended(NvidiaDownloadOutcome::kCancelled, true, detail, bytes);
+  std::string error;
+  if (!ImportDlssgFiles(work.path() / kDlssgPluginName, folder, &error)) {
+    return Ended(NvidiaDownloadOutcome::kCopyFailed, true, detail + "; " + error, bytes, error);
+  }
+  return Ended(NvidiaDownloadOutcome::kAdded, true, detail, bytes);
 }
 
 }  // namespace fm4setup

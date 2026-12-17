@@ -49,11 +49,28 @@ inline std::filesystem::path UserDataRoot(const std::string& setting) {
   return setting.empty() ? fm4setup::DefaultInstallPaths(exe_dir).user : fm4setup::ResolveSetting(exe_dir, setting);
 }
 
+// The packs folder (fm4setup/install_layout.h ContentRoot): the folder that holds the content store shared
+// by every profile (0000000000000000\, the installed DLC, Disc 2's packs and the ported content) and the ported cars'
+// paint-name table beside it. fm4_content_root when set (a relative one against the exe's folder), else the user data
+// folder itself. A portable install keeps everything in its own folder: the setting is ignored there (as by Setup,
+// setup\core\src\layout.cpp).
+inline bool ContentRootIgnored(const std::string& setting) {
+  return !setting.empty() && fm4setup::IsPortable(rex::filesystem::GetExecutableFolder());
+}
+inline std::filesystem::path ContentRoot(const std::string& setting, const std::filesystem::path& user_data_root) {
+  if (setting.empty() || ContentRootIgnored(setting)) return user_data_root;
+  return fm4setup::ResolveSetting(rex::filesystem::GetExecutableFolder(), setting);
+}
+
 inline std::filesystem::path& GameDataRootStorage() {
   static std::filesystem::path root;
   return root;
 }
 inline std::filesystem::path& CacheRootStorage() {
+  static std::filesystem::path root;
+  return root;
+}
+inline std::filesystem::path& ContentRootStorage() {
   static std::filesystem::path root;
   return root;
 }
@@ -63,8 +80,11 @@ inline void Set(std::filesystem::path game_data_root, std::filesystem::path cach
   GameDataRootStorage() = std::move(game_data_root);
   CacheRootStorage() = std::move(cache_root);
 }
+inline void SetContentRoot(std::filesystem::path content_root) { ContentRootStorage() = std::move(content_root); }
 
 inline const std::filesystem::path& GameDataRoot() { return GameDataRootStorage(); }
 inline const std::filesystem::path& CacheRoot() { return CacheRootStorage(); }
+// The packs folder (above), in its extended-length form on Windows; empty until OnFinalizePaths.
+inline const std::filesystem::path& ContentRootPath() { return ContentRootStorage(); }
 
 }  // namespace fm4::install_paths

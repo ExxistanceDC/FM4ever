@@ -16,7 +16,7 @@ endif()
 # all take it from here. Three parts, major.minor.patch (the Windows version resources need them). The
 # tester builds ran 0.4.x up to 0.4.12; the first public release is 0.7.0. Bump
 # it before each release.
-set(FM4EVER_VERSION 0.7.7)
+set(FM4EVER_VERSION 0.7.8)
 string(REPLACE "." ";" _fm4ever_parts "${FM4EVER_VERSION}")
 list(GET _fm4ever_parts 0 FM4EVER_VERSION_MAJOR)
 list(GET _fm4ever_parts 1 FM4EVER_VERSION_MINOR)
@@ -177,6 +177,7 @@ set(FM4_SOURCES
     src/app/benchmark_results.cpp
     src/app/bin_folder.cpp
     src/app/dlc_achievements.cpp
+    src/app/drive_layout.cpp
     src/app/dualsense_feel.cpp
     src/app/game_font.cpp
     src/app/game_font_files.cpp
@@ -197,6 +198,14 @@ set(FM4_SOURCES
     src/app/guide_chord.cpp
     src/app/host_input.cpp
     src/app/impulse_feel.cpp
+    src/app/binding_pictures.cpp
+    src/app/key_bindings.cpp
+    src/app/key_caps.cpp
+    src/app/key_prompt_art.cpp
+    src/app/key_prompt_shots.cpp
+    src/app/key_prompts.cpp
+    src/app/keybind_dialog.cpp
+    src/app/keybind_model.cpp
     src/app/keyboard_input.cpp
     src/app/keyboard_pad.cpp
     src/app/laps_dialog.cpp
@@ -235,6 +244,8 @@ set(FM4_SOURCES
     src/game/car_detail.cpp
     src/game/car_shadow.cpp
     src/game/chase_camera_ground.cpp
+    src/game/race_mouse_camera.cpp
+    src/game/controller_layout.cpp
     src/game/controller_lines.cpp
     src/game/controller_options.cpp
     src/game/copy_announce.cpp
@@ -286,6 +297,7 @@ set(FM4_SOURCES
     src/game/pause_hud_row.cpp
     src/game/pc_settings_menu.cpp
     src/game/photo_camera.cpp
+    src/game/photo_hud.cpp
     src/game/port_labels.cpp
     src/game/power_units.cpp
     src/game/prompt_keys.cpp
@@ -299,6 +311,7 @@ set(FM4_SOURCES
     src/game/render_wait.cpp
     src/game/rim_paint.cpp
     src/game/scene_tiling.cpp
+    src/game/small_rim.cpp
     src/game/split_guest.cpp
     src/game/stream_log.cpp
     src/game/stream_retry.cpp
@@ -423,6 +436,10 @@ target_include_directories(fm4_audio_repeat_test PRIVATE ${CMAKE_CURRENT_SOURCE_
 # cmake --build out\fm4 --target fm4_track_lod_guard_test, then out\fm4\fm4_track_lod_guard_test.exe.
 add_executable(fm4_track_lod_guard_test EXCLUDE_FROM_ALL src/game/track_lod_guard_test.cpp)
 target_include_directories(fm4_track_lod_guard_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The small-rim rules: shop rims at a car's own size below 14 inches; built only when asked for:
+# cmake --build out\fm4 --target fm4_small_rim_test, then out\fm4\fm4_small_rim_test.exe.
+add_executable(fm4_small_rim_test EXCLUDE_FROM_ALL src/game/small_rim_test.cpp)
+target_include_directories(fm4_small_rim_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # The in-game guide's BACK + START chord and card sizes; built only when asked for:
 # cmake --build out\fm4 --target fm4_guide_test, then out\fm4\fm4_guide_test.exe.
 add_executable(fm4_guide_test EXCLUDE_FROM_ALL src/app/guide_chord_test.cpp src/app/guide_chord.cpp)
@@ -449,12 +466,31 @@ add_executable(fm4_impulse_feel_test EXCLUDE_FROM_ALL src/app/impulse_feel_test.
     src/app/impulse_feel.cpp)
 target_include_directories(fm4_impulse_feel_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${_fm4_repo_root}/sdk/rexglue-sdk/include)
-# The unit test of the keyboard and mouse pad and the SDK keyboard driver's modifier rule (SDK patch
-# 129); built only when asked for: cmake --build out\fm4 --target fm4_keyboard_pad_test, then
+# The unit test of the keyboard and mouse pad, its binding table and the SDK keyboard driver's
+# modifier rule (SDK patch 129); built only when asked for: cmake --build out\fm4 --target fm4_keyboard_pad_test, then
 # out\fm4\fm4_keyboard_pad_test.exe.
-add_executable(fm4_keyboard_pad_test EXCLUDE_FROM_ALL src/app/keyboard_pad_test.cpp src/app/keyboard_pad.cpp)
+add_executable(fm4_keyboard_pad_test EXCLUDE_FROM_ALL src/app/keyboard_pad_test.cpp src/app/keyboard_pad.cpp
+    src/app/key_bindings.cpp src/app/drive_layout.cpp)
 target_include_directories(fm4_keyboard_pad_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${_fm4_repo_root}/sdk/rexglue-sdk/include)
+    ${_fm4_repo_root}/sdk/rexglue-sdk/include ${_fm4_repo_root}/sdk/rexglue-sdk/thirdparty/imgui)
+# The unit test of the KEY BINDINGS screen's logic (src/app/keybind_model.h); built only when asked
+# for: cmake --build out\fm4 --target fm4_keybind_model_test, then out\fm4\fm4_keybind_model_test.exe.
+add_executable(fm4_keybind_model_test EXCLUDE_FROM_ALL src/app/keybind_model_test.cpp src/app/keybind_model.cpp
+    src/app/key_bindings.cpp src/app/keyboard_pad.cpp src/app/drive_layout.cpp)
+target_include_directories(fm4_keybind_model_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The unit test of the prompts that follow the key bindings (src/app/key_prompts.h and key_caps.h);
+# built only when asked for: cmake --build out\fm4 --target fm4_key_prompts_test, then
+# out\fm4\fm4_key_prompts_test.exe [<art folder's prompts\> [<out folder>]]. The caps' Inter is the renderer's
+# (exec\overlay_font.cpp, compiled in).
+add_executable(fm4_key_prompts_test EXCLUDE_FROM_ALL src/app/key_prompts_test.cpp src/app/key_prompts.cpp
+    src/app/key_caps.cpp src/app/key_bindings.cpp src/app/keyboard_pad.cpp src/app/drive_layout.cpp
+    src/app/binding_pictures.cpp src/app/game_font.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../renderer/exec/overlay_font.cpp)
+target_include_directories(fm4_key_prompts_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../renderer ${_fm4_repo_root}/sdk/rexglue-sdk/thirdparty/imgui
+    ${_fm4_repo_root}/sdk/rexglue-sdk/thirdparty/stb)
+set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/../renderer/exec/overlay_font.cpp APPEND PROPERTY OBJECT_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/../renderer/thirdparty/inter/Inter-SemiBold.ttf)
 # The unit test of the log text's privacy rules (setup/core/include/fm4setup/private_text.h); built only
 # when asked for: cmake --build out\fm4 --target fm4_private_text_test, then out\fm4\fm4_private_text_test.exe.
 add_executable(fm4_private_text_test EXCLUDE_FROM_ALL src/app/private_text_test.cpp)
@@ -484,6 +520,10 @@ target_include_directories(fm4_quick_race_laps_test PRIVATE ${CMAKE_CURRENT_SOUR
 # fm4_chase_camera_ground_test, then out\fm4\fm4_chase_camera_ground_test.exe.
 add_executable(fm4_chase_camera_ground_test EXCLUDE_FROM_ALL src/game/chase_camera_ground_test.cpp)
 target_include_directories(fm4_chase_camera_ground_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The race's mouse camera (src/game/race_mouse_camera_rules.h): cmake --build out\fm4 --target
+# fm4_race_mouse_camera_test, then out\fm4\fm4_race_mouse_camera_test.exe.
+add_executable(fm4_race_mouse_camera_test EXCLUDE_FROM_ALL src/game/race_mouse_camera_test.cpp)
+target_include_directories(fm4_race_mouse_camera_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # ENHANCEMENTS > GRID SIZE's rules (src/game/grid_size_rules.h): cmake --build out\fm4 --target
 # fm4_grid_size_test, then out\fm4\fm4_grid_size_test.exe.
 add_executable(fm4_grid_size_test EXCLUDE_FROM_ALL src/game/grid_size_test.cpp)

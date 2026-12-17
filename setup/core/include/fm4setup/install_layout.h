@@ -7,6 +7,8 @@
 //  - Normal (no marker): game\ and update\ next to the exe; user\, cache\ and logs\ in
 //    %LOCALAPPDATA%\FM4ever ($XDG_DATA_HOME/FM4ever on Linux), so they survive replacing the game
 //    folder.
+//  - The packs (the content store every profile shares) live in the user folder unless fm4_content_root names a
+//    packs folder of their own (fm4setup/packs_move.h): next to the game files, or a folder on another drive.
 //  - A path setting in fm4.toml / fm4.user.toml wins over these; a relative one is resolved
 //    against the exe's folder, not the working directory (the dev tree's absolute paths, written
 //    by scripts\run\Write-RuntimeConfig.ps1, keep working unchanged).
@@ -22,6 +24,9 @@ namespace fm4setup {
 
 inline constexpr const char* kPortableMarker = "portable.txt";
 inline constexpr const char* kDataFolderName = "FM4ever";
+// The packs folder's setting: fm4.user.toml's fm4_content_root, which Setup writes when the player moves
+// the packs and the game reads (fm4\src\app\install_paths.h ContentRoot). Empty or missing: the user folder.
+inline constexpr const char* kContentRootKey = "fm4_content_root";
 
 // The program folder's bin\: everything of the program that needs no place beside the exes. The game code
 // (fm4_game.dll, the facade DLLs, gamecode.stamp), the GPU plugin (rexgpu-xenos.dll), FSR's and Streamline's DLLs,
@@ -112,6 +117,10 @@ struct InstallPaths {
   std::filesystem::path game;       // the extracted Disc 1 (game_data_root)
   std::filesystem::path update;     // the title update's files (update_data_root)
   std::filesystem::path user;       // saves + content store (user_data_root)
+  // The packs folder (fm4_content_root): the folder that holds the content store shared by every profile
+  // (0000000000000000\: the installed DLC, Disc 2's packs, the ported content) and what is made beside it (the ported
+  // cars' paint names, setup's staging). The user folder unless the player moved the packs elsewhere in Setup.
+  std::filesystem::path content;
   std::filesystem::path cache;      // cache_root
   std::filesystem::path logs;
   // The player's own nvngx_dlss.dll (fm4setup/dlss.h): FM4ever ships none; setup's DLSS
@@ -132,10 +141,20 @@ inline InstallPaths DefaultInstallPaths(const std::filesystem::path& exe_dir) {
   p.game = exe_dir / "game";
   p.update = exe_dir / "update";
   p.user = p.data_root / "user";
+  p.content = p.user;
   p.cache = p.data_root / "cache";
   p.logs = p.data_root / "logs";
   p.dlss = p.data_root / "dlss";
   return p;
+}
+
+// Where FM4ever-Setup writes its fm4ever-setup.log (and rotates the one before to .old): the install's logs folder. A
+// --shots run (pictures of the pages; it installs nothing) keeps its log in its own output folder instead, so it never
+// replaces the player's log in %LOCALAPPDATA%\FM4ever\logs.
+inline std::filesystem::path SetupLogFolder(const std::filesystem::path& exe_dir,
+                                            const std::filesystem::path& shots_out = {}) {
+  if (!shots_out.empty()) return shots_out;
+  return DefaultInstallPaths(exe_dir).logs;
 }
 
 // A path setting's value as a path: relative values against the exe's folder.

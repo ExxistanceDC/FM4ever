@@ -108,6 +108,29 @@ const std::vector<ArcadeSet>& ArcadeSets() {
 
 fs::path ArcadeFolder(const Layout& layout) { return layout.exe_dir / "arcade"; }
 
+bool CreateArcadeFolder(const Layout& layout, const std::vector<ArcadeCar>* cars, std::string* note) {
+  if (note) note->clear();
+  const fs::path folder = ArcadeFolder(layout);
+  std::error_code ec;
+  if (layout.exe_dir.empty() || fs::exists(folder, ec)) return false;
+  if (!cars) {
+    if (note) *note = "arcade: the folder isn't made (the cars' list wasn't read)";
+    return false;
+  }
+  for (const ArcadeCar& c : *cars) {
+    if (IsPackageInstalled(layout, c.package)) {
+      if (note) *note = "arcade: the folder isn't made: arcade cars are installed without it (an empty one would remove them)";
+      return false;
+    }
+  }
+  if (!fs::create_directory(folder, ec) || ec) {
+    if (note) *note = "arcade: the folder " + PathToUtf8(folder) + " couldn't be made: " + ec.message();
+    return false;
+  }
+  if (note) *note = "arcade: made the folder for the ROM zips, " + PathToUtf8(folder);
+  return true;
+}
+
 ArcadeScan ScanArcadeFolder(const fs::path& folder) {
   ArcadeScan scan;
   std::error_code ec;

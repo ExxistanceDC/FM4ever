@@ -41,6 +41,7 @@
 #include "fm4setup/jobs.h"
 #include "fm4setup/json.h"
 #include "fm4setup/pack_folder.h"
+#include "fm4setup/packs_move.h"
 #include "fm4setup/ports_record.h"
 #include "fm4setup/program_copy.h"
 #include "fm4setup/save360.h"
@@ -398,7 +399,8 @@ static bool WriteZip(const fs::path& out, const std::vector<ZipIn>& items, bool 
 }
 
 // A default.xex with only the execution info header (XEX2, optional header 0x00040006).
-static std::vector<uint8_t> FakeXex(uint32_t media, uint8_t disc, uint8_t discs, uint32_t title = kTitleFm4) {
+static std::vector<uint8_t> FakeXex(uint32_t media, uint8_t disc, uint8_t discs, uint32_t title = kTitleFm4,
+                                    uint32_t version = 0, uint32_t regions = 0) {
   std::vector<uint8_t> x(0x1000, 0);
   auto be32 = [&](size_t at, uint32_t v) {
     for (int i = 0; i < 4; ++i) x[at + i] = uint8_t(v >> (24 - 8 * i));
@@ -408,9 +410,15 @@ static std::vector<uint8_t> FakeXex(uint32_t media, uint8_t disc, uint8_t discs,
   be32(0x18, 0x00040006);
   be32(0x1C, 0x100);
   be32(0x100, media);
+  be32(0x104, version);
   be32(0x10C, title);
   x[0x112] = disc;
   x[0x113] = discs;
+  if (regions) {
+    // the security info at 0x200, its game regions at +0x178
+    be32(0x10, 0x200);
+    be32(0x200 + 0x178, regions);
+  }
   return x;
 }
 
@@ -2548,6 +2556,332 @@ class FakeTransport final : public DownloadTransport {
   Script current_;
   size_t next_ = 0;
 };
+
+// ---- Download from NVIDIA (fm4setup/dlss_import.h): the pins against the SDK, the download on the scripted
+// transport, the importer's end state, every failure leaving the folder as it was ----
+
+static std::string HexOf(const Sha256Digest& d) {
+  static const char* kHex = "0123456789abcdef";
+  std::string s;
+  for (uint8_t b : d) {
+    s += kHex[b >> 4];
+    s += kHex[b & 15];
+  }
+  return s;
+}
+static std::string Sha256Text(const std::string& bytes) {
+  Sha256 h;
+  h.Update(bytes.data(), bytes.size());
+  return HexOf(h.Final());
+}
+static std::string ReadBytes(const fs::path& p) {
+  std::ifstream f(p, std::ios::binary);
+  return std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+}
+// The quoted text after "key" and its colon in a JSON file's text, as written; empty when absent.
+static std::string JsonStringAfter(const std::string& text, const std::string& key) {
+  const size_t k = text.find(key);
+  if (k == std::string::npos) return {};
+  const size_t colon = text.find(':', k + key.size());
+  const size_t open = colon == std::string::npos ? colon : text.find('"', colon);
+  const size_t close = open == std::string::npos ? open : text.find('"', open + 1);
+  return close == std::string::npos ? std::string() : text.substr(open + 1, close - open - 1);
+}
+// host + target: FakeTransport's key for an address.
+static std::string NvidiaKey(const std::string& url) {
+  HttpsAddress a;
+  ParseHttpsAddress(url, a);
+  return a.host + a.target;
+}
+// Nothing of a download left in the DLSS folder: no working folder, and the folder itself only if it was there.
+static bool DownloadLeftNothing(const fs::path& folder, bool folder_was_there) {
+  std::error_code ec;
+  return !fs::exists(folder / kNvidiaDownloadFolder, ec) && fs::exists(folder, ec) == folder_was_there;
+}
+
+void NvidiaTests(const fs::path& repo, const fs::path& scratch) {
+  std::error_code ec;
+  // The pins follow the SDKs the build fetches (bootstrap\toolchain.json, toolchain.lock.json).
+  const std::string chain = ReadBytes(repo / "bootstrap" / "toolchain.json");
+  const std::string lock = ReadBytes(repo / "bootstrap" / "toolchain.lock.json");
+  if (!chain.empty() && !lock.empty()) {
+    const std::string dlss_version = JsonStringAfter(chain, "\"name\": \"dlss\", \"version\"");
+    const std::string sl_version = JsonStringAfter(chain, "\"name\": \"streamline\", \"version\"");
+    Check(dlss_version == kNvidiaDlssVersion && sl_version == kNvidiaStreamlineVersion,
+          "nvidia pins: the SDK versions are toolchain.json's (dlss " + dlss_version + ", streamline " + sl_version + ")");
+    const std::string tag = std::string("/v") + kNvidiaDlssVersion + "/";
+    Check(std::string(kNvidiaDlssWindows.url).find(tag) != std::string::npos &&
+              std::string(kNvidiaDlssLinux.url).find(tag) != std::string::npos &&
+              std::string(kNvidiaDlssLicence).find(tag) != std::string::npos &&
+              std::string(kNvidiaDlssLinux.name) == std::string(kDlssLinuxPrefix) + kNvidiaDlssVersion,
+          "nvidia pins: the DLSS addresses and the Linux file's name carry the SDK's version");
+    Check(LowerAscii(JsonStringAfter(lock, "\"lib/Windows_x86_64/rel/nvngx_dlss.dll\"")) == kNvidiaDlssWindows.sha256 &&
+              LowerAscii(JsonStringAfter(lock, std::string("\"lib/Linux_x86_64/rel/") + kNvidiaDlssLinux.name + "\"")) ==
+                  kNvidiaDlssLinux.sha256,
+          "nvidia pins: the DLSS files' hashes are toolchain.lock.json's");
+    const std::string sl_tag = std::string("/v") + kNvidiaStreamlineVersion + "/";
+    Check(std::string(kNvidiaStreamlineZip.url).find(sl_tag) != std::string::npos &&
+              std::string(kNvidiaDlssgLicence).find(sl_tag) != std::string::npos &&
+              std::string(kNvidiaStreamlineVersion).rfind(std::string(kDlssgPluginVersion) + ".", 0) == 0 &&
+              std::string(kNvidiaDlssgPlugin.url) == kNvidiaStreamlineZip.url &&
+              std::string(kNvidiaDlssgModel.url) == kNvidiaStreamlineZip.url,
+          "nvidia pins: Streamline's zip and licence carry its version, the plugin's major.minor is kDlssgPluginVersion");
+  } else {
+    std::printf("skip  nvidia pins: no bootstrap\\toolchain.json / toolchain.lock.json under %s\n", PathToUtf8(repo).c_str());
+  }
+  for (const auto& [pin, what] : {std::pair{&kNvidiaDlssWindows, "dlss"}, std::pair{&kNvidiaDlssLinux, "dlss linux"},
+                                  std::pair{&kNvidiaDlssgPlugin, "plugin"}, std::pair{&kNvidiaDlssgModel, "model"}}) {
+    Check(DownloadTargetProblem(pin->url).empty() && std::string(pin->sha256).size() == 64 && pin->size > 0,
+          std::string("nvidia pins: ") + what + "'s address is one the download may fetch, its hash a SHA-256");
+  }
+  Check(NvidiaDownloadOffered("", "310.9.1") && NvidiaDownloadOffered("3.7.20", "310.9.1") &&
+            NvidiaDownloadOffered("310.5.0", "310.9.1") && !NvidiaDownloadOffered("310.9.1", "310.9.1") &&
+            !NvidiaDownloadOffered("310.9.16", "310.9.1") && !NvidiaDownloadOffered("311.0.0", "310.9.1"),
+        "nvidia download: offered when nothing usable is there or an older version, not for the same or newer");
+
+  const fs::path base = scratch / "nvidia";
+  fs::remove_all(base, ec);
+  fs::create_directories(base, ec);
+  const NvidiaFilePin* here = NvidiaDlssPinHere();
+  // The SDK's own file (Tools\dlss, bootstrap's fetch from the same address), served as NVIDIA's GitHub would.
+#ifdef _WIN32
+  const fs::path sdk = repo / "Tools" / "dlss" / "lib" / "Windows_x86_64" / "rel" / "nvngx_dlss.dll";
+#else
+  const fs::path sdk = repo / "Tools" / "dlss" / "lib" / "Linux_x86_64" / "rel" / kNvidiaDlssLinux.name;
+#endif
+  if (here && fs::exists(sdk, ec)) {
+    const std::string bytes = ReadBytes(sdk);
+    const fs::path folder = base / "data" / "dlss";
+    {
+      FakeTransport fake;
+      fake.files[NvidiaKey(here->url)].bytes = bytes;
+      NvidiaDownloadOptions o;
+      o.transport = &fake;
+      uint64_t last = 0, total = 0;
+      o.progress = [&](uint64_t d, uint64_t t) {
+        last = d;
+        total = t;
+      };
+      const NvidiaDownloadResult r = DownloadNvidiaDlss(folder, o);
+      const fs::path added = InstalledDlssFile(folder);
+      Check(r.outcome == NvidiaDownloadOutcome::kAdded && r.message.empty() && !added.empty() &&
+                Sha256File(added) == here->sha256 && last == here->size && total == here->size &&
+                DownloadLeftNothing(folder, true) && fake.asked.size() == 1,
+            std::string("nvidia download: the pinned file added, its hash the pin's, nothing else left: ") +
+                NvidiaDownloadOutcomeName(r.outcome) + " " + r.detail);
+      // The same end state as importing the same file by hand.
+      const fs::path by_hand = base / "by-hand" / "dlss";
+      std::string error;
+      const bool imported = ImportDlssFile(sdk, by_hand, &error);
+      std::vector<std::string> a, b;
+      for (const auto& e : fs::directory_iterator(folder, ec)) a.push_back(PathToUtf8(e.path().filename()));
+      for (const auto& e : fs::directory_iterator(by_hand, ec)) b.push_back(PathToUtf8(e.path().filename()));
+      std::sort(a.begin(), a.end());
+      std::sort(b.begin(), b.end());
+      const DlssFileCheck ca = CheckDlssFile(added), cb = CheckDlssFile(InstalledDlssFile(by_hand));
+      Check(imported && a == b && Sha256File(added) == Sha256File(InstalledDlssFile(by_hand)) && ca.verdict == cb.verdict &&
+                ca.usable() && ca.version == cb.version && ca.version == kNvidiaDlssVersion,
+            "nvidia download: the folder ends as importing the same file by hand leaves it (" + ca.label + " " + ca.version + ")");
+    }
+    const std::string before = Sha256File(InstalledDlssFile(folder));
+    const auto unchanged = [&] { return Sha256File(InstalledDlssFile(folder)) == before && DownloadLeftNothing(folder, true); };
+    {
+      // A wrong pinned hash: refused before the importer sees it; the file already there stays.
+      FakeTransport fake;
+      fake.files[NvidiaKey(here->url)].bytes = bytes;
+      NvidiaFilePin wrong = *here;
+      wrong.sha256 = "0000000000000000000000000000000000000000000000000000000000000000";
+      NvidiaDownloadOptions o;
+      o.transport = &fake;
+      o.dlss_pin = &wrong;
+      const NvidiaDownloadResult r = DownloadNvidiaDlss(folder, o);
+      Check(r.outcome == NvidiaDownloadOutcome::kWrongFile && !r.message.empty() && unchanged(),
+            "nvidia download: a wrong pinned hash refused, the folder as it was: " + r.message);
+      const fs::path empty = base / "fresh" / "dlss";
+      const NvidiaDownloadResult r2 = DownloadNvidiaDlss(empty, o);
+      Check(r2.outcome == NvidiaDownloadOutcome::kWrongFile && DownloadLeftNothing(empty, false),
+            "nvidia download: refused into a folder that wasn't there, the folder not left behind");
+    }
+    {
+      // No network: the name lookup fails.
+      FakeTransport fake;
+      Script offline;
+      offline.open = DownloadStatus::kOffline;
+      fake.replies[NvidiaKey(here->url)] = offline;
+      NvidiaDownloadOptions o;
+      o.transport = &fake;
+      const NvidiaDownloadResult r = DownloadNvidiaDlss(folder, o);
+      Check(r.outcome == NvidiaDownloadOutcome::kOffline && r.message.find("couldn't reach NVIDIA's GitHub") != std::string::npos &&
+                unchanged(),
+            "nvidia download: offline, said plainly, the folder as it was: " + r.message);
+    }
+    {
+      // Cut short, and cancelled part-way.
+      FakeTransport fake;
+      fake.files[NvidiaKey(here->url)].bytes = bytes;
+      fake.files[NvidiaKey(here->url)].cut = 5000;
+      NvidiaDownloadOptions o;
+      o.transport = &fake;
+      const NvidiaDownloadResult r = DownloadNvidiaDlss(folder, o);
+      Check(r.outcome == NvidiaDownloadOutcome::kFailed && !r.message.empty() && unchanged(),
+            std::string("nvidia download: a transfer cut short, the folder as it was: ") + NvidiaDownloadOutcomeName(r.outcome));
+      FakeTransport fake2;
+      fake2.files[NvidiaKey(here->url)].bytes = bytes;
+      std::atomic<bool> cancel{false};
+      fake2.on_chunk = [&](size_t chunk) {
+        if (chunk == 20000) cancel = true;
+      };
+      o.transport = &fake2;
+      o.cancel = &cancel;
+      const NvidiaDownloadResult c = DownloadNvidiaDlss(folder, o);
+      Check(c.outcome == NvidiaDownloadOutcome::kCancelled && c.message.empty() && unchanged(),
+            std::string("nvidia download: cancelled part-way, no message, the folder as it was: ") + NvidiaDownloadOutcomeName(c.outcome));
+    }
+#ifdef _WIN32
+    {
+      // A corrupted file whose hash were pinned anyway: NVIDIA's signature refuses it (the importer's check).
+      std::string bad = bytes;
+      bad[bad.size() / 2] = char(bad[bad.size() / 2] ^ 0x5A);
+      const std::string bad_hash = Sha256Text(bad);
+      FakeTransport fake;
+      fake.files[NvidiaKey(here->url)].bytes = bad;
+      NvidiaFilePin pin = *here;
+      pin.sha256 = bad_hash.c_str();
+      NvidiaDownloadOptions o;
+      o.transport = &fake;
+      o.dlss_pin = &pin;
+      const NvidiaDownloadResult r = DownloadNvidiaDlss(folder, o);
+      Check(r.outcome == NvidiaDownloadOutcome::kNotSigned && r.message.find("isn't signed by NVIDIA") != std::string::npos &&
+                unchanged(),
+            "nvidia download: a changed file refused by NVIDIA's signature, the folder as it was: " + r.message);
+      // The same file changed after it arrived: its hash refuses it first.
+      FakeTransport fake2;
+      fake2.files[NvidiaKey(here->url)].bytes = bytes;
+      NvidiaDownloadOptions o2;
+      o2.transport = &fake2;
+      o2.tamper = [](const fs::path& f) { std::ofstream(f, std::ios::binary | std::ios::app) << "x"; };
+      const NvidiaDownloadResult r2 = DownloadNvidiaDlss(folder, o2);
+      Check(r2.outcome == NvidiaDownloadOutcome::kWrongFile && unchanged(), "nvidia download: a file changed after it arrived refused by its hash");
+    }
+#endif
+  } else {
+    std::printf("skip  nvidia download: no SDK file at %s\n", PathToUtf8(sdk).c_str());
+  }
+
+  // Frame generation: two entries of a Streamline zip, by ranges or the whole zip. NVIDIA's own pair when this PC has
+  // one (FM4_TEST_DLSSG_DIR, the bin\x64 folder of the pinned Streamline download), else made-up files under made-up
+  // pins (they pass the hashes and fail the importer's checks).
+  std::string plugin_bytes, model_bytes;
+  bool real = false;
+  if (const char* given = std::getenv("FM4_TEST_DLSSG_DIR"); given && *given) {
+    plugin_bytes = ReadBytes(PathFromUtf8(given) / kDlssgPluginName);
+    model_bytes = ReadBytes(PathFromUtf8(given) / kDlssgModelName);
+    real = Sha256Text(plugin_bytes) == kNvidiaDlssgPlugin.sha256 && Sha256Text(model_bytes) == kNvidiaDlssgModel.sha256;
+  }
+  if (!real) {
+    plugin_bytes = std::string(70000, 'p') + "a made-up plugin";
+    model_bytes = std::string(90000, 'm') + "a made-up model";
+  }
+  const fs::path zip_path = base / "streamline.zip";
+  {
+    std::vector<ZipIn> items;
+    items.push_back({"README.md", std::vector<uint8_t>(5000, 'r')});
+    items.push_back({"bin/x64/development/sl.dlss_g.dll", std::vector<uint8_t>(40000, 'd')});
+    items.push_back({"bin/x64/nvngx_dlssg.dll", std::vector<uint8_t>(model_bytes.begin(), model_bytes.end())});
+    items.push_back({"bin/x64/sl.dlss.dll", std::vector<uint8_t>(30000, 's')});
+    items.push_back({"bin/x64/sl.dlss_g.dll", std::vector<uint8_t>(plugin_bytes.begin(), plugin_bytes.end())});
+    items.push_back({"include/sl.h", std::vector<uint8_t>(8000, 'h')});
+    WriteZip(zip_path, items, false);
+  }
+  const std::string zip_bytes = ReadBytes(zip_path);
+  const std::string zip_hash = Sha256Text(zip_bytes), plugin_hash = Sha256Text(plugin_bytes), model_hash = Sha256Text(model_bytes);
+  const std::string zip_url = "https://github.com/test/streamline/releases/download/v1/streamline.zip";
+  const NvidiaZipPin zip_pin = {zip_url.c_str(), uint64_t(zip_bytes.size()), zip_hash.c_str()};
+  const NvidiaFilePin plugin_pin = {kDlssgPluginName, zip_url.c_str(), "bin/x64/sl.dlss_g.dll", plugin_bytes.size(), plugin_hash.c_str()};
+  const NvidiaFilePin model_pin = {kDlssgModelName, zip_url.c_str(), "bin/x64/nvngx_dlssg.dll", model_bytes.size(), model_hash.c_str()};
+  const auto options = [&](FakeTransport& fake) {
+    NvidiaDownloadOptions o;
+    o.transport = &fake;
+    o.zip_pin = &zip_pin;
+    o.plugin_pin = &plugin_pin;
+    o.model_pin = &model_pin;
+    return o;
+  };
+  const fs::path fg = base / "fg" / "dlss";
+  fs::create_directories(fg, ec);
+  std::ofstream(fg / "keep.txt") << "the player's\n";
+  const auto fg_clean = [&] {
+    return DownloadLeftNothing(fg, true) && !fs::exists(fg / kDlssgPluginName, ec) && !fs::exists(fg / kDlssgModelName, ec) &&
+           fs::exists(fg / "keep.txt", ec);
+  };
+  for (const bool whole : {false, true}) {
+    FakeTransport fake;
+    fake.files[NvidiaKey(zip_url)].bytes = zip_bytes;
+    fake.files[NvidiaKey(zip_url)].ignore_range = whole;  // a server that won't send ranges: the whole zip instead
+    const NvidiaDownloadResult r = DownloadNvidiaDlssg(fg, options(fake));
+    const std::string how = whole ? "the whole zip (no ranges)" : "by ranges";
+#ifdef _WIN32
+    if (real) {
+      const DlssgFilesCheck c = CheckDlssgFiles(fg / kDlssgPluginName);
+      Check(r.outcome == NvidiaDownloadOutcome::kAdded && c.usable() && Sha256File(fg / kDlssgPluginName) == plugin_hash &&
+                Sha256File(fg / kDlssgModelName) == model_hash && DownloadLeftNothing(fg, true) &&
+                (whole ? r.detail.find("whole zip ok") != std::string::npos
+                       : r.detail.find("; ranges, ") != std::string::npos && !fake.ranges.empty()),
+            "nvidia download: frame generation's pair added " + how + ", " + std::to_string(r.bytes) + " of " +
+                std::to_string(zip_bytes.size()) + " bytes: " + NvidiaDownloadOutcomeName(r.outcome) + " " + r.detail);
+      std::string error;
+      RemoveDlssgFiles(fg, &error);
+      continue;
+    }
+#endif
+    Check(r.outcome == NvidiaDownloadOutcome::kWrongFile && !r.message.empty() && fg_clean() &&
+              r.detail.find(whole ? "whole zip ok" : "ranges,") != std::string::npos,
+          "nvidia download: frame generation " + how + ", made-up files past their hashes refused by the importer's checks: " +
+              NvidiaDownloadOutcomeName(r.outcome) + " (" + r.detail + ")");
+  }
+  {
+    FakeTransport fake;
+    fake.files[NvidiaKey(zip_url)].bytes = zip_bytes;
+    NvidiaFilePin wrong = plugin_pin;
+    wrong.sha256 = "1111111111111111111111111111111111111111111111111111111111111111";
+    NvidiaDownloadOptions o = options(fake);
+    o.plugin_pin = &wrong;
+    const NvidiaDownloadResult r = DownloadNvidiaDlssg(fg, o);
+    Check(r.outcome == NvidiaDownloadOutcome::kWrongFile && fg_clean() && r.detail.find("pinned 1111") != std::string::npos,
+          "nvidia download: frame generation with a wrong pinned hash refused, the folder as it was");
+    FakeTransport whole;
+    whole.files[NvidiaKey(zip_url)].bytes = zip_bytes;
+    whole.files[NvidiaKey(zip_url)].ignore_range = true;
+    NvidiaZipPin wrong_zip = zip_pin;
+    wrong_zip.sha256 = "2222222222222222222222222222222222222222222222222222222222222222";
+    NvidiaDownloadOptions o2 = options(whole);
+    o2.zip_pin = &wrong_zip;
+    const NvidiaDownloadResult r2 = DownloadNvidiaDlssg(fg, o2);
+    Check(r2.outcome == NvidiaDownloadOutcome::kWrongFile && fg_clean(), "nvidia download: the whole zip with a wrong pinned hash refused");
+    FakeTransport off;
+    Script offline;
+    offline.open = DownloadStatus::kOffline;
+    off.replies[NvidiaKey(zip_url)] = offline;
+    const NvidiaDownloadResult r3 = DownloadNvidiaDlssg(fg, options(off));
+    Check(r3.outcome == NvidiaDownloadOutcome::kOffline && fg_clean(), "nvidia download: frame generation offline, the folder as it was");
+    // A zip whose entry was corrupted on the way: its CRC refuses it.
+    std::string damaged = zip_bytes;
+    {
+      std::vector<ZipEntry> entries;
+      std::string why;
+      ReadZipDirectory(zip_path, entries, &why);
+      for (const ZipEntry& e : entries) {
+        if (e.name == "bin/x64/sl.dlss_g.dll") damaged[size_t(e.local_offset) + 30 + e.name.size() + 10] ^= 0x5A;
+      }
+      FakeTransport bad;
+      bad.files[NvidiaKey(zip_url)].bytes = damaged;
+      const NvidiaDownloadResult r4 = DownloadNvidiaDlssg(fg, options(bad));
+      Check(r4.outcome == NvidiaDownloadOutcome::kWrongFile && fg_clean(),
+            std::string("nvidia download: a damaged entry refused (CRC or hash), the folder as it was: ") + r4.detail);
+    }
+  }
+  fs::remove_all(base, ec);
+}
 
 static void AddressTests() {
   for (const char* bad : {"http://github.com/x", "HTTP://github.com/x", "ftp://github.com/x", "//github.com/x", "/x", "x", "", "https://", "https:///x", "https:/github.com/x",
@@ -6918,6 +7252,446 @@ static void PackCopyRowTests(const Inventory& inv, const fs::path& scratch) {
   fs::remove_all(base, ec);
 }
 
+// A made-up title update patch (.xexp): XEX2 with only a delta patch descriptor (0x000005FF: size, target
+// version, source version) and the security info's game regions.
+static std::vector<uint8_t> FakeXexp(uint32_t source_version, uint32_t target_version, uint32_t regions, uint8_t fill) {
+  std::vector<uint8_t> x(0x1800, fill);
+  auto be32 = [&](size_t at, uint32_t v) {
+    for (int i = 0; i < 4; ++i) x[at + i] = uint8_t(v >> (24 - 8 * i));
+  };
+  std::memcpy(x.data(), "XEX2", 4);
+  be32(0x10, 0x400);
+  be32(0x14, 1);
+  be32(0x18, 0x000005FF);
+  be32(0x1C, 0x100);
+  be32(0x100, 0x20);
+  be32(0x104, target_version);
+  be32(0x108, source_version);
+  be32(0x400 + 0x178, regions);
+  return x;
+}
+
+// FM4 copies setup can't use, named: a print it doesn't know (its media ID, regions, version, the prints it
+// takes), a Games on Demand package, a console's hard drive install. Made-up headers only.
+static void UnknownPrintTests(const Inventory& inv, const fs::path& scratch) {
+  std::error_code ec;
+  const fs::path base = scratch / "unknown-print";
+  fs::remove_all(base, ec);
+  auto write = [](const fs::path& f, const std::vector<uint8_t>& d) {
+    std::error_code wec;
+    fs::create_directories(f.parent_path(), wec);
+    std::ofstream(f, std::ios::binary | std::ios::trunc).write(reinterpret_cast<const char*>(d.data()), std::streamsize(d.size()));
+  };
+  Check(XexRegionText(0xFF) == "North America" && XexRegionText(0xFFFFFFFFu) == "all regions" &&
+            XexRegionText(0xFF0000) == "Australia / New Zealand, Europe" && XexRegionText(0x300) == "Japan, China" &&
+            XexVersionText(0x00000408) == "0.0.4.8" && XexVersionText(0x0000000B) == "0.0.0.11",
+        "unknown print: regions and versions as players say them");
+  // the NTSC-U disc's real regions (0xFF) read from a made-up header at the real offsets
+  XexInfo us;
+  const std::vector<uint8_t> us_xex = FakeXex(0x26FF1101, 1, 2, kTitleFm4, 0x00000008, 0xFF);
+  Check(ParseXexInfo(us_xex.data(), us_xex.size(), us) && us.has_regions && us.regions == 0xFF && us.version == 8,
+        "unknown print: the game regions at the security info's +0x178");
+  // an extracted Disc 1 of an unknown print (the Chinese / Asia Limited Edition's media ID is not known: a made-up one)
+  write(base / "cn" / "default.xex", FakeXex(0x33D8A9EF, 1, 2, kTitleFm4, 0x0000000B, 0x300));
+  ScanResult r;
+  ScanPaths({base / "cn"}, inv, r, nullptr, {});
+  const std::string supported = SupportedPrintsText(inv);
+  Check(r.files.size() == 1 && r.files[0].unknown_print && r.files[0].print.media_id == 0x33D8A9EF &&
+            r.files[0].note == "a Forza Motorsport 4 disc FM4ever doesn't know (media ID 33D8A9EF, Japan, China, version 0.0.0.11)" &&
+            !r.ForSource("fm4.disc1"),
+        "unknown print: an extracted folder named with its media ID, regions and version, not used");
+  Check(supported == "FM4ever takes these Disc 1s: US, Japanese, European / Australian, US Rev 1, European Rev 1, "
+                     "Essentials Edition.",
+        "unknown print: the supported prints listed from the inventory (" + supported + ")");
+  const std::string log = r.files.empty() ? std::string() : FoundProblemLogLine(inv, r.files[0]);
+  Check(log.find("FM4 Disc 1 not used: ") == 0 && log.find("media 33D8A9EF, version 0.0.0.11") != std::string::npos &&
+            log.find("regions 00000300") != std::string::npos && log.find(supported) != std::string::npos,
+        "unknown print: the log line says which print it was and what is supported (" + log + ")");
+  // a Games on Demand package and a hard drive install of FM4 (their header files), and a known print: no log line
+  // (MakeStfs writes FM4's title id)
+  write(base / "god" / "4D530910" / "00007000" / "0123456789ABCDEF",
+        MakeStfs({{"x", false, 0xFFFF, std::vector<uint8_t>(0x1800, 1)}}, kContentTypeGamesOnDemand));
+  write(base / "hdd" / "4D530910" / "00004000" / "0123456789ABCDEF",
+        MakeStfs({{"x", false, 0xFFFF, std::vector<uint8_t>(0x1800, 2)}}, kContentTypeInstalledGame));
+  ScanResult g, h;
+  ScanPaths({base / "god"}, inv, g, nullptr, {});
+  ScanPaths({base / "hdd"}, inv, h, nullptr, {});
+  Check(g.files.size() == 1 && g.files[0].digital == FoundFile::Digital::kGamesOnDemand && g.files[0].kind == FoundKind::kForzaPackage &&
+            h.files.size() == 1 && h.files[0].digital == FoundFile::Digital::kDiscInstall && !g.ForSource("fm4.disc1"),
+        "digital copy: a Games on Demand package and a hard drive install of FM4 named as such, never Disc 1");
+  Check(!g.files.empty() && FoundProblemLogLine(inv, g.files[0]).find("FM4 Games on Demand package not used") == 0 &&
+            DigitalCopyText(FoundFile::Digital::kGamesOnDemand).find("FM4ever needs the disc") != std::string::npos,
+        "digital copy: logged, and the row's text says what FM4ever needs instead");
+  fs::remove_all(base, ec);
+}
+
+// The FM4 Title Update where players have it, found by a scan of any folder above it: a 360 drive's
+// Content\0000000000000000\4D530910\000B0000\ (the package file, by its name or, renamed, its header), Xenia's content
+// folder (the update unpacked: <name>\disc001\ with default.xexp and media.zip, the header in Headers\), older Xenia's
+// layout (no profile folder), and below a path longer than MAX_PATH. Another print's own update as Xenia keeps it is
+// named by its patch's source version. Made-up files only.
+static void UpdateLocationTests(const Inventory& inv, const fs::path& scratch) {
+  std::error_code ec;
+  const fs::path base = scratch / "update-places";
+  fs::remove_all(LongPath(base), ec);
+  auto write = [](const fs::path& f, const std::vector<uint8_t>& d) {
+    std::error_code wec;
+    fs::create_directories(LongPath(f.parent_path()), wec);
+    std::ofstream(LongPath(f), std::ios::binary | std::ios::trunc).write(reinterpret_cast<const char*>(d.data()), std::streamsize(d.size()));
+  };
+  auto be32 = [](std::vector<uint8_t>& p, size_t at, uint32_t v) {
+    for (int i = 0; i < 4; ++i) p[at + i] = uint8_t(v >> (24 - 8 * i));
+  };
+  // the update as a package (LIVE, 0x000B0000, FM4, the US disc's media ID) and as Xenia's unpacked files
+  const std::vector<uint8_t> xexp = FakeXexp(0x00000008, 0x00000408, 0xFF, 0x11), media(0x2000, 0x22);
+  std::vector<uint8_t> pkg = MakeStfs({{"default.xexp", false, 0xFFFF, xexp}}, kContentTypeTitleUpdate);
+  std::memcpy(pkg.data(), "LIVE", 4);
+  be32(pkg, 0x354, 0x26FF1101);
+  be32(pkg, 0x360, kTitleFm4);
+  fs::create_directories(base, ec);
+  std::ofstream(base / "inventory.json", std::ios::binary | std::ios::trunc)
+      << R"({"schema": 1, "sources": [{"id": "fm4.tu8", "game": "fm4", "kind": "title_update", "display_name": "FM4 Title Update", "size": )"
+      << pkg.size() << R"(, "sha1": ")" << ToHex(Sha1::Of(pkg.data(), pkg.size()))
+      << R"(", "title_id": "4D530910", "media_id": "26FF1101", "required": true, "file_name": "tu00000008_00000000", "contains": {"default.xexp": ")"
+      << ToHex(Sha1::Of(xexp.data(), xexp.size())) << R"(", "media.zip": ")" << ToHex(Sha1::Of(media.data(), media.size()))
+      << R"("}, "files": [["default.xexp", )" << xexp.size() << R"(, ")" << ToHex(Sha1::Of(xexp.data(), xexp.size()))
+      << R"("], ["media.zip", )" << media.size() << R"(, ")" << ToHex(Sha1::Of(media.data(), media.size())) << R"("]]}]})";
+  Inventory small;
+  std::string err;
+  Check(LoadInventory(base / "inventory.json", small, &err), "update places: the made-up inventory " + err);
+  const fs::path usb = base / "usb" / "Content" / "0000000000000000" / "4D530910" / "000B0000";
+  write(usb / "tu00000008_00000000", pkg);
+  write(base / "renamed" / "Content" / "0000000000000000" / "4D530910" / "000B0000" / "TU_16L6_000000G000000.0000000000048", pkg);
+  auto xenia = [&](const fs::path& title_dir) {
+    const fs::path tu = title_dir / "000B0000" / "tu00000008_00000000";
+    write(tu / "disc001" / "default.xexp", xexp);
+    write(tu / "disc001" / "media.zip", media);
+    write(tu / "disc002" / "default.xexp", std::vector<uint8_t>(0x1000, 0));  // the second disc's stub
+    write(title_dir / "Headers" / "000B0000" / "tu00000008_00000000.header", std::vector<uint8_t>(0x1000, 0x33));
+    return tu / "disc001";
+  };
+  const fs::path canary = xenia(base / "xenia_canary" / "content" / "0000000000000000" / "4D530910");
+  const fs::path older = xenia(base / "Documents" / "Xenia" / "content" / "4D530910");
+  fs::path deep = base / "deep";
+  while (PathToUtf8(deep).size() < 300) deep /= "a folder with a long name for the deep-path case";
+  write(deep / "Content" / "0000000000000000" / "4D530910" / "000B0000" / "tu00000008_00000000", pkg);
+  auto found = [&](const fs::path& root) {
+    ScanResult r;
+    ScanPaths({root}, small, r, nullptr, {});
+    const FoundFile* f = r.ForSource("fm4.tu8");
+    return f ? DisplayPath(f->path) : std::string();  // (a scan walks the \\?\ form of a folder)
+  };
+  const std::string usb_tu = DisplayPath(LongPath(usb / "tu00000008_00000000"));
+  Check(found(base / "usb") == usb_tu && found(usb) == usb_tu,
+        "update places: a 360 drive's Content folder, picked at the drive or at 000B0000");
+  Check(!found(base / "renamed").empty(), "update places: a renamed copy found by its header");
+  Check(found(base / "xenia_canary") == DisplayPath(LongPath(canary)) && found(base / "Documents") == DisplayPath(LongPath(older)),
+        "update places: Xenia's unpacked update (Canary's profile folder, and older Xenia's) found from the top folder");
+  Check(!found(base / "deep").empty(), "update places: found below a path longer than MAX_PATH");
+  // Xenia's copy of another print's own update (the Japanese disc's tu0000000b, the European disc's older tu00000009 v2
+  // and a changed copy of its final v3: the real inventory's editions), an older US update and a changed
+  // copy of 0.0.4.8, all unpacked
+  auto folder = [&](const char* name, const std::vector<uint8_t>& patch) {
+    const fs::path d = base / "others" / name / "disc001";
+    write(d / "default.xexp", patch);
+    write(d / "media.zip", media);
+    ScanResult r;
+    ScanPaths({d}, inv, r, nullptr, {});
+    return r;
+  };
+  const ScanResult jp = folder("tu0000000b_00000000", FakeXexp(0x0000000B, 0x0000030B, 0xFD00, 0x44)),
+                   eu_v2 = folder("tu00000009_00000000 v2", FakeXexp(0x00000009, 0x00000209, 0xFF0000, 0x47)),
+                   eu_changed = folder("tu00000009_00000000 v3 changed", FakeXexp(0x00000009, 0x00000309, 0xFF0000, 0x48)),
+                   old = folder("us-v1", FakeXexp(0x00000008, 0x00000108, 0xFF, 0x55)),
+                   changed = folder("us-changed", FakeXexp(0x00000008, 0x00000408, 0xFF, 0x66));
+  Check(jp.files.size() == 1 && jp.files[0].update_row == "fm4.tu8" && !jp.files[0].update_older &&
+            jp.files[0].info.media_id == 0x633772A0 && jp.files[0].problem.empty() && !jp.ForSource("fm4.tu8") &&
+            old.files.size() == 1 && old.files[0].update_row == "fm4.tu8" && old.files[0].update_older &&
+            changed.files.size() == 1 && changed.files[0].problem == "default.xexp differs from the original update",
+        "update places: Xenia's Japanese update named as that disc's own, an older US one as older, a changed 0.0.4.8 refused");
+  Check(eu_v2.files.size() == 1 && eu_v2.files[0].update_row == "fm4.tu8" && eu_v2.files[0].update_older &&
+            eu_v2.files[0].info.media_id == 0x61D62D9F && !eu_v2.ForSource("fm4.tu8") && eu_changed.files.size() == 1 &&
+            eu_changed.files[0].problem == "default.xexp differs from the original update" &&
+            eu_changed.files[0].problem_details.find("b2550731e4a1185ab585a2cd71f2fbf60a56825a") != std::string::npos,
+        "update places: Xenia's older European update (0.0.0.9 to 0.0.2.9) named as older, a changed copy of its final one "
+        "(to 0.0.3.9) refused against that one's SHA-1");
+  Layout none;
+  none.paths.user = base / "no-user";
+  const ContentState j4_state = ComputeState(inv, none, jp);
+  const SourceState* j4 = j4_state.Find("fm4.tu8");
+  Check(j4 && j4->other_edition_update == 0x633772A0 && j4->light == Light::kNotFound && !j4->older_edition_update,
+        "update places: the row says the Japanese disc's own update was found");
+  Check(!jp.files.empty() && FoundProblemLogLine(inv, jp.files[0]).find("Japanese disc's own update") != std::string::npos,
+        "update places: logged as the Japanese disc's own update");
+  const ContentState e4_state = ComputeState(inv, none, eu_v2);
+  const SourceState* e4 = e4_state.Find("fm4.tu8");
+  Check(e4 && e4->older_update && e4->older_edition_update && e4->older_edition_update->id == "fm4.tu8.eu" &&
+            e4->light == Light::kNotFound &&
+            FoundProblemLogLine(inv, eu_v2.files[0]).find("an older update for the European / Australian disc") != std::string::npos,
+        "update places: the row and the log say an older European update was found");
+  fs::remove_all(LongPath(base), ec);
+}
+
+// The European / Australian disc's final title update (tu00000009 v3, media 61D62D9F) is the same game as
+// 0.0.4.8 and installs as the Title Update: found as a package (by its name or header, loose or in a zip) or as Xenia's
+// unpacked folder, checked against its own SHA-1 / file list, installed, and named on the row; its older updates (other
+// sizes, other patch versions) refused as older. Made-up packages and folders on a made-up inventory, the real
+// inventory's facts, and the owner's real package when it is (skipped otherwise).
+static void EuropeanUpdateTests(const Inventory& real, const fs::path& scratch) {
+  std::error_code ec;
+  const fs::path base = scratch / "eu-update";
+  fs::remove_all(base, ec);
+  auto write = [](const fs::path& f, const std::vector<uint8_t>& d) {
+    std::error_code wec;
+    fs::create_directories(f.parent_path(), wec);
+    std::ofstream(f, std::ios::binary | std::ios::trunc).write(reinterpret_cast<const char*>(d.data()), std::streamsize(d.size()));
+  };
+  auto be32 = [](std::vector<uint8_t>& p, size_t at, uint32_t v) {
+    for (int i = 0; i < 4; ++i) p[at + i] = uint8_t(v >> (24 - 8 * i));
+  };
+  auto hex = [](const std::vector<uint8_t>& d) { return ToHex(Sha1::Of(d.data(), d.size())); };
+  // The real inventory: the European update as an edition of fm4.tu8, its files the US update's with the three .xexp
+  // changed, and the texts the row and the found window use
+  const InventorySource* eu = real.UpdateEdition("fm4.tu8", 0x61D62D9F);
+  const InventorySource* us = real.Find("fm4.tu8");
+  Check(eu && us && eu->id == "fm4.tu8.eu" && eu->sha1 == "1078cd0e67477ed7ae709fda21ce9f6c78ecd476" &&
+            eu->size == 8245248 && eu->file_name == "tu00000009_00000000" && eu->version == "0.0.3.9" &&
+            eu->files.size() == us->files.size() && !real.UpdateEdition("fm4.tu8", 0x633772A0) &&
+            !real.UpdateEdition("fm4.tu8", 0x26FF1101) && !real.Disc1Edition(0x61D62D9F)->edition_of.empty(),
+        "European update: an edition of the Title Update in the inventory, the same size as ours");
+  if (!eu || !us) return;
+  int same = 0, xexp_differ = 0;
+  for (const PackFile& f : eu->files) {
+    for (const PackFile& g : us->files) {
+      if (f.path != g.path) continue;
+      if (f.sha1 == g.sha1 && f.size == g.size) ++same;
+      else if (f.path.ends_with(".xexp")) ++xexp_differ;
+    }
+  }
+  Check(same == 2 && xexp_differ == 3, "European update: media.zip and LeMans\\patch_bin.zip ours, the three .xexp its own");
+  Check(UpdateFileText(*eu) == "tu00000009_00000000 (about 8.2 MB)" &&
+            FinalUpdatesText(real) == ", or the European / Australian disc's final update" &&
+            OlderEditionUpdateText(*eu) ==
+                "an older European update: FM4ever needs its final update (v3) or the US Title Update 0.0.4.8",
+        "European update: the texts (" + OlderEditionUpdateText(*eu) + ")");
+
+  // A made-up inventory: the US update (package and files) and the European one as its edition; Disc 1 and the
+  // European Disc 1 for the patches' source versions
+  const std::vector<uint8_t> us_xexp = FakeXexp(0x00000008, 0x00000408, 0xFF, 0x11), eu_xexp = FakeXexp(0x00000009, 0x00000309, 0xFF0000, 0x12),
+                             us_speech(0x1800, 0x21), eu_speech(0x1800, 0x22), media(0x2000, 0x33);
+  auto package = [&](const std::vector<uint8_t>& xexp, const std::vector<uint8_t>& speech, uint32_t media_id, size_t pad) {
+    std::vector<uint8_t> extra(0x1000 * (1 + pad), 0x44);
+    std::vector<uint8_t> p = MakeStfs({{"disc001", true, 0xFFFF, {}},
+                                       {"default.xexp", false, 0, xexp},
+                                       {"media.zip", false, 0, media},
+                                       {"SpeechFacade_default.xexp", false, 0, speech},
+                                       {"disc002", true, 0xFFFF, {}},
+                                       {"default.xexp", false, 4, extra}},
+                                      kContentTypeTitleUpdate);
+    std::memcpy(p.data(), "LIVE", 4);
+    be32(p, 0x354, media_id);
+    return p;
+  };
+  const std::vector<uint8_t> us_pkg = package(us_xexp, us_speech, 0x26FF1101, 0), eu_pkg = package(eu_xexp, eu_speech, 0x61D62D9F, 0),
+                             eu_old = package(FakeXexp(0x00000009, 0x00000209, 0xFF0000, 0x13), eu_speech, 0x61D62D9F, 3);
+  Check(us_pkg.size() == eu_pkg.size() && eu_old.size() != eu_pkg.size(), "European update: the made-up packages' sizes");
+  fs::create_directories(base, ec);
+  std::ofstream(base / "inventory.json", std::ios::binary | std::ios::trunc)
+      << R"({"schema": 1, "sources": [)"
+      << R"({"id": "fm4.disc1", "game": "fm4", "kind": "disc", "display_name": "Disc 1", "title_id": "4D530910", "media_id": "26FF1101", "short_name": "US", "version": "0.0.0.8"},)"
+      << R"({"id": "fm4.tu8", "game": "fm4", "kind": "title_update", "display_name": "FM4 Title Update", "size": )" << us_pkg.size()
+      << R"(, "sha1": ")" << hex(us_pkg) << R"(", "title_id": "4D530910", "media_id": "26FF1101", "required": true, "file_name": "tu00000008_00000000", )"
+      << R"("contains": {"default.xexp": ")" << hex(us_xexp) << R"(", "media.zip": ")" << hex(media) << R"("}, "files": [)"
+      << R"(["SpeechFacade_default.xexp", )" << us_speech.size() << R"(, ")" << hex(us_speech) << R"("], ["default.xexp", )" << us_xexp.size()
+      << R"(, ")" << hex(us_xexp) << R"("], ["media.zip", )" << media.size() << R"(, ")" << hex(media) << R"("]]}], "editions": [)"
+      << R"({"id": "fm4.disc1.eu", "edition_of": "fm4.disc1", "game": "fm4", "kind": "disc", "display_name": "Disc 1, Europe", "media_id": "61D62D9F", "short_name": "European / Australian", "version": "0.0.0.9"},)"
+      << R"({"id": "fm4.tu8.eu", "edition_of": "fm4.tu8", "game": "fm4", "kind": "title_update", "display_name": "FM4 Title Update, Europe", "short_name": "European / Australian", "size": )"
+      << eu_pkg.size() << R"(, "sha1": ")" << hex(eu_pkg) << R"(", "title_id": "4D530910", "media_id": "61D62D9F", "version": "0.0.3.9", "file_name": "tu00000009_00000000", )"
+      << R"("contains": {"default.xexp": ")" << hex(eu_xexp) << R"(", "media.zip": ")" << hex(media) << R"("}, "files_from": "fm4.tu8", "files_changed": [)"
+      << R"(["SpeechFacade_default.xexp", )" << eu_speech.size() << R"(, ")" << hex(eu_speech) << R"("], ["default.xexp", )" << eu_xexp.size()
+      << R"(, ")" << hex(eu_xexp) << R"("]]}]})";
+  Inventory inv;
+  std::string err;
+  Check(LoadInventory(base / "inventory.json", inv, &err) && inv.UpdateEdition("fm4.tu8", 0x61D62D9F) &&
+            inv.UpdateEdition("fm4.tu8", 0x61D62D9F)->files.size() == 3,
+        "European update: the made-up inventory " + err);
+  const InventorySource* ed = inv.UpdateEdition("fm4.tu8", 0x61D62D9F);
+  if (!ed) return;
+
+  // 1. Found: by its name, renamed (by its header), in a zip, as Xenia's unpacked folder; ours still as ours
+  write(base / "usb" / "tu00000009_00000000", eu_pkg);
+  write(base / "renamed" / "TU_EU_final", eu_pkg);
+  write(base / "us" / "tu00000008_00000000", us_pkg);
+  write(base / "old" / "tu00000009_00000000", eu_old);
+  fs::create_directories(base / "zipped", ec);
+  Check(WriteZip(base / "zipped" / "eu update.zip", {{"tu00000009_00000000", eu_pkg, 8}}, false), "European update: the made-up zip");
+  const fs::path xenia = base / "xenia" / "content" / "0000000000000000" / "4D530910" / "000B0000" / "tu00000009_00000000";
+  write(xenia / "disc001" / "default.xexp", eu_xexp);
+  write(xenia / "disc001" / "media.zip", media);
+  write(xenia / "disc001" / "SpeechFacade_default.xexp", eu_speech);
+  write(xenia / "disc002" / "default.xexp", std::vector<uint8_t>(0x1000, 0));
+  auto scan = [&](const fs::path& root) {
+    ScanResult r;
+    ScanPaths({root}, inv, r, nullptr, {});
+    return r;
+  };
+  const ScanResult by_name = scan(base / "usb"), renamed = scan(base / "renamed"), zipped = scan(base / "zipped"),
+                   unpacked = scan(base / "xenia"), ours = scan(base / "us"), older = scan(base / "old");
+  auto as_eu = [](const ScanResult& r) {
+    const FoundFile* f = r.ForSource("fm4.tu8");
+    return f && f->edition == "fm4.tu8.eu" && f->kind == FoundKind::kTitleUpdate && f->problem.empty();
+  };
+  Check(as_eu(by_name) && as_eu(renamed) && as_eu(zipped) && as_eu(unpacked),
+        "European update: found as the Title Update by its name, by its header, in a zip, and as Xenia's folder");
+  Check(ours.ForSource("fm4.tu8") && ours.ForSource("fm4.tu8")->edition.empty(), "European update: ours still found as ours");
+  Check(older.files.size() == 1 && !older.ForSource("fm4.tu8") && older.files[0].update_row == "fm4.tu8" &&
+            older.files[0].update_older && older.files[0].info.media_id == 0x61D62D9F,
+        "European update: an older one (another size) not used, named as older");
+  Check(FoundProblemLogLine(inv, *by_name.ForSource("fm4.tu8")).find("(the European / Australian disc's final update)") != std::string::npos,
+        "European update: logged as found, named");
+  // Xenia's folder with a file of ours in it (mixed): refused against the European list
+  const fs::path mixed = base / "mixed" / "disc001";
+  write(mixed / "default.xexp", eu_xexp);
+  write(mixed / "media.zip", media);
+  write(mixed / "SpeechFacade_default.xexp", std::vector<uint8_t>(0x1900, 0x21));
+  const ScanResult mixed_r = scan(mixed);
+  Check(mixed_r.files.size() == 1 && !mixed_r.ForSource("fm4.tu8") && !mixed_r.files[0].problem.empty(),
+        "European update: a folder that mixes its files with others refused (" +
+            (mixed_r.files.empty() ? std::string() : mixed_r.files[0].problem) + ")");
+
+  // 2. The row and the plan: found as that edition; installed from the package, the zip and the folder, checked
+  // against its own SHA-1 and list, and named as installed
+  Layout l;
+  l.paths.game = base / "install" / "game";
+  l.paths.update = base / "install" / "update";
+  l.paths.user = base / "install" / "user";
+  fs::create_directories(l.paths.game, ec);
+  for (const ScanResult* r : {&by_name, &zipped, &unpacked}) {
+    fs::remove_all(l.paths.update, ec);
+    const ContentState st = ComputeState(inv, l, *r);
+    const SourceState* row = st.Find("fm4.tu8");
+    Check(row && row->light == Light::kFound && row->found_edition == ed && !row->edition, "European update: the row found it as that edition");
+    std::vector<InstallItem> items = PlanInstall(st);
+    Check(items.size() == 1 && items[0].kind == InstallItem::Kind::kTitleUpdate && items[0].source_id == "fm4.tu8" &&
+              items[0].src == ed && items[0].sha1 == ed->sha1,
+          "European update: planned as the Title Update, checked as itself");
+    if (items.size() != 1) continue;
+    std::string e;
+    const bool ok = PrepareInstall(items, &e) && InstallTitleUpdate(items[0], l, [](uint64_t, const char*) {}, &e);
+    Check(ok && ReadAll(l.paths.update / "default.xexp") == eu_xexp && ReadAll(l.paths.update / "SpeechFacade_default.xexp") == eu_speech &&
+              ReadAll(l.paths.update / "media.zip") == media && ReadAll(l.paths.game / "default.xexp") == eu_xexp &&
+              !fs::exists(l.paths.update / "disc002", ec),
+          "European update: installed as the update, its .xexp beside the game (" + e + ")");
+    const ContentState in_state = ComputeState(inv, l, ScanResult{});
+    const SourceState* in = in_state.Find("fm4.tu8");
+    Check(in && in->light == Light::kInstalled && in->edition == ed, "European update: the row says which update is installed");
+  }
+  // ours installed afterwards: named as ours again
+  {
+    fs::remove_all(l.paths.update, ec);
+    std::vector<InstallItem> items = PlanInstall(ComputeState(inv, l, ours));
+    std::string e;
+    Check(items.size() == 1 && PrepareInstall(items, &e) && InstallTitleUpdate(items[0], l, [](uint64_t, const char*) {}, &e) &&
+              ReadAll(l.paths.update / "default.xexp") == us_xexp,
+          "European update: ours installs as before (" + e + ")");
+    const ContentState in_state = ComputeState(inv, l, ScanResult{});
+    const SourceState* in = in_state.Find("fm4.tu8");
+    Check(in && in->light == Light::kInstalled && !in->edition, "European update: ours installed, named as ours");
+  }
+  // a package of the European update's size and header that isn't it: refused by its SHA-1, named
+  Layout empty = l;
+  empty.paths.update = base / "none";
+  {
+    std::vector<uint8_t> bad = eu_pkg;
+    bad[bad.size() - 1] ^= 0xFF;
+    write(base / "bad" / "tu00000009_00000000", bad);
+    std::vector<InstallItem> items = PlanInstall(ComputeState(inv, empty, scan(base / "bad")));
+    std::string e;
+    const bool refused = items.size() == 1 && PrepareInstall(items, &e) && !InstallTitleUpdate(items[0], l, [](uint64_t, const char*) {}, &e);
+    Check(refused && e.find("this isn't the European / Australian disc's final update: its SHA-1 doesn't match") == 0 &&
+              ReadAll(l.paths.update / "default.xexp") == us_xexp,
+          "European update: a damaged copy refused, the installed update untouched (" + e + ")");
+  }
+  // an older European update found: the row names it with what FM4ever takes
+  {
+    const ContentState row_state = ComputeState(inv, empty, older);
+    const SourceState* row = row_state.Find("fm4.tu8");
+    Check(row && row->light == Light::kNotFound && row->older_update && row->older_edition_update == ed,
+          "European update: an older one on the row");
+  }
+
+  // 3. Real files (Turn 10 data, never in the repo), when present: v3 found and installed as the update with
+  // its own files; v2 and v1 named as older
+  const fs::path real_dir = "eu-tu";
+  if (!fs::exists(real_dir / "tu9_0", ec)) {
+    std::printf("skip  European update: not here\n");
+  } else {
+    const fs::path v3 = base / "real" / "v3", v2 = base / "real" / "v2", v1 = base / "real" / "v1";
+    ScanResult r3, r2, r1;
+    ScanPaths({real_dir / "tu9_0"}, real, r3, nullptr, {});
+    ScanPaths({real_dir / "tu9_1"}, real, r2, nullptr, {});
+    ScanPaths({real_dir / "tu9_2"}, real, r1, nullptr, {});
+    const FoundFile* f3 = r3.ForSource("fm4.tu8");
+    Check(f3 && f3->edition == "fm4.tu8.eu", "European update (real): v3 found as the Title Update, the European edition");
+    Check(r2.files.size() == 1 && r2.files[0].update_older && !r2.ForSource("fm4.tu8") && r1.files.size() == 1 &&
+              r1.files[0].update_older && !r1.ForSource("fm4.tu8"),
+          "European update (real): v2 and v1 named as older updates, not used");
+    Layout rl;
+    rl.paths.game = base / "real" / "game";
+    rl.paths.update = base / "real" / "update";
+    rl.paths.user = base / "real" / "user";
+    fs::create_directories(rl.paths.game, ec);
+    std::vector<InstallItem> items = PlanInstall(ComputeState(real, rl, r3));
+    std::string e;
+    const bool ok = items.size() == 1 && PrepareInstall(items, &e) && InstallTitleUpdate(items[0], rl, [](uint64_t, const char*) {}, &e);
+    bool files_ok = ok;
+    for (const PackFile& f : eu->files) {
+      const std::vector<uint8_t> d = ReadAll(rl.paths.update / PathFromUtf8(f.path));
+      files_ok = files_ok && d.size() == f.size && hex(d) == f.sha1;
+    }
+    Check(files_ok, "European update (real): installed, each file as the inventory lists it (" + e + ")");
+    const ContentState in_state = ComputeState(real, rl, ScanResult{});
+    const SourceState* in = in_state.Find("fm4.tu8");
+    Check(in && in->light == Light::kInstalled && in->edition == eu, "European update (real): the installed one named by its patch version");
+  }
+  fs::remove_all(base, ec);
+}
+
+// A new version unzipped into a new folder of a normal install (the data folder shared) names the earlier
+// install that has the game files; the same folder, a portable install, or an earlier one without them: nothing.
+static void ProgramFolderRecordTests(const fs::path& scratch) {
+  std::error_code ec;
+  const fs::path base = scratch / "program-record";
+  fs::remove_all(base, ec);
+  auto layout_of = [&](const fs::path& exe, bool portable) {
+    Layout l;
+    l.exe_dir = exe;
+    l.paths.portable = portable;
+    l.paths.game = exe / "game";
+    l.paths.update = exe / "update";
+    l.paths.user = base / "data" / "user";
+    return l;
+  };
+  const fs::path a = base / "FM4ever", b = base / "FM4ever-0.7.7" / "FM4ever";
+  fs::create_directories(a / "game", ec);
+  fs::create_directories(b, ec);
+  std::ofstream(a / "game" / "default.xex", std::ios::binary) << "x";
+  std::ofstream(a / kSetupExeName, std::ios::binary) << "x";
+  std::ofstream(b / kSetupExeName, std::ios::binary) << "x";
+  const Layout la = layout_of(a, false), lb = layout_of(b, false);
+  Check(EarlierInstallWithGame(lb).empty() && RecordProgramFolder(lb) && !fs::exists(lb.paths.user / kProgramFolderRecord, ec),
+        "program record: nothing recorded yet; a folder without Disc 1 records nothing");
+  Check(RecordProgramFolder(la) && EarlierInstallWithGame(lb) == a && EarlierInstallWithGame(la).empty(),
+        "program record: the folder with Disc 1 recorded; a new folder names it; that folder itself names nothing");
+  Check(EarlierInstallWithGame(layout_of(b, true)).empty(), "program record: a portable install names nothing");
+  Layout configured = lb;
+  configured.from_config = true;  // the dev tree: its paths from fm4.toml
+  Check(EarlierInstallWithGame(configured).empty(), "program record: a layout moved by path settings names nothing");
+  fs::remove(a / "game" / "default.xex", ec);
+  Check(EarlierInstallWithGame(lb).empty(), "program record: an earlier folder without its game files is not named");
+  fs::remove_all(base, ec);
+}
+
 // (GitHub issue 26): another game's title update (FM3's, Forza Horizon's). Recognised by its header whatever it is
 // called (a loose file, a zip entry under Xbox LIVE's name or another); its row Installed once what reads it has it, never
 // claiming an update the cars weren't converted with; the "what setup found" window counts it under its own game.
@@ -7044,7 +7818,9 @@ static void TitleUpdateRowTests(const Inventory& inv, const fs::path& scratch) {
   {
     write(base / "unusable" / "fm3 older", update(kTitleFm3, 0x0CC8C158, 0));                // not the size
     write(base / "unusable" / "fm4 older", update(kTitleFm4, 0x26FF1101, 0));                // not 0.0.4.8's size
-    write(base / "unusable" / "tu00000009_00000000", update(kTitleFm4, 0x61D62D9F, 0));      // the European disc's
+    // the European disc's: not its final update's size, so an older one of its; the Japanese disc's own
+    write(base / "unusable" / "tu00000009_00000000", update(kTitleFm4, 0x61D62D9F, 0));
+    write(base / "unusable" / "tu0000000b_00000000", update(kTitleFm4, 0x633772A0, 0));
     write(base / "unusable" / "fh other disc", update(kTitleFh1, 0x2B7A1346, 0));            // another Horizon print's
     ScanResult u;
     ScanPaths({base / "unusable"}, inv, u, nullptr, {});
@@ -7054,11 +7830,14 @@ static void TitleUpdateRowTests(const Inventory& inv, const fs::path& scratch) {
       }
       return nullptr;
     };
-    const FoundFile *fo = file("fm3 older"), *f4o = file("fm4 older"), *eu = file("tu00000009_00000000"), *fh = file("fh other disc");
+    const FoundFile *fo = file("fm3 older"), *f4o = file("fm4 older"), *eu = file("tu00000009_00000000"),
+                    *jp = file("tu0000000b_00000000"), *fh = file("fh other disc");
     Check(fo && fo->update_row == "fm3.tu4" && fo->update_older && fo->source_id.empty() && f4o && f4o->update_row == "fm4.tu8" &&
-              f4o->update_older && eu && eu->update_row == "fm4.tu8" && !eu->update_older && fh && fh->update_row == "fh1.tu1" &&
+              f4o->update_older && eu && eu->update_row == "fm4.tu8" && eu->update_older && jp && jp->update_row == "fm4.tu8" &&
+              !jp->update_older && fh && fh->update_row == "fh1.tu1" &&
               !fh->update_older && !u.ForSource("fm3.tu4") && !u.ForSource("fm4.tu8") && !u.ForSource("fh1.tu1"),
-          "older updates: FM3's and FM4's older ones, FM4's European and another Horizon print's named; none is a row's file");
+          "older updates: FM3's, FM4's and FM4's European older ones, FM4's Japanese and another Horizon print's named; none "
+          "is a row's file");
     Layout none;
     none.paths.user = base / "no-user";
     const ContentState s = ComputeState(inv, none, u);
@@ -7068,10 +7847,16 @@ static void TitleUpdateRowTests(const Inventory& inv, const fs::path& scratch) {
               sh && !sh->older_update && sh->other_edition_update == 0x2B7A1346 && sh->light == Light::kNotProvided && eu_ed &&
               eu_ed->short_name == "European / Australian",
           "older updates: the rows say so, their lights unchanged (Not provided, FM4's Not found)");
-    ScanResult only_eu;
+    ScanResult only_eu, only_jp;
     ScanPaths({base / "unusable" / "tu00000009_00000000"}, inv, only_eu, nullptr, {});
-    const SourceState* e4 = ComputeState(inv, none, only_eu).Find("fm4.tu8");
-    Check(e4 && !e4->older_update && e4->other_edition_update == 0x61D62D9F, "older updates: FM4's European update: another edition's");
+    ScanPaths({base / "unusable" / "tu0000000b_00000000"}, inv, only_jp, nullptr, {});
+    const ContentState e4_state = ComputeState(inv, none, only_eu);
+    const SourceState* e4 = e4_state.Find("fm4.tu8");
+    const ContentState j4_state = ComputeState(inv, none, only_jp);
+    const SourceState* j4 = j4_state.Find("fm4.tu8");
+    Check(e4 && e4->older_update && e4->older_edition_update == inv.UpdateEdition("fm4.tu8", 0x61D62D9F) && j4 &&
+              !j4->older_update && j4->other_edition_update == 0x633772A0,
+          "older updates: FM4's older European update: older; the Japanese disc's own: another edition's");
     FoundFile right;
     right.source_id = "fm3.tu4";
     right.kind = FoundKind::kTitleUpdate;
@@ -7129,6 +7914,10 @@ static void TitleUpdateRowTests(const Inventory& inv, const fs::path& scratch) {
   if (!car || !fm3_car) return;
   Inventory one = inv;
   std::erase_if(one.ports, [&](const InventoryPort& p) { return p.game == "fh1" && p.media != car->media; });
+  // an install without a record reads as rev 1: the car at rev 1 here, so a raised rev doesn't make it an update
+  for (InventoryPort& p : one.ports) {
+    if (p.media == car->media) p.rev = 1;
+  }
   install_pack(car->package, car->media);
   const fs::path record = PortsRecordPath(l);
   const ScanResult hz = found({"fh1.disc", "fh1.tu1"});
@@ -7182,6 +7971,299 @@ static void TitleUpdateRowTests(const Inventory& inv, const fs::path& scratch) {
   Check(back.Rev("4d530910480004fd") == 3 && back.OwnSound("4d530910480004fd") == 1 && back.TitleUpdate("4d530910480004fd") == 1 &&
             back.TitleUpdate("4d530910480004fb") == 0,
         "record: the revision, engine sound and title update written together " + werr);
+  fs::remove_all(base, ec);
+}
+
+// The packs folder (fm4setup/packs_move.h): where the shared content store lives, and moving it with the
+// setting switched only once a complete copy is in place; a move stopped at each step finished or undone at the next
+// start; too little space, a cancel, a folder with packs in it and a drive that isn't connected change nothing; the
+// uninstaller removes only FM4ever's entries in a packs folder.
+static void PacksMoveTests(const fs::path& scratch) {
+  std::error_code ec;
+  const fs::path base = scratch / "packs move";
+  fs::remove_all(base, ec);
+  const fs::path exe = base / "install";
+  fs::create_directories(exe, ec);
+  // A normal install whose data folder is in the scratch: LOCALAPPDATA (XDG_DATA_HOME) pointed there for these checks,
+  // put back at their end. Never the real %LOCALAPPDATA%\FM4ever.
+  const fs::path appdata = base / "appdata";
+#ifdef _WIN32
+  const wchar_t* was = _wgetenv(L"LOCALAPPDATA");
+  const std::wstring old_env = was ? was : L"";
+  _wputenv_s(L"LOCALAPPDATA", appdata.wstring().c_str());
+#else
+  const char* was = std::getenv("XDG_DATA_HOME");
+  const std::string old_env = was ? was : "";
+  const bool had_env = was != nullptr;
+  setenv("XDG_DATA_HOME", appdata.c_str(), 1);
+#endif
+  struct PutBack {
+    std::function<void()> f;
+    ~PutBack() { f(); }
+  } put_back{[&] {
+#ifdef _WIN32
+    _wputenv_s(L"LOCALAPPDATA", old_env.c_str());
+#else
+    if (had_env) setenv("XDG_DATA_HOME", old_env.c_str(), 1);
+    else unsetenv("XDG_DATA_HOME");
+#endif
+  }};
+  if (NormalDataRoot() != appdata / kDataFolderName) {
+    Check(false, "packs: the data folder isn't the scratch's: not run");
+    return;
+  }
+  const fs::path toml = exe / "fm4.user.toml";
+  auto put = [](const fs::path& p, const std::string& text) {
+    std::error_code e;
+    fs::create_directories(p.parent_path(), e);
+    std::ofstream(p, std::ios::binary | std::ios::trunc) << text;
+  };
+  auto read = [](const fs::path& p) {
+    std::ifstream f(p, std::ios::binary);
+    return std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+  };
+  // A made-up store: two packs (one with a 3 MB file), their headers, the paint table, setup's staging; a profile.
+  const fs::path user = appdata / kDataFolderName / "user";
+  std::map<std::string, std::string> store_files = {
+      {"0000000000000000/4D530910/00000002/4d53091000000001/Media/DLCZips/a_pri_65.zip", std::string(3 << 20, 'a')},
+      {"0000000000000000/4D530910/00000002/4d53091048000614/Media/DLCZips/b_pri_65.zip", "car b"},
+      {"0000000000000000/4D530910/00000002/4d53091048000614/Media/4614.puboffer", " \r\n"},
+      {"0000000000000000/4D530910/Headers/00000002/4d53091000000001.header", "hdr 1"},
+      {"0000000000000000/4D530910/Headers/00000002/4d53091048000614.header", "hdr 2"},
+      {"fm4_port_paints.tsv", "paints\n"}};
+  auto make_store = [&](const fs::path& root) {
+    for (const auto& [rel, text] : store_files) put(root / PathFromUtf8(rel), text);
+  };
+  auto store_at = [&](const fs::path& root) {
+    for (const auto& [rel, text] : store_files) {
+      if (read(root / PathFromUtf8(rel)) != text) return false;
+    }
+    return true;
+  };
+  auto none_at = [&](const fs::path& root) {
+    std::error_code e;
+    return !fs::exists(root / "0000000000000000", e) && !fs::exists(root / "fm4_port_paints.tsv", e) &&
+           !fs::exists(root / "0000000000000000.fm4move", e) && !fs::exists(root / "fm4_port_paints.tsv.fm4move", e);
+  };
+  make_store(user);
+  put(user / "fm4_convert" / "out" / "x.bin", "staging");
+  put(user / "E000123456789ABC" / "4D530910" / "00000001" / "ForzaProfile", "my career");
+  put(toml, "user_xuid = \"E000123456789ABC\"\n# hand\nfm4_fov_hood = 75\n");
+  const fs::path journal = user / kPacksMoveJournal;
+  auto layout_now = [&] { return ResolveLayout(exe); };
+  auto setting_line = [&] {
+    const std::string t = read(toml);
+    const size_t at = t.find("fm4_content_root");
+    return at == std::string::npos ? std::string() : t.substr(at, t.find('\n', at) - at);
+  };
+  auto others_kept = [&] {
+    const std::string t = read(toml);
+    return t.find("user_xuid = \"E000123456789ABC\"") != std::string::npos && t.find("# hand") != std::string::npos &&
+           t.find("fm4_fov_hood = 75") != std::string::npos &&
+           read(user / "E000123456789ABC" / "4D530910" / "00000001" / "ForzaProfile") == "my career";
+  };
+  std::atomic<bool> no_cancel{false};
+
+  Layout l = layout_now();
+  Check(l.paths.content == l.paths.user && !PacksFolderMissing(l) && CurrentPacksChoice(l) == PacksChoice::kWithSaves &&
+            ContentStore(l) == LongPath(user) / "0000000000000000" / "4D530910",
+        "packs: by default the packs folder is the user folder");
+  // The choices' folders.
+  const fs::path other = base / "drive2";
+  Check(PacksTargetFor(l, PacksChoice::kNextToGame).folder == exe / kPacksNextToGame &&
+            PacksTargetFor(l, PacksChoice::kNextToGame).setting == kPacksNextToGame &&
+            PacksTargetFor(l, PacksChoice::kWithSaves).setting.empty() &&
+            PacksTargetFor(l, PacksChoice::kOther, other).folder == other / kPacksFolderName &&
+            PacksTargetFor(l, PacksChoice::kOther, other / kPacksFolderName).folder == other / kPacksFolderName,
+        "packs: the choices' folders (a picked folder gets an \"FM4ever Optional Content\" folder in it)");
+
+  // Too little space (as between two drives): nothing changes.
+  {
+    const PacksMovePlan plan = PlanPacksMove(l, PacksTargetFor(l, PacksChoice::kOther, other));
+    Check(plan.refused.empty() && plan.files == 6 && plan.bytes == (3u << 20) + 5 + 3 + 5 + 5 + 7,
+          "packs: the plan counts what moves (" + std::to_string(plan.files) + " files, " + std::to_string(plan.bytes) +
+              " bytes)");
+    PacksMoveTestHooks hooks;
+    hooks.force_copy = true;
+    hooks.free_override = 1 << 20;
+    const PacksMoveResult r = MovePacks(l, toml, plan, no_cancel, nullptr, 2, &hooks);
+    Check(!r.ok && r.error.find("enough space") != std::string::npos && store_at(user) && setting_line().empty() &&
+              !fs::exists(journal, ec) && none_at(other / kPacksFolderName),
+          "packs: too little space: refused before anything is copied, nothing changed (" + r.error + ")");
+  }
+  // A cancel before the switch: nothing changes, no copy left.
+  {
+    const PacksMovePlan plan = PlanPacksMove(l, PacksTargetFor(l, PacksChoice::kOther, other));
+    PacksMoveTestHooks hooks;
+    hooks.force_copy = true;
+    std::atomic<bool> cancel{true};
+    const PacksMoveResult r = MovePacks(l, toml, plan, cancel, nullptr, 2, &hooks);
+    Check(!r.ok && r.cancelled && store_at(user) && setting_line().empty() && !fs::exists(journal, ec) &&
+              none_at(other / kPacksFolderName) && !fs::exists(other / kPacksFolderName, ec),
+          "packs: cancelled: the packs stay, the part copy and its folder go");
+  }
+  // Stopped half way through the copy (a crash): the next start undoes it.
+  {
+    const PacksMovePlan plan = PlanPacksMove(l, PacksTargetFor(l, PacksChoice::kOther, other));
+    PacksMoveTestHooks hooks;
+    hooks.force_copy = true;
+    hooks.stop_at = 1;
+    MovePacks(l, toml, plan, no_cancel, nullptr, 1, &hooks);
+    const bool left = fs::exists(journal, ec) && fs::exists(other / kPacksFolderName / "0000000000000000.fm4move", ec);
+    Check(left && store_at(user) && setting_line().empty() && !PacksFolderMissing(layout_now()),
+          "packs: a copy stopped half way: the game still has every pack in the old place");
+    const std::string said = RecoverPacksMove(layout_now(), toml);
+    Check(said.find("undone") != std::string::npos && store_at(user) && setting_line().empty() &&
+              !fs::exists(journal, ec) && none_at(other / kPacksFolderName),
+          "packs: ... and the next start undoes it (" + said + ")");
+  }
+  // Stopped with the copy complete, before the switch: the next start finishes it.
+  {
+    const PacksMovePlan plan = PlanPacksMove(l, PacksTargetFor(l, PacksChoice::kOther, other));
+    PacksMoveTestHooks hooks;
+    hooks.force_copy = true;
+    hooks.stop_at = 2;
+    MovePacks(l, toml, plan, no_cancel, nullptr, 0, &hooks);
+    Check(store_at(user) && setting_line().empty(), "packs: stopped with the copy complete: still the old place");
+    const std::string said = RecoverPacksMove(layout_now(), toml);
+    const Layout now = layout_now();
+    Check(said.find("finished") != std::string::npos && store_at(other / kPacksFolderName) && none_at(user) &&
+              now.paths.content == other / kPacksFolderName && !fs::exists(journal, ec) && others_kept() &&
+              !fs::exists(user / "fm4_convert", ec),
+          "packs: ... and the next start finishes it: switched, the old copy and setup's staging gone (" + said + ")");
+  }
+  // Back with the saves, the same drive: renamed, at once.
+  {
+    l = layout_now();
+    Check(CurrentPacksChoice(l) == PacksChoice::kOther && ContentStore(l) == LongPath(other / kPacksFolderName) /
+                                                                                 "0000000000000000" / "4D530910",
+          "packs: the layout follows the setting (another folder)");
+    const PacksMovePlan plan = PlanPacksMove(l, PacksTargetFor(l, PacksChoice::kWithSaves));
+    const PacksMoveResult r = MovePacks(l, toml, plan, no_cancel, nullptr);
+    Check(r.ok && plan.same_drive && store_at(user) && setting_line() == "fm4_content_root = \"\"" &&
+              !fs::exists(other / kPacksFolderName, ec) && !fs::exists(journal, ec) && others_kept() &&
+              layout_now().paths.content == user,
+          "packs: moved back with the saves by renaming; the empty packs folder goes, the other settings stay");
+  }
+  // Next to the game files, copied, all the way.
+  {
+    l = layout_now();
+    std::vector<std::string> phases;
+    const PacksMovePlan plan = PlanPacksMove(l, PacksTargetFor(l, PacksChoice::kNextToGame));
+    PacksMoveTestHooks hooks;
+    hooks.force_copy = true;
+    const PacksMoveResult r = MovePacks(l, toml, plan, no_cancel, [&](const PacksMoveProgress& p) {
+      if (phases.empty() || phases.back() != p.phase) phases.push_back(p.phase);
+    }, 4, &hooks);
+    const Layout now = layout_now();
+    Check(r.ok && setting_line() == "fm4_content_root = \"Optional Content\"" && now.paths.content == exe / kPacksNextToGame &&
+              CurrentPacksChoice(now) == PacksChoice::kNextToGame && store_at(exe / kPacksNextToGame) && none_at(user) &&
+              others_kept() && !phases.empty() && phases.back() == "done",
+          "packs: next to the game files (copied, 4 at once): a relative setting, everything there");
+  }
+  // Stopped after the switch: the old copy goes at the next start (copy back with the saves).
+  {
+    l = layout_now();
+    const PacksMovePlan plan = PlanPacksMove(l, PacksTargetFor(l, PacksChoice::kWithSaves));
+    PacksMoveTestHooks hooks;
+    hooks.force_copy = true;
+    hooks.stop_at = 3;
+    MovePacks(l, toml, plan, no_cancel, nullptr, 0, &hooks);
+    Check(store_at(user) && store_at(exe / kPacksNextToGame) && layout_now().paths.content == user,
+          "packs: stopped after the switch: the new place in use, the old copy still there");
+    const std::string said = RecoverPacksMove(layout_now(), toml);
+    Check(said.find("finished") != std::string::npos && store_at(user) && !fs::exists(exe / kPacksNextToGame, ec) &&
+              !fs::exists(journal, ec),
+          "packs: ... and the next start removes the old copy (" + said + ")");
+  }
+  // A rename stopped half way: the next start puts back what was renamed.
+  {
+    l = layout_now();
+    fs::create_directories(other, ec);
+    fs::rename(user / "0000000000000000", other / "0000000000000000", ec);
+    put(journal, "state=rename\nmode=rename\nfrom=" + PathToUtf8(user) + "\nto=" + PathToUtf8(other) +
+                     "\nfrom_setting=\nto_setting=" + PathToUtf8(other) + "\n");
+    const std::string said = RecoverPacksMove(layout_now(), toml);
+    Check(said.find("undone") != std::string::npos && store_at(user) && !fs::exists(other / "0000000000000000", ec) &&
+              !fs::exists(journal, ec),
+          "packs: a rename stopped part way is put back (" + said + ")");
+  }
+  // A folder with packs in it already, and the packs themselves: refused.
+  {
+    l = layout_now();
+    put(other / kPacksFolderName / "0000000000000000" / "x", "someone's");
+    const PacksMovePlan a = PlanPacksMove(l, PacksTargetFor(l, PacksChoice::kOther, other));
+    const PacksMovePlan b = PlanPacksMove(l, PacksTargetFor(l, PacksChoice::kOther, user / "0000000000000000" / "4D530910"));
+    const PacksMovePlan c = PlanPacksMove(l, PacksTargetFor(l, PacksChoice::kWithSaves));
+    Check(a.refused.find("already has FM4ever's optional content") != std::string::npos && !b.refused.empty() &&
+              c.refused == "The optional content is already there." &&
+              read(other / kPacksFolderName / "0000000000000000" / "x") == "someone's",
+          "packs: a folder with packs in it, a folder inside the packs and the same place are refused");
+    fs::remove_all(other, ec);
+  }
+  // The packs' drive not connected: missing, the move refused; forgetting it goes back to the saves' folder.
+  {
+    const fs::path gone = base / "unplugged" / kPacksFolderName;
+    std::string err;
+    SetUserSetting(toml, kContentRootKey, TomlString(PathToUtf8(gone)), &err);
+    l = layout_now();
+    Check(PacksFolderMissing(l) && l.paths.content == gone &&
+              PlanPacksMove(l, PacksTargetFor(l, PacksChoice::kWithSaves)).refused.find("can't find") != std::string::npos,
+          "packs: a packs folder that isn't there is missing; a move from it is refused");
+    Check(ForgetPacksFolder(toml, &err) && !PacksFolderMissing(layout_now()) && layout_now().paths.content == user &&
+              !fs::exists(base / "unplugged", ec),
+          "packs: forgetting it goes back to the user folder, and makes nothing on the missing drive");
+  }
+  // A portable install keeps everything in its own folder: an fm4_content_root is ignored there.
+  {
+    std::string err;
+    SetUserSetting(toml, kContentRootKey, TomlString(PathToUtf8(base / "unplugged" / kPacksFolderName)), &err);
+    std::ofstream(exe / kPortableMarker) << "portable\n";
+    const Layout pl = layout_now();
+    Check(pl.paths.portable && pl.content_setting.empty() && !pl.content_ignored.empty() &&
+              PacksFolder(pl) == exe / "user" && !PacksFolderMissing(pl) &&
+              ContentStore(pl) == LongPath(exe / "user") / "0000000000000000" / "4D530910",
+          "packs: a portable install ignores fm4_content_root: its own user folder");
+    fs::remove(exe / kPortableMarker, ec);
+    Check(ForgetPacksFolder(toml, &err) && layout_now().paths.content == user, "packs: back to a normal install");
+  }
+  // The uninstaller: FM4ever's entries in the packs folder go, the player's own file stays and so does the folder.
+  {
+    l = layout_now();
+    const PacksMovePlan plan = PlanPacksMove(l, PacksTargetFor(l, PacksChoice::kOther, other));
+    Check(MovePacks(l, toml, plan, no_cancel, nullptr).ok, "packs: moved to another folder for the uninstall");
+    put(other / kPacksFolderName / "fm4_setup_staging" / "x.package", "half");
+    put(other / kPacksFolderName / "my notes.txt", "mine");
+    l = layout_now();
+    const UninstallPlan up = PlanUninstall(l);
+    bool store_planned = false, notes_planned = false;
+    for (const UninstallPart& p : up.remove) {
+      store_planned = store_planned || (p.path == other / kPacksFolderName / "0000000000000000" && p.what == "Installed optional content");
+      notes_planned = notes_planned || p.path.filename() == "my notes.txt";
+    }
+    Check(up.refused.empty() && up.packs_folder == other / kPacksFolderName && store_planned && !notes_planned,
+          "packs: the uninstall plans the packs folder's own entries only");
+    const UninstallResult ur = RunUninstall(up, SavesChoice::kRemove, {}, base / "not-this-exe", nullptr);
+    Check(ur.ok && none_at(other / kPacksFolderName) && !fs::exists(other / kPacksFolderName / "fm4_setup_staging", ec) &&
+              read(other / kPacksFolderName / "my notes.txt") == "mine",
+          "packs: uninstalled: the packs and setup's staging gone, the player's file and its folder kept");
+  }
+  // The drive's kind (the mild warning): Linux's rule; Windows' scratch is a fixed drive.
+  Check(LinuxDriveKind("/dev/mmcblk0p1", "ext4", "/run/media/deck/SD", -1) == DriveKind::kRemovable &&
+            LinuxDriveKind("/dev/nvme0n1p8", "ext4", "/home", 0) == DriveKind::kLocal &&
+            LinuxDriveKind("/dev/sdb1", "exfat", "/mnt/usb", 1) == DriveKind::kRemovable &&
+            LinuxDriveKind("/dev/sdc1", "ext4", "/run/media/me/Games", 0) == DriveKind::kRemovable &&
+            LinuxDriveKind("//nas/games", "cifs", "/mnt/nas", -1) == DriveKind::kNetwork &&
+            LinuxDriveKind("nas:/export", "nfs4", "/mnt/nfs", -1) == DriveKind::kNetwork &&
+            LinuxDriveKind("/dev/sda2", "btrfs", "/", 0) == DriveKind::kLocal,
+        "packs: Linux drive kinds: an SD card, a USB stick, a network share; a local disk");
+#ifdef _WIN32
+  Check(DriveKindOf(scratch) == DriveKind::kLocal, "packs: the scratch folder's drive is a local one");
+#endif
+  // Setup's own log: the install's logs folder, but a --shots run's in its output folder (never the player's log).
+  Check(SetupLogFolder(exe) == appdata / kDataFolderName / "logs" && SetupLogFolder(exe, base / "shots") == base / "shots",
+        "setup log: an install's logs folder; a --shots run's own output folder");
+  Check(!ReleasePathProblem("Optional Content/0000000000000000/x").empty(), "packs: an update never writes into Optional Content\\");
   fs::remove_all(base, ec);
 }
 
@@ -7267,6 +8349,11 @@ int main(int argc, char** argv) {
     std::printf("%s\n", g_failed ? "FAILED" : "all passed");
     return g_failed ? 1 : 0;
   }
+  if (argc >= 4 && std::string(argv[3]) == "--packs") {  // the packs folder's checks alone
+    PacksMoveTests(scratch);
+    std::printf("%s\n", g_failed ? "FAILED" : "all passed");
+    return g_failed ? 1 : 0;
+  }
   JobTests();
   JobRuleTests(repo);
   if (argc >= 4 && std::string(argv[3]) == "--jobs") {  // the job budget's and pool's checks alone
@@ -7274,6 +8361,7 @@ int main(int argc, char** argv) {
     return g_failed ? 1 : 0;
   }
   DlssTests(repo, scratch);
+  download_tests::NvidiaTests(repo, scratch);  // Download from NVIDIA
   if (argc >= 4 && std::string(argv[3]) == "--dlss") {  // the DLSS checks alone
     std::printf("%s\n", g_failed ? "FAILED" : "all passed");
     return g_failed ? 1 : 0;
@@ -7316,6 +8404,7 @@ int main(int argc, char** argv) {
   RelicensedTests(repo, scratch);
   XeniaSaveTests(scratch);
   SaveRestoreTests(scratch);
+  PacksMoveTests(scratch);
   if (argc >= 4 && std::string(argv[3]) == "--saves") {  // up to the save checks
     std::printf("%s\n", g_failed ? "FAILED" : "all passed");
     return g_failed ? 1 : 0;
@@ -7851,6 +8940,85 @@ int main(int argc, char** argv) {
       Check(std::find(unticked.cars.begin(), unticked.cars.end(), car_of(behind_car)) == unticked.cars.end() &&
                 unticked.update_cars == 0 && unticked.update_tracks == 0,
             "plan: its row unticked, nothing updated");
+
+      // What else a player or a mod puts in the content folder.
+      Check(ForeignPackages(inv2, l).empty() && ForeignPacksNotice(ForeignPackages(inv2, l)).empty(),
+            "store: FM4ever's own packages only, nothing foreign");
+      // a copy of one of FM4ever's packages under another name of its form (after the package in directory order): the
+      // state reads the package the inventory names, so the car recorded at its revision stays current
+      install_pack("4d53091048fff999", current_car->media);
+      const ContentState s2 = ComputeState(inv2, l, scan);
+      std::string current_pkg = current_car->package;
+      for (char& c : current_pkg) c = char(std::tolower(static_cast<unsigned char>(c)));
+      Check(!s2.behind_ports.count(m(current_car)) && InstalledPorts(l, &inv2).at(m(current_car)).package == current_pkg,
+            "store: a renamed copy of a car's package: the inventory's package is the car's, its recorded revision current");
+      Check(InstalledPorts(l).at(m(current_car)).package == "4d53091048fff999",
+            "store: without the inventory, the last package in directory order (as before)");
+      // a third-party pack: a car folder, string and camera zips above the strings pack's, its header's display name;
+      // FM4's own packs (Disc 2's) are never foreign; a leftover of a stopped install
+      const std::string mod = "2A0B0C0D0E0F101112131415161718191A1B1C1D4D";
+      install_pack(mod, "XXX_DriftMaster_99");
+      {
+        std::string hdr(8, '\0');
+        for (char c : std::string("Drift Master")) hdr += '\0', hdr += c;
+        hdr.resize(0x148, '\0');
+        std::ofstream(ContentStore(l) / "Headers" / "00000002" / (mod + ".header"), std::ios::binary | std::ios::trunc) << hdr;
+      }
+      std::ofstream(ContentStore(l) / "00000002" / mod / "Media" / "DLCZips" / "StringTables_pri_30000.zip") << "z";
+      std::ofstream(ContentStore(l) / "00000002" / mod / "Media" / "DLCZips" / "cameras_pri_30000.zip") << "z";
+      install_pack("4d53091000000002", "");
+      install_pack("4d53091048000777.fm4old", "");
+      const std::vector<StorePackage> foreign = ForeignPackages(inv2, l);
+      Check(foreign.size() == 3 && foreign[0].name == mod && foreign[0].display == "Drift Master" &&
+                foreign[0].strings == std::vector<int>{30000} && foreign[0].cameras == std::vector<int>{30000} &&
+                foreign[0].HidesNames() && foreign[0].HidesCameras() && foreign[1].name == "4d53091048000777.fm4old" &&
+                foreign[1].leftover && foreign[2].name == "4d53091048fff999" &&
+                foreign[2].copies_of == std::vector<std::string>{m(current_car)},
+            "store: the third-party pack, the leftover and the renamed copy; not Disc 2's pack, not FM4ever's own");
+      Check(!InstalledPorts(l, &inv2).count("xxx_driftmaster_99"), "store: a third-party pack's car is never a port");
+      const std::string notice = ForeignPacksNotice(foreign);
+      Check(notice == "A pack FM4ever didn't install, Drift Master (" + mod + "), carries its own car names and car picture "
+                      "cameras that would hide FM4ever's: the game takes them from the highest-numbered pack only. While it's "
+                      "there, ported cars and tracks show without names, and ported cars' pictures with the wrong camera. "
+                      "Move it out of the 00000002 folder to fix this.",
+            "store: the player's text names the pack, what won't show and what to do: " + notice);
+      const std::vector<std::string> lines = ForeignPackageLogLines(foreign);
+      Check(lines.size() == 3 && lines[0].find("StringTables_pri_30000.zip, cameras_pri_30000.zip") != std::string::npos &&
+                lines[0].find("hides FM4ever's names and cameras") != std::string::npos &&
+                lines[1].find("stopped part way") != std::string::npos && lines[2].find("a copy") != std::string::npos,
+            "store: the log names each one and its zips");
+      // below the strings pack's number (the Disc 3 mod's 25040): logged, never hides anything, no text for the player
+      fs::rename(ContentStore(l) / "00000002" / mod / "Media" / "DLCZips" / "StringTables_pri_30000.zip",
+                 ContentStore(l) / "00000002" / mod / "Media" / "DLCZips" / "StringTables_pri_25040.zip", rec);
+      fs::remove(ContentStore(l) / "00000002" / mod / "Media" / "DLCZips" / "cameras_pri_30000.zip", rec);
+      const std::vector<StorePackage> low = ForeignPackages(inv2, l);
+      Check(!low.empty() && low[0].strings == std::vector<int>{25040} && !low[0].HidesNames() && ForeignPacksNotice(low).empty(),
+            "store: a string zip below the strings pack's: no text for the player");
+      // only the camera zip at the strings pack's own number (a tie counts: which one the game takes isn't known)
+      fs::remove(ContentStore(l) / "00000002" / mod / "Media" / "DLCZips" / "StringTables_pri_25040.zip", rec);
+      std::ofstream(ContentStore(l) / "00000002" / mod / "Media" / "DLCZips" / "Cameras_PRI_25999.ZIP") << "z";
+      Check(ForeignPacksNotice(ForeignPackages(inv2, l)) ==
+                "A pack FM4ever didn't install, Drift Master (" + mod + "), carries its own car picture cameras that would "
+                "hide FM4ever's: the game takes them from the highest-numbered pack only. While it's there, ported cars' "
+                "pictures show with the wrong camera. Move it out of the 00000002 folder to fix this.",
+            "store: a camera zip at the strings pack's number, any case");
+      for (const char* p : {"4d53091048fff999", "4d53091000000002", "4d53091048000777.fm4old"}) {
+        fs::remove_all(ContentStore(l) / "00000002" / p, rec);
+        fs::remove(ContentStore(l) / "Headers" / "00000002" / (std::string(p) + ".header"), rec);
+      }
+      fs::remove_all(ContentStore(l) / "00000002" / mod, rec);
+      fs::remove(ContentStore(l) / "Headers" / "00000002" / (mod + ".header"), rec);
+      Check(IsFm4Package(inv2, "e3470a83732b9093d220bf7d6506fb30517900064d") && !IsFm4Package(inv2, mod) &&
+                IsOwnPackageName("4D5309105400100A") && !IsOwnPackageName("4d53091048000777.fm4old"),
+            "store: FM4's packages by the inventory's file names (any case), FM4ever's by their form");
+      {
+        std::ifstream hf(repo / "scripts" / "data" / "horizon_ports.json", std::ios::binary);
+        const std::string text((std::istreambuf_iterator<char>(hf)), std::istreambuf_iterator<char>());
+        JsonValue reg;
+        const JsonValue* sp = ParseJson(text, reg, nullptr) ? reg.Find("strings_pack") : nullptr;
+        Check(sp && int(sp->Num("priority")) == kStringsPackPriority,
+              "store: kStringsPackPriority is the strings pack's priority in horizon_ports.json");
+      }
       // the record after the install: each car only once its install finished (hzbatch.py install's progress lines)
       InstallTracker ok_run, cut_run;
       for (const char* car : {"A_1", "B_2"}) {
@@ -7982,6 +9150,9 @@ int main(int argc, char** argv) {
 
   // FM3's and Horizon's title update rows, their recognition and the found window's count.
   TitleUpdateRowTests(inv, scratch);
+  UpdateLocationTests(inv, scratch);
+  EuropeanUpdateTests(inv, scratch);
+  ProgramFolderRecordTests(scratch);
   // The October Car Pack and the LCE: Day1 DLC Pack, one row
   PackCopyRowTests(inv, scratch);
 
@@ -8670,7 +9841,8 @@ int main(int argc, char** argv) {
     const Want wants[] = {{0x26FF1101, "fm4.disc1", true, true},      {0x633772A0, "fm4.disc1.jp", true, true},
                           {0x61D62D9F, "fm4.disc1.eu", true, true},   {0x33E7B39F, "fm4.disc1.rev1", false, true},
                           {0x42C67824, "fm4.disc1.eurev1", false, true}, {0x667CF577, "fm4.disc1.ess", false, false}};
-    bool all = inv.editions.size() == 5;
+    // (5 prints of Disc 1, and the European disc's final title update)
+    bool all = inv.editions.size() == 6 && inv.UpdateEdition("fm4.tu8", 0x61D62D9F) == &inv.editions.back();
     std::string got;
     for (const Want& w : wants) {
       const InventorySource* e = inv.Disc1Edition(w.media);
@@ -8733,8 +9905,10 @@ int main(int argc, char** argv) {
     const FoundFile* f_jp = s_jp.ForSource("fm4.disc1");
     const FoundFile* f_ess = s_ess.ForSource("fm4.disc1");
     Check(f_jp && f_jp->edition == "fm4.disc1.jp" && f_ess && f_ess->edition == "fm4.disc1.ess" &&
-              !s_cn.ForSource("fm4.disc1") && s_cn.files.size() == 1 && s_cn.files[0].note == "another edition of Forza Motorsport 4",
+              !s_cn.ForSource("fm4.disc1") && s_cn.files.size() == 1 && s_cn.files[0].unknown_print &&
+              s_cn.files[0].note == "a Forza Motorsport 4 disc FM4ever doesn't know (media ID 33D8A9EF)",
           "editions: an image is its print by its default.xex (Japan, Essentials); an unknown print is named, not used");
+    UnknownPrintTests(inv, ed_dir);
 
     // FM3's Ultimate Collection Disc 1 (fm3.disc1.uc: same_as fm3.disc1, its own media id): found as FM3's Disc 1,
     // that edition, from the image and from a zip known by its CRC-32; it gives what Disc 1 gives (its ported cars and
@@ -9644,6 +10818,32 @@ int main(int argc, char** argv) {
     }
 #endif
     Layout nl = ResolveLayout(normal);
+    // The arcade folder setup makes (CreateArcadeFolder): empty, in the program folder; not again; not when the cars'
+    // list wasn't read, nor while an arcade car is installed (an empty folder would remove it).
+    {
+      const std::vector<ArcadeCar> none;
+      std::vector<ArcadeCar> one(1);
+      one[0].package = "4d530910480000aa";
+      one[0].rom = "scud";
+      std::string note;
+      Check(!CreateArcadeFolder(nl, nullptr, &note) && !fs::exists(normal / "arcade", ec) && !note.empty(),
+            "arcade folder: not made when the cars' list wasn't read");
+      put(ContentStore(nl) / "00000002" / "4d530910480000aa" / "x", "car");
+      put(ContentStore(nl) / "Headers" / "00000002" / "4d530910480000aa.header", "h");
+      Check(!CreateArcadeFolder(nl, &one, &note) && !fs::exists(normal / "arcade", ec) &&
+                note.find("installed without it") != std::string::npos,
+            "arcade folder: not made while an arcade car is installed without it");
+      fs::remove_all(ContentStore(nl) / "00000002" / "4d530910480000aa", ec);
+      fs::remove(ContentStore(nl) / "Headers" / "00000002" / "4d530910480000aa.header", ec);
+      Check(CreateArcadeFolder(nl, &one, &note) && fs::is_directory(normal / "arcade", ec) && fs::is_empty(normal / "arcade", ec) &&
+                note.find("made the folder") != std::string::npos,
+            "arcade folder: made, empty, in the program folder");
+      Check(!CreateArcadeFolder(nl, &none, &note) && note.empty(), "arcade folder: already there, nothing done");
+      const ArcadeScan as = ScanArcadeFolder(ArcadeFolder(nl));
+      const ArcadePlan ap = PlanArcade(one, as, nl, {}, nullptr);
+      Check(as.folder && as.sets.empty() && ap.jobs.empty() && ap.remove.empty() && ap.log.empty(),
+            "arcade folder: empty, the arcade step finds nothing and does nothing");
+    }
     UninstallPlan np = PlanUninstall(nl);
     Check(np.refused.empty() && !np.portable && np.data_root == local / "FM4ever", "uninstall plan: a normal install");
     Check(np.others.size() == 1 && np.others[0].filename() == "my notes.txt", "uninstall plan: other files are left");
@@ -9654,12 +10854,12 @@ int main(int argc, char** argv) {
           "uninstall plan: what goes (the converter and the art with the programs, a link not followed), " +
               std::to_string(np.remove_bytes) + " bytes");
     Check(std::any_of(np.remove.begin(), np.remove.end(), [](const UninstallPart& p) {
-            return p.path.filename() == "fm4_ports.json" && p.what == "Installed packs";
+            return p.path.filename() == "fm4_ports.json" && p.what == "Installed optional content";
           }),
           "uninstall plan: the record of the converted packs' revisions goes with the installed packs");
     for (const char* f : {"fm4_port_paints.tsv", "fm4_ported_names.json"}) {
       Check(std::any_of(np.remove.begin(), np.remove.end(), [&](const UninstallPart& p) {
-              return p.path.filename() == f && p.what == "Installed packs";
+              return p.path.filename() == f && p.what == "Installed optional content";
             }),
             std::string("uninstall plan: ") + f + " (made from the ported cars) goes with the installed packs");
     }
@@ -9682,6 +10882,21 @@ int main(int argc, char** argv) {
     Check(!fs::exists(normal / "python", ec) && !fs::exists(normal / "convert", ec) &&
               !fs::exists(normal / "art", ec) && !fs::exists(local / "FM4ever" / "user" / "fm4_convert", ec),
           "uninstall (normal): the converter, the shipped art and an unfinished conversion gone");
+    Check(!fs::exists(normal / "arcade", ec), "uninstall (normal): the empty arcade folder setup made is gone, not named as left");
+    {
+      // the arcade folder with the player's ROM zips in it: left and named, the zips untouched
+      const fs::path roms = base / "FM4ever arcade";
+      make_install(roms, roms);
+      put(roms / "portable.txt", "portable");
+      std::error_code e3;
+      fs::remove(roms / "my notes.txt", e3);
+      put(roms / "arcade" / "scud.zip", std::string(64, 'r'));
+      UninstallPlan rp = PlanUninstall(ResolveLayout(roms));
+      Check(rp.others.size() == 1 && rp.others[0].filename() == "arcade", "uninstall plan: an arcade folder with ROM zips is left");
+      UninstallResult rr = RunUninstall(rp, SavesChoice::kCopyOut, base / "arcade saves copy", roms / "FM4ever-Setup.exe", {});
+      Check(rr.ok && fs::is_regular_file(roms / "arcade" / "scud.zip", e3) && fs::file_size(roms / "arcade" / "scud.zip", e3) == 64,
+            "uninstall: the ROM zips in the arcade folder stay");
+    }
     if (linked) Check(fs::exists(outside / "default.xex", ec), "uninstall: what a link points at stays");
     // Portable, saves copied out.
     const fs::path port = base / "FM4ever portable";

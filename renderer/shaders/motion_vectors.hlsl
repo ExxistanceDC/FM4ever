@@ -3,7 +3,7 @@
 // (their motion vector variants drew them into `drawn`: objects move with their World) where they
 // have data, else the camera's, from the depth buffer and the camera's view-projections (right for
 // the static world). Out: pixels of the render size, previous position minus current (FSR: the
-// previous position is the current one plus the vector), without the jitter.
+// previous position is the current one plus the vector), without the jitter in either.
 
 cbuffer Constants : register(b0) {
   // This image's clip position (unjittered NDC and depth, w 1) to the previous image's clip
@@ -43,8 +43,12 @@ void main(uint3 id : SV_DispatchThreadID) {
   float2 previous_ndc = float2(dot(reproject_x, position), dot(reproject_y, position)) / w;
   // Behind the previous camera: no history to point at.
   if (!(w > 0.0)) previous_ndc = ndc;
-  const float2 previous_uv = float2(previous_ndc.x * 0.5 + 0.5, 0.5 - previous_ndc.y * 0.5);
-  float2 vector = (previous_uv - uv) * size;
+  // Previous minus current, both without the jitter, as the draws' own vectors (pipelines.h
+  // ClipCorrection): from `ndc`, the pixel's centre with this image's jitter taken out - not from
+  // the jittered centre `uv`, which put this image's jitter into every camera vector, so the
+  // upscaler moved the sky's history by the jitter each frame (the sky dome, drawn at
+  // the far plane with no motion of its own, swayed through the jitter's 8-image cycle).
+  float2 vector = (previous_ndc - ndc) * float2(0.5, -0.5) * size;
   if (drawn_valid > 0.5) {
     const float2 d = drawn[id.xy];
     if (d.x > -60000.0) vector = d;

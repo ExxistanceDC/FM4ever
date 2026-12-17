@@ -139,6 +139,29 @@ bool Executor::ToastKey(const DrawInput& input) {
   return match;
 }
 
+// Photo mode's focus reticle: the UI4 scene 516_i_effectsmode's
+// FOCUS_RETICLE, the texture UI4\HUD\Photomode_Focus_Reticle - 90x90 DXT5 (k_DXT4_5_AS_16_16_16_16), its
+// .xds base level xxh3 C2C5037380EB0B24. Asked only while photo mode's own full-screen view is on
+// (g_photo_full_screen), where the game draws nothing else of its overlay; known by its size and format there,
+// the hash logged once per texture address for the record.
+bool Executor::PhotoReticle(const DrawInput& input) {
+  xenos::xe_gpu_texture_fetch_t fetch;
+  std::memcpy(&fetch, &input.regs->values[XE_GPU_REG_SHADER_CONSTANT_FETCH_00_0], sizeof(fetch));
+  if (fetch.format != xenos::TextureFormat::k_DXT4_5_AS_16_16_16_16 || fetch.size_2d.width + 1 != 90 ||
+      fetch.size_2d.height + 1 != 90) {
+    return false;
+  }
+  static uint32_t logged_address = 0;
+  const ir::MemoryRef* ref = nullptr;
+  const uint8_t* bytes = FindBytes(input, ir::MemoryKind::kTextureBase, 0, &ref);
+  if (ref && bytes && ref->length && ref->address != logged_address) {
+    logged_address = ref->address;
+    REXLOG_INFO("[hud] photo mode's reticle left out: the texture at {:08X}, {} bytes, xxh3 {:016X}", ref->address,
+                ref->length, XXH3_64bits(bytes, ref->length));
+  }
+  return true;
+}
+
 bool Executor::ToastPart(const DrawInput& input, const DxbcShader& vs, const HudShader& hud,
                          const draw_util::Scissor& scissor) {
   if (hud.placement == HudPlacement::kViewport || hud.placement == HudPlacement::kCentred ||

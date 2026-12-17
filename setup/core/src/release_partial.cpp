@@ -171,6 +171,11 @@ std::map<std::string, std::string> InstalledHashes(const fs::path& install) {
 
 }  // namespace
 
+bool ReadRemoteZipDirectory(HttpsRangeReader& reader, uint64_t zip_size, std::vector<ZipEntry>& entries, ZipDirectoryInfo& info,
+                            std::map<std::string, ZipSpan>& spans, DownloadStatus& status, std::string& why) {
+  return ReadRemoteDirectory(reader, zip_size, entries, info, spans, status, why);
+}
+
 bool ZipEntrySpans(const std::vector<ZipEntry>& entries, const ZipDirectoryInfo& dir, std::map<std::string, ZipSpan>& out, std::string* why) {
   out.clear();
   std::vector<const ZipEntry*> order;

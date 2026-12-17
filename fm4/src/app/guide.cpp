@@ -415,8 +415,9 @@ class Guide final : public rex::ui::ImGuiDialog {
   bool HandleInput(double now) {
     using namespace rex::input;
     const auto& state = pad_.state();
-    // The keys as such only without the keyboard's pad (with it, Esc and Enter already reach the pad as B and A).
-    const bool keys = !first_frame_ && !REXCVAR_GET(mnk_mode);
+    // The keys as such only without the keyboard's pad (with it, B's and A's keys reach the pad by the bindings,
+    // Esc and Enter by default).
+    const bool keys = !first_frame_ && panel::FixedKeys();
     // The chord again, the Home button, or B: closed.
     const bool chord = pad_.Held(X_INPUT_GAMEPAD_BACK) && pad_.Held(X_INPUT_GAMEPAD_START) &&
                        (pad_.Pressed(X_INPUT_GAMEPAD_BACK) || pad_.Pressed(X_INPUT_GAMEPAD_START));

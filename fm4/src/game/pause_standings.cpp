@@ -47,6 +47,7 @@
 
 #include "app/grid_scroll_bar.h"
 #include "app/host_input.h"
+#include "app/keyboard_input.h"
 #include "game/grid_size_rules.h"
 #include "game/paint_names.h"
 #include "game/guest_call.h"
@@ -203,7 +204,11 @@ class WheelListener final : public rex::ui::WindowInputListener {
   void OnMouseWheel(rex::ui::MouseEvent& e) override {
     if (NowMs() - g_input_ms.load() > 250) return;
     if (host_input::GuestBlocked()) return;  // a page of FM4ever's over it (the in-game guide)
-    remainder_ += e.scroll_y();
+    // A wheel direction the menus' key bindings use is theirs: it presses that control in the
+    // pause menu instead of scrolling.
+    const int scroll = int(keyboard_input::FreeWheel(float(e.scroll_y())));
+    if (!scroll) return;
+    remainder_ += scroll;
     const int notches = remainder_ / rex::ui::MouseEvent::kScrollPerDetent;
     remainder_ -= notches * rex::ui::MouseEvent::kScrollPerDetent;
     if (notches) g_wheel += notches;

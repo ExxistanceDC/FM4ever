@@ -277,14 +277,15 @@ float Art::TextAt(ImDrawList* draw, game_font::Face font, float cap, std::string
   const float ink = float(p->ink_right - p->ink_left);
   const ImVec2 a(std::round(x - ink * align) - float(p->ink_left), std::round(cap_top) - float(p->cap_top));
   const ImVec2 b(a.x + float(p->width), a.y + float(p->height));
+  const uint32_t order = uint32_t(draw->IdxBuffer.Size);
   if (clip_) {
     draw->PushClipRect(ImVec2(clip_x0_, a.y), ImVec2(clip_x1_, b.y), true);
     draw->AddImage(Ref(p->texture), a, b, ImVec2(0, 0), ImVec2(1, 1), colour);
     draw->PopClipRect();
-    frame_texts_.push_back({p, a.x + p->origin_x, a.y + p->baseline, colour, clip_x0_, clip_x1_});
+    frame_texts_.push_back({p, a.x + p->origin_x, a.y + p->baseline, colour, clip_x0_, clip_x1_, order});
   } else {
     draw->AddImage(Ref(p->texture), a, b, ImVec2(0, 0), ImVec2(1, 1), colour);
-    frame_texts_.push_back({p, a.x + p->origin_x, a.y + p->baseline, colour});
+    frame_texts_.push_back({p, a.x + p->origin_x, a.y + p->baseline, colour, -1.0e9f, 1.0e9f, order});
   }
   return ink;
 }
@@ -327,9 +328,10 @@ float Art::Text(ImDrawList* draw, Face face, std::string_view text, float x, flo
   if (!p) return 0.0f;
   const float ink = float(p->ink_right - p->ink_left);
   const ImVec2 a(std::round(x - ink * align) - float(p->ink_left), std::round(cap_top) - float(p->cap_top));
+  const uint32_t order = uint32_t(draw->IdxBuffer.Size);
   draw->AddImage(Ref(p->texture), a, ImVec2(a.x + float(p->width), a.y + float(p->height)), ImVec2(0, 0),
                  ImVec2(1, 1), colour);
-  frame_texts_.push_back({p, a.x + p->origin_x, a.y + p->baseline, colour});
+  frame_texts_.push_back({p, a.x + p->origin_x, a.y + p->baseline, colour, -1.0e9f, 1.0e9f, order});
   return ink;
 }
 
@@ -408,7 +410,7 @@ void Art::Capture(ImDrawList* draw, const ImVec2& display) {
   for (const TextCall& call : frame_texts_) {
     if (call.piece->font) {
       capture->texts.push_back({call.piece->font, call.piece->chars, call.piece->cap, 0.0f, 0.0f, call.x,
-                                call.baseline, call.colour, call.clip_x0, call.clip_x1});
+                                call.baseline, call.colour, call.clip_x0, call.clip_x1, call.order});
     }
   }
   // A triangle not on the dialog's pictures: a shape in plain colours (on ImGui's white texel), ImGui's letters (its
@@ -456,7 +458,7 @@ void Art::Capture(ImDrawList* draw, const ImVec2& display) {
         }
       }
       if (p == kLeftOut) continue;
-      capture->triangles.push_back({i0, i1, i2, p});
+      capture->triangles.push_back({i0, i1, i2, p, cmd.IdxOffset + e});
     }
   }
   capture->taken = Ticks();

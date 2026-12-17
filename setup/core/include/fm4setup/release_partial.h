@@ -45,6 +45,12 @@ struct ZipSpan {
 // entries overlapping or out of the zip, or a span too small or too large for the sizes the directory gives.
 bool ZipEntrySpans(const std::vector<ZipEntry>& entries, const ZipDirectoryInfo& dir, std::map<std::string, ZipSpan>& out, std::string* why);
 
+// A zip's central directory over the network, by ranges (the end of the zip, then the directory), and each entry's span.
+// status: the transfer's (kOk when it was the zip that was refused; why says either way). Also used by the
+// frame generation download (two entries of NVIDIA's Streamline zip).
+bool ReadRemoteZipDirectory(HttpsRangeReader& reader, uint64_t zip_size, std::vector<ZipEntry>& entries, ZipDirectoryInfo& info,
+                            std::map<std::string, ZipSpan>& spans, DownloadStatus& status, std::string& why);
+
 // Spans as requests: in order, joined when fewer than gap bytes apart (the bytes between are asked for too).
 std::vector<ZipSpan> MergeSpans(std::vector<ZipSpan> spans, uint64_t gap);
 

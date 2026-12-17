@@ -1012,18 +1012,20 @@ def same_car_torque(f, rows, sibling, why, report):
 
 
 # List_UpgradeTireCompound from an FM4 car (registry `tire_compounds_from`, with `tire_compounds_why`). Forza
-# Horizon 2's compound ids name FM4's compounds (1_Touring .. 9_DragTire), but FH2 gives its road cars ones
-# 1-3 grades above FM4's for their siblings (its LP 610-4 on 8_RacingSlick, FM4's LP570-4 Superleggera on 7,
-# its R8 V10 on 6), and a single stock row with no upgrade. The port then takes the named FM4 car's rows as
-# they are: its stock compound and its upgrades, at that car's levels and prices. Kit rows on part maker 1
-# (registry `kit_maker_rule`, with `kit_maker_rule_why`; b). FM4's List_PartManufacturer 1 is "Stock" with
-# logo decal364, FM4's HPD picture, and FM4 never puts it on a kit row: its race kits and race hoods are 492
-# "Forza Motorsport 4" (538 of 543 race bumpers, 528 of 534 race wings, 112 of 112 race hoods), its street /
-# sport kits a tuner or the car's own make (fm4-car-porting-rules.md, Makers on kit rows,
-# fm4upgrades.kit_maker). Some donor kit rows name 1 (FH2's Type 2 and Corvette Stingray '14, FH2 F&F's
-# Supra), so the shop titled them "Stock" over the HPD logo. Opt-in per car: every released port is frozen.
+# Horizon 2's compound ids name FM4's compounds (1_Touring .. 9_DragTire), but FH2 gives its road cars ones 1-3
+# grades above FM4's for their siblings (its LP 610-4 on 8_RacingSlick, FM4's LP570-4 Superleggera on 7, its R8
+# V10 on 6), and a single stock row with no upgrade. The port then takes the named FM4 car's rows as they are:
+# its stock compound and its upgrades, at that car's levels and prices. Kit rows on part maker 1 (registry
+# `kit_maker_rule`, with `kit_maker_rule_why`; b). FM4's List_PartManufacturer 1 is "Stock" with logo decal364,
+# FM4's HPD picture, and FM4 never puts it on a kit row: its race kits and race hoods are 492 "Forza Motorsport
+# 4" (538 of 543 race bumpers, 528 of 534 race wings, 112 of 112 race hoods), its street / sport kits a tuner
+# or the car's own make (fm4-car-porting-rules.md, Makers on kit rows, fm4upgrades.kit_maker). Some donor kit
+# rows name 1 (FH2's Type 2 and Corvette Stingray '14, FH2 F&F's Supra), so the shop titled them "Stock" over
+# the HPD logo. Opt-in per car: every released port is frozen. FM4's side-skirt table is
+# List_UpgradeCarBodySideSkirt (singular; fm4upgrades.SLOTS): spelt "SideSkirts" earlier, which hid the
+# Stingray '14's street skirt (level 1, maker 1) from both steps below (GitHub issue 107).
 KIT_MAKER_TABLES = ("List_UpgradeCarBodyFrontBumper", "List_UpgradeCarBodyRearBumper", "List_UpgradeRearWing",
-                    "List_UpgradeCarBodySideSkirts", "List_UpgradeCarBodyHood")
+                    "List_UpgradeCarBodySideSkirt", "List_UpgradeCarBodyHood")
 KIT_STOCK_MAKER = 1
 KIT_FORZA_MAKER = 492
 KIT_RACE_HOODS = (132, 133)          # List_PartsStrings hoodPSrace / hoodCIrace

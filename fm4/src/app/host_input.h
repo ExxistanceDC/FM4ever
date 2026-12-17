@@ -41,6 +41,9 @@ bool ReadPadsForUI(PadState* state);
 // One of FM4ever's pages owns the controller (BlockGuest): game-side features take no input (the
 // keyboard or mouse read directly included). Any thread.
 bool GuestBlocked();
+// The same, without a lock: for the keyboard's mapper (app\keyboard_input.cpp), which runs inside the input system's
+// own locks, where GuestBlocked's lock could meet ConsumeButtonPress's in the other order.
+bool PageOwnsController();
 
 // While a host page owns the controller (the benchmark results): the guest reads an idle
 // pad; on unblocking, what is still held stays hidden from it until released. Calls nest.

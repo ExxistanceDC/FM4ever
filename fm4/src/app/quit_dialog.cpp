@@ -247,7 +247,8 @@ class Confirm final : public rex::ui::ImGuiDialog {
     using namespace rex::input;
     const double now = ImGui::GetTime();
     pad_.Update(now);
-    const bool keys = !first_frame_;
+    // Enter and Esc as such only without the keyboard's pad (with it, A's and B's keys reach the pad).
+    const bool keys = !first_frame_ && FixedKeys();
     const bool yes = answer_yes_ || pad_.Pressed(X_INPUT_GAMEPAD_A) ||
                      (keys && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
                                ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)));

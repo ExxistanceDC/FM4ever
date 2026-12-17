@@ -107,6 +107,12 @@ int MatchingPreset(const std::vector<int>& choices, int prefer = -1);
 // DIAGNOSTICS's DELETE LOGS AND REPORTS row: its index in Snapshot(Page::kDiagnostics).
 // It sets nothing; SAVE on it saves the page and calls DeleteLogsAndReports (pc_settings_menu.cpp).
 size_t DeleteLogsRow();
+// KEYBOARD + MOUSE's KEY BINDINGS row: its index in Snapshot(Page::kControls). It sets nothing;
+// SAVE on it opens the KEY BINDINGS screen over the page, which stays up (pc_settings_menu.cpp). It has one choice,
+// KeyBindingsValue of the count of actions off the layout's keys, its text rewritten as the count changes.
+size_t KeyBindingsRow();
+// The KEY BINDINGS row's value for `changed` actions off the layout's keys: "DEFAULT", or "n CHANGED".
+std::string KeyBindingsValue(size_t changed);
 // Deletes the logs folder's files FM4ever made and empties the log in use (app\log_cleanup.h), on a
 // worker thread after the settings queued before it are saved; the row's description then says
 // what went. Any thread.

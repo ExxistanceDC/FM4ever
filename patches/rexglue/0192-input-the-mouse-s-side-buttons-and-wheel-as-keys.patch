@@ -1,0 +1,420 @@
+From 6ca6e4f3507038bb80a3051f71f0855b4b62e744 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] input: the mouse's side buttons and wheel as keys
+
+The keyboard and mouse driver dropped the side buttons and had no wheel handler. Now X1 and X2
+reach the key state as the Windows virtual keys 0x05 / 0x06, and the wheel's notches are presses of
+two keys of the SDK's own, kMouseWheelUp 0x0A and kMouseWheelDown 0x0B (reserved, unused numbers
+among Windows' virtual keys). ParseVirtualKey names them X1, X2, WheelUp, WheelDown, so binds and an
+app's mapper take them like any key.
+
+A notch is a momentary press (rex/input/mnk/wheel_presses.h, no SDL or clock, testable): its key is
+down until a read of the device has seen it and 40 ms have passed, then up until a read has seen
+that and 20 ms have passed, so a title polling once a frame sees every notch as its own press at
+60 or 30 Hz. Fast scrolling queues the notches, at most 10; a press nothing reads within 0.5 s is
+let go with its queue, and a queue older than 1.2 s is dropped. Fractions of a notch add up per
+direction. Losing the focus lets everything go.
+
+The ImGui drawer gives X1 / X2 to ImGui as its mouse buttons 3 / 4.
+---
+ include/rex/input/mnk/mnk_input_driver.h |  12 ++-
+ include/rex/input/mnk/wheel_presses.h    | 123 +++++++++++++++++++++++
+ include/rex/ui/virtual_key.h             |   5 +
+ src/input/mnk/mnk_input_driver.cpp       |  77 +++++++++-----
+ src/ui/imgui_drawer.cpp                  |  18 ++++
+ src/ui/keybinds.cpp                      |   5 +
+ 6 files changed, 215 insertions(+), 25 deletions(-)
+ create mode 100644 include/rex/input/mnk/wheel_presses.h
+
+diff --git a/include/rex/input/mnk/mnk_input_driver.h b/include/rex/input/mnk/mnk_input_driver.h
+index 8318c105..dbc2b652 100644
+--- a/include/rex/input/mnk/mnk_input_driver.h
++++ b/include/rex/input/mnk/mnk_input_driver.h
+@@ -12,6 +12,7 @@
+ 
+ #include <rex/input/input_driver.h>
+ #include <rex/input/mnk/bind_modifiers.h>
++#include <rex/input/mnk/wheel_presses.h>
+ #include <rex/ui/window.h>
+ #include <rex/ui/window_listener.h>
+ 
+@@ -33,7 +34,8 @@ bool IsMouseLookActive();
+ // screen (driving, menus, a free camera). Given to the mapper on every read of the device, under
+ // the driver's lock (the mapper must not read input itself).
+ struct MnkFrame {
+-  const bool* key_down = nullptr;  // 256 entries, indexed by ui::VirtualKey (mouse buttons too)
++  const bool* key_down = nullptr;  // 256 entries, indexed by ui::VirtualKey (mouse buttons, the side buttons X1 / X2
++                                   // and the wheel's notches as momentary presses too: wheel_presses.h)
+   double seconds = 0.0;            // since the previous read, by the clock (0 on the first)
+   float mouse_dx = 0.0f;           // pointer motion since the previous read, in pixels
+   float mouse_dy = 0.0f;
+@@ -82,6 +84,7 @@ class MnkInputDriver final : public InputDriver,
+   void OnMouseDown(rex::ui::MouseEvent& e) override;
+   void OnMouseUp(rex::ui::MouseEvent& e) override;
+   void OnMouseMove(rex::ui::MouseEvent& e) override;
++  void OnMouseWheel(rex::ui::MouseEvent& e) override;
+ 
+   // WindowListener
+   void OnClosing(rex::ui::UIEvent& e) override;
+@@ -101,6 +104,9 @@ class MnkInputDriver final : public InputDriver,
+   /// keystroke for each pad button that changed. Call with state_mutex_ held
+   /// after any key or mouse button moves.
+   void RefreshBoundKeystrokesLocked();
++  /// Brings the wheel's two keys in key_down_ up to now (wheel_presses_): before a read,
++  /// and with a wheel event's `scroll`. Call with state_mutex_ held.
++  void AdvanceWheelLocked(int32_t scroll = 0);
+ 
+   // Called from the guest thread. The rest of the capture path stays on the UI
+   // thread, since every Window call in it reaches SDL.
+@@ -134,6 +140,10 @@ class MnkInputDriver final : public InputDriver,
+   float mouse_dx_ = 0.0f;
+   float mouse_dy_ = 0.0f;
+ 
++  // The wheel's notches as momentary presses of kMouseWheelUp / kMouseWheelDown in
++  // key_down_. Under state_mutex_.
++  WheelPresses wheel_presses_;
++
+   // UI thread only.
+   int32_t prev_mouse_x_ = 0;
+   int32_t prev_mouse_y_ = 0;
+diff --git a/include/rex/input/mnk/wheel_presses.h b/include/rex/input/mnk/wheel_presses.h
+new file mode 100644
+index 00000000..53be0aa8
+--- /dev/null
++++ b/include/rex/input/mnk/wheel_presses.h
+@@ -0,0 +1,123 @@
++/**
++ * @file        rex/input/mnk/wheel_presses.h
++ * @brief       The mouse wheel's notches as momentary key presses (WheelUp, WheelDown): no SDL or
++ *              clock here, so the timing can be tested.
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++#pragma once
++
++#include <algorithm>
++#include <cstdint>
++#include <cstdlib>
++
++namespace rex::input::mnk {
++
++// The wheel's notches as presses of two keys (ui::VirtualKey::kMouseWheelUp / kMouseWheelDown), so a bind can take
++// the wheel like a key. A title polls its pad once a frame and acts on the frame a button goes down, so a notch must
++// be a press the title sees, and two notches two presses:
++//   - a notch holds its key down until a read of the device has seen it down and kHold has passed (two reads at
++//     60 Hz, one at 30 Hz), then up until a read has seen it up and kGap has passed (a read at 60 Hz) before the next
++//     notch of that direction goes down. Fast scrolling queues the notches, each its own press, at most kMaxQueued
++//     waiting (about two thirds of a second of presses at 60 Hz); notches beyond that are dropped, so a long spin
++//     stops acting soon after the wheel stops.
++//   - a press no read has seen within kStale is let go and its direction's queue dropped (nothing was polling: no
++//     press acts long after the wheel moved), and queued notches older than kExpire are dropped too.
++//   - the two directions are apart: turning the wheel back queues the other key's presses beside the first's.
++// Fractions of a notch (smooth-scrolling wheels and touchpads) add up per direction until a whole notch; a turn
++// the other way starts over. Times in seconds on any steady clock. Not thread-safe: the caller locks.
++class WheelPresses {
++ public:
++  static constexpr double kHold = 0.040;
++  static constexpr double kGap = 0.020;
++  static constexpr double kStale = 0.5;
++  static constexpr double kExpire = 1.2;
++  static constexpr int kMaxQueued = 10;
++  static constexpr int32_t kPerNotch = 120;  // ui::MouseEvent::kScrollPerDetent
++
++  enum Direction : int { kUp = 0, kDown = 1 };
++
++  // A wheel event: `amount` up (negative down), kPerNotch a notch. Whether a key went up or down.
++  bool Scroll(int32_t amount, double now) {
++    if (amount == 0) {
++      return false;
++    }
++    if (remainder_ != 0 && (remainder_ > 0) != (amount > 0)) {
++      remainder_ = 0;
++    }
++    remainder_ += amount;
++    const int32_t notches = remainder_ / kPerNotch;  // toward zero, so a remainder keeps its sign
++    remainder_ -= notches * kPerNotch;
++    if (notches != 0) {
++      Dir& d = dirs_[notches > 0 ? kUp : kDown];
++      d.queued = std::min(kMaxQueued, d.queued + int(std::abs(notches)));
++      d.last_notch = now;
++    }
++    return Advance(now);
++  }
++
++  // Brings the keys up to `now`: call before a read uses Down(). Whether a key went up or down.
++  bool Advance(double now) {
++    bool changed = false;
++    for (Dir& d : dirs_) {
++      if (d.queued > 0 && now - d.last_notch > kExpire) {
++        d.queued = 0;
++      }
++      if (d.down) {
++        const double held = now - d.since;
++        if (!d.seen && held >= kStale) {
++          d.down = false;
++          d.queued = 0;
++          d.since = now;
++          d.seen = true;  // nothing reads: the next notch need not wait for one
++          changed = true;
++        } else if (d.seen && held >= kHold) {
++          d.down = false;
++          d.since = now;
++          d.seen = false;
++          changed = true;
++        }
++      }
++      if (!d.down && d.queued > 0 && d.seen && now - d.since >= kGap) {
++        d.down = true;
++        --d.queued;
++        d.since = now;
++        d.seen = false;
++        changed = true;
++      }
++    }
++    return changed;
++  }
++
++  // A read of the device used the keys as they are now.
++  void Seen() {
++    for (Dir& d : dirs_) {
++      d.seen = true;
++    }
++  }
++
++  bool Down(Direction direction) const { return dirs_[direction].down; }
++  int Queued(Direction direction) const { return dirs_[direction].queued; }
++
++  // Everything let go and forgotten (the window lost the focus).
++  void Clear() {
++    for (Dir& d : dirs_) {
++      d = Dir{};
++    }
++    remainder_ = 0;
++  }
++
++ private:
++  struct Dir {
++    int queued = 0;
++    bool down = false;
++    bool seen = true;  // a read has seen the key as it is
++    double since = -1e9;
++    double last_notch = -1e9;
++  };
++  Dir dirs_[2];
++  int32_t remainder_ = 0;
++};
++
++}  // namespace rex::input::mnk
+diff --git a/include/rex/ui/virtual_key.h b/include/rex/ui/virtual_key.h
+index 3e1b9481..0d75aca3 100644
+--- a/include/rex/ui/virtual_key.h
++++ b/include/rex/ui/virtual_key.h
+@@ -42,6 +42,11 @@ enum class VirtualKey : uint16_t {
+   kBack = 0x08,  // Backspace.
+   kTab = 0x09,
+ 
++  // Not Windows virtual keys (0x0A and 0x0B are reserved there): the mouse wheel's notches, which the keyboard and
++  // mouse driver turns into momentary presses of these two (input/mnk/wheel_presses.h).
++  kMouseWheelUp = 0x0A,
++  kMouseWheelDown = 0x0B,
++
+   kClear = 0x0C,
+   kReturn = 0x0D,  // Enter.
+ 
+diff --git a/src/input/mnk/mnk_input_driver.cpp b/src/input/mnk/mnk_input_driver.cpp
+index 59d980cb..eaddc39b 100644
+--- a/src/input/mnk/mnk_input_driver.cpp
++++ b/src/input/mnk/mnk_input_driver.cpp
+@@ -164,6 +164,29 @@ bool TokenPressed(const bool (&key_down)[256], std::string_view token, uint8_t l
+ 
+ std::atomic<bool> mouse_look_active{true};
+ 
++// The wheel presses' clock (wheel_presses.h): seconds.
++double WheelClock() {
++  return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
++}
++
++// The virtual key of a mouse button, kNone for none.
++VirtualKey MouseButtonKey(rex::ui::MouseEvent::Button button) {
++  switch (button) {
++    case rex::ui::MouseEvent::Button::kLeft:
++      return VirtualKey::kLButton;
++    case rex::ui::MouseEvent::Button::kRight:
++      return VirtualKey::kRButton;
++    case rex::ui::MouseEvent::Button::kMiddle:
++      return VirtualKey::kMButton;
++    case rex::ui::MouseEvent::Button::kX1:
++      return VirtualKey::kXButton1;
++    case rex::ui::MouseEvent::Button::kX2:
++      return VirtualKey::kXButton2;
++    default:
++      return VirtualKey::kNone;
++  }
++}
++
+ std::mutex mapper_mutex;
+ MnkPadMapper pad_mapper;  // under mapper_mutex
+ 
+@@ -500,6 +523,7 @@ X_RESULT MnkInputDriver::GetDeviceState(DeviceId id, X_INPUT_STATE* out_state) {
+     MnkPad pad;
+     {
+       std::lock_guard lock(state_mutex_);
++      AdvanceWheelLocked();
+       const auto now = std::chrono::steady_clock::now();
+       MnkFrame frame;
+       frame.key_down = key_down_;
+@@ -513,6 +537,7 @@ X_RESULT MnkInputDriver::GetDeviceState(DeviceId id, X_INPUT_STATE* out_state) {
+       mouse_dx_ = 0.0f;
+       mouse_dy_ = 0.0f;
+       pad = mapper(frame);
++      wheel_presses_.Seen();
+       packet_number_++;
+       if (out_state) {
+         out_state->packet_number = packet_number_;
+@@ -531,6 +556,8 @@ X_RESULT MnkInputDriver::GetDeviceState(DeviceId id, X_INPUT_STATE* out_state) {
+   }
+ 
+   std::lock_guard lock(state_mutex_);
++  AdvanceWheelLocked();
++  wheel_presses_.Seen();  // the keys are read below, under this lock
+   const ClaimedModifiers claimed = ClaimedByBinds();
+   auto pressed = [this, &claimed](const std::string& keys) {
+     return IsBindPressed(key_down_, keys, claimed);
+@@ -715,6 +742,19 @@ void MnkInputDriver::RefreshBoundKeystrokesLocked() {
+   }
+ }
+ 
++void MnkInputDriver::AdvanceWheelLocked(int32_t scroll) {
++  const double now = WheelClock();
++  const bool changed = scroll ? wheel_presses_.Scroll(scroll, now) : wheel_presses_.Advance(now);
++  if (!changed) {
++    return;
++  }
++  SetKeyState(static_cast<uint16_t>(VirtualKey::kMouseWheelUp),
++              wheel_presses_.Down(WheelPresses::kUp));
++  SetKeyState(static_cast<uint16_t>(VirtualKey::kMouseWheelDown),
++              wheel_presses_.Down(WheelPresses::kDown));
++  RefreshBoundKeystrokesLocked();
++}
++
+ void MnkInputDriver::QueueMouseCaptureUpdate(bool should_capture) {
+   mouse_capture_requested_.store(should_capture, std::memory_order_relaxed);
+   bool already_queued = false;
+@@ -863,18 +903,8 @@ void MnkInputDriver::OnMouseDown(rex::ui::MouseEvent& e) {
+   if (!IsEnabled() || !has_focus_)
+     return;
+   std::lock_guard lock(state_mutex_);
+-  switch (e.button()) {
+-    case rex::ui::MouseEvent::Button::kLeft:
+-      SetKeyState(static_cast<uint16_t>(VirtualKey::kLButton), true);
+-      break;
+-    case rex::ui::MouseEvent::Button::kRight:
+-      SetKeyState(static_cast<uint16_t>(VirtualKey::kRButton), true);
+-      break;
+-    case rex::ui::MouseEvent::Button::kMiddle:
+-      SetKeyState(static_cast<uint16_t>(VirtualKey::kMButton), true);
+-      break;
+-    default:
+-      break;
++  if (const VirtualKey vk = MouseButtonKey(e.button()); vk != VirtualKey::kNone) {
++    SetKeyState(static_cast<uint16_t>(vk), true);
+   }
+   RefreshBoundKeystrokesLocked();
+ }
+@@ -883,22 +913,20 @@ void MnkInputDriver::OnMouseUp(rex::ui::MouseEvent& e) {
+   if (!IsEnabled())
+     return;
+   std::lock_guard lock(state_mutex_);
+-  switch (e.button()) {
+-    case rex::ui::MouseEvent::Button::kLeft:
+-      SetKeyState(static_cast<uint16_t>(VirtualKey::kLButton), false);
+-      break;
+-    case rex::ui::MouseEvent::Button::kRight:
+-      SetKeyState(static_cast<uint16_t>(VirtualKey::kRButton), false);
+-      break;
+-    case rex::ui::MouseEvent::Button::kMiddle:
+-      SetKeyState(static_cast<uint16_t>(VirtualKey::kMButton), false);
+-      break;
+-    default:
+-      break;
++  if (const VirtualKey vk = MouseButtonKey(e.button()); vk != VirtualKey::kNone) {
++    SetKeyState(static_cast<uint16_t>(vk), false);
+   }
+   RefreshBoundKeystrokesLocked();
+ }
+ 
++void MnkInputDriver::OnMouseWheel(rex::ui::MouseEvent& e) {
++  // Passthrough has no binds to press.
++  if (!IsEnabled() || !has_focus_ || IsPassthroughEnabled())
++    return;
++  std::lock_guard lock(state_mutex_);
++  AdvanceWheelLocked(e.scroll_y());
++}
++
+ void MnkInputDriver::OnMouseMove(rex::ui::MouseEvent& e) {
+   if (!IsEnabled() || !has_focus_)
+     return;
+@@ -931,6 +959,7 @@ void MnkInputDriver::OnLostFocus(rex::ui::UISetupEvent&) {
+   {
+     std::lock_guard lock(state_mutex_);
+     std::memset(key_down_, 0, sizeof(key_down_));
++    wheel_presses_.Clear();
+     // Releases landing on another window never arrive here as key-ups.
+     RefreshBoundKeystrokesLocked();
+     mouse_dx_ = 0.0f;
+diff --git a/src/ui/imgui_drawer.cpp b/src/ui/imgui_drawer.cpp
+index 50f58374..d570c7d3 100644
+--- a/src/ui/imgui_drawer.cpp
++++ b/src/ui/imgui_drawer.cpp
+@@ -532,6 +532,15 @@ void ImGuiDrawer::OnMouseDown(MouseEvent& e) {
+       button = 1;
+       break;
+     }
++    // The side buttons: ImGui's extra buttons, so a page can read them as keys.
++    case rex::ui::MouseEvent::Button::kX1: {
++      button = 3;
++      break;
++    }
++    case rex::ui::MouseEvent::Button::kX2: {
++      button = 4;
++      break;
++    }
+     default: {
+       // Ignored.
+       break;
+@@ -564,6 +573,15 @@ void ImGuiDrawer::OnMouseUp(MouseEvent& e) {
+       button = 1;
+       break;
+     }
++    // The side buttons: ImGui's extra buttons, so a page can read them as keys.
++    case rex::ui::MouseEvent::Button::kX1: {
++      button = 3;
++      break;
++    }
++    case rex::ui::MouseEvent::Button::kX2: {
++      button = 4;
++      break;
++    }
+     default: {
+       // Ignored.
+       break;
+diff --git a/src/ui/keybinds.cpp b/src/ui/keybinds.cpp
+index 9822f3b6..11d87493 100644
+--- a/src/ui/keybinds.cpp
++++ b/src/ui/keybinds.cpp
+@@ -141,6 +141,11 @@ static const std::unordered_map<std::string, VirtualKey> kKeyNames = {
+     {"LMB", VirtualKey::kLButton},
+     {"RMB", VirtualKey::kRButton},
+     {"MMB", VirtualKey::kMButton},
++    {"X1", VirtualKey::kXButton1},  // the side buttons: "back"
++    {"X2", VirtualKey::kXButton2},  // and "forward"
++    // The wheel's notches, momentary presses (input/mnk/wheel_presses.h).
++    {"WheelUp", VirtualKey::kMouseWheelUp},
++    {"WheelDown", VirtualKey::kMouseWheelDown},
+ };
+ 
+ VirtualKey ParseVirtualKey(std::string_view name) {
+-- 
+2.56.0.windows.1
+

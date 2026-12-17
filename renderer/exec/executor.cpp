@@ -196,6 +196,14 @@ bool Executor::Initialize() {
   textures_.set_shared_writes(&SharedWriteStampThunk, &SharedWrittenSinceThunk, this);
   debug_verify_ = FM4_TEST_ENV("FM4_DEBUG_VERIFY_MEMORY") != nullptr;
   debug_verify_in_place_ = FM4_TEST_ENV("FM4_DEBUG_VERIFY_IN_PLACE") != nullptr;
+  // Test aids: FM4_DEBUG_SAMPLE_COUNTING=1 counts samples from the start, as after the
+  // game's first occlusion query (a race), so a menu scene's waits are those of a race;
+  // FM4_DEBUG_SHARED_READBACK_SUBMIT=0 leaves a resolve without a copy out of SubmitBeforeWait's
+  // reasons (the behaviour earlier, for comparisons).
+  if (const char* v = FM4_TEST_ENV("FM4_DEBUG_SAMPLE_COUNTING"); v && std::atoi(v)) sample_counting_ = true;
+  if (const char* v = FM4_TEST_ENV("FM4_DEBUG_SHARED_READBACK_SUBMIT"); v && !std::atoi(v)) {
+    shared_readback_submit_ = false;
+  }
   allocators_.emplace_back();
   allocators_[0].allocator = device_.CreateCommandPool();
   if (!allocators_[0].allocator) return false;
@@ -627,6 +635,7 @@ bool Executor::Submit() {
                           timestamp_readback_.get(), timestamps * sizeof(uint64_t));
   ++timestamps_used_;
   list_open_ = false;
+  shared_readback_open_ = false;
   draws_since_submit_ = 0;
   if (!list_->Submit(++fence_value_)) return false;
   allocators_[allocator_].fence = fence_value_;
@@ -660,8 +669,18 @@ bool Executor::Submit() {
 bool Executor::SubmitBeforeWait(bool ring_empty) {
   const size_t why = ring_empty ? 1 : 0;
   ++stats_.waits[why];
-  if (!list_open_ || viz_host_open_) return true;
-  if (sample_segment_open_ && sample_segment_area_[sample_segments_ended_ % kSampleSlots] > 64) return true;
+  if (!list_open_) return true;
+  // A resolve without a copy in the open list: the guest may be about to read it and
+  // wait for this list - submitted whatever else is open (a viz query cut here answers "visible"; a
+  // sample segment split at a scale moves a game query's count by its rounding at most, and none at
+  // all outside a query: the game reads end minus begin of the running total).
+  const bool keep_open =
+      viz_host_open_ ||
+      (sample_segment_open_ && sample_segment_area_[sample_segments_ended_ % kSampleSlots] > 64);
+  if (keep_open) {
+    if (!shared_readback_open_) return true;
+    ++stats_.shared_readback_submissions;
+  }
   ++stats_.wait_submissions[why];
   stats_.wait_draws[why] += draws_since_submit_;
   return Submit();
@@ -4154,6 +4173,9 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
   }
   if (hud && g_hide_hud.load(std::memory_order_relaxed)) return skip("HUD hidden (test aid)");
   if (hud && g_hide_hud_camera.load(std::memory_order_relaxed)) return skip("HUD hidden (EXTREME CAMERA)");
+  if (hud && g_photo_full_screen.load(std::memory_order_relaxed) && PhotoReticle(input)) {
+    return skip("photo mode's reticle (its full-screen view)");
+  }
   HudMap hud_map;  // x' = a * x + b in guest pixels (in a taller frame y' = c * y + d)
   tall_part_free_ = false;  // HudAnchorRows sets it for this draw
   // A full-screen picture with a wide version (set_wide_art): drawn with it in a wide frame, and
@@ -6393,6 +6415,7 @@ bool Executor::ReadbackResolveLate(uint64_t key, LateReadback* out, bool video) 
 
 bool Executor::SharedReadback(uint64_t key, LateReadback* out) {
   if (!last_resolve_length_) return false;
+  if (list_open_ && shared_readback_submit_) shared_readback_open_ = true;  // SubmitBeforeWait
   *out = {key,
           kNoSlot,
           last_resolve_start_,

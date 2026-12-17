@@ -39,6 +39,7 @@ std::mutex g_mutex;
 std::unordered_map<uint16_t, bool> g_was_down;  // per queried mask
 std::atomic<bool> g_one_device{false};          // GuestReadsOnly in force
 input_gate::Gate g_gate;                        // under g_mutex: the game-side features' view (input_gate.h)
+std::atomic<bool> g_page_owns{false};           // g_gate.blocked(), readable without g_mutex (PageOwnsController)
 }  // namespace
 
 void SetInputSystem(rex::input::InputSystem* input_system) {
@@ -134,6 +135,8 @@ bool GuestBlocked() {
   return g_gate.blocked();
 }
 
+bool PageOwnsController() { return g_page_owns.load(std::memory_order_relaxed); }
+
 bool ReadPadsForUI(PadState* state) {
   *state = {};
   auto* input = g_input_system.load();
@@ -159,6 +162,7 @@ void BlockGuest() {
   {
     std::lock_guard lock(g_mutex);
     g_gate.Block();
+    g_page_owns = g_gate.blocked();
   }
   if (auto* input = g_input_system.load()) input->AddUIInputBlocker();
 }
@@ -169,6 +173,7 @@ void UnblockGuest() {
   {
     std::lock_guard lock(g_mutex);
     g_gate.Unblock(held);
+    g_page_owns = g_gate.blocked();
   }
   if (auto* input = g_input_system.load()) input->RemoveUIInputBlocker();
 }

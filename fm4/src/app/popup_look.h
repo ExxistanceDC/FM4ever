@@ -157,6 +157,7 @@ class Art {
     float x, baseline;
     ImU32 colour;
     float clip_x0 = -1.0e9f, clip_x1 = 1.0e9f;
+    uint32_t order = UINT32_MAX;  // the draw list's index count when it was drawn (its place among the shapes)
   };
   bool clip_ = false;
   float clip_x0_ = 0.0f, clip_x1_ = 0.0f;

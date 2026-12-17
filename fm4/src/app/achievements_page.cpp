@@ -894,14 +894,19 @@ class Page final : public rex::ui::ImGuiDialog {
     if (down_.Update(dy > 0, now)) move += 1, step = 1;
     if (pad_.Pressed(X_INPUT_GAMEPAD_LEFT_SHOULDER)) move -= kRowsShown, page = -1;
     if (pad_.Pressed(X_INPUT_GAMEPAD_RIGHT_SHOULDER)) move += kRowsShown, page = 1;
-    if (ImGui::IsKeyPressed(ImGuiKey_UpArrow, true)) move -= 1, step = -1;
-    if (ImGui::IsKeyPressed(ImGuiKey_DownArrow, true)) move += 1, step = 1;
-    if (ImGui::IsKeyPressed(ImGuiKey_PageUp, true)) move -= kRowsShown, page = -1;
-    if (ImGui::IsKeyPressed(ImGuiKey_PageDown, true)) move += kRowsShown, page = 1;
-    if (io.MouseWheel != 0.0f) move -= int(std::lround(io.MouseWheel));
+    // The keys: the arrows as such only without the keyboard's pad (with it, the D-pad's keys reach
+    // the pad by the bindings, read above); a page jump on LIST UP / DOWN's keys (Page Up / Page Down by default,
+    // which the keyboard's pad gives as the right stick); Home / End, the page's own, while the menus' bindings leave
+    // them free.
+    if (FixedKeys() && ImGui::IsKeyPressed(ImGuiKey_UpArrow, true)) move -= 1, step = -1;
+    if (FixedKeys() && ImGui::IsKeyPressed(ImGuiKey_DownArrow, true)) move += 1, step = 1;
+    if (MenuActionPressed("list_up", keyboard_pad::key::kPageUp, true)) move -= kRowsShown, page = -1;
+    if (MenuActionPressed("list_down", keyboard_pad::key::kPageDown, true)) move += kRowsShown, page = 1;
+    // The wheel scrolls, unless the menus' key bindings use its direction (then the binding has it).
+    if (const float wheel = keyboard_input::FreeWheel(io.MouseWheel); wheel != 0.0f) move -= int(std::lround(wheel));
     int focus = std::clamp(focus_ + move, 0, count - 1);
-    if (ImGui::IsKeyPressed(ImGuiKey_Home, false)) focus = 0, page = -1;
-    if (ImGui::IsKeyPressed(ImGuiKey_End, false)) focus = count - 1, page = 1;
+    if (OwnKeyPressed(keyboard_pad::key::kHome, false)) focus = 0, page = -1;
+    if (OwnKeyPressed(keyboard_pad::key::kEnd, false)) focus = count - 1, page = 1;
     // FM4's list sounds: a row step "Hscroll", a page (LB / RB) its fast scroll's "TabLeft" /
     // "TabRight", either at the first / last row "GridScroll_end", as the game's own lists; the mouse wheel's
     // steps sound as a step.

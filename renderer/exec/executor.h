@@ -664,8 +664,11 @@ class Executor {
   // The command processor is about to sleep (`ring_empty`: for more packets, else
   // in a WAIT_REG_MEM): Submit, unless that would change a result - inside a viz query (a submission
   // cuts its host query, which then answers "visible") or with a sample-count segment open at a
-  // resolution scale (each segment's count is rounded back to guest samples on its own). False if the
-  // device is lost.
+  // resolution scale (each segment's count is rounded back to guest samples on its own). Always when
+  // the open list holds a resolve written back without a copy (SharedReadback): a guest thread that
+  // reads its range waits for this list, and nothing else would submit it while the guest waits
+  // (photo mode's FOCUS reads the scene's depth on the game's render thread; the game
+  // froze). False if the device is lost.
   bool SubmitBeforeWait(bool ring_empty);
   // Submits and waits until the GPU executed everything (readbacks are then complete).
   bool Flush();
@@ -966,6 +969,8 @@ class Executor {
     // SubmitBeforeWait, [0] the stream's waits, [1] an empty ring: the calls, the
     // submissions they made, and the draws those submitted.
     std::array<uint32_t, 2> waits{}, wait_submissions{}, wait_draws{};
+    // Of those submissions, the ones only a resolve without a copy in the open list made.
+    uint32_t shared_readback_submissions = 0;
     uint32_t converted_draws = 0;  // triangle fans and line loops
     uint32_t hud_squeezed = 0;     // HUD draws squeezed for an ultrawide frame
     // Viz queries answered on the GPU / answered "visible" unmeasured; draws that only fed one;
@@ -1601,6 +1606,8 @@ class Executor {
   bool ToastPart(const DrawInput& input, const rex::graphics::DxbcShader& vs, const HudShader& hud,
                  const rex::graphics::draw_util::Scissor& scissor);
   bool ToastKey(const DrawInput& input);
+  // Photo mode's focus reticle: a HUD draw of UI4\HUD\Photomode_Focus_Reticle (dealership.cpp).
+  bool PhotoReticle(const DrawInput& input);
   std::vector<HudRect> toast_panels_;
   bool toast_now_ = false, toast_last_ = false, toast_open_ = false;
   HudRect toast_rect_{}, toast_rect_last_{};
@@ -2342,6 +2349,10 @@ class Executor {
   std::array<uint8_t, kSampleSlots> sample_segment_msaa_{};
   bool sample_counting_ = false;  // since the first event
   bool sample_segment_open_ = false;
+  // The open list holds a resolve whose write-back has no copy (SharedReadback): a CPU read of its
+  // range waits for this list's fence (SubmitBeforeWait submits it).
+  bool shared_readback_open_ = false;
+  bool shared_readback_submit_ = true;  // FM4_DEBUG_SHARED_READBACK_SUBMIT=0: off
   uint64_t sample_segments_ended_ = 0, sample_segments_read_ = 0;
   uint64_t sample_total_ = 0;  // samples of the segments read
   struct SampleEvent {

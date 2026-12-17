@@ -39,6 +39,7 @@
 #include <rex/logging.h>
 #include <rex/ppc/func.h>
 
+#include "app/key_prompt_art.h"
 #include "app/pad_style.h"
 #include "game/guest_call.h"
 #include "gpu/wide_art.h"
@@ -203,16 +204,18 @@ void Update(PPCContext& ctx, uint8_t* base, uint32_t button) {
 // the same address is not taken for this one.
 constexpr uint32_t kBarLayoutPart = 0x6C, kBarLayoutVtable = 0x82051504, kBarItems = 0xC0;
 struct BarKeys {
-  int keys = -1;       // KeysInUse() at its last layout
+  int64_t keys = -1;   // KeysInUse() at its last layout
   uint32_t items = 0;  // its item vector's start then
 };
 std::mutex g_bar_mutex;
 std::unordered_map<uint32_t, BarKeys> g_bars;
 
-// The keys a bar is laid out for: the keyboard's set (its long A's shape differs per set), or -1 for any pad style
-// (a pad's icons are square; the renderer swaps them by style without a layout).
-int KeysInUse() {
-  return fm4::pad_style::Current() == fm4::pad_style::Style::kKeyboard ? int(fm4::pad_style::RendererIndex()) : -1;
+// The keys a bar is laid out for: the keyboard's set and the generation of its keys (its long
+// A's shape differs per set, and with the key bindings, app\key_prompt_art.h), or -1 for any
+// pad style (a pad's icons are square; the renderer swaps them by style without a layout).
+int64_t KeysInUse() {
+  if (fm4::pad_style::Current() != fm4::pad_style::Style::kKeyboard) return -1;
+  return int64_t(fm4::pad_style::RendererIndex()) + 8 * int64_t(fm4::key_prompt_art::Generation());
 }
 
 void NoteLayout(const uint8_t* base, uint32_t layout) {
@@ -228,7 +231,7 @@ void Relayout(PPCContext& ctx, uint8_t* base, uint32_t layout) {
     REXLOG_INFO("[prompt keys] help bar {:08X}: its attribute check runs ({})", layout,
                 Plausible(layout) && Load32(base, layout) == kBarLayoutVtable ? "a bar's" : "not a bar's");
   }
-  const int keys = KeysInUse();
+  const int64_t keys = KeysInUse();
   {
     std::lock_guard lock(g_bar_mutex);
     const auto it = g_bars.find(layout);

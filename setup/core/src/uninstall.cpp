@@ -8,6 +8,7 @@
 #include <map>
 
 #include "fm4setup/desktop_entry.h"
+#include "fm4setup/packs_move.h"
 #include "fm4setup/save360.h"
 
 #ifdef _WIN32
@@ -159,6 +160,10 @@ UninstallPlan PlanUninstall(const Layout& layout) {
   }
   std::error_code ec;
   const fs::path exe_dir = layout.exe_dir;
+  if (!layout.content_setting.empty() &&
+      PacksFolder(layout).lexically_normal() != layout.paths.user.lexically_normal()) {
+    plan.packs_folder = PacksFolder(layout);
+  }
   // The game folder: FM4ever's entries by name.
   std::vector<fs::directory_entry> top;
   for (fs::directory_iterator it(exe_dir, ec), end; !ec && it != end; it.increment(ec)) top.push_back(*it);
@@ -173,6 +178,11 @@ UninstallPlan PlanUninstall(const Layout& layout) {
     std::error_code e2;
     if (e.is_directory(e2)) {
       if (n == "game" || n == "update" || n == "logs" || n == "screenshots" || n == "benchmarks") continue;
+      // The packs kept next to the game files: planned below with the packs folder.
+      if (!plan.packs_folder.empty() && e.path().lexically_normal() == plan.packs_folder.lexically_normal()) continue;
+      // The arcade folder (setup makes it, CreateArcadeFolder): empty, it goes with the program folder (RunUninstall,
+      // only when still empty then); with anything in it (the player's ROM zips) it is left and named, as before.
+      if (n == "arcade" && fs::is_empty(e.path(), e2) && !e2) continue;
       bool program_folder = n == "bin" || n == "python" || n == "convert" || n == "gamebuild" || n == "benchmark" ||
                             n == "art" || n == ".fm4update";
       // what an install of Disc 1 or the update left when it stopped (game.setup-staging, update.setup-old, ...)
@@ -223,17 +233,26 @@ UninstallPlan PlanUninstall(const Layout& layout) {
     if (IsProfileFolder(e)) continue;
     const std::string n = Lower(PathToUtf8(e.path().filename()));
     if (n == "achievements") continue;  // saved with the profiles (the game backs them up together)
-    const char* what = n == "0000000000000000"  ? "Installed packs"
-                       : n == "fm4_installed"   ? "Installed packs"
+    const char* what = n == "0000000000000000"  ? "Installed optional content"
+                       : n == "fm4_installed"   ? "Installed optional content"
                        // which revision of each converted pack setup installed: goes with them
-                       : n == "fm4_ports.json"  ? "Installed packs"
+                       : n == "fm4_ports.json"  ? "Installed optional content"
                        // made from the ported cars at their install, so they go with them: their paint names
                        // (PROFILE_TABLE) and their names cache (kNamesCache, setup_app.cpp)
-                       : n == "fm4_port_paints.tsv" || n == "fm4_ported_names.json" ? "Installed packs"
+                       : n == "fm4_port_paints.tsv" || n == "fm4_ported_names.json" ? "Installed optional content"
                        : n == "guest_cache"     ? "Game cache"
                        : n == "fm4_setup_staging" || n == "fm4_convert" ? "Unfinished install"
                                                   : "Other game data";
     AddPart(plan.remove, plan.remove_bytes, what, e.path());
+  }
+  // The packs folder the player moved them to: only FM4ever's own entries there, by name.
+  if (!plan.packs_folder.empty()) {
+    for (const std::string& n : PacksEntries()) {
+      AddPart(plan.remove, plan.remove_bytes, "Installed optional content", plan.packs_folder / n);
+    }
+    for (const std::string& n : PacksStagingEntries()) {
+      AddPart(plan.remove, plan.remove_bytes, "Unfinished install", plan.packs_folder / n);
+    }
   }
   AddPart(plan.remove, plan.remove_bytes, "Shader cache", layout.paths.cache);
   AddPart(plan.remove, plan.remove_bytes, "Logs", layout.paths.logs);
@@ -507,7 +526,15 @@ UninstallResult RunUninstall(const UninstallPlan& plan, SavesChoice saves, const
     for (const UninstallPart& p : plan.saves) r.RemoveTree(p.path);
   }
   // The folders themselves, when nothing is left in them (now, or after this program exits).
+  // The arcade folder setup made, when still empty (fs::remove takes no folder with anything in it: never a ROM zip).
+  {
+    std::error_code ec;
+    const fs::path arcade = plan.exe_dir / "arcade";
+    if (fs::is_directory(arcade, ec) && fs::is_empty(arcade, ec)) fs::remove(arcade, ec);
+  }
   std::vector<fs::path> folders;
+  // The packs folder, when FM4ever's entries were all that was in it.
+  if (!plan.packs_folder.empty()) folders.push_back(plan.packs_folder);
   if (plan.portable || saves != SavesChoice::kKeep) {
     folders.push_back(plan.data_root / "user");
   }

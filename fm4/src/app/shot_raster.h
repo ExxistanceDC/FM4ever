@@ -23,6 +23,7 @@ struct Capture {
   struct Triangle {
     uint32_t a, b, c;
     int picture;  // into pictures; -1: plain colour (ImGui's white texel)
+    uint32_t order = 0;  // its place in the draw list (index position): texts drawn in between keep their place
   };
   std::vector<Triangle> triangles;
   std::vector<std::shared_ptr<const Image>> pictures;
@@ -37,6 +38,10 @@ struct Capture {
     // Drawn only between these display x (a text scrolling in its box, the in-game guide's); by
     // default nowhere cut.
     float clip_x0 = -1.0e9f, clip_x1 = 1.0e9f;
+    // Its place among the triangles (theirs `order`): drawn before the first triangle placed after it, so a shape
+    // drawn over a text (a pop-up over a list, the KEY BINDINGS screen's) covers it as on screen. By
+    // default after every triangle.
+    uint32_t order = UINT32_MAX;
   };
   std::vector<VectorText> texts;
   int text_picture = -1;  // the texts' picture, in `pictures` (-1: none)

@@ -107,22 +107,25 @@ class Page final : public rex::ui::ImGuiDialog {
     if (first_frame_) opened_ = now;
     pad_.Update(now);
     const int32_t auto_close = REXCVAR_GET(fm4_debug_benchmark_close);
+    // Enter and Esc as such only without the keyboard's pad (with it, A's and B's keys reach the pad by the
+    // bindings); the Y and X letters, the page's own keys, while the menus' bindings leave them free.
+    const bool keys = !first_frame_ && FixedKeys();
     if ((auto_close > 0 && now - opened_ > auto_close) || pad_.Pressed(X_INPUT_GAMEPAD_A) ||
         pad_.Pressed(X_INPUT_GAMEPAD_B) ||
-        (!first_frame_ && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
-                           ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false) ||
-                           ImGui::IsKeyPressed(ImGuiKey_Escape, false)))) {
+        (keys && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
+                  ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false) ||
+                  ImGui::IsKeyPressed(ImGuiKey_Escape, false)))) {
       Close();
       return;
     }
-    if (pad_.Pressed(X_INPUT_GAMEPAD_Y) || (!first_frame_ && ImGui::IsKeyPressed(ImGuiKey_Y, false))) {
+    if (pad_.Pressed(X_INPUT_GAMEPAD_Y) || (!first_frame_ && OwnKeyPressed('Y', false))) {
       details_ = !details_;
     }
     // SAVE RESULTS: once; the confirmation names the file alone, never its folder.
     const int32_t auto_save = REXCVAR_GET(fm4_debug_benchmark_save);
     if (save_message_.empty() &&
         ((auto_save > 0 && now - opened_ > auto_save) || pad_.Pressed(X_INPUT_GAMEPAD_X) ||
-         (!first_frame_ && ImGui::IsKeyPressed(ImGuiKey_X, false)))) {
+         (!first_frame_ && OwnKeyPressed('X', false)))) {
       const std::string name = benchmark_report::Save(r_);
       save_message_ = name.empty() ? std::string("The results could not be saved.")
                                    : "Saved to your Screenshots folder: " + name;

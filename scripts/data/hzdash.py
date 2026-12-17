@@ -400,6 +400,43 @@ TEXTURE_REF = re.compile(rb"GAME:\\MEDIA\\CARS\\([^\\\x00]+)\\DIGITALGAUGE\\([\x
 SHARED_REF = re.compile(rb"GAME:\\MEDIA\\CARS\\SHARED\\DASHBOARDS\\([\x21-\x7e]+?)\.TGA", re.I)
 
 
+def fbf_for_car(data, old, new):
+    """(bytes, {old texture name: new}) of an FM4 .fbf whose car textures (GAME:\\MEDIA\\CARS\\<old>\\DIGITALGAUGE\\
+    <name>.TGA) are moved to car `new`'s folder, `old` in a texture's name made `new` too (FM4's own scenes name their
+    labels <car>_abs_label...). Every path is a u32-length-prefixed string (fbf_from_fm3 writes them so, FM3's ports
+    load them in game); the length is rewritten. A path to another car's folder, or a length that does not match,
+    raises DashError."""
+    o_up, n_up = old.upper().encode(), new.upper().encode()
+    names = {}
+    for m in TEXTURE_REF.finditer(data):
+        if m.group(1).upper() != o_up:
+            raise DashError(f"texture path at {m.start():#x} is in another car's folder ({m.group(1).decode()})")
+        names[m.group(2).decode().lower()] = m.group(2).upper().replace(o_up, n_up).decode().lower()
+    # every length-prefixed string naming the car: the paths, and each texture's own name (u32 length, then the text)
+    spans, low = [], data.upper()
+    for m in re.finditer(re.escape(o_up), low):
+        o = m.start()
+        for st in range(o, max(3, o - 255) - 1, -1):
+            n = struct.unpack_from(">I", data, st - 4)[0]
+            if st + n >= m.end() and n <= 512 and all(0x20 <= b < 0x7f for b in data[st:st + n]):
+                if not spans or spans[-1][0] != st:
+                    spans.append((st, n))
+                break
+        else:
+            raise DashError(f"{old} at {o:#x} is not inside a length-prefixed string")
+    out, pos = bytearray(), 0
+    for st, n in spans:
+        text = data[st:st + n]
+        text = re.sub(re.escape(o_up), lambda _: n_up, text, flags=re.I)
+        out += data[pos:st - 4] + struct.pack(">I", len(text)) + text
+        pos = st + n
+    out += data[pos:]
+    out = bytes(out)
+    if o_up in out.upper():
+        raise DashError(f"{old} is still named in the scene after the move")
+    return out, names
+
+
 def shared_refs(fbf):
     """[path under Shared.zip's dashboards/ (no extension, lower case, '/')] a scene loads from FM4's
     Shared.zip."""

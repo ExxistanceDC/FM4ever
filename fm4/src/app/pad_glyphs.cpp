@@ -3,14 +3,19 @@
 #include <algorithm>
 #include <cfloat>
 #include <filesystem>
+#include <array>
 #include <iterator>
+#include <memory>
 #include <mutex>
+#include <string>
+#include <vector>
 
 #include <rex/runtime.h>
 #include <rex/system/kernel_state.h>
 #include <rex/ui/imgui_drawer.h>
 
 #include "app/game_ui_art.h"
+#include "app/key_prompt_art.h"
 #include "app/pad_style.h"
 #include "gpu/wide_art.h"
 
@@ -96,11 +101,55 @@ bool MakeXboxLb(game_ui_art::Image* out) {
   return true;
 }
 
+// Fills an entry's drawn columns from its picture.
+void Measure(Entry& e) {
+  uint32_t x0 = e.image.width, x1 = 0;
+  for (uint32_t y = 0; y < e.image.height; ++y) {
+    for (uint32_t x = 0; x < e.image.width; ++x) {
+      if (e.image.rgba[(size_t(y) * e.image.width + x) * 4 + 3] > 16) x0 = std::min(x0, x), x1 = std::max(x1, x + 1);
+    }
+  }
+  if (x1 > x0) e.x0 = float(x0) / float(e.image.width), e.x1 = float(x1) / float(e.image.width);
+}
+
+// The keyboard's menu keys as the bindings make them now (app\key_prompt_art.h): the same
+// pictures the game's prompts show in the menus, A as its wide key when its key is long. Made again with every
+// change of the keys; an entry once handed out stays valid for the session.
+const Entry* KeyboardEntry(Button button) {
+  static constexpr key_prompts::Picture kPictures[kButtons] = {
+      key_prompts::Picture::kLongA, key_prompts::Picture::kB,  key_prompts::Picture::kX,
+      key_prompts::Picture::kY,     key_prompts::Picture::kLb, key_prompts::Picture::kRb,
+      key_prompts::Picture::kLt,    key_prompts::Picture::kRt, key_prompts::Picture::kStart,
+      key_prompts::Picture::kLs,    key_prompts::Picture::kBack};
+  static std::mutex mutex;
+  static std::vector<std::unique_ptr<Entry>> kept;  // every entry made (a page may hold one)
+  static Entry* current[kButtons] = {};
+  static uint64_t made[kButtons] = {};
+  const int i = int(button);
+  if (i < 0 || i >= kButtons) return nullptr;
+  const uint64_t generation = key_prompt_art::Generation();
+  std::lock_guard lock(mutex);
+  if (!current[i] || made[i] != generation) {
+    auto e = std::make_unique<Entry>();
+    e->ok = key_prompt_art::Picture(key_prompts::Set::kMenus, kPictures[i], &e->image) && e->image.width;
+    if (e->ok) {
+      e->picture = {e->image.width, e->image.height, e->image.rgba.data(), 16.0f / 128.0f, 96.0f / 128.0f};
+      Measure(*e);
+    }
+    current[i] = e.get();
+    kept.push_back(std::move(e));
+    made[i] = generation;
+  }
+  return current[i]->ok ? current[i] : nullptr;
+}
+
 // By style and Button. Xbox: the game's own pictures (32x32, a face button spanning 4..28), read from
 // the player's Textures.zip at run time - none of them ships. The other styles: the prompt icons in the
 // art folder (prompts\<style>\, 128x128, a face button spanning 16..112: the same share), the files the
-// renderer draws in the game's place, so the port's pages and the game's show one set.
-const Entry* EntryOf(Button button) {
+// renderer draws in the game's place, so the port's pages and the game's show one set; the keyboard's, the keys in
+// force (KeyboardEntry), or none without the cap library (the drawn shape and the key's words then).
+const Entry* EntryOf(Button button, int style) {
+  if (style == kKeyboard) return key_prompt_art::Ready() ? KeyboardEntry(button) : nullptr;
   static const char* const kGame[kButtons] = {
       "UI4/A_Button_F3.xds",     "UI4/B_Button_F3.xds",     "UI4/X_Button_F3.xds", "UI4/Y_Button_F3.xds",
       nullptr /* LB: made */,    "UI4/RBumper_F3.xds",      "UI4/LTrigger_F3.xds", "UI4/RTrigger_F3.xds",
@@ -111,8 +160,7 @@ const Entry* EntryOf(Button button) {
   static Entry entries[kStyles][kButtons];
   static std::once_flag once[kStyles][kButtons];
   const int i = int(button);
-  if (i < 0 || i >= kButtons) return nullptr;
-  const int style = Style();
+  if (i < 0 || i >= kButtons || style < 0 || style >= kStyles) return nullptr;
   std::call_once(once[style][i], [style, i] {
     Entry& e = entries[style][i];
     float from, size;
@@ -125,21 +173,13 @@ const Entry* EntryOf(Button button) {
                                  &e.image.height, &e.image.rgba) &&
                e.image.width;
       };
-      // Nintendo with SWAP A / B: what its folder lacks, as Nintendo (as the renderer does). The keyboard: a long
-      // key as its wide key (the pages have the room).
-      e.ok = (style == kKeyboard && load(std::filesystem::path(kFolders[style]) / "wide")) ||
-             load(kFolders[style]) || (style == 3 && load(kFolders[2]));
+      // Nintendo with SWAP A / B: what its folder lacks, as Nintendo (as the renderer does).
+      e.ok = load(kFolders[style]) || (style == 3 && load(kFolders[2]));
       from = 16.0f / 128.0f, size = 96.0f / 128.0f;
     }
     if (!e.ok) return;
     e.picture = {e.image.width, e.image.height, e.image.rgba.data(), from, size};
-    uint32_t x0 = e.image.width, x1 = 0;
-    for (uint32_t y = 0; y < e.image.height; ++y) {
-      for (uint32_t x = 0; x < e.image.width; ++x) {
-        if (e.image.rgba[(size_t(y) * e.image.width + x) * 4 + 3] > 16) x0 = std::min(x0, x), x1 = std::max(x1, x + 1);
-      }
-    }
-    if (x1 > x0) e.x0 = float(x0) / float(e.image.width), e.x1 = float(x1) / float(e.image.width);
+    Measure(e);
   });
   return entries[style][i].ok ? &entries[style][i] : nullptr;
 }
@@ -150,14 +190,18 @@ const Entry* EntryOf(Button button) {
 struct Texture {
   rex::ui::ImGuiDrawer* drawer = nullptr;
   rex::ui::ImmediateTexture* texture = nullptr;
+  const uint8_t* pixels = nullptr;  // the picture it was made from (the keyboard's change with the keys)
 };
 rex::ui::ImmediateTexture* TextureOf(Button button, const Picture& picture) {
   auto* drawer = REX_KERNEL_STATE()->emulator()->imgui_drawer();
   if (!drawer) return nullptr;
   static Texture textures[kStyles][kButtons];
+  // The keyboard's textures made before a change of the keys are left alone, as the other styles' are (a frame in
+  // flight may still draw one; a few small textures per change of the keys).
   Texture& t = textures[Style()][int(button)];
-  if (t.drawer != drawer || !t.texture) {
+  if (t.drawer != drawer || !t.texture || t.pixels != picture.rgba) {
     t.drawer = drawer;
+    t.pixels = picture.rgba;
     t.texture = drawer->CreateTexture(picture.width, picture.height, picture.rgba).release();
   }
   return t.texture;
@@ -285,7 +329,7 @@ void DrawShape(ImDrawList* draw, ImFont* font, ImVec2 left_centre, float height,
 }  // namespace
 
 float Width(Button button, float height) {
-  if (const Entry* e = EntryOf(button)) {
+  if (const Entry* e = EntryOf(button, Style())) {
     const float h = PictureHeight(*e, height);
     return (e->x1 - e->x0) * h * float(e->picture.width) / float(e->picture.height);
   }
@@ -293,7 +337,7 @@ float Width(Button button, float height) {
 }
 
 void Draw(ImDrawList* draw, ImFont* font, ImVec2 left_centre, float height, Button button) {
-  const Entry* e = EntryOf(button);
+  const Entry* e = EntryOf(button, Style());
   rex::ui::ImmediateTexture* texture = e ? TextureOf(button, e->picture) : nullptr;
   if (!texture) {
     DrawShape(draw, font, left_centre, height, button);
@@ -306,10 +350,33 @@ void Draw(ImDrawList* draw, ImFont* font, ImVec2 left_centre, float height, Butt
   draw->AddImage(ImTextureRef(reinterpret_cast<ImTextureID>(texture)), a, ImVec2(a.x + w, a.y + h));
 }
 
-const char* NameOf(Button button) { return kNames[Style()][int(button)]; }
+const char* NameOf(Button button) {
+  const int style = Style();
+  if (style != kKeyboard || !key_prompt_art::Ready()) return kNames[style][int(button)];
+  // The keyboard: the menus' keys in force; each generation's words kept for the session.
+  static constexpr const char* kTemplates[kButtons] = {"{a}",  "{b}",  "{x}",     "{y}",   "{lb}",  "{rb}",
+                                                       "{lt}", "{rt}", "{start}", "{ls4}", "{back}"};
+  static std::mutex mutex;
+  static std::vector<std::unique_ptr<std::array<std::string, kButtons>>> kept;
+  static uint64_t made = ~0ull;
+  const uint64_t generation = key_prompt_art::Generation();
+  std::lock_guard lock(mutex);
+  if (kept.empty() || made != generation) {
+    auto words = std::make_unique<std::array<std::string, kButtons>>();
+    for (int i = 0; i < kButtons; ++i) (*words)[size_t(i)] = key_prompt_art::Words(kTemplates[i], key_prompts::Set::kMenus);
+    kept.push_back(std::move(words));
+    made = generation;
+  }
+  return (*kept.back())[size_t(button)].c_str();
+}
 
 const Picture* PictureOf(Button button) {
-  const Entry* e = EntryOf(button);
+  const Entry* e = EntryOf(button, Style());
+  return e ? &e->picture : nullptr;
+}
+
+const Picture* XboxPictureOf(Button button) {
+  const Entry* e = EntryOf(button, 0);
   return e ? &e->picture : nullptr;
 }
 

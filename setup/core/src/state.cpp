@@ -99,8 +99,13 @@ void ZipCarMedia(const fs::path& zip, std::set<std::string>& out) {
 
 }  // namespace
 
-std::map<std::string, InstalledPort> InstalledPorts(const Layout& layout) {
+std::map<std::string, InstalledPort> InstalledPorts(const Layout& layout, const Inventory* inv) {
   std::map<std::string, InstalledPort> ports;
+  // the package the inventory names for each car (lower case both)
+  std::map<std::string, std::string> named;
+  if (inv) {
+    for (const InventoryPort& p : inv->ports) named[Lower(p.media)] = Lower(p.package);
+  }
   const PortsRecord record = LoadPortsRecord(PortsRecordPath(layout));
   const fs::path store = ContentStore(layout);
   std::error_code ec;
@@ -116,6 +121,11 @@ std::map<std::string, InstalledPort> InstalledPorts(const Layout& layout) {
       if (Lower(PathToUtf8(z->path().extension())) == ".zip") ZipCarMedia(z->path(), media);
     }
     for (const std::string& m : media) {
+      // two packages with the same car (a copy of one of FM4ever's under another name): the inventory's is the car's
+      if (const auto have = ports.find(m); have != ports.end()) {
+        const auto n = named.find(m);
+        if (n != named.end() && have->second.package == n->second && name != n->second) continue;
+      }
       ports[m] = {name, record.Rev(name), record.OwnSound(name), record.TitleUpdate(name), it->path()};
     }
   }
@@ -146,6 +156,195 @@ std::set<std::string> InstalledPortMedia(const Layout& layout) {
   std::set<std::string> media;
   for (const auto& [m, port] : InstalledPorts(layout)) media.insert(m);
   return media;
+}
+
+bool IsFm4Package(const Inventory& inv, const std::string& name) {
+  const std::string low = Lower(name);
+  for (const InventorySource& s : inv.sources) {
+    if (s.game == "fm4" && s.content_type == 2 && !s.file_name.empty() && Lower(s.file_name) == low) return true;
+  }
+  return false;
+}
+
+bool IsOwnPackageName(const std::string& name) {
+  if (name.size() != 16) return false;
+  const std::string low = Lower(name);
+  if (low.compare(0, 10, "4d53091048") != 0 && low.compare(0, 10, "4d53091054") != 0) return false;
+  return std::all_of(low.begin() + 10, low.end(), [](char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; });
+}
+
+namespace {
+
+// The display name of an XCONTENT_AGGREGATE_DATA header: UTF-16BE at +8, up to 128 characters, NUL-ended; as UTF-8,
+// without control characters. "" when the file isn't there or holds no name.
+std::string HeaderDisplayName(const fs::path& header) {
+  std::ifstream f(header, std::ios::binary);
+  if (!f) return "";
+  std::vector<uint8_t> b(8 + 256);
+  f.read(reinterpret_cast<char*>(b.data()), std::streamsize(b.size()));
+  const size_t got = size_t(f.gcount());
+  std::string out;
+  for (size_t i = 8; i + 1 < got; i += 2) {
+    uint32_t c = uint32_t(b[i]) << 8 | b[i + 1];
+    if (c == 0) break;
+    if (c >= 0xD800 && c <= 0xDBFF && i + 3 < got) {  // a surrogate pair
+      const uint32_t lo = uint32_t(b[i + 2]) << 8 | b[i + 3];
+      if (lo >= 0xDC00 && lo <= 0xDFFF) {
+        c = 0x10000 + ((c - 0xD800) << 10) + (lo - 0xDC00);
+        i += 2;
+      }
+    }
+    if (c < 0x20 || (c >= 0x7F && c < 0xA0) || (c >= 0xD800 && c <= 0xDFFF)) continue;
+    if (c < 0x80) {
+      out += char(c);
+    } else if (c < 0x800) {
+      out += char(0xC0 | c >> 6), out += char(0x80 | (c & 0x3F));
+    } else if (c < 0x10000) {
+      out += char(0xE0 | c >> 12), out += char(0x80 | (c >> 6 & 0x3F)), out += char(0x80 | (c & 0x3F));
+    } else {
+      out += char(0xF0 | c >> 18), out += char(0x80 | (c >> 12 & 0x3F)), out += char(0x80 | (c >> 6 & 0x3F)),
+          out += char(0x80 | (c & 0x3F));
+    }
+  }
+  while (!out.empty() && out.back() == ' ') out.pop_back();
+  return out;
+}
+
+// "<prefix>_pri_<n>.zip" (any case) -> n, else -1.
+int ZipPriority(const std::string& file, const char* prefix) {
+  const std::string low = Lower(file);
+  const std::string head = Lower(prefix) + "_pri_";
+  if (low.size() <= head.size() + 4 || low.compare(0, head.size(), head) != 0 ||
+      low.compare(low.size() - 4, 4, ".zip") != 0) {
+    return -1;
+  }
+  const std::string digits = low.substr(head.size(), low.size() - head.size() - 4);
+  if (digits.empty() || digits.size() > 9 ||
+      !std::all_of(digits.begin(), digits.end(), [](char c) { return c >= '0' && c <= '9'; })) {
+    return -1;
+  }
+  return std::stoi(digits);
+}
+
+// "<name>" or "<display name> (<name>)".
+std::string PackageText(const StorePackage& p) { return p.display.empty() ? p.name : p.display + " (" + p.name + ")"; }
+
+}  // namespace
+
+std::vector<StorePackage> ForeignPackages(const Inventory& inv, const Layout& layout) {
+  std::vector<StorePackage> out;
+  const fs::path store = ContentStore(layout);
+  // the cars of FM4ever's packages the inventory names for them (lower case media -> package)
+  std::map<std::string, std::string> named;
+  for (const InventoryPort& p : inv.ports) named[Lower(p.media)] = Lower(p.package);
+  std::error_code ec;
+  std::vector<fs::path> folders;
+  for (fs::directory_iterator it(LongPath(store / "00000002"), ec), end; !ec && it != end; it.increment(ec)) {
+    std::error_code e2;
+    if (it->is_directory(e2)) folders.push_back(it->path());
+  }
+  std::sort(folders.begin(), folders.end(), [](const fs::path& a, const fs::path& b) {
+    return Lower(PathToUtf8(a.filename())) < Lower(PathToUtf8(b.filename()));
+  });
+  for (const fs::path& folder : folders) {
+    StorePackage p;
+    p.name = PathToUtf8(folder.filename());
+    const std::string low = Lower(p.name);
+    if (IsFm4Package(inv, p.name)) continue;
+    if (IsOwnPackageName(p.name)) {
+      // one of FM4ever's names: listed only when it holds a car the inventory gives to another of them (a copy)
+      if (low.compare(0, 10, "4d53091048") != 0) continue;
+      std::set<std::string> media;
+      std::error_code e2;
+      for (fs::directory_iterator z(folder / "Media" / "DLCZips", e2), zend; !e2 && z != zend; z.increment(e2)) {
+        if (Lower(PathToUtf8(z->path().extension())) == ".zip") ZipCarMedia(z->path(), media);
+      }
+      for (const std::string& m : media) {
+        const auto n = named.find(m);
+        if (n != named.end() && n->second != low) p.copies_of.push_back(m);
+      }
+      if (p.copies_of.empty()) continue;
+    }
+    const size_t dot = low.rfind('.');
+    p.leftover = dot != std::string::npos && (low.substr(dot) == ".fm4old" || low.substr(dot) == ".fm4new") &&
+                 IsOwnPackageName(low.substr(0, dot));
+    p.display = HeaderDisplayName(store / "Headers" / "00000002" / PathFromUtf8(p.name + ".header"));
+    // Media\DLCZips, either case of each folder (a third-party pack may be written in any)
+    fs::path dz;
+    std::error_code e3;
+    for (fs::directory_iterator m(folder, e3), mend; !e3 && m != mend; m.increment(e3)) {
+      if (Lower(PathToUtf8(m->path().filename())) != "media") continue;
+      std::error_code e4;
+      for (fs::directory_iterator d(m->path(), e4), dend; !e4 && d != dend; d.increment(e4)) {
+        if (Lower(PathToUtf8(d->path().filename())) == "dlczips") dz = d->path();
+      }
+    }
+    if (!dz.empty()) {
+      std::error_code e5;
+      for (fs::directory_iterator z(dz, e5), zend; !e5 && z != zend; z.increment(e5)) {
+        const std::string file = PathToUtf8(z->path().filename());
+        if (const int n = ZipPriority(file, "StringTables"); n >= 0) p.strings.push_back(n);
+        if (const int n = ZipPriority(file, "cameras"); n >= 0) p.cameras.push_back(n);
+      }
+    }
+    std::sort(p.strings.begin(), p.strings.end());
+    std::sort(p.cameras.begin(), p.cameras.end());
+    out.push_back(std::move(p));
+  }
+  return out;
+}
+
+std::vector<std::string> ForeignPackageLogLines(const std::vector<StorePackage>& foreign) {
+  std::vector<std::string> out;
+  for (const StorePackage& p : foreign) {
+    std::string zips;
+    for (int n : p.strings) zips += (zips.empty() ? "" : ", ") + std::string("StringTables_pri_") + std::to_string(n) + ".zip";
+    for (int n : p.cameras) zips += (zips.empty() ? "" : ", ") + std::string("cameras_pri_") + std::to_string(n) + ".zip";
+    std::string line = p.name + (p.display.empty() ? "" : " (\"" + p.display + "\")") + ": ";
+    if (p.leftover) {
+      line += "left by an install of FM4ever's that stopped part way (the next car or track install moves it out)";
+    } else if (!p.copies_of.empty()) {
+      line += "named like FM4ever's, holds " + p.copies_of.front() +
+              (p.copies_of.size() > 1 ? " and " + std::to_string(p.copies_of.size() - 1) + " more" : "") +
+              " that FM4ever's own package holds (a copy; setup reads the inventory's)";
+    } else {
+      line += "not FM4's or FM4ever's, " + (zips.empty() ? std::string("no string or camera zip") : zips) +
+              "; left out of the names, cameras and career opponents";
+      if (p.HidesNames() || p.HidesCameras()) {
+        line += "; at or above " + std::to_string(kStringsPackPriority) + ": in the game it hides FM4ever's " +
+                (p.HidesNames() && p.HidesCameras() ? "names and cameras" : p.HidesNames() ? "names" : "cameras");
+      }
+    }
+    out.push_back(line);
+  }
+  return out;
+}
+
+std::string ForeignPacksNotice(const std::vector<StorePackage>& foreign) {
+  std::vector<const StorePackage*> hiding;
+  bool names = false, cameras = false;
+  for (const StorePackage& p : foreign) {
+    if (p.leftover || !p.copies_of.empty() || !(p.HidesNames() || p.HidesCameras())) continue;
+    hiding.push_back(&p);
+    names = names || p.HidesNames();
+    cameras = cameras || p.HidesCameras();
+  }
+  if (hiding.empty()) return "";
+  std::string list;
+  for (size_t i = 0; i < hiding.size(); ++i) {
+    list += (i == 0 ? "" : i + 1 == hiding.size() ? " and " : ", ") + PackageText(*hiding[i]);
+  }
+  const bool one = hiding.size() == 1;
+  const std::string what = names && cameras ? "car names and car picture cameras" : names ? "car names" : "car picture cameras";
+  const std::string shows = names && cameras ? "ported cars and tracks show without names, and ported cars' pictures "
+                                               "with the wrong camera"
+                            : names ? "ported cars and tracks show without names"
+                                    : "ported cars' pictures show with the wrong camera";
+  return std::string(one ? "A pack" : "Packs") + " FM4ever didn't install, " + list + ", " +
+         (one ? "carries its" : "carry their") + " own " + what +
+         " that would hide FM4ever's: the game takes them from the highest-numbered pack only. While " +
+         (one ? "it's" : "they're") + " there, " + shows + ". Move " + (one ? "it" : "them") +
+         " out of the 00000002 folder to fix this.";
 }
 
 const InventorySource* InstalledDisc1Edition(const Inventory& inv, const Layout& layout) {
@@ -220,7 +419,7 @@ void TitleUpdateLight(const Inventory& inv, const std::map<std::string, Installe
 
 ContentState ComputeState(const Inventory& inv, const Layout& layout, const ScanResult& scan) {
   ContentState st;
-  const std::map<std::string, InstalledPort> installed_ports = InstalledPorts(layout);
+  const std::map<std::string, InstalledPort> installed_ports = InstalledPorts(layout, &inv);
   for (const auto& [m, port] : installed_ports) st.installed_port_media.insert(m);
   std::set<std::string> installed_packs;
 
@@ -244,6 +443,8 @@ ContentState ComputeState(const Inventory& inv, const Layout& layout, const Scan
       ss.found_in_image = f->in_image;
       // another game's disc found as another edition of it (same_as: FM3's Ultimate Collection Disc 1)
       if (s.game != "fm4" && !f->edition.empty()) ss.found_edition = inv.Find(f->edition);
+      // the European disc's final update found for FM4's Title Update row
+      if (s.kind == "title_update" && s.game == "fm4" && !f->edition.empty()) ss.found_edition = inv.FindEdition(f->edition);
     } else {
       for (const FoundFile& f : scan.files) {
         if (f.source_id == s.id && !f.problem.empty()) {
@@ -266,6 +467,16 @@ ContentState ComputeState(const Inventory& inv, const Layout& layout, const Scan
         }
       } else if (s.kind == "title_update") {
         installed = fs::exists(layout.paths.update / "default.xexp", ec);
+        // Which one is installed: the European disc's final update by the version its default.xexp patches to
+        // (a header read; 0.0.3.9 against the US update's 0.0.4.8).
+        XexPatchInfo patch;
+        if (installed && ReadXexPatchInfo(layout.paths.update / "default.xexp", patch)) {
+          for (const InventorySource& e : inv.editions) {
+            if (e.edition_of == s.id && e.kind == "title_update" && e.version == XexVersionText(patch.target_version)) {
+              ss.edition = &e;
+            }
+          }
+        }
         // Rev 1 and the Essentials Edition have it built in: not needed, and never installed on them.
         if (!st.NeedsUpdate()) installed = ss.not_needed = true;
       } else if (s.id == "fm4.disc2") {
@@ -302,8 +513,13 @@ ContentState ComputeState(const Inventory& inv, const Layout& layout, const Scan
     if (ss.src->kind != "title_update" || !ss.found.empty()) continue;
     for (const FoundFile& f : scan.files) {
       if (f.update_row != ss.src->id) continue;
-      if (f.update_older) ss.older_update = true;
-      else if (!ss.other_edition_update) ss.other_edition_update = f.info.media_id;
+      if (f.update_older) {
+        ss.older_update = true;
+        // an older update of a print whose final one setup takes (the European disc's v1 / v2)
+        if (!ss.older_edition_update) ss.older_edition_update = inv.UpdateEdition(ss.src->id, f.info.media_id);
+      } else if (!ss.other_edition_update) {
+        ss.other_edition_update = f.info.media_id;
+      }
     }
   }
 
@@ -563,4 +779,46 @@ void ComputeTrackState(const Inventory& inv, const Layout& layout, ContentState&
   }
 }
 
+namespace {
+
+bool SameFolder(const fs::path& a, const fs::path& b) {
+  std::error_code ec;
+  if (fs::equivalent(a, b, ec)) return true;
+  return !ec ? false : a.lexically_normal() == b.lexically_normal();
+}
+
+}  // namespace
+
+bool RecordProgramFolder(const Layout& layout) {
+  std::error_code ec;
+  if (layout.paths.portable || layout.from_config || !fs::exists(layout.paths.game / "default.xex", ec)) return true;
+  const fs::path record = layout.paths.user / kProgramFolderRecord;
+  std::string had;
+  {
+    std::ifstream in(record, std::ios::binary);
+    std::getline(in, had);
+  }
+  if (!had.empty() && had.back() == '\r') had.pop_back();
+  if (!had.empty() && SameFolder(PathFromUtf8(had), layout.exe_dir)) return true;
+  fs::create_directories(layout.paths.user, ec);
+  std::ofstream out(record, std::ios::binary | std::ios::trunc);
+  out << PathToUtf8(layout.exe_dir) << "\n";
+  out.close();
+  return bool(out);
+}
+
+fs::path EarlierInstallWithGame(const Layout& layout) {
+  std::error_code ec;
+  if (layout.paths.portable || layout.from_config || fs::exists(layout.paths.game / "default.xex", ec)) return {};
+  std::ifstream in(layout.paths.user / kProgramFolderRecord, std::ios::binary);
+  std::string line;
+  std::getline(in, line);
+  if (!line.empty() && line.back() == '\r') line.pop_back();
+  if (line.empty()) return {};
+  const fs::path earlier = PathFromUtf8(line);
+  if (SameFolder(earlier, layout.exe_dir)) return {};
+  // (its own game folder: a path setting in that install's fm4.toml is not read; the default is what releases use)
+  if (!fs::exists(earlier / kSetupExeName, ec) || !fs::exists(earlier / "game" / "default.xex", ec)) return {};
+  return earlier;
+}
 }  // namespace fm4setup

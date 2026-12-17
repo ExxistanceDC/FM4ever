@@ -90,7 +90,9 @@ class LapsDialog final : public rex::ui::ImGuiDialog {
     using namespace rex::input;
     const double now = ImGui::GetTime();
     pad_.Update(now);
-    const bool keys = !first_frame_;
+    // The arrows, R, Enter and Esc as such only without the keyboard's pad (with it, the D-pad's, Y's, A's and B's keys
+    // reach the pad by the bindings).
+    const bool keys = !first_frame_ && FixedKeys();
     int dx = 0, dy = 0;
     PadDirection(pad_.state(), &dx, &dy);
     if (keys && ImGui::IsKeyDown(ImGuiKey_LeftArrow)) dx = -1;
@@ -109,7 +111,7 @@ class LapsDialog final : public rex::ui::ImGuiDialog {
     // FM4's spinner sounds: a step, or its end sound at an end, every press and repeat.
     if (const int size = held_left_.Update(pad_.armed() && dx < 0, now)) Change(-1, size);
     if (const int size = held_right_.Update(pad_.armed() && dx > 0, now)) Change(1, size);
-    // Y DEFAULTS: on the press (the pad's Y; R, the menus' Y key, also when the keyboard is not driving the pad).
+    // Y DEFAULTS: on the press (the pad's Y; R, the menus' default Y key, also when the keyboard is not the pad).
     const bool y_down = pad_.Held(X_INPUT_GAMEPAD_Y) || (keys && ImGui::IsKeyDown(ImGuiKey_R));
     if (pad_.armed() && y_down && !y_was_down_) Defaults();
     y_was_down_ = y_down;

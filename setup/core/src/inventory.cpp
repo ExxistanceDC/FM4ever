@@ -36,6 +36,14 @@ const InventorySource* Inventory::Disc1Edition(uint32_t media_id) const {
   return nullptr;
 }
 
+const InventorySource* Inventory::UpdateEdition(std::string_view row, uint32_t media_id) const {
+  if (!media_id) return nullptr;
+  for (const InventorySource& e : editions) {
+    if (e.edition_of == row && e.kind == "title_update" && e.media_id == media_id) return &e;
+  }
+  return nullptr;
+}
+
 const InventorySource* Inventory::SameAsByMedia(std::string_view id, uint32_t media_id) const {
   if (!media_id) return nullptr;
   for (const InventorySource& s : sources) {

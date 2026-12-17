@@ -102,6 +102,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hzcar      # noqa: E402  (content layout, .header, profile guard)
 import hzcar_db   # noqa: E402  (merged_db: patches applied as the game does)
+import store_packs  # noqa: E402  (which packages are FM4's and FM4ever's)
 
 HERE = Path(__file__).resolve().parent
 DATA = hzcar_db.DATA                   # FM4_DATA: FM4ever Setup's staging, laid out like data\
@@ -247,14 +248,22 @@ def store_of(root):
     return hzcar.content_paths(root, PACKAGE)[0].parent
 
 
-def read_packages(store):
-    """The package folders of a content store whose patches build the cars' database: all but FM4ever's rule packages
-    and the shared strings pack (sorted, names as on disk)."""
+def read_packages(store, quiet=False):
+    """The package folders of a content store whose patches build the cars' database: FM4's packs and FM4ever's, but
+    FM4ever's rule packages and the shared strings pack (sorted, names as on disk). A package neither FM4 nor FM4ever
+    made (a third-party pack) is left out: its cars join no career field, and its patches can't stop the build."""
     store = hzcar.long_path(store)
     if not store.is_dir():
         return []
-    return [d for d in sorted(store.iterdir(), key=lambda d: d.name.lower()) if d.is_dir()
-            and not d.name.lower().startswith(OWN_RULE_PACKAGES) and d.name.lower() != STRINGS_PACKAGE]
+    out = []
+    for d in sorted(store.iterdir(), key=lambda d: d.name.lower()):
+        if not d.is_dir() or d.name.lower().startswith(OWN_RULE_PACKAGES) or d.name.lower() == STRINGS_PACKAGE:
+            continue
+        if store_packs.kind(d.name) in ("fm4", "ours"):
+            out.append(d)
+        elif not quiet:
+            print(f"pack {d.name}: not FM4's, left out of the career opponents")
+    return out
 
 
 def package_patches(pkg):
@@ -294,6 +303,32 @@ def default_jobs():
     return jobcount.default_jobs()
 
 
+# A table the title update's first database patch (900_execute.sql) creates: a game database that has it carries the
+# update's patches already (a Rev 1 disc, US or Europe, or the Essentials Edition: the update built in, no update
+# installed)
+UPDATE_TABLE = "CarPIOverrides"
+
+
+def update_built_in(fm4_db):
+    """The game's own database already carries the title update's patches."""
+    db = hzcar_db.connect_ro(fm4_db)
+    try:
+        return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (UPDATE_TABLE,)).fetchone() \
+            is not None
+    finally:
+        db.close()
+
+
+def title_update_patches(fm4_db, tu_media):
+    """The title update's database patches (tu_media\\db\\patch, as hzcar_db.default_fm4_patches has them), sorted;
+    none when the game's database carries them already (a Rev 1 disc); SystemExit when neither."""
+    tu = sorted((Path(tu_media) / "db" / "patch").glob("*_*.*"))
+    if tu or update_built_in(fm4_db):
+        return tu
+    # its PI corrections (23500_execute.sql) move cars between classes: rows without them would not be the game's
+    raise SystemExit(f"the title update's database patches are not in {tu_media}")
+
+
 def load_store(store, fm4_db, work, jobs=None):
     """(merged db, disc ids, {car: source label}, patches applied) of a content store: the disc's database, the title
     update's patches (data\\research\\tu_media, as hzcar_db.default_fm4_patches has them) and every installed package's
@@ -311,10 +346,7 @@ def load_store(store, fm4_db, work, jobs=None):
             p.write_bytes(data)
             paths.append(p)
             owner[p] = pkg.name
-    tu = sorted((DATA / "research" / "tu_media" / "db" / "patch").glob("*_*.*"))
-    if not tu:
-        # its PI corrections (23500_execute.sql) move cars between classes: rows without them would not be the game's
-        raise SystemExit(f"the title update's database patches are not in {DATA / 'research' / 'tu_media'}")
+    tu = title_update_patches(base, DATA / "research" / "tu_media")
     numbers = Counter(int(p.name.split("_", 1)[0]) for p in paths + tu)
     twice = sorted(n for n, k in numbers.items() if k > 1)
     if twice:
@@ -802,7 +834,7 @@ def refresh(root, out, allow_player_profile=False, force=False, fm4_db=None, job
     None when it was up to date."""
     hzcar.guard_profile(root, allow_player_profile)
     store = store_of(root)
-    names = [d.name for d in read_packages(store)]
+    names = [d.name for d in read_packages(store, quiet=True)]
     stamp = stamp_of(names)
     dst, hdr = hzcar.content_paths(root, PACKAGE)
     if not force and installed_stamp(root) == stamp and \
@@ -891,6 +923,42 @@ def made_up(rng):
                 disc_ids=disc, excluded=excluded)
 
 
+def selftest_update_patches():
+    """title_update_patches on made-up databases: the update's patches staged (US, Japanese, European disc), none
+    staged with the update built into the database (Rev 1: taken, no patches), none with a database without it
+    (refused). Returns the number of failures."""
+    bad = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        dbs = {}
+        for name, tables in (("original", ["Data_Car"]), ("rev1", ["Data_Car", UPDATE_TABLE, "VipDiscounts"])):
+            p = tmp / f"{name}.slt"
+            db = sqlite3.connect(p)
+            for t in tables:
+                db.execute(f"CREATE TABLE {t} (Id INTEGER PRIMARY KEY)")
+            db.commit()
+            db.close()
+            dbs[name] = p
+        staged = tmp / "staged"
+        (staged / "db" / "patch").mkdir(parents=True)
+        for n in ("900_execute.sql", "950_execute.sql", "23500_execute.sql"):
+            (staged / "db" / "patch" / n).write_text("SELECT 1;\n", encoding="utf-8")
+        none = tmp / "none"
+        cases = (("the update staged", dbs["original"], staged, 3), ("Rev 1, the update built in", dbs["rev1"], none, 0),
+                 ("no update and none built in", dbs["original"], none, None))
+        for what, db, tu, want in cases:
+            try:
+                got = [p.name for p in title_update_patches(db, tu)]
+                ok = want is not None and len(got) == want and got == sorted(got)
+            except SystemExit:
+                ok = want is None
+            if not ok:
+                bad += 1
+                print(f"  the title update's patches, {what}: not as expected")
+    print("selftest: the title update's patches on each edition: " + ("as expected" if not bad else f"{bad} failed"))
+    return bad
+
+
 def selftest(rounds, real=False):
     lib = native()
     if lib is None:
@@ -923,6 +991,7 @@ def selftest(rounds, real=False):
                       f"Python {want[:4]} ... ({len(want)})")
     print(f"selftest: {rounds} made-up sets x 2, {total} rows: {'C == Python' if not bad else f'{bad} differences'}; "
           f"helpers: 20000 hashes and roundings")
+    bad += selftest_update_patches()
     if real:
         # this PC's own data, where it is: the dev tree's FM4 packs and built ports (skipped where they aren't)
         if not (default_fm4_db().is_file() and (DATA / "research" / "tu_media" / "db" / "patch").is_dir()):

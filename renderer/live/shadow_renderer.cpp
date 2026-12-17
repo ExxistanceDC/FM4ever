@@ -1504,15 +1504,19 @@ void ShadowRenderer::LandLateWritebacks(uint32_t begin, uint32_t end, LandReason
             const uint64_t age = split_frame_now_.load(std::memory_order_relaxed) - w.added_frame;
             split_touches_[std::min<uint64_t>(age, 2)].fetch_add(1, std::memory_order_relaxed);
           }
+          // FM4_DEBUG_NO_CPU_READ_MARKS=1 (test aid): touches leave no mark, so a
+          // destination written back without a copy stays so after a read (a later reader meets the
+          // copyless write-back as the first one did).
+          static const bool no_marks = FM4_TEST_ENV("FM4_DEBUG_NO_CPU_READ_MARKS") != nullptr;
           // Any touch, copy or not, keeps the destination out of the burst rule for good.
-          if (why == LandReason::kTouch && touched_ever_.insert(w.base_key).second) {
+          if (why == LandReason::kTouch && !no_marks && touched_ever_.insert(w.base_key).second) {
             cpu_read_generation_.fetch_add(1, std::memory_order_relaxed);
           }
           if (w.readback.video) {
             ++video;
             // Read by something other than the executor's uploads: this destination's next copies
             // go to readback buffers (a CPU reader would otherwise wait for one every frame).
-            if (why == LandReason::kTouch) {
+            if (why == LandReason::kTouch && !no_marks) {
               cpu_read_keys_[w.readback.key] = Clock::now();
               cpu_read_generation_.fetch_add(1, std::memory_order_relaxed);
               // Written back with a copy from now on.
@@ -3358,9 +3362,10 @@ void ShadowRenderer::Report() {
   // the draws those handed to the GPU.
   phases += fmt::format(
       "; before waits (stream / empty ring): {:.1f} / {:.1f} a frame, submitted {:.1f} / {:.1f} with "
-      "{:.0f} / {:.0f} draws",
+      "{:.0f} / {:.0f} draws ({:.2f} a frame for a resolve without a copy)",
       stats.waits[0] / frames, stats.waits[1] / frames, stats.wait_submissions[0] / frames,
-      stats.wait_submissions[1] / frames, stats.wait_draws[0] / frames, stats.wait_draws[1] / frames);
+      stats.wait_submissions[1] / frames, stats.wait_draws[0] / frames, stats.wait_draws[1] / frames,
+      stats.shared_readback_submissions / frames);
   REXLOG_INFO("{}", phases);
   if (const exec::Executor::Reuse& reuse = executor_->reuse(); reuse.draws) {
     // What draws found already bound or uploaded in the open list (calls left out).

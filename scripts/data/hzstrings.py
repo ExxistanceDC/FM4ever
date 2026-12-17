@@ -84,6 +84,7 @@ import homespace                                  # noqa: E402
 import hzcar_db                                   # noqa: E402
 import hzmakes                                    # noqa: E402
 import makelogos                                  # noqa: E402
+import store_packs                                # noqa: E402
 import strtable                                   # noqa: E402
 from fzip import FZip, write_zip, check_layout    # noqa: E402
 
@@ -114,7 +115,6 @@ def content_header(package, display, license_mask):
     return bytes(b) + (struct.pack("<I", license_mask) if license_mask else b"")
 
 
-OUR_PACKAGES = "4d53091048"     # the ports', this pack's and our mods' packages (hzcar.py): never a base
 SKIP_LANGS = ("DEV", "LOC")     # FM4's tool languages (Disc 2's string zips carry them; the download packs don't)
 DISC_STRINGS = DATA / "extracted" / "disc1" / "media" / "StringTables"
 DISC_CAMERAS = DATA / "extracted" / "disc1" / "media" / "ThumbnailCamSettings.xml"
@@ -122,12 +122,13 @@ DISC_CAMERAS = DATA / "extracted" / "disc1" / "media" / "ThumbnailCamSettings.xm
 
 def fm4_pack_zips(kind, fm4dlc, store=None):
     """[(priority, path)] of FM4's `kind` zips (StringTables / cameras), highest first: the extracted
-    download packs under fm4dlc and, with `store` (a content store's 00000002 folder: FM4ever
-    Setup), every FM4 pack installed there, Disc 2's too; ours never. One zip per priority."""
+    download packs under fm4dlc and, with `store` (a content store's 00000002 folder: FM4ever Setup),
+    every FM4 pack installed there, Disc 2's too; ours never, nor a package FM4 didn't ship (a third-party
+    pack there is never the base and never stops the build; build() logs it). One zip per priority."""
     found = list(Path(fm4dlc).glob(f"*/Media/DLCZips/{kind}_pri_*.zip"))
     if store:
         found += [z for z in sorted(Path(store).glob(f"*/Media/DLCZips/{kind}_pri_*.zip"))
-                  if not z.parents[2].name.lower().startswith(OUR_PACKAGES)]
+                  if store_packs.is_fm4(z.parents[2].name)]
     out = {}
     for z in found:
         out.setdefault(int(z.stem.rsplit("_", 1)[1]), z)
@@ -494,6 +495,10 @@ def build(args):
         raise SystemExit(f"priority {sp['priority']} does not beat FM4's newest string zip ({base_pri})")
     log(f"== shared strings pack {sp['package']} ({sp['offer']}.puboffer), StringTables_pri_{sp['priority']}.zip")
     log(f"base: {base} (priority {base_pri}, FM4's highest)" if base else "base: FM4's disc string tables")
+    for entry in store_packs.foreign(store) if store else ():
+        # a package neither FM4 nor FM4ever made: its zips are not built on; one above this pack's priority hides
+        # this pack's tables in the game (FM4ever Setup says so)
+        log(f"pack {store_packs.describe(entry)}: not FM4's, left out of the names and cameras")
     cache = load_names_cache(args)
     new_cache = {"cars": {}}
     texts = donor_texts(reg, args)

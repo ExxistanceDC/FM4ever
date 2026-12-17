@@ -95,14 +95,40 @@ def load(path=INDEX, part="cars"):
     return json.loads(p.read_text(encoding="utf-8")).get(part, {}) if p.is_file() else {}
 
 
-def read_entry(rec, disc2=DISC2, downloads=DOWNLOADS):
-    """The bytes of an index record's file (rec: package, zip, entry), read in place."""
-    pk = next(p for p in packages(disc2, downloads) if p.name == rec["package"])
-    s = stfs.Stfs(pk)
-    i = next(i for i, e in enumerate(s.entries) if not e["dir"] and s.path_of(i) == rec["zip"])
-    data = FZip(s.open_entry(i)).read(rec["entry"])
-    s.f.close()
-    return data
+def main_zip(rec, disc2=DISC2, downloads=DOWNLOADS, store=None):
+    """(FZip, close) of an index record's zip (rec: package, zip), or None when the player's files lack it: the STFS
+    file <disc2>/<package> or <downloads>/<package> read in place (the dev tree), else the package as FM4ever Setup
+    installs it, a folder in the content store's 00000002 folder `store`: <store>/<package>/<zip> (the same order as
+    dentsynth.sibling_models_py and model3car.fm4_pack_zip)."""
+    pk = next((p for p in packages(disc2, downloads) if p.name == rec["package"]), None)
+    if pk is not None:
+        s = stfs.Stfs(pk)
+        try:
+            i = next(i for i, e in enumerate(s.entries) if not e["dir"] and s.path_of(i) == rec["zip"])
+            return FZip(s.open_entry(i)), s.f.close
+        except BaseException:
+            s.f.close()
+            raise
+    if store:
+        z = Path(store) / rec["package"] / Path(*rec["zip"].split("/"))
+        if z.is_file():
+            fz = FZip(z)
+            return fz, fz.close
+    return None
+
+
+def read_entry(rec, disc2=DISC2, downloads=DOWNLOADS, store=None):
+    """The bytes of an index record's file (rec: package, zip, entry), read in place (main_zip: the STFS package, else
+    Setup's content store `store`)."""
+    got = main_zip(rec, disc2, downloads, store)
+    if got is None:
+        raise FileNotFoundError(f"{rec['entry']}: FM4's {rec.get('display', rec['package'])} is not among the "
+                                f"player's files")
+    z, close = got
+    try:
+        return z.read(rec["entry"])
+    finally:
+        close()
 
 
 def show(args):

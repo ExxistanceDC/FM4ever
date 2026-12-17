@@ -33,6 +33,9 @@ struct UninstallPlan {
   std::string refused;                        // why it can't run here, or empty
   bool portable = false;
   std::filesystem::path exe_dir, data_root;   // data_root: %LOCALAPPDATA%\FM4ever (normal) or exe_dir
+  // The packs folder when the player moved it out of the user folder, else empty: FM4ever's own entries
+  // in it go (packs_move.h PacksEntries and setup's staging), then the folder itself when nothing else is in it.
+  std::filesystem::path packs_folder;
   std::vector<UninstallPart> remove;          // goes
   std::vector<UninstallPart> saves;           // kept, copied out first, or removed
   std::vector<std::filesystem::path> others;  // in the game folder but not FM4ever's: left

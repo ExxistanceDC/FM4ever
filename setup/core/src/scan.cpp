@@ -90,10 +90,24 @@ void ClassifyPackage(FoundFile& f, const Inventory& inv, const fs::path& name) {
     f.kind = FoundKind::kTitleUpdate;
     // An update of a row's game that isn't the row's file: an older one for its disc (the row's media id at
     // another size: FM3's 1,675,264 bytes against the 3,137,536; Horizon's 4 MB Xbox LIVE package), or one for
-    // another edition (another media id: FM4's European tu00000009 61D62D9F and Japanese tu0000000b 633772A0). Named
-    // so the row and the found window can say why it isn't used; nothing else changes.
+    // another edition (another media id: FM4's Japanese tu0000000b 633772A0). Named so the row and the found window
+    // can say why it isn't used; nothing else changes.
+    // Another print's update setup takes for the row (the European disc's final update, tu00000009 61D62D9F, the
+    // same game as 0.0.4.8): that row's file, as that edition, by its header at the edition's size (its SHA-1 is checked
+    // when it installs); the same print's other sizes are its older updates.
     for (const InventorySource& s : inv.sources) {
       if (s.kind != "title_update" || s.title_id != f.info.title_id || !s.media_id || !s.same_as.empty()) continue;
+      if (const InventorySource* ed = inv.UpdateEdition(s.id, f.info.media_id)) {
+        if (ed->size == f.size) {
+          f.source_id = s.id;
+          f.edition = ed->id;
+          f.update_row.clear();
+        } else {
+          f.update_row = s.id;
+          f.update_older = true;
+        }
+        break;
+      }
       if (f.info.media_id == s.media_id) {
         f.update_row = s.id;
         f.update_older = true;
@@ -101,6 +115,13 @@ void ClassifyPackage(FoundFile& f, const Inventory& inv, const fs::path& name) {
       }
       if (f.update_row.empty()) f.update_row = s.id;
     }
+  } else if (f.info.title_id == kTitleFm4 &&
+             (f.info.content_type == kContentTypeGamesOnDemand || f.info.content_type == kContentTypeInstalledGame)) {
+    // FM4 that isn't the disc: a Games on Demand package, or a console's hard drive install of the disc. Named
+    // as such (the row and the found window say what FM4ever needs instead); never looked inside.
+    f.kind = FoundKind::kForzaPackage;
+    f.digital = f.info.content_type == kContentTypeGamesOnDemand ? FoundFile::Digital::kGamesOnDemand
+                                                                  : FoundFile::Digital::kDiscInstall;
   } else if (IsForzaTitle(f.info.title_id)) {
     f.kind = FoundKind::kForzaPackage;
   } else {
@@ -192,7 +213,10 @@ void ScanDiscImage(XisoImage& image, bool opened, const fs::path& path, const st
         if (s.id == "fm4.disc1") {
           const InventorySource* ed = inv.Disc1Edition(info.media_id);
           if (!ed) {
-            disc.note = "another edition of Forza Motorsport 4";
+            // (its media id, regions and version, so a report says which print it was)
+            disc.note = UnknownPrintText(info);
+            disc.unknown_print = true;
+            disc.print = info;
             break;
           }
           if (ed != &s) disc.edition = ed->id;
@@ -404,6 +428,100 @@ std::string FoundUpdateGame(const Inventory& inv, const FoundFile& f) {
   return f.info.title_id == kTitleFm4 ? "fm4" : std::string();
 }
 
+std::string UnknownPrintText(const XexInfo& x) {
+  char id[16];
+  std::snprintf(id, sizeof(id), "%08X", x.media_id);
+  std::string s = "a Forza Motorsport 4 disc FM4ever doesn't know (media ID " + std::string(id);
+  if (x.has_regions) s += ", " + XexRegionText(x.regions);
+  if (x.version) s += ", version " + XexVersionText(x.version);
+  return s + ")";
+}
+
+std::string SupportedPrintsText(const Inventory& inv) {
+  std::vector<std::string> names;
+  if (const InventorySource* d1 = inv.Find("fm4.disc1"); d1 && !d1->short_name.empty()) names.push_back(d1->short_name);
+  for (const InventorySource& e : inv.editions) {
+    if (e.edition_of == "fm4.disc1" && !e.short_name.empty()) names.push_back(e.short_name);
+  }
+  std::string s;
+  for (size_t i = 0; i < names.size(); ++i) s += (i ? ", " : "") + names[i];
+  return names.empty() ? std::string() : "FM4ever takes these Disc 1s: " + s + ".";
+}
+
+std::string UpdateFileText(const InventorySource& update) {
+  char size[32];
+  std::snprintf(size, sizeof(size), "%.1f MB", double(update.size) / 1e6);
+  return update.file_name + " (about " + size + ")";
+}
+
+std::string FinalUpdatesText(const Inventory& inv) {
+  std::string s;
+  for (const InventorySource& e : inv.editions) {
+    if (e.edition_of == "fm4.tu8" && e.kind == "title_update") s += ", or the " + e.short_name + " disc's final update";
+  }
+  return s;
+}
+
+std::string OlderEditionUpdateText(const InventorySource& final_update) {
+  std::string who = final_update.short_name;  // "European / Australian": "European"
+  if (const size_t slash = who.find(" / "); slash != std::string::npos) who.resize(slash);
+  std::string n;
+  const size_t dot = final_update.version.rfind('.');
+  const size_t dot2 = dot == std::string::npos || dot == 0 ? std::string::npos : final_update.version.rfind('.', dot - 1);
+  if (dot2 != std::string::npos) n = " (v" + final_update.version.substr(dot2 + 1, dot - dot2 - 1) + ")";
+  return "an older " + who + " update: FM4ever needs its final update" + n + " or the US Title Update 0.0.4.8";
+}
+
+std::string DigitalCopyText(FoundFile::Digital d) {
+  switch (d) {
+    case FoundFile::Digital::kGamesOnDemand:
+      return "This is a Games on Demand (digital) copy of Forza Motorsport 4. FM4ever needs the disc: its image, or an "
+             "unchanged copy of its files.";
+    case FoundFile::Digital::kDiscInstall:
+      return "This is a console's hard drive install of Forza Motorsport 4. FM4ever needs the disc itself: its image, or "
+             "an unchanged copy of its files.";
+    case FoundFile::Digital::kNone: break;
+  }
+  return {};
+}
+
+std::string FoundProblemLogLine(const Inventory& inv, const FoundFile& f) {
+  std::string where = DisplayPath(f.path);
+  if (!f.member.empty()) where += " (" + f.member + ")";
+  char buf[160];
+  if (f.unknown_print) {
+    std::snprintf(buf, sizeof(buf), "title %08X, media %08X, version %s, base %s, disc %u of %u, regions %08X",
+                  f.print.title_id, f.print.media_id, XexVersionText(f.print.version).c_str(),
+                  XexVersionText(f.print.base_version).c_str(), unsigned(f.print.disc_number), unsigned(f.print.disc_count),
+                  f.print.regions);
+    return "FM4 Disc 1 not used: " + where + ": " + f.note + " [" + buf + "]. " + SupportedPrintsText(inv);
+  }
+  if (f.digital != FoundFile::Digital::kNone) {
+    std::snprintf(buf, sizeof(buf), "content type %08X, media %08X, %llu bytes", f.info.content_type, f.info.media_id,
+                  static_cast<unsigned long long>(f.size));
+    return std::string("FM4 ") + (f.digital == FoundFile::Digital::kGamesOnDemand ? "Games on Demand package" : "hard drive install") +
+           " not used: " + where + " [" + buf + "]";
+  }
+  if (f.kind == FoundKind::kTitleUpdate && f.info.title_id == kTitleFm4 && f.source_id.empty()) {
+    std::snprintf(buf, sizeof(buf), "media %08X, %llu bytes", f.info.media_id, static_cast<unsigned long long>(f.size));
+    const InventorySource* ed = inv.Disc1Edition(f.info.media_id);
+    const InventorySource* final_ed = inv.UpdateEdition("fm4.tu8", f.info.media_id);
+    const std::string what = f.update_older && final_ed ? "an older update for the " + final_ed->short_name + " disc"
+                             : f.update_older           ? "an older update for the US disc"
+                             : ed                       ? "the " + ed->short_name + " disc's own update"
+                                                        : std::string("an update setup doesn't know");
+    return "FM4 Title Update not used: " + where + ": " + what + ", not Title Update 0.0.4.8 [" + buf + "]";
+  }
+  if ((f.source_id == "fm4.disc1" || f.source_id == "fm4.tu8") && !f.problem.empty()) {
+    return std::string(f.source_id == "fm4.tu8" ? "FM4 Title Update" : "FM4 Disc 1") + " refused: " + where + ": " + f.problem;
+  }
+  if (f.source_id == "fm4.tu8") {
+    const InventorySource* ed = f.edition.empty() ? nullptr : inv.FindEdition(f.edition);
+    return "FM4 Title Update found: " + where + (ed ? " (the " + ed->short_name + " disc's final update)" : std::string());
+  }
+  return {};
+}
+
 void ScanPaths(const std::vector<fs::path>& roots, const Inventory& inv, ScanResult& out,
                const std::atomic<bool>* cancel, const std::function<void(uint64_t)>& progress) {
   auto visit = [&](const fs::path& path) {
@@ -486,9 +604,10 @@ void ScanPaths(const std::vector<fs::path>& roots, const Inventory& inv, ScanRes
           // as packages in its content\ folder, are what count; it is no other edition of Disc 1.
           f.label = "Forza Motorsport 4, Disc 2";
         } else {
-          char note[96];
-          std::snprintf(note, sizeof(note), "another edition of Forza Motorsport 4");
-          f.note = note;
+          // a print setup doesn't know: named with its media id, regions and version
+          f.note = UnknownPrintText(xex);
+          f.unknown_print = true;
+          f.print = xex;
         }
         out.files.push_back(std::move(f));
         return;
@@ -504,13 +623,50 @@ void ScanPaths(const std::vector<fs::path>& roots, const Inventory& inv, ScanRes
         f.kind = FoundKind::kTitleUpdate;
         f.source_id = s.id;
         f.size = size;
-        if (Lower(it->second) != sha) {
+        // Another FM4 update as a folder (Xenia keeps updates unpacked, ...\000B0000\tu0000000x_00000000\disc001\):
+        // its patch says which executable version it patches. Another print's own update (the European disc's
+        // tu00000009) or an older US one is named as the package would be, not as a changed copy.
+        // Another print's final update setup takes for this row (the European disc's, by its default.xexp's
+        // SHA-1): the row's file, as that edition, checked against that edition's file list.
+        const InventorySource* as = &s;
+        for (const InventorySource& e : inv.editions) {
+          auto ex = e.contains.find("default.xexp");
+          if (e.edition_of == s.id && ex != e.contains.end() && Lower(ex->second) == sha) as = &e;
+        }
+        if (as != &s) f.edition = as->id;
+        const std::string want = Lower(as->contains.at("default.xexp"));
+        XexPatchInfo patch;
+        const InventorySource* from = nullptr;
+        if (want != sha && s.title_id == kTitleFm4 && ReadXexPatchInfo(path, patch)) {
+          const std::string v = XexVersionText(patch.source_version);
+          if (const InventorySource* d1 = inv.Find("fm4.disc1"); d1 && d1->version == v) from = d1;
+          for (const InventorySource& e : inv.editions) {
+            if (!from && e.edition_of == "fm4.disc1" && e.version == v) from = &e;
+          }
+        }
+        const bool us_older = from && from->id == "fm4.disc1" && patch.target_version != 0x00000408;
+        // the print's final update known (the European disc's, 0.0.0.9 to 0.0.3.9): a patch to another version is an
+        // older one of that print's updates; one to the same version, a changed copy of it
+        const InventorySource* print_final = from ? inv.UpdateEdition(s.id, from->media_id) : nullptr;
+        const bool print_older = print_final && XexVersionText(patch.target_version) != print_final->version;
+        if (print_final && !print_older) {
+          f.problem = "default.xexp differs from the original update";
+          f.problem_details = "different: default.xexp (SHA-1 " + sha + ", the original's " +
+                              Lower(print_final->contains.at("default.xexp")) + ")\n";
+        } else if (from && (from->id != "fm4.disc1" || us_older)) {
+          f.source_id.clear();
+          f.update_row = s.id;
+          f.update_older = us_older || print_older;
+          f.info.title_id = kTitleFm4;
+          f.info.content_type = kContentTypeTitleUpdate;
+          f.info.media_id = from->media_id;
+        } else if (want != sha) {
           // the update's files, but not the original 0.0.4.8's
           f.problem = "default.xexp differs from the original update";
-          f.problem_details = "different: default.xexp (SHA-1 " + sha + ", the original's " + Lower(it->second) + ")\n";
-        } else if (!s.files.empty()) {
+          f.problem_details = "different: default.xexp (SHA-1 " + sha + ", the original's " + want + ")\n";
+        } else if (!as->files.empty()) {
           // its other files too (media.zip and the facade .xexp files): sizes now, SHA-1s when installed
-          const PackFolderCheck c = QuickCheckPackFolder(s, f.path);
+          const PackFolderCheck c = QuickCheckPackFolder(*as, f.path);
           if (!c.ok()) {
             f.problem = c.Describe("the original update");
             f.problem_details = c.Details();

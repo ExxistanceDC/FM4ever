@@ -114,6 +114,7 @@
 #include <rex/filesystem.h>
 #include <rex/runtime.h>
 #include <rex/system/kernel_state.h>
+#include <rex/system/xam/content_manager.h>
 
 #include "game/paint_names.h"
 
@@ -295,10 +296,10 @@ const fm4::paint_names::Table& Names() {
   if (loaded) return table;
   loaded = true;
   // The ports converted on this PC: their names made at install from the player's own source game
-  // files, in the saves folder beside the content store, fm4_ports.json's neighbour.
-  // Read first, so the hand-made tables' rows below win over it.
-  if (auto* kernel = REX_KERNEL_STATE(); kernel && kernel->emulator()) {
-    AddTable(kernel->emulator()->user_data_root() / kPortsTableFile, table);
+  // files, beside the content store: in the packs folder (the saves folder
+  // unless Setup moved the packs). Read first, so the hand-made tables' rows below win over it.
+  if (auto* kernel = REX_KERNEL_STATE(); kernel && kernel->content_manager()) {
+    AddTable(kernel->content_manager()->shared_content_root() / kPortsTableFile, table);
   }
   const std::filesystem::path path = fm4setup::BinFolder(rex::filesystem::GetExecutableFolder()) / kTableFile;
   if (!AddTable(path, table)) {

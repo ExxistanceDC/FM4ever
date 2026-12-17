@@ -107,7 +107,8 @@ from pathlib import Path, PurePosixPath
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import disc_editions                            # noqa: E402
 import stfs                                     # noqa: E402
-import xiso                                     # noqa: E402
+import store_packs                              # noqa: E402
+import xiso                                    # noqa: E402
 from fzip import FZip                           # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -797,7 +798,9 @@ class Prepare:
         want = t["tree"].rsplit("/", 1)[-1].upper()
         if not store.is_dir():
             return None
-        return next((d for d in sorted(store.iterdir()) if d.is_dir() and d.name.upper().startswith(want)), None)
+        # FM4's own package only: a third-party folder whose name starts with the same digits is never read
+        return next((d for d in sorted(store.iterdir()) if d.is_dir() and d.name.upper().startswith(want)
+                     and store_packs.is_fm4(d.name)), None)
 
     def tree_fm4_pack(self, t, folder):
         mains = None

@@ -100,6 +100,14 @@ bool LastPromptAnchor(PromptAnchor* anchor, uint64_t* newer = nullptr);
 // The spinner of that same frame.
 bool LastSpinnerAnchor(SpinnerAnchor* anchor);
 
+// A picture replaced while the game runs (the keyboard's prompts follow the key bindings; the
+// probe): the image named `name` (WideArtImage::name) gets these
+// pixels (8-bit, in the original's channel order, as the image held them) and this size. Any thread. Every WideArt
+// takes the latest replacement of each name at its next Srv, and at its construction (an executor made later, after
+// a resolution-scale change, gets it too); the image is uploaded again on its next draw. A name no image has is kept
+// for one made later.
+void ReplaceWideArtImage(const std::string& name, uint32_t width, uint32_t height, std::vector<uint8_t> rgba);
+
 struct WideArtImage {
   std::string name;
   WideArtKind kind = WideArtKind::kFullScreen;
@@ -214,6 +222,11 @@ class WideArt {
 
   // The image of the style in use for the original image `found` matched (styled replacements).
   int ForStyle(int found) const;
+  // The replacements made since the last call (ReplaceWideArtImage) taken in: the pixels copied, the image's crops
+  // given up through the retire path.
+  void ApplyPending();
+  uint64_t applied_generation_ = 0;
+  std::vector<const void*> applied_pixels_;  // per image: the replacement in it (null: its own pixels)
 
   gfx::Device& device_;
   std::vector<WideArtImage> images_;

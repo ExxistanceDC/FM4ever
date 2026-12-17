@@ -267,7 +267,7 @@ function Get-PipelineKeyListCheck {
     $r
 }
 $ReleaseProtectedFolders = 'game', 'update', 'user', 'cache', 'logs', 'backups', 'dlss', 'screenshots', 'benchmarks',
-    'arcade', 'gamebuild/work', 'fm4_installed', 'fm4_convert', '.fm4update'
+    'arcade', 'gamebuild/work', 'fm4_installed', 'fm4_convert', '.fm4update', 'optional content'
 # Anywhere in the folder, by file name: what setup leaves mid-way, the signing key, NVIDIA's files the player
 # brings, the prompt picture that holds the game's own backdrop, development-only tools. The core has
 # the same tables (setup\core\src\release_update.cpp, ReleasePathProblem), and a core test compares them.
@@ -444,9 +444,12 @@ function Copy-ReleaseArt {
     # The controller prompts and pad pictures per style: FM4ever's own, so they
     # ship - all but loading.png, which holds the game's own backdrop and is put
     # together by setup from the player's files (scripts\data\prompt_pictures.py).
+    # The keyboard's cap library (--library): its atlas and the index keycaps.txt.
     $promptSrc = Join-Path $artSrc 'prompts'
     if (Test-Path $promptSrc) {
-        Get-ChildItem $promptSrc -Recurse -File -Filter '*.png' | Where-Object { $_.Name -ne 'loading.png' } | ForEach-Object {
+        Get-ChildItem $promptSrc -Recurse -File | Where-Object {
+            ($_.Extension -eq '.png' -and $_.Name -ne 'loading.png') -or $_.Name -eq 'keycaps.txt'
+        } | ForEach-Object {
             $to = Join-Path (Join-Path $Dist 'art\prompts') $_.FullName.Substring($promptSrc.Length + 1)
             New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null
             Copy-Item $_.FullName $to

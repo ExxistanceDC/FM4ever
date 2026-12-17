@@ -73,6 +73,7 @@
 
 #include "app/first_run_resolution.h"
 #include "app/host_input.h"
+#include "app/keyboard_input.h"
 #include "app/quit_dialog.h"
 #include "app/title_version.h"
 #include "game/arcade_cars.h"
@@ -202,6 +203,9 @@ bool CancelDown() {
   host_input::PadState pad;
   host_input::ReadPads(&pad);
   if (pad.buttons & rex::input::X_INPUT_GAMEPAD_B) return true;
+  // Escape as such only without the keyboard's pad: with it, B's keys (Esc, Backspace and the right mouse button by
+  // default) are the pad's B above, by the player's bindings.
+  if (fm4::keyboard_input::KeyboardIsPad()) return false;
   if (!(GetAsyncKeyState(VK_ESCAPE) & 0x8000)) return false;
   DWORD pid = 0;
   GetWindowThreadProcessId(GetForegroundWindow(), &pid);

@@ -10,6 +10,7 @@
 #include <fstream>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include <fmt/format.h>
 
@@ -20,6 +21,7 @@
 #include <rex/system/flags.h>
 #include <rex/system/kernel_state.h>
 #include <rex/system/util/xdbf_utils.h>
+#include <rex/system/xam/content_manager.h>
 
 namespace fm4::dlc_achievements {
 namespace {
@@ -53,9 +55,15 @@ void Apply() {
   std::vector<uint8_t> best;
   size_t best_count = 0;
   std::error_code ec;
+  // Each profile's folder, and the shared content's (XUID 0), which may be in the packs folder.
+  std::vector<std::filesystem::path> owners;
+  const std::filesystem::path shared = kernel->content_manager()->shared_content_root() / "0000000000000000";
   for (const auto& profile : fm4::FolderEntries(root)) {
-    if (!profile.is_directory(ec)) continue;
-    const std::filesystem::path content = profile.path() / title / "00000002";
+    if (profile.is_directory(ec) && profile.path().filename() != "0000000000000000") owners.push_back(profile.path());
+  }
+  owners.push_back(shared);
+  for (const std::filesystem::path& owner : owners) {
+    const std::filesystem::path content = owner / title / "00000002";
     if (!std::filesystem::is_directory(content, ec)) continue;
     for (const auto& package : fm4::FolderEntries(content)) {
       const std::filesystem::path spa = package.path() / "spa.bin";

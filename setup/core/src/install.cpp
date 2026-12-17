@@ -48,8 +48,9 @@ std::vector<InstallItem> PlanInstall(const ContentState& state) {
     const SourceState* ss = state.Find(id);
     if (ss && ss->light == Light::kFound) {
       add(*ss, std::string(id) == "fm4.disc1" ? InstallItem::Kind::kDisc1 : InstallItem::Kind::kTitleUpdate);
-      // Disc 1 of another print: checked and named as that print, installed as Disc 1.
-      if (const InventorySource* ed = ss->found_edition; ed && ed != ss->src && items.back().kind == InstallItem::Kind::kDisc1) {
+      // Disc 1 of another print: checked and named as that print, installed as Disc 1. Likewise the European
+      // disc's final update: checked by its own SHA-1 / file list, installed as the Title Update.
+      if (const InventorySource* ed = ss->found_edition; ed && ed != ss->src) {
         InstallItem& d1 = items.back();
         d1.display_name = ed->display_name;
         d1.size = ed->size;
@@ -551,8 +552,9 @@ bool InstallTitleUpdate(const InstallItem& item, const Layout& layout,
     const std::string sha1 = HashFile(item.package, [&](uint64_t n) { progress(n, "checking"); });
     if (!item.sha1.empty() && sha1 != item.sha1) {
       if (error) {
-        *error = "this isn't Title Update 0.0.4.8: its SHA-1 doesn't match. SHA-1 expected " +
-                 item.sha1 + ", this file " + sha1;
+        const bool other = item.src && !item.src->edition_of.empty();  // the European disc's final update
+        *error = "this isn't " + (other ? "the " + item.src->short_name + " disc's final update" : std::string("Title Update 0.0.4.8")) +
+                 ": its SHA-1 doesn't match. SHA-1 expected " + item.sha1 + ", this file " + sha1;
       }
       return false;
     }
@@ -654,7 +656,7 @@ bool InstallPackage(const InstallItem& item, const Layout& layout,
   // Staged outside 00000002\: ContentManager::ListContent takes every folder there as a package,
   // so a half-extracted one (a crash, a pulled drive) must never sit in it. Same drive, so the
   // final move is a rename.
-  const fs::path partial = LongPath(layout.paths.user) / "fm4_setup_staging" / PathFromUtf8(item.install_name);
+  const fs::path partial = LongPath(PacksFolder(layout)) / "fm4_setup_staging" / PathFromUtf8(item.install_name);
   std::error_code ec;
   fs::remove_all(partial, ec);
   const bool extracted = pkg.Extract(partial, progress, &e);
@@ -686,7 +688,7 @@ bool InstallPackFolder(const InstallItem& item, const Layout& layout, const std:
     if (error) *error = "setup can't check this pack's folder";
     return false;
   }
-  const fs::path partial = LongPath(layout.paths.user) / "fm4_setup_staging" / PathFromUtf8(item.install_name);
+  const fs::path partial = LongPath(PacksFolder(layout)) / "fm4_setup_staging" / PathFromUtf8(item.install_name);
   std::error_code ec;
   fs::remove_all(partial, ec);
   if (!CopyPackFolder(*item.src, item.package, partial, progress, check, error)) {
@@ -784,7 +786,7 @@ bool StageZipped(const std::vector<InstallItem>& items, size_t first, const Layo
                  std::map<size_t, fs::path>& staged, const std::function<void(uint64_t)>& progress,
                  std::string* error) {
   const InstallItem& lead = items[first];
-  const fs::path dir = LongPath(layout.paths.user) / "fm4_setup_staging";
+  const fs::path dir = LongPath(PacksFolder(layout)) / "fm4_setup_staging";
   std::error_code ec;
   fs::create_directories(dir, ec);
   std::vector<ZipEntry> entries;
@@ -898,7 +900,7 @@ InstallOutcome InstallPackages(const std::vector<InstallItem>& items, const Layo
       for (const auto& [i, p] : files) fs::remove(p, ec);
       fs::remove(dir, ec);  // when empty
     }
-  } cleanup{staged, LongPath(layout.paths.user) / "fm4_setup_staging"};
+  } cleanup{staged, LongPath(PacksFolder(layout)) / "fm4_setup_staging"};
   InstallOutcome outcome;
   InstallProgress p;
   p.count = items.size();

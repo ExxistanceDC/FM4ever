@@ -68,10 +68,13 @@ SCRIPTS = ("hzbatch.py", "hzcar.py", "hzcar_db.py", "fm3conv.py", "fm3carbin.py"
            "model2car.py", "arcade_cars.json",   # Daytona USA's reader; the arcade cars' registry (and names)
            "carcut.py",      # registry model_cut: the Boxster's top taken off on every conversion
            "kitfix.py",      # registry kit_fixes: kit parts on the wrong texel, a removable bumper's shade
+           "small_rim_depth.json",   # hzmodelfix.depth_factors: shop rims flush on the small-rim ports
            "car_native.py",  # the Horizon-family and FM3 converters' C in fm4native (setup\native\fm4cars.c)
+           "dentsynth.py",   # registry dents: the ports' dent words (hzcar.py, fm23car.py and car_native.py import it)
            "convert_sources.py", "prompt_pictures.py", "horizon_ports.json", "homespaces.json", "frozen_figures.json",
            "convert_manifest.json",
            "pack_install.py",   # every installer's replace: the installed pack stays until the new copy is in
+           "store_packs.py",    # which packages in the content store are FM4's and FM4ever's: the builders read only those
            "disc_listings.json",   # the known disc images' directory listings (convert_sources.py)
            # another edition's files made to read like the original's (the FM3 Ultimate Collection's Disc 1)
            "disc_editions.py", "disc_editions.json",

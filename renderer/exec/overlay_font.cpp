@@ -205,4 +205,78 @@ bool LayoutOverlayText(const std::vector<std::string>& lines, uint32_t width, ui
   return true;
 }
 
+bool InterHas(std::u32string_view text) {
+  const Font& f = TheFont();
+  if (!f.ok) return false;
+  for (char32_t c : text) {
+    if (c != U' ' && !stbtt_FindGlyphIndex(&f.info, int(c))) return false;
+  }
+  return true;
+}
+
+float InterCapHeight() {
+  const Font& f = TheFont();
+  return f.ok ? float(f.cap_height) / float(f.units_per_em) : 0.727f;
+}
+
+bool InterInk(std::u32string_view text, float* left, float* right) {
+  const Font& f = TheFont();
+  if (!f.ok) return false;
+  float pen = 0.0f, lo = 0.0f, hi = 0.0f;
+  bool any = false;
+  for (char32_t c : text) {
+    int advance, bearing;
+    stbtt_GetCodepointHMetrics(&f.info, int(c), &advance, &bearing);
+    int x0, y0, x1, y1;
+    if (c != U' ' && stbtt_GetCodepointBox(&f.info, int(c), &x0, &y0, &x1, &y1)) {
+      const float a = pen + float(x0), b = pen + float(x1);
+      lo = any ? std::min(lo, a) : a;
+      hi = any ? std::max(hi, b) : b;
+      any = true;
+    }
+    pen += float(advance);
+  }
+  if (!any) return false;
+  *left = lo / float(f.units_per_em);
+  *right = hi / float(f.units_per_em);
+  return true;
+}
+
+void InterDraw(std::u32string_view text, float em, float x, float baseline, uint8_t* alpha, int width, int height) {
+  const Font& f = TheFont();
+  if (!f.ok || em <= 0.0f) return;
+  const float scale = em / float(f.units_per_em);
+  std::vector<uint8_t> glyph;
+  float pen = x;
+  const float base_whole = std::floor(baseline);
+  const float base_frac = baseline - base_whole;
+  for (char32_t c : text) {
+    int advance, bearing;
+    stbtt_GetCodepointHMetrics(&f.info, int(c), &advance, &bearing);
+    if (c != U' ') {
+      const float whole = std::floor(pen);
+      int gx0, gy0, gx1, gy1;
+      stbtt_GetCodepointBitmapBoxSubpixel(&f.info, int(c), scale, scale, pen - whole, base_frac, &gx0, &gy0, &gx1,
+                                          &gy1);
+      const int gw = gx1 - gx0, gh = gy1 - gy0;
+      if (gw > 0 && gh > 0) {
+        glyph.assign(size_t(gw) * gh, 0);
+        stbtt_MakeCodepointBitmapSubpixel(&f.info, glyph.data(), gw, gh, gw, scale, scale, pen - whole, base_frac,
+                                          int(c));
+        for (int y = 0; y < gh; ++y) {
+          const int ty = int(base_whole) + gy0 + y;
+          if (ty < 0 || ty >= height) continue;
+          for (int gx = 0; gx < gw; ++gx) {
+            const int tx = int(whole) + gx0 + gx;
+            if (tx < 0 || tx >= width) continue;
+            uint8_t& p = alpha[size_t(ty) * width + tx];
+            p = std::max(p, glyph[size_t(y) * gw + gx]);
+          }
+        }
+      }
+    }
+    pen += float(advance) * scale;
+  }
+}
+
 }  // namespace renderer::exec

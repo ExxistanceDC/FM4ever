@@ -333,6 +333,7 @@ class Model:
         # vertex layouts: {VLay id: {TEXCOORD index: byte offset in the attribute vertex}} (slot 1 elements in
         # order: R16G16 / R10G10B10A2 are 4 bytes, the four-component 16-bit formats 8)
         self.texcoords = {}
+        self.normal_offsets = {}             # VLay id -> byte offset of NORMAL (R16G16_SNORM: y, z) in the attribute vertex
         for c in self.chunks:
             if c.tag != "VLay":
                 continue
@@ -351,6 +352,8 @@ class Model:
                 if slot == 1:
                     if names[sn] == "TEXCOORD":
                         tc[si] = off
+                    elif names[sn] == "NORMAL" and si == 0 and fmt == 37:
+                        self.normal_offsets[c.id()] = off
                     off += 8 if fmt in (10, 11, 13) else 4
             self.texcoords[c.id()] = tc
         self.bones = []
@@ -433,6 +436,40 @@ class Model:
                     if w is not None:
                         d = tuple(d[0] * w[0][j] + d[1] * w[1][j] + d[2] * w[2][j] for j in range(3))
                     tri.append(d)
+                yield tri
+        return gen()
+
+    def triangle_normals(self, m):
+        """Yield ((nx, ny, nz) * 3) - each corner's own vertex normal turned by the mesh's bone into model space (the
+        car's axes, front +z) - in the order triangles() yields the corners, None for a triangle with a corner outside
+        the buffers; or None when the mesh's layout has no NORMAL element.  FM2023 splits a normal over two buffers
+        [V: mcl_wellington_18, acu_nsx_16, fer_f142_10, 600 meshes each]: x = the
+        position buffer's 4th int16 (w) / 32767, y and z = the attribute buffer's NORMAL element (R16G16_SNORM, the first
+        slot-1 element) / 32767, at the attribute vertex = position index + base (as the UVs), each clamped at -1; unit
+        length as stored.  In the mesh's own space in metres: the mesh's scale / offset do not apply, the bone's 3 x 3
+        does (as for positions, no translation; every bone seen has det +1)."""
+        noff = self.normal_offsets.get(m["layout"])
+        ib, pb, ab = self.index, self.buffers.get(-1), self.buffers.get(m["attr_buffer"])
+        if noff is None or ib is None or pb is None or ab is None:
+            return None
+        fmt = "<I" if ib.stride == 4 else "<H"
+        w = self.bones[m["bone"]]["world"] if 0 <= m["bone"] < len(self.bones) else None
+
+        def gen():
+            for t in range(m["count"] // 3):
+                tri = []
+                for k in range(3):
+                    i = struct.unpack_from(fmt, ib.data, 16 + ib.stride * (m["start"] + 3 * t + k))[0]
+                    a = i + m["base"]
+                    if not (0 <= i < pb.count and 0 <= a < ab.count):
+                        tri = None
+                        break
+                    x = struct.unpack_from("<h", pb.data, 16 + 8 * i + 6)[0]
+                    y, z = struct.unpack_from("<2h", ab.data, 16 + ab.stride * a + noff)
+                    n = (max(x / 32767.0, -1.0), max(y / 32767.0, -1.0), max(z / 32767.0, -1.0))
+                    if w is not None:
+                        n = tuple(n[0] * w[0][j] + n[1] * w[1][j] + n[2] * w[2][j] for j in range(3))
+                    tri.append(n)
                 yield tri
         return gen()
 

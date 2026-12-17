@@ -15,16 +15,23 @@
 // The renderer draws the layout's picture (prompts\keyboard\howto_keyboard_<layout>.png) on a quad of that shape
 // only (gpu\wide_art.cpp: the shape tells the layouts apart), so a page read with a pad style keeps the pad; without
 // that picture in the art folder the page is left as it is.
+// After a rebind (the keys off the KEYBOARD LAYOUT's own) the page shows the six-key card instead
+// (app\binding_pictures.h, drawn from the bindings by app\key_prompt_art.cpp): the quad made the card's shape and the
+// labels moved beside its rows' ticks, the same way.
 // A development tool writes the picture and the table (offsets and the values found there: nothing is
 // written unless every one is as expected).
 #include "game/howto_keyboard.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstring>
+#include <iterator>
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
 
+#include "app/binding_pictures.h"
+#include "app/key_prompt_art.h"
 #include "app/pad_style.h"
 #include "gpu/wide_art.h"
 
@@ -99,8 +106,35 @@ int Layout() { return REXCVAR_GET(fm4_keyboard_layout) == 1 ? 1 : 0; }
 const char* LayoutName(int layout) { return layout ? "no numpad" : "numpad"; }
 
 // The labels moved for this read of the scene (the game reads its .bgf, .bsg and .fbf in that order, each whole):
-// its meshes are changed only then, so the page is never half laid out.
+// its meshes are changed only then, so the page is never half laid out. And whether for the card.
 std::atomic<bool> g_labels_moved{false};
+std::atomic<bool> g_card{false};
+
+// The six-key card after a rebind (app\binding_pictures.h): the picture's quad made the card's
+// shape and each label put beside its row's tick, from the card's geometry in the 1280x720 frame. The scene's
+// coordinates: origin at the frame's centre, y up; the pad picture's node centred on
+// (-196, -7) at scale 5.12 (its 100-unit rectangle 512 units across); the labels' positions from Controller_Text's
+// origin (-86, 186).
+constexpr float kGraphicCentreX = -196.0f, kGraphicScale = 5.12f;
+constexpr float kTextOriginX = -86.0f, kTextOriginY = 186.0f;
+Quad CardQuad() {
+  const float width = binding_pictures::kCardRight - binding_pictures::kCardLeft;
+  const float centre = (binding_pictures::kCardLeft + binding_pictures::kCardRight) * 0.5f - 640.0f;
+  return {width / 512.0f, (centre - kGraphicCentreX) / kGraphicScale};
+}
+// A label's row on the card: GAS, BRAKE, STEERING, HANDBRAKE, CHANGE VIEW, REWIND (binding_pictures::Card's order).
+int CardRow(const char* label) {
+  static constexpr const char* kOrder[] = {"gas", "brake", "steering", "hand_brake", "change_view", "rewind"};
+  for (int i = 0; i < int(std::size(kOrder)); ++i) {
+    if (std::strcmp(kOrder[i], label) == 0) return i;
+  }
+  return -1;
+}
+Values CardLabel(const char* label) {
+  const int row = std::max(0, CardRow(label));
+  return {binding_pictures::kCardLabelX - 640.0f - kTextOriginX,
+          360.0f - binding_pictures::CardRowY(size_t(row)) - kTextOriginY, 0};
+}
 
 // The .fbf's meshes: its tail read into one buffer, so a model's vertices lie (file length - offset) before the
 // buffer's end (the whole file, as the game reads it).
@@ -125,7 +159,8 @@ bool Meshes(uint8_t* base, uint32_t dest, uint32_t bytes) {
   }
   if (!g_labels_moved.exchange(false)) return false;
   const int layout = Layout();
-  const Quad& q = kQuads[layout];
+  const bool card = g_card.load();
+  const Quad q = card ? CardQuad() : kQuads[layout];
   for (uint32_t i = 0; i < kVertices; ++i) {
     uint8_t* v = graphic + i * kStride;
     StoreF(v, LoadF(v) * q.sx + q.dx);
@@ -137,8 +172,8 @@ bool Meshes(uint8_t* base, uint32_t dest, uint32_t bytes) {
       StoreF(p + i * kStride + 4, 0.0f);
     }
   }
-  REXLOG_INFO("[how to play] the keyboard's page ({}): the picture {:.0f} units wide, the pad's lines and ticks "
-              "emptied", LayoutName(layout), 512.0f * q.sx);
+  REXLOG_INFO("[how to play] the keyboard's page ({}): the {} {:.0f} units wide, the pad's lines and ticks "
+              "emptied", LayoutName(layout), card ? "key card" : "picture", 512.0f * q.sx);
   return true;
 }
 
@@ -154,16 +189,22 @@ bool Elements(uint8_t* base, uint32_t dest, uint32_t bytes) {
     }
   }
   const int layout = Layout();
-  if (pad_style::Current() != pad_style::Style::kKeyboard || !gpu::HowToPlayKeyboard(layout)) return false;
+  if (pad_style::Current() != pad_style::Style::kKeyboard) return false;
+  // After a rebind the card, drawn for the keys in force (Generation draws it on a change).
+  key_prompt_art::Generation();
+  const bool card = gpu::HowToPlayCard() && key_prompt_art::CardShown(layout);
+  if (!card && !gpu::HowToPlayKeyboard(layout)) return false;
   for (const Label& l : kLabels) {
     uint8_t* p = base + dest;
-    const Values& v = l.layouts[layout];
+    const Values v = card ? CardLabel(l.name) : l.layouts[layout];
     StoreF(p + l.offsets[0], v.x);
     StoreF(p + l.offsets[1], v.y);
     Store(p + l.offsets[2], v.align);
   }
+  g_card = card;
   g_labels_moved = true;
-  REXLOG_INFO("[how to play] the keyboard's page ({}): the labels moved beside their keys", LayoutName(layout));
+  REXLOG_INFO("[how to play] the keyboard's page ({}): the labels moved beside their {}", LayoutName(layout),
+              card ? "rows of the key card (keys rebound)" : "keys");
   return true;
 }
 

@@ -4,7 +4,7 @@
 // the right of the anchor, 1: to the left).
 
 constexpr uint32_t kKbmPictureWidth = 2559, kKbmPictureHeight = 873;
-constexpr float kKbmPixelsPerUnit = 3.0f;  // of the game's 1280x720 frame
+constexpr float kKbmPixelsPerUnit = 3.3333f;  // of the game's 1280x720 frame
 constexpr float kKbmLabelEm = 44.1f;
 constexpr uint8_t kKbmLabelColour[3] = {207, 208, 207};
 
@@ -26,7 +26,7 @@ constexpr KbmLabel kKbmLabelsNumpad[] = {
     {"SHIFT UP", 2104.36f, 478.5f, 0},
     {"FREE LOOK", 2104.36f, 604.5f, 0},
     {"LOOK STRAIGHT BACK", 2104.36f, 835.5f, 0},
-    {"HANDBRAKE", 1636.36f, 835.5f, 1},
+    {"HANDBRAKE", 1666.36f, 835.5f, 1},
     {"BRAKE", 553.36f, 835.5f, 1},
 };
 constexpr KbmLabel kKbmLabelsNoNumpad[] = {

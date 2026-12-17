@@ -7,6 +7,7 @@ set(FM4SETUP_SDK ${CMAKE_CURRENT_SOURCE_DIR}/../sdk/rexglue-sdk/thirdparty)
 # The shared core: no UI, no SDL. Reads content\inventory.json, scans, checks, installs.
 add_library(fm4ever_setup_core STATIC
     core/src/arcade.cpp
+    core/src/car_fixes.cpp
     core/src/convert.cpp
     core/src/curl_https.cpp
     core/src/desktop_entry.cpp
@@ -23,6 +24,7 @@ add_library(fm4ever_setup_core STATIC
     core/src/json.cpp
     core/src/layout.cpp
     core/src/pack_folder.cpp
+    core/src/packs_move.cpp
     core/src/ports_record.cpp
     core/src/process.cpp
     core/src/program_copy.cpp
@@ -54,6 +56,8 @@ target_sources(fm4ever_setup_core PRIVATE native/fm4jobs.c)
 target_include_directories(fm4ever_setup_core PRIVATE native)
 # The Photo Studio's step (core/src/studio_kit.cpp): the LZX decoder and encoder of fm4native, built in (not exported).
 target_sources(fm4ever_setup_core PRIVATE native/fm4lzx.c native/fm4lzxenc.c)
+# The fixes of FM4's own car models (core/src/car_fixes.cpp): the table and the model edit, built in (not exported).
+target_sources(fm4ever_setup_core PRIVATE native/fm4carfix.c)
 target_compile_definitions(fm4ever_setup_core PRIVATE FM4NATIVE_STATIC)
 add_library(fm4ever_miniz STATIC thirdparty/miniz/miniz.c)
 target_include_directories(fm4ever_miniz SYSTEM PUBLIC thirdparty/miniz)
@@ -156,6 +160,11 @@ target_link_libraries(fm4ever_gamebuild PRIVATE fm4ever_setup_core)
 
 
 
+
+
+
+
+
 # The app: FM4ever-Setup.exe next to FM4ever.exe. SDL3 (the SDK's static build) and Dear ImGui
 # (compiled here from the SDK's source tree) on SDL's GPU API: the SDK's SDL has no 2D renderer.
 find_package(SDL3 CONFIG REQUIRED)
@@ -224,25 +233,26 @@ add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/bin/inventory.json
 add_custom_target(fm4ever_setup_inventory DEPENDS ${CMAKE_BINARY_DIR}/bin/inventory.json)
 add_dependencies(fm4ever_setup fm4ever_setup_inventory)
 # The converter's slow parts as a small C library (fm4native.dll / .so / .dylib, no "lib" prefix on any
-# platform): plain portable C, no Python headers, loaded with ctypes. native/fm4lzx.c, the LZX decoder of Forza's
-# zips for fzip.py; native/fm4arcade.c, the arcade cars' inner loops for model3car.py; native/fm4track.c, the
-# track importers' inner loops (scripts\data\track_native.py); native/fm4newer.c, the newer Forza cars'
-# (fm23car.py, scripts\data\newer_native.py); native/fm4lzxenc.c, the LZX encoder of the track zips (fzip.py);
-# native/fm4sound.c, FM2023's engine sounds (fm23sound.py, scripts\data\sound_native.py, its Vorbis decoding has
-# no Python twin, so those sounds need the library); native/fm4jobs.c, how many jobs run at once
-# (scripts\data\jobcount.py; setup's core compiles it too); native/fm4livery.c, the livery masks made from a
-# port's own body (scripts\data\liverymask.py); native/fm4logos.c, the make logos without their white card in the
-# shared strings pack (scripts\data\makelogos.py); native/fm4cars.c, the Forza Horizon / FH2 and FM3 car
-# converters' loops (scripts\data\car_native.py, those converters require the library when it is there);
-# native/fm4fields.c, the career races' extra AI opponents from the installed cars
-# (scripts\data\event_fields.py). Without it the scripts run their Python: the same bytes, slower. Floating point
-# as Python does it: no fused multiply-adds. libvorbis 1.3.7 and libogg 1.3.5 (BSD-3-Clause,
-# setup/thirdparty/libvorbis and libogg: the decoder's files of
-# https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.gz, SHA-256
+# platform): plain portable C, no Python headers, loaded with ctypes. native/fm4lzx.c, the LZX decoder of
+# Forza's zips for fzip.py; native/fm4arcade.c, the arcade cars' inner loops for model3car.py;
+# native/fm4track.c, the track importers' inner loops (scripts\data\track_native.py); native/fm4newer.c, the
+# newer Forza cars' (fm23car.py, scripts\data\newer_native.py); native/fm4lzxenc.c, the LZX encoder of the
+# track zips (fzip.py); native/fm4sound.c, FM2023's engine sounds (fm23sound.py, scripts\data\sound_native.py,
+# its Vorbis decoding has no Python twin, so those sounds need the library); native/fm4jobs.c, how many jobs
+# run at once (scripts\data\jobcount.py; setup's core compiles it too); native/fm4livery.c, the livery masks
+# made from a port's own body (scripts\data\liverymask.py); native/fm4logos.c, the make logos without their
+# white card in the shared strings pack (scripts\data\makelogos.py); native/fm4cars.c, the Forza Horizon / FH2
+# and FM3 car converters' loops (scripts\data\car_native.py, those converters require the library when it is
+# there); native/fm4fields.c, the career races' extra AI opponents from the installed cars
+# (scripts\data\event_fields.py); native/fm4carfix.c, the fixes of FM4's own car models (setup's core runs it,
+# proves it). Without it the scripts run their Python: the same bytes, slower. Floating point as Python does
+# it: no fused multiply-adds. libvorbis 1.3.7 and libogg 1.3.5 (BSD-3-Clause, setup/thirdparty/libvorbis and
+# libogg: the decoder's files of https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.gz, SHA-256
 # 0e982409a9c3fc82ee06e08205b1355e5c6aa4c3 6bca58146ef399621b0ce5ab, and .../ogg/libogg-1.3.5.tar.gz,
-# 0eb4b4b9420a0f51db142ba3f9c64b333f826532dc0f48c6410ae51f 4799b664, unmodified; ogg/config_types.h is FM4ever's,
-# as configure writes it): FM2023's FMOD Vorbis for fm4sound.c. Strict IEEE as fm4native (no -ffast-math,
-# libvorbis's own build default): the same bits on every compiler. Their notices are in THIRD-PARTY-NOTICES.txt.
+# 0eb4b4b9420a0f51db142ba3f9c64b333f826532dc0f48c6410ae51f 4799b664, unmodified; ogg/config_types.h is
+# FM4ever's, as configure writes it): FM2023's FMOD Vorbis for fm4sound.c. Strict IEEE as fm4native (no
+# -ffast-math, libvorbis's own build default): the same bits on every compiler. Their notices are in
+# THIRD-PARTY-NOTICES.txt.
 add_library(fm4ever_vorbis STATIC
     thirdparty/libogg/src/bitwise.c thirdparty/libogg/src/framing.c
     thirdparty/libvorbis/lib/analysis.c thirdparty/libvorbis/lib/bitrate.c thirdparty/libvorbis/lib/block.c
@@ -281,7 +291,12 @@ add_library(fm4native SHARED native/fm4lzx.c native/fm4arcade.c native/fm4track.
 
 
 
-    native/fm4sound.c native/fm4jobs.c native/fm4livery.c native/fm4logos.c native/fm4cars.c native/fm4fields.c)
+    native/fm4sound.c native/fm4jobs.c native/fm4livery.c native/fm4logos.c native/fm4cars.c native/fm4carfiles.c native/fm4fields.c
+    native/fm4carfix.c)
+
+
+
+
 set_target_properties(fm4native PROPERTIES PREFIX "" C_STANDARD 99 C_STANDARD_REQUIRED ON C_VISIBILITY_PRESET hidden)
 target_compile_definitions(fm4native PRIVATE FM4JOBS_SHARED)
 target_link_libraries(fm4native PRIVATE fm4ever_vorbis)
@@ -413,6 +428,10 @@ if(FM4SETUP_PYTHON)
     add_test(NAME fm4ever_setup_pack_install
         COMMAND ${FM4SETUP_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/data/pack_install.py --self-test
             $ENV{TEMP}/fm4ever_setup_pack_install)
+    # The builders that read the content store take only FM4's and FM4ever's packages (scripts\data\store_packs.py).
+    add_test(NAME fm4ever_setup_store_packs
+        COMMAND ${FM4SETUP_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/data/store_packs.py --self-test
+            $ENV{TEMP}/fm4ever_setup_store_packs)
 
 
 

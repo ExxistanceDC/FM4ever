@@ -496,7 +496,8 @@ std::string ReleasePathProblem(std::string_view path) {
                                        "fm4_game.so", "fm4_xmediafacade_default.so", "fm4_speechfacade_default.so",
                                        "bin/program-files.txt"};
   static const char* const kFolders[] = {"game", "update", "user", "cache", "logs", "backups", "dlss", "screenshots",
-                                         "benchmarks", "arcade", "gamebuild/work", "fm4_installed", "fm4_convert", ".fm4update"};
+                                         "benchmarks", "arcade", "gamebuild/work", "fm4_installed", "fm4_convert", ".fm4update",
+                                         "optional content"};  // the optional content kept next to the game files
   for (const char* f : kFiles) {
     if (p == f) return std::string("the protected file ") + f;
   }

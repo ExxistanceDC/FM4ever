@@ -190,7 +190,8 @@ struct Inventory {
   int strings_rev = 0;
   // The other prints of FM4's Disc 1 (inventory "editions"; no rows of their own: each installs as its
   // edition_of row). Their file lists are resolved when loaded (another list, less some folders, with
-  // the files that differ).
+  // the files that differ). Also the European disc's final title update, edition_of fm4.tu8: its
+  // version is the one its default.xexp patches to ("0.0.3.9").
   std::vector<InventorySource> editions;
 
   const InventorySource* Find(std::string_view id) const;
@@ -199,6 +200,9 @@ struct Inventory {
   // The Disc 1 of FM4 a default.xex's media id belongs to: the fm4.disc1 row (the NTSC-U original), one of
   // the editions, or nullptr (an edition FM4ever doesn't support).
   const InventorySource* Disc1Edition(uint32_t media_id) const;
+  // Another print's update that installs as a title update row (the European disc's final update for fm4.tu8),
+  // by the package header's media id, or nullptr.
+  const InventorySource* UpdateEdition(std::string_view row, uint32_t media_id) const;
   // Another edition of a source (same_as `id`, e.g. FM3's Ultimate Collection Disc 1 for fm3.disc1) with this
   // default.xex media id, or nullptr.
   const InventorySource* SameAsByMedia(std::string_view id, uint32_t media_id) const;

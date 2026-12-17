@@ -6,16 +6,22 @@ draws a donor game's model differently.
     python hzmodelfix.py smallrim <in.carbin> <rim inches> <out.carbin>   one wheel, for a look
     python hzmodelfix.py underside <in.carbin> <mat,mat> <out.carbin>     one body file, for a look
 
-1. Small template rims.  A template rim's LOD0 is modelled at 14" (lip radius about 0.194) with a
-   per-vertex 24" target in its two 16-byte pools (part flag 1).  FM4 morphs it by
-   (inches - 14) / 10 but not below 14": a 10" or 12" rim is drawn at 14", with FM4's generic tyre at
-   its own size, so the tyre stands about 4-6 cm below the car's floor (the 1965 Mini, 10"; the
-   Fiat 595, 12").  FM4's own template rims go down to 13" (two cars).  `fit_small_rim` turns such a
-   wheel into FM4's real-scale kind (flag 0, no pools, as 147 of FM4's 420 wheels): the LOD0 shape at
-   the stock size from the morph (the same extrapolation lands the 595's 12" lip on its LOD1 rim,
-   0.1685 against 0.1684), fitted to the LOD1 rim radius; head floats 8 and 10 the new LOD0 radius.
-   The car then ships FM4's generic tyre templates remapped radially onto the wheel's own LOD1 tyre
-   (`remap_tyre_template`), as media\\wheels\\Tire<A|B|C><MediaName>\\.
+1. Small template rims. A template rim's LOD0 is modelled at 14" (lip radius about 0.194) with a
+   per-vertex 24" target in its two 16-byte pools (part flag 1). FM4 morphs it by (inches - 14)
+   / 10 but not below 14": a 10" or 12" rim is drawn at 14", with FM4's generic tyre at its own
+   size, so the tyre stands about 4-6 cm below the car's floor (the 1965 Mini, 10"; the Fiat
+   595, 12"). FM4's own template rims go down to 13" (two cars). `fit_small_rim` turns such a
+   wheel into FM4's real-scale kind (flag 0, no pools, as 147 of FM4's 420 wheels): the LOD0
+   shape at the stock size from the morph (the same extrapolation lands the 595's 12" lip on its
+   LOD1 rim, 0.1685 against 0.1684), fitted to the LOD1 rim radius; head floats 8 and 10 the new
+   LOD0 radius. The car then ships FM4's generic tyre templates remapped radially onto the
+   wheel's own LOD1 tyre (`remap_tyre_template`), as media\\wheels\\Tire<A|B|C><MediaName>\\.
+   Aftermarket rims (FM4 draws them at 14" at least) are drawn at the car's own size by the
+   game's small_rim hook, which the car asks for with a loose SMALL_RIM_MARKER listing each shop
+   rim's depth factor (`small_rim_xml`, from small_rim_depth.json: `depthtable`), so the rim's
+   face sits flush with the tyre; the hook's rim morph below 14" reaches the tyre too, so the
+   tyre's rim channel is made neutral (`neutral_rim_channel`). A stock wheel whose face stands
+   out past the tyre gets the same flush depth in its model (`flush_factor`, `scale_lod0_x`).
 2. Undersides.  FM4's drop shadow (car select, dealership, races) is not cast by the car paint or
    the grille material: the 1945 Willys MB (FH2) builds its underside from `body` and `grille1`, so
    only its tyres and axles cast.  Every FM4 disc car but one has `undercarriage` at LOD0 (312 of 313;
@@ -41,6 +47,7 @@ from fzip import FZip                            # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE_RIM_MIN_IN = 13          # FM4's smallest stock template rim (FOR_MustangKingCobra_78, BMW_2002Turbo_73)
 MORPH_BASE_IN, MORPH_SPAN_IN = 14, 10      # FM4's morph weight (inches - 14) / 10
+SMALL_RIM_MARKER = "SmallRim.xml"  # loose, Media\Wheels\<car>\: fm4\src\game\small_rim.cpp (small_rim_xml)
 UNDERSIDE_MATERIAL = "undercarriage"
 CELL = 0.03                       # top-down grid for "the lowest surface here" (m)
 LOWEST_TOLERANCE = 0.02           # a triangle within this of the lowest surface of its cell is underside
@@ -281,6 +288,34 @@ def remap_tyre_template(t, r_in2, r_out2, log=print):
     return t
 
 
+def _f2h(v):
+    return struct.unpack(">H", struct.pack(">e", v))[0]
+
+
+def neutral_rim_channel(t, log=print):
+    """A tyre template's rim-size channel made neutral: the second half of each
+    LOD0 vertex's 16-byte morph entry (the target the tyre shader moves the vertex toward by c120.x, the rim weight) set
+    to the vertex's own position, so the tyre keeps its shape whatever rim weight it is drawn with.  The game's small_rim
+    hook gives the rim weight negative values (a shop rim below 14") on the cars that ask for it.  Nothing changes at
+    weight 0, the only weight FM4 itself gives a tyre under a rim of 14 inches or less."""
+    n = 0
+    for p in t.model.parts:
+        if not (p.flag == 1 and p.aux_lod0.stride == 16 and p.aux_lod0.count == p.pool_lod0.count):
+            continue
+        off, hm = part_scale(p)
+        buf = bytearray(p.aux_lod0.data)
+        for i in range(p.pool_lod0.count):
+            x, y, z = read_pos(p.pool_lod0, i, off, hm)
+            rx, ry, rz = x - off[0], y - off[1], z - off[2]
+            length = math.sqrt(rx * rx + ry * ry + rz * rz)
+            d = (rx / length, ry / length, rz / length) if length > 1e-12 else (0.0, 0.0, 0.0)
+            struct.pack_into(">4H", buf, i * 16 + 8, _f2h(d[1]), _f2h(d[0]), _f2h(length), _f2h(d[2]))
+            n += 1
+        p.aux_lod0.data = bytes(buf)
+    log(f"    rim channel neutral ({n} vertices)")
+    return t
+
+
 # ----------------------------------------------------------------------------------------------
 # 2. Undersides
 
@@ -429,6 +464,171 @@ def _strip_bytes(triangles, size, restart):
 
 
 # ----------------------------------------------------------------------------------------------
+# 1b. A wheel face standing out past the tyre
+#
+# FM4 widens a wheel by tyre width / (head float 7 - float 5) and its LOD0 tyre template (1 m wide) by tyre width,
+# centred on the wheel's LOD1 tyre mid-line; a rim whose LOD0 face lies outboard (-x) of float 5 stands out past the
+# tyre's sidewall.  The flush factor scales the wheel's depth (x) so its outermost point sits on the sidewall; it does
+# not depend on the tyre width.
+
+DEPTH_TABLE = Path(__file__).resolve().parent / "small_rim_depth.json"
+FLUSH_SKIP = ("wheel_black",)     # the placement ring, drawn under the tyre's bead
+
+
+def wheel_head_x(c):
+    """(float 5, float 7): the x extent of the wheel's LOD1 tyre, which FM4 sizes the wheel by."""
+    h = wheel_head(c)
+    return h[6 + 5], h[6 + 7]
+
+
+def face_out(c, weight=0.0):
+    """The smallest (outboard) x of the wheel's LOD0 surfaces at a rim-morph weight (P + w (24" target - P) on a
+    template rim), the spinning-wheel stand-ins and the placement ring left out."""
+    best = 9.0
+    for p in c.model.parts:
+        off, hm = part_scale(p)
+        used = set()
+        for s in p.subs:
+            m = s.material.lower()
+            if s.lod == 0 and "blur" not in m and m not in FLUSH_SKIP:
+                used.update(i for i in s.ib.indices() if i < p.pool_lod0.count)
+        morph = p.flag == 1 and p.aux_lod0.stride == 16 and p.aux_lod0.count == p.pool_lod0.count and weight
+        for i in used:
+            x = read_pos(p.pool_lod0, i, off, hm)[0]
+            if morph:
+                t, _ = morph_entry(p.aux_lod0, i)
+                x = x + weight * (off[0] + t[0] - x)
+            best = min(best, x)
+    return best
+
+
+def tyre_xmin(t):
+    """The outboard x of a tyre template's LOD0 (FM4's: -0.5001; remap keeps it, being radial)."""
+    best = 9.0
+    for p in t.model.parts:
+        off, hm = part_scale(p)
+        for i in range(p.pool_lod0.count):
+            best = min(best, read_pos(p.pool_lod0, i, off, hm)[0])
+    return best
+
+
+def flush_factor(c, tyre_x, weight=0.0):
+    """The depth factor (< 1) that puts the wheel's outermost LOD0 point on the tyre's outer sidewall, or None when it
+    is flush or inside already.  In units of the wheel model: the tyre's sidewall lies at
+    tyre_x * (f7 - f5) + (f5 + f7) / 2."""
+    f5, f7 = wheel_head_x(c)
+    side = tyre_x * (f7 - f5) + (f5 + f7) / 2
+    out = face_out(c, weight)
+    if out >= side - 1e-5:
+        return None
+    return side / out
+
+
+def scale_lod0_x(c, k, log=print):
+    """A real-scale wheel's LOD0 depth (x) scaled by k about the axle's origin, tangent frames through the scale, and
+    the head's LOD0 x floats (0, 2, 4, 6) recomputed; LOD1-5 (whose own tyre FM4 draws at a distance) untouched."""
+    for p in c.model.parts:
+        if p.flag == 1:
+            raise ValueError("scale_lod0_x: a template rim (its morph pools would need the same scale)")
+        pool = p.pool_lod0
+        if not pool.count:
+            continue
+        off, hm = part_scale(p)
+        buf = bytearray(pool.data)
+        for i in range(pool.count):
+            x, y, z = read_pos(pool, i, off, hm)
+            write_pos(buf, i, pool.stride, (x * k, y, z), off, hm)
+            q = [v / 32767 for v in struct.unpack_from(">4h", buf, i * pool.stride + 16)]
+            n, t = quat_frame(q)
+            fq = frame_quaternion((n[0] / k, n[1], n[2]), (t[0] * k, t[1], t[2]))
+            struct.pack_into(">4h", buf, i * pool.stride + 16, *(s16(v) for v in fq))
+        pool.data = bytes(buf)
+    head = wheel_head(c)
+    xs = {"all": [], "wheel_black": []}
+    for p in c.model.parts:
+        off, hm = part_scale(p)
+        for s in p.subs:
+            if s.lod != 0:
+                continue
+            for i in {i for i in s.ib.indices() if i < p.pool_lod0.count}:
+                x = read_pos(p.pool_lod0, i, off, hm)[0]
+                xs["all"].append(x)
+                if s.material.lower() == "wheel_black":
+                    xs["wheel_black"].append(x)
+    black = xs["wheel_black"] or xs["all"]
+    head[6 + 0], head[6 + 2] = min(black), max(xs["all"])          # floats 0 / 2 / 4 / 6
+    head[6 + 4], head[6 + 6] = min(black), max(black)
+    c.head = struct.pack(">I17f", *head)
+    log(f"  wheel depth x{k:.4f} at LOD0 (its face flush with the tyre's sidewall)")
+    return c
+
+
+def small_rim_xml(factors):
+    """The loose SmallRim.xml of a car whose shop rims the game's small_rim hook draws at its own size: one Rim line
+    per shop rim whose face stands out past the car's tyre, with its depth factor."""
+    lines = ['<?xml version="1.0" encoding="utf-8"?>',
+             "<!-- Aftermarket rims on this car are drawn at its own rim size; these sit flush with its tyres. -->",
+             "<SmallRim>"]
+    lines += [f'  <Rim Name="{name}" Depth="{k:.4f}"/>' for name, k in sorted(factors.items())]
+    lines.append("</SmallRim>")
+    return ("\r\n".join(lines) + "\r\n").encode("utf-8")
+
+
+def depth_table(args):
+    """small_rim_depth.json: every FM4 shop rim's flush factor at the given stock rim sizes (FM4's generic tyre's
+    sidewall, which remap keeps), from disc 1's List_Wheels (Price != 0, maker != 0) and media\\Wheels."""
+    import sqlite3
+    from concurrent.futures import ProcessPoolExecutor
+    disc = ROOT / "data" / "extracted" / "disc1" / "media"
+    con = sqlite3.connect(f"file:{disc / 'db' / 'gamedb.slt'}?mode=ro", uri=True)
+    rims = sorted(r[0] for r in con.execute("SELECT MediaName FROM List_Wheels WHERE Price != 0 AND "
+                                            "PartManufacturerID != 0"))
+    con.close()
+    z = FZip(disc / "wheels" / "tirea.zip")
+    tx = tyre_xmin(carbin.Carbin.parse(z.read(next(i for i in z.infos() if i.filename.lower().endswith(".carbin")))))
+    z.close()
+    sizes = [int(s) for s in args.sizes.split(",")]
+    jobs = [(str(disc / "wheels" / f"{r}.zip"), tx, sizes) for r in rims]
+    with ProcessPoolExecutor(args.jobs or None) as ex:
+        res = list(ex.map(_depth_one, jobs))
+    table = {"about": "Per FM4 shop rim and stock rim size (inches), the depth factor that puts "
+                      "the rim's LOD0 face on the sidewall of FM4's generic tyre (outboard x"
+                      f"{tx:.4f}); rims flush or inside left out.  hzmodelfix.py depthtable --write",
+             "sizes": {str(s): {} for s in sizes}}
+    for rim, per in zip(rims, res):
+        for s, k in per.items():
+            if k is not None and round(k, 4) < 1.0:
+                table["sizes"][str(s)][rim] = round(k, 4)
+    text = json.dumps(table, indent=1, sort_keys=True) + "\n"
+    if args.write:
+        DEPTH_TABLE.write_text(text, encoding="utf-8", newline="\n")
+    for s in sizes:
+        d = table["sizes"][str(s)]
+        print(f'{s}": {len(d)} of {len(rims)} rims stand out; factors {min(d.values()):.3f}..{max(d.values()):.3f}')
+    return 0
+
+
+def _depth_one(job):
+    zp, tx, sizes = job
+    z = FZip(zp)
+    want = f"{Path(zp).stem.lower()}.carbin"      # the wheel's model (not its low-detail <name>_s.carbin)
+    data = z.read(next(i for i in z.infos() if i.filename.split("/")[-1].lower() == want))
+    z.close()
+    c = carbin.Carbin.parse(data)
+    return {s: flush_factor(c, tx, (s - MORPH_BASE_IN) / MORPH_SPAN_IN) for s in sizes}
+
+
+def depth_factors(rim_in):
+    """{shop rim MediaName: depth factor} for a stock rim size, from the committed table."""
+    table = json.loads(DEPTH_TABLE.read_text(encoding="utf-8"))
+    key = f"{rim_in:g}"
+    if key not in table["sizes"]:
+        raise SystemExit(f"{DEPTH_TABLE.name} has no {key}-inch column: python hzmodelfix.py depthtable "
+                         f"--sizes {','.join(sorted(set(table['sizes']) | {key}))} --write")
+    return table["sizes"][key]
+
+
+# ----------------------------------------------------------------------------------------------
 # Survey and command line
 
 def survey(args):
@@ -473,9 +673,15 @@ def main():
     u.add_argument("src")
     u.add_argument("materials")
     u.add_argument("dst")
+    d = sub.add_parser("depthtable")
+    d.add_argument("--sizes", default="10,12", help="stock rim sizes in inches")
+    d.add_argument("--jobs", type=int, default=0)
+    d.add_argument("--write", action="store_true", help=f"write {DEPTH_TABLE.name}")
     args = ap.parse_args()
     if args.cmd == "survey":
         return survey(args)
+    if args.cmd == "depthtable":
+        return depth_table(args)
     c = carbin.load(args.src)
     if args.cmd == "smallrim":
         print(fit_small_rim(c, args.inches))

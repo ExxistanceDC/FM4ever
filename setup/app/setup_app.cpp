@@ -18,6 +18,7 @@
 
 #include <imgui_internal.h>  // --shots: a combo's list opened without a click (ImHashStr, OpenPopupEx)
 
+#include "fm4setup/car_fixes.h"
 #include "fm4setup/desktop_entry.h"
 #include "fm4setup/dlss.h"
 #include "fm4setup/ports_record.h"
@@ -240,7 +241,7 @@ bool TracksStaged(const fs::path& marker, const ConvertPlan& plan) {
 constexpr size_t kMaxConvertUserPath = 100;
 bool ConvertPathTooLong(const Layout& layout) {
 #ifdef _WIN32
-  return DisplayPath(layout.paths.user).size() > kMaxConvertUserPath;
+  return DisplayPath(PacksFolder(layout)).size() > kMaxConvertUserPath;
 #else
   (void)layout;
   return false;
@@ -465,6 +466,15 @@ void MusicDialogCallback(void* userdata, const char* const* files, int) {
   if (*files) static_cast<SetupApp*>(userdata)->QueueMusicPick(PathFromUtf8(*files));
 }
 
+// The packs folder's "Another folder...".
+void PacksDialogCallback(void* userdata, const char* const* files, int) {
+  if (!files) {
+    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "folder dialog: %s", SDL_GetError());
+    return;
+  }
+  if (*files) static_cast<SetupApp*>(userdata)->QueuePacksPick(PathFromUtf8(*files));
+}
+
 // App options' "Choose a zip file...".
 void UpdateZipDialogCallback(void* userdata, const char* const* files, int) {
   if (!files) {
@@ -485,6 +495,22 @@ bool LoadOwnInventory(Inventory& out, std::string* error) {
   return true;
 }
 
+// The fixes of FM4's own car models (fm4setup/car_fixes.h): made from the installed FM4 packs, the package
+// written only when it differs from the one in place. Quiet: each car's line and any failure go to `log`, nothing is
+// an error of what called it (a failure is tried again next time).
+void QuietCarFixes(const Layout& layout, const std::function<void(const std::string&)>& log) {
+  if (PacksFolderMissing(layout)) {  // Never into a drive that isn't there (or another under its letter)
+    log("car fixes: the packs folder isn't there (tried again next time)");
+    return;
+  }
+  CarFixesResult fixes;
+  std::string err;
+  const bool ok = ApplyCarFixes(layout, &fixes, &err);
+  for (const std::string& line : fixes.lines) log("car fixes: " + line);
+  if (!ok) log("car fixes: not written (tried again next time): " + err);
+  else if (fixes.changed) log(std::string("car fixes: package ") + kCarFixesPackage + " updated");
+}
+
 }  // namespace
 
 // ---------------------------------------------------------------------------------- lifetime
@@ -496,7 +522,9 @@ SetupApp::SetupApp(SDL_Window* window, float scale, const SetupOptions& options)
   const fs::path exe_dir = options.install_dir.empty() ? ExecutableFolder() : PathFromUtf8(options.install_dir);
   // The player's settings file (FM4ever.exe's fm4_user_config default), or a test copy.
   user_config_ = options.user_config.empty() ? exe_dir / "fm4.user.toml" : PathFromUtf8(options.user_config);
-  layout_ = ResolveLayout(exe_dir, options.user_override.empty() ? fs::path() : PathFromUtf8(options.user_override));
+  layout_ = ResolveLayout(exe_dir, options.user_override.empty() ? fs::path() : PathFromUtf8(options.user_override),
+                          options.user_config.empty() ? fs::path() : user_config_);
+  ReloadLayout();  // the packs folder's drive kind and the removable drives with it
   LoadOwnInventory(inv_, &inventory_error_);
   needs_ = ComputePackNeeds(inv_);
   // What setup builds the game code with, next to it.
@@ -558,6 +586,13 @@ SetupApp::SetupApp(SDL_Window* window, float scale, const SetupOptions& options)
   ApplyStyle();
   LoadProfile();
   LoadRememberedRoots();
+  // A new version unzipped into a new folder: the install with the game files, named on Required game files
+  earlier_install_ = EarlierInstallWithGame(layout_);
+  if (!earlier_install_.empty()) {
+    SDL_Log("install: this folder (%s) has no game files; the install in %s has them (a new version unzipped into a new "
+            "folder starts over: update that install instead)",
+            PathToUtf8(layout_.exe_dir).c_str(), PathToUtf8(earlier_install_).c_str());
+  }
   // An earlier update comes before anything else runs: the scan, the arcade step and the rest wait for
   // it. With no .fm4update folder there is nothing to settle, and nothing is written to the install folder.
   std::error_code update_ec;
@@ -571,7 +606,26 @@ SetupApp::SetupApp(SDL_Window* window, float scale, const SetupOptions& options)
 void SetupApp::BeginNormalStart() {
   if (normal_started_) return;
   normal_started_ = true;
+  // The arcade folder for the player's ROM zips, in every install (a new one, a portable one, one an update just
+  // settled); never in a development copy. Empty: the arcade step finds nothing in it.
+  if (!options_.no_writes && !layout_.from_config && !layout_.user_override) {
+    const ConverterFiles conv = FindConverter(ExecutableFolder());
+    std::vector<ArcadeCar> cars;
+    std::string err, note;
+    const bool listed =
+        conv.ok() && LoadArcadeRegistry(conv.root / "scripts" / "data" / "arcade_cars.json", cars, &err);
+    CreateArcadeFolder(layout_, listed ? &cars : nullptr, &note);
+    if (!note.empty()) SDL_Log("%s", note.c_str());
+  }
   if (options_.headless_update) return;
+  // A move of the packs folder that stopped part way: undone or finished before anything reads the store.
+  if (!options_.no_writes) {
+    const std::string recovered = RecoverPacksMove(layout_, user_config_);
+    if (!recovered.empty()) {
+      SDL_Log("%s", recovered.c_str());
+      ReloadLayout();
+    }
+  }
   if (settle_ran_) {
     // The files beside setup may have gone back or forward since the constructor read them.
     std::string why;
@@ -664,6 +718,7 @@ void SetupApp::Shutdown() {
   // the controller pictures (seconds at most) are finished with the window gone
   if (prompts_busy_ && window_) SDL_HideWindow(window_);
   if (prompts_worker_.joinable()) prompts_worker_.join();
+  dlss_download_cancel_ = true;  // a download from NVIDIA stops at once
   if (dlss_worker_.joinable()) dlss_worker_.join();
   if (steam_worker_.joinable()) steam_worker_.join();
   if (music_count_) music_count_->cancel = true;
@@ -707,6 +762,17 @@ bool SetupApp::CanClose() {
     modal_.kind = Modal::Kind::kError;
     modal_.title = "Uninstalling";
     modal_.text = "Setup is removing FM4ever. Close the window once it has finished.";
+    return false;
+  }
+  if (job_ == Job::kMovePacks && !worker_done_) {
+    // A copy stops at once and leaves the packs where they were; the switch and the removal of the old copy are
+    // short and finish first.
+    packs_cancel_ = true;
+    modal_ = {};
+    modal_.kind = Modal::Kind::kError;
+    modal_.title = "Moving the optional content";
+    modal_.text = "Setup is stopping the move. Your optional content stays where it was until a move is complete. Close the "
+                  "window again once it has stopped.";
     return false;
   }
   return true;
@@ -796,6 +862,11 @@ void SetupApp::QueueMusicPick(fs::path path) {
   music_picked_.push_back(std::move(path));
 }
 
+void SetupApp::QueuePacksPick(fs::path path) {
+  std::lock_guard<std::mutex> lock(mu_);
+  packs_picked_.push_back(std::move(path));
+}
+
 void SetupApp::QueueDlssPick(fs::path path, bool frame_gen) {
   std::lock_guard<std::mutex> lock(mu_);
   dlss_picked_.emplace_back(std::move(path), frame_gen);
@@ -803,12 +874,18 @@ void SetupApp::QueueDlssPick(fs::path path, bool frame_gen) {
 
 // On a thread of its own (a signature check reads the whole 60 MB file): whether DLSS can run here,
 // the picked file's checks and its copy into the DLSS folder, then the folder's file's checks.
-void SetupApp::StartDlssCheck(fs::path picked, bool frame_gen) {
+void SetupApp::StartDlssCheck(fs::path picked, bool frame_gen, bool download) {
   if (dlss_worker_.joinable()) dlss_worker_.join();
   dlss_busy_ = true;
   const fs::path folder = layout_.paths.dlss;
   const bool writes = !options_.no_writes;
-  dlss_worker_ = std::thread([this, picked = std::move(picked), frame_gen, folder, writes] {
+  if (download && writes) {
+    dlss_download_cancel_ = false;
+    dlss_download_done_ = 0;
+    dlss_download_total_ = 0;
+    dlss_downloading_ = frame_gen ? 2 : 1;
+  }
+  dlss_worker_ = std::thread([this, picked = std::move(picked), frame_gen, download, folder, writes] {
     DlssState s;
     {
       std::lock_guard<std::mutex> lock(mu_);
@@ -822,7 +899,20 @@ void SetupApp::StartDlssCheck(fs::path picked, bool frame_gen) {
     s.fg_refused.clear();
     s.fg_refused_detail.clear();
     s.fg_error.clear();
-    if (!picked.empty() && frame_gen) {
+    if (download && writes) {
+      // Download from NVIDIA: the pinned file(s) from NVIDIA's GitHub, checked, then the importer's own
+      // checks and copy. On any failure the folder keeps what it had; the message says what happened.
+      NvidiaDownloadOptions o;
+      o.cancel = &dlss_download_cancel_;
+      o.progress = [this](uint64_t done, uint64_t total) {
+        dlss_download_done_ = done;
+        dlss_download_total_ = total;
+      };
+      const NvidiaDownloadResult r = frame_gen ? DownloadNvidiaDlssg(folder, o) : DownloadNvidiaDlss(folder, o);
+      (frame_gen ? s.fg_error : s.error) = r.message;
+      SDL_Log("%s download from NVIDIA: %s, %llu bytes (%s)", frame_gen ? "frame generation" : "DLSS",
+              NvidiaDownloadOutcomeName(r.outcome), static_cast<unsigned long long>(r.bytes), r.detail.c_str());
+    } else if (!picked.empty() && frame_gen) {
       const DlssgFilesCheck c = CheckDlssgFiles(picked);
       if (!c.usable()) {
         s.fg_refused = c.problem;
@@ -862,6 +952,7 @@ void SetupApp::StartDlssCheck(fs::path picked, bool frame_gen) {
       std::lock_guard<std::mutex> lock(mu_);
       dlss_ = s;
     }
+    dlss_downloading_ = 0;
     dlss_busy_ = false;
   });
 }
@@ -951,6 +1042,10 @@ void SetupApp::StartScan(std::vector<fs::path> roots, bool user_added) {
     ScanResult added;
     ScanPaths(roots, inv_, added, &cancel_, [this](uint64_t n) { scan_files_ = n; });
     const uint64_t scan_ms = SDL_GetTicks() - t0;
+    // FM4 files setup can't use, and the update it found: which print, media ID, update, so a tester's log says
+    for (const FoundFile& f : added.files) {
+      if (const std::string line = FoundProblemLogLine(inv_, f); !line.empty()) SDL_Log("scan: %s", line.c_str());
+    }
     ScanResult merged;
     {
       std::lock_guard<std::mutex> lock(mu_);
@@ -959,6 +1054,29 @@ void SetupApp::StartScan(std::vector<fs::path> roots, bool user_added) {
     merged.Merge(added);
     ContentState st = ComputeState(inv_, layout_, merged);
     const uint64_t state_ms = SDL_GetTicks() - t0 - scan_ms;
+    // The required game files as this setup sees them, and where (a report after an update says whether setup
+    // still found the install's game files, and in which folder); the folder that holds them recorded for a later
+    // version unzipped elsewhere.
+    {
+      auto word = [&](const char* id) -> const char* {
+        const SourceState* s = st.Find(id);
+        return !s ? "unknown" : s->not_needed ? "not needed" : s->light == Light::kInstalled ? "installed"
+               : s->light == Light::kFound ? "found" : "missing";
+      };
+      SDL_Log("state: Disc 1 %s, Title Update %s, Disc 2 %s (game files in %s, data in %s%s)", word("fm4.disc1"),
+              word("fm4.tu8"), word("fm4.disc2"), PathToUtf8(layout_.paths.game).c_str(),
+              PathToUtf8(layout_.paths.user).c_str(), layout_.paths.portable ? ", portable" : "");
+      if (const SourceState* tu = st.Find("fm4.tu8"); tu && tu->light == Light::kInstalled && tu->edition) {
+        SDL_Log("state: the Title Update installed is %s", tu->edition->display_name.c_str());
+      }
+      // the content folder's packages setup didn't put there: a tester's log names them
+      for (const std::string& line : ForeignPackageLogLines(ForeignPackages(inv_, layout_))) {
+        SDL_Log("store: %s", line.c_str());
+      }
+      if (!options_.no_writes && !RecordProgramFolder(layout_)) {
+        SDL_Log("state: couldn't record this program folder in %s", PathToUtf8(layout_.paths.user).c_str());
+      }
+    }
     code.join();
     SDL_Log("scan: %zu folders and files to look through, %llu files in %.1f s; what's installed %.1f s; the game "
             "code checked in %.1f s; done %.1f s after setup started",
@@ -1120,6 +1238,7 @@ ConvertPlan SetupApp::PlannedCars(bool ticked_only) {
 }
 
 void SetupApp::StartInstall(Scope scope) {
+  if (job_ == Job::kMovePacks) return;  // The packs are moving; the card says so
   std::vector<InstallItem> items = Planned(scope);
   const ConvertPlan cars = scope == Scope::kGame ? ConvertPlan{} : PlannedCars();
   // FM4ever's own homespaces: the ticked ones in, the unticked installed ones out
@@ -1201,9 +1320,10 @@ void SetupApp::StartInstall(Scope scope) {
       cars.track_builds_extra + convert_installs;
   bool tracks_side_by_side = parallel;
   uint64_t convert_bytes = parallel ? convert_side_by_side : convert_one_by_one;
+  // The packs and the conversions' staging go to the packs folder (the user folder unless moved).
   if (parallel && convert_side_by_side > convert_one_by_one) {
-    const fs::path& drive = layout_.paths.user;
-    const uint64_t others = SameDrive(layout_.paths.game, layout_.paths.user) ? need : need_user;
+    const fs::path& drive = PacksFolder(layout_);
+    const uint64_t others = SameDrive(layout_.paths.game, PacksFolder(layout_)) ? need : need_user;
     if (!CheckSpace(drive, others + convert_side_by_side).ok) {
       tracks_side_by_side = false;
       convert_bytes = convert_one_by_one;
@@ -1215,8 +1335,17 @@ void SetupApp::StartInstall(Scope scope) {
   need += 2 * rooms.install_bytes;
   need_user += 2 * rooms.install_bytes;
   std::string why;
+  // The packs' drive isn't connected: nothing goes in until it is (or the packs go back to the saves).
+  if (PacksFolderMissing(layout_)) {
+    ModalPacksMissing();
+    return;
+  }
   if (!CanWriteTo(layout_.paths.user, &why)) {
     ModalReadOnly(why);
+    return;
+  }
+  if (PacksFolder(layout_) != layout_.paths.user && !CanWriteTo(PacksFolder(layout_), &why)) {
+    ModalReadOnly(why, PacksFolder(layout_));
     return;
   }
   if (build_code && !CanWriteTo(GameBuildWork(layout_.exe_dir), &why)) {
@@ -1224,12 +1353,12 @@ void SetupApp::StartInstall(Scope scope) {
     return;
   }
   SpaceCheck space;
-  const bool same_drive = SameDrive(layout_.paths.game, layout_.paths.user);
+  const bool same_drive = SameDrive(layout_.paths.game, PacksFolder(layout_));
   if (same_drive) {
-    space = CheckSpace(layout_.paths.user, need);
+    space = CheckSpace(PacksFolder(layout_), need);
   } else {
     space = CheckSpace(layout_.paths.game, need_game);
-    if (space.ok) space = CheckSpace(layout_.paths.user, need_user);
+    if (space.ok) space = CheckSpace(PacksFolder(layout_), need_user);
     need = space.needed;
   }
   if (!space.ok) {
@@ -1321,6 +1450,7 @@ void SetupApp::StartInstall(Scope scope) {
     built_tracks_ = 0;
     track_error_.clear();
     track_details_.clear();
+    foreign_notice_.clear();
     code_building_ = build_code;
     code_built_ = false;
     code_error_.clear();
@@ -1377,6 +1507,8 @@ void SetupApp::StartInstall(Scope scope) {
       SDL_Log("install: %d jobs at once, %llu MB for them", budget.slots(),
               static_cast<unsigned long long>(budget.memory() >> 20));
     }
+    // an earlier run's stopped replaces, swept from the whole store before the steps below install side by side
+    if (packages_in && !cancel_) SweepPackLeftovers();
     // FM4ever's own homespaces first: seconds, on every core, before the steps that share them
     if (rooms_work && packages_in && !cancel_) {
       std::string herr, hdetails;
@@ -1469,7 +1601,7 @@ void SetupApp::StartInstall(Scope scope) {
     {
       // a staging the cars' step kept for the tracks (kTracksStaged) whose step didn't run (stopped in between):
       // the link to the game removed first, then the folder
-      const fs::path stage = layout_.paths.user / "fm4_convert";
+      const fs::path stage = PacksFolder(layout_) / "fm4_convert";
       std::error_code ec;
       if (fs::exists(stage / kTracksStaged, ec)) {
         fs::remove(stage / "data" / "extracted" / "disc1", ec);
@@ -1502,12 +1634,22 @@ void SetupApp::StartInstall(Scope scope) {
       }
       EndLineLocked(QueueIndex(install_items_, names_line_));
     }
+    // The fixes of FM4's own car models (fm4setup/car_fixes.h), after every install: made from the
+    // installed FM4 packs and Disc 1's car files, written only when they differ from the package in place (a pack
+    // installed again gets them again). A quiet step: logged, never an install's error.
+    if (outcome.status == InstallStatus::kDone && !cancel_ && !options_.no_writes) {
+      QuietCarFixes(layout_, [](const std::string& line) { SDL_Log("%s", line.c_str()); });
+    }
     ScanResult scan;
     {
       std::lock_guard<std::mutex> lock(mu_);
       scan = scan_;
     }
     ContentState st = ComputeState(inv_, layout_, scan);
+    // A third-party pack whose string or camera zip would hide FM4ever's in the game: said after the install
+    // (everything is installed; the builders never read it), never as a fault of FM4ever's
+    const std::vector<StorePackage> foreign = ForeignPackages(inv_, layout_);
+    for (const std::string& line : ForeignPackageLogLines(foreign)) SDL_Log("store: %s", line.c_str());
     RefreshGameCode();
 #ifdef __linux__
     // The app menu's FM4ever and FM4ever Setup (desktop_entry.h), for this install; not for a development
@@ -1523,6 +1665,7 @@ void SetupApp::StartInstall(Scope scope) {
       std::lock_guard<std::mutex> lock(mu_);
       install_outcome_ = outcome;
       state_ = std::move(st);
+      foreign_notice_ = outcome.status == InstallStatus::kDone ? ForeignPacksNotice(foreign) : std::string();
       install_finished_ = true;
     }
     worker_done_ = true;
@@ -2103,6 +2246,20 @@ int RunPython(const std::vector<std::string>& args, const std::vector<std::pair<
 
 }  // namespace
 
+void SetupApp::SweepPackLeftovers() {
+  const ConverterFiles conv = FindConverter(ExecutableFolder());
+  std::error_code ec;
+  const fs::path script = conv.root / "scripts" / "data" / "pack_install.py";
+  if (options_.no_writes || !conv.ok() || !fs::is_regular_file(script, ec)) return;
+  const fs::path store = ContentStore(layout_) / "00000002";
+  if (!fs::is_directory(store, ec)) return;
+  const std::vector<std::pair<std::string, std::string>> env = {
+      {"PYTHONUTF8", "1"}, {"PYTHONIOENCODING", "utf-8"}, {"PYTHONDONTWRITEBYTECODE", "1"}, {"PYTHONUNBUFFERED", "1"}};
+  const int rc = RunPython({PathToUtf8(conv.python), PathToUtf8(script), "--sweep", PathToUtf8(store)}, env, conv.root,
+                           [](const std::string& l) { SDL_Log("install: %s", l.c_str()); });
+  if (rc != 0) SDL_Log("install: the content store's leftovers weren't swept (exit %d)", rc);
+}
+
 bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t weight, std::string* error,
                              std::string* details, int* converted, const Overlap& overlap) {
   (void)before, (void)weight;  // the line's place and weight are its queue item's (ReportLineLocked)
@@ -2120,7 +2277,7 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
   };
   const ConverterFiles conv = FindConverter(ExecutableFolder());
   // A short folder beside the saves (paths stay well under Windows' limit), removed at the end.
-  const fs::path stage = layout_.paths.user / "fm4_convert";
+  const fs::path stage = PacksFolder(layout_) / "fm4_convert";
   const fs::path stop = stage / "stop";
   const fs::path log_path = layout_.paths.user / "fm4_convert.log";
   std::error_code ec;
@@ -2389,7 +2546,7 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
   }
   // 3. Install what was converted, as hzbatch.py install does (the shared strings pack too).
   if (strings_built && (ok || built > 0)) {
-    std::vector<std::string> inst = {py, scripts + "/hzbatch.py", "install", PathToUtf8(layout_.paths.user), "--out",
+    std::vector<std::string> inst = {py, scripts + "/hzbatch.py", "install", PathToUtf8(PacksFolder(layout_)), "--out",
                                      PathToUtf8(stage / "out"), "--progress", "--only"};
     for (const InventoryPort* p : plan.cars) inst.push_back(p->media);
     const int irc = RunPython(inst, env, stage, on_line(0.93, 0.07));
@@ -2506,7 +2663,7 @@ void SetupApp::ComposePromptPictures() {
 // bundle are staged.
 bool SetupApp::RunNamesRefresh(uint64_t before, uint64_t weight, std::string* error, std::string* details) {
   const ConverterFiles conv = FindConverter(ExecutableFolder());
-  const fs::path stage = layout_.paths.user / "fm4_convert";
+  const fs::path stage = PacksFolder(layout_) / "fm4_convert";
   const fs::path log_path = layout_.paths.user / "fm4_convert.log";
   std::error_code ec;
   auto unlink_game = [&] { fs::remove(stage / "data" / "extracted" / "disc1", ec); };
@@ -2545,7 +2702,7 @@ bool SetupApp::RunNamesRefresh(uint64_t before, uint64_t weight, std::string* er
     report(0.3, "names and pictures for the new packs");
     rc = RunPython({py, scripts + "/hzbatch.py", "strings", "--if-changed", "--out", PathToUtf8(stage / "out"),
                     "--fm4-store", DisplayPath(ContentStore(layout_) / "00000002"), "--names-cache",
-                    PathToUtf8(layout_.paths.user / kNamesCache), "--install", PathToUtf8(layout_.paths.user)},
+                    PathToUtf8(layout_.paths.user / kNamesCache), "--install", PathToUtf8(PacksFolder(layout_))},
                    env, stage, on_line);
   }
   report(1.0, "done");
@@ -2568,6 +2725,7 @@ bool SetupApp::RunNamesRefresh(uint64_t before, uint64_t weight, std::string* er
 // converted on the arcade thread. Nothing is shown; with no arcade folder nothing is written either.
 void SetupApp::MaybeStartArcade() {
   if (!arcade_due_ || options_.no_writes || arcade_busy_ || job_ != Job::kNone) return;
+  if (PacksFolderMissing(layout_)) return;  // The packs' drive isn't connected
   // Not until an earlier update is settled, nor under one of its screens.
   if (!normal_started_ || update_unfinished_ || update_screen_ != UpdateScreen::kNone) return;
   if (arcade_worker_.joinable()) arcade_worker_.join();
@@ -2651,7 +2809,7 @@ void SetupApp::RunArcade(ArcadePlan plan, std::vector<std::string> scan_log) {
   const std::vector<ArcadeJob>& jobs = plan.jobs;
   const Layout layout = layout_;
   const ConverterFiles conv = FindConverter(ExecutableFolder());
-  const fs::path stage = layout.paths.user / "fm4_arcade";
+  const fs::path stage = PacksFolder(layout) / "fm4_arcade";
   std::error_code ec;
   auto unlink_game = [&] { fs::remove(stage / "data" / "extracted" / "disc1", ec); };
   unlink_game();
@@ -2761,7 +2919,7 @@ void SetupApp::RunArcade(ArcadePlan plan, std::vector<std::string> scan_log) {
         ++failed;
         continue;
       }
-      const int irc = RunPython({py, scripts + "/model3car.py", "install", j.car.media, PathToUtf8(layout.paths.user),
+      const int irc = RunPython({py, scripts + "/model3car.py", "install", j.car.media, PathToUtf8(PacksFolder(layout)),
                                  "--out", PathToUtf8(out)},
                                 env, stage, on_line);
       if (irc == 0) {
@@ -2784,7 +2942,7 @@ void SetupApp::RunArcade(ArcadePlan plan, std::vector<std::string> scan_log) {
       log << "== names\n";
       const int nrc = RunPython({py, scripts + "/hzbatch.py", "strings", "--cars-from-cache", "--out",
                                  PathToUtf8(stage / "out"), "--fm4-store", store, "--names-cache",
-                                 PathToUtf8(layout.paths.user / kNamesCache), "--install", PathToUtf8(layout.paths.user)},
+                                 PathToUtf8(layout.paths.user / kNamesCache), "--install", PathToUtf8(PacksFolder(layout))},
                                 env, stage, on_line);
       if (nrc != 0) log << "arcade: the names pack wasn't rebuilt (exit " << nrc << ")\n";
     }
@@ -2850,7 +3008,7 @@ bool SetupApp::RunTrackConversion(const ConvertPlan& plan, uint64_t before, uint
     return std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count();
   };
   const ConverterFiles conv = FindConverter(ExecutableFolder());
-  const fs::path stage = layout_.paths.user / "fm4_convert";
+  const fs::path stage = PacksFolder(layout_) / "fm4_convert";
   const fs::path stop = stage / "stop";
   const fs::path log_path = layout_.paths.user / "fm4_tracks.log";
   std::error_code ec;
@@ -2968,7 +3126,7 @@ bool SetupApp::RunTrackConversion(const ConvertPlan& plan, uint64_t before, uint
   // after a build (rc its exit code): installed, its revision recorded, its build folder deleted
   auto install_track = [&](const InventoryTrack& t, int rc) {
     if (rc == 0) {
-      rc = RunPython({py, builder_of(t), "install", t.key, PathToUtf8(layout_.paths.user), "--out", PathToUtf8(out)}, env,
+      rc = RunPython({py, builder_of(t), "install", t.key, PathToUtf8(PacksFolder(layout_)), "--out", PathToUtf8(out)}, env,
                      stage, on_line(0.0, 0.0));
     }
     if (rc == 0) {
@@ -3117,7 +3275,7 @@ bool SetupApp::RunTrackConversion(const ConvertPlan& plan, uint64_t before, uint
     rc = RunPython({py, scripts + "/hzbatch.py", "strings", "--if-changed", "--cars-from-cache", "--out",
                     PathToUtf8(stage / "out"), "--fm4-store", DisplayPath(ContentStore(layout_) / "00000002"),
                     "--names-cache", PathToUtf8(layout_.paths.user / kNamesCache), "--install",
-                    PathToUtf8(layout_.paths.user)},
+                    PathToUtf8(PacksFolder(layout_))},
                    env, stage, on_line(0.0, 0.0));
     names_failed = rc != 0;
   }
@@ -3169,17 +3327,36 @@ bool SetupApp::RunTrackConversion(const ConvertPlan& plan, uint64_t before, uint
 
 // ---------------------------------------------------------------------------------- dialog texts
 
-void SetupApp::ModalReadOnly(const std::string& why) {
+void SetupApp::ModalReadOnly(const std::string& why, const fs::path& packs_folder) {
   modal_ = {};
   modal_.kind = Modal::Kind::kError;
   modal_.title = "Can't write to this folder";
+  if (!packs_folder.empty()) {
+    // The packs folder picked in Setup.
+    modal_.text = "Setup can't write to the optional content folder. Check that the drive isn't read-only, or choose "
+                  "another place for it on Install type.";
+    modal_.details = {{"Folder", PathToUtf8(packs_folder)}};
+    modal_.tech = why;
+    return;
+  }
   modal_.text = layout_.paths.portable
                     ? "A portable install keeps your saves in its own folder, and Windows doesn't let FM4ever "
                       "write there. Move the FM4ever folder somewhere you own (a games folder on another drive, "
                       "or a USB drive), or choose a normal install."
-                    : "Windows doesn't let FM4ever write to the folder for your saves and packs.";
+                    : "Windows doesn't let FM4ever write to the folder for your saves and optional content.";
   modal_.details = {{"Folder", PathToUtf8(layout_.paths.user)}};
   modal_.tech = why;
+}
+
+// The packs folder's drive isn't connected: said before an install, which would otherwise put the packs
+// nowhere (or onto another drive under the same letter).
+void SetupApp::ModalPacksMissing() {
+  modal_ = {};
+  modal_.kind = Modal::Kind::kError;
+  modal_.title = "Optional content folder not found";
+  modal_.text = "Setup can't find your optional content folder. Connect the drive it is on and try again, or go to "
+                "Install type and choose to keep the optional content with your saves.";
+  modal_.details = {{"Folder", PathToUtf8(PacksFolder(layout_))}};
 }
 
 void SetupApp::ModalSpace(const SpaceCheck& space, uint64_t need) {
@@ -3299,6 +3476,11 @@ void SetupApp::ModalInstallDone() {
     modal_.text += " Items before it were installed; the rest weren't.";
     modal_.tech = install_outcome_.failed + ": " + install_outcome_.error;
   }
+  // a third-party pack that hides FM4ever's names or cameras in the game, with the folder it is in
+  if (!foreign_notice_.empty() && install_outcome_.status == InstallStatus::kDone) {
+    modal_.text += " " + foreign_notice_;
+    modal_.details.push_back({"Folder", PathToUtf8(ContentStore(layout_) / "00000002")});
+  }
 }
 
 // The uninstaller's second confirmation before the saves go.
@@ -3405,6 +3587,7 @@ void SetupApp::ShotSetup(const ShotSpec& shot, bool large_text, float scale) {
   }
   language_error_.clear();
   shot_end_ = shot.end;
+  ShotPacks(shot.packs);  // the packs folder's card
   shot_fm3_ = shot.page == ShotSpec::Page::kContent && shot.variant == 7;
   // FM4ever's own homespaces as on a new install, not installed yet
   shot_homespace_new_ = shot.page == ShotSpec::Page::kContent && shot.variant == 10;
@@ -3564,6 +3747,7 @@ void SetupApp::ShotSetup(const ShotSpec& shot, bool large_text, float scale) {
       break;
     }
     case ShotSpec::Dialog::kReadOnly: ModalReadOnly("creating a file there: access denied"); break;
+    case ShotSpec::Dialog::kUpdateHelp: ShowUpdateHelp(); break;  // the Title Update's Where is it?
     case ShotSpec::Dialog::kWrongDisc:
       install_outcome_ = {};
       install_outcome_.status = InstallStatus::kFailed;
@@ -3782,8 +3966,15 @@ void SetupApp::Frame() {
       if (page_ == Page::kInstall) page_ = StartPage();
     }
     const bool update_work = job_ == Job::kUpdate || job_ == Job::kUpdateCheck;
+    const bool packs_moved = job_ == Job::kMovePacks;
     job_ = Job::kNone;
     if (update_work) OnUpdateWorkDone();
+    if (packs_moved) {
+      // The packs folder moved (or not): the layout from the settings file again, then the lights.
+      ReloadLayout();
+      StartScan({}, false);
+      arcade_due_ = true;  // stopped for the move
+    }
     // A new FM4ever that came in some other way than the in-app update (Linux: a new AppImage, which copies the program
     // in, whether or not setup can update itself; or a new FM4ever unpacked over the install by hand) leaves
     // the old game code behind: the first scan finds it stale and setup builds it at once, as an update would (its
@@ -3873,6 +4064,14 @@ void SetupApp::Frame() {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "music folder: %s", error.c_str());
       }
     }
+    // The packs folder's picked folder: the move is asked for in the card.
+    fs::path packs_pick;
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      if (!packs_picked_.empty()) packs_pick = packs_picked_.back();
+      packs_picked_.clear();
+    }
+    if (!packs_pick.empty()) AskPacksMove(PacksTargetFor(layout_, PacksChoice::kOther, packs_pick));
     // The arcade cars: when due; stopped when an FM4ever starts (this install's or another's: a shortcut,
     // the dev exe) - its builds end at once and it writes nothing to the store unless its short last phase has
     // begun; not waited for here (the window stays live); the rest once the game has closed.
@@ -4281,7 +4480,7 @@ void SetupApp::Sidebar(float w, float h) {
   // runs (its toast says so)
   const bool can_play = fs::exists(exe, ec) && game_ok && profile_ok && !GameRunning() && job_ != Job::kInstall &&
                         job_ != Job::kUninstall && job_ != Job::kUpdate && job_ != Job::kUpdateCheck &&
-                        job_ != Job::kRestore && !arcade_busy_ && shot_arcade_ < 0;
+                        job_ != Job::kRestore && job_ != Job::kMovePacks && !arcade_busy_ && shot_arcade_ < 0;
   if (can_play && !play_ready_logged_) {
     play_ready_logged_ = true;
     SDL_Log("PLAY FM4EVER ready %.1f s after setup started", (SDL_GetTicks() - start_ticks_) / 1000.0);
@@ -4339,9 +4538,9 @@ void SetupApp::PageInstall() {
   } cards[2] = {
       {"NORMAL INSTALL",
 #ifdef _WIN32
-       "Saves and packs go in your Windows user folder, so they survive updates and reinstalls.",
+       "Saves and optional content go in your Windows user folder, so they survive updates and reinstalls.",
 #else
-       "Saves and packs go in your home folder, so they survive updates and reinstalls.",
+       "Saves and optional content go in your home folder, so they survive updates and reinstalls.",
 #endif
        "RECOMMENDED"},
       {"PORTABLE INSTALL",
@@ -4391,7 +4590,11 @@ void SetupApp::PageInstall() {
     std::lock_guard<std::mutex> lock(mu_);
     installed_any = have_state_ && (state_.fm4_installed > 0 || state_.ports_installed > 0);
   }
-  const bool can_switch = !layout_.from_config && !installed_any && job_ == Job::kNone && !GameRunning();
+  // Not while the optional content is in a folder of its own: a portable install keeps everything in its own
+  // folder, so the switch waits until the player moves it back with the saves (nothing is moved without asking).
+  const bool content_elsewhere = !layout_.content_setting.empty();
+  const bool can_switch =
+      !layout_.from_config && !installed_any && !content_elsewhere && job_ == Job::kNone && !GameRunning();
   auto clickable = [&](ImVec2 at, float ch, const char* id) {
     ImGui::SetCursorScreenPos(at);
     const bool clicked = ImGui::InvisibleButton(id, ImVec2(w, ch)) && can_switch;
@@ -4408,6 +4611,8 @@ void SetupApp::PageInstall() {
       Paragraph(std::string(layout_.paths.portable ? "Portable" : "Normal") +
                     " install. The type can't change once something is installed.",
                 kDim);
+    } else if (content_elsewhere) {
+      Paragraph("Normal install. To make it portable, first keep the optional content with your saves (below).", kDim);
     } else {
       Paragraph("Click one to choose, before installing.", kDim);
     }
@@ -4421,8 +4626,7 @@ void SetupApp::PageInstall() {
     } else {
       std::ofstream(marker, std::ios::binary) << "This FM4ever install is portable: everything stays in this folder.\n";
     }
-    const fs::path override = layout_.user_override ? layout_.paths.user : fs::path();
-    layout_ = ResolveLayout(layout_.exe_dir, override);
+    ReloadLayout();
     LoadProfile();
     StartScan({}, false);
   }
@@ -4482,14 +4686,483 @@ void SetupApp::PageInstall() {
   line("FM4ever", layout_.exe_dir, 0);
   line("Game (Disc 1)", layout_.paths.game, missing_bytes([](const InventorySource& s) { return s.id == "fm4.disc1"; }));
   line("Title Update", layout_.paths.update, missing_bytes([](const InventorySource& s) { return s.id == "fm4.tu8"; }));
-  line("Saves and packs", layout_.paths.user, missing_bytes([](const InventorySource& s) {
-         return s.game == "fm4" && (s.kind == "dlc" || s.kind == "disc2_pack");
-       }));
+  const uint64_t packs_need = missing_bytes([](const InventorySource& s) {
+    return s.game == "fm4" && (s.kind == "dlc" || s.kind == "disc2_pack");
+  });
+  // The packs in a folder of their own: saves and packs on lines of their own.
+  if (PacksFolder(layout_).lexically_normal() == layout_.paths.user.lexically_normal()) {
+    line("Saves and optional content", layout_.paths.user, packs_need);
+  } else {
+    line("Saves", layout_.paths.user, 0);
+    line("Optional content", PacksFolder(layout_), packs_need);
+  }
   ImGui::Dummy(ImVec2(0, S(10)));
+  // A portable install keeps everything in its own folder: no optional content folder of its own.
+  if (!layout_.paths.portable) PacksCard();
   if (layout_.from_config) {
     Paragraph("This is a development copy: its folders are set by hand, so the install type isn't changed here.",
               kDim);
   }
+}
+
+// ---------------------------------------------------------------------------------- the packs folder
+
+void SetupApp::ReloadLayout() {
+  const fs::path override = layout_.user_override ? layout_.paths.user : fs::path();
+  layout_ = ResolveLayout(layout_.exe_dir, override, options_.user_config.empty() ? fs::path() : user_config_);
+  packs_kind_ = PacksFolderMissing(layout_) ? DriveKind::kLocal : DriveKindOf(PacksFolder(layout_));
+  packs_drives_ = RemovableDrives();
+}
+
+void SetupApp::AskPacksMove(const PacksTarget& target) {
+  PacksUi ui;
+  ui.target = target;
+  ui.plan = PlanPacksMove(layout_, target);
+  ui.kind = DriveKindOf(target.folder);
+  if (!ui.plan.refused.empty()) {
+    ui.state = 4;
+    ui.result.error = ui.plan.refused;
+    ui.result.detail = ui.plan.detail;
+    SDL_Log("packs folder: %s refused: %s (%s)", PathToUtf8(target.folder).c_str(), ui.plan.refused.c_str(),
+            ui.plan.detail.c_str());
+  } else {
+    ui.state = 1;
+  }
+  std::lock_guard<std::mutex> lock(mu_);
+  packs_ = std::move(ui);
+}
+
+void SetupApp::StartPacksMove() {
+  if (GameRunning() || job_ != Job::kNone || options_.no_writes) return;
+  StopArcade();  // it writes the same store; due again after the move
+  arcade_due_ = false;
+  JoinWorker();
+  job_ = Job::kMovePacks;
+  worker_done_ = false;
+  packs_cancel_ = false;
+  PacksMovePlan plan;
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    packs_.state = 2;
+    packs_.progress = {};
+    packs_.progress.total = packs_.plan.bytes;
+    packs_.progress.phase = "copying";
+    plan = packs_.plan;
+  }
+  const Layout layout = layout_;
+  SDL_Log("packs folder: moving %s -> %s (%llu bytes, %llu files, %s)", PathToUtf8(plan.from).c_str(),
+          PathToUtf8(plan.to).c_str(), (unsigned long long)plan.bytes, (unsigned long long)plan.files,
+          plan.same_drive ? "same drive" : "copied");
+  worker_ = std::thread([this, layout, plan] {
+    const PacksMoveResult r = MovePacks(layout, user_config_, plan, packs_cancel_, [this](const PacksMoveProgress& p) {
+      std::lock_guard<std::mutex> lock(mu_);
+      packs_.progress = p;
+    }, options_.jobs);
+    SDL_Log("packs folder: %s%s%s", r.ok ? "moved" : r.cancelled ? "cancelled" : "not moved: ",
+            r.ok || r.cancelled ? "" : r.error.c_str(), r.detail.empty() ? "" : (" (" + r.detail + ")").c_str());
+    if (!r.warning.empty()) SDL_Log("packs folder: %s", r.warning.c_str());
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      packs_.result = r;
+      packs_.state = r.ok ? 3 : 4;
+    }
+    worker_done_ = true;
+  });
+}
+
+// --shots: a made-up normal install with the game on D: and the saves on C:, its packs (8.12 GB) as each
+// variant shows them. Nothing is read or written.
+void SetupApp::ShotPacks(int variant) {
+  if (!shot_base_layout_) shot_base_layout_ = layout_;
+  layout_ = *shot_base_layout_;
+  shot_packs_ = variant;
+  packs_ = {};
+  packs_kind_ = DriveKind::kLocal;
+  packs_drives_.clear();
+  if (variant == 0) return;
+  layout_.from_config = layout_.user_override = false;
+  layout_.paths.portable = false;
+  layout_.exe_dir = PathFromUtf8("D:\\Games\\FM4ever");
+  layout_.paths.game = layout_.exe_dir / "game";
+  layout_.paths.update = layout_.exe_dir / "update";
+  layout_.paths.data_root = PathFromUtf8("C:\\Users\\Player\\AppData\\Local\\FM4ever");
+  layout_.paths.user = layout_.paths.data_root / "user";
+  layout_.paths.content = layout_.paths.user;
+  layout_.content_setting.clear();
+  const uint64_t bytes = 8120000000ull;
+  PacksUi& ui = packs_;
+  ui.plan.from = layout_.paths.user;
+  ui.plan.bytes = bytes;
+  ui.plan.files = 1662;
+  switch (variant) {
+    case 2:  // asking: a USB stick / SD card
+      ui.state = 1;
+      ui.target = {PacksChoice::kOther, "F:\\FM4ever Optional Content", PathFromUtf8("F:\\FM4ever Optional Content")};
+      ui.plan.to = ui.target.folder;
+      ui.kind = DriveKind::kRemovable;
+      break;
+    case 3:  // moving next to the game files
+      ui.state = 2;
+      ui.target = {PacksChoice::kNextToGame, kPacksNextToGame, layout_.exe_dir / kPacksNextToGame};
+      ui.plan.to = ui.target.folder;
+      ui.progress = {3200000000ull, bytes, "copying"};
+      break;
+    case 4:  // moved there
+      ui.state = 3;
+      layout_.content_setting = kPacksNextToGame;
+      layout_.paths.content = layout_.exe_dir / kPacksNextToGame;
+      break;
+    case 5:  // not enough space on the SD card / USB stick
+      ui.state = 4;
+      ui.result.error = "There isn't enough space on F:\\: the optional content needs 8.38 GB, and 2.10 GB is free. Nothing was "
+                        "moved.";
+      break;
+    case 6:  // the packs' drive not connected
+      layout_.content_setting = "G:\\FM4ever Optional Content";
+      layout_.paths.content = PathFromUtf8("G:\\FM4ever Optional Content");
+      break;
+    case 8:  // a portable install: everything in its own folder, no card
+      layout_.paths.portable = true;
+      layout_.paths.data_root = layout_.exe_dir;
+      layout_.paths.user = layout_.exe_dir / "user";
+      layout_.paths.content = layout_.paths.user;
+      packs_ = {};
+      break;
+    case 7:  // asking: a network drive
+      ui.state = 1;
+      ui.target = {PacksChoice::kOther, "\\\\NAS\\Games\\FM4ever Optional Content", PathFromUtf8("\\\\NAS\\Games\\FM4ever Optional Content")};
+      ui.plan.to = ui.target.folder;
+      ui.kind = DriveKind::kNetwork;
+      break;
+    default: break;
+  }
+}
+
+int SetupApp::AutoMovePacks(const std::string& where, std::string* report) {
+  if (!WaitForUpdateWork()) {
+    *report = "an earlier update isn't settled";
+    return 1;
+  }
+  JoinWorker();  // the first scan
+  job_ = Job::kNone;
+  const PacksTarget target = where == "with-saves"     ? PacksTargetFor(layout_, PacksChoice::kWithSaves)
+                             : where == "next-to-game" ? PacksTargetFor(layout_, PacksChoice::kNextToGame)
+                                                       : PacksTargetFor(layout_, PacksChoice::kOther, PathFromUtf8(where));
+  const PacksMovePlan plan = PlanPacksMove(layout_, target);
+  std::printf("packs: %s -> %s, %llu files, %s%s\n", PathToUtf8(plan.from).c_str(), PathToUtf8(plan.to).c_str(),
+              (unsigned long long)plan.files, SizeText(plan.bytes).c_str(), plan.same_drive ? ", same drive" : "");
+  std::fflush(stdout);
+  if (!plan.refused.empty()) {
+    *report = "refused: " + plan.refused + (plan.detail.empty() ? "" : " (" + plan.detail + ")");
+    return plan.refused == "The optional content is already there." ? 2 : 1;
+  }
+  int last = -1;
+  std::string last_phase;
+  const auto start = std::chrono::steady_clock::now();
+  // FM4SETUP_PACKS_COPY=1 (tests): copied as between two drives, though both folders are on one.
+  PacksMoveTestHooks hooks;
+  hooks.force_copy = SDL_getenv("FM4SETUP_PACKS_COPY") != nullptr;
+  if (hooks.force_copy) std::printf("  (copied as between two drives: FM4SETUP_PACKS_COPY)\n");
+  const PacksMoveResult r = MovePacks(layout_, user_config_, plan, packs_cancel_, [&](const PacksMoveProgress& p) {
+    const int pct = p.total ? int(p.done * 100 / p.total) : 100;
+    if (pct / 10 != last / 10 || p.phase != last_phase) {
+      std::printf("  %s %d %%\n", p.phase.c_str(), pct);
+      std::fflush(stdout);
+      last = pct;
+      last_phase = p.phase;
+    }
+  }, options_.jobs, &hooks);
+  const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+  ReloadLayout();
+  char took[32];
+  std::snprintf(took, sizeof(took), "%.1f s", s);
+  *report = r.ok ? "moved in " + std::string(took) + "; the packs folder is now " + PathToUtf8(PacksFolder(layout_)) +
+                       (r.warning.empty() ? "" : "; " + r.warning)
+                 : "not moved: " + r.error + (r.detail.empty() ? "" : " (" + r.detail + ")");
+  return r.ok ? 0 : 1;
+}
+
+int SetupApp::AutoUninstall(const std::string& saves, std::string* report) {
+  if (saves != "keep-saves" && saves != "delete-saves") {
+    *report = "--uninstall takes keep-saves or delete-saves";
+    return 2;
+  }
+  if (!WaitForUpdateWork()) {
+    *report = "an earlier update isn't settled";
+    return 1;
+  }
+  JoinWorker();
+  job_ = Job::kNone;
+  const UninstallPlan plan = PlanUninstall(layout_);
+  if (!plan.refused.empty()) {
+    *report = "refused: " + plan.refused;
+    return 1;
+  }
+  for (const UninstallPart& p : plan.remove) {
+    std::printf("  remove %-20s %s (%s)\n", p.what.c_str(), PathToUtf8(p.path).c_str(), SizeText(p.bytes).c_str());
+  }
+  // A portable install's saves are never copied out here (the copy goes to Documents): kept or deleted.
+  const SavesChoice choice = saves == "delete-saves" ? SavesChoice::kRemove : SavesChoice::kKeep;
+  if (plan.portable && choice == SavesChoice::kKeep) {
+    *report = "a portable install's saves go with its folder: use delete-saves";
+    return 2;
+  }
+  std::fflush(stdout);
+  fs::path exe;
+#ifdef _WIN32
+  {
+    std::wstring buf(32768, L'\0');
+    buf.resize(GetModuleFileNameW(nullptr, buf.data(), DWORD(buf.size())));
+    exe = buf;
+  }
+#else
+  exe = ExecutableFolder() / kSetupExeName;
+#endif
+  const UninstallResult r = RunUninstall(plan, choice, {}, exe, nullptr);
+  std::string left;
+  for (const auto& [path, why] : r.left) left += "\n  left: " + PathToUtf8(path) + " (" + why + ")";
+  *report = (r.ok ? "uninstalled: freed " + SizeText(r.freed) : "not uninstalled: " + r.error) + left +
+            (r.deferred.empty() ? "" : "\n  " + std::to_string(r.deferred.size()) + " of this program's files go after it exits");
+  uninstall_result_ = r;
+  uninstalled_ = r.ok;
+  return r.ok ? 0 : 1;
+}
+
+void SetupApp::PacksCard() {
+  PacksUi ui;
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    ui = packs_;
+  }
+  const bool missing = shot_packs_ == 6 || (shot_packs_ == 0 && PacksFolderMissing(layout_));
+  const bool dev_copy = (layout_.from_config || layout_.user_override) && shot_packs_ == 0;
+  const bool running = GameRunning();
+  const bool busy = job_ != Job::kNone && job_ != Job::kMovePacks;
+  const PacksChoice current = CurrentPacksChoice(layout_);
+  // Next to the game files: offered when the program folder is on another drive than the saves (the issue's case: a
+  // games drive beside a small system drive), or when the packs are there now.
+  const bool next_offered = shot_packs_ != 0 || current == PacksChoice::kNextToGame ||
+                            (!layout_.paths.portable && !SameDrive(layout_.exe_dir, layout_.paths.user));
+  const DriveKind kind = ui.state == 1 ? ui.kind : packs_kind_;
+
+  // The light, the status line (the folder) and the paragraphs under it.
+  ImU32 color = kGreen;
+  Glyph glyph = Glyph::kCheck;
+  bool filled = true;
+  std::string status = DisplayPath(ui.state == 1 || ui.state == 2 ? ui.plan.from : PacksFolder(layout_));
+  struct Para {
+    std::string text;
+    ImU32 color;
+  };
+  std::vector<Para> paras;
+  float bar = -1;  // the move's share done, while moving
+  if (missing) {
+    color = kRed;
+    glyph = Glyph::kCross;
+    paras.push_back({"Setup can't find this folder. Connect the drive it is on. If the drive is gone for good, keep "
+                     "the optional content with your saves and install it again.",
+                     kRed});
+  } else if (ui.state == 1) {
+    color = kNotProvided;
+    glyph = Glyph::kDot;
+    filled = false;
+    status = DisplayPath(ui.plan.to);
+    paras.push_back({"Move the optional content (" + SizeText(ui.plan.bytes) + ") here? Setup copies it, checks the "
+                     "copy, then removes the old one. If it stops part way, the optional content stays where it was.",
+                     kText});
+    if (ui.plan.same_drive) paras.back().text = "Move the optional content (" + SizeText(ui.plan.bytes) + ") here? It stays on "
+                                                "the same drive, so this takes a moment.";
+  } else if (ui.state == 2) {
+    color = kNotProvided;
+    glyph = Glyph::kDot;
+    filled = false;
+    status = DisplayPath(ui.plan.to);
+    const PacksMoveProgress& p = ui.progress;
+    bar = p.total ? float(double(p.done) / double(p.total)) : 0.0f;
+    paras.push_back({"Moving the optional content\xE2\x80\xA6 " + SizeText(p.done) + " of " + SizeText(p.total) +
+                         (p.phase.empty() || p.phase == "copying" ? std::string() : " \xC2\xB7 " + p.phase),
+                     kText});
+  } else if (ui.state == 3) {
+    paras.push_back({"The optional content is in this folder now. The game uses it from its next start.", kGreen});
+    if (!ui.result.warning.empty()) paras.push_back({ui.result.warning.substr(0, ui.result.warning.find('\n')), kYellow});
+  } else if (ui.state == 4) {
+    color = kRed;
+    glyph = Glyph::kCross;
+    paras.push_back({ui.result.error, kRed});
+  } else {
+    paras.push_back({"Optionally, you can install your FM4 DLC, Disc 2 car packs, and ported cars and tracks in another "
+                     "location. Your saves and settings stay where they are.",
+                     kMuted});
+  }
+  if (!missing && ui.state != 2) {
+    if (kind == DriveKind::kNetwork) {
+      paras.push_back({ui.state == 1 ? "This is a network drive. Loading can be slower, and the game can't start "
+                                       "while the drive isn't connected."
+                                     : "This folder is on a network drive. Loading can be slower, and the game can't "
+                                       "start while the drive isn't connected.",
+                       kYellow});
+    } else if (kind == DriveKind::kRemovable) {
+      paras.push_back({ui.state == 1 ? "This is a removable drive. If it is a slow USB stick or SD card, loading can "
+                                       "be slower."
+                                     : "This folder is on a removable drive. If it is a slow USB stick or SD card, "
+                                       "loading can be slower.",
+                       kYellow});
+    }
+    if ((ui.state == 0 || ui.state == 1) && kind == DriveKind::kLocal) {  // else the yellow line above says it
+      paras.push_back({"An SSD or hard drive is best. Slow USB sticks, SD cards and network drives can make loading "
+                       "slower.",
+                       kDim});
+    }
+  }
+  if (running && ui.state != 2) paras.push_back({"Close FM4ever to move the optional content.", kYellow});
+  if (dev_copy) {
+    paras = {{"This is a development copy: its folders are set by hand, so the optional content isn't moved here.", kDim}};
+  }
+
+  // The buttons, by state.
+  struct Btn {
+    std::string label;
+    bool primary;
+    bool enabled;
+    int id;  // 0 with the saves, 1 next to the game, 2 another folder, 3 a removable drive, 4 move, 5 cancel, 6 forget
+  };
+  std::vector<Btn> buttons;
+  const bool can = !running && !busy && !dev_copy;
+  if (dev_copy) {
+  } else if (missing) {
+    buttons.push_back({"Keep optional content with my saves", false, can, 6});
+  } else if (ui.state == 1) {
+    buttons.push_back({"Move the optional content", true, can, 4});
+    buttons.push_back({"Cancel", false, true, 5});
+  } else if (ui.state == 2) {
+    buttons.push_back({"Cancel", false, ui.progress.phase == "copying" && !packs_cancel_, 5});
+  } else {
+    // The current choice drawn selected (as TEXT SIZE's); pressing it again does nothing.
+    buttons.push_back({"With my saves", current == PacksChoice::kWithSaves, can, 0});
+    if (next_offered) buttons.push_back({"Next to the game files", current == PacksChoice::kNextToGame, can, 1});
+    buttons.push_back({"Another folder\xE2\x80\xA6", current == PacksChoice::kOther, can, 2});
+    if (!packs_drives_.empty()) buttons.push_back({"SD card or USB drive", false, can, 3});
+  }
+
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  const float full = ImGui::GetContentRegionAvail().x;
+  const ImVec2 p = ImGui::GetCursorScreenPos();
+  const float pad = S(14), r = S(10);
+  const float text_x = pad + 2 * r + S(12);
+  const float text_w = full - text_x - pad;
+  const float title_h = S(16) * 1.25f, status_h = S(14) * 1.25f;
+  float paras_h = 0;
+  for (const Para& para : paras) paras_h += S(4) + WrappedHeight(body_, S(13), para.text, text_w);
+  const float bar_h = bar >= 0 ? S(14) : 0.0f;
+  // The buttons' rows: as many on a line as fit.
+  ImGui::PushFont(bold_, 15.0f);
+  const float pad_x = ImGui::GetStyle().FramePadding.x * 2;
+  const float frame_h = ImGui::GetFrameHeight();
+  std::vector<float> bw;
+  for (const Btn& b : buttons) bw.push_back(ImGui::CalcTextSize(b.label.c_str()).x + pad_x);
+  ImGui::PopFont();
+  int rows = buttons.empty() ? 0 : 1;
+  for (size_t i = 0, x = 0; i < bw.size(); ++i) {
+    if (x > 0 && float(x) + S(10) + bw[i] > text_w) {
+      ++rows;
+      x = 0;
+    }
+    x = size_t(float(x) + (x > 0 ? S(10) : 0) + bw[i]);
+  }
+  const float buttons_h = rows ? S(10) + rows * frame_h + (rows - 1) * S(8) : 0.0f;
+  const float h = pad * 2 + title_h + S(2) + status_h + paras_h + bar_h + buttons_h;
+  dl->AddRectFilled(p, ImVec2(p.x + full, p.y + h), kPanel, S(8));
+  dl->AddRect(p, ImVec2(p.x + full, p.y + h), kLine, S(8));
+  DrawGlyphCircle(dl, ImVec2(p.x + pad + r, p.y + pad + title_h / 2), r, color, glyph, filled);
+  float ty = p.y + pad;
+  dl->AddText(head_, S(16), ImVec2(p.x + text_x, ty), kText, Elide(head_, S(16), "OPTIONAL CONTENT FOLDER", text_w).c_str());
+  ty += title_h + S(2);
+  const std::string shown = Elide(bold_, S(14), status, text_w);
+  dl->AddText(bold_, S(14), ImVec2(p.x + text_x, ty), missing ? kRed : kText, shown.c_str());
+  if (shown != status) {
+    ImGui::SetCursorScreenPos(ImVec2(p.x + text_x, ty));
+    ImGui::Dummy(ImVec2(text_w, status_h));
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", status.c_str());
+  }
+  ty += status_h;
+  for (const Para& para : paras) {
+    ty += S(4);
+    dl->AddText(body_, S(13), ImVec2(p.x + text_x, ty), para.color, para.text.c_str(), nullptr, text_w);
+    ty += WrappedHeight(body_, S(13), para.text, text_w);
+  }
+  if (bar >= 0) {
+    const float by = ty + S(6);
+    dl->AddRectFilled(ImVec2(p.x + text_x, by), ImVec2(p.x + text_x + text_w, by + S(6)), kLine2, S(3));
+    dl->AddRectFilled(ImVec2(p.x + text_x, by), ImVec2(p.x + text_x + text_w * std::clamp(bar, 0.0f, 1.0f), by + S(6)),
+                      kAccent, S(3));
+    ty += bar_h;
+  }
+  if (!buttons.empty()) {
+    ty += S(10);
+    ImGui::PushID("packs");
+    float x = 0;
+    for (size_t i = 0; i < buttons.size(); ++i) {
+      if (x > 0 && x + S(10) + bw[i] > text_w) {
+        x = 0;
+        ty += frame_h + S(8);
+      }
+      ImGui::SetCursorScreenPos(ImVec2(p.x + text_x + x + (x > 0 ? S(10) : 0), ty));
+      x += (x > 0 ? S(10) : 0) + bw[i];
+      const Btn& b = buttons[i];
+      ImGui::PushID(b.id);
+      const bool pressed = Button(b.label.c_str(), b.primary, b.enabled);
+      if (b.id == 1 && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+        ImGui::SetTooltip("%s", DisplayPath(layout_.exe_dir / kPacksNextToGame).c_str());
+      }
+      if (!b.enabled && running && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+        ImGui::SetTooltip("Close FM4ever first");
+      }
+      ImGui::PopID();
+      if (!pressed || shots_) continue;
+      if ((b.id == 0 && current == PacksChoice::kWithSaves) || (b.id == 1 && current == PacksChoice::kNextToGame)) continue;
+      switch (b.id) {
+        case 0: AskPacksMove(PacksTargetFor(layout_, PacksChoice::kWithSaves)); break;
+        case 1: AskPacksMove(PacksTargetFor(layout_, PacksChoice::kNextToGame)); break;
+        case 2: {
+          // The dialog opens at the packs folder's drive (on a Steam Deck an SD card is under its removable media).
+          const std::string start = PathToUtf8(PacksFolder(layout_).root_path());
+          SDL_ShowOpenFolderDialog(PacksDialogCallback, this, window_, start.empty() ? nullptr : start.c_str(), false);
+          break;
+        }
+        case 3: AskPacksMove(PacksTargetFor(layout_, PacksChoice::kOther, packs_drives_.front())); break;
+        case 4: StartPacksMove(); break;
+        case 5:
+          if (ui.state == 2) {
+            packs_cancel_ = true;
+          } else {
+            std::lock_guard<std::mutex> lock(mu_);
+            packs_ = {};
+          }
+          break;
+        case 6: {
+          std::string error;
+          if (ForgetPacksFolder(user_config_, &error)) {
+            SDL_Log("packs folder: back to the user folder, nothing moved (the old folder isn't there)");
+            {
+              std::lock_guard<std::mutex> lock(mu_);
+              packs_ = {};
+            }
+            ReloadLayout();
+            if (job_ == Job::kNone) StartScan({}, false);
+          } else {
+            std::lock_guard<std::mutex> lock(mu_);
+            packs_.state = 4;
+            packs_.result.error = "Setup couldn't save the change in fm4.user.toml.";
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "packs folder: %s", error.c_str());
+          }
+          break;
+        }
+      }
+    }
+    ImGui::PopID();
+  }
+  ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h + S(8)));
+  ImGui::Dummy(ImVec2(full, 0));
 }
 
 // App options: setup's own settings, moved off
@@ -4670,7 +5343,7 @@ void SetupApp::ShotUninstallPlan(bool portable) {
   add(p.remove, p.remove_bytes, "Game (Disc 1)", p.exe_dir / "game", 7380000000ull, 3105);
   add(p.remove, p.remove_bytes, "Title Update", p.exe_dir / "update", 98000000ull, 41);
   add(p.remove, p.remove_bytes, "FM4ever's programs", p.exe_dir / kGameExeName, 214000000ull, 16);
-  add(p.remove, p.remove_bytes, "Installed packs", user / "0000000000000000", 5260000000ull, 9214);
+  add(p.remove, p.remove_bytes, "Installed optional content", user / "0000000000000000", 5260000000ull, 9214);
   add(p.remove, p.remove_bytes, "Game cache", user / "guest_cache", 412000000ull, 3);
   add(p.remove, p.remove_bytes, "Other game data", user / "fm4_setup.txt", 1000, 2);
   add(p.remove, p.remove_bytes, "Shader cache", p.data_root / "cache", 186000000ull, 1);
@@ -4683,7 +5356,7 @@ void SetupApp::ShotUninstallPlan(bool portable) {
 }
 
 void SetupApp::StartUninstall() {
-  if (GameRunning()) return;
+  if (GameRunning() || job_ == Job::kMovePacks) return;  // Not while the packs move
   StopArcade();
   arcade_due_ = false;
   JoinWorker();
@@ -5099,6 +5772,18 @@ void SetupApp::PageGame() {
     st = state_;
     scan = scan_;
   }
+  // A new version unzipped into a new folder: the install that has the game files, until Disc 1 is in here.
+  if (const SourceState* d1 = st.Find("fm4.disc1"); !earlier_install_.empty() && (!d1 || d1->light != Light::kInstalled)) {
+#ifdef _WIN32
+    const char* how = ". To update it, use Update now in that folder's setup, or unzip the new version over that folder. ";
+#else
+    const char* how = ". To update it, start the new AppImage, or unpack the new version over that folder. ";  // no Update now
+#endif
+    Paragraph("FM4ever is already installed with your game files in " + DisplayPath(earlier_install_) + how +
+                  "Here, Disc 1 and the Title Update would be installed again.",
+              kYellow);
+    ImGui::Dummy(ImVec2(0, S(8)));
+  }
   ImDrawList* dl = ImGui::GetWindowDrawList();
   const bool busy = job_ != Job::kNone;
   struct Row {
@@ -5110,8 +5795,10 @@ void SetupApp::PageGame() {
       {"fm4.disc1", "FORZA MOTORSPORT 4, DISC 1", layout_.paths.game, "the disc image, or a folder with its files"},
       {"fm4.disc2", "FORZA MOTORSPORT 4, DISC 2", ContentStore(layout_) / "00000002",
        "the disc image, or a folder with its 4 car packs (as package files or unpacked folders)"},
-      {"fm4.tu8", "TITLE UPDATE 0.0.4.8", layout_.paths.update,
-       "the file tu00000008_00000000 (on a 360 drive: Content\\0000000000000000\\4D530910\\000B0000\\)"},
+      // FM4's own update, named as FM4's (a Discord player took the optional Forza Horizon Title Update row on
+      // Optional content for it). Where players have it: Where is it?
+      {"fm4.tu8", "FORZA MOTORSPORT 4, TITLE UPDATE 0.0.4.8", layout_.paths.update,
+       "the file tu00000008_00000000 (about 8.2 MB), or the folder that holds it"},
   };
   for (const Row& r : rows) {
     const SourceState* s = st.Find(r.id);
@@ -5131,11 +5818,16 @@ void SetupApp::PageGame() {
     } else if (light == Light::kInstalled) {
       status = disc2   ? std::string("Its 4 car packs are installed.")
                : disc1 && other_print ? "Installed: the " + edition->short_name + " disc."
+               : update && s->edition ? "Installed: the " + s->edition->short_name + " disc's final update."
                                       : std::string("Installed.");
     } else if (light == Light::kFound) {
       status = "Found: " + FoundText(s->found, s->found_member);
       if (disc1 && s->found_edition && !s->found_edition->edition_of.empty()) {
         status += " (the " + s->found_edition->short_name + " disc)";
+      }
+      // the European disc's final update: the same game as 0.0.4.8
+      if (update && s->found_edition && !s->found_edition->edition_of.empty()) {
+        status += " (the " + s->found_edition->short_name + " disc's final update, which works too)";
       }
       col = kText;
     } else {
@@ -5145,23 +5837,46 @@ void SetupApp::PageGame() {
       status = next    ? "Add this next: " + std::string(r.hint) + "."
                : disc2 ? "Not all of its 4 car packs are here. Pick " + std::string(r.hint) + "."
                        : "Pick " + std::string(r.hint) + ".";
-      // The European and Japanese discs take the same update as the US one: their own updates are older.
-      if (update && other_print) status += " Your " + edition->short_name + " disc takes this US update too.";
+      // The European and Japanese discs take the same update as the US one. The European disc's own final update gives
+      // the same game too; its older ones and the Japanese disc's own don't.
+      if (update) {
+        const InventorySource* own = other_print ? inv_.UpdateEdition("fm4.tu8", edition->media_id) : nullptr;
+        if (own) {
+          status += " Your " + edition->short_name + " disc takes this US update too, or its own final update, " +
+                    UpdateFileText(*own) + ".";
+        } else {
+          if (other_print) status += " Your " + edition->short_name + " disc takes this US update too.";
+          for (const InventorySource& e : inv_.editions) {
+            if (e.edition_of == "fm4.tu8") status += " The " + e.short_name + " disc's final update, " + UpdateFileText(e) + ", works too.";
+          }
+        }
+      }
       col = next ? kYellow : kText;
-      // An update setup can't use was found: an older one for the US disc, or another edition's own
-      if (update && s && s->older_update) {
+      // An update setup can't use was found: an older one for the US disc or the European one, or another
+      // edition's own
+      if (update && s && s->older_edition_update) {
+        status = "Found " + OlderEditionUpdateText(*s->older_edition_update) + ". Pick " + std::string(r.hint) + ".";
+        col = next ? kYellow : kRed;
+      } else if (update && s && s->older_update) {
         status = "Found an older update: FM4ever needs Title Update 0.0.4.8. Pick " + std::string(r.hint) + ".";
         col = next ? kYellow : kRed;
       } else if (update && s && s->other_edition_update) {
         const InventorySource* ed = inv_.Disc1Edition(s->other_edition_update);
         status = "Found " + (ed ? "the " + ed->short_name + " disc's own update" : std::string("an update for another edition of FM4")) +
-                 ": FM4ever uses the US Title Update 0.0.4.8 with every disc. Pick " + std::string(r.hint) + ".";
+                 ": FM4ever takes the US Title Update 0.0.4.8" + FinalUpdatesText(inv_) + ". Pick " + std::string(r.hint) + ".";
         col = next ? kYellow : kRed;
       }
     }
     for (const FoundFile& f : scan.files) {
       if (!f.note.empty() && disc1) {
         status = "Can't use " + PathToUtf8(f.path.filename()) + ": " + f.note + ".";
+        // a print setup doesn't know: its media ID and regions are in the note; the prints it takes follow
+        if (f.unknown_print) status += " " + SupportedPrintsText(inv_);
+        col = kRed;
+      }
+      // FM4 that isn't the disc: a Games on Demand package or a hard drive install, while no Disc 1 is in
+      if (disc1 && f.digital != FoundFile::Digital::kNone && light == Light::kNotFound) {
+        status = "Can't use " + PathToUtf8(f.path.filename()) + ". " + DigitalCopyText(f.digital);
         col = kRed;
       }
     }
@@ -5223,8 +5938,17 @@ void SetupApp::PageGame() {
     dl->AddText(bold_, S(10.5f), ImVec2(bx + S(8), by + S(2)), Rgb(0xE8C766), "REQUIRED");
     dl->AddText(body_, S(13), ImVec2(p.x + x0, p.y + status_y), col, status.c_str(), nullptr, text_w);
     const bool details = refused && !s->problem_details.empty();
-    ImGui::SetCursorScreenPos(ImVec2(p.x + w - (details ? 3 : 2) * bw - (details ? 2 : 1) * S(10) - S(18), p.y + buttons_y));
+    // The update's own help: which file, and where players usually have it, until it is in.
+    const bool help = update && light != Light::kInstalled && light != Light::kFound && !(s && s->not_needed);
+    const int buttons = 2 + (details ? 1 : 0);
+    const float help_w = S(124);
+    const float row_w = buttons * bw + (buttons - 1) * S(10) + (help ? help_w + S(10) : 0.0f);
+    ImGui::SetCursorScreenPos(ImVec2(p.x + w - row_w - S(18), p.y + buttons_y));
     ImGui::PushID(r.id);
+    if (help) {
+      if (Button("Where is it?", false, true, help_w)) ShowUpdateHelp();
+      ImGui::SameLine(0, S(10));
+    }
     if (details) {
       // the files that differ, one per line
       if (Button("Details", false, true, bw)) {
@@ -5303,6 +6027,28 @@ void SetupApp::PageGame() {
   Paragraph("You can also drop files, folders or a whole drive on this window. DLC goes on Optional content.",
             kDim);
 }
+// The Title Update row's help (a Discord thread): the file,
+// its size and version, and where Xenia and a console keep it. A scan of either folder, at any depth, finds it: the
+// package file by its header, Xenia's unpacked copy by its default.xexp beside media.zip.
+void SetupApp::ShowUpdateHelp() {
+  modal_ = {};
+  modal_.kind = Modal::Kind::kError;
+  modal_.info = true;
+  modal_.title = "Where is the Title Update?";
+  // (the European disc's final update gives the same game, measured on an owner's file)
+  modal_.text = "FM4ever needs Forza Motorsport 4's Title Update 0.0.4.8: the file tu00000008_00000000, about 8.2 MB "
+                "(8,245,248 bytes). It is the US disc's update, and every disc takes it. The European / Australian "
+                "disc's own final update works too: the file tu00000009_00000000, also about 8.2 MB. Older European "
+                "updates and the Japanese disc's own update don't.";
+  modal_.details = {
+      {"Xenia", "its content folder (beside xenia_canary.exe, or Documents\\Xenia\\content), under "
+                "0000000000000000\\4D530910\\000B0000\\. Xenia may keep it as a folder of that name."},
+      {"360 drive", "Content\\0000000000000000\\4D530910\\000B0000\\ on a USB drive or the console's hard drive"},
+  };
+  modal_.text2 = "Pick the folder it is in, or any folder above it, with the Folder button. Setup looks through it and finds "
+                 "the update. Usually it is in one of these places:";
+}
+
 void SetupApp::LoadProfile() {
   // fm4.toml next to the game, then the player's fm4.user.toml (it wins), as FM4ever.exe loads them.
   const fs::path base = layout_.exe_dir / "fm4.toml";
@@ -6803,6 +7549,13 @@ void SetupApp::SourceRow(const SourceState& ss, bool port_row, int index) {
                                                                              : ListText(parts) + (one ? " needs it" : " need it");
       sub_col = kMuted;
     }
+    // Another game's title update, not provided: optional, and not FM4's own (a Discord player took the Forza
+    // Horizon Title Update's "Not provided" for the FM4 update Required game files asks for)
+    if (ss.light == Light::kNotProvided && s.kind == "title_update" && s.game != "fm4" && !ss.older_update) {
+      sub = sub.empty() ? std::string("Optional \xC2\xB7 not the FM4 Title Update")
+                        : sub + " \xC2\xB7 optional, not the FM4 Title Update";
+      sub_col = kMuted;
+    }
     // Installed ports with a newer version: on an Update or Update waiting row this is the second line; on
     // a Found row (new ports too) it follows that row's own text.
     if (ss.ports_update + ss.tracks_update + ss.ports_update_waiting + ss.tracks_update_waiting > 0) {
@@ -7014,6 +7767,10 @@ bool SetupApp::StringsUpdate(const std::vector<InstallItem>* queued) {
 // logos and fields stay, and the names cache keeps the old revision, so the next update or install tries again.
 bool SetupApp::QuietStringsStep(const char* why) {
   if (options_.no_writes || !StringsUpdate()) return true;
+  if (PacksFolderMissing(layout_)) {
+    SDL_Log("manufacturer logos and career opponents (%s): the packs folder isn't there, left for next time", why);
+    return true;
+  }
   if (GameRunning() || AnyFm4everRunning()) {
     SDL_Log("manufacturer logos and career opponents (%s): a game runs, left for next time", why);
     return true;
@@ -7342,6 +8099,9 @@ SetupApp::DlssState SetupApp::ShownDlss(bool* running, bool* checking) {
   }
   *running = GameRunning();
   *checking = dlss_busy_.load();
+  d.downloading = dlss_downloading_.load();
+  d.download_done = dlss_download_done_.load();
+  d.download_total = dlss_download_total_.load();
   if (shot_dlss_ >= 0) {
     // --shots: a made-up state, so the pictures don't depend on this PC's folder.
     d = {};
@@ -7370,6 +8130,15 @@ SetupApp::DlssState SetupApp::ShownDlss(bool* running, bool* checking) {
       d.possible = false;
       d.not_possible = "DLSS needs an NVIDIA GeForce RTX graphics card.";
     }
+    if (shot_dlss_ == 6) {  // downloading from NVIDIA
+      *checking = true;
+      d.downloading = 1;
+      d.download_done = 24760000;
+      d.download_total = 58956912;
+    }
+    if (shot_dlss_ == 7) {  // a download from NVIDIA that failed: the message, the page as it was
+      d.error = "Setup couldn't reach NVIDIA's GitHub. Check your internet connection, then try again.";
+    }
     *running = shot_dlss_ == 5;
   }
   return d;
@@ -7379,6 +8148,7 @@ std::string SetupApp::DlssSidebarText(bool* added) {
   bool running, checking;
   const DlssState d = ShownDlss(&running, &checking);
   *added = d.checked && d.present && d.check.usable();
+  if (d.downloading) return "Downloading\xE2\x80\xA6";
   if (!d.checked) return "Checking\xE2\x80\xA6";
   if (!d.possible) return "Not available on this PC";
   if (!d.present) return "Optional \xC2\xB7 not set up";
@@ -7413,15 +8183,34 @@ void SetupApp::DlssLine(bool frame_gen) {
   Glyph glyph = Glyph::kDash;
   bool filled = false;
   std::string status, note;
-  if (frame_gen) {
-    if (!d.checked || (checking && !d.fg_present)) {
+  // Download from NVIDIA: offered beside the picker while the folder lacks the pinned file (nothing usable
+  // there, or an older version); the picker stays for any file the player brings.
+  const bool downloading = d.downloading == (frame_gen ? 2 : 1);
+  // The other card keeps its state while one downloads (its buttons wait, as busy says).
+  const bool checking_status = checking && (d.downloading == 0 || downloading);
+  const bool pin_here = frame_gen || NvidiaDlssPinHere() != nullptr;
+  const bool offer_download =
+      downloading ||
+      (pin_here && d.possible && d.checked &&
+       (frame_gen ? NvidiaDownloadOffered(d.fg_present && d.fg.usable() ? d.fg.model_version : "", kNvidiaDlssgModelVersion)
+                  : NvidiaDownloadOffered(d.present && d.check.usable() ? d.check.version : "", kNvidiaDlssVersion)));
+  if (downloading) {
+    glyph = Glyph::kDot;
+    if (d.download_total && d.download_done >= d.download_total) {
+      status = "Checking\xE2\x80\xA6";
+    } else {
+      status = "Downloading from NVIDIA\xE2\x80\xA6";
+      if (d.download_total) status += " " + std::to_string(int(d.download_done * 100 / d.download_total)) + " %";
+    }
+  } else if (frame_gen) {
+    if (!d.checked || (checking_status && !d.fg_present)) {
       status = "Checking\xE2\x80\xA6";
       glyph = Glyph::kDot;
     } else if (!d.fg_present) {
       status = "Not set up";
-      note = "For races with DLSS on an RTX 40 series card or newer. Download Streamline " +
-             std::string(kDlssgPluginVersion) + " from " + kDlssgDownload +
-             " and choose sl.dlss_g.dll in its bin\\x64 folder.";
+      note = "For races with DLSS on an RTX 40 series card or newer. Download them from NVIDIA, or choose sl.dlss_g.dll "
+             "in the bin\\x64 folder of a Streamline " +
+             std::string(kDlssgPluginVersion) + " download (" + kDlssgDownload + ").";
     } else if (d.fg.usable()) {
       status = "NVIDIA frame generation found (" + d.fg.model_version + ")";
       filled = true;
@@ -7443,7 +8232,7 @@ void SetupApp::DlssLine(bool frame_gen) {
       status = "The frame generation files that were added can't be used";
       note = d.fg.problem + " Choose others, or remove them.";
     }
-  } else if (!d.checked || (checking && !d.present)) {
+  } else if (!d.checked || (checking_status && !d.present)) {
     status = "Checking\xE2\x80\xA6";
     glyph = Glyph::kDot;
   } else if (!d.possible) {
@@ -7451,7 +8240,7 @@ void SetupApp::DlssLine(bool frame_gen) {
     note = "FSR works on any graphics card.";
   } else if (!d.present) {
     status = "Not set up";
-    note = std::string("Get ") + kDlssFileText + " from github.com/NVIDIA/DLSS and choose it here.";
+    note = std::string("Download it from NVIDIA, or choose your own ") + kDlssFileText + ".";
   } else if (d.check.usable()) {
     status = d.check.label + " found (" + d.check.version + ")";
     filled = true;
@@ -7488,26 +8277,78 @@ void SetupApp::DlssLine(bool frame_gen) {
   const char* choose = present     ? "Replace\xE2\x80\xA6"
                        : frame_gen ? "Choose sl.dlss_g.dll\xE2\x80\xA6"
                                    : choose_file.c_str();
+  const char* download = downloading ? "Cancel" : "Download from NVIDIA";
   ImGui::PushFont(bold_, 15.0f);
   const float pad_x = ImGui::GetStyle().FramePadding.x * 2;
   const float choose_w = ImGui::CalcTextSize(choose).x + pad_x;
   const float remove_w = present ? ImGui::CalcTextSize("Remove").x + pad_x : 0.0f;
+  // The download button keeps one width, whichever of its two words it shows.
+  const float download_w =
+      offer_download ? std::max(ImGui::CalcTextSize("Download from NVIDIA").x, ImGui::CalcTextSize("Cancel").x) + pad_x : 0.0f;
   const float frame_h = ImGui::GetFrameHeight();
   ImGui::PopFont();
-  const float buttons_w = choose_w + (present ? S(10) + remove_w : 0.0f);
+  const float buttons_w = (offer_download ? download_w + S(10) : 0.0f) + choose_w + (present ? S(10) + remove_w : 0.0f);
+  // The line by the download button: whose file it is, where it comes from, and NVIDIA's licence (a link).
+  // Its words, the last two the link; laid out word by word so the link wraps with the sentence.
+  const char* source_text = frame_gen ? "The files are NVIDIA's, downloaded from NVIDIA's GitHub and used under NVIDIA's license"
+                                      : "The file is NVIDIA's, downloaded from NVIDIA's GitHub and used under NVIDIA's license";
+  constexpr int kLinkWords = 2;
+  const char* licence_url = frame_gen ? kNvidiaDlssgLicence : kNvidiaDlssLicence;
 
   ImDrawList* dl = ImGui::GetWindowDrawList();
   const float full = ImGui::GetContentRegionAvail().x;
   const ImVec2 p = ImGui::GetCursorScreenPos();
   const float pad = S(14), r = S(10);
   const float text_x = pad + 2 * r + S(12);
-  const bool below = full - text_x - pad - buttons_w - S(16) < S(300);
+  // The text beside the buttons until it would be narrower than this (then the buttons go under it). 280 keeps the
+  // DLSS card's two buttons beside its text at the smallest default window, as its one button was before.
+  const bool below = full - text_x - pad - buttons_w - S(16) < S(280);
   const float text_w = below ? full - text_x - pad : full - text_x - pad - buttons_w - S(16);
   const float title_h = S(16) * 1.25f;
   const float status_h = WrappedHeight(bold_, S(14), status, text_w);
   const float note_h = note.empty() ? 0.0f : S(3) + WrappedHeight(body_, S(13), note, text_w);
   const float message_h = message.empty() ? 0.0f : S(5) + WrappedHeight(body_, S(13), message, text_w);
-  const float text_h = title_h + S(2) + status_h + note_h + message_h;
+  // The source line's words placed within text_w (a full stop after the last), each word's place kept.
+  const float line_size = S(12.5f);
+  const float line_h = body_->CalcTextSizeA(line_size, FLT_MAX, 0, "Ag").y;
+  const float space_w = body_->CalcTextSizeA(line_size, FLT_MAX, 0, " ").x;
+  struct PlacedWord {
+    std::string text;
+    float x = 0, y = 0, w = 0;
+    bool link = false;
+  };
+  std::vector<PlacedWord> words;
+  float source_text_h = 0.0f;
+  if (offer_download) {
+    std::vector<std::string> split;
+    for (const char* at = source_text; *at;) {
+      const char* end = std::strchr(at, ' ');
+      if (!end) end = at + std::strlen(at);
+      split.emplace_back(at, end);
+      at = *end ? end + 1 : end;
+    }
+    split.emplace_back(".");
+    float x = 0, y = 0;
+    for (size_t i = 0; i < split.size(); ++i) {
+      PlacedWord wd;
+      wd.text = split[i];
+      wd.link = i + 1 < split.size() && i + 1 + kLinkWords >= split.size();
+      wd.w = body_->CalcTextSizeA(line_size, FLT_MAX, 0, wd.text.c_str()).x;
+      float gap = (x == 0 || wd.text == ".") ? 0.0f : space_w;
+      if (x > 0 && x + gap + wd.w > text_w && wd.text != ".") {
+        x = 0;
+        y += line_h;
+        gap = 0;
+      }
+      wd.x = x + gap;
+      wd.y = y;
+      x = wd.x + wd.w;
+      words.push_back(std::move(wd));
+    }
+    source_text_h = y + line_h;
+  }
+  const float source_h = offer_download ? S(5) + source_text_h : 0.0f;
+  const float text_h = title_h + S(2) + status_h + note_h + source_h + message_h;
   const float h = pad * 2 + std::max(below ? text_h + S(10) + frame_h : text_h, frame_h);
   dl->AddRectFilled(p, ImVec2(p.x + full, p.y + h), kPanel, S(8));
   dl->AddRect(p, ImVec2(p.x + full, p.y + h), kLine, S(8));
@@ -7524,6 +8365,41 @@ void SetupApp::DlssLine(bool frame_gen) {
     dl->AddText(body_, S(13), ImVec2(p.x + text_x, ty), kMuted, note.c_str(), nullptr, text_w);
     ty += note_h - S(3);
   }
+  if (offer_download) {
+    ty += S(5);
+    const ImVec2 o(p.x + text_x, ty);
+    // NVIDIA's licence (the link words): opens its page on NVIDIA's GitHub. Each link word is a hit area of its own.
+    bool hovered = false, open = false;
+    ImGui::PushID(frame_gen ? "dlssg-licence" : "dlss-licence");
+    for (size_t i = 0; i < words.size(); ++i) {
+      if (!words[i].link) continue;
+      ImGui::SetCursorScreenPos(ImVec2(o.x + words[i].x, o.y + words[i].y));
+      ImGui::PushID(int(i));
+      open = ImGui::InvisibleButton("word", ImVec2(std::max(words[i].w, 1.0f), line_h)) || open;
+      hovered = ImGui::IsItemHovered() || hovered;
+      ImGui::PopID();
+    }
+    ImGui::PopID();
+    if (hovered) {
+      ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+      ImGui::SetTooltip("%s", licence_url);
+    }
+    const ImU32 link_color = hovered ? kText : kMuted;
+    const float underline = std::max(1.0f, S(1));
+    for (size_t i = 0; i < words.size(); ++i) {
+      const PlacedWord& wd = words[i];
+      const ImVec2 at(o.x + wd.x, o.y + wd.y);
+      dl->AddText(body_, line_size, at, wd.link ? link_color : kDim, wd.text.c_str());
+      if (wd.link) {
+        // Underlined, the space before it too when the word before is the link's and on the same line.
+        const bool joined = i > 0 && words[i - 1].link && words[i - 1].y == wd.y;
+        const float from = joined ? o.x + words[i - 1].x + words[i - 1].w : at.x;
+        dl->AddLine(ImVec2(from, at.y + line_h - S(1)), ImVec2(at.x + wd.w, at.y + line_h - S(1)), link_color, underline);
+      }
+    }
+    if (open) OpenReleasePage(licence_url);
+    ty += source_text_h;
+  }
   if (!message.empty()) {
     ty += S(5);
     dl->AddText(body_, S(13), ImVec2(p.x + text_x, ty), kRed, message.c_str(), nullptr, text_w);
@@ -7539,6 +8415,24 @@ void SetupApp::DlssLine(bool frame_gen) {
   const float by = below ? p.y + pad + text_h + S(10) : p.y + (h - frame_h) / 2;
   ImGui::SetCursorScreenPos(ImVec2(bx, by));
   ImGui::PushID(frame_gen ? "dlssg" : "dlss");
+  if (offer_download) {
+    // Download from NVIDIA: nothing is fetched until it is pressed; Cancel while it runs.
+    if (downloading) {
+      if (Button(download, false, true, download_w)) dlss_download_cancel_ = true;
+    } else if (Button(download, false, can, download_w) && !options_.no_writes) {
+      {
+        std::lock_guard<std::mutex> lock(mu_);
+        (frame_gen ? dlss_.fg_error : dlss_.error).clear();
+        (frame_gen ? dlss_.fg_refused : dlss_.refused).clear();
+        (frame_gen ? dlss_.fg_refused_detail : dlss_.refused_detail).clear();
+      }
+      StartDlssCheck({}, frame_gen, true);
+    }
+    if (!can && !downloading && running && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+      ImGui::SetTooltip("Close FM4ever first");
+    }
+    ImGui::SameLine(0, S(10));
+  }
   if (Button(choose, false, can)) {  // optional: never the page's red button
     if (frame_gen) {
       static const SDL_DialogFileFilter kFilters[] = {{"NVIDIA frame generation (sl.dlss_g.dll)", "dll"}};
@@ -7750,7 +8644,7 @@ void SetupApp::PageContent() {
   Heading("OPTIONAL CONTENT");
   ImGui::Dummy(ImVec2(0, S(2)));
   if (!inventory_error_.empty()) {
-    Paragraph("Setup's list of packs is missing or damaged. Copy FM4ever's files again from the download.", kRed);
+    Paragraph("Setup's list of optional content is missing or damaged. Copy FM4ever's files again from the download.", kRed);
     return;
   }
   // Only what is optional: FM4's downloaded packs and the ported cars. The game and Disc 2 are the
@@ -8660,6 +9554,8 @@ void SetupApp::ModalWindow() {
     } else if (modal_.kind == Modal::Kind::kUpdateRefused) {
       icon_col = kYellow;
       icon = Glyph::kBang;
+    } else if (modal_.kind == Modal::Kind::kError && modal_.info) {
+      icon_col = kAccent;  // help: the search glyph
     } else if (modal_.kind == Modal::Kind::kError) {
       icon_col = modal_.title == "Imported" || modal_.good ? kGreen : modal_.title.rfind("Not enough", 0) == 0 ? kYellow : kRed;
       icon = icon_col == kGreen ? Glyph::kCheck : icon_col == kYellow ? Glyph::kBang : Glyph::kCross;
@@ -8711,6 +9607,8 @@ void SetupApp::ModalWindow() {
       }
       std::vector<std::string> broken, folders_only;  // unpacked folders setup can't use: why
       std::vector<std::string> refused_discs;         // another game's disc setup can't use: which, and why
+      std::vector<std::string> unknown_prints;        // FM4 discs of a print setup doesn't know
+      std::set<FoundFile::Digital> digital_copies;    // FM4 Games on Demand packages, hard drive installs
       std::vector<std::string> image_labels;
       std::set<std::string> game_folders;
       for (const FoundFile& file : f.files) {
@@ -8758,12 +9656,18 @@ void SetupApp::ModalWindow() {
             } else if (s && s->game != "fm4") {
               if (!file.problem.empty()) refused_discs.push_back(s->display_name + ": " + file.problem);
               else ++other_discs[s->game];
+            } else if (file.unknown_print) {
+              unknown_prints.push_back(file.note);  // an FM4 print setup doesn't know
             } else {
               ++images;
               if (!file.label.empty()) image_labels.push_back(file.label);
             }
             break;
-          case FoundKind::kForzaPackage: ++unknown_forza; break;
+          case FoundKind::kForzaPackage:
+            // FM4 that isn't the disc: named, with what FM4ever needs instead
+            if (file.digital != FoundFile::Digital::kNone) digital_copies.insert(file.digital);
+            else ++unknown_forza;
+            break;
           case FoundKind::kOtherGame: {
             ++other_games;
             char t[16];
@@ -8791,6 +9695,17 @@ void SetupApp::ModalWindow() {
       }
       for (const std::string& d : refused_discs) {
         lines.push_back({Light::kNotFound, "Can't use", d, "Use the disc image, or an unchanged copy of the disc."});
+      }
+      for (const std::string& n : unknown_prints) {
+        std::string what = n;
+        if (!what.empty()) what[0] = char(std::toupper(static_cast<unsigned char>(what[0])));
+        lines.push_back({Light::kNotFound, "Can't use", what, SupportedPrintsText(inv_)});
+      }
+      for (FoundFile::Digital d : digital_copies) {
+        lines.push_back({Light::kNotFound, "Can't use",
+                         d == FoundFile::Digital::kGamesOnDemand ? "Forza Motorsport 4, Games on Demand (digital) copy"
+                                                                 : "Forza Motorsport 4, a console's hard drive install",
+                         "FM4ever needs the disc: its image, or an unchanged copy of its files."});
       }
       for (const auto& [game, n] : other_discs) other_forza.try_emplace(game, 0);
       for (const auto& [game, n] : other_updates) other_forza.try_emplace(game, 0);
@@ -8822,7 +9737,7 @@ void SetupApp::ModalWindow() {
       if (fm4_edition_updates) {
         lines.push_back({Light::kNotProvided, "Ignored",
                          Plural(fm4_edition_updates, "FM4 Title Update", "FM4 Title Updates") + " for another edition",
-                         "FM4ever uses the US Title Update 0.0.4.8 with every disc"});
+                         "FM4ever takes the US Title Update 0.0.4.8" + FinalUpdatesText(inv_)});
       }
       if (edition_updates) {
         lines.push_back({Light::kNotProvided, "Ignored", Plural(edition_updates, "Title Update", "Title Updates") +
@@ -9654,6 +10569,11 @@ void SetupApp::SettleOnWorker(int wait_ms) {
         const bool made = QuietStringsStep("update");
         if (due) UpdateLog(made ? "update: the manufacturer logos and career opponents made"
                                 : "update: the manufacturer logos and career opponents not made (tried again next time)");
+      }
+      // The fixes of FM4's own car models this version has, made from the installed packs and Disc 1's car
+      // files (an older package, as 4010_pri_70.zip, is replaced whole); quiet as the above.
+      if (!cancel_ && !options_.no_writes && !GameRunning() && !AnyFm4everRunning()) {
+        QuietCarFixes(layout_, [this](const std::string& line) { UpdateLog("update: " + line); });
       }
       // The last row: installed ported cars and tracks this version has a newer revision of. Nothing is
       // converted here; the done page says so, and Optional content offers them.

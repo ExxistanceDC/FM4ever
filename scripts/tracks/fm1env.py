@@ -6344,6 +6344,10 @@ def build_pvs(cfg, donor, objects, tex, tmpl, ai_xy, rep, cap_mb=100.0, max_mode
     size = np.array([max(float(np.max(o["max"] - o["min"])), TOP_WEIGHT * (float(o["max"][1]) - street),
                          o.get("bsize", 0.0)) for o in objects])
     reach = np.clip(REACH_BASE + REACH_PER_M * size, REACH_BASE, REACH_MAX)
+    # (an object's own listing band when its builder gives one, o["reach"] / o["near"] m: distance LODs listed by distance;
+    # absent on the FM1 tracks, whose lists stay as they were)
+    reach = np.array([o.get("reach", r) for o, r in zip(objects, reach)])
+    near = np.array([o.get("near", 0.0) for o in objects])
     imp = np.array([o.get("bsize") or s for o, s in zip(objects, size)])
     obj_src = [{s for s in o.get("list_srcs", o.get("srcs", [])) if s >= 0} for o in objects]
     obj_int = [bool(o.get("names")) and all(re.search(r"int(win|erior)?s?(\d|_|$)", str(n).lower()) for n in o["names"])
@@ -6397,7 +6401,7 @@ def build_pvs(cfg, donor, objects, tex, tmpl, ai_xy, rep, cap_mb=100.0, max_mode
                 rest = set(vis.tolist()) - set(ks)
                 vis = np.array(sorted(rest | set(ks) if fm1_has else rest), int)
         else:
-            vis = np.nonzero(dist < reach)[0]
+            vis = np.nonzero((dist < reach) & (dist >= near))[0]
         if n_real is not None and not ((acc[:n_real] - 50.0 * j) % lap <= 50.0 + FM1_VIS_AHEAD).any():
             # a section of the generated closing path alone: nobody drives there, nothing listed
             vis = np.zeros(0, int)

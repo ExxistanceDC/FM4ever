@@ -52,6 +52,8 @@
 #include "app/laps_dialog.h"
 #include "app/options_prompt.h"
 #include "app/quit_dialog.h"
+#include "app/key_prompt_shots.h"
+#include "app/keybind_dialog.h"
 #include "app/room_dialog.h"
 #include "app/title_version.h"
 #include "app/save_backup.h"
@@ -75,9 +77,11 @@
 #include "game/offline_achievements_text.h"
 #include "game/pad_effects.h"
 #include "game/paint_room.h"
+#include "game/race_mouse_camera.h"
 #include "game/rear_wheel.h"
 #include "game/rerate.h"
 #include "game/rim_paint.h"
+#include "game/small_rim.h"
 #include "game/time_of_day_labels.h"
 #if FM4_HAS_STREAMLINE
 #include "gpu/framegen.h"
@@ -94,6 +98,12 @@ REXCVAR_DEFINE_STRING(fm4_dlc_packages, "", "FM4",
                       "Folder holding downloaded content STFS packages (car and track packs), "
                       "searched recursively; each Marketplace Content package of this title is "
                       "installed into the content store on first run");
+
+REXCVAR_DEFINE_STRING(fm4_content_root, "", "FM4",
+                      "The packs folder: where the content shared by every profile lives (the installed DLC, Disc "
+                      "2's car packs, the ported cars and tracks), as <folder>/0000000000000000/. Written by "
+                      "FM4ever-Setup when the player moves the packs; a relative one is against the game's folder. "
+                      "Empty = the user data folder, beside the saves");
 
 REXCVAR_DEFINE_BOOL(fm4_require_profile, false, "FM4",
                     "Set by FM4ever-Setup.exe on an install it made: the game does not start without "
@@ -211,7 +221,7 @@ std::optional<rex::PathConfig> Fm4App::OnFinalizePaths(const rex::PathConfig& de
     constexpr const char* kGameName = "FM4ever";  // the Linux / Deck program's name
 #endif
     const std::string msg = fmt::format(
-        "FM4ever can't write to {}\n\nYour saves and installed packs live there. Move FM4ever to a folder "
+        "FM4ever can't write to {}\n\nYour saves and optional content live there. Move FM4ever to a folder "
         "you own (a games folder on another drive, or a USB drive){}.",
         fm4::PathText(paths.user_data_root),
         layout.portable ? fmt::format(", or delete portable.txt next to {} for a normal install", kGameName)
@@ -219,6 +229,49 @@ std::optional<rex::PathConfig> Fm4App::OnFinalizePaths(const rex::PathConfig& de
     REXLOG_ERROR("fm4: {}", msg);
     rex::ShowSimpleMessageBox(rex::SimpleMessageBoxType::Error, msg);
     std::exit(1);
+  }
+  // The packs folder: FM4ever-Setup can keep the installed packs on another drive than the saves. Its store
+  // folder is there whenever Setup moved the packs there (an empty store too), so a missing one is a drive that isn't
+  // connected (or another drive under its letter): say so and stop, rather than start with the DLC and the ported cars
+  // gone, or install the built-in packages onto the wrong drive.
+  {
+    const std::string setting = REXCVAR_GET(fm4_content_root);
+    const fs::path content = fm4::install_paths::ContentRoot(setting, paths.user_data_root);
+    if (fm4::install_paths::ContentRootIgnored(setting)) {
+      REXLOG_WARN("fm4: fm4_content_root ignored: a portable install keeps its optional content in its own folder");
+    } else if (!setting.empty()) {
+      const bool there = fs::is_directory(fm4setup::LongPath(content) / "0000000000000000", ec);
+      bool content_writable = false;
+      if (there) {
+        const fs::path test = fm4setup::LongPath(content) / ".fm4ever-write-test";
+        {
+          std::ofstream out(test, std::ios::binary | std::ios::trunc);
+          content_writable = out && (out << "x");
+        }
+        fs::remove(test, ec);
+      }
+      if (!there || !content_writable) {
+#if defined(_WIN32)
+        constexpr const char* kSetupName = "FM4ever-Setup.exe";
+#else
+        constexpr const char* kSetupName = "FM4ever-Setup";
+#endif
+        const std::string msg =
+            !there ? fmt::format("FM4ever can't find its optional content folder:\n{}\n\nIt holds your DLC and the "
+                                 "ported cars and tracks. If it is on a drive that isn't connected, connect it and "
+                                 "start the game again. To keep the optional content somewhere else, open {}.",
+                                 fm4::PathText(content), kSetupName)
+                   : fmt::format("FM4ever can't write to its optional content folder:\n{}\n\nCheck that the drive "
+                                 "isn't read-only, or open {} to keep the optional content somewhere else.",
+                                 fm4::PathText(content), kSetupName);
+        REXLOG_ERROR("fm4: optional content folder {}: {}", there ? "not writable" : "missing", msg);
+        rex::FlushLogging();
+        rex::ShowSimpleMessageBox(rex::SimpleMessageBoxType::Error, msg);
+        std::exit(1);
+      }
+      REXLOG_INFO("fm4: optional content folder {} (fm4_content_root)", fm4::PathText(content));
+    }
+    fm4::install_paths::SetContentRoot(fm4setup::LongPath(content));
   }
   // The installed packs hold paths up to 178 characters below this folder (a DLC track's
   // Media\DLCZips\..\PhysicsTrack\Ribbon_NN\*reverb.xml). Without Windows' LongPathsEnabled every
@@ -335,6 +388,7 @@ void Fm4App::OnPostSetup() {
   fm4::quit_dialog::Initialize(&app_context());
   fm4::guide::Initialize(&app_context());  // the in-game guide: F1, BACK + START
   fm4::room_dialog::Initialize(&app_context());
+  fm4::keybind_dialog::Initialize(&app_context());  // KEY BINDINGS
   fm4::laps_dialog::Initialize(&app_context());
   fm4::gameplay_credit::Initialize(&app_context());  // GAMEPLAY's credit line
   fm4::rerate_percent::Initialize(&app_context());   // the one-off re-rate's percentage
@@ -343,6 +397,9 @@ void Fm4App::OnPostSetup() {
   fm4::title_version::Initialize(&app_context());   // FM4ever's version on the title
   fm4::achievements_page::Initialize(&app_context());
   fm4::custom_music::Initialize();  // the player's own music: nothing runs with CUSTOM MUSIC OFF
+  // The packs folder (SDK patch 0193): the content every profile shares, wherever Setup keeps it. Before
+  // anything below lists or installs a package.
+  runtime()->kernel_state()->content_manager()->SetSharedContentRoot(fm4::install_paths::ContentRootPath());
   // Before the module launches, so before the game reads (or writes) the profile.
   fm4::save_backup::Run(user_data_root(), runtime()->kernel_state()->user_profile()->xuid(),
                         runtime()->kernel_state()->title_id());
@@ -374,10 +431,11 @@ void Fm4App::OnPostSetup() {
     // labels.
     char title[9];
     std::snprintf(title, sizeof(title), "%08X", runtime()->kernel_state()->title_id());
-    const fs::path content = user_data_root() / "0000000000000000" / title / "00000002";
+    const fs::path content = fm4::install_paths::ContentRootPath() / "0000000000000000" / title / "00000002";
     fm4::time_of_day_labels::Initialize(content, game_data_root());
     fm4::rim_paint::Initialize(content);  // the car packs' wheels that take the body paint
     fm4::rear_wheel::Initialize(content);  // the car packs' wheels with a rear model of their own
+    fm4::small_rim::Initialize(content);  // the car packs whose shop rims are drawn at their own small size
     fm4::paint_room::Initialize(content);  // the paint room's Photo Studio: offered when its package is installed
 
 
@@ -396,7 +454,7 @@ void Fm4App::OnPostSetup() {
     summary.graphics = runtime()->graphics_system();
     summary.game_data_root = game_data_root();
     summary.update_data_root = update_data_root();
-    summary.content_packages = user_data_root() / "0000000000000000" / title / "00000002";
+    summary.content_packages = fm4::install_paths::ContentRootPath() / "0000000000000000" / title / "00000002";
     fm4::startup_summary::Start(summary);
   }
   // The [load] line every 10 s: the whole PC's CPU / GPU use beside FM4ever's, on a thread of its own.
@@ -439,6 +497,9 @@ void Fm4App::OnPostLaunchModule(rex::system::XThread*) {
   fm4::offline_achievements::ApplyAchievementTexts();
   fm4::achievement_toast::StartDebugTrigger();
   fm4::achievements_page::StartDebugTrigger();
+  fm4::keybind_dialog::StartDebugTrigger();  // fm4_debug_keybind_shots
+  fm4::key_prompt_shots::Start(&app_context());  // fm4_debug_prompt_shots
+  fm4::race_mouse_camera::StartDebugTrigger();     // fm4_debug_mouse_camera
 #if FM4EVER_DEV_TOOLS
   fm4::debug_tint::Start();  // fm4_debug_tint_shaders
 #endif
@@ -534,7 +595,7 @@ bool Fm4App::InstallPackageOnce(const fs::path& package, const char* what) {
     // installs it again (no marker).
     char title[9];
     std::snprintf(title, sizeof(title), "%08X", runtime()->kernel_state()->title_id());
-    const fs::path content = user_data_root() / "0000000000000000" / title;
+    const fs::path content = fm4::install_paths::ContentRootPath() / "0000000000000000" / title;
     fs::remove_all(content / "00000002" / package.filename(), ec);
     fs::remove(content / "Headers" / "00000002" / (fm4::PathText(package.filename()) + ".header"), ec);
     return false;
@@ -587,7 +648,7 @@ constexpr char kCarFilingFixSql[] =
 void Fm4App::InstallBuiltinContent() {
   char title[9];
   std::snprintf(title, sizeof(title), "%08X", runtime()->kernel_state()->title_id());
-  const fs::path content = user_data_root() / "0000000000000000" / title;
+  const fs::path content = fm4::install_paths::ContentRootPath() / "0000000000000000" / title;
   const uint32_t title_id = runtime()->kernel_state()->title_id();
   fm4::arcade_cars::Scan(content / "00000002");
 

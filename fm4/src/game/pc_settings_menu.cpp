@@ -64,6 +64,8 @@
 #include <rex/ppc/func.h>
 
 #include "app/gameplay_credit.h"
+#include "app/keybind_dialog.h"
+#include "app/keyboard_input.h"
 #include "app/pad_style.h"
 #include "app/user_settings.h"
 #include "game/achievements_menu.h"
@@ -80,6 +82,7 @@ REX_EXTERN(sub_826773F0);  // CDynamicListDataSource ctor
 REX_EXTERN(sub_82678460);  // CDynamicListDataSource::AddItem
 REX_EXTERN(sub_828B5AA8);  // vector<T*>::push_back
 REX_EXTERN(sub_824BEEF0);  // CDataSrcDataItem::SetValue(id)
+REX_EXTERN(sub_826D3250);  // TRef<IDisplayString> assign (this, const TRef*): AddRef the new, Release the old
 REX_EXTERN(sub_82626E28);  // spinner list: select row (list, index, 1)
 REX_EXTERN(sub_82360908);  // text element: set text (TRef*)
 REX_EXTERN(sub_824B2350);  // header present?
@@ -358,6 +361,42 @@ void FollowPreset(Guest& g, uint32_t screen, bool moved_by_player) {
   const uint32_t list = Load32(base, screen + 0x190);
   if (list) g.CallVirtual(list + 0x6C, 0x28, {list + 0x6C});
   PollRows(base);
+}
+
+// KEYBOARD + MOUSE's KEY BINDINGS row: its value is the count of actions off the layout's keys
+// ("n CHANGED"), which the bindings screen changes while the page stays up (and the KEYBOARD LAYOUT row with it). The
+// row has one choice, so the spinner never steps (and the scene hides its arrows, game\kbm_keyboard.cpp); that
+// choice's text is rewritten whenever the count differs from the one shown - after the screen saves, after the
+// layout row moves - in the value list's only item (CDynamicListDataSource: items of 0x38 bytes from +0x18, the label
+// TRef at +0xC, assigned with sub_826D3250 as AddItem does), then the list redraws its rows.
+void KeepBindingsValue(Guest& g, uint32_t screen) {
+  const std::string text = fm4::settings::KeyBindingsValue(fm4::keyboard_input::ChangedCount());
+  uint32_t object = 0;
+  {
+    std::lock_guard lock(g_mutex);
+    if (g_page->page != Page::kControls || fm4::settings::KeyBindingsRow() >= g_rows.size()) return;
+    const Row& row = g_rows[fm4::settings::KeyBindingsRow()];
+    if (row.choices.size() == 1 && row.choices[0] == text) return;
+    object = row.object;
+  }
+  if (!object) return;
+  const uint8_t* base = g.base();
+  const uint32_t source = Load32(base, object + 0x4);
+  const uint32_t first = source ? Load32(base, source + 0x18) : 0;
+  if (!first || Load32(base, source + 0x1C) - first != 0x38) return;  // one item
+  const uint32_t label = g.String(text);
+  g.Call(sub_826D3250, {first + 0xC, g.Slot(label)});
+  g.Reset();
+  g.Release(label);
+  {
+    std::lock_guard lock(g_mutex);
+    if (fm4::settings::KeyBindingsRow() < g_rows.size() && g_rows[fm4::settings::KeyBindingsRow()].object == object) {
+      g_rows[fm4::settings::KeyBindingsRow()].choices = {text};
+    }
+  }
+  REXLOG_INFO("[pc-settings] KEY BINDINGS: {}", text);
+  const uint32_t list = Load32(base, screen + 0x190);
+  if (list) g.CallVirtual(list + 0x6C, 0x28, {list + 0x6C});
 }
 
 void SetTitle(Guest& g, uint32_t screen) {
@@ -649,6 +688,10 @@ REX_HOOK_RAW(sub_8253D878) {
   if (!ours) fm4::pause_hud::OnInput(base, screen);
   // GAMEPLAY's credit line under its rows (app\gameplay_credit.h), while the page is up.
   if (ours && CurrentPage().page == Page::kGameplay) fm4::gameplay_credit::Show();
+  if (ours && CurrentPage().page == Page::kControls) {
+    Guest g(ctx, base);
+    KeepBindingsValue(g, screen);
+  }
   if (ours && PollRows(base)) {
     Guest g(ctx, base);
     FollowPreset(g, screen, true);
@@ -708,7 +751,7 @@ REX_HOOK_RAW(sub_82523DA0) {
   // SAVE on PC GRAPHICS's RUN BENCHMARK row also starts the benchmark, on DIAGNOSTICS's DELETE
   // LOGS AND REPORTS row deletes them: the focused row is the list's selected index (+0x6C +0xEC)
   // into the rows shown (the model's vector at +0x18, ShowRows).
-  bool benchmark = false, delete_logs = false;
+  bool benchmark = false, delete_logs = false, key_bindings = false;
   {
     std::lock_guard lock(g_mutex);
     const uint32_t list = Load32(base, screen + 0x190), model = Load32(base, screen + 0x194);
@@ -721,6 +764,15 @@ REX_HOOK_RAW(sub_82523DA0) {
     };
     benchmark = g_page->page == Page::kGraphics && focused(fm4::settings::BenchmarkRow());
     delete_logs = g_page->page == Page::kDiagnostics && focused(fm4::settings::DeleteLogsRow());
+    key_bindings = g_page->page == Page::kControls && focused(fm4::settings::KeyBindingsRow());
+  }
+  // SAVE on KEYBOARD + MOUSE's KEY BINDINGS row: the bindings screen opens over the page, which
+  // stays up as it is (nothing saved, nothing closed; its other rows keep their previews for its own SAVE / CANCEL).
+  // The screen saves the bindings itself; the row's value follows (KeepBindingsValue).
+  if (key_bindings) {
+    REXLOG_INFO("[pc-settings] screen {:08X}: KEY BINDINGS", screen);
+    fm4::keybind_dialog::Open();
+    return;
   }
   // Rows applied at SAVE take their choice now, once, before the values are written (ApplyOnSave
   // and Save run on the UI thread in call order).
@@ -791,6 +843,7 @@ REX_HOOK_RAW(sub_8253CF10) {
   const uint32_t list = Load32(base, screen + 0x190);
   if (list) g.CallVirtual(list + 0x6C, 0x28, {list + 0x6C});
   base[screen + 0x198] = 1;
+  KeepBindingsValue(g, screen);  // RESET TO DEFAULT leaves the key bindings as they are
   PollRows(base);
   FollowPreset(g, screen, false);
   ShowRows(g, screen, true);

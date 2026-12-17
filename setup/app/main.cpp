@@ -28,6 +28,10 @@
 // --refresh-strings (tests): the step an FM4ever update runs after the game code, without the window: the
 // manufacturer logos and career opponents made again when the installed strings pack is missing or behind (no
 // question asked); exit 1 only when it ran and failed (the install is left as it was).
+// --move-packs=<with-saves|next-to-game|folder> (tests): the packs folder moved as the Install type page's card
+// does, without the window; exit 0 moved, 1 failed or refused (nothing changed), 2 already there.
+// --uninstall=<keep-saves|delete-saves> (tests): the uninstall as its page does, without the window (a portable
+// install's saves are deleted with delete-saves, never copied out); exit 0 when it ran.
 // --jobs=<n> (debugging): the install's and the arcade step's jobs at once (default: every core). --jobs=1 runs
 // every step one after another, one job at a time, as setup did before (the game code, then the cars, then the tracks).
 // FM4SETUP_FAKE_RELEASE (development build only): a made-up GitHub /releases/latest reply
@@ -152,6 +156,7 @@ int RunShots(SDL_GPUDevice* gpu, SDL_Window* window, const std::filesystem::path
        {{P::kInstall, D::kNone, 0, "install"}, {P::kGame, D::kNone, 0, "game"}, {P::kProfile, D::kNone, 0, "profile-new"},
         {P::kProfile, D::kNone, 2, "profile-later"}, {P::kContent, D::kNone, 0, "content"}, {P::kSave, D::kNone, 0, "save"},
         {P::kInstall, D::kReadOnly, 0, "dlg-readonly"}, {P::kContent, D::kSpace, 0, "dlg-space"},
+        {P::kGame, D::kUpdateHelp, 0, "dlg-update-help"},
         {P::kInstall, D::kNone, 0, "install-end", true}, {P::kGame, D::kNone, 0, "game-end", true},
         {P::kProfile, D::kNone, 0, "profile-new-end", true}, {P::kSave, D::kNone, 0, "save-end", true},
         // The game's language: the list open.
@@ -171,7 +176,17 @@ int RunShots(SDL_GPUDevice* gpu, SDL_Window* window, const std::filesystem::path
         // The update checker's first-run question on the first page, and the setting.
         {P::kOptions, D::kNone, 0, "options"},
         {P::kInstall, D::kNone, 0, "update-ask-install", false, 0, 0, 1},
-        {P::kInstall, D::kNone, 0, "update-ask-install-end", true, 0, 0, 1}}},
+        {P::kInstall, D::kNone, 0, "update-ask-install-end", true, 0, 0, 1},
+        // The packs folder's card on a made-up install, scrolled to it: the choices, asking (a removable drive),
+        // moving, moved, not enough space, the drive not connected, asking (a network drive).
+        {P::kInstall, D::kNone, 0, "packs-1-choice", true, 0, 0, 0, -1, ShotSpec::kUNone, 0, false, 1},
+        {P::kInstall, D::kNone, 0, "packs-2-ask-removable", true, 0, 0, 0, -1, ShotSpec::kUNone, 0, false, 2},
+        {P::kInstall, D::kNone, 0, "packs-3-moving", true, 0, 0, 0, -1, ShotSpec::kUNone, 0, false, 3},
+        {P::kInstall, D::kNone, 0, "packs-4-done", true, 0, 0, 0, -1, ShotSpec::kUNone, 0, false, 4},
+        {P::kInstall, D::kNone, 0, "packs-5-no-space", true, 0, 0, 0, -1, ShotSpec::kUNone, 0, false, 5},
+        {P::kInstall, D::kNone, 0, "packs-6-missing", true, 0, 0, 0, -1, ShotSpec::kUNone, 0, false, 6},
+        {P::kInstall, D::kNone, 0, "packs-7-ask-network", true, 0, 0, 0, -1, ShotSpec::kUNone, 0, false, 7},
+        {P::kInstall, D::kNone, 0, "packs-8-portable", true, 0, 0, 0, -1, ShotSpec::kUNone, 0, false, 8}}},
       {"found",
        {u8(repo / "Game Files"), u8(repo / "data" / "dlc"), u8(repo / "Original FM4 save")},
        false,
@@ -210,6 +225,8 @@ int RunShots(SDL_GPUDevice* gpu, SDL_Window* window, const std::filesystem::path
         {P::kDlss, D::kNone, 0, "dlss-no-nvidia", false, 0, 3},
         {P::kDlss, D::kNone, 0, "dlss-unverified", false, 0, 4},
         {P::kDlss, D::kNone, 0, "dlss-running", false, 0, 5},
+        {P::kDlss, D::kNone, 0, "dlss-downloading", false, 0, 6},
+        {P::kDlss, D::kNone, 0, "dlss-download-failed", false, 0, 7},
         // Custom music: the Music folder, a chosen one, one without songs, one gone, the game running, counting.
         {P::kMusic, D::kNone, 0, "music", false, 0},
         {P::kMusic, D::kNone, 0, "music-chosen", false, 1},
@@ -456,7 +473,10 @@ int main(int argc, char** argv) {
   std::string shots, update_from;
   bool install_game = false, install_optional = false, install_arcade = false, refresh_strings = false;
   bool finish_headless = false, update_latest = false;
+  std::string move_packs, uninstall;  // --move-packs=<where>, --uninstall=<saves> (tests)
   for (int i = 1; i < argc; ++i) {
+    if (std::strncmp(argv[i], "--move-packs=", 13) == 0) move_packs = argv[i] + 13;
+    if (std::strncmp(argv[i], "--uninstall=", 12) == 0) uninstall = argv[i] + 12;
     if (std::strncmp(argv[i], "--update-from=", 14) == 0) update_from = argv[i] + 14;
     if (std::strcmp(argv[i], "--finish-update") == 0) options.finish_update = true;
     if (std::strncmp(argv[i], "--update-downloaded=", 20) == 0) options.update_downloaded = std::strtoull(argv[i] + 20, nullptr, 10);
@@ -506,7 +526,10 @@ int main(int argc, char** argv) {
   // rename fails (Windows: a setup that is closing still has it open), this one's lines follow its.
   static FILE* setup_log = nullptr;
   {
-    const std::filesystem::path logs = fm4setup::DefaultInstallPaths(fm4setup::ExecutableFolder()).logs;
+    // A --shots run's log goes into its own output folder (the pictures' folder), never the install's logs folder.
+    const std::filesystem::path logs =
+        fm4setup::SetupLogFolder(fm4setup::ExecutableFolder(), shots.empty() ? std::filesystem::path()
+                                                                             : fm4setup::PathFromUtf8(shots));
     std::error_code ec;
     std::filesystem::create_directories(logs, ec);
     const std::filesystem::path file = logs / "fm4ever-setup.log";
@@ -666,7 +689,8 @@ int main(int argc, char** argv) {
     return rc;
   }
 
-  if (install_game || install_optional || install_arcade || refresh_strings || update_headless) {
+  if (install_game || install_optional || install_arcade || refresh_strings || update_headless || !move_packs.empty() ||
+      !uninstall.empty()) {
     options.no_update_check = true;
     options.headless_update = update_headless;
     int rc = 1;
@@ -681,6 +705,10 @@ int main(int argc, char** argv) {
 #endif
         rc = !update_from.empty() ? headless_app.AutoUpdateFrom(fm4setup::PathFromUtf8(update_from), &report)
                                   : headless_app.AutoFinishUpdate(&report);
+      } else if (!move_packs.empty()) {
+        rc = headless_app.AutoMovePacks(move_packs, &report);
+      } else if (!uninstall.empty()) {
+        rc = headless_app.AutoUninstall(uninstall, &report);
       } else {
         rc = (install_game       ? headless_app.AutoInstallGame(&report)
               : install_optional ? headless_app.AutoInstallOptional(&report)

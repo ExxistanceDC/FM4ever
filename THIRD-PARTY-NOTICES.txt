@@ -10150,8 +10150,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 Version:  4.0, Inter SemiBold (Inter-SemiBold.ttf, unmodified), vendored in FM4ever
           (renderer/thirdparty/inter)
 Source:   https://github.com/rsms/inter
-In:       FM4ever.exe (embedded: the performance overlay's text); art/prompts (the letters of the
-          controller pictures' labels, the bumper tabs and the keyboard keys)
+In:       FM4ever.exe (embedded: the performance overlay's text, and the keyboard keys' letters
+          drawn while the game runs); art/prompts (the letters of the controller pictures' labels,
+          the bumper tabs and the keyboard keys, art/prompts/keycaps among them)
 Licence:  SIL Open Font License, Version 1.1 (no Reserved Font Name)
 
 Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
@@ -10285,8 +10286,7 @@ Version:  1.5A, the PlayStation and Nintendo Switch icons, recoloured by FM4ever
           symbols (arrows, Enter, Backspace, Tab, Shift, Space), on keys drawn by FM4ever
 Source:   https://kenney.nl/assets/input-prompts
 In:       art/prompts/playstation, art/prompts/nintendo, art/prompts/nintendo_swap (the button
-          icons); art/prompts/keyboard, art/prompts/keyboard_race,
-          art/prompts/keyboard_race_nonumpad, art/prompts/keyboard_camera (the keyboard keys)
+          icons); art/prompts/keyboard, art/prompts/keycaps (the keyboard keys)
 Licence:  Creative Commons Zero (CC0 1.0, public domain dedication)
 
 Input Prompts (1.5A)

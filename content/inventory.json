@@ -6766,6 +6766,30 @@
    ["XMediaFacade_default.xex", 2662400, "efd7cab4b0c585517d6240ee12acf26a8354410f"],
    ["default.xex", 15187968, "1ca072e3eed1000112446faaabc30498cf56917f"]
   ]
+  },
+  {
+   "id": "fm4.tu8.eu",
+   "edition_of": "fm4.tu8",
+   "game": "fm4",
+   "kind": "title_update",
+   "display_name": "Forza Motorsport 4 Title Update (Europe / Australia, final)",
+   "short_name": "European / Australian",
+   "size": 8245248,
+   "sha1": "1078cd0e67477ed7ae709fda21ce9f6c78ecd476",
+   "title_id": "4D530910",
+   "media_id": "61D62D9F",
+   "version": "0.0.3.9",
+   "file_name": "tu00000009_00000000",
+   "contains": {
+    "default.xexp": "B2550731E4A1185AB585A2CD71F2FBF60A56825A",
+    "media.zip": "014B4B1077D3210C8FEFEDB34D446CD2A956B5AB"
+   },
+   "files_from": "fm4.tu8",
+   "files_changed": [
+   ["SpeechFacade_default.xexp", 452608, "206e15cf987adaf294b9cb34be75e9f860b1befc"],
+   ["XMediaFacade_default.xexp", 452608, "a8d0166cbe20ddf0e14d61c26695c3844b5ac7ac"],
+   ["default.xexp", 1368064, "b2550731e4a1185ab585a2cd71f2fbf60a56825a"]
+  ]
   }
  ],
  "ports": [
@@ -6776,7 +6800,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000614",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "FOR_ShelbyGT500_13",
@@ -6785,8 +6810,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000611",
-   "rev": 3,
-   "rev_note": "The body now collides with walls and other cars.",
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_GT500_EngAmb.fsb",
@@ -6803,7 +6828,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005d0",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "EAE_Speedster_12",
@@ -6812,8 +6838,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005e7",
-   "rev": 2,
-   "rev_note": "The body now collides with walls and other cars.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "12N2_VanWallV12_Exh.fsb",
@@ -6830,8 +6856,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005f0",
-   "rev": 3,
-   "rev_note": "The race rear wing is black, not body colour, and no bumper shadow stays on the body when the bumpers are removed."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars. Backfire flames now shoot straight back from the exhaust instead of sideways. Aftermarket rims no longer show the tyre inside the rim; they are drawn at the car's own 10-inch size and sit flush with the tyres."
   },
   {
    "media": "KOE_CCXR_09",
@@ -6840,8 +6866,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005f1",
-   "rev": 3,
-   "rev_note": "The body now collides with walls and other cars."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "MIN_Coopers_11",
@@ -6850,8 +6876,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005ee",
-   "rev": 3,
-   "rev_note": "The body now collides with walls and other cars."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "VW_BEETLE_68",
@@ -6860,8 +6886,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005f3",
-   "rev": 4,
-   "rev_note": "No bumper shadow stays on the body when the bumpers are removed.",
+   "rev": 5,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "4N0_VWBug_EngAmb.fsb",
@@ -6900,8 +6926,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005f4",
-   "rev": 4,
-   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
+   "rev": 5,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "LOT_EVORAS_11",
@@ -6910,8 +6936,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005f6",
-   "rev": 3,
-   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "CHE_CORVETTEGSC_10",
@@ -6920,8 +6946,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000622",
-   "rev": 3,
-   "rev_note": "The race front bumper's tow hook is red, not grey, with or without a livery."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "BEN_CONTINENTALGT_11",
@@ -6930,8 +6956,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000629",
-   "rev": 3,
-   "rev_note": "The body now collides with walls and other cars.",
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "5T3_TurboHeavyAmb.fsb",
@@ -6949,8 +6975,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d530910480005fe",
-   "rev": 3,
-   "rev_note": "The body now collides with walls and other cars."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "BMW_Z4sDrive28i_12",
@@ -6959,8 +6985,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d5309104800062a",
-   "rev": 4,
-   "rev_note": "The race front bumper's tow hook is red, not blue, with or without a livery.",
+   "rev": 5,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "4T2_S15_EngAmb.fsb",
@@ -6977,8 +7003,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000600",
-   "rev": 4,
-   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
+   "rev": 5,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "5T3_TurboHeavyInt.fsb",
@@ -6999,8 +7025,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000601",
-   "rev": 4,
-   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
+   "rev": 5,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "5T3_TurboHeavyInt.fsb",
@@ -7021,8 +7047,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d5309104800062b",
-   "rev": 2,
-   "rev_note": "The body now collides with walls and other cars."
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "MAS_MC12Corsa_08",
@@ -7031,8 +7057,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d5309104800062c",
-   "rev": 3,
-   "rev_note": "The body now collides with walls and other cars."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "MER_S65AMG_12",
@@ -7041,8 +7067,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000604",
-   "rev": 3,
-   "rev_note": "The body now collides with walls and other cars."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "FIA_595_68",
@@ -7051,8 +7077,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000609",
-   "rev": 2,
-   "rev_note": "The body now collides with walls and other cars.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars. Aftermarket rims no longer show the tyre inside the rim; they are drawn at the car's own 12-inch size and, like the stock wheels, sit flush with the tyres.",
    "fm4_bank_needs": [
     {
      "bank": "2N1_Ducati998_EngAmb.fsb",
@@ -7081,8 +7107,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d5309104800060f",
-   "rev": 3,
-   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "AUD_R8GTSpyder_12",
@@ -7091,8 +7117,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000610",
-   "rev": 3,
-   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "CHR_JeepGCSRT8_12",
@@ -7101,8 +7127,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000612",
-   "rev": 4,
-   "rev_note": "The body now collides with walls and other cars. The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 5,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "DOD_ViperSRT10ACRX_12",
@@ -7111,8 +7137,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000613",
-   "rev": 3,
-   "rev_note": "The race front bumper's lip ends are black, not white, and its tow hook is red, with or without a livery.",
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "make": 104,
@@ -7129,8 +7155,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000615",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "8N3_PanozB_Exh.fsb",
@@ -7154,8 +7180,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d5309104800062d",
-   "rev": 2,
-   "rev_note": "The body now collides with walls and other cars."
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "INF_IPLGCoupe_12",
@@ -7164,8 +7190,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d5309104800062e",
-   "rev": 2,
-   "rev_note": "The body now collides with walls and other cars."
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "BMW_M6_13",
@@ -7174,8 +7200,8 @@
    "source": "fh1.disc",
    "install_default": true,
    "package": "4d53091048000630",
-   "rev": 2,
-   "rev_note": "The body now collides with walls and other cars.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "5T3_TurboHeavyAmb.fsb",
@@ -7193,8 +7219,8 @@
    "source": "fh1.dlc.64a1e7aa",
    "install_default": true,
    "package": "4d530910480005d6",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_69Z28_Int.fsb",
@@ -7213,7 +7239,8 @@
    "source": "fh1.dlc.3691de1d",
    "install_default": true,
    "package": "4d530910480005ea",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "2RN3_FBRX7_EngAmb.fsb",
@@ -7251,7 +7278,8 @@
    "other_sources": [
     "fh1.dlc.b75175be"
    ],
-   "rev": 1
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "VW_LCESciroccoR_11",
@@ -7263,8 +7291,8 @@
    "other_sources": [
     "fh1.dlc.b75175be"
    ],
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "sibling": "VW_SciroccoR_11",
@@ -7284,8 +7312,8 @@
    "other_sources": [
     "fh1.dlc.b75175be"
    ],
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_69Z28_Int.fsb",
@@ -7313,8 +7341,8 @@
    "other_sources": [
     "fh1.dlc.b75175be"
    ],
-   "rev": 4,
-   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
+   "rev": 5,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "DOD_LCEChargerSRT8_12",
@@ -7326,8 +7354,8 @@
    "other_sources": [
     "fh1.dlc.b75175be"
    ],
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "sibling": "DOD_ChargerSRT8_12",
@@ -7347,7 +7375,8 @@
    "other_sources": [
     "fh1.dlc.b75175be"
    ],
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "12N2_Murc_Exh.fsb",
@@ -7380,7 +7409,8 @@
    "other_sources": [
     "fh1.dlc.b75175be"
    ],
-   "rev": 1
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "BMW_M3GTS_10",
@@ -7389,7 +7419,8 @@
    "source": "fh1.dlc.aa8f5079",
    "install_default": true,
    "package": "4d5309104800063e",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "FER_599XXEvolution_12",
@@ -7401,8 +7432,8 @@
    "other_sources": [
     "fh1.dlc.b75175be"
    ],
-   "rev": 2,
-   "rev_note": "The hood and boot-lid pins are in the body colour."
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "GUM_ApolloEnraged_12",
@@ -7414,8 +7445,8 @@
    "other_sources": [
     "fh1.dlc.b75175be"
    ],
-   "rev": 3,
-   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them, and the mirror arms now cast their shadow in races."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "LAM_GallardoLP570Spyder_12",
@@ -7424,8 +7455,8 @@
    "source": "fh1.dlc.aa8f5079",
    "install_default": true,
    "package": "4d53091048000641",
-   "rev": 2,
-   "rev_note": "The instrument cluster no longer glows white in daylight, and the Y emblems on the engine-cover stripe are green, white and red.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "sibling": "LAM_GallardoLP570_11",
@@ -7442,7 +7473,8 @@
    "source": "fh1.dlc.dfca0f24",
    "install_default": true,
    "package": "4d53091048000642",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "SHE_1000_12",
@@ -7451,8 +7483,8 @@
    "source": "fh1.dlc.aa8f5079",
    "install_default": true,
    "package": "4d53091048000645",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "FOR_ShelbyGT500LCE_13",
@@ -7461,8 +7493,8 @@
    "source": "fh1.dlc.aa8f5079",
    "install_default": true,
    "package": "4d53091048000633",
-   "rev": 3,
-   "rev_note": "The body now collides with walls and other cars.",
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_GT500_EngAmb.fsb",
@@ -7479,8 +7511,8 @@
    "source": "fh1.dlc.dfca0f24",
    "install_default": true,
    "package": "4d53091048000647",
-   "rev": 2,
-   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them."
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "FER_F12_13",
@@ -7489,7 +7521,8 @@
    "source": "fh1.dlc.bc6f8a24",
    "install_default": true,
    "package": "4d53091048000648",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "BMW_M135i_13",
@@ -7498,8 +7531,8 @@
    "source": "fh1.dlc.4e78f922",
    "install_default": true,
    "package": "4d53091048000655",
-   "rev": 2,
-   "rev_note": "The street rear bumper's diffuser strip is black, not white."
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "FOR_GTX1_06",
@@ -7508,7 +7541,8 @@
    "source": "fh1.dlc.bc6f8a24",
    "install_default": true,
    "package": "4d53091048000657",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "HUM_H1AlphaOpenTop_06",
@@ -7517,8 +7551,8 @@
    "source": "fh1.dlc.bc6f8a24",
    "install_default": true,
    "package": "4d53091048000658",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "FOR_SVTRaptorHALO_12",
@@ -7527,8 +7561,8 @@
    "source": "fh1.dlc.bc6f8a24",
    "install_default": true,
    "package": "4d53091048000659",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_69Z28_Int.fsb",
@@ -7553,8 +7587,8 @@
    "source": "fh1.dlc.dfca0f24",
    "install_default": true,
    "package": "4d53091048000634",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars. The right fog lamp no longer lights up when braking.",
    "fm4_bank_needs": [
     {
      "bank": "8N1_Impala_Int.fsb",
@@ -7571,7 +7605,8 @@
    "source": "fh1.dlc.da1027d3",
    "install_default": false,
    "package": "4d53091048000636",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "sibling": "HON_CivicSi_12",
@@ -7588,8 +7623,8 @@
    "source": "fh1.dlc.da1027d3",
    "install_default": true,
    "package": "4d53091048000638",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "HON_CivicSi_86",
@@ -7598,8 +7633,8 @@
    "source": "fh1.dlc.da1027d3",
    "install_default": true,
    "package": "4d53091048000639",
-   "rev": 2,
-   "rev_note": "The temperature and fuel gauges in the cockpit show as dials again."
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars. Backfire flames now start at the end of the exhaust."
   },
   {
    "media": "TOY_FJCruiser_12",
@@ -7608,8 +7643,8 @@
    "source": "fh1.dlc.3691de1d",
    "install_default": true,
    "package": "4d5309104800063a",
-   "rev": 3,
-   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "sibling": "JEE_Wrangler_12",
@@ -7626,8 +7661,8 @@
    "source": "fh1.dlc.3691de1d",
    "install_default": true,
    "package": "4d5309104800063b",
-   "rev": 2,
-   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "sibling": "SCI_FRS_13",
@@ -7644,8 +7679,8 @@
    "source": "fh1.dlc.64a1e7aa",
    "install_default": true,
    "package": "4d5309104800063c",
-   "rev": 2,
-   "rev_note": "The race front bumper's lower lip is black, not white.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "10N3_ViperACRX_10_Exh.fsb",
@@ -7663,7 +7698,8 @@
    "source": "fh1.dlc.4e78f922",
    "install_default": true,
    "package": "4d53091048000643",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "sibling": "AUD_RS5_11",
@@ -7680,8 +7716,8 @@
    "source": "fh1.dlc.ee8ecc93",
    "install_default": true,
    "package": "4d53091048000644",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_69Z28_Int.fsb",
@@ -7700,8 +7736,8 @@
    "source": "fh1.dlc.64a1e7aa",
    "install_default": true,
    "package": "4d53091048000649",
-   "rev": 2,
-   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "sibling": "AST_Virage_12",
@@ -7718,8 +7754,8 @@
    "source": "fh1.dlc.4e78f922",
    "install_default": true,
    "package": "4d5309104800064a",
-   "rev": 3,
-   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "LAM_Huracan_15",
@@ -7728,8 +7764,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d5309104800064b",
-   "rev": 4,
-   "rev_note": "The race rear wing's end plates are black, not white, and the exhaust tips are a light warm grey metal, not bright chrome.",
+   "rev": 5,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "sibling": "LAM_GallardoLP570_11",
@@ -7746,8 +7782,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d5309104800064c",
-   "rev": 2,
-   "rev_note": "The race rear wing's end plates are black, not white, and the race front bumper's tow hook is red, with or without a livery."
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "FER_LaFerrari_13",
@@ -7756,7 +7792,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d5309104800064d",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "MCL_P1_13",
@@ -7765,8 +7802,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d5309104800064e",
-   "rev": 3,
-   "rev_note": "Cockpit labels and buttons no longer show solid shapes behind them."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "LAM_Veneno_13",
@@ -7775,7 +7812,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d5309104800064f",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "12N2_Murc_Exh.fsb",
@@ -7805,8 +7843,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d53091048000650",
-   "rev": 3,
-   "rev_note": "The street front bumper's lower lip is black, not white, and the street front bumper and rear wing are Hennessey's; the black patches on the body's left door and right sill are gone; the race front bumper's tow hook stays red with a livery."
+   "rev": 4,
+   "rev_note": "The Street Side Skirts are Hennessey's, like the street front bumper and rear wing. Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "VAU_Astra_12",
@@ -7815,7 +7853,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d530910480005d2",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "FOR_MustangBoss302_69",
@@ -7824,7 +7863,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d53091048000651",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "FOR_Capri_74",
@@ -7833,8 +7873,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d53091048000652",
-   "rev": 2,
-   "rev_note": "The Street Front Bumper's Cibie lamp covers are white, not body colour, and no bumper shadow stays on the body when a bumper is removed.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars. Backfire flames now come from the end of the exhaust and shoot straight back.",
    "fm4_bank_needs": [
     {
      "sibling": "FOR_EscortRS1800_77",
@@ -7851,7 +7891,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d53091048000653",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The driver's hands no longer clip through the steering wheel. Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "MAS_Tipo61_60",
@@ -7860,8 +7901,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d53091048000656",
-   "rev": 2,
-   "rev_note": "The race front bumper's headlamp covers are yellow, not red.",
+   "rev": 3,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "sibling": "MAS_300S_57",
@@ -7878,7 +7919,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d530910480005d3",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "4T3_240SX_Exh.fsb",
@@ -7895,8 +7937,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d530910480005b1",
-   "rev": 3,
-   "rev_note": "No bumper shadow stays on the body when a bumper is removed."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars. Both exhaust tips now backfire straight back; one used to fire sideways."
   },
   {
    "media": "JEE_WillysMB_45",
@@ -7905,7 +7947,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d530910480005ae",
-   "rev": 1,
+   "rev": 2,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars. The car now collides with walls and other cars at its actual body, and backfires come from its exhaust pipe instead of behind the car.",
    "fm4_bank_needs": [
     {
      "bank": "4N0_VWBug_EngAmb.fsb",
@@ -7944,8 +7987,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d530910480005ad",
-   "rev": 4,
-   "rev_note": "The race front bumper and race wing are black, not white, and no stock bumper shadow stays on the body when the bumpers are changed or removed.",
+   "rev": 5,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "4N0_VWBug_EngAmb.fsb",
@@ -8081,8 +8124,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d53091048000199",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 4,
+   "rev_note": "The cockpit's metal and carbon finishes now match FM4's own NSX race car."
   },
   {
    "media": "ACU_42_NSX_02",
@@ -8201,7 +8244,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d530910480001fa",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The front splitter is plain carbon, without the green stripes."
   },
   {
    "media": "CHE_31_CorvetteZ06_05",
@@ -8306,8 +8350,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800020f",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 4,
+   "rev_note": "The cockpit's metal and carbon finishes now match FM4's own NSX race car."
   },
   {
    "media": "MAS_35_MC12_05",
@@ -8336,8 +8380,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000215",
-   "rev": 4,
-   "rev_note": "The reversing lamps light up clearly in reverse gear; they were barely visible.",
+   "rev": 5,
+   "rev_note": "The MoTeC dash screen now works.",
    "fm4_bank_needs": [
     {
      "bank": "6N3_GT3R_EngAmb.fsb",
@@ -8373,8 +8417,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d5309104800021f",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The steering wheel screens and shift lights now work."
   },
   {
    "media": "SAL_26_S7R_01",
@@ -8401,8 +8445,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d5309104800022c",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 4,
+   "rev_note": "The steering wheel screen and shift lights now work."
   },
   {
    "media": "TOY_36_Supra_05",
@@ -8495,8 +8539,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d53091048000249",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The steering wheel screen and shift lights now work."
   },
   {
    "media": "POR_5_911GT3RSR_05",
@@ -8580,8 +8624,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000278",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "Backfire flames now come out of both exhaust tips, not the middle of the diffuser."
   },
   {
    "media": "POR_996GT1_98",
@@ -8590,8 +8634,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000281",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "An unused reversing-lamp setting removed; the car looks the same.",
    "fm4_bank_needs": [
     {
      "bank": "6N1_996GT3_EngAmb.fsb",
@@ -8652,8 +8696,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d53091048000400",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "Backfires now come only from the real exhaust; a second flame no longer appears where there is no pipe."
   },
   {
    "media": "POR_45_GT3RSR_08",
@@ -8825,8 +8869,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800043b",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 4,
+   "rev_note": "The steering wheel screens and shift lights now work."
   },
   {
    "media": "TOY_36_SC430_08",
@@ -8855,8 +8899,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000448",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 4,
+   "rev_note": "Backfire flames now shoot straight back from the exhausts instead of sideways."
   },
   {
    "media": "CHE_MonteCarloSSStockCar_07",
@@ -8885,8 +8929,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000463",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks past the driver's seat."
+   "rev": 4,
+   "rev_note": "Backfire flames now come out of the side exhausts, not from under the middle of the car."
   },
   {
    "media": "FOR_01_Falcon_09",
@@ -8905,8 +8949,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800046c",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The dash screen now shows the gear, speed, warning lights and lap times, and the dash shift lights work."
   },
   {
    "media": "PAN_50_LMP01_02",
@@ -8934,8 +8978,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d53091048000476",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 4,
+   "rev_note": "The steering wheel screen now works."
   },
   {
    "media": "CHE_4_CorvetteC6R_07",
@@ -8944,8 +8988,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800047d",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The steering wheel screen and shift lights now work."
   },
   {
    "media": "HOL_39_CommodoreVE_09",
@@ -8954,8 +8998,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800047f",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The dash screen now shows the gear, speed, warning lights and lap times, and the dash shift lights work."
   },
   {
    "media": "HOL_2_CommodoreVE_09",
@@ -8964,8 +9008,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000480",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The dash screen now shows the gear, speed, warning lights and lap times, and the dash shift lights work."
   },
   {
    "media": "HOL_51_CommodoreVE_09",
@@ -8974,8 +9018,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000481",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The dash screen now shows the gear, speed, warning lights and lap times, and the dash shift lights work."
   },
   {
    "media": "FOR_5_FGFalcon_09",
@@ -9094,8 +9138,8 @@
    "source": "fm3.pack.0030",
    "install_default": true,
    "package": "4d5309104800048b",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 4,
+   "rev_note": "The twin exhaust tips are back on the car, and the backfire flames come out of them."
   },
   {
    "media": "AST_ForzaDB9_05",
@@ -9124,8 +9168,8 @@
    "source": "fm3.pack.0030",
    "install_default": true,
    "package": "4d5309104800048e",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks past the driver's seat."
+   "rev": 4,
+   "rev_note": "Backfire flames now come out of the side exhausts, not from under the middle of the car."
   },
   {
    "media": "AUD_ForzaR8V10_10",
@@ -9182,7 +9226,8 @@
    "source": "fm3.pack.0040",
    "install_default": true,
    "package": "4d53091048000520",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "Backfire flames now shoot straight back out of the two exhausts, not sideways out of the bodywork."
   },
   {
    "media": "DOD_ChargerFast7_70",
@@ -9191,8 +9236,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d5309104800053f",
-   "rev": 3,
-   "rev_note": "The body now collides with walls and other cars all round."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "DOD_ChargerFast7_15",
@@ -9201,8 +9246,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d5309104800053d",
-   "rev": 4,
-   "rev_note": "The paint shop (Paint Car, Apply Decals, Tint Windows) no longer gets stuck loading. Vinyls: the car now has its own vinyl sides.",
+   "rev": 5,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "sibling": "DOD_ChargerSRT8_12",
@@ -9219,8 +9264,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d5309104800052c",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "8N3_PanozB_Exh.fsb",
@@ -9244,8 +9289,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d53091048000529",
-   "rev": 5,
-   "rev_note": "The paint shop (Paint Car, Apply Decals, Tint Windows) no longer gets stuck loading. The in-car shot of the race countdown now looks over the steering wheel. Vinyls: the car now has its own vinyl sides."
+   "rev": 6,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars. Backfire flames now shoot backwards from the exhausts instead of sideways."
   },
   {
    "media": "PLY_CudaFast7_70",
@@ -9254,8 +9299,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d53091048000523",
-   "rev": 5,
-   "rev_note": "The paint shop (Paint Car, Apply Decals, Tint Windows) no longer gets stuck loading. The in-car shot of the race countdown now looks over the steering wheel. Vinyls: the car now has its own vinyl sides."
+   "rev": 6,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "JEE_WranglerFast7_13",
@@ -9264,8 +9309,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d53091048000517",
-   "rev": 4,
-   "rev_note": "The body now collides with walls and other cars all round. The in-car shot of the race countdown now looks over the steering wheel.",
+   "rev": 5,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_69Z28_Int.fsb",
@@ -9290,8 +9335,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d53091048000508",
-   "rev": 4,
-   "rev_note": "The body now collides with walls and other cars all round. The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 5,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "TOY_SupraFast7_98",
@@ -9300,8 +9345,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d53091048000507",
-   "rev": 3,
-   "rev_note": "A rear bumper option shows Toyota in the upgrade shop instead of the HPD logo."
+   "rev": 4,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
   },
   {
    "media": "MAS_GhibliFast7_14",
@@ -9310,8 +9355,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d53091048000506",
-   "rev": 4,
-   "rev_note": "The paint shop (Paint Car, Apply Decals, Tint Windows) no longer gets stuck loading. Vinyls: the car now has its own vinyl sides.",
+   "rev": 5,
+   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
    "fm4_bank_needs": [
     {
      "bank": "6T2_335i_Int.fsb",
@@ -9337,8 +9382,8 @@
    "source_files": [
     "media/pcfamily/cars/por_caymangts_15.zip"
    ],
-   "rev": 8,
-   "rev_note": "The body now collides with walls and other cars more closely, nose and tail.",
+   "rev": 9,
+   "rev_note": "The bonnet camera now sits where Forza Motorsport 4 places it on its own cars, just above the windscreen's base.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9374,8 +9419,8 @@
    "source_files": [
     "media/pcfamily/cars/acu_nsx_16.zip"
    ],
-   "rev": 10,
-   "rev_note": "The body now collides with walls and other cars more closely, nose and tail.",
+   "rev": 11,
+   "rev_note": "The bonnet camera now sits where Forza Motorsport 4 places it on its own cars, just above the windscreen's base.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9448,8 +9493,8 @@
    "source_files": [
     "media/pcfamily/cars/lam_huracanp_18.zip"
    ],
-   "rev": 6,
-   "rev_note": "The brake discs now turn on the wheel's axis: the callipers no longer wobble in motion.",
+   "rev": 7,
+   "rev_note": "The bonnet camera sits lower and further forward, so a strip of the bonnet shows.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9485,8 +9530,8 @@
    "source_files": [
     "media/pcfamily/cars/che_corvette_20.zip"
    ],
-   "rev": 5,
-   "rev_note": "The body now collides with walls and other cars more closely, nose and tail.",
+   "rev": 6,
+   "rev_note": "The bonnet camera now sits where Forza Motorsport 4 places it on its own cars, just above the windscreen's base.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9522,8 +9567,8 @@
    "source_files": [
     "media/pcfamily/cars/mer_amgone_21.zip"
    ],
-   "rev": 9,
-   "rev_note": "The body now collides with walls and other cars more closely, nose and tail.",
+   "rev": 10,
+   "rev_note": "The bonnet camera now sits where Forza Motorsport 4 places it on its own cars, just above the windscreen's base.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9559,8 +9604,8 @@
    "source_files": [
     "media/pcfamily/cars/lot_emira_23.zip"
    ],
-   "rev": 10,
-   "rev_note": "The brake discs now turn on the wheel's axis: the callipers no longer wobble in motion.",
+   "rev": 11,
+   "rev_note": "The bonnet camera now sits where Forza Motorsport 4 places it on its own cars, just above the windscreen's base.",
    "own_sound": true,
    "fm4_bank_needs": [
     {

@@ -608,14 +608,18 @@ class GameMessageBox final : public rex::kernel::xam::MessageBoxUI {
       highlight_ = (highlight_ + step + count) % count;
     }
     bool chosen = pad_.Pressed(X_INPUT_GAMEPAD_A);
-    if (ImGui::IsKeyPressed(ImGuiKey_UpArrow) || ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) {
-      highlight_ = (highlight_ + count - 1) % count;
-    }
-    if (ImGui::IsKeyPressed(ImGuiKey_DownArrow) || ImGui::IsKeyPressed(ImGuiKey_RightArrow)) {
-      highlight_ = (highlight_ + 1) % count;
-    }
-    if (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)) {
-      chosen = true;
+    // The arrows and Enter as such only without the keyboard's pad (with it, the D-pad's and A's keys reach the pad
+    // by the bindings, read above).
+    if (FixedKeys()) {
+      if (ImGui::IsKeyPressed(ImGuiKey_UpArrow) || ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) {
+        highlight_ = (highlight_ + count - 1) % count;
+      }
+      if (ImGui::IsKeyPressed(ImGuiKey_DownArrow) || ImGui::IsKeyPressed(ImGuiKey_RightArrow)) {
+        highlight_ = (highlight_ + 1) % count;
+      }
+      if (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)) {
+        chosen = true;
+      }
     }
     // FM4's menu sounds: a move (the buttons wrap round: no end sound); the choice below.
     if (highlight_ != was) ui_sound::Focus(true);
@@ -677,6 +681,7 @@ class GameMessageBox final : public rex::kernel::xam::MessageBoxUI {
   std::string title_, text_;
   std::vector<std::string> buttons_;
   int highlight_ = 0;
+  keyboard_input::MenuKeysPage menu_keys_;  // the keyboard is the menus' while the box shows
   PadReader pad_;
   FontFollower fonts_;
   Repeat repeat_;

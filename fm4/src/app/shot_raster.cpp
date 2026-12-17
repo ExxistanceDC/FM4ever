@@ -104,8 +104,17 @@ void Rasterize(const Capture& cap, uint32_t width, uint32_t height, std::vector<
   // The tie rule: an edge on a pixel centre belongs to the triangle seeing it one way round.
   auto owns = [](const V& a, const V& b) { return b.y > a.y || (b.y == a.y && b.x > a.x); };
   const bool vector_texts = !cap.texts.empty();
+  // The texts in their places among the triangles (in the order drawn; one with no place after them all).
+  std::vector<size_t> text_order(cap.texts.size());
+  for (size_t i = 0; i < text_order.size(); ++i) text_order[i] = i;
+  std::stable_sort(text_order.begin(), text_order.end(),
+                   [&](size_t a, size_t b) { return cap.texts[a].order < cap.texts[b].order; });
+  size_t next_text = 0;
   for (const Capture::Triangle& t : cap.triangles) {
-    if (vector_texts && t.picture >= 0 && t.picture == cap.text_picture) continue;  // drawn from the font below
+    while (next_text < text_order.size() && cap.texts[text_order[next_text]].order <= t.order) {
+      DrawVectorText(cap.texts[text_order[next_text++]], scale, ox, oy, width, height, rgb);
+    }
+    if (vector_texts && t.picture >= 0 && t.picture == cap.text_picture) continue;  // drawn from the font
     V p0 = vertex(t.a), p1 = vertex(t.b), p2 = vertex(t.c);
     float area = edge(p0, p1, p2.x, p2.y);
     if (area == 0.0f) continue;
@@ -144,7 +153,7 @@ void Rasterize(const Capture& cap, uint32_t width, uint32_t height, std::vector<
       }
     }
   }
-  for (const Capture::VectorText& t : cap.texts) DrawVectorText(t, scale, ox, oy, width, height, rgb);
+  while (next_text < text_order.size()) DrawVectorText(cap.texts[text_order[next_text++]], scale, ox, oy, width, height, rgb);
 }
 
 }  // namespace fm4::shot_raster

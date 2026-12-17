@@ -19,12 +19,15 @@
 #include <mutex>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 #include <rex/cvar.h>
 #include <rex/hook.h>
 #include <rex/logging.h>
 
+#include "app/key_prompt_art.h"
+#include "app/key_prompts.h"
 #include "app/pad_style.h"
 #include "game/guest_call.h"
 #include "game/offline_achievements_text.h"
@@ -48,9 +51,14 @@ constexpr uint16_t Hash(std::string_view name) {
 static_assert(Hash("IDS_TokenCost") == 0xF915);  // carflow.str's key for it
 
 // A replacement in a string: the English words, and what they read per style (PlayStation, Nintendo,
-// Nintendo with SWAP A / B - null = as Nintendo; Xbox - null = the game's words; the keyboard: its
-// menu keys, which the free cameras share - null = the game's words -, and in a race, per layout - null = as the
-// menus, the no-numpad layout null = as the numpad one).
+// Nintendo with SWAP A / B - null = as Nintendo; Xbox - null = the game's words; the keyboard - null =
+// the game's words).
+// The keyboard's words follow the key bindings: a template whose {a}, {rt}, {ls4} ... are the
+// keys in force (app\key_prompts.h FillWords; the menus' keys, which the free cameras share, or with kRaceKeys a
+// race's in the KEYBOARD LAYOUT in force). The opening race's tips (kTip) keep the fixed words per set
+// instead - the menus', and in a race per layout, null = as the menus, the no-numpad layout null = as the numpad one
+// (the tips stay on the default keys; no one can rebind before that race).
+constexpr uint8_t kTip = 1, kRaceKeys = 2;
 struct Words {
   const char* from;
   const char* playstation;
@@ -60,6 +68,7 @@ struct Words {
   const char* keyboard = nullptr;
   const char* keyboard_race = nullptr;
   const char* keyboard_race_nonumpad = nullptr;
+  uint8_t kind = 0;  // kTip, kRaceKeys
 };
 struct Entry {
   uint16_t id;
@@ -69,43 +78,43 @@ struct Entry {
 // (table: IDS name; the English text, abridged)
 const Entry kEntries[] = {
     // CarExperience: "To explore another car, press START to bring up the Autovista menu."
-    {Hash("IDS_Explore_Description"), {"press START", "press OPTIONS", "press +", nullptr, nullptr, "press V"}},
+    {Hash("IDS_Explore_Description"), {"press START", "press OPTIONS", "press +", nullptr, nullptr, "press {start}"}},
     // CarExperience: "To interact with the car, press the A button or pull the RIGHT TRIGGER."
     {Hash("IDS_Interact_Description1"),
      {"press the A button or pull the RIGHT TRIGGER", "press the Cross button or pull R2",
-      "press the B button or pull ZR", "press the A button or pull ZR", nullptr, "press Enter or ="}},
+      "press the B button or pull ZR", "press the A button or pull ZR", nullptr, "press {a} or {rt}"}},
     // CarExperience: "To exit the car, press the LEFT STICK (lean out) or press the B button."
     {Hash("IDS_Look_Description1"),
      {"or press the B button", "or press the Circle button", "or press the A button",
-      "or press the B button", nullptr, "or press Esc"}},
+      "or press the B button", nullptr, "or press {b}"}},
     {Hash("IDS_Look_Description1"), {"press the LEFT STICK (lean out)", "press L3 (lean out)",
-                                     "press the LEFT STICK (lean out)", nullptr, nullptr, "press ; (lean out)"}},
+                                     "press the LEFT STICK (lean out)", nullptr, nullptr, "press {ls_press} (lean out)"}},
     // CarExperience (Autovista): the sticks, with the keyboard only (every pad has them).
     {Hash("IDS_Interact_Description2"),
-     {"The RIGHT STICK can be used", nullptr, nullptr, nullptr, nullptr, "The mouse or I J K L can be used"}},
-    {Hash("IDS_Getin_Description"), {"Push forward on the LEFT STICK", nullptr, nullptr, nullptr, nullptr, "Press W"}},
-    {Hash("IDS_Move_Description2"), {"Use the RIGHT STICK", nullptr, nullptr, nullptr, nullptr, "Use the mouse or I J K L"}},
-    {Hash("IDS_Move_Description1"), {"Use the LEFT STICK", nullptr, nullptr, nullptr, nullptr, "Use W A S D"}},
+     {"The RIGHT STICK can be used", nullptr, nullptr, nullptr, nullptr, "The mouse or {rs4} can be used"}},
+    {Hash("IDS_Getin_Description"), {"Push forward on the LEFT STICK", nullptr, nullptr, nullptr, nullptr, "Press {ls_up}"}},
+    {Hash("IDS_Move_Description2"), {"Use the RIGHT STICK", nullptr, nullptr, nullptr, nullptr, "Use the mouse or {rs4}"}},
+    {Hash("IDS_Move_Description1"), {"Use the LEFT STICK", nullptr, nullptr, nullptr, nullptr, "Use {ls4}"}},
     {Hash("IDS_Look_Description2"),
-     {"with the RIGHT STICK", nullptr, nullptr, nullptr, nullptr, "with the mouse or I J K L"}},
+     {"with the RIGHT STICK", nullptr, nullptr, nullptr, nullptr, "with the mouse or {rs4}"}},
     // InGame: "USE THE LEFT STICK TO STEER THE CAR." (the keyboard only; a race's tip).
-    {Hash("IDS_Steering_Message"), {"THE LEFT STICK", nullptr, nullptr, nullptr, nullptr, nullptr, "A AND D"}},
+    {Hash("IDS_Steering_Message"), {"THE LEFT STICK", nullptr, nullptr, nullptr, nullptr, nullptr, "A AND D", nullptr, kTip}},
     // Telemetry: "PRESS D-PAD DOWN TO EXIT" (the keyboard only; in a race).
-    {Hash("IDS_Press_Dpad_Down"), {"D-PAD DOWN", nullptr, nullptr, nullptr, nullptr, nullptr, "DOWN", "BACKSPACE"}},
+    {Hash("IDS_Press_Dpad_Down"), {"D-PAD DOWN", nullptr, nullptr, nullptr, nullptr, "{DPAD_DOWN}", nullptr, nullptr, kRaceKeys}},
     // InGame: "HOLD DOWN THE RIGHT TRIGGER TO GO."
-    {Hash("IDS_Accelerate_Message"), {"THE RIGHT TRIGGER", "R2", "ZR", nullptr, nullptr, "=", "W"}},
+    {Hash("IDS_Accelerate_Message"), {"THE RIGHT TRIGGER", "R2", "ZR", nullptr, nullptr, "=", "W", nullptr, kTip}},
     // InGame: "PRESS THE BACK BUTTON TO CHANGE YOUR VIEW."
     {Hash("IDS_View_Message"), {"THE BACK BUTTON", "THE CREATE BUTTON", "THE MINUS BUTTON", nullptr, nullptr, "C",
-                                  "TAB", "ENTER"}},
+                                  "TAB", "ENTER", kTip}},
     // InGame: "... To select camera and target car, press B and use the replay controls."
     {Hash("IDS_Create_Movie_Message"),
-     {"press B and", "press Circle and", "press A and", "press B and", nullptr, "press Esc and"}},
+     {"press B and", "press Circle and", "press A and", "press B and", nullptr, "press {b} and"}},
     {Hash("IDS_Exporter_Message"),
-     {"press B and", "press Circle and", "press A and", "press B and", nullptr, "press Esc and"}},
+     {"press B and", "press Circle and", "press A and", "press B and", nullptr, "press {b} and"}},
     // Main: "Press the A button to view the Rivals Leaderboards, ..."
     {Hash("IDS_Rivals_Message"),
      {"Press the A button", "Press the Cross button", "Press the B button", "Press the A button", nullptr,
-      "Press Enter"}},
+      "Press {a}"}},
     // Main: "Use your Xbox 360 controller to play Forza Motorsport. ... and accelerate with the controller." (the
     // keyboard's: "Use your keyboard ... with the keys.")
     {Hash("IDS_Loading_ControllerDesc"),
@@ -114,29 +123,29 @@ const Entry kEntries[] = {
     {Hash("IDS_Loading_ControllerDesc"),
      {"with the controller.", nullptr, nullptr, nullptr, nullptr, "with the keys."}},
     // Main: the tab bars' "LB" / "RB" (the whole text).
-    {Hash("IDS_LB"), {"LB", "L1", "L", nullptr, nullptr, "["}},
-    {Hash("IDS_RB"), {"RB", "R1", "R", nullptr, nullptr, "]"}},
+    {Hash("IDS_LB"), {"LB", "L1", "L", nullptr, nullptr, "{lb}"}},
+    {Hash("IDS_RB"), {"RB", "R1", "R", nullptr, nullptr, "{rb}"}},
     // MainMenu: "Press A to start the game." / "To play with controller, press A."
-    {Hash("IDS_A_Start"), {"Press A to", "Press Cross to", "Press B to", "Press A to", nullptr, "Press Enter to"}},
-    {Hash("IDS_Controller_Play"), {"press A.", "press Cross.", "press B.", "press A.", nullptr, "press Enter."}},
+    {Hash("IDS_A_Start"), {"Press A to", "Press Cross to", "Press B to", "Press A to", nullptr, "Press {a} to"}},
+    {Hash("IDS_Controller_Play"), {"press A.", "press Cross.", "press B.", "press A.", nullptr, "press {a}."}},
     // Lobby: "Press A to rename this group."
     {Hash("IDS_OptionBucketNameDesc"),
-     {"Press A to", "Press Cross to", "Press B to", "Press A to", nullptr, "Press Enter to"}},
+     {"Press A to", "Press Cross to", "Press B to", "Press A to", nullptr, "Press {a} to"}},
     // Splitscreen: "Player 2 press the A button."
     {Hash("IDS_P2_Selection_Message"),
      {"press the A button", "press the Cross button", "press the B button", "press the A button", nullptr,
-      "press Enter"}},
+      "press {a}"}},
     // Storefront: the search fields' "PRESS X BUTTON".
-    {Hash("IDS_GamertagDefault"), {"PRESS X BUTTON", "PRESS SQUARE BUTTON", "PRESS Y BUTTON", nullptr, nullptr, "PRESS F"}},
+    {Hash("IDS_GamertagDefault"), {"PRESS X BUTTON", "PRESS SQUARE BUTTON", "PRESS Y BUTTON", nullptr, nullptr, "PRESS {X}"}},
     {Hash("IDS_ManualKeywordDefault"),
-     {"PRESS X BUTTON", "PRESS SQUARE BUTTON", "PRESS Y BUTTON", nullptr, nullptr, "PRESS F"}},
+     {"PRESS X BUTTON", "PRESS SQUARE BUTTON", "PRESS Y BUTTON", nullptr, nullptr, "PRESS {X}"}},
     // Tuning: "If you'd like to remove the setup, press the 'X' button."
-    {Hash("IDS_SetupFileLocked_Remove_Msg"), {"the 'X' button", "the 'Square' button", "the 'Y' button", nullptr, nullptr, "the 'F' key"}},
+    {Hash("IDS_SetupFileLocked_Remove_Msg"), {"the 'X' button", "the 'Square' button", "the 'Y' button", nullptr, nullptr, "the '{x}' key"}},
     // UpgradeAreas: "... Tip: Press the RB button to go to CONVERSION, ..."
     {Hash("IDS_Description_1"),
-     {"Press the RB button", "Press the R1 button", "Press the R button", nullptr, nullptr, "Press ]"}},
+     {"Press the RB button", "Press the R1 button", "Press the R button", nullptr, nullptr, "Press {rb}"}},
     {Hash("IDS_Description_3"),
-     {"Press the RB button", "Press the R1 button", "Press the R button", nullptr, nullptr, "Press ]"}},
+     {"Press the RB button", "Press the R1 button", "Press the R button", nullptr, nullptr, "Press {rb}"}},
     // MyProfile (the CONTROLLER page): "REWIND ON BACK"
     {Hash("IDS_Option_RewindOnBack"), {"REWIND ON BACK", "REWIND ON CREATE", "REWIND ON MINUS"}},
 };
@@ -148,10 +157,30 @@ bool Listed(uint32_t id) {
   return false;
 }
 
-std::u16string Wide(std::string_view s) { return std::u16string(s.begin(), s.end()); }
+// UTF-8 (the words; another keyboard layout's letters) to UTF-16.
+std::u16string Wide(std::string_view s) {
+  std::u16string out;
+  for (size_t i = 0; i < s.size();) {
+    const uint8_t c = uint8_t(s[i]);
+    const int n = c < 0x80 ? 1 : (c >> 5) == 6 ? 2 : (c >> 4) == 14 ? 3 : 4;
+    char32_t cp = n == 1 ? c : n == 2 ? (c & 0x1F) : n == 3 ? (c & 0x0F) : (c & 0x07);
+    for (int k = 1; k < n && i + size_t(k) < s.size(); ++k) cp = (cp << 6) | (uint8_t(s[i + size_t(k)]) & 0x3F);
+    i += size_t(n);
+    if (cp >= 0x10000) {
+      cp -= 0x10000;
+      out.push_back(char16_t(0xD800 + (cp >> 10)));
+      out.push_back(char16_t(0xDC00 + (cp & 0x3FF)));
+    } else {
+      out.push_back(char16_t(cp));
+    }
+  }
+  return out;
+}
 
 std::mutex g_mutex;
-std::map<std::pair<uint32_t, uint32_t>, uint32_t> g_copies;  // (text, style << 16 | id) -> FM4ever's text (0: as is)
+// (text, style << 16 | id, the keys' generation) -> FM4ever's text (0: as is). A change of the keys makes new copies
+// at the next read (the old ones stay; a few short texts per change).
+std::map<std::tuple<uint32_t, uint32_t, uint64_t>, uint32_t> g_copies;
 
 }  // namespace
 
@@ -170,12 +199,14 @@ REX_HOOK_RAW(sub_823A4410) {
   // cameras).
   uint32_t style = fm4::pad_style::RendererIndex();
   if (style > 7) return;
-  // The race's tips are read as the race loads (the menus' keys then): with the keyboard, the race's keys.
+  // The race's tips and telemetry's exit are read as the race loads (the menus' keys then): with the keyboard, the
+  // race's keys.
   if (style >= 4 && (id == Hash("IDS_Accelerate_Message") || id == Hash("IDS_View_Message") ||
                      id == Hash("IDS_Steering_Message") || id == Hash("IDS_Press_Dpad_Down"))) {
     style = REXCVAR_GET(fm4_keyboard_layout) == 1 ? 6 : 5;
   }
-  const auto key = std::make_pair(text, (style << 16) | id);
+  const uint64_t keys = style >= 4 ? fm4::key_prompt_art::Generation() : 0;
+  const auto key = std::make_tuple(text, (style << 16) | id, keys);
   {
     std::lock_guard lock(g_mutex);
     if (const auto it = g_copies.find(key); it != g_copies.end()) {
@@ -192,15 +223,27 @@ REX_HOOK_RAW(sub_823A4410) {
   bool changed = false;
   for (const Entry& e : kEntries) {
     if (e.id != id) continue;
-    const char* race = e.words.keyboard_race ? e.words.keyboard_race : e.words.keyboard;
-    const char* race_nn = e.words.keyboard_race_nonumpad ? e.words.keyboard_race_nonumpad : race;
-    const char* to = style == 0   ? e.words.xbox
-                     : style == 1 ? e.words.playstation
-                     : style == 3 && e.words.nintendo_swap ? e.words.nintendo_swap
-                     : style <= 3 ? e.words.nintendo
-                     : style == 5 ? race
-                     : style == 6 ? race_nn
-                                  : e.words.keyboard;
+    std::string filled;
+    const char* to = nullptr;
+    if (style <= 3) {
+      to = style == 0   ? e.words.xbox
+           : style == 1 ? e.words.playstation
+           : style == 3 && e.words.nintendo_swap ? e.words.nintendo_swap
+                         : e.words.nintendo;
+    } else if (e.words.kind & kTip) {
+      const char* race = e.words.keyboard_race ? e.words.keyboard_race : e.words.keyboard;
+      const char* race_nn = e.words.keyboard_race_nonumpad ? e.words.keyboard_race_nonumpad : race;
+      to = style == 5 ? race : style == 6 ? race_nn : e.words.keyboard;
+    } else if (e.words.keyboard) {
+      // The keys in force: a race's own for kRaceKeys, else the menus' (the free cameras': those they leave).
+      using fm4::key_prompts::Set;
+      const Set set = (e.words.kind & kRaceKeys) ? (style == 6 ? Set::kRaceNoNumpad : Set::kRace)
+                      : style == 7                ? Set::kCamera
+                                                  : Set::kMenus;
+      bool complete = true;
+      filled = fm4::key_prompt_art::Words(e.words.keyboard, set, &complete);
+      if (complete) to = filled.c_str();  // a control without a key: the game's words
+    }
     if (!to) continue;  // the Xbox style: the game's own words
     const std::u16string from = Wide(e.words.from), with = Wide(to);
     // The whole text for the tab labels (two letters that could be part of other words); else

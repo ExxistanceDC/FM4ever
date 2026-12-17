@@ -37,6 +37,9 @@ struct Picture {
   float ball_from = 0.0f, ball_size = 1.0f;
 };
 const Picture* PictureOf(Button button);
+// The Xbox picture whatever the style in use (the game's own, as PictureOf in the Xbox style): the KEY BINDINGS
+// screen names the pad's controls by them. Null without the player's Textures.zip.
+const Picture* XboxPictureOf(Button button);
 
 // The button's name in a prompt's words ("Press B to quit."), in the style in use: "A", "B", ... on
 // an Xbox pad, "Cross", "Circle", ... on a PlayStation pad, Nintendo's letters on a Nintendo pad, the menu keys

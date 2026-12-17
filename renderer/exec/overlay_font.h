@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace renderer::exec {
@@ -29,5 +30,17 @@ struct OverlayText {
 // race HUD's top-right block starts at 42. False when there is nothing to draw or no font.
 bool LayoutOverlayText(const std::vector<std::string>& lines, uint32_t width, uint32_t height,
                        float stretch, OverlayText* out);
+
+// The same font for other pictures drawn on the CPU (the keyboard's key caps, fm4 app\key_caps.cpp).
+// Metrics in em units (an em is the size drawn, in pixels); no kerning (the caps' art is drawn without it too).
+// Whether the font has every character of the text.
+bool InterHas(std::u32string_view text);
+// The capitals' height (the H's top over the baseline).
+float InterCapHeight();
+// The text's ink from its pen origin, left and right, in em units (false: no ink).
+bool InterInk(std::u32string_view text, float* left, float* right);
+// The text's coverage drawn into an 8-bit alpha image (`width` x `height`, kept where already higher), its pen
+// origin at (x, baseline) pixels, `em` pixels to the em.
+void InterDraw(std::u32string_view text, float em, float x, float baseline, uint8_t* alpha, int width, int height);
 
 }  // namespace renderer::exec

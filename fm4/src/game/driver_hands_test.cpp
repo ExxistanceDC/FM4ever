@@ -6,7 +6,9 @@
 //      an empty list or a zero move leaves every byte as it was.
 //   3. The car frame: model -> world -> model with a mirrored rotation (FM4's cars' world rows have determinant -1).
 //   4. The grip: OpenGrip on a small hand against the pose rebuilt from turned locals; grip 0 writes nothing.
-//   5. The built-in table: rows counted (a car without a row runs FM4's own code only).
+//   5. The follow: straight ahead nothing; at a turn the anchor on the rim at its place + FM4's path and the
+//      twist restored; FollowArm in world space through a mirrored car frame; eased to 0 nothing.
+//   6. The built-in table: rows counted (a car without a row runs FM4's own code only).
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -20,7 +22,7 @@ namespace {
 
 const Row kRows[] = {
 #include "game/driver_hands_table.inc"
-    {0u, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {{0, 0, 0}, {0, 0, 0}}, {{0, 0}, {0, 0}}},
+    {0u, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {{0, 0, 0}, {0, 0, 0}}, {{0, 0}, {0, 0}}, {{0, 0, 0, 0}, {0, 0, 0, 0}}},
 };
 
 // a rotation about an axis (row-vector), a scale and a translation
@@ -177,7 +179,105 @@ int main() {
           "GripClass = the tool's open_class");
   }
 
-  // 5. the table
+  // 5. the follow
+  {
+    Row fr{};
+    for (int k = 0; k < 3; ++k) {
+      fr.centre[k] = c[k];
+      fr.axis[k] = a[k];
+    }
+    fr.side[0] = 1.0f;
+    fr.up[1] = a[2];
+    fr.up[2] = -a[1];
+    double p0[3];
+    Fm4Path(kLeft, 0.0, p0);
+    double pe[3], pf[3];
+    Fm4Path(kRight, 200.0, pe);
+    Fm4Path(kRight, kFm4Path[kRight][kPathPoints - 1][0], pf);
+    Check(std::fabs(p0[0]) + std::fabs(p0[1]) + std::fabs(p0[2]) < 1e-12 && pe[0] == pf[0] && pe[2] == pf[2],
+          "FM4's path: nothing straight ahead, held past its ends");
+    // a hand: anchor, wrist, knuckle (model space) on the Abarth's wheel; its straight-ahead place is itself
+    const double A[3] = {0.089123, 0.696941, -0.414787}, W[3] = {0.06, 0.65, -0.36}, K[3] = {0.08, 0.70, -0.37};
+    double r0, a0, ph0, tw0;
+    HandOnWheel(fr, A, W, K, &r0, &a0, &ph0, &tw0);
+    fr.follow[kLeft][0] = float(r0); fr.follow[kLeft][1] = float(a0);
+    fr.follow[kLeft][2] = float(tw0); fr.follow[kLeft][3] = float(ph0);
+    double rot, T[3];
+    FollowHand(fr, kLeft, A, W, K, 1.0, &rot, T);
+    Check(std::fabs(rot) < 1e-6 && std::fabs(T[0]) + std::fabs(T[1]) + std::fabs(T[2]) < 1e-6,
+          "the follow straight ahead is nothing (within the places' float rounding)");
+    // the hand turned 40 degrees round the wheel and pushed 3 cm along the column, its wrist bent: the follow puts the
+    // anchor at its place + FM4's path and the twist at the straight one + the path's
+    const double ang = 40.0 * 3.14159265358979323846 / 180.0;
+    const double ax[3] = {a[0], a[1], a[2]}, ctr[3] = {c[0], c[1], c[2]};
+    double A1[3], W1[3], K1[3];
+    TurnAbout(ax, ctr, ang, A, A1);
+    TurnAbout(ax, ctr, ang, W, W1);
+    TurnAbout(ax, ctr, ang + 0.2, K, K1);
+    for (int k = 0; k < 3; ++k) {
+      A1[k] += 0.03 * a[k];
+      W1[k] += 0.03 * a[k];
+      K1[k] += 0.03 * a[k];
+    }
+    FollowHand(fr, kLeft, A1, W1, K1, 1.0, &rot, T);
+    double A2[3], W2[3], K2[3];
+    TurnAbout(ax, W1, rot, A1, A2);
+    TurnAbout(ax, W1, rot, K1, K2);
+    for (int k = 0; k < 3; ++k) {
+      A2[k] += T[k];
+      W2[k] = W1[k] + T[k];
+      K2[k] += T[k];
+    }
+    double r2, a2, ph2, tw2, ph1, tmp1, tmp2, tmp3, path[3];
+    HandOnWheel(fr, A1, W1, K1, &tmp1, &tmp2, &ph1, &tmp3);
+    HandOnWheel(fr, A2, W2, K2, &r2, &a2, &ph2, &tw2);
+    Fm4Path(kLeft, WrapPi(ph1 - ph0) * 180.0 / 3.14159265358979323846, path);
+    const double er = std::fabs(r2 - (r0 + path[0] / 1000)), ea = std::fabs(a2 - (a0 + path[1] / 1000)),
+                 et = std::fabs(WrapPi(tw2 - (tw0 + path[2] * 3.14159265358979323846 / 180))),
+                 ep = std::fabs(WrapPi(ph2 - ph1));
+    std::printf("      follow at 40 degrees: radius %.2g m, axial %.2g m, twist %.2g rad, angle %.2g rad off\n", er, ea, et, ep);
+    Check(er < 1e-5 && ea < 1e-5 && et < 1e-5 && ep < 1e-5,
+          "the follow: anchor on the rim at its place + FM4's path, the angle kept, the twist straight + the path's");
+    double rh, Th[3];
+    FollowHand(fr, kLeft, A1, W1, K1, 0.0, &rh, Th);
+    Check(rh == 0.0 && Th[0] == 0.0 && Th[1] == 0.0 && Th[2] == 0.0, "the follow eased to 0: nothing");
+    // in a world pose: a mirrored car frame; bones as frames at the model points; the hand bone turns and moves as the
+    // model-space follow says, the forearm only moves
+    Frame f2{{{0.390609, 0.0, -0.920577}, {-0.0156, 0.99985, -0.0066}, {-0.9204, -0.0170, -0.3905}}, {3.4089, -7.4134, 0.8861}};
+    std::vector<uint8_t> g(64 + 2 * 64);
+    auto put = [&](int b, const double p[3]) {
+      M4 m{};
+      for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j) m.m[i][j] = f2.rot[i][j];   // the bone's frame = the car's
+      for (int j = 0; j < 3; ++j) m.m[3][j] = p[0] * f2.rot[0][j] + p[1] * f2.rot[1][j] + p[2] * f2.rot[2][j] + f2.pos[j];
+      m.m[3][3] = 1;
+      StoreM4(g.data(), 64 + 64 * b, m);
+    };
+    const double fore[3] = {W1[0] + 0.02, W1[1] - 0.05, W1[2] + 0.1};
+    put(0, fore);
+    put(1, K1);
+    const uint16_t list[2] = {0, 1};
+    const int8_t hand_of[2] = {0, 1};
+    FollowArm(g.data(), 64, 2, list, hand_of, 2, f2, ax, rot, W1, T);
+    double want0[3], want1[3], got[3], e = 0;
+    for (int k = 0; k < 3; ++k) want0[k] = fore[k] + T[k];
+    TurnAbout(ax, W1, rot, K1, want1);
+    for (int k = 0; k < 3; ++k) want1[k] += T[k];
+    const double* want[2] = {want0, want1};
+    for (int b = 0; b < 2; ++b) {
+      const M4 m = LoadM4(g.data(), 64 + 64 * b);
+      const double w[3] = {m.m[3][0], m.m[3][1], m.m[3][2]};
+      WorldToModel(f2, w, got);
+      for (int k = 0; k < 3; ++k) e = std::fmax(e, std::fabs(got[k] - want[b][k]));
+    }
+    std::printf("      FollowArm in world space: largest difference %.2g m\n", e);
+    Check(e < 2e-5, "FollowArm = the model-space follow through a mirrored car frame (floats in guest memory)");
+    std::vector<uint8_t> g2 = g;
+    FollowArm(g.data(), 64, 2, list, hand_of, 2, f2, ax, 0.0, W1, zero);
+    Check(g == g2, "FollowArm with nothing to do writes nothing");
+  }
+
+  // 6. the table
   int rows = 0;
   for (const Row& row : kRows) {
     if (row.car_id == 0) break;
