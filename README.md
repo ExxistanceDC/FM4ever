@@ -468,6 +468,36 @@ trademarks of their respective owners.
 <summary>Version history</summary>
 <br>
 
+**Version 0.7.9 (12/22/2026)**
+
+*New*
+- Five Forza Horizon Limited Collector's Edition cars are back as ported cars: the LCE Audi Sport quattro, Volkswagen Scirocco R, Ford F-150 SVT Raptor, Mitsubishi Lancer Evolution X GSR and Dodge Charger SRT. Setup converts them when it finds Forza Horizon's LCE car pack
+- Racing wheels FM4ever doesn't know by name (MOZA and others) now work, with a standard layout you can change on the wheel pages. Pedals on their own USB cable join the wheel
+- Setup's Optional content page has a tab for each game, plus an Extras tab for homespaces. Each tab shows what's installed and what's waiting
+
+*Improvements*
+- Rally di Positano: palm trees no longer pop in, blink or disappear in view, and Stage A's pre-race camera now opens on the town with a slow, steady shot
+- Mercedes-AMG ONE: the rear wing and front louvres now move as in Forza Motorsport, and the wing rises as an air brake when braking hard at speed
+- The steering wheel screens on the No. 23 XANAVI NISMO GT-R, the No. 25 and No. 35 Supras and the No. 4 Corvette C6.R now show their readouts. In 0.7.8 only the shift lights worked
+- The KEY BINDINGS screen now blurs and darkens the page behind it, so the bindings are easy to read
+
+*Fixes*
+- Unlocking an achievement no longer makes the game hitch for a moment, as it could on the first strike in Top Gear Bowling
+- Pressing A on an achievement in My Profile no longer crashes the game
+- At INTERNAL RESOLUTION 4x, cars, bowling pins and the road around them no longer get large square shadows
+- Logitech G29: the clutch pedal no longer works as the brake on Windows
+- MULTISCREEN temporarily removed from My Profile > OPTIONS. If you turned it on before, it is ignored from now on, and the game no longer crashes when it closes itself
+- Livery editor: at internal resolutions above 720p, the flashing highlight on a selected vinyl and a new vinyl's colors no longer show stripes, and the frame rate dips less with each flash
+- The Forza Motorsport 3 Peugeot 908 and Audi Forza Ultimate R15 TDI now stay in R1 after you buy them, and copies you already own are re-rated once
+- Photo mode: the focus reticle no longer flashes up on its own when START brings the HUD back
+- The select sound on My Profile's MY STATS and OPPONENTS pages is no longer louder than on the other menus
+- The 2011 Chevrolet Volt, and the 1994 Mazda MX-5 Miata with one of its upgrade rear bumpers, no longer lose their exhaust tip up close. This fix was listed for 0.7.8 but didn't take effect on these two cars
+- The 2008 Toyota Yaris S's VIS Racing street rear bumper now has a proper exhaust tip
+- Wheels now sit centered in their arches on the VW Golf R32, SEAT Leon Cupra R, Hyundai Tuscani Elisa, Scion tC, Suzuki Liana, Toyota Yaris S and Aston Martin DBS
+- Backfire flames now come from the real exhaust pipes on the Acura NSX, Chevrolet Corvette Stingray, Lamborghini Huracan Performante, Lotus Emira, Mercedes-AMG ONE and Porsche Cayman GTS
+- The 1968 Pontiac GTO Hardtop, 1986 Honda Civic Si, 1963 Volkswagen Type 2 De Luxe, 2012 Gumpert Apollo Enraged and the Fast & Furious 1970 Plymouth Hemi 'Cuda now meet walls and other cars at their actual body, instead of stopping short of it
+- Fixes to paint, lamps and wipers: the matte white Lamborghini Huracan LP 610-4 and Gallardo Spyder Performante no longer glare in sunlight, and the Gallardo's brake lights are brighter. The Maserati MC12s' and Aston Martin DBR9's reversing lamps no longer blow out, the Porsche Cayenne Turbo S's indicator lamps no longer show inside the wheel arches, and the Nissan Skyline GT-R Mine's wipers are black. Setup offers to update the cars
+
 **Version 0.7.8 (12/17/2026)**
 
 *New*
