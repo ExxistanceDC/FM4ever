@@ -55,6 +55,9 @@
 #include "app/key_prompt_shots.h"
 #include "app/keybind_dialog.h"
 #include "app/room_dialog.h"
+
+
+
 #include "app/title_version.h"
 #include "app/save_backup.h"
 #include "app/scripted_input.h"
@@ -388,6 +391,9 @@ void Fm4App::OnPostSetup() {
   fm4::quit_dialog::Initialize(&app_context());
   fm4::guide::Initialize(&app_context());  // the in-game guide: F1, BACK + START
   fm4::room_dialog::Initialize(&app_context());
+
+
+
   fm4::keybind_dialog::Initialize(&app_context());  // KEY BINDINGS
   fm4::laps_dialog::Initialize(&app_context());
   fm4::gameplay_credit::Initialize(&app_context());  // GAMEPLAY's credit line

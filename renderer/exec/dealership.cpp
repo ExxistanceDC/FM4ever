@@ -143,8 +143,10 @@ bool Executor::ToastKey(const DrawInput& input) {
 // FOCUS_RETICLE, the texture UI4\HUD\Photomode_Focus_Reticle - 90x90 DXT5 (k_DXT4_5_AS_16_16_16_16), its
 // .xds base level xxh3 C2C5037380EB0B24. Asked only while photo mode's own full-screen view is on
 // (g_photo_full_screen), where the game draws nothing else of its overlay; known by its size and format there,
-// the hash logged once per texture address for the record.
-bool Executor::PhotoReticle(const DrawInput& input) {
+// the hash logged once per texture address for the record. `exact` (g_photo_return, the overlay drawn around it):
+// the texture's bytes must be the reticle's too.
+bool Executor::PhotoReticle(const DrawInput& input, bool exact) {
+  constexpr uint64_t kReticleXxh3 = 0xC2C5037380EB0B24ull;
   xenos::xe_gpu_texture_fetch_t fetch;
   std::memcpy(&fetch, &input.regs->values[XE_GPU_REG_SHADER_CONSTANT_FETCH_00_0], sizeof(fetch));
   if (fetch.format != xenos::TextureFormat::k_DXT4_5_AS_16_16_16_16 || fetch.size_2d.width + 1 != 90 ||
@@ -154,12 +156,42 @@ bool Executor::PhotoReticle(const DrawInput& input) {
   static uint32_t logged_address = 0;
   const ir::MemoryRef* ref = nullptr;
   const uint8_t* bytes = FindBytes(input, ir::MemoryKind::kTextureBase, 0, &ref);
+  if (exact) {
+    if (!ref || !bytes || !ref->length) return false;
+    const auto cache_key = std::make_pair(ref->address, ref->version);
+    if (auto it = photo_reticle_cache_.find(cache_key); it != photo_reticle_cache_.end()) return it->second;
+    const bool match = XXH3_64bits(bytes, ref->length) == kReticleXxh3;
+    if (photo_reticle_cache_.size() > 64) photo_reticle_cache_.clear();
+    photo_reticle_cache_[cache_key] = match;
+    return match;
+  }
   if (ref && bytes && ref->length && ref->address != logged_address) {
     logged_address = ref->address;
     REXLOG_INFO("[hud] photo mode's reticle left out: the texture at {:08X}, {} bytes, xxh3 {:016X}", ref->address,
                 ref->length, XXH3_64bits(bytes, ref->length));
   }
   return true;
+}
+
+// The frame just drawn, for g_photo_return (hud.h): the first frame end after it is set closes a frame it may
+// have joined midway; a whole frame after that without the reticle's draw means the frames drawn have reached
+// the game's return to its overlay. kPhotoReturnFrames ends it whatever the frames hold.
+void Executor::PhotoReturnFrame() {
+  const bool reticle = photo_reticle_in_frame_;
+  photo_reticle_in_frame_ = false;
+  if (!g_photo_return.load(std::memory_order_relaxed)) {
+    photo_return_frames_ = 0;
+    return;
+  }
+  ++photo_return_frames_;
+  if ((photo_return_frames_ > 1 && !reticle) || photo_return_frames_ > kPhotoReturnFrames) {
+    if (photo_return_frames_ > kPhotoReturnFrames) {
+      REXLOG_INFO("[hud] photo mode's reticle still drawn {} frames after the HUD's return: shown again",
+                  kPhotoReturnFrames);
+    }
+    g_photo_return.store(false, std::memory_order_relaxed);
+    photo_return_frames_ = 0;
+  }
 }
 
 bool Executor::ToastPart(const DrawInput& input, const DxbcShader& vs, const HudShader& hud,

@@ -19,6 +19,8 @@
  *     triangle under each texel, the blur, the depth under a roof).
  * The rest is integer work, so the C and the Python agree by construction:
  *   - fm4track_pvs_lookahead: fm3env.pvs_lookahead's sections; fm4track_pvs_models: fm3track.Pvs's model records;
+ *   - fm4track_place_insts: fm1env.place_records / place_boxes (placed instance records: the halves rounded as numpy's,
+ *     ties to even; the boxes' sums left to right);
  *   - fm4track_fm1_decode_dxt / fm4track_fm1_mismatch: fm1track.decode_dxt (FM1's DXT1 / DXT5 levels, the
  *     colours expanded as v * 255 / 31) and fm1track._mip_mismatch (how far level 1 is from a box average of
  *     level 0: the sum and the count, the caller divides);
@@ -46,7 +48,7 @@
 #endif
 
 /* The interface version: track_native.py checks it before use. */
-#define FM4TRACK_VERSION 6
+#define FM4TRACK_VERSION 7
 
 FM4TRACK_API int fm4track_version(void) { return FM4TRACK_VERSION; }
 
@@ -602,6 +604,95 @@ FM4TRACK_API int fm4track_pvs_models(const uint8_t* d, size_t len, int64_t at, i
     o += 80;
   }
   *end = (int64_t)o;
+  return 0;
+}
+
+/* -- placed instances (fm1env.place_records / place_boxes) ------------------------------------------------- */
+/* x shifted right by sh bits, rounded to nearest, ties to even (x < 2^54). */
+static uint64_t shr_rne(uint64_t x, int sh) {
+  uint64_t q, r, half;
+  if (sh <= 0) return x << -sh;
+  if (sh > 56) return 0;
+  q = x >> sh;
+  r = x & ((1ull << sh) - 1);
+  half = 1ull << (sh - 1);
+  if (r > half || (r == half && (q & 1))) ++q;
+  return q;
+}
+
+/* The IEEE half nearest a double, ties to even (numpy's astype(np.float16)); overflow to infinity. NaN: the quiet NaN
+ * 0x7e00 with the sign. */
+static uint16_t f64_half(double v) {
+  uint64_t b, m;
+  uint16_t s;
+  int e;
+  memcpy(&b, &v, sizeof b);
+  s = (uint16_t)((b >> 48) & 0x8000u);
+  e = (int)((b >> 52) & 0x7FF);
+  m = b & 0xFFFFFFFFFFFFFull;
+  if (e == 0x7FF) return (uint16_t)(s | (m ? 0x7E00u : 0x7C00u));
+  if (e == 0) return s; /* a double subnormal: far under the half's smallest step */
+  m |= 1ull << 52;
+  e -= 1023;
+  if (e >= 16) return (uint16_t)(s | 0x7C00u);
+  if (e >= -14) {
+    uint64_t r = shr_rne(m, 42); /* 1024 .. 2048 */
+    uint64_t h = ((uint64_t)(e + 15) << 10) + (r - 1024);
+    return (uint16_t)(s | (h >= 0x7C00u ? 0x7C00u : h));
+  }
+  return (uint16_t)(s | shr_rne(m, 28 - e)); /* a half subnormal: units of 2^-24 (rounds up into the normals) */
+}
+
+static void put_be16(uint8_t* p, uint16_t v) {
+  p[0] = (uint8_t)(v >> 8);
+  p[1] = (uint8_t)v;
+}
+
+/* n placed instance records: each the 68-byte record `rec` with its model (u16 at +0), its position (pos: 3 doubles,
+ * big-endian f32 at +38) and its 3 x 3 (R: 9 doubles row-major, big-endian halves at +50), FM4's instance frame (z = +AI
+ * y; the game draws a vertex v of the model at flip_z(R v + pos)). out: n x 68 bytes. When box is not NULL, each
+ * placement's world box in the render frame (z = -AI y; box: n x 6, min then max) of its model's box lo / hi (n x 3
+ * each): the centre c = (lo + hi) / 2 and half size h = (hi - lo) / 2 through R (left-to-right sums, as place_boxes), the
+ * half size by |R|. */
+FM4TRACK_API int fm4track_place_insts(const uint8_t* rec, int64_t n, const uint16_t* model, const double* R,
+                                      const double* pos, const double* lo, const double* hi, uint8_t* out, double* box) {
+  int64_t k;
+  int i;
+  if (n < 0) return -1;
+  for (k = 0; k < n; ++k) {
+    uint8_t* o = out + 68 * k;
+    const double* r = R + 9 * k;
+    memcpy(o, rec, 68);
+    put_be16(o, model[k]);
+    for (i = 0; i < 3; ++i) {
+      float f = (float)pos[3 * k + i];
+      uint32_t u;
+      memcpy(&u, &f, sizeof u);
+      o[38 + 4 * i] = (uint8_t)(u >> 24);
+      o[39 + 4 * i] = (uint8_t)(u >> 16);
+      o[40 + 4 * i] = (uint8_t)(u >> 8);
+      o[41 + 4 * i] = (uint8_t)u;
+    }
+    for (i = 0; i < 9; ++i) put_be16(o + 50 + 2 * i, f64_half(r[i]));
+    if (box) {
+      const double* a = lo + 3 * k;
+      const double* b = hi + 3 * k;
+      double c[3], h[3], w[3], wh[3];
+      for (i = 0; i < 3; ++i) {
+        c[i] = (a[i] + b[i]) / 2;
+        h[i] = (b[i] - a[i]) / 2;
+      }
+      for (i = 0; i < 3; ++i) {
+        w[i] = r[3 * i] * c[0] + r[3 * i + 1] * c[1] + r[3 * i + 2] * c[2] + pos[3 * k + i];
+        wh[i] = fabs(r[3 * i]) * h[0] + fabs(r[3 * i + 1]) * h[1] + fabs(r[3 * i + 2]) * h[2];
+      }
+      w[2] = -w[2];
+      for (i = 0; i < 3; ++i) {
+        box[6 * k + i] = w[i] - wh[i];
+        box[6 * k + 3 + i] = w[i] + wh[i];
+      }
+    }
+  }
   return 0;
 }
 

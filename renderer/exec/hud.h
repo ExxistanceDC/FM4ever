@@ -21,10 +21,24 @@ inline std::atomic<bool> g_hide_hud{false};
 // text flickering in for the first seconds of the camera (471 of the
 // 39 600 HUD draws of frames 7801-8400 drawn, the camera on throughout).
 inline std::atomic<bool> g_hide_hud_camera{false};
+
+
+
+
+
+
 // Photo mode's own full-screen view (START, game\photo_hud.cpp): the game takes its overlay away
 // but for the focus reticle, whose draws the executor then leaves out too (Executor::PhotoReticle) - set
 // once as the view starts, cleared once as it ends.
 inline std::atomic<bool> g_photo_full_screen{false};
+// The clean view ended by the game's own return to its overlay (START or B: RETURN_FROM_FULLSCREEN, the scene
+// 516_i_effectsmode's DEFAULT slide): the reticle kept out until the frames drawn catch up with the game. The
+// frames recorded before the scene changed still draw the reticle at full opacity - drawn after the clean view
+// ended, they flashed it on its own for a frame or more, before the slide takes it away (its opacity 0, not drawn),
+// slides the overlay in over 200-700 ms and fades the reticle in over 700-900 ms. Set before g_photo_full_screen
+// is cleared; the executor clears it after a whole frame without the reticle's draw, or kPhotoReturnFrames frames.
+inline std::atomic<bool> g_photo_return{false};
+inline constexpr uint32_t kPhotoReturnFrames = 16;
 
 // Test aid (fm4_debug_draw_only_vertices): when the first entry is not 0, the executor
 // draws only those indexed draws one of whose vertex buffers holds one of these vertex counts (a

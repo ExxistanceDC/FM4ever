@@ -165,6 +165,10 @@ inline double Advance(double shown, double now_ms, double dt_ms, double remainin
 // in exactly that save file. A later start carries on after it only while the save file is still that one.
 //   rerated-after-tire-grip-fix <date> <N> cars, <M> changed
 // the pass is done (written after its last save).
+//   rerated-after-port-trims-1 <date> <N> cars, <M> changed       (or "<N> cars, in the first pass")
+// The owned copies of the ports whose physics were trimmed into R1 after that (rerate.cpp kTrimmedCars) were
+// re-rated once more (a profile whose first pass came after the trim gets both lines from it). A later trim adds a
+// list of its own with the next number.
 struct ResumePoint {
   bool valid = false;
   int64_t after_id = 0;
@@ -238,6 +242,29 @@ inline ResumePoint LastResumePoint(std::string_view text) {
     last = ResumePoint{true, after, int32_t(done), int32_t(total), bytes, hash};
   }
   return last;
+}
+
+// Whether the file's text holds a line that is `mark` followed by a space (or nothing): a pass's done line.
+inline bool HasMark(std::string_view text, std::string_view mark) {
+  size_t start = 0;
+  while (start < text.size()) {
+    size_t end = text.find('\n', start);
+    if (end == std::string_view::npos) end = text.size();
+    std::string_view line = text.substr(start, end - start);
+    start = end + 1;
+    if (!line.empty() && line.back() == '\r') line.remove_suffix(1);
+    if (line.substr(0, mark.size()) == mark && (line.size() == mark.size() || line[mark.size()] == ' ')) return true;
+  }
+  return false;
+}
+
+// The re-rate a profile load owes: every installed car (the pass, not done yet, or forced), else only the
+// owned copies of the trimmed ports (its own done mark), else none.
+enum class PassKind : uint8_t { kNone, kAll, kTrimmed };
+inline PassKind DuePass(std::string_view text, bool force, std::string_view all_mark, std::string_view trim_mark) {
+  if (force || !HasMark(text, all_mark)) return PassKind::kAll;
+  if (!HasMark(text, trim_mark)) return PassKind::kTrimmed;
+  return PassKind::kNone;
 }
 
 // FNV-1a 64 over bytes, continued from `h`.

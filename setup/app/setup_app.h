@@ -506,6 +506,10 @@ class SetupApp {
   size_t queue_scrolled_ = size_t(-1);  // the install list's line last scrolled into view
   std::map<std::string, bool> open_;  // group / fold key -> open
   bool groups_initialised_ = false;
+  // Optional content's open tab: "fm4", a ported game ("fm3", "fh1" ...) or "extras"; chosen once, then the
+  // player's clicks.
+  std::string content_tab_;
+  bool content_tab_chosen_ = false;
   bool missing_only_ = false;
   std::set<std::string> unticked_;  // found rows the player left out of the next install
   Modal modal_;

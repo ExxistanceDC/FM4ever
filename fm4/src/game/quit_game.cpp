@@ -80,6 +80,10 @@
 #include "game/guest_call.h"
 #include "game/guest_debug.h"
 #include "game/mode_select_options.h"
+#include "game/multiscreen.h"
+
+
+
 #include "game/title_skip.h"
 
 FM4_DEV_CVAR_BOOL(fm4_debug_quit_trace, false, "FM4",
@@ -308,6 +312,7 @@ REX_HOOK_RAW(sub_82617698) {
   // The mode select reached - a profile with a career, which has no opening race.
   if (known && !title) fm4::first_run::OnModeSelect();
   const bool run = ready && !skipped && !options;
+  if (title && ready) fm4::multiscreen::OnTitle(ctx, base);  // the development build's test aids
   if (run) __imp__sub_82617698(ctx, base);
   OnTitle(title);
   // The title signs in the controller whose press it reads - the controllers object
@@ -349,10 +354,16 @@ REX_HOOK_RAW(sub_825896B8) {
   Store32(base, action, 1);
   Store32(base, action + 4, kActionByCode);
   g.Call(sub_82588FE8, {menu + kMenuActions, kQuitItem, action, 0});
+
+
+
 }
 
 // CMainMenu: an item was activated; QUIT GAME opens the confirm and leaves the menu as it is.
 REX_HOOK_RAW(sub_82591398) {
+
+
+
   if (ctx.r4.u32 == kQuitItem) {
     REXLOG_INFO("[quit] {} on the career menu", kQuitLabel);
     StartWatch();

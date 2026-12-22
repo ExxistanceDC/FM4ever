@@ -35,6 +35,9 @@ fm4_benchmark_dir = "@ROOT@/out/benchmarks"
 fm4_wide_art_dir = "@ROOT@/data/art/ultrawide"
 
 # --- Developer tools (the development build only, FM4EVER_DEV_TOOLS) -------------------------
+# A joystick that is neither a pad nor a wheel: its GUID and the gamepad-mapping hint in the log
+# (end-user logs have only line).
+input_developer_log = true
 # Frame-rate readout in the log (added for race test), every second so a dip shows.
 fm4_fps_report_seconds = 1
 # Frame pacing in the log every 10 s: how evenly the game's frames and the presents came.

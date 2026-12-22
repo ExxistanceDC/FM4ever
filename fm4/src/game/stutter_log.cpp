@@ -47,6 +47,10 @@ FM4_DEV_CVAR_INT32(fm4_debug_force_stutter_ms, 0, "FM4",
                    "Test aid: every 10 s the game thread stops this many ms once at the end of a loop "
                    "iteration's work, a late frame to show the [stutter] line. 0 = off")
     .range(0, 1000);
+FM4_DEV_CVAR_INT32(fm4_debug_collision_burst, 0, "FM4",
+                   "Test aid: every collision sound the game queues is queued this many times more, as a "
+                   "bowling strike's dozens of pin hits in one frame. 0 = off")
+    .range(0, 200);
 
 REX_EXTERN(__imp__sub_828CD318);
 REX_EXTERN(__imp__sub_82365938);
@@ -451,6 +455,28 @@ REX_HOOK_RAW(sub_828CD318) {
 
 REX_HOOK_RAW(sub_82365938) {  // a collision sound queued
   NoteCollision();
+#if FM4EVER_DEV_TOOLS
+  const int32_t burst = REXCVAR_GET(fm4_debug_collision_burst);
+  if (burst > 0) {
+    // The same sound again on the caller's registers (the record is built from r4-r10 and the caller's stack).
+    const PPCContext saved = ctx;
+    const auto start = std::chrono::steady_clock::now();
+    __imp__sub_82365938(ctx, base);
+    for (int32_t i = 0; i < burst; ++i) {
+      ctx = saved;
+      NoteCollision();
+      __imp__sub_82365938(ctx, base);
+    }
+    static std::atomic<uint32_t> lines{0};
+    if (lines.fetch_add(1, std::memory_order_relaxed) < 20) {
+      REXLOG_INFO("[stutter] test aid: a collision sound queued {} times more on {} in {:.2f} ms "
+                  "(fm4_debug_collision_burst)",
+                  burst, fm4::stutter::OnGameThread() ? "the game thread" : "another thread",
+                  std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+    }
+    return;
+  }
+#endif
   __imp__sub_82365938(ctx, base);
 }
 

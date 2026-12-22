@@ -1203,9 +1203,19 @@ def physics_calib(f, h, game):
 # Chassis / drivetrain rows from the FM4 sibling.
 # Horizon's Corvette Grand Sport Convertible has the automatic's gearing and clutch times and re-tuned
 # springs; FM4's PI (a lap simulation over these rows) rated it above the heavier-and-draggier coupe's.  The
-# registry's `rows_from_sibling` {group: evidence} makes a port take those rows from its FM4 sibling.
+# registry's `rows_from_sibling` [group, ...] (its evidence in `rows_from_sibling_why`; hzbatch.sibling_rows_of hands it
+# over as {group: evidence}) makes a port take those rows from its FM4 sibling.
 # Each group: (table, how the sibling's rows are found, columns copied; the id / Level columns never).
-SIBLING_ROW_GROUPS = ("gearing", "clutch", "cmh", "springs", "aero")
+# (the player's route B): FM4 rebalanced the prototypes FM3 also has (Turn 10's FM3 -> FM4 changes on
+# the same rows: body and wing downforce, brake friction and ABS, dampers, anti-roll bars, gearing, CMHeight), so a port
+# of one of them that rates above R1 takes FM4's own values for the same car.  Two groups for that: "downforce" (the
+# body's BodyAeroForwardDownforceFront / Rear and the Downforce0 / 1 of the wing and front-bumper aero rows, by
+# level; their drag stays the port's) and "brakes" (List_UpgradeBrakes GameFrictionScaleBraking and the ABS release
+# points, by level).
+SIBLING_ROW_GROUPS = ("gearing", "clutch", "cmh", "springs", "aero", "downforce", "brakes")
+SIB_AERO_COLS = ("Downforce0", "Downforce1")
+SIB_BRAKE_COLS = ("GameFrictionScaleBraking", "ReleasePointABS", "DurationABS", "ReleasePointABSFrontNoSteer",
+                  "ReleasePointABSFrontFullSteer", "ReleasePointABSRearNoSteer", "ReleasePointABSRearFullSteer")
 _SIB_SKIP = {"id", "ordinal", "level", "isstock"}
 
 
@@ -1276,6 +1286,35 @@ def rows_from_sibling(f, rows, sibling, groups, report):
             if r and dc["BodyAeroWIForceScale"] != r[0]:
                 dc["BodyAeroWIForceScale"] = r[0]
                 n += 1
+        elif g == "downforce":
+            r = f.execute(f"SELECT [{DF_COLS[0]}], [{DF_COLS[1]}] FROM Data_Car WHERE Id=?", (sid,)).fetchone()
+            for c, v in zip(DF_COLS, r):
+                if dc[c] != v:
+                    dc[c] = v
+                    n += 1
+            sbody = f.execute("SELECT CarBodyID FROM List_UpgradeCarBody WHERE Ordinal=? AND IsStock=1", (sid,)).fetchone()
+            pbody = next((r["CarBodyID"] for r in rows.get("List_UpgradeCarBody", []) if r.get("IsStock")), None)
+            aero = {r["AeroPhysicsID"]: r for r in rows.get("List_AeroPhysics", [])}
+            for up, key, sval, pval in (("List_UpgradeRearWing", "Ordinal", sid, dc["Id"]),
+                                        ("List_UpgradeCarBodyFrontBumper", "CarBodyID", sbody[0] if sbody else None, pbody)):
+                sr = {(s["Level"], s["Sequence"]): s for s in f.execute(f'SELECT * FROM "{up}" WHERE {key}=?', (sval,))}
+                for r in rows.get(up, []):
+                    s = sr.get((r["Level"], r["Sequence"]))
+                    if s is None or r.get(key) != pval or r["AeroPhysicsID"] not in aero:
+                        continue
+                    src = f.execute("SELECT * FROM List_AeroPhysics WHERE AeroPhysicsID=?", (s["AeroPhysicsID"],)).fetchone()
+                    for c in SIB_AERO_COLS:
+                        if src is not None and aero[r["AeroPhysicsID"]][c] != src[c]:
+                            aero[r["AeroPhysicsID"]][c] = src[c]
+                            n += 1
+        elif g == "brakes":
+            sr = by_level("List_UpgradeBrakes", "Ordinal", sid)
+            for r in rows.get("List_UpgradeBrakes", []):
+                s = sr.get(r["Level"])
+                for c in SIB_BRAKE_COLS:
+                    if s is not None and c in r and r[c] != s[c]:
+                        r[c] = s[c]
+                        n += 1
         report[f"{g} rows from the sibling"] = f"{n} value(s) set from {sibling}: {why}"
     f.row_factory = None
 
@@ -1713,7 +1752,8 @@ def convert(f, h, car_id, offer, offer_id64, mapping_ids, report, new_id=None, o
             pi_display=None, sibling=None, pi_offset=None, sibling_variant=False, make=None, game="fh1",
             classify=None, stripe_tints=None, physics=PHYSICS_CONVERSIONS, pi_index=None, drag_from_sibling=None,
             torque_from_sibling=None, card_ratings=None, chase_camera=None, tire_compounds_from=None,
-            countdown_anchor=None, kit_maker_fix=False, kit_makers=None, kit_parts=None, countdown_forward=None):
+            countdown_anchor=None, kit_maker_fix=False, kit_makers=None, kit_parts=None, countdown_forward=None,
+            rows_from_sibling_groups=None):
     """The car's FM4 rows {table: [row]}.  car_id: Horizon's id; new_id: the FM4 id when it differs;
     others: ports_db() of the ports built before this one (their ids count as taken); names: the
     string names (DisplayName, ModelShort) the shared strings pack gives the car, default
@@ -1742,7 +1782,9 @@ def convert(f, h, car_id, offer, offer_id64, mapping_ids, report, new_id=None, o
     midpoint from donor_cockpit_grips) or None; kit_maker_fix: the registry's kit_maker_rule, kit rows on part
     maker 1 take FM4's maker (kit_maker_rule); kit_makers: the registry's kit_makers, a chosen part maker on
     named kit rows (apply_kit_makers); kit_parts: the registry's kit_parts, a chosen part string on named bumper rows
-    (apply_kit_parts); countdown_forward: the registry's countdown_forward_m or None (apply_countdown_forward)."""
+    (apply_kit_parts); countdown_forward: the registry's countdown_forward_m or None (apply_countdown_forward);
+    rows_from_sibling_groups: {group: evidence} from the registry's rows_from_sibling and rows_from_sibling_why
+    (hzbatch.sibling_rows_of), physics rows of the FM4 sibling (rows_from_sibling)."""
     chase_camera = chase_camera or CHASE_CAMERA_DEFAULT
     if chase_camera not in CHASE_CAMERA_CHOICES:
         raise SystemExit(f"chase_camera {chase_camera!r}: one of {', '.join(CHASE_CAMERA_CHOICES)} or unset")
@@ -2131,6 +2173,8 @@ def convert(f, h, car_id, offer, offer_id64, mapping_ids, report, new_id=None, o
     fm4_physics(f, h, hz_id, out, sibling, report, game, physics, drag_from_sibling, torque_from_sibling)
     if tire_compounds_from:
         tire_compounds_from_car(f, out, tire_compounds_from, report)
+    if rows_from_sibling_groups:
+        rows_from_sibling(f, out, sibling, rows_from_sibling_groups, report)
 
     # ---- Data_Car: performance index and class for FM4 ----
     dc = out["Data_Car"][0]
@@ -2156,14 +2200,15 @@ def convert(f, h, car_id, offer, offer_id64, mapping_ids, report, new_id=None, o
         report["PI"]["measured in game"] = f"PerformanceIndex {est} (display {display_pi(classes, est)})"
         if pi_display and display_pi(classes, est) != pi_display:
             raise SystemExit(f"pi_index {pi_index} is display {display_pi(classes, est)}, not pi_display {pi_display}")
-        # FM4 stores none of its cars above R1 (its fastest, the Peugeot 908s, at 0.937948 = R1 998):
-        # class U exists for owned cars only, so a port's card stops at the top class FM4's cards use
+        # FM4 stores none of its cars above R1 (its fastest, the Peugeot 908s, at 0.937948 = R1 998; class 10, X 999,
+        # is for upgraded owned cars only).  The card is the game's own rating, always: a capped card read R1 998 at
+        # the dealer and X 999 once bought (GitHub issue 22).  A port that rates above every FM4 card is trimmed
+        # into R1 as Turn 10 did with its prototypes (route B), so the build stops here.
         top = fm4_max("Data_Car", "ClassID")
         if class_of(classes, est) > top:
-            cap = next(x for cid, x, _ in classes if cid == top)
-            report["PI"]["capped"] = (f"{est} is class {class_of(classes, est)}, above every FM4 card: stored as "
-                                      f"{cap} (class {top}'s maximum); the owned car keeps the computed PI")
-            est = cap
+            raise SystemExit(f"pi_index {est} is class {class_of(classes, est)}, above every FM4 card (class {top} ends at "
+                             f"{next(x for cid, x, _ in classes if cid == top)}): the game rates the owned car there, so "
+                             f"the card cannot say less; trim the port's physics into class {top} instead")
         report["PI"]["display"] = display_pi(classes, est)
         report["PI"]["class"] = class_of(classes, est)
     elif pi_display:

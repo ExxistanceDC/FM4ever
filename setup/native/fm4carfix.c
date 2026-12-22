@@ -19,6 +19,16 @@
  *                           offset minus its part `c`'s (the same tip Turn 10 placed elsewhere for a kit bumper): only
  *                           the part's offset changes; vertices, UVs, damage stream as they are;
  *   FM4CARFIX_RENAME        a part `a` renamed `b`.
+ *   FM4CARFIX_UV_POINT      every subsection of material `b` in part `a`: its UV0 transform (the first 16 of the 32
+ *                           bytes: u0, du, v0, dv) onto one point (u, 0, v, 0), so the whole subsection reads one
+ *                           texel of the car's sheet; nothing else changes and the file keeps its size. Also on the
+ *                           cockpit file (FILE_COCKPIT, <media>_cockpit.carbin), which a row then reads and checks.
+ *   FM4CARFIX_TIP           a part `a` of the file copied as a new part named `b`, its tip moved and scaled: each
+ *                           vertex of its pool for the file (LOD0 at top detail, LOD1-5 below) that a subsection of
+ *                           material `c` or `d` of that file's LODs uses and that lies at z >= z0 goes to
+ *                           T + k (p - E); the rest stay (the pipe tapers into the new tip). The part's center / box
+ *                           are the new positions' (as floats) and every vertex is re-encoded against them (direction
+ *                           shorts + length / extent); normals, UVs, SH, damage stream as they are.
  * Every lookup is in the two files as read (an earlier operation's result is not seen by a later one); new parts go at
  * the end of the part list in the table's order, their subsections at the end of their LOD's draw lists.
  *
@@ -34,6 +44,7 @@
  *
  * Plain portable C99: no Python headers, no platform APIs. Arithmetic is the reference's (doubles, left to right, no
  * fused multiply-adds), rounded to float as struct.pack does. */
+#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -52,18 +63,25 @@
 
 /* The interface version: the C++ step and check it before use. 2: a row may change either file, and
  * Disc 1 cars (no package). */
-#define FM4CARFIX_VERSION 2
+/* 3: a third file, the cockpit model (row: its SHA-256 and the result's, "" when the row leaves it as it is; bound and
+ * apply take it), and FM4CARFIX_UV_POINT. */
+#define FM4CARFIX_VERSION 3
 
 #define FM4CARFIX_LOD1_TO_LOD0 1
 #define FM4CARFIX_RENAME 2
 #define FM4CARFIX_COPY_MOVE 3
+#define FM4CARFIX_UV_POINT 4
+#define FM4CARFIX_TIP 5
 
 #define FILE_TOP 0
 #define FILE_LOWER 1
+#define FILE_COCKPIT 2
 
 typedef struct {
   int kind, file;
   const char *a, *b, *c, *d;
+  double u, v;      /* FM4CARFIX_UV_POINT's point */
+  const double* tip; /* FM4CARFIX_TIP: E x, y, z, T x, y, z, k, z0 */
 } CarfixOp;
 
 typedef struct {
@@ -75,12 +93,18 @@ typedef struct {
   const char *out0_sha256, *out1_sha256; /* the fixed files; "" for a file the row leaves as it is */
   const CarfixOp* ops;
   int n_ops;
+  const char *cockpit_sha256, *out2_sha256; /* the cockpit model and its fixed file; NULL = the row doesn't use it */
 } CarfixRow;
 
-#define L2L(part, uv) {FM4CARFIX_LOD1_TO_LOD0, FILE_TOP, part, uv, NULL, NULL}
-#define REN(file, part, to) {FM4CARFIX_RENAME, file, part, to, NULL, NULL}
-#define MOVE(file, src, name, from, to) {FM4CARFIX_COPY_MOVE, file, src, name, from, to}
-#define ROW(media, pkg, zip, s0, s1, o0, o1, ops) {media, pkg, zip, s0, s1, o0, o1, ops, (int)(sizeof ops / sizeof ops[0])}
+#define L2L(part, uv) {FM4CARFIX_LOD1_TO_LOD0, FILE_TOP, part, uv, NULL, NULL, 0.0, 0.0, NULL}
+#define REN(file, part, to) {FM4CARFIX_RENAME, file, part, to, NULL, NULL, 0.0, 0.0, NULL}
+#define MOVE(file, src, name, from, to) {FM4CARFIX_COPY_MOVE, file, src, name, from, to, 0.0, 0.0, NULL}
+#define UVP(file, part, mat, u, v) {FM4CARFIX_UV_POINT, file, part, mat, NULL, NULL, u, v, NULL}
+#define TIP(file, src, name, mat1, mat2, params) {FM4CARFIX_TIP, file, src, name, mat1, mat2, 0.0, 0.0, params}
+#define ROW(media, pkg, zip, s0, s1, o0, o1, ops) \
+  {media, pkg, zip, s0, s1, o0, o1, ops, (int)(sizeof ops / sizeof ops[0]), NULL, NULL}
+#define ROW3(media, pkg, zip, s0, s1, s2, o0, o1, o2, ops) \
+  {media, pkg, zip, s0, s1, o0, o1, ops, (int)(sizeof ops / sizeof ops[0]), s2, o2}
 
 /* SEA_LeonCupra_07 (Disc 2's 2006-Current Model Year Car Pack): the ABT Sportsline rear bumper (bumperRc) has its
  * two round tips only in the lower-detail file; the stock tip is exhausta
@@ -108,6 +132,18 @@ static const CarfixOp kMini[] = {MOVE(FILE_TOP, "exhausta", "exhaustf", "exhaust
 static const CarfixOp kCrx[] = {MOVE(FILE_TOP, "exhausta", "exhaustf", "exhausta", "exhaustf")};
 /* MAZ_Miata_94 (Disc 1) bumper c: its own chrome tip, only in the lower-detail file. */
 static const CarfixOp kMiata[] = {L2L("exhaustRc", "exhaustRa")};
+/* NIS_SkylineMinesR34_02 (Disc 2 pack 2): the three wipers (material weatherstrip) read a blank white corner of the
+ * sheet at top detail and in the cockpit model, so they draw white; the lower-detail file's read black. Both onto the
+ * black point their own rubber blades read (0.094, 0.249; solid black for 16 texels around it on the 2048 sheet). */
+static const CarfixOp kMinesR34[] = {UVP(FILE_TOP, "body", "weatherstrip", 0.094, 0.249),
+                                     UVP(FILE_COCKPIT, "a_pillar", "weatherstrip", 0.094, 0.249)};
+/* TOY_YarisS_08 (Disc 1): the VIS Racing street rear bumper (bumperRc) is cut open in an arch around the pipe, but the
+ * only tip is the stock one (exhaustRa), 5 cm across and 13 cm inside the bumper's face. A tip of its own (exhaustRc,
+ * shown only with that bumper) from the stock exhaust: the tip's end (center E, measured from the top-detail model)
+ * centered in the arch at the face (T), 1.9 times the size.*/
+static const double kYarisTip[] = {0.2843, 0.0573, 1.788, 0.325, 0.040, 1.925, 1.9, 1.695};
+static const CarfixOp kYaris[] = {TIP(FILE_TOP, "exhaustRa", "exhaustRc", "chrome", "black", kYarisTip),
+                                  TIP(FILE_LOWER, "exhaustRa", "exhaustRc", "chrome", "black", kYarisTip)};
 
 /* Each row: MediaName, package, zip (both "" for a Disc 1 car), the two model files' SHA-256s, the fixed files'. The
  * packages: Disc 2's packs 1-3 (4d5309100000000N), the downloaded pack 38 (its content file name). */
@@ -145,6 +181,16 @@ static const CarfixRow kRows[] = {
     ROW("MAZ_Miata_94", "", "", "ace8f48bc233f754e2ff0e594f7e45d66360d2c9da5863eb662dbc3c804a1ee0",
         "1102bfa1dd6cb5ea3f2c0db14d477c4346fb58a21fe38b8a871965cd362283ed",
         "fce7a82229eab736a1c48fb69c2b30c6b2a623f802755242f30f52b6fcdc56bb", "", kMiata),
+    ROW3("NIS_SkylineMinesR34_02", "4d53091000000002", "Media/DLCZips/0002_pri_65.zip",
+         "185e9ea5bd86d59e4cd54508cd6166886638f90c12ad6d2ff389942530310f76",
+         "c394448db5a5af8866d803c4d4f3c85ee21a48c680355448768f5bf466dcd04d",
+         "4005ddba106ac264d37f96de325fb8047d7b36fd7bfa5ccda47050030e0cc883",
+         "927dee1ff46c3e3ec4a8de59c4c910fb743d21f5c8404125daa8c4260af6153f", "",
+         "113b97d17ed47bc0334ccba4d24f4d9172b6987f1be50aa6fdf1ad8d46bf9a43", kMinesR34),
+    ROW("TOY_YarisS_08", "", "", "3af095f92979308ddd84fcf84616673aaed7644af40d3aeddc10caab4447d59c",
+        "91fba81593e3859db9c24661c030363fb58d7d613810ccf8ea805b29022ea671",
+        "2f568a6770b73be6eb02cac29e679bee520dd2ff103684f9e871f281fba0a14a",
+        "55ae8b8b545977509fae83aebdfe32a394c920e152d96ec6bc7931f16f789a29", kYaris),
 };
 #define N_ROWS ((int)(sizeof kRows / sizeof kRows[0]))
 
@@ -602,6 +648,121 @@ static int write_moved_part(Wr* w, const Model* m, const Part* src, const char* 
   return w->bad ? -1 : 0;
 }
 
+/* Python's max(-32767, min(32767, int(round(v * 32767.0)))): round half to even is nearbyint in the default mode. */
+static int16_t tip_s16(double v) {
+  double r = nearbyint(v * 32767.0);
+  if (r > 32767.0) r = 32767.0;
+  if (r < -32767.0) r = -32767.0;
+  return (int16_t)r;
+}
+
+static int mat_is(const Model* m, const Sub* s, const char* name) {
+  return name && s->mat_len == strlen(name) && memcmp(m->d + s->mat, name, s->mat_len) == 0;
+}
+
+/* FM4CARFIX_TIP: part src of m (file `top`: its LOD0 pool, else its LOD1-5 pool) as a new part `op->b`, written to w. */
+static int write_tip_part(Wr* w, const Model* m, const Part* src, int top, const CarfixOp* op, int new_index,
+                          NewSub* ns, int* n_ns, char* err, size_t err_size) {
+  const uint8_t* d = m->d;
+  const Pool* pool = top ? &src->pool_lod0 : &src->pool_lod;
+  const double* t = op->tip;
+  const uint8_t len = (uint8_t)strlen(op->b);
+  const uint8_t* fl = d + src->start + 4;
+  double off[3], hb[3], hm, lo[3], hi[3], half[3], hm2;
+  float cen[3], halff[3];
+  double* pos = NULL;
+  uint8_t* tip = NULL;
+  size_t i, base;
+  int k, s, rc = -1;
+  if (!pool->count || pool->stride != 32) {
+    snprintf(err, err_size, "%s has no 32-byte vertex pool for this file", op->a);
+    return -1;
+  }
+  pos = (double*)malloc(sizeof(double) * 3 * pool->count);
+  tip = (uint8_t*)calloc(pool->count, 1);
+  if (!pos || !tip) {
+    snprintf(err, err_size, "out of memory");
+    goto out;
+  }
+  for (k = 0; k < 3; ++k) {
+    off[k] = f32_at(fl + 4 * k);
+    hb[k] = f32_at(fl + 24 + 4 * k);
+  }
+  hm = sqrt(hb[0] * hb[0] + hb[1] * hb[1] + hb[2] * hb[2]);
+  for (i = 0; i < pool->count; ++i) {
+    const uint8_t* q = d + pool->data + i * 32;
+    const double sc = (double)(int16_t)(q[6] << 8 | q[7]) * hm / (32767.0 * 32767.0);
+    for (k = 0; k < 3; ++k) pos[3 * i + k] = off[k] + (double)(int16_t)(q[2 * k] << 8 | q[2 * k + 1]) * sc;
+  }
+  for (s = 0; s < src->n_subs; ++s) {
+    const Sub* sub = &src->subs[s];
+    int32_t j;
+    if ((sub->lod == 0) != top || !(mat_is(m, sub, op->c) || mat_is(m, sub, op->d))) continue;
+    for (j = 0; j < sub->ib_count; ++j) {
+      const uint8_t* q = d + sub->ib_data + (size_t)j * (size_t)sub->ib_size;
+      const uint32_t idx = sub->ib_size == 2 ? ((uint32_t)q[0] << 8 | q[1]) : be32(q);
+      if (idx < pool->count && pos[3 * idx + 2] >= t[7]) tip[idx] = 1;
+    }
+  }
+  for (i = 0; i < pool->count; ++i) {
+    if (!tip[i]) continue;
+    for (k = 0; k < 3; ++k) pos[3 * i + k] = t[3 + k] + t[6] * (pos[3 * i + k] - t[k]);
+  }
+  for (k = 0; k < 3; ++k) {
+    lo[k] = hi[k] = pos[k];
+    for (i = 1; i < pool->count; ++i) {
+      if (pos[3 * i + k] < lo[k]) lo[k] = pos[3 * i + k];
+      if (pos[3 * i + k] > hi[k]) hi[k] = pos[3 * i + k];
+    }
+    cen[k] = (float)((lo[k] + hi[k]) / 2);
+    halff[k] = (float)(hi[k] - (double)cen[k]);
+    half[k] = halff[k];
+  }
+  hm2 = sqrt(half[0] * half[0] + half[1] * half[1] + half[2] * half[2]);
+  /* the part: version, the new center / box, the bytes up to the name, the new name, the rest */
+  put(w, d + src->start, 4);
+  for (k = 0; k < 3; ++k) put_f32(w, cen[k]);
+  for (k = 0; k < 3; ++k) put_f32(w, -halff[k]);
+  for (k = 0; k < 3; ++k) put_f32(w, halff[k]);
+  put(w, d + src->start + 40, src->name - (src->start + 40));
+  put(w, &len, 1);
+  put(w, op->b, len);
+  base = w->n;
+  put(w, d + src->name + 1 + src->name_len, src->end - (src->name + 1 + src->name_len));
+  if (w->bad) {
+    snprintf(err, err_size, "the new parts do not fit");
+    goto out;
+  }
+  base += pool->data - (src->name + 1 + src->name_len);
+  for (i = 0; i < pool->count; ++i) {
+    double loc[3], ln;
+    int16_t e[4] = {0, 0, 0, 0};
+    uint8_t* o = w->d + base + i * 32;
+    for (k = 0; k < 3; ++k) loc[k] = pos[3 * i + k] - (double)cen[k];
+    ln = sqrt(loc[0] * loc[0] + loc[1] * loc[1] + loc[2] * loc[2]);
+    if (ln > 0) {
+      const double f = ln / hm2;
+      e[0] = tip_s16(loc[0] / ln);
+      e[1] = tip_s16(loc[1] / ln);
+      e[2] = tip_s16(loc[2] / ln);
+      e[3] = tip_s16(f < 1.0 ? f : 1.0);
+    }
+    for (k = 0; k < 4; ++k) {
+      o[2 * k] = (uint8_t)((uint16_t)e[k] >> 8);
+      o[2 * k + 1] = (uint8_t)e[k];
+    }
+  }
+  for (s = 0; s < src->n_subs; ++s) {
+    const Sub* sub = &src->subs[s];
+    if (add_new_sub(ns, n_ns, d + sub->mat, sub->mat_len, sub->lod, new_index, s, err, err_size) != 0) goto out;
+  }
+  rc = 0;
+out:
+  free(pos);
+  free(tip);
+  return rc;
+}
+
 static int is_transparent(const uint8_t* mat, uint32_t len) {
   static const char* t[] = {"window", "glass", "detail_glass_red", "detail_glass_clear", "detail_glass_amber",
                             "blur_rim", "chrome_blur_rim", "lights_glass", "red_glass", "window_2", "glass_2",
@@ -630,7 +791,7 @@ FM4CARFIX_API int fm4carfix_count(void) { return N_ROWS; }
  * is); -1 for no such row. */
 FM4CARFIX_API int fm4carfix_row(int i, const char** media, const char** package, const char** zip,
                                 const char** lod0_sha256, const char** lod_sha256, const char** out0_sha256,
-                                const char** out1_sha256) {
+                                const char** out1_sha256, const char** cockpit_sha256, const char** out2_sha256) {
   if (i < 0 || i >= N_ROWS) return -1;
   if (media) *media = kRows[i].media;
   if (package) *package = kRows[i].package;
@@ -639,22 +800,57 @@ FM4CARFIX_API int fm4carfix_row(int i, const char** media, const char** package,
   if (lod_sha256) *lod_sha256 = kRows[i].lod_sha256;
   if (out0_sha256) *out0_sha256 = kRows[i].out0_sha256;
   if (out1_sha256) *out1_sha256 = kRows[i].out1_sha256;
+  if (cockpit_sha256) *cockpit_sha256 = kRows[i].cockpit_sha256 ? kRows[i].cockpit_sha256 : "";
+  if (out2_sha256) *out2_sha256 = kRows[i].out2_sha256 ? kRows[i].out2_sha256 : "";
   return 0;
 }
 
-/* Room enough for row i's output, either file, from model files of these sizes. */
-FM4CARFIX_API size_t fm4carfix_bound(int i, size_t lod0_size, size_t lod_size) {
+/* Room enough for row i's output, any file, from model files of these sizes. */
+FM4CARFIX_API size_t fm4carfix_bound(int i, size_t lod0_size, size_t lod_size, size_t cockpit_size) {
   (void)i;
-  return 2 * lod0_size + 2 * lod_size + 65536;
+  return 2 * lod0_size + 2 * lod_size + cockpit_size + 65536;
 }
 
-/* Row i's fixed file `file` (0 the top-detail file, 1 the lower-detail one) from the car's two model files (their
- * hashes are the caller's check): 0 and *out_size; 1 when the row leaves that file as it is (nothing written); -1 with
- * err. out: fm4carfix_bound bytes. */
+/* FM4CARFIX_UV_POINT's check: the part `a` of m and how many subsections of material `b` it has (-1: no such part). */
+static int uv_point_count(const Model* m, const CarfixOp* op) {
+  const int pi = find_part(m, op->a);
+  const size_t len = strlen(op->b);
+  int s, n = 0;
+  if (pi < 0) return -1;
+  for (s = 0; s < m->parts[pi].n_subs; ++s) {
+    const Sub* sub = &m->parts[pi].subs[s];
+    n += sub->mat_len == len && memcmp(m->d + sub->mat, op->b, len) == 0;
+  }
+  return n;
+}
+
+/* FM4CARFIX_UV_POINT on part p of m, just written to out at out_base with its bytes after the name moved by delta (a
+ * rename): each matching subsection's UV0 transform rewritten in place. */
+static void uv_point_write(uint8_t* out, size_t out_base, long delta, const Model* m, const Part* p, const CarfixOp* op) {
+  const size_t len = strlen(op->b);
+  int s;
+  for (s = 0; s < p->n_subs; ++s) {
+    const Sub* sub = &p->subs[s];
+    Wr w;
+    if (sub->mat_len != len || memcmp(m->d + sub->mat, op->b, len) != 0) continue;
+    w.d = out;
+    w.n = (size_t)((long)(out_base + (sub->uvx - p->start)) + delta);
+    w.cap = w.n + 16;
+    w.bad = 0;
+    put_f32(&w, (float)op->u);
+    put_f32(&w, 0.0f);
+    put_f32(&w, (float)op->v);
+    put_f32(&w, 0.0f);
+  }
+}
+
+/* Row i's fixed file `file` (0 the top-detail file, 1 the lower-detail one, 2 the cockpit) from the car's model files
+ * (their hashes are the caller's check; the cockpit only for a row that records one, else NULL / 0): 0 and *out_size;
+ * 1 when the row leaves that file as it is (nothing written); -1 with err. out: fm4carfix_bound bytes. */
 FM4CARFIX_API int fm4carfix_apply(int i, int file, const uint8_t* lod0, size_t lod0_size, const uint8_t* lod,
-                                  size_t lod_size, uint8_t* out, size_t out_cap, size_t* out_size, char* err,
-                                  size_t err_size) {
-  Model top, lo;
+                                  size_t lod_size, const uint8_t* cockpit, size_t cockpit_size, uint8_t* out,
+                                  size_t out_cap, size_t* out_size, char* err, size_t err_size) {
+  Model top, lo, ck;
   const Model *m, *other;
   Wr w, pw;
   const CarfixRow* row;
@@ -665,8 +861,9 @@ FM4CARFIX_API int fm4carfix_apply(int i, int file, const uint8_t* lod0, size_t l
   int n_lods = 0;
   uint32_t li;
   pw.d = NULL;
+  ck.parts = NULL;
   if (err && err_size) err[0] = 0;
-  if (i < 0 || i >= N_ROWS || (file != FILE_TOP && file != FILE_LOWER)) {
+  if (i < 0 || i >= N_ROWS || (file != FILE_TOP && file != FILE_LOWER && file != FILE_COCKPIT)) {
     snprintf(err, err_size, "no fix %d / file %d", i, file);
     return -1;
   }
@@ -676,13 +873,22 @@ FM4CARFIX_API int fm4carfix_apply(int i, int file, const uint8_t* lod0, size_t l
     *out_size = 0;
     return 1;
   }
+  if (file == FILE_COCKPIT && !cockpit) {
+    snprintf(err, err_size, "no cockpit model given");
+    return -1;
+  }
   if (read_model(lod0, lod0_size, &top, err, err_size) != 0) return -1;
   if (read_model(lod, lod_size, &lo, err, err_size) != 0) {
     free(top.parts);
     return -1;
   }
-  m = file == FILE_TOP ? &top : &lo;
-  other = file == FILE_TOP ? &lo : &top;
+  if (file == FILE_COCKPIT && read_model(cockpit, cockpit_size, &ck, err, err_size) != 0) {
+    free(top.parts);
+    free(lo.parts);
+    return -1;
+  }
+  m = file == FILE_TOP ? &top : file == FILE_LOWER ? &lo : &ck;
+  other = file == FILE_LOWER ? &top : &lo;
   ns = (NewSub*)calloc(MAX_NEW_SUBS, sizeof(NewSub));
   pw.cap = 2 * (lod0_size + lod_size) + 65536;
   pw.d = (uint8_t*)malloc(pw.cap);
@@ -698,6 +904,18 @@ FM4CARFIX_API int fm4carfix_apply(int i, int file, const uint8_t* lod0, size_t l
     const CarfixOp* op = &row->ops[o];
     int k;
     if (op->file != file) continue;
+    if (op->kind == FM4CARFIX_UV_POINT) {
+      const int n = uv_point_count(m, op);
+      if (n <= 0) {
+        snprintf(err, err_size, "no %s subsection in %s", op->b, op->a);
+        goto done;
+      }
+      continue;
+    }
+    if (file == FILE_COCKPIT) {
+      snprintf(err, err_size, "only UV points on the cockpit model");
+      goto done;
+    }
     if (op->kind == FM4CARFIX_RENAME) {
       if (find_part(m, op->a) < 0 || strlen(op->b) > 255) {
         snprintf(err, err_size, "no %s to rename", op->a);
@@ -705,7 +923,7 @@ FM4CARFIX_API int fm4carfix_apply(int i, int file, const uint8_t* lod0, size_t l
       }
       continue;
     }
-    if (op->kind != FM4CARFIX_LOD1_TO_LOD0 && op->kind != FM4CARFIX_COPY_MOVE) {
+    if (op->kind != FM4CARFIX_LOD1_TO_LOD0 && op->kind != FM4CARFIX_COPY_MOVE && op->kind != FM4CARFIX_TIP) {
       snprintf(err, err_size, "an unknown operation");
       goto done;
     }
@@ -730,6 +948,14 @@ FM4CARFIX_API int fm4carfix_apply(int i, int file, const uint8_t* lod0, size_t l
         goto done;
       }
       if (write_lod1_part(&pw, &lo, &lo.parts[sp], &top, up, n_new, ns, &n_ns, err, err_size) != 0) goto done;
+    } else if (op->kind == FM4CARFIX_TIP) {
+      const int sp = find_part(m, op->a);
+      if (sp < 0 || !op->tip) {
+        snprintf(err, err_size, "no %s to copy", op->a);
+        goto done;
+      }
+      if (write_tip_part(&pw, m, &m->parts[sp], file == FILE_TOP, op, n_new, ns, &n_ns, err, err_size) != 0)
+        goto done;
     } else {
       const int sp = find_part(m, op->a), fp = find_part(other, op->c), tp = find_part(other, op->d);
       if (sp < 0 || fp < 0 || tp < 0) {
@@ -801,6 +1027,8 @@ FM4CARFIX_API int fm4carfix_apply(int i, int file, const uint8_t* lod0, size_t l
   for (pi = 0; pi < m->n_parts; ++pi) {
     const Part* p = &m->parts[pi];
     const char* to = NULL;
+    const size_t base = w.n;
+    long delta = 0;
     for (o = 0; o < row->n_ops; ++o) {
       const CarfixOp* op = &row->ops[o];
       if (op->file == file && op->kind == FM4CARFIX_RENAME && find_part(m, op->a) == pi) to = op->b; /* the first */
@@ -813,6 +1041,13 @@ FM4CARFIX_API int fm4carfix_apply(int i, int file, const uint8_t* lod0, size_t l
       put(&w, &len, 1);
       put(&w, to, len);
       put(&w, m->d + p->name + 1 + p->name_len, p->end - (p->name + 1 + p->name_len));
+      delta = (long)len - (long)p->name_len;
+    }
+    if (w.bad) continue;
+    for (o = 0; o < row->n_ops; ++o) {
+      const CarfixOp* op = &row->ops[o];
+      if (op->file == file && op->kind == FM4CARFIX_UV_POINT && find_part(m, op->a) == pi)
+        uv_point_write(out, base, delta, m, p, op);
     }
   }
   put(&w, pw.d, pw.n);
@@ -839,5 +1074,6 @@ done:
   free(ns);
   free(top.parts);
   free(lo.parts);
+  free(ck.parts);
   return rc;
 }

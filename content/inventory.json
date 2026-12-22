@@ -6586,7 +6586,7 @@
    "game": "fm2023",
    "kind": "car_pack",
    "display_name": "Mid-engine Madness Launch Pack",
-   "size": 167664873,
+   "size": 167664732,
    "required": false,
    "made_from": "fm2023.steam",
    "adds": {
@@ -7273,7 +7273,7 @@
    "name": "1983 Audi Sport quattro: LCE",
    "game": "fh1",
    "source": "fh1.dlc.38776c61",
-   "install_default": false,
+   "install_default": true,
    "package": "4d53091048000624",
    "other_sources": [
     "fh1.dlc.b75175be"
@@ -7286,7 +7286,7 @@
    "name": "2011 Volkswagen Scirocco R LCE",
    "game": "fh1",
    "source": "fh1.dlc.38776c61",
-   "install_default": false,
+   "install_default": true,
    "package": "4d53091048000625",
    "other_sources": [
     "fh1.dlc.b75175be"
@@ -7307,7 +7307,7 @@
    "name": "2011 Ford F-150 SVT Raptor LCE",
    "game": "fh1",
    "source": "fh1.dlc.38776c61",
-   "install_default": false,
+   "install_default": true,
    "package": "4d53091048000631",
    "other_sources": [
     "fh1.dlc.b75175be"
@@ -7336,7 +7336,7 @@
    "name": "2008 Mitsubishi Lancer Evolution X GSR LCE",
    "game": "fh1",
    "source": "fh1.dlc.38776c61",
-   "install_default": false,
+   "install_default": true,
    "package": "4d53091048000627",
    "other_sources": [
     "fh1.dlc.b75175be"
@@ -7349,7 +7349,7 @@
    "name": "2012 Dodge Charger SRT LCE",
    "game": "fh1",
    "source": "fh1.dlc.38776c61",
-   "install_default": false,
+   "install_default": true,
    "package": "4d53091048000628",
    "other_sources": [
     "fh1.dlc.b75175be"
@@ -7445,8 +7445,8 @@
    "other_sources": [
     "fh1.dlc.b75175be"
    ],
-   "rev": 4,
-   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
+   "rev": 5,
+   "rev_note": "The car now collides with walls and other cars at its actual body."
   },
   {
    "media": "LAM_GallardoLP570Spyder_12",
@@ -7455,8 +7455,8 @@
    "source": "fh1.dlc.aa8f5079",
    "install_default": true,
    "package": "4d53091048000641",
-   "rev": 3,
-   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
+   "rev": 4,
+   "rev_note": "The matte white paint no longer glares in sunlight. The brake lights are brighter.",
    "fm4_bank_needs": [
     {
      "sibling": "LAM_GallardoLP570_11",
@@ -7633,8 +7633,8 @@
    "source": "fh1.dlc.da1027d3",
    "install_default": true,
    "package": "4d53091048000639",
-   "rev": 3,
-   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars. Backfire flames now start at the end of the exhaust."
+   "rev": 4,
+   "rev_note": "The car now collides with walls and other cars at its actual body."
   },
   {
    "media": "TOY_FJCruiser_12",
@@ -7764,8 +7764,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d5309104800064b",
-   "rev": 5,
-   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
+   "rev": 6,
+   "rev_note": "The matte white paint no longer glares in sunlight.",
    "fm4_bank_needs": [
     {
      "sibling": "LAM_GallardoLP570_11",
@@ -7987,8 +7987,8 @@
    "source": "fh2.disc",
    "install_default": true,
    "package": "4d530910480005ad",
-   "rev": 5,
-   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
+   "rev": 6,
+   "rev_note": "The car now collides with walls and other cars at its actual body.",
    "fm4_bank_needs": [
     {
      "bank": "4N0_VWBug_EngAmb.fsb",
@@ -8114,8 +8114,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d53091048000167",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The car now collides with walls and other cars at its actual body."
   },
   {
    "media": "HON_16_NSX_03",
@@ -8360,8 +8360,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d53091048000210",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 4,
+   "rev_note": "The reversing lamp no longer blows out into a large white halo in reverse gear."
   },
   {
    "media": "MAS_9_MC12_05",
@@ -8370,8 +8370,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d53091048000211",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 4,
+   "rev_note": "The reversing lamp no longer blows out into a large white halo in reverse gear."
   },
   {
    "media": "POR_55_911GT3Cup_05",
@@ -8417,8 +8417,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d5309104800021f",
-   "rev": 3,
-   "rev_note": "The steering wheel screens and shift lights now work."
+   "rev": 4,
+   "rev_note": "The steering wheel screens now show their readouts; in 0.7.8 only the shift lights worked."
   },
   {
    "media": "SAL_26_S7R_01",
@@ -8445,8 +8445,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d5309104800022c",
-   "rev": 4,
-   "rev_note": "The steering wheel screen and shift lights now work."
+   "rev": 5,
+   "rev_note": "The steering wheel screen now shows its readouts; in 0.7.8 only the shift lights worked."
   },
   {
    "media": "TOY_36_Supra_05",
@@ -8539,8 +8539,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d53091048000249",
-   "rev": 3,
-   "rev_note": "The steering wheel screen and shift lights now work."
+   "rev": 4,
+   "rev_note": "The steering wheel screen now shows its readouts; in 0.7.8 only the shift lights worked."
   },
   {
    "media": "POR_5_911GT3RSR_05",
@@ -8614,8 +8614,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000276",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now frames the steering wheel, as on the No. 9."
+   "rev": 4,
+   "rev_note": "Now stays in R1 after you buy it, with the engine power and downforce of FM4's own 908."
   },
   {
    "media": "AUD_8_R10_06",
@@ -8743,8 +8743,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800041a",
-   "rev": 3,
-   "rev_note": "The race front bumper's side grilles are black, not white, and the Gemballa rear bumper's exhaust tips are chrome, not white.",
+   "rev": 4,
+   "rev_note": "The indicator lamps no longer show inside the front wheel arches.",
    "fm4_bank_needs": [
     {
      "bank": "8N3_StangGTR_Exh.fsb",
@@ -8988,8 +8988,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800047d",
-   "rev": 3,
-   "rev_note": "The steering wheel screen and shift lights now work."
+   "rev": 4,
+   "rev_note": "The steering wheel screens now show their readouts; in 0.7.8 only the shift lights worked."
   },
   {
    "media": "HOL_39_CommodoreVE_09",
@@ -9048,8 +9048,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000487",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 4,
+   "rev_note": "The reversing lamps no longer blow out into a large white halo in reverse gear."
   },
   {
    "media": "FOR_25_FGFalcon_09",
@@ -9226,8 +9226,8 @@
    "source": "fm3.pack.0040",
    "install_default": true,
    "package": "4d53091048000520",
-   "rev": 2,
-   "rev_note": "Backfire flames now shoot straight back out of the two exhausts, not sideways out of the bodywork."
+   "rev": 3,
+   "rev_note": "Now stays in R1 after you buy it, set up like FM4's own R15 TDI."
   },
   {
    "media": "DOD_ChargerFast7_70",
@@ -9299,8 +9299,8 @@
    "source": "fh2ff.disc",
    "install_default": true,
    "package": "4d53091048000523",
-   "rev": 6,
-   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars."
+   "rev": 7,
+   "rev_note": "The car now collides with walls and other cars at its actual body."
   },
   {
    "media": "JEE_WranglerFast7_13",
@@ -9382,8 +9382,8 @@
    "source_files": [
     "media/pcfamily/cars/por_caymangts_15.zip"
    ],
-   "rev": 9,
-   "rev_note": "The bonnet camera now sits where Forza Motorsport 4 places it on its own cars, just above the windscreen's base.",
+   "rev": 10,
+   "rev_note": "The backfire flames now come out of the exhaust pipes.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9419,8 +9419,8 @@
    "source_files": [
     "media/pcfamily/cars/acu_nsx_16.zip"
    ],
-   "rev": 11,
-   "rev_note": "The bonnet camera now sits where Forza Motorsport 4 places it on its own cars, just above the windscreen's base.",
+   "rev": 12,
+   "rev_note": "The backfire flames now come out of the exhaust pipes.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9493,8 +9493,8 @@
    "source_files": [
     "media/pcfamily/cars/lam_huracanp_18.zip"
    ],
-   "rev": 7,
-   "rev_note": "The bonnet camera sits lower and further forward, so a strip of the bonnet shows.",
+   "rev": 8,
+   "rev_note": "The backfire flames now come out of the exhaust pipes.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9530,8 +9530,8 @@
    "source_files": [
     "media/pcfamily/cars/che_corvette_20.zip"
    ],
-   "rev": 6,
-   "rev_note": "The bonnet camera now sits where Forza Motorsport 4 places it on its own cars, just above the windscreen's base.",
+   "rev": 7,
+   "rev_note": "The backfire flames now come out of the exhaust pipes.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9567,8 +9567,8 @@
    "source_files": [
     "media/pcfamily/cars/mer_amgone_21.zip"
    ],
-   "rev": 10,
-   "rev_note": "The bonnet camera now sits where Forza Motorsport 4 places it on its own cars, just above the windscreen's base.",
+   "rev": 11,
+   "rev_note": "The backfire flames now come out of the exhaust pipes, and the rear wing and front louvres move as in Forza Motorsport: the wing rises as an air brake when braking hard at speed.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9604,8 +9604,8 @@
    "source_files": [
     "media/pcfamily/cars/lot_emira_23.zip"
    ],
-   "rev": 11,
-   "rev_note": "The bonnet camera now sits where Forza Motorsport 4 places it on its own cars, just above the windscreen's base.",
+   "rev": 12,
+   "rev_note": "The backfire flames now come out of the exhaust pipes.",
    "own_sound": true,
    "fm4_bank_needs": [
     {
@@ -9679,9 +9679,9 @@
    "optional": [
     "fm3.tu4"
    ],
-   "size": 261412849,
-   "rev": 6,
-   "rev_note": "Smoother scrolling through the menus that show this track."
+   "size": 261424951,
+   "rev": 9,
+   "rev_note": "The palm trees no longer pop in, blink or disappear in view."
   },
   {
    "key": "sidewinder",

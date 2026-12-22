@@ -1,0 +1,274 @@
+From 1897ea4003b1650eff991c6650cc7fc5f93b1383 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] app: the title ending by itself closes the app as its window
+ does
+
+A title that ends by itself (its main thread returns, or it asks for a restart, another title or the
+dashboard) sent the app through OnDestroy's teardown: the runtime and the input system were
+destroyed while threads of the app and guest threads that had not stopped still used them, and the
+window was freed before the input drivers had let go of it (~MnkInputDriver then used it). Closing
+the window never does that: it ends the title and exits hard.
+
+- KernelState::SetTitleEndCallback: called when the title terminates itself, on that guest thread.
+  ReXApp::OnTitleEnded takes it, and the main thread's end, once, to the window's close.
+- OnDestroy closes a window that is still open before freeing it.
+- HalReturnToFirmware and XamShowDirtyDiscErrorUI end the title instead of calling exit() on a
+  guest thread.
+---
+ include/rex/rex_app.h                         |  6 ++
+ include/rex/system/kernel_state.h             |  8 +++
+ src/kernel/xam/xam_ui.cpp                     |  6 +-
+ src/kernel/xboxkrnl/xboxkrnl_hal.cpp          |  6 +-
+ src/system/kernel_state.cpp                   |  3 +
+ src/ui/rex_app.cpp                            | 27 ++++++-
+ tests/unit/CMakeLists.txt                     |  1 +
+ .../unit/ui/window_close_after_quit_test.cpp  | 71 +++++++++++++++++++
+ 8 files changed, 119 insertions(+), 9 deletions(-)
+ create mode 100644 tests/unit/ui/window_close_after_quit_test.cpp
+
+diff --git a/include/rex/rex_app.h b/include/rex/rex_app.h
+index 173648a1..aee4e1eb 100644
+--- a/include/rex/rex_app.h
++++ b/include/rex/rex_app.h
+@@ -278,6 +278,11 @@ class ReXApp : public ui::WindowedApp, public ui::WindowListener, public ui::Win
+  private:
+   std::function<void(PathConfig)> MakeResumeCallback();
+ 
++  // The title ended by itself (its main thread returned, or it asked for a restart, another title
++  // or the dashboard): the app closes as when its window is closed. Any thread; the first call
++  // counts.
++  void OnTitleEnded();
++
+   // Stand up the ImGui overlay stack (drawer, F3/Backtick/F4 binds, dialogs)
+   // independently of how the presenter/drawer were obtained. `presenter` may be
+   // null (detached mode).
+@@ -313,6 +318,7 @@ class ReXApp : public ui::WindowedApp, public ui::WindowListener, public ui::Win
+   std::unique_ptr<ui::Window> window_;
+   std::thread module_thread_;
+   std::atomic<bool> shutting_down_{false};
++  std::atomic<bool> title_ended_{false};
+   // While OnPlacementChanged copies the window's place into its cvars: their change callbacks
+   // must not apply it back (window_width alone would resize the window to the old height).
+   bool mirroring_window_cvars_ = false;
+diff --git a/include/rex/system/kernel_state.h b/include/rex/system/kernel_state.h
+index 2756919a..a1d43feb 100644
+--- a/include/rex/system/kernel_state.h
++++ b/include/rex/system/kernel_state.h
+@@ -276,6 +276,13 @@ class KernelState {
+   // Terminates a title: Unloads all modules, and kills all guest threads.
+   // This DOES NOT RETURN if called from a guest thread!
+   void TerminateTitle();
++  // Called when the title ends by itself (TerminateTitle on a guest thread: XamLoaderLaunchTitle,
++  // XamLoaderTerminateTitle, HalReturnToFirmware), on that thread, right before it exits. The main
++  // guest thread may still run then, so waiting for it alone can miss the end. Set before the title
++  // starts.
++  void SetTitleEndCallback(std::function<void()> callback) {
++    title_end_callback_ = std::move(callback);
++  }
+   bool is_terminating_title() const { return terminating_title_.load(std::memory_order_acquire); }
+ 
+   void RegisterThread(XThread* thread);
+@@ -392,6 +399,7 @@ class KernelState {
+ 
+   std::atomic<bool> dispatch_thread_running_;
+   std::atomic<bool> terminating_title_{false};
++  std::function<void()> title_end_callback_;
+   object_ref<XHostThread> dispatch_thread_;
+   // Must be guarded by the global critical region.
+   util::NativeList dpc_list_;
+diff --git a/src/kernel/xam/xam_ui.cpp b/src/kernel/xam/xam_ui.cpp
+index 788f5432..aa5a3cd5 100644
+--- a/src/kernel/xam/xam_ui.cpp
++++ b/src/kernel/xam/xam_ui.cpp
+@@ -618,9 +618,9 @@ void XamShowDirtyDiscErrorUI_entry(u32 user_index) {
+     REXKRNL_ERROR("Missing files or bad mounts cause this error");
+     REXKRNL_ERROR("===========================================");
+   }
+-  // This is death, and should never return.
+-  // TODO(benvanik): cleaner exit.
+-  exit(1);
++  // This is death, and does not return: the title ends and the app closes as after its own exit
++  // (not exit(), whose static destructors would run under the host's and the guest's live threads).
++  REX_KERNEL_STATE()->TerminateTitle();
+ }
+ 
+ u32 XamShowPartyUI_entry(u32 r3, u32 r4) {
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_hal.cpp b/src/kernel/xboxkrnl/xboxkrnl_hal.cpp
+index 2575f9d9..7bf19272 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_hal.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_hal.cpp
+@@ -28,10 +28,10 @@ void HalReturnToFirmware_entry(u32 routine) {
+   // Routine must be 1 'HalRebootRoutine'
+   assert_true(routine == 1);
+ 
+-  // TODO(benvank): diediedie much more gracefully
+-  // Not sure how to blast back up the stack in LLVM without exceptions, though.
++  // Not exit(): its static destructors would run under the host's and the guest's live threads.
+   REXKRNL_ERROR("Game requested shutdown via HalReturnToFirmware");
+-  exit(0);
++  // This function does not return.
++  REX_KERNEL_STATE()->TerminateTitle();
+ }
+ 
+ }  // namespace rex::kernel::xboxkrnl
+diff --git a/src/system/kernel_state.cpp b/src/system/kernel_state.cpp
+index d62b7539..7c036852 100644
+--- a/src/system/kernel_state.cpp
++++ b/src/system/kernel_state.cpp
+@@ -1136,6 +1136,9 @@ void KernelState::TerminateTitle() {
+       auto global_lock = global_critical_region_.Acquire();
+       threads_by_id_.erase(XThread::GetCurrentThread()->thread_id());
+     }
++    if (title_end_callback_) {
++      title_end_callback_();
++    }
+     XThread::GetCurrentThread()->Terminate(0);
+   }
+ }
+diff --git a/src/ui/rex_app.cpp b/src/ui/rex_app.cpp
+index 317bf192..0e488f0c 100644
+--- a/src/ui/rex_app.cpp
++++ b/src/ui/rex_app.cpp
+@@ -537,19 +537,36 @@ void ReXApp::LaunchModule() {
+     }
+ 
+     OnPostLaunchModule(main_thread.get());
++    runtime_->kernel_state()->SetTitleEndCallback([this]() { OnTitleEnded(); });
+     main_thread->Resume();
+ 
+     module_thread_ = std::thread([this, main_thread = std::move(main_thread)]() mutable {
+       main_thread->Wait(0, 0, 0, nullptr);
+       OnGuestThreadExit(main_thread.get());
+       REXLOG_INFO("Execution complete");
+-      if (!shutting_down_.load(std::memory_order_acquire)) {
+-        app_context().CallInUIThread([this]() { app_context().QuitFromUIThread(); });
+-      }
++      OnTitleEnded();
+     });
+   });
+ }
+ 
++void ReXApp::OnTitleEnded() {
++  if (shutting_down_.load(std::memory_order_acquire) ||
++      title_ended_.exchange(true, std::memory_order_acq_rel)) {
++    return;
++  }
++  REXLOG_INFO("The title ended by itself, closing the window");
++  // Through the window's close, which hard-exits (OnClosing), never through OnDestroy's teardown:
++  // threads of the app and guest threads that did not stop still use the runtime and its input
++  // drivers.
++  app_context().CallInUIThreadDeferred([this]() {
++    if (window_ && window_->phase() == ui::Window::Phase::kOpen) {
++      OnWindowCloseRequested();  // what the app saves at a close; nothing is left to veto it for
++      window_->RequestClose();
++    }
++    app_context().QuitFromUIThread();
++  });
++}
++
+ std::function<void(PathConfig)> ReXApp::MakeResumeCallback() {
+   return [this](PathConfig paths) {
+     if (shutting_down_.load(std::memory_order_acquire))
+@@ -696,6 +713,10 @@ void ReXApp::OnDestroy() {
+   if (window_) {
+     window_->RemoveInputListener(this);
+     window_->RemoveListener(this);
++    // A window still open here (the module failed to launch) closes first: the runtime's input
++    // drivers let go of the window in their OnClosing, and would use it after it is gone when the
++    // runtime destroys them below.
++    window_->RequestClose();
+   }
+   window_.reset();
+   runtime_.reset();
+diff --git a/tests/unit/CMakeLists.txt b/tests/unit/CMakeLists.txt
+index 7a919857..e83fed03 100644
+--- a/tests/unit/CMakeLists.txt
++++ b/tests/unit/CMakeLists.txt
+@@ -22,6 +22,7 @@ add_executable(unit_tests
+     core/test_switches_test.cpp
+     ui/vulkan_present_mode_test.cpp
+     ui/sdl_quit_watch_test.cpp
++    ui/window_close_after_quit_test.cpp
+     ppc/import_function_test.cpp
+     ppc/stack_test.cpp
+     ppc/vector_tables_test.cpp
+diff --git a/tests/unit/ui/window_close_after_quit_test.cpp b/tests/unit/ui/window_close_after_quit_test.cpp
+new file mode 100644
+index 00000000..4c2026ef
+--- /dev/null
++++ b/tests/unit/ui/window_close_after_quit_test.cpp
+@@ -0,0 +1,71 @@
++// ReXApp::OnDestroy closes a window that is still open once the app has quit, so that its listeners
++// (the runtime's input drivers, which outlive it) let go of it in their OnClosing: the close must
++// reach them, at once, after the message loop has ended.
++
++#include <cstdlib>
++#include <memory>
++#include <string>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <rex/cvar.h>
++#include <rex/ui/flags.h>
++#include <rex/ui/window.h>
++#include <rex/ui/window_listener.h>
++#include <rex/ui/windowed_app_context_sdl.h>
++
++namespace {
++
++// As an input driver: removes itself and runs the rest of its detaching in the UI thread.
++class DetachingListener : public rex::ui::WindowListener {
++ public:
++  explicit DetachingListener(rex::ui::Window* window) : window_(window) {
++    window_->AddListener(this);
++  }
++
++  void OnClosing(rex::ui::UIEvent&) override {
++    window_->app_context().CallInUIThreadSynchronous([this] {
++      window_->RemoveListener(this);
++      window_ = nullptr;
++    });
++  }
++
++  bool attached() const { return window_ != nullptr; }
++
++ private:
++  rex::ui::Window* window_;
++};
++
++}  // namespace
++
++TEST_CASE("Window: a close after the app quit still detaches the listeners", "[ui][sdl]") {
++  // See sdl_quit_watch_test.cpp: the environment SDL reads once per process.
++#if defined(_WIN32)
++  _putenv_s("SDL_AUDIO_DRIVER", "rex-no-such-audio-driver");
++#else
++  setenv("SDL_AUDIO_DRIVER", "rex-no-such-audio-driver", 1);
++#endif
++  const std::string saved_driver = REXCVAR_GET(video_driver);
++  REXCVAR_SET(video_driver, std::string("offscreen"));
++  {
++    rex::ui::SDLWindowedAppContext context;
++    if (!context.Initialize()) {
++      REXCVAR_SET(video_driver, saved_driver);
++      SKIP("SDL's offscreen video driver is not available");
++    }
++    std::unique_ptr<rex::ui::Window> window = rex::ui::Window::Create(context, "unit test window");
++    REQUIRE(window);
++    REQUIRE(window->Open());
++    DetachingListener listener(window.get());
++
++    context.CallInUIThreadDeferred([&context] { context.QuitFromUIThread(); });
++    context.RunMainMessageLoop();
++    REQUIRE(listener.attached());
++
++    window->RequestClose();
++    CHECK_FALSE(listener.attached());
++    CHECK(window->phase() == rex::ui::Window::Phase::kClosedOpenable);
++    window.reset();
++  }
++  REXCVAR_SET(video_driver, saved_driver);
++}
+-- 
+2.56.0.windows.1
+

@@ -21,4 +21,15 @@ void Open();
 // input.
 void StartDebugTrigger();
 
+// The page beneath blurred while the screen shows (GitHub issue 167):
+// how far the blur is in (1 while the screen is up, else 0: nothing runs) and its reach as a share of the frame's
+// height, for the native renderer's Executor::BlurBackdrop (no darkening there: the screen draws its own scrim).
+// Asked at each of the game's frames (any thread); BackdropShown tells the screen what that frame got, so it darkens
+// the page flat where the blur is not there (the older renderer path, or the frame before the first blurred one).
+struct Backdrop {
+  float strength = 0.0f, radius = 0.0f;
+};
+Backdrop BackdropNow();
+void BackdropShown(float strength);
+
 }  // namespace fm4::keybind_dialog

@@ -1579,7 +1579,9 @@ def rooms_sql(reg):
         cols = TRACK_COLS72.replace("id, DisplayName, ShortDisplayName, MediaName",
                                     f"{t}, '{s[f'IDS_DisplayName_{t}']}', '{s[f'IDS_ShortDisplayName_{t}']}', "
                                     f"'{folder}'").replace("Logo, LogoSmall", f"'{lg}', LogoSmall").replace(
-            "IsHomespace", "1").replace("EnvironmentId", str(e))
+            # "homespace_select": false keeps a room off CHANGE HOMESPACE (Tracks.IsHomespace 0): a room the game loads by
+            # its folder name only
+            "IsHomespace", "1" if room.get("homespace_select", True) else "0").replace("EnvironmentId", str(e))
         lines.append(f"INSERT OR REPLACE INTO Tracks ({TRACK_COLS72}) SELECT {cols} FROM Tracks WHERE id={TRACK_TEMPLATE};")
         # the mapping's row id: offer * 10 + k for the shared pack; a room's own pack names its own base
         # ("mapping_base"), clear of the shared pack's ids (offer 4721: 47210-47221 for twelve rooms)

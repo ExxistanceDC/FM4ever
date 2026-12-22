@@ -4,6 +4,7 @@
 // were one page, PC SETTINGS; DIAGNOSTICS; KEYBOARD + MOUSE,
 // named CONTROLS and placed after ENHANCEMENTS earlier).
 //
+// The game's MULTISCREEN row is left out (game\multiscreen.h).
 // My Profile > OPTIONS gets five entries after HEAD TRACKING, and KEYBOARD + MOUSE right after
 // CONTROLLER, shown only while the keyboard is the device the button prompts follow (KeyboardRowWanted
 // below). Each opens the screen the HUD
@@ -73,6 +74,7 @@
 #include "game/enhancements.h"
 #include "game/guest_call.h"
 #include "game/mode_select_options.h"
+#include "game/multiscreen.h"
 #include "game/pause_hud_row.h"
 
 REX_EXTERN(sub_82665840);  // CMenuCtrl column by id
@@ -129,6 +131,7 @@ constexpr PageInfo kPages[] = {{Page::kDisplay, 0x40, "PC DISPLAY"},
 constexpr uint32_t kKeyboardItem = 0x44;
 constexpr uint32_t kControllerItem = 0x11;  // the game's CONTROLLER, OPTIONS' first row
 constexpr uint32_t kFirstGameOption = 0x11, kLastGameOption = 0x16;
+constexpr uint32_t kMultiscreenItem = 0x15;  // the game's MULTISCREEN, between VIDEO and HEAD TRACKING
 
 const PageInfo* PageOfItem(uint32_t item) {
   for (const PageInfo& p : kPages) {
@@ -459,6 +462,30 @@ int OptionsIndex(const uint8_t* base, uint32_t menu) {
   return -1;
 }
 
+// `nodes` as the list's node vector, within its storage: false, and nothing changed, if they are more than it holds.
+bool SetListNodes(uint8_t* base, uint32_t list, const std::vector<uint32_t>& nodes) {
+  const uint32_t first = Load32(base, list + kListNodes), end = Load32(base, list + kListNodes + 8);
+  if (!first || first + 4 * uint32_t(nodes.size()) > end) return false;
+  for (size_t i = 0; i < nodes.size(); ++i) Store32(base, first + 4 * uint32_t(i), nodes[i]);
+  Store32(base, list + kListNodes + 4, first + 4 * uint32_t(nodes.size()));
+  return true;
+}
+
+// MULTISCREEN out of OPTIONS' vector, right after the game's build (nothing has read the rows or their indices yet).
+// Its node stays in the column's id map and is not freed with the column, as the keyboard row's taken out.
+void RemoveMultiscreenRow(uint8_t* base, uint32_t list) {
+  std::vector<uint32_t> nodes = ListNodes(base, list);
+  const auto gone = std::remove_if(nodes.begin(), nodes.end(), [base](uint32_t node) {
+    return Load32(base, node + kNodeId) == kMultiscreenItem;
+  });
+  if (gone == nodes.end()) {
+    REXLOG_WARN("[pc-settings] OPTIONS {:08X}: no MULTISCREEN row to leave out", list);
+    return;
+  }
+  nodes.erase(gone, nodes.end());
+  SetListNodes(base, list, nodes);
+}
+
 // The node in or out of the column's vector, in: right after CONTROLLER (first if there is none). It
 // stays within the vector's storage (the column was built with the row in it, or the row was added
 // with the game's own push_back): false, and nothing changed, if it would not.
@@ -472,11 +499,7 @@ bool PlaceKeyboardRow(uint8_t* base, uint32_t list, uint32_t node, bool show) {
     }
     nodes.insert(nodes.begin() + std::ptrdiff_t(at), node);
   }
-  const uint32_t first = Load32(base, list + kListNodes), end = Load32(base, list + kListNodes + 8);
-  if (!first || first + 4 * uint32_t(nodes.size()) > end) return false;
-  for (size_t i = 0; i < nodes.size(); ++i) Store32(base, first + 4 * uint32_t(i), nodes[i]);
-  Store32(base, list + kListNodes + 4, first + 4 * uint32_t(nodes.size()));
-  return true;
+  return SetListNodes(base, list, nodes);
 }
 
 // Adds the row to the column with the game's own add (id map and vector): its node, or 0.
@@ -574,6 +597,7 @@ REX_HOOK_RAW(sub_82572478) {
     REXLOG_WARN("[pc-settings] My Profile menu {:08X}: no OPTIONS column", menu);
     return;
   }
+  if (!fm4::multiscreen::Available()) RemoveMultiscreenRow(base, column);
   for (const PageInfo& page : kPages) {
     if (page.item == kKeyboardItem) continue;  // SetUpKeyboardRow
     // AddItem consumes the label reference.

@@ -27,6 +27,7 @@
 // The summary also gives, per kind of answer, how far down the list the walk went (the measured branch).
 
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -46,6 +47,11 @@ FM4_DEV_CVAR_BOOL(fm4_debug_ui_zip_verify, false, "FM4",
                   "Test aid: every file lookup answered by a ported track's pictures' zip (priority 70) runs "
                   "the game's lookup again without those zips, which must find nothing; a summary "
                   "([ui-zip verify]) every 10 s with how far down the mounted list each kind of answer walked");
+
+FM4_DEV_CVAR_STRING(fm4_debug_lookup_watch, "", "FM4",
+                    "Test aid: every file lookup whose path contains this text (case ignored; e.g. a car's "
+                    "MediaName) is logged ([lookup]) with the entry that answered (priority, prefix, position in the "
+                    "mounted list); the list's entries above priority 80 or between 65 and 80 are logged once");
 
 REX_EXTERN(__imp__sub_82973900);  // the mounted list's lookup (CMultiVolume)
 REX_EXTERN(sub_8238C178);         // wait on an event handle (r4 = -1: no timeout)
@@ -201,9 +207,60 @@ void Verify(PPCContext& ctx, uint8_t* base) {
   }
 }
 
+std::atomic<int> g_watch_lines{0};
+std::atomic<bool> g_watch_listed{false};
+
+std::string Lower(std::string s) {
+  for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  return s;
+}
+
+// fm4_debug_lookup_watch: true when this lookup's path holds the watched text.
+bool Watched(const uint8_t* base, uint32_t path) {
+  const std::string& want = REXCVAR_GET(fm4_debug_lookup_watch);
+  if (want.empty()) return false;
+  return Lower(GuestStdString(base, path)).find(Lower(want)) != std::string::npos;
+}
+
+// The lookup, then a line with its answer (and, the first time, the list's entries other than the 80s and 65s).
+void Watch(PPCContext& ctx, uint8_t* base) {
+  const uint32_t list = ctx.r3.u32, path = ctx.r6.u32;
+  uint32_t entry_slot = ctx.r10.u32;
+  if (!entry_slot) {
+    entry_slot = Buffer(0x10);
+    if (entry_slot) ctx.r10.u64 = entry_slot;
+  }
+  const std::string p = GuestStdString(base, path);
+  __imp__sub_82973900(ctx, base);
+  const bool found = ctx.r3.u32 & 0xFF;
+  const uint32_t entry = found && entry_slot ? Load32(base, entry_slot) : 0;
+  const uint32_t begin = Load32(base, list + 0x20), end = Load32(base, list + 0x24);
+  if (!g_watch_listed.exchange(true)) {
+    const uint32_t count = (end - begin) / kEntryBytes;
+    REXLOG_INFO("[lookup] the mounted list: {} entries", count);
+    for (uint32_t i = 0; i < count; ++i) {
+      const uint32_t e = begin + i * kEntryBytes, pr = Load32(base, e);
+      if (pr == kBasePriority || pr == kContentPriority) continue;
+      REXLOG_INFO("[lookup]   entry {}: priority {}, prefix {}", i, pr, GuestStdString(base, e + 8));
+    }
+  }
+  if (g_watch_lines.fetch_add(1, std::memory_order_relaxed) < 400) {
+    if (entry) {
+      REXLOG_INFO("[lookup] {}: found at entry {} (priority {}, prefix {})", p, (entry - begin) / kEntryBytes,
+                  Load32(base, entry), GuestStdString(base, entry + 8));
+    } else {
+      REXLOG_INFO("[lookup] {}: {}", p, found ? "found (no entry given back)" : "not found");
+    }
+  }
+}
+
 }  // namespace
 
 REX_HOOK_RAW(sub_82973900) {
+  if (Watched(base, ctx.r6.u32)) {
+    Watch(ctx, base);
+    return;
+  }
   if (!REXCVAR_GET(fm4_debug_ui_zip_verify)) {
     __imp__sub_82973900(ctx, base);
     return;

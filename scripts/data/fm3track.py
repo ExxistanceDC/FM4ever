@@ -575,13 +575,43 @@ def convert_cams(text, stats=None):
 CAR_SPACES = ("CarSpace", "PartSpace", "BoundingBoxSpace")
 
 
-def prerace_fm4_rhythm(fm3_text, fm4_text, vistas, rep):
+KEY_VALUES = ("PosX", "PosY", "PosZ", "Yaw", "Pitch", "Roll", "FOV")
+
+
+def window_keys(cam, t0, t1, seconds):
+    """Re-key a world cut to the stretch `t0`..`t1` s of its own key path, played over `seconds`: two keys, the
+    path's poses at t0 and t1 (linear between its keys, as the survey reads them), at 0
+    and `seconds`. The cut's other children (fades, effects, physics) stay as they are."""
+    anim = cam.find("Anim")
+    keys = [k for k in anim if k.tag == "Key"]
+    times = [float(k.get("Time")) for k in keys]
+
+    def pose(t):
+        j = max(0, min(len(keys) - 2, sum(1 for x in times[1:-1] if x <= t)))
+        f = (t - times[j]) / (times[j + 1] - times[j])
+        return {a: float(keys[j].get(a)) + f * (float(keys[j + 1].get(a)) - float(keys[j].get(a))) for a in KEY_VALUES}
+
+    new = []
+    for t, p in ((0.0, pose(t0)), (seconds, pose(t1))):
+        k = ET.Element("Key", OrderedDict(keys[0].attrib))
+        k.set("Time", f"{t:.6f}")
+        for a, v in p.items():
+            k.set(a, f"{v:.6f}")
+        new.append(k)
+    for k in keys:
+        anim.remove(k)
+    anim.extend(new)
+    anim.set("NumKeys", "2")
+
+
+def prerace_fm4_rhythm(fm3_text, fm4_text, vistas, rep, windows=None):
     """Pre-race cuts in FM4's rhythm.  Every FM4 disc layout's PreRaceCams.xml opens with one world-space
     vista and then cuts round the car parked at a marker (`<CarPositioning>`), the last cut a ResetPlayback
     with no animation (228 of 228 files: 224 start W, then C/P/B cuts).  FM3's files are all world-space
     vistas with no marker.  Here: the chosen FM3 cuts (converted, each kept for its own FM3 on-screen
     time, the time to the next cut in FM3's file), then the FM4 file's cuts from its first car-space cut
-    on, shifted to follow, its closing cut included."""
+    on, shifted to follow, its closing cut included. `windows` {FM3 cut index: (t0, t1, seconds)}: that cut
+    shows only t0..t1 s of its key path, slowed to `seconds` on screen (window_keys)."""
     r3 = ET.fromstring(fm3_text)
     r4 = ET.fromstring(fm4_text)
     c3 = [c for c in r3 if c.tag == "Cam"]
@@ -594,6 +624,10 @@ def prerace_fm4_rhythm(fm3_text, fm4_text, vistas, rep):
     for i in vistas:
         cam = c3[i]
         dur = float(c3[i + 1].get("StartCut")) - float(cam.get("StartCut"))
+        if windows and i in windows:
+            t0, t1, dur = windows[i]
+            window_keys(cam, t0, t1, dur)
+            log(rep, f"  pre-race: FM3 cut #{i} re-keyed to {t0:.2f}-{t1:.2f} s of its path over {dur:.1f} s")
         cam.set("StartCut", f"{t:.6f}")
         out.append(cam)
         picked.append(f"#{i} {dur:.0f} s")

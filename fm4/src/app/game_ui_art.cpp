@@ -3,9 +3,11 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <mutex>
 #include <string>
 
@@ -47,9 +49,10 @@ uint32_t Crc32(const std::vector<uint8_t>& data) {
 // without a stream header, as chunks `FF <u16 BE frame size> <u16 BE size>` (a frame shorter than
 // 32 KB, the last) or `<u16 BE size>` (a 32 KB frame), each followed by its compressed bytes; the
 // window is 128 KB. The chunks' bytes, joined, are the LZX stream the SDK's decoder reads.
-bool ReadMember(const fs::path& zip, std::string_view member, std::vector<uint8_t>* out,
-                std::string* why) {
-  std::ifstream in(zip, std::ios::binary);
+// First the zip's directory: the file opened, its size and the central directory's bytes.
+bool ReadDirectory(const fs::path& zip, std::ifstream& in, uint64_t* zip_size, std::vector<uint8_t>* directory,
+                   std::string* why) {
+  in.open(zip, std::ios::binary);
   if (!in) {
     *why = "cannot open the file";
     return false;
@@ -81,9 +84,19 @@ bool ReadMember(const fs::path& zip, std::string_view member, std::vector<uint8_
     *why = "zip directory past the end of the file";
     return false;
   }
-  std::vector<uint8_t> cd(cd_size);
+  directory->resize(cd_size);
   in.seekg(cd_offset);
-  in.read(reinterpret_cast<char*>(cd.data()), cd_size);
+  in.read(reinterpret_cast<char*>(directory->data()), cd_size);
+  *zip_size = size;
+  return bool(in);
+}
+
+bool ReadMember(const fs::path& zip, std::string_view member, std::vector<uint8_t>* out,
+                std::string* why) {
+  std::ifstream in;
+  uint64_t size = 0;
+  std::vector<uint8_t> cd;
+  if (!ReadDirectory(zip, in, &size, &cd, why)) return false;
   for (size_t p = 0; p + 46 <= cd.size() && Le32(&cd[p]) == 0x02014B50;) {
     const uint16_t method = Le16(&cd[p + 10]);
     const uint32_t crc = Le32(&cd[p + 16]), csize = Le32(&cd[p + 20]), usize = Le32(&cd[p + 24]);
@@ -241,7 +254,67 @@ const fs::path& UiFolder() {
   return folder;
 }
 
+// Every car's picture (a member "...Thumbnails/Thumbnail_<car id>.xds"), found once: the disc's in Textures.zip, a
+// downloaded or ported car's in its package's zip (Media\DLCZips, "<name>_pri_<priority>.zip"; the highest priority
+// has it, as the game mounts them).
+struct PictureAt {
+  fs::path zip;
+  std::string member;
+  int priority = -1;
+};
+
+std::map<uint32_t, PictureAt> FindCarPictures() {
+  std::map<uint32_t, PictureAt> found;
+  auto add = [&](const fs::path& zip, int priority) {
+    std::ifstream in;
+    uint64_t size = 0;
+    std::vector<uint8_t> cd;
+    std::string why;
+    if (!ReadDirectory(zip, in, &size, &cd, &why)) return;
+    constexpr std::string_view kName = "Thumbnail_";
+    for (size_t p = 0; p + 46 <= cd.size() && Le32(&cd[p]) == 0x02014B50;) {
+      const uint16_t name_len = Le16(&cd[p + 28]);
+      if (p + 46 + name_len > cd.size()) break;
+      const std::string_view name(reinterpret_cast<const char*>(&cd[p + 46]), name_len);
+      p += 46 + name_len + Le16(&cd[p + 30]) + Le16(&cd[p + 32]);
+      const size_t at = name.rfind(kName);
+      if (at == std::string_view::npos || !name.ends_with(".xds")) continue;
+      uint32_t id = 0;
+      size_t i = at + kName.size();
+      for (; i < name.size() && name[i] >= '0' && name[i] <= '9' && id < 1000000; ++i) id = id * 10 + uint32_t(name[i] - '0');
+      if (i == at + kName.size() || name[i] != '.') continue;
+      PictureAt& picture = found[id];
+      if (priority > picture.priority) picture = {zip, std::string(name), priority};
+    }
+  };
+  add(ChildAnyCase(UiFolder(), "Textures.zip"), 0);
+  const fs::path packages = install_paths::ContentRootPath() / "0000000000000000" / "4D530910" / "00000002";
+  for (const auto& package : fm4::FolderEntries(packages)) {
+    for (const auto& zip : fm4::FolderEntries(ChildAnyCase(ChildAnyCase(package.path(), "Media"), "DLCZips"))) {
+      const std::string name = fm4::PathText(zip.path().filename());
+      const size_t at = name.rfind("_pri_");
+      if (at == std::string::npos || !name.ends_with(".zip") || name.starts_with("StringTables")) continue;
+      add(zip.path(), 1 + std::atoi(name.c_str() + at + 5));
+    }
+  }
+  REXLOG_INFO("[ui art] {} car pictures found", found.size());
+  return found;
+}
+
 }  // namespace
+
+bool LoadCarPicture(uint32_t car_id, Image* out) {
+  static const std::map<uint32_t, PictureAt> pictures = FindCarPictures();
+  const auto it = pictures.find(car_id);
+  if (it == pictures.end()) return false;
+  std::vector<uint8_t> xds;
+  std::string why = "unreadable";
+  if (!ReadMember(it->second.zip, it->second.member, &xds, &why) || !DecodeXds(xds, out)) {
+    REXLOG_WARN("[ui art] car {}'s picture: not read from {}: {}", car_id, fm4::PathText(it->second.zip), why);
+    return false;
+  }
+  return true;
+}
 
 bool ReadUiZipMember(std::string_view zip_name, std::string_view member, std::vector<uint8_t>* out) {
   const fs::path zip = ChildAnyCase(UiFolder(), zip_name);

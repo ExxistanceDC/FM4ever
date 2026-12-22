@@ -3,10 +3,11 @@
 // step reads each fixed car's two model files out of its installed FM4 package (the content store's copy)
 // or, for a Disc 1 car, the game folder's Media\cars\<media>.zip, refuses a car whose files are not the
 // recorded ones (SHA-256), checks each fixed file against the recorded result, and writes the fixed files
-// into one package of FM4ever's own whose zip outranks both (priority 90 against the packs' 65 and the
-// disc's car zips' 80; below the disc's 95 zips, which hold no car): the game reads the fixed file in
-// place of FM4's. No byte of an FM4 file ships: the package is made on the player's PC each time, and the
-// same input always gives the same bytes (a second run finds it in place and writes nothing).
+// into one package of FM4ever's own whose zip outranks both (priority 140 against the packs' 65 and the
+// disc's car zips' 130: the game mounts zipmanifest.xml's zips at their priority + 50, measured with
+// fm4_debug_lookup_watch; below the disc's 95 + 50 zips, which hold no car): the game reads the fixed
+// file in place of FM4's. No byte of an FM4 file ships: the package is made on the player's PC each time,
+// and the same input always gives the same bytes (a second run finds it in place and writes nothing).
 #pragma once
 
 #include <filesystem>
@@ -17,13 +18,14 @@
 
 namespace fm4setup {
 
-// The package: 4d53091054 (FM4ever's own content that is not a car port: InstalledPorts reads only
-// 4d53091048 packages' zips for cars) + fc0001; offer 4010 (no database patch, no ContentOffers row
-// needed); its one zip Media\DLCZips\4010_pri_90.zip holds media/cars/<media>/<file> for every fixed
-// file, stored. (the package is rebuilt whole when it differs, so the old zip goes with the old package.)
+// The package: 4d53091054 (FM4ever's own content that is not a car port: InstalledPorts reads only 4d53091048
+// packages' zips for cars) + fc0001; offer 4010 (no database patch, no ContentOffers row needed); its one zip
+// Media\DLCZips\4010_pri_140.zip holds media/cars/<media>/<file> for every fixed file, stored. (Earlier the zip was
+// 4010_pri_70.zip, then 4010_pri_90.zip, which still lost to the disc's car zips: the package is rebuilt whole when it
+// differs, so the old zip goes with the old package.)
 inline constexpr char kCarFixesPackage[] = "4d53091054fc0001";
 inline constexpr int kCarFixesOffer = 4010;
-inline constexpr int kCarFixesPriority = 90;
+inline constexpr int kCarFixesPriority = 140;
 inline constexpr char kCarFixesDisplayName[] = "FM4ever: car model fixes";
 
 struct CarFixesResult {

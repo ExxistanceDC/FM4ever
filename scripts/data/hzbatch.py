@@ -64,7 +64,11 @@ the entry also carries `torque_from_sibling`: the evidence that the port is a ra
 sibling with its engine data (FM4 balanced those with both scales together;
 hzcar_db.same_car_torque). `tire_compounds_from` (with `tire_compounds_why`) names an FM4 car whose
 tyre-compound rows, stock and upgrades, the port takes instead of the donor's (FH2 puts its road cars
-on compounds above FM4's; hzcar_db.tire_compounds_from_car). `kit_maker_rule` true (with
+on compounds above FM4's; hzcar_db.tire_compounds_from_car). `rows_from_sibling` [group, ...] (with
+`rows_from_sibling_why`): physics rows the port takes from its FM4 sibling, by upgrade level (groups
+hzcar_db.SIBLING_ROW_GROUPS: gearing, clutch, cmh, springs, aero, downforce, brakes;
+hzcar_db.rows_from_sibling). An FM3 prototype that FM4 also has and that rates above R1 takes FM4's
+own rebalance of the same car, as Turn 10 kept its prototypes inside R1. `kit_maker_rule` true (with
 `kit_maker_rule_why`): the donor's kit rows on part maker 1 ("Stock", whose logo is FM4's HPD
 picture) take FM4's maker, Forza on race kits, the car's own part maker on the rest
 (hzcar_db.kit_maker_rule). `kit_makers` {upgrade table: {level: part maker}} (with `kit_makers_why`):
@@ -75,28 +79,31 @@ BumperRz 53; hzcar_db.apply_kit_parts). `kit_fixes` [names] (with `kit_fixes_why
 of kitfix.py's table applied on every build (kit parts on the wrong texel, a removable bumper's shade
 left on the body). `shader_values` {material: {parameter: number}} (with `shader_values_why`): those
 values set in the car's shadersettings.xml after every other step (hzcar.shader_values; the
-Solstice's unlit reversing lamps). `split_pieces` (default true): every model subsection of more than
-20,000 indices split as FM4's own cars are built (carcut.split_pieces; FM4 draws a bigger one in
-chunks and a chunk starting on an odd strip triangle leaves a hole). Every port converted before the
-split carries `split_pieces` false and builds as it did; new entries leave the key out (on).
-`damage_table` FM4 car (with `damage_why`): that FM4 disc car's damage response in carattribs.xml
-(DamageScalars, DamageScrape, CarDebris; the source's partDrop rows kept; hzcar.damage_table).
-`dents` "synth" | "sibling": the body's per-vertex dent words made by dentsynth.py, or FM4's own from
-the sibling's models where a vertex sits on one of the same part, made elsewhere and throughout when
-the player's FM4 files lack the sibling (hzcar.apply_dents). `dash_from` FM4 car (with
-`dash_from_why`; FM3 cars FM3 gives no scene): that car's dash scene, the cockpit's digital_gauge
-screen fitted onto its window (hzcar.apply_dash_screen; the FM4 car may live in one of FM4's
-packages). `dash_screen` {"islands_from": [materials], "tolerance_mm": n, "add_missing": bool} (with
-dash_from and `dash_screen_why`) instead maps the cockpit's screen pieces point by point from the FM4
-car's screens: digital_gauge and the listed materials' pieces lying on the FM4 car's screen surface
-(FM3's reflector shift lights and MoTeC glass) become digital_gauge, add_missing copies FM4's screen
-pieces the port lacks (hzcar.apply_screen_islands). Every port's six CamFollowLow* / CamFollowHigh*
-columns of CameraOverrides are 0, so FM4's chase cameras use their default framing, as on 671 of
-FM4's 679 cars (hzcar_db.fm4_chase_camera). An entry may carry `chase_camera` (with
-`chase_camera_why`): "sibling" takes the FM4 sibling's six values instead (FM4 raises the camera on a
-few tall vehicles), "donor" keeps the donor game's row. `countdown_anchor` ("grips", "grips_xy" or
-"eye", with `countdown_anchor_why`) moves CarPartPositions PartId 9 to the donor cockpit's grips so
-the countdown's in-car camera looks over the wheel, the race cockpit eye kept
+Solstice's unlit reversing lamps). `colour_shader_values` {"<colour Sequence>": {material:
+{parameter: number}}} (with `colour_shader_values_why`): the same for one factory colour's
+colorshadersettings<n>.xml (hzcar.colour_shader_values; the Gallardo Spyder's matte white).
+`split_pieces` (default true): every model subsection of more than 20,000 indices split as FM4's own
+cars are built (carcut.split_pieces; FM4 draws a bigger one in chunks and a chunk starting on an odd
+strip triangle leaves a hole). Every port converted before the split carries `split_pieces` false and
+builds as it did; new entries leave the key out (on). `damage_table` FM4 car (with `damage_why`):
+that FM4 disc car's damage response in carattribs.xml (DamageScalars, DamageScrape, CarDebris; the
+source's partDrop rows kept; hzcar.damage_table). `dents` "synth" | "sibling": the body's per-vertex
+dent words made by dentsynth.py, or FM4's own from the sibling's models where a vertex sits on one of
+the same part, made elsewhere and throughout when the player's FM4 files lack the sibling
+(hzcar.apply_dents). `dash_from` FM4 car (with `dash_from_why`; FM3 cars FM3 gives no scene): that
+car's dash scene, the cockpit's digital_gauge screen fitted onto its window (hzcar.apply_dash_screen;
+the FM4 car may live in one of FM4's packages). `dash_screen` {"islands_from": [materials],
+"tolerance_mm": n, "add_missing": bool} (with dash_from and `dash_screen_why`) instead maps the
+cockpit's screen pieces point by point from the FM4 car's screens: digital_gauge and the listed
+materials' pieces lying on the FM4 car's screen surface (FM3's reflector shift lights and MoTeC
+glass) become digital_gauge, add_missing copies FM4's screen pieces the port lacks
+(hzcar.apply_screen_islands). Every port's six CamFollowLow* / CamFollowHigh* columns of
+CameraOverrides are 0, so FM4's chase cameras use their default framing, as on 671 of FM4's 679 cars
+(hzcar_db.fm4_chase_camera). An entry may carry `chase_camera` (with `chase_camera_why`): "sibling"
+takes the FM4 sibling's six values instead (FM4 raises the camera on a few tall vehicles), "donor"
+keeps the donor game's row. `countdown_anchor` ("grips", "grips_xy" or "eye", with
+`countdown_anchor_why`) moves CarPartPositions PartId 9 to the donor cockpit's grips so the
+countdown's in-car camera looks over the wheel, the race cockpit eye kept
 (hzcar_db.apply_countdown_anchor); unset, nothing changes. `countdown_forward_m` (metres, with
 `countdown_forward_m_why`) then moves PartId 9 that far forward, the race eye kept, so that camera is
 in front of the driver's seat on a cramped race cabin (hzcar_db.apply_countdown_forward); unset,
@@ -116,13 +123,15 @@ onto another (a subsection of their own); `shader_drop` [blocks] removes shaders
 shadersettings block that names a material in another letter case only (FM4 never reads it;
 hzcar.shader_case_check). `collision_from` FM4 car (with `collision_from_why`): that car's collision
 spheres mapped onto the body and end spheres added, as a placeholder's are, whatever the donor's
-sphere count (hzcar.fix_placeholder_collision). Backfire flames (hzcar.apply_exhaust /
-backfire_direction; unset, nothing changes): `exhaust_points` [[x, y, z], ...] (1 or 2 model-space
-points, with `exhaust_points_why`) replace the LOD1-5 body model's backfire points; `lod0_from_lod1`
-[part names] copies parts the source carries only at LOD1-5 into the LOD0 model from their LOD1
-subsections; `backfire_yaw` (radians) sets carattribs' OverrideBackireDirection with that
-BackfireYaw, pitch 0 (FM4 fires a flame out of the car box's nearest face, left, right or rear; the
-yaw turns it, mirrored on the right).
+sphere count (hzcar.fix_placeholder_collision; Horizon and FM3 ports). Every measure of a car's
+spheres takes them as FM4 places them (hzcar.game_spheres: the <CollSpheres> PosOffset / PosScale /
+RadiusScale applied), and verify notes a car whose walls stop further short of the body than on any
+of FM4's own cars. Backfire flames (hzcar.apply_exhaust / backfire_direction; unset, nothing
+changes): `exhaust_points` [[x, y, z], ...] (1 or 2 model-space points, with `exhaust_points_why`)
+replace the LOD1-5 body model's backfire points; `lod0_from_lod1` [part names] copies parts the
+source carries only at LOD1-5 into the LOD0 model from their LOD1 subsections; `backfire_yaw`
+(radians) sets carattribs' OverrideBackireDirection with that BackfireYaw, pitch 0 (FM4 fires a flame
+out of the car box's nearest face, left, right or rear; the yaw turns it, mirrored on the right).
 
 `build` runs, in order: the strings pack (hzstrings.py), the database patch of every registry car in
 registry order (each with the earlier ones as --other-patches; the donor's physics rows on FM4's scale,
@@ -739,6 +748,17 @@ def classify_of(c):
     return {col: c[k] for k, col, _ in CLASSIFY_FIELDS if c.get(k) is not None} or None
 
 
+def sibling_rows_of(c):
+    """The registry's rows_from_sibling [group, ...] as hzcar_db.rows_from_sibling takes it, {group: evidence} (the
+    entry's rows_from_sibling_why), or None."""
+    groups = c.get("rows_from_sibling")
+    if not groups:
+        return None
+    if not isinstance(groups, list) or not c.get("rows_from_sibling_why"):
+        raise SystemExit(f"{c['media']}: rows_from_sibling is a list of groups, with rows_from_sibling_why")
+    return {g: c["rows_from_sibling_why"] for g in groups}
+
+
 def countdown_anchor_of(args, c, game):
     """(registry countdown_anchor, the donor cockpit's grips' midpoint) of a car, or None; the donor's
     file tree as common_paths gives it to hzcar.py."""
@@ -786,6 +806,7 @@ def patches_phase(reg, args, work):
                                     torque_from_sibling=c.get("torque_from_sibling"),
                                     card_ratings=c.get("card_ratings"), chase_camera=c.get("chase_camera"),
                                     tire_compounds_from=c.get("tire_compounds_from"),
+                                    rows_from_sibling_groups=sibling_rows_of(c),
                                     kit_maker_fix=bool(c.get("kit_maker_rule")), kit_makers=c.get("kit_makers"),
                                     kit_parts=c.get("kit_parts"),
                                     countdown_anchor=countdown_anchor_of(args, c, game),
@@ -1005,6 +1026,8 @@ def car_plan(args, c, patches, order):
         cmd += ["--torque-from-sibling", c["torque_from_sibling"]]
     if c.get("tire_compounds_from"):
         cmd += ["--tire-compounds-from", c["tire_compounds_from"]]
+    if sibling_rows_of(c):
+        cmd += ["--rows-from-sibling", json.dumps(sibling_rows_of(c), sort_keys=True)]
     if c.get("kit_maker_rule"):
         cmd += ["--kit-maker-rule"]
     if c.get("kit_makers"):
@@ -1015,6 +1038,8 @@ def car_plan(args, c, patches, order):
         cmd += ["--kit-fixes", ",".join(c["kit_fixes"])]
     if c.get("shader_values"):
         cmd += ["--shader-values", json.dumps(c["shader_values"], sort_keys=True)]
+    if c.get("colour_shader_values"):
+        cmd += ["--colour-shader-values", json.dumps(c["colour_shader_values"], sort_keys=True)]
     if not c.get("split_pieces", True):
         cmd += ["--split-pieces", "off"]
     if c.get("damage_table"):

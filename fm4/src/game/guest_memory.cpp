@@ -24,13 +24,20 @@
 // The bigger streaming pool (base port). In the recompilation only physical allocations take
 // from the 512 MB (the SDK keeps the virtual heaps 0x00000000 / 0x40000000 apart, and the system's
 // share is not reserved): in a race 390 MB are in use and 121.9 MB are free in one run [V, in game,
-// fm4_debug_guest_memory]. streamsize grows by kStreamExtraMb (72 MB x 1.08 = 77.8 MB), so the race's
-// streamingGPU heap is 201.2 MB instead of 123.5 (the front end's pregame heap grows with it; it shares
-// the memory); 44 MB stay free. Measured with a fly-through of every layout and 12 cars: FM3's New
-// York with its full texture lists (up to 91.5 MB a section) peaks at 167-173 MB, no failed
-// allocation (with the old pool the lists had to be cut to 28 MB a section: 116.8 MB peak); FM4's own
-// tracks peak where they did and lose their occasional fragmentation failures (stock Le Mans: two
-// 0.5 MB track textures at the old size). Every other heap keeps its size.
+// fm4_debug_guest_memory]. streamsize grows by kStreamExtraMb, 100 MB (x 1.08 = 108 MB), so the
+// pregame / streaming region is 241.9 MB instead of 133.9 and the race's streamingGPU heap is that less
+// the track's streamingCPU (New York 231.4 MB instead of 123.5; the front end's pregame heap grows with
+// it, as it shares the memory); about 14 MB of physical memory stay free.
+//   - 72 MB: FM3's New York with its full texture lists (up to 91.5 MB a section)
+//     peaks at 167-173 MB, no failed allocation (with the old pool the lists had to be cut to 28 MB a
+//     section: 116.8 MB peak); FM4's own tracks peak where they did and lose their occasional
+//     fragmentation failures (stock Le Mans: two 0.5 MB track textures at the old size).
+//   - 100 MB (D): ported tracks with denser sections (1,400 models /
+//     3,000 instances) filled the 72 MB pool to within 7 MB at their
+//     busiest section; 28 MB more streamsize gives the pool 30.2 MB
+//     more and leaves about 14 MB of the 44 MB that were free.
+// Every other heap keeps its size; stock tracks peak where they did (the game sizes nothing from the
+// pool, a bigger heap only removes failures).
 //
 // fm4_debug_guest_memory (test runs) logs the set-up, every final allocation failure (sub_822B1850 /
 // sub_82AAB950 returning 0, with tag, size and caller; not XMemAlloc's first try, which falls back by
@@ -58,6 +65,7 @@
 #include "game/guest_debug.h"
 #include "app/dev_tools.h"
 #include "game/ai_field_probe.h"
+#include "game/pvs_counts.h"
 #include "game/stream_log.h"
 #include "game/stream_retry.h"
 #include "game/title_skip.h"
@@ -91,7 +99,7 @@ namespace {
 constexpr uint32_t kParams = 0x82DC4570;      // CForzaCommandLineParameters
 constexpr uint32_t kCategories = 0x82D9B910;  // 6 x 0x22C
 constexpr uint32_t kCategorySize = 0x22C;
-constexpr int32_t kStreamExtraMb = 72;
+constexpr int32_t kStreamExtraMb = 100;  // 72; D: 100 (see the top of the file)
 
 uint32_t Load32(const uint8_t* base, uint32_t a) { return rex::memory::load_and_swap<uint32_t>(base + a); }
 float LoadF(const uint8_t* base, uint32_t a) { return rex::memory::load_and_swap<float>(base + a); }
@@ -408,7 +416,10 @@ REX_HOOK_RAW(sub_822D85A0) {
     REXLOG_INFO("[guestmem] pvs views of {} sections:{}",
                 (Load32(base, track + 0x924) - Load32(base, track + 0x920)) / 0x54, v);
   }
+  const bool counts = fm4::pvs_counts::On();  // development build
+  if (counts) fm4::pvs_counts::Before(ctx, base);
   __imp__sub_822D85A0(ctx, base);
+  if (counts) fm4::pvs_counts::After(base, track);
   fm4::stream_log::OnVisibility(base, track);  // development build
   fm4::stream_retry::Update(ctx, base);
 }

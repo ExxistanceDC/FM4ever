@@ -2077,6 +2077,8 @@ namespace fm4::pc_settings_menu {
 void OnMenuActivate(PPCContext& ctx, uint8_t* base);  // game\pc_settings_menu.cpp
 }
 REX_HOOK_RAW(sub_82648E98) {
+  // My Profile's ACHIEVEMENTS column has no row to activate: the game's activate would read through null.
+  if (!fm4::achievements_menu::OnMenuActivate(base, ctx.r3.u32)) return;
   if (g_autorun && g_menu_list && ctx.r3.u32 == g_menu_list) ++g_menu_activates;
   fm4::pc_settings_menu::OnMenuActivate(ctx, base);  // My Profile's KEYBOARD + MOUSE row
   __imp__sub_82648E98(ctx, base);

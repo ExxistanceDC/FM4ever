@@ -2799,13 +2799,15 @@ CABIN_AHEAD = 1.3                   # the cabin from the cockpit eye: 1.3 m forw
 CABIN_BEHIND = 0.9                  # and 0.9 m back (the engine bulkhead and rear window)
 
 
-def underside(faces, report):
+def underside(faces, report, points=None):
     """A floor under the car that faces down, in FM4's `undercarriage` material: the material FM4's
     drop shadow is cast by (hzmodelfix.py).  The convex hull of the car seen from above, at
-    the lowest point of its body (+5 mm)."""
-    pts = [(p[0], p[2]) for f in faces if f.kind == "opaque" for p in f.p]
-    y = min(p[1] for f in faces if f.kind == "opaque" for p in f.p) + 0.005
-    pts = sorted(set((round(x, 4), round(z, 4)) for x, z in pts))
+    the lowest point of its body (+5 mm).  points: (the sorted rounded plan points, y) already made from the
+    faces (underside_points; fm23car's floor_tris in C), in place of faces."""
+    if points is None:
+        pts, y = underside_points(faces)
+    else:
+        pts, y = points
 
     def turn(o, a, b):
         return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
@@ -2832,6 +2834,13 @@ def underside(faces, report):
         out.append(Face("under", tri, [down] * 3, None, None, (20, 20, 20), 0, down))
     report["underside"] = f"{len(out)} triangles at y {y:.3f} (drop shadow)"
     return out
+
+
+def underside_points(faces):
+    """underside's plan points (sorted, rounded to 0.1 mm, each once) and floor height."""
+    pts = [(p[0], p[2]) for f in faces if f.kind == "opaque" for p in f.p]
+    y = min(p[1] for f in faces if f.kind == "opaque" for p in f.p) + 0.005
+    return sorted(set((round(x, 4), round(z, 4)) for x, z in pts)), y
 
 
 COCKPIT_INSET = 0.0015      # metres the cockpit file's copy of a panel lies behind the _lod0 copy
@@ -3970,7 +3979,8 @@ LEAF_ROWS = {"Combo_Engines"}
 
 
 def clone_rows(f, others, donor_id, car_id, media, names, year, offer, offer_id64, mapping_id, lamps, report,
-               wheel=False, camera=None, make_id=None, livery=False, wheel_id=None, engine_id=None):
+               wheel=False, camera=None, make_id=None, livery=False, wheel_id=None, engine_id=None,
+               drivetrain_id=None):
     import hzcar_db
     rows, keys = hzcar_db.collect(f, donor_id, hzcar_db.fm4_levels(f))
     dropped = Counter()
@@ -4051,6 +4061,14 @@ def clone_rows(f, others, donor_id, car_id, media, names, year, offer, offer_id6
             new = int(engine_id)
             if free(t, col, new, span=True) != new:
                 raise ValueError(f"registry engine_id {new}: taken in FM4's tables or another port's patch")
+        elif kind == "drivetrain" and drivetrain_id is not None:
+            # registry "drivetrain_id": the port's drivetrain id pinned, as engine_id.  The search below sees the FM4
+            # packs and ports there when it runs: a store without a download pack whose drivetrain holds an id gives
+            # another one than a store with it (a clean install's 1028 against a full one's 1030), so the package
+            # differs from its first build and can clash with that pack installed later
+            new = int(drivetrain_id)
+            if free(t, col, new) != new:
+                raise ValueError(f"registry drivetrain_id {new}: taken in FM4's tables or another port's patch")
         else:
             new = free(t, col, car_id, span=(kind == "engine"))
         ren[col] = (old, new)

@@ -1,9 +1,10 @@
-// Scaled resolve destinations at a rational scale. The destination keeps the
-// whole-number layout of N = ceil(p/q) (scaled_resolve.hlsl: slot (ox, oy) of
-// guest texel t of a 16-byte unit is host texel h = t * Nx + ox, row oy, at
-// byte ((h / k) * Ny + oy) * 16 + (h % k) * b of the unit's 16 * Nx * Ny
-// bytes, k = 16 / b), of which a texel's first BlockSize(texel) slots per axis
-// are its host texels (edram.hlsli; blocks counted from the texture's origin).
+// Scaled resolve destinations at a rational scale. The destination keeps
+// the whole-number layout of N = ceil(p/q) (scaled_resolve.hlsl: slot
+// (ox, oy) of guest texel t of a unit of U bytes is host texel h = t *
+// Nx + ox, row oy, at byte ((h / k) * Ny + oy) * U + (h % k) * b of the
+// unit's U * Nx * Ny bytes, k = U / b; U is 16, 8 at one byte a texel),
+// of which a texel's first BlockSize(texel) slots per axis are its host
+// texels (edram.hlsli; blocks counted from the texture's origin).
 //
 //   downscale: the 1x copy of a resolve's rectangle in guest memory - per guest texel the average of
 //              its used slots (box formats, scaled_texels.hlsli; identical ones copied as they are,
@@ -33,8 +34,8 @@ struct FractionConstants {
   uint dense_pitch;           // dense: bytes per row of the dense buffer
   uint guest_slice_bytes;     // dense: the guest's bytes per array slice
   uint dense_slice_bytes;     // dense: bytes per slice of the dense buffer
-  uint unused0;
-  uint unused1;
+  uint dense_row_first;       // dense: the first host row gathered (a band's; 0 all)
+  uint dense_row_end;         // dense: the host row after the last gathered
 };
 ConstantBuffer<FractionConstants> fraction_constants : register(b0);
 
@@ -66,15 +67,19 @@ uint2 GuestOfHost(uint2 h) {
 uint2 Layout() { return uint2(fraction_constants.layout & 0xFFu, (fraction_constants.layout >> 8) & 0xFFu); }
 
 // The byte of the scaled buffer holding slot `o` of the texel at guest byte `guest` (from the
-// scaled buffer's origin).
+// scaled buffer's origin). The unit is what the copies write as one (edram_resolve.hlsl
+// DestPixelAddress): the k texels guest tiling keeps consecutive - 16 bytes, but 8 at one byte a
+// texel (read as 16-byte units, 8bpp destinations came back as runs of 8 texels from the
+// wrong slot rows - the livery editor's highlight mask in stripes at 1080p).
 uint ScaledByte(uint guest, uint2 o) {
   uint b_log2 = fraction_constants.texel_bytes_log2;
-  uint k_log2 = 4u - b_log2;
+  uint k_log2 = TiledConsecutiveBlocksLog2(b_log2);
+  uint u_log2 = k_log2 + b_log2;
   uint2 n = Layout();
-  uint unit = guest >> 4;
-  uint t = (guest & 15u) >> b_log2;
+  uint unit = guest >> u_log2;
+  uint t = (guest & ((1u << u_log2) - 1u)) >> b_log2;
   uint h = t * n.x + o.x;
-  return (unit * n.x * n.y + (h >> k_log2) * n.y + o.y) * 16u + ((h & ((1u << k_log2) - 1u)) << b_log2);
+  return ((unit * n.x * n.y + (h >> k_log2) * n.y + o.y) << u_log2) + ((h & ((1u << k_log2) - 1u)) << b_log2);
 }
 
 #ifdef DOWNSCALE
@@ -168,11 +173,12 @@ void dense(uint3 id : SV_DispatchThreadID) {
   uint per_log2 = 4u - b_log2;  // texels per 16 bytes
   uint2 size = uint2(fraction_constants.size & 0xFFFFu, fraction_constants.size >> 16);
   uint x0 = id.x << per_log2;
-  if (x0 >= size.x || id.y >= size.y) return;
+  uint row = fraction_constants.dense_row_first + id.y;
+  if (x0 >= size.x || row >= min(size.y, fraction_constants.dense_row_end)) return;
   uint slice_offset = id.z * fraction_constants.guest_slice_bytes;
   uint4 result = 0;
   for (uint k = 0u; k < (1u << per_log2); ++k) {
-    uint2 h = uint2(x0 + k, id.y);
+    uint2 h = uint2(x0 + k, row);
     if (h.x >= size.x) break;
     uint2 g = GuestOfHost(h);
     uint2 o = h - HostEdge(g);
@@ -194,7 +200,7 @@ void dense(uint3 id : SV_DispatchThreadID) {
       result[k >> 2] |= ScaledSourceByte(byte) << ((k & 3u) * 8u);
     }
   }
-  dense_out.Store4(id.z * fraction_constants.dense_slice_bytes + id.y * fraction_constants.dense_pitch +
+  dense_out.Store4(id.z * fraction_constants.dense_slice_bytes + row * fraction_constants.dense_pitch +
                        (id.x << 4u),
                    result);
 }

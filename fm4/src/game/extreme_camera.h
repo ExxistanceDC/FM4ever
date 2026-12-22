@@ -23,4 +23,33 @@ bool AutovistaHasInput();
 // The dealership's or garage's car view (CCarColorSelect) has the controller and is in its own FREE LOOK.
 bool CarViewFreeLook();
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 }  // namespace fm4::extreme_camera

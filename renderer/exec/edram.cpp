@@ -486,6 +486,7 @@ bool Edram::Initialize() {
   if (const char* spec = FM4_TEST_ENV("FM4_DEBUG_RESOLVE_SPECIALISED")) specialised_ = std::atoi(spec) != 0;
   specialised_pipelines_.resize(std::size(shaders::kEdramResolveSpecialised));
   if (const char* lazy = FM4_TEST_ENV("FM4_DEBUG_LAZY_SCENE_CLEAR")) lazy_clears_ = std::atoi(lazy) != 0;
+  if (const char* grow = FM4_TEST_ENV("FM4_DEBUG_GROW_OVERSIZED_CLEARS")) grow_oversized_clears_ = std::atoi(grow) != 0;
   if (load_all_) lazy_clears_ = false;
   if (const char* repeat = FM4_TEST_ENV("FM4_DEBUG_RESOLVE_REPEAT")) repeat_copies_ = std::atoi(repeat) != 0;
   if (load_all_) repeat_copies_ = false;
@@ -3037,7 +3038,7 @@ void Edram::Settle(gfx::CommandList* list, RenderTarget& rt, const gfx::Rect* co
 }
 
 bool Edram::ClearOversized(gfx::CommandList* list, const draw_util::ResolveEdramInfo& edram_info,
-                           uint32_t span_base, uint32_t value) {
+                           uint32_t span_base, uint32_t span_rows, uint32_t value) {
   const int32_t owner = owner_[span_base & (kTileCount - 1)];
   if (owner == kOwnerEdram) return false;
   RenderTarget& rt = *render_targets_[owner];
@@ -3051,6 +3052,20 @@ bool Edram::ClearOversized(gfx::CommandList* list, const draw_util::ResolveEdram
                : uint32_t(xenos::GetStorageColorFormat(xenos::ColorRenderTargetFormat(edram_info.format)));
   float color[4] = {};
   if (storage != rt.format || (!rt.depth && !UniformColorTexel(value, rt.format, color))) return false;
+  // Rows the clear reaches that the resource does not hold (the front end's one-pass scene draws
+  // with a 1280x719 scissor, so its colour target was made 719 rows tall, then cleared and resolved over 720
+  // - a resolve past its rows cannot read it directly and took the EDRAM buffer's tiles, the depth target's
+  // for rows 256-511). Grown first; nothing of it is kept, the clear writes every sample.
+  const uint32_t clear_rows = span_rows * (16u >> (rt.samples_log2 >= 1 ? 1 : 0));
+  if (grow_oversized_clears_ && clear_rows > rt.height) {
+    rt.max_height = std::max(rt.max_height, std::min({clear_rows, kMaxHeight, rt.raster_y.Guest(16384u)}));
+    for (uint32_t k = 0; k < rt.tracked_tiles; ++k) {
+      const uint32_t tile = (rt.base + k) & (kTileCount - 1);
+      if (owner_[tile] == int32_t(rt.index)) owner_[tile] = kOwnerEdram;
+    }
+    ++ownership_epoch_;
+    if (!Fit(list, nullptr, nullptr, rt, clear_rows) || !rt.resource) return false;
+  }
   // All of it - the tiles tracked and its own rows past them - with the texel the clear's
   // dword loads as; the tracked tiles stay its own, constant (their dump is the value,
   // noted). Left pending: the next frame's scene starts with a clear rectangle that writes
@@ -3309,7 +3324,8 @@ bool Edram::Resolve(gfx::CommandList* list, ViewAllocator allocate, void* contex
       std::array<uint32_t, 3> span;
       draw_util::GetResolveEdramTileSpan(edram_info, info.coordinate_info, info.height_div_8,
                                          span[0], span[1], span[2]);
-      if (Oversized() && ClearOversized(list, edram_info, span[0], constants.rt_specific.clear_value[0])) {
+      if (Oversized() &&
+          ClearOversized(list, edram_info, span[0], span[2], constants.rt_specific.clear_value[0])) {
         ++stats_.resolve_clears;
         return;
       }

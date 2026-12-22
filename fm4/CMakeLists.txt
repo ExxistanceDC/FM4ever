@@ -16,7 +16,7 @@ endif()
 # all take it from here. Three parts, major.minor.patch (the Windows version resources need them). The
 # tester builds ran 0.4.x up to 0.4.12; the first public release is 0.7.0. Bump
 # it before each release.
-set(FM4EVER_VERSION 0.7.8)
+set(FM4EVER_VERSION 0.7.9)
 string(REPLACE "." ";" _fm4ever_parts "${FM4EVER_VERSION}")
 list(GET _fm4ever_parts 0 FM4EVER_VERSION_MAJOR)
 list(GET _fm4ever_parts 1 FM4EVER_VERSION_MINOR)
@@ -284,6 +284,8 @@ set(FM4_SOURCES
     src/game/mode_select_options.cpp
     src/game/guide_game.cpp
     src/game/movie_skip.cpp
+    src/game/multiscreen.cpp
+    src/game/my_profile_stats.cpp
     src/game/offline_achievements.cpp
     src/game/offline_achievements_text.cpp
     src/game/optimize_log.cpp
@@ -302,6 +304,7 @@ set(FM4_SOURCES
     src/game/power_units.cpp
     src/game/prompt_keys.cpp
     src/game/prompt_strings.cpp
+    src/game/pvs_counts.cpp
     src/game/pvs_fixes.cpp
     src/game/quick_race_laps.cpp
     src/game/quit_game.cpp
@@ -324,6 +327,7 @@ set(FM4_SOURCES
     src/game/track_textures.cpp
     src/game/ui_sound.cpp
     src/game/wheel_blur.cpp
+    src/game/wheel_fix.cpp
     src/gpu/cpu_read_trace.cpp
     src/gpu/display_pacing.cpp
     src/gpu/frame_timing.cpp
@@ -361,6 +365,11 @@ if(FM4EVER_DEV_TOOLS)
 else()
     list(APPEND FM4_SOURCES src/game/secure_stream_pass.cpp)
 endif()
+
+
+
+
+
 
 
 
@@ -440,6 +449,14 @@ target_include_directories(fm4_track_lod_guard_test PRIVATE ${CMAKE_CURRENT_SOUR
 # cmake --build out\fm4 --target fm4_small_rim_test, then out\fm4\fm4_small_rim_test.exe.
 add_executable(fm4_small_rim_test EXCLUDE_FROM_ALL src/game/small_rim_test.cpp)
 target_include_directories(fm4_small_rim_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The wheel-in-arch fix's table and offsets; built only when asked for:
+# cmake --build out\fm4 --target fm4_wheel_fix_test, then out\fm4\fm4_wheel_fix_test.exe.
+add_executable(fm4_wheel_fix_test EXCLUDE_FROM_ALL src/game/wheel_fix_test.cpp)
+target_include_directories(fm4_wheel_fix_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# My Profile's ACHIEVEMENTS column: the presses taken, the activate skipped; built only when asked for:
+# cmake --build out\fm4 --target fm4_achievements_menu_test, then out\fm4\fm4_achievements_menu_test.exe.
+add_executable(fm4_achievements_menu_test EXCLUDE_FROM_ALL src/game/achievements_menu_rules_test.cpp)
+target_include_directories(fm4_achievements_menu_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # The in-game guide's BACK + START chord and card sizes; built only when asked for:
 # cmake --build out\fm4 --target fm4_guide_test, then out\fm4\fm4_guide_test.exe.
 add_executable(fm4_guide_test EXCLUDE_FROM_ALL src/app/guide_chord_test.cpp src/app/guide_chord.cpp)

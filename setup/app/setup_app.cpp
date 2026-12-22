@@ -4093,11 +4093,10 @@ void SetupApp::Frame() {
       modal_.found = last_added_;
     }
   }
-  // Which groups start open (once, from the first state).
+  // Every group starts open (once, from the first state): each has a tab of its own now, where a folded group
+  // would show nothing but its header.
   if (!groups_initialised_ && have_state_ && job_ == Job::kNone) {
-    open_["g.dlc"] = open_["g.homespaces"] = true;
-    open_["g.fm3"] = open_["g.fm1"] = open_["g.fh1"] = true;
-    open_["g.fh2"] = false;
+    for (const char* g : {"g.dlc", "g.homespaces", "g.fm3", "g.fm1", "g.fh1", "g.fh2", "g.fh2ff", "g.fm2023"}) open_[g] = true;
     groups_initialised_ = true;
   }
 
@@ -8819,6 +8818,244 @@ void SetupApp::PageContent() {
     ImGui::PopStyleVar();
   }
   ImGui::Dummy(ImVec2(0, S(4)));
+  // The tabs (their pick B): FM4's own downloads, one per ported
+  // game, and Extras for FM4ever's own content (the homespaces,
+  // the arcade cars' update). Each tab says what it holds and
+  // what waits there; the list shows the open tab's rows only.
+  struct Tab {
+    std::string key, label, line;
+    std::string short_line;  // when `line` doesn't fit the tab (its counts only)
+    int waiting = 0;      // to install or update (yellow)
+    int missing = 0;      // not found, or cars waiting for an FM4 pack (red)
+    bool all_in = false;  // something installed, nothing waiting or missing
+  };
+  std::vector<Tab> tabs;
+  if (have) {
+    const std::string dot = " \xC2\xB7 ";
+    {
+      Tab t{"fm4", GameShortName("fm4")};
+      int in = 0, total = 0;
+      for (const SourceState& ss : st.sources) {
+        if (ss.src->game != "fm4" || ss.src->kind != "dlc") continue;
+        ++total;
+        in += ss.light == Light::kInstalled;
+        t.waiting += ss.light == Light::kFound;
+        t.missing += ss.light == Light::kNotFound;
+      }
+      t.line = t.short_line = std::to_string(in) + " of " + std::to_string(total) + " DLC";
+      if (t.waiting) t.line += dot + std::to_string(t.waiting) + " to install";
+      t.all_in = in > 0 && !t.waiting && !t.missing;
+      tabs.push_back(t);
+    }
+    const ConvertPlan plan = PlannedCars();
+    for (const char* game : {"fm1", "fm3", "fh1", "fh2", "fh2ff", "fm2023"}) {
+      std::vector<const SourceState*> rows;
+      int def = 0, inst = 0, waiting_for_pack = 0;
+      bool any_source = false;
+      for (const SourceState& ss : st.sources) {
+        if (ss.src->game != game || !IsPortSourceRow(*ss.src)) continue;
+        rows.push_back(&ss);
+        def += ss.ports_default;
+        inst += ss.ports_installed;
+        // only a provided row's cars wait for a pack (a game not added says "Not provided", not a red count)
+        if (ss.light != Light::kNotProvided) waiting_for_pack += ss.ports_waiting;
+        any_source |= ss.light != Light::kNotProvided;
+      }
+      if (rows.empty()) continue;
+      int real = 0, real_in = 0, tracks_in = 0;  // the tracks once each, without the scenery packs for the texts
+      for (const InventoryTrack& tr : inv_.tracks) {
+        if (std::none_of(rows.begin(), rows.end(), [&](const SourceState* s) { return tr.IsRow(s->src->id); })) continue;
+        const bool in = st.installed_tracks.count(tr.key) > 0;
+        tracks_in += in;
+        if (any_source) waiting_for_pack += st.waiting_tracks.count(tr.key) > 0;
+        if (!tr.scenery()) {
+          ++real;
+          real_in += in;
+        }
+      }
+      Tab t{game, GameShortName(game)};
+      for (const InventoryPort* c : plan.cars) t.waiting += c->game == game;
+      for (const InventoryTrack* tr : plan.tracks) t.waiting += tr->game == game;
+      t.missing = waiting_for_pack;
+      std::vector<std::string> parts;
+      if (!any_source) {
+        if (def || !real) parts.push_back(Plural(def, "car", "cars"));
+        if (real) parts.push_back(Plural(real, "track", "tracks"));
+        t.short_line = parts[0] + (parts.size() > 1 ? ", " + parts[1] : std::string());
+        t.line = "Not provided" + dot + t.short_line;
+      } else {
+        if (def || !real) parts.push_back(std::to_string(inst) + " of " + Plural(def, "car", "cars"));
+        if (real) parts.push_back(std::to_string(real_in) + " of " + Plural(real, "track", "tracks"));
+        for (size_t k = 0; k < parts.size(); ++k) t.line += (k ? dot : std::string()) + parts[k];
+        t.short_line = parts[0];
+        if (t.waiting) t.line += dot + std::to_string(t.waiting) + " to install";
+      }
+      t.all_in = any_source && inst + tracks_in > 0 && !t.waiting && !t.missing;
+      tabs.push_back(t);
+    }
+    {
+      Tab t{"extras", "Extras"};
+      int total = 0, in = 0;
+      for (const InventoryHomespace& h : inv_.homespaces) {
+        if (!HomespaceOffered(h)) continue;
+        ++total;
+        const bool on = !shot_homespace_new_ && st.installed_homespaces.count(h.key) > 0;
+        in += on;
+        const bool sources_in = std::all_of(h.needs.begin(), h.needs.end(), [&](const std::string& id) {
+          const SourceState* s = st.Find(id);
+          return s && s->light == Light::kInstalled;
+        });
+        t.missing += !on && !sources_in;  // its sources not installed (Disc 1)
+      }
+      const int arcade = ArcadeUpdateCars();
+      if (total || arcade > 0) {
+        t.waiting = int(rooms.install.size()) + std::max(arcade, 0);
+        t.line = t.short_line = total ? std::to_string(in) + " of " + Plural(total, "homespace", "homespaces") : std::string("Arcade cars");
+        if (t.waiting) t.line += dot + std::to_string(t.waiting) + " to install";
+        t.all_in = in > 0 && !t.waiting && !t.missing;
+        tabs.push_back(t);
+      }
+    }
+    // Which tab is open: --shots' own; else the first with something to do, once (the player's clicks then rule);
+    // a tab that went away (Extras with nothing in it) gives way to the first.
+    auto has = [&](const std::string& k) {
+      return std::any_of(tabs.begin(), tabs.end(), [&](const Tab& t) { return t.key == k; });
+    };
+    const char* shot_tab = shot_fm3_ ? "fm3" : shot_fm1_ ? "fm1" : shot_fm2023_ ? "fm2023" : shot_homespace_new_ ? "extras" : nullptr;
+    if (shot_tab && has(shot_tab)) {
+      content_tab_ = shot_tab;
+    } else if (!content_tab_chosen_ || options_.no_writes || !has(content_tab_)) {
+      content_tab_ = tabs.front().key;
+      for (const Tab& t : tabs) {
+        if (t.waiting || t.missing) {
+          content_tab_ = t.key;
+          break;
+        }
+      }
+      content_tab_chosen_ = true;
+    }
+  }
+  // The open tab's span over the list's top edge: the list's
+  // top border breaks there, so tab and list are one. Only when
+  // the tabs fit in one row: wrapped onto more rows they stay
+  // separate cards, in their own order, apart from the list.
+  float open_x0 = 0, open_x1 = 0;
+  bool joined_tabs = false;
+  if (!tabs.empty()) {
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const float full = ImGui::GetContentRegionAvail().x;
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    const float gap = S(6), h = std::round(S(58));
+    const int n = int(tabs.size());
+    auto mark_w = [&](int count) {
+      return count ? std::max(S(22), bold_->CalcTextSizeA(S(12.5f), FLT_MAX, 0, std::to_string(count).c_str()).x + S(14))
+                   : S(18);
+    };
+    // As many tabs a row as fit at a readable width (two rows in a small window), all one width: each name whole at
+    // the smallest title size at least, beside its marks.
+    float min_w = S(128);
+    for (const Tab& t : tabs) {
+      float marks = 0;
+      if (t.missing) marks += mark_w(t.missing) + S(6);
+      if (t.waiting) marks += mark_w(t.waiting) + S(6);
+      if (!t.waiting && !t.missing) marks += S(18) + S(6);
+      min_w = std::max(min_w, S(14) + head_->CalcTextSizeA(S(14), FLT_MAX, 0, t.label.c_str()).x + marks + S(12) + S(1));
+    }
+    const int per_row = std::max(1, std::min(n, int((full + gap) / (std::ceil(min_w) + gap))));
+    const int rows = (n + per_row - 1) / per_row;
+    joined_tabs = rows == 1;
+    // One row: top corners rounded, bottom open (a tab's bottom edge is the list's top border).
+    const float rt = S(7);
+    auto outline = [&](const ImVec2& a, const ImVec2& b, ImU32 col) {
+      dl->PathLineTo(ImVec2(a.x + 0.5f, b.y));
+      dl->PathArcToFast(ImVec2(a.x + 0.5f + rt, a.y + 0.5f + rt), rt, 6, 9);
+      dl->PathArcToFast(ImVec2(b.x - 0.5f - rt, a.y + 0.5f + rt), rt, 9, 12);
+      dl->PathLineTo(ImVec2(b.x - 0.5f, b.y));
+      dl->PathStroke(col, ImDrawFlags_None, 1.0f);
+    };
+    for (int k = 0; k < n; ++k) {
+      const Tab& t = tabs[size_t(k)];
+      const int row = k / per_row, col = k % per_row;
+      // on whole pixels, so the outlines stay sharp
+      const float step = (full - gap * float(per_row - 1)) / float(per_row) + gap;
+      const float x0 = std::round(p.x + float(col) * step), y0 = p.y + float(row) * (h + gap);
+      const float cw = (col == per_row - 1 ? p.x + full : std::round(p.x + float(col + 1) * step - gap)) - x0;
+      const bool on = t.key == content_tab_;
+      ImGui::SetCursorScreenPos(ImVec2(x0, y0));
+      ImGui::PushID(k);
+      if (ImGui::InvisibleButton("##tab", ImVec2(cw, h)) && !on) {
+        content_tab_ = t.key;
+        content_tab_chosen_ = true;
+        open_["g." + (t.key == "fm4" ? std::string("dlc") : t.key == "extras" ? std::string("homespaces") : t.key)] = true;
+      }
+      const bool hovered = ImGui::IsItemHovered();
+      ImGui::PopID();
+      // One row: the open tab has the list's header color and outline and no bottom edge, running into the list below.
+      // More rows: cards rounded all round, the open one with its red top only.
+      const ImVec2 a(x0, y0), b(x0 + cw, y0 + h);
+      const ImU32 edge_col = t.waiting ? Rgb(0x6B5A1D) : t.missing ? Rgb(0x6B2A35) : kLine;
+      dl->AddRectFilled(a, b, on ? kGroup : hovered ? kSelected : kPanel, rt,
+                        joined_tabs ? ImDrawFlags_RoundCornersTop : ImDrawFlags_RoundCornersAll);
+      if (joined_tabs) outline(a, b, on ? kLine : edge_col);
+      else if (!on) dl->AddRect(a, b, edge_col, rt);
+      if (on) {
+        dl->AddRectFilled(a, ImVec2(b.x, y0 + S(3)), kAccent, rt, ImDrawFlags_RoundCornersTop);
+        if (joined_tabs) {
+          open_x0 = x0;
+          open_x1 = x0 + cw;
+        }
+      }
+      // The marks at the top right: to install (yellow), missing (red), else all in (a tick) or nothing yet (a dash).
+      float mx = x0 + cw - S(12);
+      const float cy = y0 + S(21);
+      auto pill = [&](int count, ImU32 col) {
+        const float w = mark_w(count);
+        mx -= w;
+        dl->AddRectFilled(ImVec2(mx, cy - S(10)), ImVec2(mx + w, cy + S(10)), col, S(10));
+        const std::string s = std::to_string(count);
+        const ImVec2 ts = bold_->CalcTextSizeA(S(12.5f), FLT_MAX, 0, s.c_str());
+        dl->AddText(bold_, S(12.5f), ImVec2(mx + (w - ts.x) / 2, cy - ts.y / 2), Rgb(0x141414), s.c_str());
+        mx -= S(6);
+      };
+      if (t.missing) pill(t.missing, kRed);
+      if (t.waiting) pill(t.waiting, kYellow);
+      if (!t.waiting && !t.missing) {
+        const ImU32 col = t.all_in ? kGreen : kNotProvided;
+        const ImVec2 c(mx - S(9), cy);
+        dl->AddCircle(c, S(8), col, 0, S(1.8f));
+        if (t.all_in) {
+          const ImVec2 pts[3] = {ImVec2(c.x - S(4), c.y), ImVec2(c.x - S(1), c.y + S(3.5f)), ImVec2(c.x + S(4.5f), c.y - S(3.5f))};
+          dl->AddPolyline(pts, 3, col, ImDrawFlags_None, S(1.8f));
+        } else {
+          dl->AddLine(ImVec2(c.x - S(4), c.y), ImVec2(c.x + S(4), c.y), col, S(1.8f));
+        }
+        mx -= S(18) + S(6);
+      }
+      const float title_room = mx - (x0 + S(14));
+      // A name too long for a narrow tab ("FH2 F&F (360)") gets a little smaller first, on the same baseline.
+      // (measured at each size: glyph widths don't scale exactly)
+      float title_px = S(18);
+      while (title_px > S(14) && head_->CalcTextSizeA(title_px, FLT_MAX, 0, t.label.c_str()).x > title_room) {
+        title_px -= S(0.5f);
+      }
+      dl->AddText(head_, title_px, ImVec2(x0 + S(14), y0 + S(9) + (S(18) - title_px) * 0.8f),
+                  on ? kText : (t.waiting || t.missing) ? kFm4Grey : kMuted,
+                  Elide(head_, title_px, t.label, title_room).c_str());
+      const bool fits = body_->CalcTextSizeA(S(12.5f), FLT_MAX, 0, t.line.c_str()).x <= cw - S(28);
+      dl->AddText(body_, S(12.5f), ImVec2(x0 + S(14), y0 + S(35)),
+                  t.waiting ? kYellow : t.missing ? kRed : on ? kMuted : kDim,
+                  Elide(body_, S(12.5f), fits ? t.line : t.short_line, cw - S(28)).c_str());
+    }
+    ImGui::SetCursorScreenPos(p);
+    if (joined_tabs) {
+      // No spacing after the tabs: the list starts at their bottom edge.
+      ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, 0));
+      ImGui::Dummy(ImVec2(full, h));
+      ImGui::PopStyleVar();
+    } else {
+      ImGui::Dummy(ImVec2(full, float(rows) * h + float(rows - 1) * gap + S(6)));
+    }
+  }
   // The list.
   ImGui::PushStyleColor(ImGuiCol_ChildBg, kRow);
   ImGui::PushStyleColor(ImGuiCol_Border, kLine);
@@ -8826,6 +9063,40 @@ void SetupApp::PageContent() {
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
   // At least a few rows tall: on a short window the page scrolls instead of the list collapsing.
   ImGui::BeginChild("##list", ImVec2(0, std::max(ImGui::GetContentRegionAvail().y, S(250))), ImGuiChildFlags_Borders);
+  if (joined_tabs) {
+    // Under the tabs: square top corners (the end tabs sit on them) and no top border under the open tab. Drawn over
+    // the list's own border, before its rows (which cover the corners' insides).
+    ImDrawList* ldl = ImGui::GetWindowDrawList();
+    const ImVec2 lp = ImGui::GetWindowPos(), ls = ImGui::GetWindowSize();
+    const float r = ImGui::GetStyle().ChildRounding, top = lp.y, left = lp.x, right = lp.x + ls.x;
+    ldl->PushClipRect(lp, ImVec2(right, lp.y + ls.y), false);
+    for (int side = 0; side < 2; ++side) {
+      const float edge = side ? right : left, dir = side ? -1.0f : 1.0f;
+      // the round corner's outside, filled from the square corner: a fan from the side edge, along an arc a little
+      // inside the border's, to the top edge
+      const ImVec2 c(edge + dir * r, top + r);
+      const int steps = 8;
+      auto at = [&](int j) {
+        if (j < 0) return ImVec2(edge, top + r);
+        if (j > steps) return ImVec2(edge + dir * r, top);
+        const float ang = IM_PI * (1.0f + 0.5f * float(j) / float(steps));  // 180..270 degrees: the top-left quarter
+        return ImVec2(c.x + dir * std::cos(ang) * (r - 3.0f), c.y + std::sin(ang) * (r - 3.0f));
+      };
+      // without anti-aliasing, so the triangles meet with no seams (the border would show through the fringes)
+      const ImDrawListFlags fill_flags = ldl->Flags;
+      ldl->Flags &= ~ImDrawListFlags_AntiAliasedFill;
+      for (int j = -1; j <= steps; ++j) ldl->AddTriangleFilled(ImVec2(edge, top), at(j), at(j + 1), kRow);
+      ldl->Flags = fill_flags;
+      // (AddLine adds half a pixel itself: these land on the border's own pixels)
+      const float x = side ? right - 1.0f : left;
+      ldl->AddLine(ImVec2(x, top), ImVec2(x, top + r + 1.0f), kLine);
+      const bool open_here = open_x1 > open_x0 && (side ? open_x1 >= right - 0.5f : open_x0 <= left + 0.5f);
+      if (!open_here) ldl->AddLine(ImVec2(edge - float(side), top), ImVec2(edge + dir * (r + 1.0f), top), kLine);
+    }
+    // the seam under the open tab, in its color, between its side lines
+    if (open_x1 > open_x0) ldl->AddRectFilled(ImVec2(open_x0 + 1.0f, top - 1.0f), ImVec2(open_x1 - 1.0f, top + 1.0f), kGroup);
+    ldl->PopClipRect();
+  }
   if (have) {
     auto rows_of = [&](auto pred) {
       std::vector<const SourceState*> out;
@@ -8864,8 +9135,8 @@ void SetupApp::PageContent() {
         SourceRow(*s, false, i++);
       }
     };
-    // FM4ever's own homespaces: one row each, ticked by default; only with their kits beside setup
-    {
+    // FM4ever's own homespaces: one row each, ticked by default; only with their kits beside setup (on Extras)
+    if (content_tab_ == "extras") {
       std::vector<const InventoryHomespace*> rooms_shown;
       for (const InventoryHomespace& h : inv_.homespaces) {
         if (HomespaceOffered(h)) rooms_shown.push_back(&h);
@@ -8896,12 +9167,14 @@ void SetupApp::PageContent() {
         }
       }
     }
-    fm4_group("g.dlc", "FM4 downloadable content", nullptr, false,
-              rows_of([](const InventorySource& s) { return s.kind == "dlc" && s.game == "fm4"; }), "");
+    if (content_tab_ == "fm4") {
+      fm4_group("g.dlc", "FM4 downloadable content", nullptr, false,
+                rows_of([](const InventorySource& s) { return s.kind == "dlc" && s.game == "fm4"; }), "");
+    }
 
     // A user folder too deep for the converter (kMaxConvertUserPath): said once, above the ported
-    // cars, before anything is staged.
-    if (ConvertPathTooLong(layout_)) {
+    // cars, before anything is staged (on each ported game's tab).
+    if (content_tab_ != "fm4" && content_tab_ != "extras" && ConvertPathTooLong(layout_)) {
       ImDrawList* ndl = ImGui::GetWindowDrawList();
       const ImVec2 p = ImGui::GetCursorScreenPos();
       const float w = ImGui::GetContentRegionAvail().x;
@@ -8918,6 +9191,7 @@ void SetupApp::PageContent() {
       ImGui::Dummy(ImVec2(w, h));
     }
     for (const char* game : {"fm3", "fm1", "fh1", "fh2", "fh2ff", "fm2023"}) {
+      if (content_tab_ != game) continue;  // the open tab's game only
       const std::string key = std::string("g.") + game;
       std::vector<const SourceState*> rows =
           rows_of([&](const InventorySource& s) { return s.game == game && IsPortSourceRow(s); });
@@ -9015,8 +9289,8 @@ void SetupApp::PageContent() {
       }
     }
     // The arcade cars are installed silently, with no row; only a newer version of the set shows, as one line
-    // with the same tick and button as the ported cars' rows, and only once it can be made.
-    ArcadeUpdateRow();
+    // with the same tick and button as the ported cars' rows, and only once it can be made (on Extras).
+    if (content_tab_ == "extras") ArcadeUpdateRow();
   }
   // --shots: "-end" screens show the list's end too (the ported cars' and tracks' groups)
   if (shot_end_ && !shot_fm3_) ImGui::SetScrollY(ImGui::GetScrollMaxY());  // "content-fm3-end": the page only

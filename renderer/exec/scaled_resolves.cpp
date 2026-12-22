@@ -140,6 +140,7 @@ void ScaledResolves::Prune(uint32_t max_age) {
     bytes_ -= uint64_t(it->second.end - it->second.start) * scale_.area();
     releases_.push_back(std::move(it->second.buffer));
     it = extents_.erase(it);
+    ++prunes_;
   }
 }
 

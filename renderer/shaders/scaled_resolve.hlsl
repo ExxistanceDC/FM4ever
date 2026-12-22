@@ -1,10 +1,13 @@
 // Scaled resolve destinations (2.2 and 4.3).
 //
 // The SDK's scaled resolve copy shaders (and its scaled texture loaders) store a destination with
-// each 16-byte unit of guest memory - k = 16 / b texels of b bytes along x - expanded to sx * sy
+// each unit of U guest bytes - the k = U / b texels of b bytes guest tiling keeps consecutive along
+// x: U = 16, but 8 at one byte a texel (edram_resolve.hlsl DestPixelAddress) - expanded to sx * sy
 // units: host texel h = j * sx + ox of guest texel j (ox < sx), host row oy < sy, is at byte
-// ((h / k) * sy + oy) * 16 + (h % k) * b of the unit's 16 * sx * sy bytes. Unit u of the scaled
-// buffer mirrors guest bytes [origin + 16 * u, + 16).
+// ((h / k) * sy + oy) * U + (h % k) * b of the unit's U * sx * sy bytes. The shaders below work on
+// 16 guest bytes at a time ("unit" u: guest bytes [origin + 16 * u, + 16), scaled bytes
+// [16 * sx * sy * u, + 16 * sx * sy)), one or two of the SDK's units (8bpp destinations
+// were taken as 16-byte units, their 1x copies and seeds runs of 8 texels from the wrong rows).
 //
 //   seed:          guest bytes (the shared memory) -> scaled units, each host texel a copy of its
 //                  guest texel (what a destination holds before a resolve writes part of it)
@@ -35,22 +38,37 @@ RWByteAddressBuffer shared_memory : register(u1);
 
 uint ByteOf(uint4 dwords, uint i) { return (dwords[i >> 2] >> ((i & 3) * 8)) & 0xFF; }
 
-// One thread per scaled unit (sx * sy per guest unit).
+// log2 of the texels in the SDK's unit (texture_address.hlsli TiledConsecutiveBlocksLog2), and of
+// its bytes.
+uint UnitTexelsLog2(uint b_log2) { return min(4u - b_log2, 3u); }
+uint UnitBytesLog2(uint b_log2) { return UnitTexelsLog2(b_log2) + b_log2; }
+// The scaled byte (from the 16 guest bytes' scaled bytes) of byte `i` of host texel h, row oy, of
+// the guest unit `g` among them.
+uint ScaledByteOf(uint g, uint h, uint oy, uint i, uint sy, uint area, uint b_log2) {
+  uint k_log2 = UnitTexelsLog2(b_log2), u_log2 = UnitBytesLog2(b_log2);
+  return ((g * area + (h >> k_log2) * sy + oy) << u_log2) + ((h & ((1u << k_log2) - 1)) << b_log2) + i;
+}
+
+// One thread per 16 scaled bytes (sx * sy per 16 guest bytes).
 [numthreads(64, 1, 1)]
 void seed(uint3 id : SV_DispatchThreadID) {
   uint sx = scaled_constants.scale & 0xFF, sy = scaled_constants.scale >> 8, area = sx * sy;
   if (id.x >= scaled_constants.unit_count * area) return;
   uint unit = scaled_constants.unit_first + id.x / area;
-  uint sub = id.x % area;  // (h / k) * sy + oy
-  uint unit_x = sub / sy;  // h / k
+  uint sub = id.x % area;
   uint b_log2 = scaled_constants.texel_bytes_log2;
-  uint k_log2 = 4 - b_log2;
+  uint k_log2 = UnitTexelsLog2(b_log2), u_log2 = UnitBytesLog2(b_log2);
   uint4 guest = shared_memory.Load4(scaled_constants.origin + unit * 16);
   uint4 result = 0;
   for (uint o = 0; o < 16; ++o) {
-    uint h = (unit_x << k_log2) + (o >> b_log2);
-    uint j = h / sx;
-    uint byte = ByteOf(guest, (j << b_log2) | (o & ((1u << b_log2) - 1)));
+    uint q = sub * 16 + o;  // the scaled byte among the 16 guest bytes' scaled bytes
+    uint s = q >> u_log2;   // the SDK sub-unit: guest unit g's (h / k) * sy + oy
+    uint g = s / area;
+    uint unit_x = (s % area) / sy;  // h / k
+    uint i = q & ((1u << u_log2) - 1);
+    uint h = (unit_x << k_log2) + (i >> b_log2);
+    uint j = (g << k_log2) + h / sx;  // the guest texel among the 16 bytes
+    uint byte = ByteOf(guest, (j << b_log2) | (i & ((1u << b_log2) - 1)));
     result[o >> 2] |= byte << ((o & 3) * 8);
   }
   scaled.Store4((unit * area + sub) * 16, result);
@@ -64,12 +82,13 @@ void downscale(uint3 id : SV_DispatchThreadID) {
   uint ox = scaled_constants.sample_at & 0xFF, oy = scaled_constants.sample_at >> 8;
   uint unit = scaled_constants.unit_first + id.x;
   uint b_log2 = scaled_constants.texel_bytes_log2;
-  uint k_log2 = 4 - b_log2;
+  uint k_log2 = UnitTexelsLog2(b_log2);
   uint4 result = 0;
   for (uint o = 0; o < 16; ++o) {
-    uint h = (o >> b_log2) * sx + ox;
-    uint source = (unit * area + (h >> k_log2) * sy + oy) * 16 +
-                  ((h & ((1u << k_log2) - 1)) << b_log2) + (o & ((1u << b_log2) - 1));
+    uint j = o >> b_log2;  // the guest texel among the 16 bytes
+    uint h = (j & ((1u << k_log2) - 1)) * sx + ox;
+    uint source = unit * area * 16 +
+                  ScaledByteOf(j >> k_log2, h, oy, o & ((1u << b_log2) - 1), sy, area, b_log2);
     uint byte = (scaled.Load(source & ~3u) >> ((source & 3) * 8)) & 0xFF;
     result[o >> 2] |= byte << ((o & 3) * 8);
   }
@@ -86,18 +105,19 @@ void downscale_box(uint3 id : SV_DispatchThreadID) {
   uint sx = scaled_constants.scale & 0xFF, sy = scaled_constants.scale >> 8, area = sx * sy;
   uint unit = scaled_constants.unit_first + id.x;
   uint b_log2 = scaled_constants.texel_bytes_log2;
-  uint k_log2 = 4 - b_log2;
+  uint k_log2 = UnitTexelsLog2(b_log2);
   uint format = scaled_constants.box_format, endian = scaled_constants.endian;
   uint4 result = 0;
-  for (uint j = 0; j < (1u << k_log2); ++j) {
+  for (uint j = 0; j < (16u >> b_log2); ++j) {
     float4 sum = 0.0f;
     uint2 first_bits = 0;
     bool same = true;
     for (uint oy = 0; oy < sy; ++oy) {
       for (uint ox = 0; ox < sx; ++ox) {
-        uint h = j * sx + ox;
-        uint4 host = Swap(scaled.Load4((unit * area + (h >> k_log2) * sy + oy) * 16), endian);
-        uint2 bits = TexelBits(host, h & ((1u << k_log2) - 1), b_log2);
+        uint h = (j & ((1u << k_log2) - 1)) * sx + ox;
+        uint byte = unit * area * 16 + ScaledByteOf(j >> k_log2, h, oy, 0u, sy, area, b_log2);
+        uint4 host = Swap(scaled.Load4(byte & ~15u), endian);
+        uint2 bits = TexelBits(host, (byte & 15u) >> b_log2, b_log2);
         if (ox == 0 && oy == 0) {
           first_bits = bits;
         } else {

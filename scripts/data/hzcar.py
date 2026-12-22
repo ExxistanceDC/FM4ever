@@ -446,6 +446,20 @@ COLL_WALL_DIRS = 72
 # hzcar.py verify: FM4's own 313 disc cars at worst (walls 0.6 m and taller; front 0.49 m, the MC12; rear 0.70,
 # the S7; side 0.31); the median car: front 0.09, rear 0.02 (E-Type '61: 0.12, 0.13)
 COLL_WALL_LIMIT = {"front": 0.49, "rear": 0.70, "side": 0.31}
+# hzcar.py verify's note: how far short of the body a wall stops at most (spheres standing past it, walls 0.35 m, 0.6 m
+# and full height, the spheres as FM4 places them): FM4's own 313 disc cars at worst; medians 0.13 / 0.15 / 0.17
+COLL_GAP_LIMIT = {"front": 0.48, "rear": 0.50, "side": 0.34}
+
+
+def coll_gaps(intr):
+    """{'front', 'rear', 'side'}: the furthest a wall stops short of the body (wall_intrusion's depth negated), per sector."""
+    out = {"front": -1e9, "rear": -1e9, "side": -1e9}
+    for h, row in intr.items():
+        for k, (v, _) in enumerate(row):
+            a = 360.0 * k / COLL_WALL_DIRS
+            s = "front" if a <= 60 or a >= 300 else "rear" if 120 <= a <= 240 else "side"
+            out[s] = max(out[s], -v)
+    return out
 # add_end_spheres: body spheres are added (pairs, or one on the centre line) until the body spheres alone keep every
 # wall within this of the body, at most MAX_COLL_SPHERES in all
 COLL_FIT_TARGET = 0.05
@@ -461,6 +475,18 @@ def collision_spheres(text):
         a = dict(re.findall(r'(\w+)="([^"]*)"', m.group(1)))
         out.append((float(a["Radius"]), float(a["PosX"]), float(a["PosY"]), float(a["PosZ"]), int(a.get("Flags", 3))))
     return out
+
+
+def game_spheres(text):
+    """collision_spheres as FM4 places them: centre Pos * PosScale + PosOffset, radius Radius * RadiusScale, from the
+    <CollSpheres> attributes (sub_82824958, default.xex 0.0.4.8; 12 of FM4's 313
+    disc cars and 12 ports carry a transform: FM4's GTO Judge '69 and Thunderbird
+    '57 PosScale 1.06, its FG Falcon '11 and Micra '11 0.915 with PosOffsetZ 0.085)."""
+    h = re.search(r"<CollSpheres\b([^>]*)>", text)
+    a = dict(re.findall(r'(\w+)="([^"]*)"', h.group(1))) if h else {}
+    ox, oy, oz = (float(a.get(k, 0.0)) for k in ("PosOffsetX", "PosOffsetY", "PosOffsetZ"))
+    ps, rs = float(a.get("PosScale", 1.0)), float(a.get("RadiusScale", 1.0))
+    return [(r * rs, x * ps + ox, y * ps + oy, z * ps + oz, f) for r, x, y, z, f in collision_spheres(text)]
 
 
 def collision_frame_z(text):
@@ -605,6 +631,21 @@ def _dirs():
             for k in range(COLL_WALL_DIRS)]
 
 
+_support_memo = []                  # [(hull, its support points)]: the last few hulls wall_intrusion met
+
+
+def _support(hull, dirs):
+    """The hull's point furthest along each direction (max keeps the first of equal ones), remembered per hull object:
+    add_end_spheres asks wall_intrusion about the same profile hundreds of times, and only the spheres change."""
+    for h, n, d, s in _support_memo:
+        if h is hull and n == len(hull) and d == dirs:
+            return s
+    s = [max(hull, key=lambda p: p[0] * dx + p[2] * dz) for dx, dz in dirs]
+    _support_memo.append((hull, len(hull), dirs, s))
+    del _support_memo[:-8]
+    return s
+
+
 def wall_intrusion(profile, spheres, mask=3):
     """{wall height: [(depth, body point)] per direction} (direction k: 5k degrees from straight ahead, +x side at
     90): how far a vertical wall of that height, coming from that side, reaches into the body once it meets the first
@@ -620,11 +661,13 @@ def wall_intrusion(profile, spheres, mask=3):
                 continue
             sp.append((x, z, r if top is None or y <= top else math.sqrt(max(r * r - (y - top) ** 2, 0.0))))
         row = []
-        for dx, dz in _dirs():
+        dirs = _dirs()
+        support = _support(hull, dirs) if hull else None
+        for k, (dx, dz) in enumerate(dirs):
             if not hull:
                 row.append((0.0, None))
                 continue
-            q = max(hull, key=lambda p: p[0] * dx + p[2] * dz)
+            q = support[k]
             wall = max((x * dx + z * dz + r for x, z, r in sp), default=-1e9)
             row.append((q[0] * dx + q[2] * dz - wall, q))
         out[h] = row
@@ -888,7 +931,11 @@ def fix_placeholder_collision(src, media, car_dir, sib, rep, force_from=None):
     path.write_bytes(out.encode("latin-1"))
     profile = wall_profile(P)
     walls = {k: wall_sectors(wall_intrusion(profile, s)) for k, s in (("mapped", mapped), ("final", mapped + added))}
-    donor_walls = wall_sectors(wall_intrusion(wall_profile(DP), collision_spheres(donor_text)))
+    donor_walls = wall_sectors(wall_intrusion(wall_profile(DP), game_spheres(donor_text)))
+    if force_from:
+        before = wall_sectors(wall_intrusion(profile, game_spheres(text)))
+        log(rep, "  collision: the car's own spheres as FM4 places them, deepest wall into the body front / rear / side "
+                 "m: " + " / ".join(f"{before[s]:+.2f}" for s in ("front", "rear", "side")))
     log(rep, f"  collision: {n} {'donor' if force_from else 'placeholder'} spheres -> {sib}'s {len(mapped)} ({where}), "
              f"mapped onto this body (x {sx:.3f}, "
              f"y {sy:.3f}, z {sz:.3f}, radii {sr:.3f}), {len(added)} end spheres added; deepest wall into the body, "
@@ -1574,6 +1621,8 @@ def build_files(src, media, car_id, stage, material_map, args, rep, known):
             (car_dir / name).write_bytes(data)
         if getattr(args, "shader_values", None):
             shader_values(car_dir, json.loads(args.shader_values), known, tokens, rep)
+        if getattr(args, "colour_shader_values", None):
+            colour_shader_values(car_dir, json.loads(args.colour_shader_values), known, tokens, rep)
         if getattr(args, "shader_drop", None):
             shader_drop(car_dir, args.shader_drop.split(","), rep)
         shader_case_check(car_dir, built, rep)
@@ -2412,10 +2461,12 @@ def apply_screen_islands(args, src, media, models, car_dir, rep, known):
                     used.setdefault(id(w.vp), set()).add(i)
     dg_of = {}                                              # part index -> the digital_gauge SubView receiving pieces
     moved = Counter()
+    written = {}                                            # every subsection whose vertices now carry raw page UVs
     for v, group, vs, hits in screens:
         if v.material.lower() == DASH_SCREEN_MATERIAL:
             dst = v
             dg_of.setdefault(v.pi, v)
+            written[id(v)] = v
         else:
             dst = dg_of.get(v.pi)
             if dst is None:
@@ -2445,7 +2496,9 @@ def apply_screen_islands(args, src, media, models, car_dir, rep, known):
                 dst.add_tri(remap[a], remap[b], remap[cc])
             v.drop(group)
         vp.turned = True
-    for w in dg_of.values():
+    # the raw UVs written above are the page's: every subsection that holds them (the port's own digital_gauge ones as
+    # well as the new ones; the GT-R '03's windows kept FM3's transform and drew an empty part of the page)
+    for w in list(dg_of.values()) + list(written.values()):
         w.sub.uvx = struct.pack(">8f", 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0)
     # FM4's screen pieces the port has no piece on
     added = 0
@@ -2558,41 +2611,54 @@ def fm4_metal_paint(car_dir, rep):
              "FM3's metal colour)")
 
 
-def shader_values(car_dir, items, known_materials, tokens, rep):
+def shader_values(car_dir, items, known_materials, tokens, rep, file_name="shadersettings.xml", key="shader_values"):
     """Registry shader_values {material: {parameter: number}}: those values set in the car's shadersettings.xml (a
     block or parameter added when missing; a new file for a car without one), after every other step.  For a look FM4's
     defaults give a port wrongly that FM4's own cars set per car (FM3's Solstice's reversing lamps: FM4's default
-    reverse_light_lod0 PaintScale 0.3 draws the unlit lamp nearly white; FM4's own cars set 0.1-1.3)."""
-    path = car_dir / "shadersettings.xml"
+    reverse_light_lod0 PaintScale 0.3 draws the unlit lamp nearly white; FM4's own cars set 0.1-1.3).  With `file_name`
+    another of the car's settings files (colour_shader_values: colorshadersettings<n>.xml, one factory colour's)."""
+    path = car_dir / file_name
     root = ET.fromstring(path.read_text(encoding="latin-1")) if path.is_file() else ET.Element("ShaderSettings")
     for material, params in items.items():
         if material.lower() not in known_materials and material not in tokens:
-            raise SystemExit(f"shader_values: material {material!r} unknown to FM4")
+            raise SystemExit(f"{key}: material {material!r} unknown to FM4")
         block = root.find(material)
         if block is None:
             block = ET.SubElement(root, material)
         for name, value in params.items():
             if name not in tokens:
-                raise SystemExit(f"shader_values: parameter {name!r} unknown to FM4's shaders")
+                raise SystemExit(f"{key}: parameter {name!r} unknown to FM4's shaders")
             p = block.find(name)
             if isinstance(value, list):              # a colour: [r, g, b, a] (ReverseLightColor, BrakeColor, ...)
                 if len(value) != 4:
-                    raise SystemExit(f"shader_values: {material}/{name}: a colour takes four numbers (r, g, b, a)")
+                    raise SystemExit(f"{key}: {material}/{name}: a colour takes four numbers (r, g, b, a)")
                 old = ",".join(p.get(k, "?") for k in "rgba") if p is not None else "unset"
                 if p is None:
                     p = ET.SubElement(block, name)
                 new = [f"{float(x):.6f}" for x in value]
                 for k, x in zip("rgba", new):
                     p.set(k, x)
-                log(rep, f"  shadersettings: <{material}>/<{name}> {old} -> {','.join(new)} (registry shader_values)")
+                log(rep, f"  {path.stem}: <{material}>/<{name}> {old} -> {','.join(new)} (registry {key})")
                 continue
             old = p.get("value") if p is not None else "unset"
             if p is None:
                 p = ET.SubElement(block, name)
             p.set("value", f"{float(value):.6f}")
-            log(rep, f"  shadersettings: <{material}>/<{name}> {old} -> {float(value):.6f} (registry shader_values)")
+            log(rep, f"  {path.stem}: <{material}>/<{name}> {old} -> {float(value):.6f} (registry {key})")
     ET.indent(root, space="  ")
     path.write_text(ET.tostring(root, encoding="unicode") + "\n", encoding="latin-1", newline="\n")
+
+
+def colour_shader_values(car_dir, items, known_materials, tokens, rep):
+    """Registry colour_shader_values {"<colour Sequence>": {material: {parameter: number}}}: shader_values for one factory
+    colour's colorshadersettings<n>.xml.  Forza Horizon's matte colours set broad highlights (SpecularAmount2 / 3) that
+    FM4's paint shader tints with the paint colour: values tuned on a dark matte blow a white one out to a glare in
+    sunlight (the Gallardo LP570-4 Spyder Performante's matte white, F10 frame-62103)."""
+    for n, colour_items in sorted(items.items(), key=lambda kv: int(kv[0])):
+        if not (car_dir / f"colorshadersettings{int(n)}.xml").is_file():
+            raise SystemExit(f"colour_shader_values: the car has no colorshadersettings{int(n)}.xml")
+        shader_values(car_dir, colour_items, known_materials, tokens, rep, f"colorshadersettings{int(n)}.xml",
+                      "colour_shader_values")
 
 
 def build_files_fm3(src, media, car_id, stage, args, rep, known, h):
@@ -2689,6 +2755,8 @@ def build_files_fm3(src, media, car_id, stage, args, rep, known, h):
     conv = apply_part_materials(args, conv, rep, known)
     if getattr(args, "shader_values", None):
         shader_values(car_dir, json.loads(args.shader_values), known, tokens, rep)
+    if getattr(args, "colour_shader_values", None):
+        colour_shader_values(car_dir, json.loads(args.colour_shader_values), known, tokens, rep)
     if getattr(args, "shader_drop", None):
         shader_drop(car_dir, args.shader_drop.split(","), rep)
     shader_case_check(car_dir, conv, rep)
@@ -2696,6 +2764,9 @@ def build_files_fm3(src, media, car_id, stage, args, rep, known, h):
     for name, data in conv.items():
         (car_dir / name).write_bytes(data)
         log(rep, f"  {name}: {len(data):,} bytes (FM3 {fm3_sizes.get(name, 0):,})")
+    if getattr(args, "collision_from", None):
+        # registry collision_from on an FM3 car (the GTO Hardtop '68's PosScale 1.06): as the Horizon path
+        fix_placeholder_collision(src, media, car_dir, None, rep, args.collision_from)
     for k, v in sorted(report.items()):
         log(rep, f"  models: {k}: {v:,}")
     log(rep, f"  cockpit head flag {cockpit_flag} ({flag_how})")
@@ -3316,6 +3387,8 @@ def build(args):
                             chase_camera=getattr(args, "chase_camera", None),
                             countdown_anchor=countdown_anchor_of(args, media, game),
                             tire_compounds_from=getattr(args, "tire_compounds_from", None),
+                            rows_from_sibling_groups=(json.loads(args.rows_from_sibling)
+                                                      if getattr(args, "rows_from_sibling", None) else None),
                             kit_maker_fix=getattr(args, "kit_maker_rule", False),
                             kit_makers=json.loads(args.kit_makers) if getattr(args, "kit_makers", None) else None,
                             kit_parts=json.loads(args.kit_parts) if getattr(args, "kit_parts", None) else None,
@@ -3531,7 +3604,7 @@ def verify(args):
         # FM4 collides the body through maxdata.xml's spheres (MIN_COLL_SPHERES)
         md = next((nm for nm in names if nm.lower() == f"media/cars/{car.lower()}/physics/maxdata.xml"), None)
         md_text = z.read(md).decode("latin-1") if md else ""
-        sph = collision_spheres(md_text)
+        sph = game_spheres(md_text)
         if len(sph) > MAX_COLL_SPHERES:
             print(f"  note: {car}: {len(sph)} collision spheres; FM4 reads the first {MAX_COLL_SPHERES}")
         if md is None:
@@ -3552,6 +3625,11 @@ def verify(args):
                     problems.append(f"{car}: a wall reaches deeper into the body before it meets a collision sphere "
                                     "than on any of FM4's own cars: " + ", ".join(
                                         f"{k} {v:.2f} m (FM4's worst {COLL_WALL_LIMIT[k]})" for k, v in over.items()))
+                gap = coll_gaps(wall_intrusion(wall_profile(P), sph))
+                wide = {k: v for k, v in gap.items() if v > COLL_GAP_LIMIT[k]}
+                if wide:
+                    print(f"  note: {car}: walls stop further short of the body than on any of FM4's own cars: "
+                          + ", ".join(f"{k} {v:.2f} m (FM4's worst {COLL_GAP_LIMIT[k]})" for k, v in wide.items()))
     # the digital dash (hzdash.py): FM4's .fbf revision and fonts, every texture the scene loads present
     dash = [nm for nm in names if media and nm.lower().startswith(f"media/cars/{media.lower()}/digitalgauge/")]
     if dash:
@@ -3560,7 +3638,9 @@ def verify(args):
         shared = None
         for nm in dash:
             data = z.read(nm)
-            problems += [f"{nm}: {p}" for p in hzdash.check_fm4(nm, data)]
+            # args.dash_defaults (fm23car verify, registry dash_static_texts): the scene's text nodes may keep a default
+            # text on purpose - the AMG ONE's "0.0" in its centre screen, which FM4 drew only that way
+            problems += [f"{nm}: {p}" for p in hzdash.check_fm4(nm, data, bool(getattr(args, "dash_defaults", False)))]
             if nm.lower().endswith(".fbf"):
                 for car, tex in hzdash.texture_refs(data):
                     refs += 1
@@ -3836,6 +3916,9 @@ def main():
     b.add_argument("--shader-values", metavar="JSON",
                    help='values set in the car\'s shadersettings.xml after every other step, as '
                         '{"material": {"Parameter": number}} (registry shader_values)')
+    b.add_argument("--colour-shader-values", metavar="JSON",
+                   help='values set in one factory colour\'s colorshadersettings<n>.xml after every other step, as '
+                        '{"<n>": {"material": {"Parameter": number}}} (registry colour_shader_values)')
     b.add_argument("--kit-fixes", metavar="FIX,...",
                    help="the car's kit-part / bumper-shade fixes of kitfix.py's table (registry kit_fixes)")
     b.add_argument("--split-pieces", choices=("on", "off"), default="on",
@@ -3877,6 +3960,9 @@ def main():
     b.add_argument("--tire-compounds-from", metavar="MEDIANAME",
                    help="the tyre-compound rows (stock and upgrades) of this FM4 car instead of the donor's "
                         "(registry tire_compounds_from)")
+    b.add_argument("--rows-from-sibling", metavar="JSON",
+                   help='physics rows of the FM4 sibling, {"<group>": "<evidence>"} with the groups of '
+                        "hzcar_db.SIBLING_ROW_GROUPS (registry rows_from_sibling)")
     b.add_argument("--kit-makers", metavar="JSON",
                    help='a chosen part maker on kit rows, {"<upgrade table>": {"<level>": maker}} (registry kit_makers)')
     b.add_argument("--kit-parts", metavar="JSON",

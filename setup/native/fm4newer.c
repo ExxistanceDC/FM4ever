@@ -14,7 +14,20 @@
  *   - fm4newer_cover_probe: build_models' stripe_schemes off_shared test (a face's livery UVs on the opaque fill);
  *   - fm4newer_weave_sums: source_weave's area-weighted sums (SOURCE_FIRST carbon);
  *   - fm4newer_metal_badge: Source.metal_badges' picture (a badge's metal parts, its rmao's green, in one colour);
- *   - fm4newer_mesh_normals: Source.load's FM2023 vertex normals of a mesh in FM4's axes (SOURCE_FIRST).
+ *   - fm4newer_mesh_normals: Source.load's FM2023 vertex normals of a mesh in FM4's axes (SOURCE_FIRST);
+ *   - fm4newer_backfire_records: _backfire_records_py (the LOD1-5 body model's backfire point records, exhaust_points);
+ *   - fm4newer_mesh_tris, fm4newer_mesh_uvs, fm4newer_mesh_morphs, fm4newer_sample_ao: Source.load's triangle reading
+ *     (modelbin's triangles / triangle_uvs / triangle_morphs, the car's placement, Tri's area and face normal,
+ *     sample_ao);
+ *   - fm4newer_part_bounds, fm4newer_pack_sub: make_part's bounds and its vertex packing per subsection (the shared
+ *     vertices' keys, fm3conv's s16 / enc_uv / frame_quaternion, damage_word);
+ *   - fm4newer_emblem, fm4newer_relief, fm4newer_rim_raster / _rim_polar / _rim_image, fm4newer_tga_rle: the wheel's
+ *     pictures (emblem_picture, relief_picture, rim_pictures) and the livery masks' TGAs (tga_rle);
+ *   - fm4newer_find_free, fm4newer_paint_mask, fm4newer_chart_mask,
+ *     fm4newer_damage_mags: Atlas._find, damage_sheet's paint mask and chart_mask,
+ *     damage_stats' offsets; fm4newer_round_unique: model3car.underside's plan points;
+ *   - fm4newer_surface_heights: the heights of a part's surface under points (_surface_heights_py: a registry add_meshes
+ *     "grid" made at conversion time from the source's own faces).
  *
  * Plain portable C99: no Python headers, no platform APIs. Python floats are IEEE doubles and Python evaluates
  * left to right without fused multiply-adds; FP_CONTRACT is off here (and the build passes -ffp-contract=off), so
@@ -37,7 +50,7 @@
 #endif
 
 /* The interface version: newer_native.py checks it before use. */
-#define FM4NEWER_VERSION 4
+#define FM4NEWER_VERSION 8
 
 FM4NEWER_API int fm4newer_version(void) { return FM4NEWER_VERSION; }
 
@@ -1048,5 +1061,1288 @@ FM4NEWER_API int fm4newer_mesh_normals(const uint8_t* ib, size_t ib_len, int ib_
     if (d < 0.0) ++nflip;
   }
   flipped[0] = nflip;
+  return 0;
+}
+
+/* ------------------------------------------------------------------------- Source.load's triangle reading*/
+
+/* index j of an IndB chunk (16-byte head) as modelbin reads it; -1 past its end */
+static int64_t ib_index(const uint8_t* ib, size_t ib_len, int ib_stride, int64_t j) {
+  const size_t o = 16 + (size_t)j * (size_t)ib_stride;
+  if (j < 0 || o + (size_t)ib_stride > ib_len) return -1;
+  return ib_stride == 4 ? (int64_t)le32(ib + o) : (int64_t)le16(ib + o);
+}
+
+/* Source.load's triangles of one mesh (modelbin.Model.triangles, then the car's placement): per triangle of the index
+ * range ib[start .. start + count) each corner's position (pb: VerB -1, 16-byte head, 4 x int16 a vertex: x / 32767.0 x
+ * scale + offset, then the bone's rows when has_bone; xf as fm4newer_mesh_normals'), moved to (x, y + dy, -z + dz), in
+ * Tri's order (corners 0, 2, 1): 9 doubles a triangle in pts.  af: 4 doubles a triangle, Tri's area and face normal;
+ * fn_ok[t] 0 where Tri.fn is None (its normal left 0).  1 = declined (an index or a read past a buffer: the Python
+ * raises there). */
+FM4NEWER_API int fm4newer_mesh_tris(const uint8_t* ib, size_t ib_len, int ib_stride, int64_t start, int64_t count,
+                                    const uint8_t* pb, size_t pb_len, const double* xf, int has_bone, double dy,
+                                    double dz, double* pts, double* af, uint8_t* fn_ok) {
+  int64_t t, ntri;
+  if (!ib || !pb || !xf || (ib_stride != 2 && ib_stride != 4) || start < 0 || count < 0) return 1;
+  ntri = count / 3;
+  if (ntri > 0 && (!pts || !af || !fn_ok)) return 1;
+  for (t = 0; t < ntri; ++t) {
+    double p[3][3], a[3], b[3], c[3], l;
+    int k, j;
+    for (k = 0; k < 3; ++k) {
+      const int64_t i = ib_index(ib, ib_len, ib_stride, start + 3 * t + k);
+      const uint8_t* pp;
+      double v[3], w[3];
+      if (i < 0 || 16 + (size_t)i * 8 + 8 > pb_len) return 1;
+      pp = pb + 16 + (size_t)i * 8;
+      for (j = 0; j < 3; ++j) v[j] = (double)(int16_t)le16(pp + 2 * j) / 32767.0 * xf[j] + xf[3 + j];
+      if (has_bone)
+        for (j = 0; j < 3; ++j) w[j] = v[0] * xf[6 + j] + v[1] * xf[9 + j] + v[2] * xf[12 + j] + xf[15 + j];
+      else
+        for (j = 0; j < 3; ++j) w[j] = v[j];
+      p[k == 0 ? 0 : 3 - k][0] = w[0];               /* corners 0, 2, 1 */
+      p[k == 0 ? 0 : 3 - k][1] = w[1] + dy;
+      p[k == 0 ? 0 : 3 - k][2] = -w[2] + dz;
+    }
+    for (j = 0; j < 3; ++j) {
+      a[j] = p[1][j] - p[0][j];
+      b[j] = p[2][j] - p[0][j];
+    }
+    c[0] = a[1] * b[2] - a[2] * b[1];
+    c[1] = a[2] * b[0] - a[0] * b[2];
+    c[2] = a[0] * b[1] - a[1] * b[0];
+    l = sqrt(c[0] * c[0] + c[1] * c[1] + c[2] * c[2]);
+    for (k = 0; k < 3; ++k)
+      for (j = 0; j < 3; ++j) pts[9 * t + 3 * k + j] = p[k][j];
+    af[4 * t] = l / 2.0;
+    fn_ok[t] = l > 1e-20;
+    for (j = 0; j < 3; ++j) af[4 * t + 1 + j] = l > 1e-20 ? c[j] / l : 0.0;
+  }
+  return 0;
+}
+
+/* modelbin.Model.triangle_uvs of one TEXCOORD set: per triangle each corner's (uo + u / 65535.0 x us, vo + v / 65535.0 x
+ * vs) (ab: the attribute VerB, 16-byte head, ab_stride bytes a vertex, R16G16_UNORM at off, at index + base; uvxf: uo,
+ * us, vo, vs), in Tri's order (corners 0, 2, 1): 6 doubles a triangle.  1 = declined (a read outside the buffers). */
+FM4NEWER_API int fm4newer_mesh_uvs(const uint8_t* ib, size_t ib_len, int ib_stride, int64_t start, int64_t count,
+                                   int64_t base, const uint8_t* ab, size_t ab_len, int ab_stride, int off,
+                                   const double* uvxf, double* out) {
+  int64_t t, ntri;
+  if (!ib || !ab || !uvxf || (ib_stride != 2 && ib_stride != 4) || start < 0 || count < 0 || ab_stride <= 0 || off < 0)
+    return 1;
+  ntri = count / 3;
+  if (ntri > 0 && !out) return 1;
+  for (t = 0; t < ntri; ++t) {
+    int k;
+    for (k = 0; k < 3; ++k) {
+      const int64_t i = ib_index(ib, ib_len, ib_stride, start + 3 * t + k);
+      const int64_t a = i + base;
+      const uint8_t* q;
+      double* o = out + 6 * t + 2 * (k == 0 ? 0 : 3 - k);
+      if (i < 0 || a < 0 || 16 + (size_t)a * (size_t)ab_stride + (size_t)off + 4 > ab_len) return 1;
+      q = ab + 16 + (size_t)a * (size_t)ab_stride + (size_t)off;
+      o[0] = uvxf[0] + (double)le16(q) / 65535.0 * uvxf[1];
+      o[1] = uvxf[2] + (double)le16(q + 2) / 65535.0 * uvxf[3];
+    }
+  }
+  return 0;
+}
+
+/* sample_ao over n (u, v) pairs (an AO map w x h, gray bytes g): bilinear, clamped at the edges, lifted by ao_min; paint:
+ * 1 - (1 - a) x paint_ao on top.  1 = declined (a non-finite coordinate, a map smaller than w x h). */
+FM4NEWER_API int fm4newer_sample_ao(const double* uv, int64_t n, int w, int h, const uint8_t* g, size_t g_len,
+                                    int paint, double ao_min, double paint_ao, double* out) {
+  int64_t k;
+  if (n < 0 || w < 1 || h < 1 || !g || g_len < (size_t)w * (size_t)h || (n > 0 && (!uv || !out))) return 1;
+  for (k = 0; k < n; ++k) {
+    const double x = py_min(py_max(uv[2 * k] * (double)w - 0.5, 0.0), (double)w - 1.0);
+    const double y = py_min(py_max(uv[2 * k + 1] * (double)h - 0.5, 0.0), (double)h - 1.0);
+    int x0, y0, x1, y1;
+    double fx, fy, top, bot, v;
+    if (!isfinite(x) || !isfinite(y)) return 1;
+    x0 = (int)x;
+    y0 = (int)y;
+    x1 = x0 + 1 < w - 1 ? x0 + 1 : w - 1;
+    y1 = y0 + 1 < h - 1 ? y0 + 1 : h - 1;
+    fx = x - (double)x0;
+    fy = y - (double)y0;
+    top = (double)g[(size_t)y0 * (size_t)w + (size_t)x0] * (1.0 - fx) + (double)g[(size_t)y0 * (size_t)w + (size_t)x1] * fx;
+    bot = (double)g[(size_t)y1 * (size_t)w + (size_t)x0] * (1.0 - fx) + (double)g[(size_t)y1 * (size_t)w + (size_t)x1] * fx;
+    v = ao_min + (1.0 - ao_min) * (top * (1.0 - fy) + bot * fy) / 255.0;
+    out[k] = paint ? 1.0 - (1.0 - v) * paint_ao : v;
+  }
+  return 0;
+}
+
+/* an IEEE half (struct "e") as the double Python unpacks */
+static double half_value(unsigned hv) {
+  const int e = (int)(hv >> 10) & 31, m = (int)(hv & 1023);
+  double v;
+  if (e == 0)
+    v = ldexp((double)m, -24);
+  else if (e == 31)
+    v = m ? NAN : INFINITY;
+  else
+    v = ldexp((double)(m + 1024), e - 25);
+  return (hv & 0x8000) ? -v : v;
+}
+
+/* modelbin.Model.triangle_morphs as Source.load keeps them: per triangle each corner's damage-morph offset (mb: the MBuf,
+ * 16-byte head, mb_stride bytes a vertex, 3 halves; zero for index + base outside 0 .. mb_count) turned by the bone's 3 x 3
+ * (w9: rows x, y, z) when has_bone, in Tri.dmg's form: corners 0, 2, 1, z negated, 9 doubles a triangle; nz[t] 1 when a
+ * value of the triangle is non-zero (Source.load keeps t.dmg only then).  1 = declined (a read outside the buffers, a
+ * non-finite value: the Python raises there or later). */
+FM4NEWER_API int fm4newer_mesh_morphs(const uint8_t* ib, size_t ib_len, int ib_stride, int64_t start, int64_t count,
+                                      int64_t base, const uint8_t* mb, size_t mb_len, int mb_stride, int64_t mb_count,
+                                      const double* w9, int has_bone, double* out, uint8_t* nz) {
+  int64_t t, ntri;
+  if (!ib || !mb || !w9 || (ib_stride != 2 && ib_stride != 4) || start < 0 || count < 0 || mb_stride < 6 ||
+      mb_count < 0)
+    return 1;
+  ntri = count / 3;
+  if (ntri > 0 && (!out || !nz)) return 1;
+  for (t = 0; t < ntri; ++t) {
+    int k, j, any = 0;
+    for (k = 0; k < 3; ++k) {
+      const int64_t i = ib_index(ib, ib_len, ib_stride, start + 3 * t + k);
+      const int64_t a = i + base;
+      double d[3] = {0.0, 0.0, 0.0}, e[3];
+      double* o = out + 9 * t + 3 * (k == 0 ? 0 : 3 - k);
+      if (i < 0) return 1;
+      if (a >= 0 && a < mb_count) {
+        const uint8_t* q;
+        if (16 + (size_t)a * (size_t)mb_stride + 6 > mb_len) return 1;
+        q = mb + 16 + (size_t)a * (size_t)mb_stride;
+        for (j = 0; j < 3; ++j) {
+          d[j] = half_value(le16(q + 2 * j));
+          if (!isfinite(d[j])) return 1;
+        }
+      }
+      if (has_bone)
+        for (j = 0; j < 3; ++j) e[j] = d[0] * w9[j] + d[1] * w9[3 + j] + d[2] * w9[6 + j];
+      else
+        for (j = 0; j < 3; ++j) e[j] = d[j];
+      for (j = 0; j < 3; ++j) {
+        if (!isfinite(e[j])) return 1;
+        if (e[j] != 0.0) any = 1;
+      }
+      o[0] = e[0];
+      o[1] = e[1];
+      o[2] = -e[2];
+    }
+    nz[t] = (uint8_t)any;
+  }
+  return 0;
+}
+
+/* --------------------------------------------------------------------------- make_part's vertex packing*/
+
+/* Python's round(x, nd) of a float, as the integer x 10^nd rounded half to even on the exact value (CPython rounds the
+ * exact binary value through its decimal conversion; round(x, nd) is the double nearest bin / 10^nd, so two values round
+ * equal exactly when their bins are equal).  s = 10^nd (a few significant bits); |x s| below 2^50.  x s is split exactly
+ * as p + err (Veltkamp's split of x, Dekker's product); the bin is p's nearest integer k, moved by one where p + err lies
+ * past k +- 0.5 (an exact tie: the even one). */
+static int64_t round_bin(double x, double s) {
+  const double cx = 134217729.0 * x, xh = cx - (cx - x), xl = x - xh;
+  const double p = x * s, err = (xh * s - p) + xl * s;
+  const double k = py_round(p), r = p - k;
+  if (r >= 0.25) {
+    const double d = r - 0.5;
+    if (d > -err || (d == -err && fmod(k, 2.0) != 0.0)) return (int64_t)k + 1;
+  } else if (r <= -0.25) {
+    const double d = r + 0.5;
+    if (d < -err || (d == -err && fmod(k, 2.0) != 0.0)) return (int64_t)k - 1;
+  }
+  return (int64_t)k;
+}
+
+/* fm3conv.s16 / u16: round(v x 32767.0) clamped to +-32767, round(v x 65535.0) clamped to 0..65535; 1 = not finite
+ * (Python's round raises) */
+static int py_s16(double v, int* out) {
+  double r = v * 32767.0;
+  if (!isfinite(r)) return 1;
+  r = py_round(r);
+  *out = r > 32767.0 ? 32767 : r < -32767.0 ? -32767 : (int)r;
+  return 0;
+}
+
+static int py_u16(double v, int* out) {
+  double r = v * 65535.0;
+  if (!isfinite(r)) return 1;
+  r = py_round(r);
+  *out = r > 65535.0 ? 65535 : r < 0.0 ? 0 : (int)r;
+  return 0;
+}
+
+/* fm3conv.enc_uv */
+static int py_enc_uv(double u, double off, double scale, int* out) {
+  if (scale == 0.0) {
+    *out = 0;
+    return 0;
+  }
+  return py_u16((u - off) / scale, out);
+}
+
+/* fm3conv.f32 (struct ">f": the double rounded to nearest; 1 = overflow, which Python raises) */
+static int py_f32(double v, double* out) {
+  const float f = (float)v;
+  if (isinf(f) && !isinf(v)) return 1;
+  *out = (double)f;
+  return 0;
+}
+
+/* fm3conv.uv_transform over vals[0], vals[stride], ... (n of them): (f32(min), f32(max - min)), min / max keeping the
+ * first of equal values as Python's */
+static int py_uv_transform(const double* vals, int64_t n, int64_t stride, double* tr) {
+  double lo = vals[0], hi = vals[0];
+  int64_t k;
+  for (k = 1; k < n; ++k) {
+    const double v = vals[k * stride];
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  return py_f32(lo, tr) || py_f32(hi - lo, tr + 1);
+}
+
+/* fm3conv.frame_quaternion(n, None): n normalised ((0, 1, 0) when about zero), any_perpendicular's tangent, Shepperd's
+ * method.  1 = a value Python's sqrt or division would raise on (here not finite). */
+static int py_frame_q(const double* nin, double* q) {
+  static const double axes[2][3] = {{1.0, 0.0, 0.0}, {0.0, 0.0, 1.0}};
+  double n[3], t[3], b[3], v[3], l, d, tr, s;
+  double m00, m10, m20, m01, m11, m21, m02, m12, m22;
+  int k, found = 0;
+  l = sqrt(nin[0] * nin[0] + nin[1] * nin[1] + nin[2] * nin[2]);
+  if (l > 1e-20) {
+    n[0] = nin[0] / l;
+    n[1] = nin[1] / l;
+    n[2] = nin[2] / l;
+  } else {
+    n[0] = 0.0;
+    n[1] = 1.0;
+    n[2] = 0.0;
+  }
+  for (k = 0; k < 2 && !found; ++k) {
+    const double* a = axes[k];
+    double lv;
+    d = a[0] * n[0] + a[1] * n[1] + a[2] * n[2];
+    v[0] = a[0] - d * n[0];
+    v[1] = a[1] - d * n[1];
+    v[2] = a[2] - d * n[2];
+    lv = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    if (lv > 1e-20 && fabs(d) < 0.95) {
+      t[0] = v[0] / lv;
+      t[1] = v[1] / lv;
+      t[2] = v[2] / lv;
+      found = 1;
+    }
+  }
+  if (!found) {
+    double lc;
+    const double c0 = 1.0 * n[2] - 0.0 * n[1], c1 = 0.0 * n[0] - 0.0 * n[2], c2 = 0.0 * n[1] - 1.0 * n[0];
+    lc = sqrt(c0 * c0 + c1 * c1 + c2 * c2);
+    if (lc > 1e-20) {
+      t[0] = c0 / lc;
+      t[1] = c1 / lc;
+      t[2] = c2 / lc;
+    } else {
+      t[0] = 1.0;
+      t[1] = 0.0;
+      t[2] = 0.0;
+    }
+  }
+  b[0] = t[1] * n[2] - t[2] * n[1];
+  b[1] = t[2] * n[0] - t[0] * n[2];
+  b[2] = t[0] * n[1] - t[1] * n[0];
+  m00 = n[0], m10 = n[1], m20 = n[2];
+  m01 = b[0], m11 = b[1], m21 = b[2];
+  m02 = t[0], m12 = t[1], m22 = t[2];
+  tr = m00 + m11 + m22;
+  if (tr > 0) {
+    s = sqrt(tr + 1.0) * 2;
+    q[0] = (m21 - m12) / s, q[1] = (m02 - m20) / s, q[2] = (m10 - m01) / s, q[3] = 0.25 * s;
+  } else if (m00 > m11 && m00 > m22) {
+    s = sqrt(1.0 + m00 - m11 - m22) * 2;
+    q[0] = 0.25 * s, q[1] = (m01 + m10) / s, q[2] = (m02 + m20) / s, q[3] = (m21 - m12) / s;
+  } else if (m11 > m22) {
+    s = sqrt(1.0 + m11 - m00 - m22) * 2;
+    q[0] = (m01 + m10) / s, q[1] = 0.25 * s, q[2] = (m12 + m21) / s, q[3] = (m02 - m20) / s;
+  } else {
+    s = sqrt(1.0 + m22 - m00 - m11) * 2;
+    q[0] = (m02 + m20) / s, q[1] = (m12 + m21) / s, q[2] = 0.25 * s, q[3] = (m10 - m01) / s;
+  }
+  for (k = 0; k < 4; ++k)
+    if (!isfinite(q[k])) return 1;
+  return 0;
+}
+
+#define NO_DAMAGE_WORD 0x000003FFu
+
+/* fm23car.damage_word as the 32-bit word (big-endian in the pool) of a full-damage offset d; 1 = not finite */
+static int py_damage_word(const double* d, double scale, double dmax, uint32_t* out) {
+  double x = d[0] * scale, y = d[1] * scale, z = d[2] * scale, m, r;
+  int64_t f0, f1, f2;
+  m = sqrt(x * x + y * y + z * z);
+  r = py_min(m, dmax) / 2 * 1023;
+  if (!isfinite(r)) return 1;
+  f1 = (int64_t)py_round(r);
+  if (f1 == 0) {
+    *out = NO_DAMAGE_WORD;
+    return 0;
+  }
+  x = x / m, y = y / m, z = z / m;
+  if (y < 0) x = -x, z = -z, f1 = -f1;
+  if (!isfinite(x * 1023) || !isfinite(z * 511)) return 1;
+  f0 = (int64_t)py_round(x * 1023);
+  f2 = (int64_t)py_round(z * 511);
+  f0 = f0 > 1023 ? 1023 : f0 < -1023 ? -1023 : f0;
+  f2 = f2 > 511 ? 511 : f2 < -511 ? -511 : f2;
+  *out = (uint32_t)(f0 & 0x7FF) | ((uint32_t)(f1 & 0x7FF) << 11) | ((uint32_t)(f2 & 0x3FF) << 22);
+  return 0;
+}
+
+/* CPython's sum() over floats (3.12 on: Neumaier's compensated sum; the int start 0 first: 0.0 + the first value) */
+typedef struct {
+  double f, c;
+  int64_t n;
+} PySum;
+
+static void py_sum_add(PySum* s, double x) {
+  if (s->n++ == 0) {
+    s->f = 0.0 + x;
+    s->c = 0.0;
+    return;
+  }
+  {
+    const double t = s->f + x;
+    if (fabs(s->f) >= fabs(x))
+      s->c += (s->f - t) + x;
+    else
+      s->c += (x - t) + s->f;
+    s->f = t;
+  }
+}
+
+static double py_sum_value(const PySum* s) {
+  if (s->n == 0) return 0.0;
+  return (s->c != 0.0 && isfinite(s->c)) ? s->f + s->c : s->f;
+}
+
+/* make_part's bounds over its corners, subsection after subsection: st holds lo[3], hi[3], then per axis the running sum
+ * (f, c) and the count (st[6 + 3 k], st[7 + 3 k], st[8 + 3 k]; zeros before the first call); pos: n points x 3 doubles.
+ * min / max keep the first of equal values, the sums are sum()'s.  Afterwards st[6 + 3 k] is sum(axis k) (the
+ * compensation folded in) once fm4newer_part_bounds_end has run. */
+FM4NEWER_API int fm4newer_part_bounds(const double* pos, int64_t n, double* st) {
+  int64_t i;
+  int k;
+  if (n < 0 || !st || (n > 0 && !pos)) return 1;
+  for (k = 0; k < 3; ++k) {
+    PySum s;
+    s.f = st[6 + 3 * k], s.c = st[7 + 3 * k], s.n = (int64_t)st[8 + 3 * k];
+    for (i = 0; i < n; ++i) {
+      const double v = pos[3 * i + k];
+      if (s.n == 0) {
+        st[k] = v, st[3 + k] = v;
+      } else {
+        if (v < st[k]) st[k] = v;
+        if (v > st[3 + k]) st[3 + k] = v;
+      }
+      py_sum_add(&s, v);
+    }
+    st[6 + 3 * k] = s.f, st[7 + 3 * k] = s.c, st[8 + 3 * k] = (double)s.n;
+  }
+  return 0;
+}
+
+FM4NEWER_API int fm4newer_part_bounds_end(double* st) {
+  int k;
+  if (!st) return 1;
+  for (k = 0; k < 3; ++k) {
+    PySum s;
+    s.f = st[6 + 3 * k], s.c = st[7 + 3 * k], s.n = (int64_t)st[8 + 3 * k];
+    st[6 + 3 * k] = py_sum_value(&s);
+  }
+  return 0;
+}
+
+typedef struct {
+  int64_t p[3], n[3], ao;
+  double uv0[2], uv1[2];
+  uint32_t word;
+} VertKey;
+
+static uint64_t mix64(uint64_t h, uint64_t v) {
+  h ^= v + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2);
+  return h;
+}
+
+static uint64_t dbits(double v) {
+  uint64_t u;
+  if (v == 0.0) v = 0.0; /* -0.0 keys as 0.0 (Python's == ) */
+  memcpy(&u, &v, 8);
+  return u;
+}
+
+static uint64_t key_hash(const VertKey* k) {
+  uint64_t h = 0x84222325CBF29CE4ull;
+  int j;
+  for (j = 0; j < 3; ++j) h = mix64(h, (uint64_t)k->p[j]);
+  for (j = 0; j < 3; ++j) h = mix64(h, (uint64_t)k->n[j]);
+  h = mix64(h, (uint64_t)k->ao);
+  h = mix64(h, dbits(k->uv0[0]));
+  h = mix64(h, dbits(k->uv0[1]));
+  h = mix64(h, dbits(k->uv1[0]));
+  h = mix64(h, dbits(k->uv1[1]));
+  h = mix64(h, k->word);
+  h ^= h >> 33;
+  h *= 0xFF51AFD7ED558CCDull;
+  h ^= h >> 33;
+  return h;
+}
+
+static int key_eq(const VertKey* a, const VertKey* b) {
+  return a->p[0] == b->p[0] && a->p[1] == b->p[1] && a->p[2] == b->p[2] && a->n[0] == b->n[0] && a->n[1] == b->n[1] &&
+         a->n[2] == b->n[2] && a->ao == b->ao && a->uv0[0] == b->uv0[0] && a->uv0[1] == b->uv0[1] &&
+         a->uv1[0] == b->uv1[0] && a->uv1[1] == b->uv1[1] && a->word == b->word;
+}
+
+static void put_be32(uint8_t* p, uint32_t v);
+
+static void put_be16(uint8_t* p, int v) {
+  p[0] = (uint8_t)((unsigned)v >> 8);
+  p[1] = (uint8_t)v;
+}
+
+/* make_part's loop over one subsection's triangles (ntri of them): FM4's vertices shared within the subsection (the key
+ * of position to 1e-4, normal to 1e-3, AO to 1e-2, the UV0 / own UV1 pair, the damage word: the first corner of a key
+ * makes the vertex), each triangle its three indices and a restart.
+ *   pos, nrm: 9 doubles a triangle (Tri.p, Tri.n); ao: 3 (Tri.ao, 1.0 without); dmg_on (or NULL: the part has no damage
+ *   pools) 1 a triangle with Tri.dmg, dmg its 9 doubles; uv0 (or NULL: not tiled, the swatch's cell) 6 doubles (Tri.uv);
+ *   uv1_on 1 a triangle with its own Tri.uv1, uv1 its 6 doubles (else UV1_SCALE's projection of its position).
+ *   prm: off[3], hm, uv1_scale, damage_scale, damage_max, sh_c00, sh_l1, restart, first vertex number.
+ *   tr: 8 doubles, the subsection's UV transform; tr[0..3] given when not tiled, the rest written.
+ *   verts / words: 32 / 4 bytes a new vertex (room for 3 ntri); idx: 4 ntri - 1 indices; nnew[0]: the new vertices.
+ * 1 = declined (a value Python's round would raise on, out of memory, an empty subsection). */
+FM4NEWER_API int fm4newer_pack_sub(int64_t ntri, const double* pos, const double* nrm, const double* ao,
+                                   const uint8_t* dmg_on, const double* dmg, const double* uv0, const uint8_t* uv1_on,
+                                   const double* uv1, const double* prm, double* tr, uint8_t* verts, uint8_t* words,
+                                   int64_t* idx, int64_t* nnew) {
+  const int64_t nc = 3 * ntri;
+  const double uvs = prm ? prm[4] : 0.0;
+  int64_t cap = 16, c, nv = 0, ni = 0, t;
+  int64_t* table = NULL;
+  VertKey* keys = NULL;
+  double* uv1s = NULL;
+  int own_uv1 = 0, rc = 1;
+  if (ntri <= 0 || !pos || !nrm || !ao || !uv1_on || !uv1 || !prm || !tr || !verts || !words || !idx || !nnew ||
+      (dmg_on && !dmg))
+    return 1;
+  for (c = 0; c < 9 * ntri; ++c)
+    if (!isfinite(pos[c]) || !isfinite(nrm[c]) || (dmg_on && !isfinite(dmg[c]))) return 1;
+  for (c = 0; c < nc; ++c)
+    if (!isfinite(ao[c])) return 1;
+  for (c = 0; c < 6 * ntri; ++c)
+    if ((uv0 && !isfinite(uv0[c])) || !isfinite(uv1[c])) return 1;
+  for (t = 0; t < ntri; ++t) own_uv1 |= uv1_on[t] != 0;
+  while (cap < 2 * nc) cap <<= 1;
+  table = (int64_t*)malloc((size_t)cap * sizeof(int64_t));
+  keys = (VertKey*)malloc((size_t)nc * sizeof(VertKey));
+  uv1s = (double*)malloc((size_t)nc * 2 * sizeof(double));
+  if (!table || !keys || !uv1s) goto done;
+  for (c = 0; c < cap; ++c) table[c] = -1;
+  /* uv1s: own UV1, else (UV1_SCALE x, UV1_SCALE z + 1.0) */
+  for (c = 0; c < nc; ++c) {
+    if (uv1_on[c / 3]) {
+      uv1s[2 * c] = uv1[2 * c];
+      uv1s[2 * c + 1] = uv1[2 * c + 1];
+    } else {
+      uv1s[2 * c] = uvs * pos[3 * c];
+      uv1s[2 * c + 1] = uvs * pos[3 * c + 2] + 1.0;
+    }
+  }
+  if (uv0 && (py_uv_transform(uv0, nc, 2, tr) || py_uv_transform(uv0 + 1, nc, 2, tr + 2))) goto done;
+  if (py_uv_transform(uv1s, nc, 2, tr + 4) || py_uv_transform(uv1s + 1, nc, 2, tr + 6)) goto done;
+  for (c = 0; c < nc; ++c) {
+    const double* p = pos + 3 * c;
+    const double* n = nrm + 3 * c;
+    const double a = ao[c];
+    VertKey key;
+    int64_t slot, vi = -1;
+    int j;
+    for (j = 0; j < 3; ++j) {
+      const double v = p[j] * 10000;
+      if (!(fabs(v) < 4e18)) goto done;
+      key.p[j] = (int64_t)py_round(v);
+      if (!(fabs(n[j]) < 1e9)) goto done;
+      key.n[j] = round_bin(n[j], 1000.0);
+    }
+    if (!(fabs(a) < 1e9)) goto done;
+    key.ao = round_bin(a, 100.0);
+    key.uv0[0] = uv0 ? uv0[2 * c] : 0.0;
+    key.uv0[1] = uv0 ? uv0[2 * c + 1] : 0.0;
+    key.uv1[0] = own_uv1 ? uv1s[2 * c] : 0.0;
+    key.uv1[1] = own_uv1 ? uv1s[2 * c + 1] : 0.0;
+    key.word = NO_DAMAGE_WORD;
+    if (dmg_on && dmg_on[c / 3] && py_damage_word(dmg + 3 * c, prm[5], prm[6], &key.word)) goto done;
+    slot = (int64_t)(key_hash(&key) & (uint64_t)(cap - 1));
+    while (table[slot] >= 0) {
+      if (key_eq(&keys[table[slot]], &key)) {
+        vi = table[slot];
+        break;
+      }
+      slot = (slot + 1) & (cap - 1);
+    }
+    if (vi < 0) {
+      int e[16];
+      double q[4];
+      const double lx = p[0] - prm[0], ly = p[1] - prm[1], lz = p[2] - prm[2];
+      const double ln = sqrt(lx * lx + ly * ly + lz * lz);
+      uint8_t* o = verts + 32 * nv;
+      if (ln > 0) {
+        if (py_s16(lx / ln, e) || py_s16(ly / ln, e + 1) || py_s16(lz / ln, e + 2) ||
+            py_s16(py_min(1.0, ln / prm[3]), e + 3))
+          goto done;
+      } else {
+        e[0] = e[1] = e[2] = e[3] = 0;
+      }
+      if (uv0) {
+        if (py_enc_uv(uv0[2 * c], tr[0], tr[1], e + 4) || py_enc_uv(uv0[2 * c + 1], tr[2], tr[3], e + 5)) goto done;
+      } else {
+        e[4] = e[5] = 0;
+      }
+      if (py_enc_uv(uv1s[2 * c], tr[4], tr[5], e + 6) || py_enc_uv(uv1s[2 * c + 1], tr[6], tr[7], e + 7)) goto done;
+      if (py_frame_q(n, q)) goto done;
+      for (j = 0; j < 4; ++j)
+        if (py_s16(q[j], e + 8 + j)) goto done;
+      if (py_s16(prm[7] * a, e + 12) || py_s16(-prm[8] * a * n[1], e + 13) || py_s16(prm[8] * a * n[2], e + 14) ||
+          py_s16(-prm[8] * a * n[0], e + 15))
+        goto done;
+      for (j = 0; j < 16; ++j) put_be16(o + 2 * j, e[j]);
+      put_be32(words + 4 * nv, key.word);
+      keys[nv] = key;
+      table[slot] = nv;
+      vi = nv++;
+    }
+    idx[ni++] = (int64_t)prm[10] + vi;
+    if (c % 3 == 2 && c + 1 < nc) idx[ni++] = (int64_t)prm[9];
+  }
+  nnew[0] = nv;
+  rc = 0;
+done:
+  free(table);
+  free(keys);
+  free(uv1s);
+  return rc;
+}
+
+/* ---------------------------------------------------------------------- the wheel's pictures*/
+
+/* emblem_picture's loop: a size x size picture, each texel the mean of the source texels it covers (w x h RGBA px; or,
+ * px NULL, every texel flat[0..2] with alpha 255), RGB tint[0..2] in place of the picture's when tint is given, alpha the
+ * mask's red (mk: mw x mh RGBA, the texel at (y mh / h, x mw / w)) or else the picture's.  Each channel round(sum / n).
+ * 1 = declined (a buffer shorter than its size). */
+FM4NEWER_API int fm4newer_emblem(const uint8_t* px, size_t px_len, int w, int h, const int* flat, const int* tint,
+                                 const uint8_t* mk, size_t mk_len, int mw, int mh, int size, uint8_t* out) {
+  int i, j, k;
+  if (w <= 0 || h <= 0 || size <= 0 || !out || (!px && !flat) || (px && px_len < (size_t)w * (size_t)h * 4) ||
+      (mk && (mw <= 0 || mh <= 0 || mk_len < ((size_t)(mh - 1) * (size_t)mw + (size_t)mw) * 4)))
+    return 1;
+  if (mk && ((int64_t)(h - 1) * mh / h >= mh || (int64_t)(w - 1) * mw / w >= mw)) return 1;
+  if (flat)
+    for (k = 0; k < 3; ++k)
+      if (flat[k] < 0 || flat[k] > 255) return 1;
+  if (tint)
+    for (k = 0; k < 3; ++k)
+      if (tint[k] < 0 || tint[k] > 255) return 1;
+  for (j = 0; j < size; ++j) {
+    const int64_t y0 = (int64_t)j * h / size, y1e = (int64_t)(j + 1) * h / size;
+    const int64_t y1 = y0 + 1 > y1e ? y0 + 1 : y1e;
+    for (i = 0; i < size; ++i) {
+      const int64_t x0 = (int64_t)i * w / size, x1e = (int64_t)(i + 1) * w / size;
+      const int64_t x1 = x0 + 1 > x1e ? x0 + 1 : x1e;
+      int64_t acc[4] = {0, 0, 0, 0}, n = 0, y, x;
+      uint8_t* o = out + ((size_t)j * (size_t)size + (size_t)i) * 4;
+      for (y = y0; y < y1; ++y)
+        for (x = x0; x < x1; ++x) {
+          const uint8_t* p = px ? px + ((size_t)y * (size_t)w + (size_t)x) * 4 : NULL;
+          for (k = 0; k < 3; ++k) acc[k] += tint ? tint[k] : p ? p[k] : flat[k];
+          if (mk)
+            acc[3] += mk[((size_t)(y * mh / h) * (size_t)mw + (size_t)(x * mw / w)) * 4];
+          else
+            acc[3] += p ? p[3] : 255;
+          ++n;
+        }
+      for (k = 0; k < 4; ++k) o[k] = (uint8_t)py_round((double)acc[k] / (double)n);
+    }
+  }
+  return 0;
+}
+
+/* relief_picture: the normal map's mean slope per texel (npx: nw x nh RGBA, x and y in R and G as v / 127.5 - 1.0), alpha
+ * the mean of src's channel ch (sw x sh RGBA; 255 without src), the slope less its box blur (radius blur_r), its length x
+ * gain (at most 1) closed over a texel (the 3 x 3 maximum), the color col blended to ink by it, each channel rounded.
+ * 1 = declined. */
+FM4NEWER_API int fm4newer_relief(const uint8_t* npx, size_t n_len, int nw, int nh, const uint8_t* spx, size_t s_len,
+                                 int sw, int sh, int ch, int size, const double* col, const double* ink, double gain,
+                                 int blur_r, uint8_t* out) {
+  const size_t nn = (size_t)size * (size_t)size;
+  double *gx, *gy, *bx, *by, *e;
+  int* a;
+  int i, j, k, rc = 1;
+  if (nw <= 0 || nh <= 0 || size <= 0 || !npx || n_len < (size_t)nw * (size_t)nh * 4 || !col || !ink || !out ||
+      (spx && (sw <= 0 || sh <= 0 || ch < 0 || ch > 3 || s_len < (size_t)sw * (size_t)sh * 4)))
+    return 1;
+  gx = (double*)malloc(nn * sizeof(double));
+  gy = (double*)malloc(nn * sizeof(double));
+  bx = (double*)malloc(nn * sizeof(double));
+  by = (double*)malloc(nn * sizeof(double));
+  e = (double*)malloc(nn * sizeof(double));
+  a = (int*)malloc(nn * sizeof(int));
+  if (!gx || !gy || !bx || !by || !e || !a) goto done;
+  for (j = 0; j < size; ++j) {
+    const int64_t y0 = (int64_t)j * nh / size, y1e = (int64_t)(j + 1) * nh / size;
+    const int64_t y1 = y0 + 1 > y1e ? y0 + 1 : y1e;
+    for (i = 0; i < size; ++i) {
+      const int64_t x0 = (int64_t)i * nw / size, x1e = (int64_t)(i + 1) * nw / size;
+      const int64_t x1 = x0 + 1 > x1e ? x0 + 1 : x1e;
+      double sx = 0.0, sy = 0.0;
+      int64_t n = 0, y, x;
+      for (y = y0; y < y1; ++y)
+        for (x = x0; x < x1; ++x) {
+          const uint8_t* p = npx + ((size_t)y * (size_t)nw + (size_t)x) * 4;
+          sx += p[0] / 127.5 - 1.0;
+          sy += p[1] / 127.5 - 1.0;
+          ++n;
+        }
+      gx[(size_t)j * size + i] = sx / (double)n;
+      gy[(size_t)j * size + i] = sy / (double)n;
+      a[(size_t)j * size + i] = 255;
+      if (spx) {
+        const int64_t ya = (int64_t)j * sh / size, yb0 = (int64_t)(j + 1) * sh / size;
+        const int64_t yb = ya + 1 > yb0 ? ya + 1 : yb0;
+        const int64_t xa = (int64_t)i * sw / size, xb0 = (int64_t)(i + 1) * sw / size;
+        const int64_t xb = xa + 1 > xb0 ? xa + 1 : xb0;
+        int64_t s = 0;
+        for (y = ya; y < yb; ++y)
+          for (x = xa; x < xb; ++x) s += spx[((size_t)y * (size_t)sw + (size_t)x) * 4 + ch];
+        a[(size_t)j * size + i] = (int)py_round((double)s / (double)((yb - ya) * (xb - xa)));
+      }
+    }
+  }
+  if (fm4newer_box_blur(gx, size, blur_r, bx) || fm4newer_box_blur(gy, size, blur_r, by)) goto done;
+  for (k = 0; k < (int)nn; ++k) e[k] = py_min(1.0, gain * sqrt(py_pow2(gx[k] - bx[k]) + py_pow2(gy[k] - by[k])));
+  for (j = 0; j < size; ++j)
+    for (i = 0; i < size; ++i) {
+      double t = 0.0;
+      int yy, xx, first = 1;
+      uint8_t* o = out + ((size_t)j * size + i) * 4;
+      for (yy = j - 1 > 0 ? j - 1 : 0; yy < (j + 2 < size ? j + 2 : size); ++yy)
+        for (xx = i - 1 > 0 ? i - 1 : 0; xx < (i + 2 < size ? i + 2 : size); ++xx) {
+          const double v = e[(size_t)yy * size + xx];
+          if (first || v > t) t = v;
+          first = 0;
+        }
+      for (k = 0; k < 3; ++k) {
+        const double v = py_round(col[k] * (1 - t) + ink[k] * t);
+        if (!(v >= 0.0 && v <= 255.0)) goto done;
+        o[k] = (uint8_t)v;
+      }
+      o[3] = (uint8_t)a[(size_t)j * size + i];
+    }
+  rc = 0;
+done:
+  free(gx);
+  free(gy);
+  free(bx);
+  free(by);
+  free(e);
+  free(a);
+  return rc;
+}
+
+/* rim_pictures' first two steps: the faces (nf; pts 9 doubles each, FM2023's points; face 1 for a BLUR_FACE material;
+ * sw its swatch RGB; has_uv / uvs its sheet UVs) drawn into an n x n depth buffer seen along the axle (blur_disc_uv:
+ * 0.5 + y k, 0.5 + z k, k = 0.5 disc_uv / radius; the nearest x wins), each texel its color shaded by 0.6 + 0.4 |nx| /
+ * |n|; then each of the s x s texels (n = s ss) the coverage of BLUR_FACE surfaces (alpha) and their mean color over the
+ * ss x ss (pre, 3 doubles a texel, premultiplied).  1 = declined (a non-finite coordinate, a buffer too short). */
+FM4NEWER_API int fm4newer_rim_raster(int nf, const double* pts, const uint8_t* face, const int* sw, const uint8_t* has_uv,
+                                     const double* uvs, const uint8_t* sheet, size_t sheet_len, int sheet_size,
+                                     double radius, double disc_uv, int s, int ss, double* alpha, double* pre) {
+  const int n = s * ss;
+  const double kk = 0.5 * disc_uv / radius;
+  double* zb;
+  int8_t* cf;
+  uint8_t* cc;
+  int f, i, j, rc = 1;
+  if (nf < 0 || s <= 0 || ss <= 0 || !alpha || !pre || (nf > 0 && (!pts || !face || !sw || !has_uv || !uvs)) ||
+      (sheet && (sheet_size <= 0 || sheet_len < (size_t)sheet_size * (size_t)sheet_size * 4)))
+    return 1;
+  zb = (double*)malloc((size_t)n * (size_t)n * sizeof(double));
+  cf = (int8_t*)malloc((size_t)n * (size_t)n);
+  cc = (uint8_t*)malloc((size_t)n * (size_t)n * 3);
+  if (!zb || !cf || !cc) goto done;
+  for (i = 0; i < n * n; ++i) zb[i] = INFINITY, cf[i] = -1;
+  for (f = 0; f < nf; ++f) {
+    const double* p = pts + 9 * f;
+    const double* uv = uvs + 6 * f;
+    double xs[3], ys[3], a[3], b[3], nx, ny, nz, ln, shade, area, mnx, mxx, mny, mxy, fx0, fx1, fy0, fy1;
+    int k, flat[3], x0, x1, y0, y1;
+    for (k = 0; k < 3; ++k) {
+      xs[k] = (0.5 + p[3 * k + 1] * kk) * n;
+      ys[k] = (0.5 + p[3 * k + 2] * kk) * n;
+      if (!isfinite(xs[k]) || !isfinite(ys[k])) goto done;
+    }
+    for (k = 0; k < 3; ++k) {
+      a[k] = p[3 + k] - p[k];
+      b[k] = p[6 + k] - p[k];
+    }
+    nx = a[1] * b[2] - a[2] * b[1];
+    ny = a[2] * b[0] - a[0] * b[2];
+    nz = a[0] * b[1] - a[1] * b[0];
+    ln = sqrt(nx * nx + ny * ny + nz * nz);
+    if (ln == 0) continue;
+    shade = 0.6 + 0.4 * fabs(nx) / ln;
+    area = (xs[1] - xs[0]) * (ys[2] - ys[0]) - (xs[2] - xs[0]) * (ys[1] - ys[0]);
+    if (fabs(area) < 1e-12) continue;
+    mnx = py_min(py_min(xs[0], xs[1]), xs[2]);
+    mxx = py_max(py_max(xs[0], xs[1]), xs[2]);
+    mny = py_min(py_min(ys[0], ys[1]), ys[2]);
+    mxy = py_max(py_max(ys[0], ys[1]), ys[2]);
+    fx0 = py_max(0.0, floor(mnx)), fx1 = py_min(n - 1.0, ceil(mxx));
+    fy0 = py_max(0.0, floor(mny)), fy1 = py_min(n - 1.0, ceil(mxy));
+    if (fx0 > fx1 || fy0 > fy1) continue;
+    x0 = (int)fx0, x1 = (int)fx1, y0 = (int)fy0, y1 = (int)fy1;
+    if (!has_uv[f])
+      for (k = 0; k < 3; ++k) {
+        const double v = py_round(sw[3 * f + k] * shade);
+        flat[k] = v > 255.0 ? 255 : (int)v;
+        if (v < 0.0) goto done;
+      }
+    else if (!sheet)
+      goto done;
+    for (j = y0; j <= y1; ++j) {
+      const double py = j + 0.5;
+      for (i = x0; i <= x1; ++i) {
+        const double px = i + 0.5;
+        const double w0 = ((xs[1] - px) * (ys[2] - py) - (xs[2] - px) * (ys[1] - py)) / area;
+        const double w1 = ((xs[2] - px) * (ys[0] - py) - (xs[0] - px) * (ys[2] - py)) / area;
+        const double w2 = 1.0 - w0 - w1;
+        double d;
+        const size_t o = (size_t)j * (size_t)n + (size_t)i;
+        if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+        d = w0 * p[0] + w1 * p[3] + w2 * p[6];
+        if (d >= zb[o]) continue;
+        zb[o] = d;
+        cf[o] = (int8_t)(face[f] ? 1 : 0);
+        if (!has_uv[f]) {
+          for (k = 0; k < 3; ++k) cc[o * 3 + k] = (uint8_t)flat[k];
+        } else {
+          const double u = w0 * uv[0] + w1 * uv[2] + w2 * uv[4];
+          const double v = w0 * uv[1] + w1 * uv[3] + w2 * uv[5];
+          const double tv = trunc(v * sheet_size), tu = trunc(u * sheet_size);
+          size_t t;
+          if (!isfinite(tv) || !isfinite(tu)) goto done;
+          t = ((size_t)py_min(sheet_size - 1.0, py_max(0.0, tv)) * (size_t)sheet_size +
+               (size_t)py_min(sheet_size - 1.0, py_max(0.0, tu))) * 4;
+          for (k = 0; k < 3; ++k) {
+            const double c = py_round(sheet[t + k] * shade);
+            cc[o * 3 + k] = (uint8_t)(c > 255.0 ? 255 : c);
+          }
+        }
+      }
+    }
+  }
+  for (j = 0; j < s; ++j)
+    for (i = 0; i < s; ++i) {
+      const size_t o = (size_t)j * s + i;
+      double acc[3] = {0.0, 0.0, 0.0};
+      int k = 0, dj, di;
+      for (dj = 0; dj < ss; ++dj) {
+        const size_t row = ((size_t)j * ss + dj) * (size_t)n + (size_t)i * ss;
+        for (di = 0; di < ss; ++di)
+          if (cf[row + di] == 1) {
+            ++k;
+            acc[0] += cc[(row + di) * 3];
+            acc[1] += cc[(row + di) * 3 + 1];
+            acc[2] += cc[(row + di) * 3 + 2];
+          }
+      }
+      alpha[o] = (double)k / (double)(ss * ss);
+      if (k) {
+        acc[0] /= ss * ss;
+        acc[1] /= ss * ss;
+        acc[2] /= ss * ss;
+      }
+      pre[3 * o] = acc[0], pre[3 * o + 1] = acc[1], pre[3 * o + 2] = acc[2];
+    }
+  rc = 0;
+done:
+  free(zb);
+  free(cf);
+  free(cc);
+  return rc;
+}
+
+/* rim_pictures' prefix sums round each circle: ring[r na + k] the texel of polar step k at radius r; cum: per ring
+ * (na + 1) x 4 running sums of (alpha, pre[0..2]) from zero */
+FM4NEWER_API int fm4newer_rim_polar(const double* alpha, const double* pre, int64_t ntex, const int64_t* ring, int nr,
+                                    int na, double* cum) {
+  int r, k, c;
+  if (nr <= 0 || na <= 0 || !alpha || !pre || !ring || !cum) return 1;
+  for (r = 0; r < nr; ++r) {
+    double* cr = cum + (size_t)r * (size_t)(na + 1) * 4;
+    for (c = 0; c < 4; ++c) cr[c] = 0.0;
+    for (k = 0; k < na; ++k) {
+      const int64_t o = ring[(size_t)r * na + k];
+      double v[4];
+      if (o < 0 || o >= ntex) return 1;
+      v[0] = alpha[o], v[1] = pre[3 * o], v[2] = pre[3 * o + 1], v[3] = pre[3 * o + 2];
+      for (c = 0; c < 4; ++c) cr[4 * (k + 1) + c] = cr[4 * k + c] + v[c];
+    }
+  }
+  return 0;
+}
+
+/* one of rim_pictures' pictures (s x s RGBA into out): per texel its ring r = min(nr - 1, round(hyp)) (hyp: the texel
+ * center's distance from the disc's center, kidx: its polar step), the sharp coverage and color (half 0) or their mean
+ * over the 2 half + 1 polar steps round it, the color un-premultiplied (else the ring's fill, 3 doubles a ring), alpha x g
+ * (at most 1; g != 1), lifted, cut past `cut` texels from the center over fade texels (has_cut). */
+FM4NEWER_API int fm4newer_rim_image(const double* alpha, const double* pre, const double* cum, int nr, int na, int s,
+                                    int half, const double* hyp, const int64_t* kidx, const double* fill, double g,
+                                    double lift, int has_cut, double cut, double fade, uint8_t* out) {
+  int64_t o;
+  const int64_t nt = (int64_t)s * s;
+  if (s <= 0 || nr <= 0 || na <= 0 || half < 0 || !alpha || !pre || !cum || !hyp || !kidx || !fill || !out) return 1;
+  for (o = 0; o < nt; ++o) {
+    double a, cr, cg, cb, rgb[3], rh = py_round(hyp[o]);
+    int r, c;
+    if (!isfinite(rh)) return 1;
+    r = rh < nr - 1 ? (int)rh : nr - 1;
+    if (half == 0) {
+      a = alpha[o], cr = pre[3 * o], cg = pre[3 * o + 1], cb = pre[3 * o + 2];
+    } else {
+      const int64_t k = kidx[o], lo = k - half, hi = k + half + 1;
+      const double* cm = cum + (size_t)r * (size_t)(na + 1) * 4;
+      int64_t seg[2][2];
+      int ns, si;
+      double tot[4] = {0.0, 0.0, 0.0, 0.0};
+      const int m = 2 * half + 1;
+      if (k < 0 || k >= na) return 1;
+      if (lo >= 0 && hi <= na) {
+        seg[0][0] = lo, seg[0][1] = hi, ns = 1;
+      } else if (lo < 0) {
+        seg[0][0] = ((lo % na) + na) % na, seg[0][1] = na, seg[1][0] = 0, seg[1][1] = hi, ns = 2;
+      } else {
+        seg[0][0] = lo, seg[0][1] = na, seg[1][0] = 0, seg[1][1] = hi - na, ns = 2;
+      }
+      for (si = 0; si < ns; ++si) {
+        if (seg[si][0] < 0 || seg[si][1] > na || seg[si][0] > na || seg[si][1] < 0) return 1;
+        for (c = 0; c < 4; ++c) tot[c] += cm[4 * seg[si][1] + c] - cm[4 * seg[si][0] + c];
+      }
+      a = tot[0] / m, cr = tot[1] / m, cg = tot[2] / m, cb = tot[3] / m;
+    }
+    if (a > 1e-6) {
+      rgb[0] = cr / a, rgb[1] = cg / a, rgb[2] = cb / a;
+    } else {
+      rgb[0] = fill[3 * r], rgb[1] = fill[3 * r + 1], rgb[2] = fill[3 * r + 2];
+    }
+    if (g != 1.0) a = py_min(1.0, a * g);
+    a = a + (1.0 - a) * lift;
+    if (has_cut) a *= py_min(1.0, py_max(0.0, (cut - hyp[o]) / fade));
+    for (c = 0; c < 4; ++c) {
+      const double v = py_round(c < 3 ? rgb[c] : a * 255);
+      if (!(v >= 0.0)) return 1;
+      out[4 * o + c] = (uint8_t)(v > 255.0 ? 255 : v);
+    }
+  }
+  return 0;
+}
+
+/* tga_rle's pixel packets (after its 18-byte head): rows bottom up, runs of 2-128 equal values as run packets, the rest
+ * as raw packets, each value 4 times (R = G = B = A).  out: room for 5 w h bytes; returns the bytes written (-1 =
+ * declined). */
+FM4NEWER_API int64_t fm4newer_tga_rle(const uint8_t* grey, size_t len, int w, int h, uint8_t* out) {
+  int64_t o = 0;
+  int y;
+  if (w <= 0 || h <= 0 || !grey || !out || len < (size_t)w * (size_t)h) return -1;
+  for (y = h - 1; y >= 0; --y) {
+    const uint8_t* row = grey + (size_t)y * (size_t)w;
+    int x = 0;
+    while (x < w) {
+      int n = 1, k;
+      while (x + n < w && n < 128 && row[x + n] == row[x]) ++n;
+      if (n > 1) {
+        out[o++] = (uint8_t)(0x80 | (n - 1));
+        for (k = 0; k < 4; ++k) out[o++] = row[x];
+        x += n;
+        continue;
+      }
+      n = 1;
+      while (x + n < w && n < 128 && (x + n + 1 >= w || row[x + n] != row[x + n + 1])) ++n;
+      out[o++] = (uint8_t)(n - 1);
+      for (k = 0; k < n; ++k) {
+        int c;
+        for (c = 0; c < 4; ++c) out[o++] = row[x + k];
+      }
+      x += n;
+    }
+  }
+  return o;
+}
+
+/* ----------------------------------------------------------------- the sheets and the damage*/
+
+/* Atlas._find: the first (row by row, on step) free bw x bh block window of the g x g grid (non-zero = taken); at[0..1]
+ * its top-left.  0 = found, 2 = none, 1 = declined. */
+FM4NEWER_API int fm4newer_find_free(const uint8_t* grid, size_t len, int g, int bw, int bh, int step, int* at) {
+  int64_t* sat;
+  int x, y, bx, by, rc = 2;
+  if (g <= 0 || step <= 0 || !grid || !at || len < (size_t)g * (size_t)g) return 1;
+  sat = (int64_t*)calloc(((size_t)g + 1) * ((size_t)g + 1), sizeof(int64_t));
+  if (!sat) return 1;
+  for (y = 0; y < g; ++y) {
+    int64_t run = 0;
+    const size_t o = (size_t)(y + 1) * (g + 1), p = (size_t)y * (g + 1);
+    for (x = 0; x < g; ++x) {
+      run += grid[(size_t)y * g + x];
+      sat[o + x + 1] = sat[p + x + 1] + run;
+    }
+  }
+  for (by = 0; by <= g - bh && rc == 2; by += step)
+    for (bx = 0; bx <= g - bw; bx += step) {
+      const size_t a = (size_t)by * (g + 1), b = (size_t)(by + bh) * (g + 1);
+      if (sat[b + bx + bw] - sat[a + bx + bw] - sat[b + bx] + sat[a + bx] == 0) {
+        at[0] = bx, at[1] = by, rc = 0;
+        break;
+      }
+    }
+  free(sat);
+  return rc;
+}
+
+/* damage_sheet's paint mask: 1 where a texel's four bytes are paint[0..3]; the count in count[0] */
+FM4NEWER_API int fm4newer_paint_mask(const uint8_t* rgba, int64_t n, const uint8_t* paint, uint8_t* out, int64_t* count) {
+  int64_t i, c = 0;
+  if (n < 0 || !rgba || !paint || !out || !count) return 1;
+  for (i = 0; i < n; ++i) {
+    const uint8_t* p = rgba + 4 * i;
+    out[i] = (uint8_t)(p[0] == paint[0] && p[1] == paint[1] && p[2] == paint[2] && p[3] == paint[3]);
+    c += out[i];
+  }
+  count[0] = c;
+  return 0;
+}
+
+/* chart_mask: a q x q coverage of UV triangles (uv: 6 doubles each), each texel center tested and the texels under the
+ * corners set, grown by one texel.  out: q x q bytes.  1 = declined (a non-finite coordinate). */
+FM4NEWER_API int fm4newer_chart_mask(const double* uv, int64_t ntri, int q, uint8_t* out) {
+  uint8_t* m;
+  int64_t t;
+  int x, y;
+  if (q <= 0 || ntri < 0 || !out || (ntri > 0 && !uv)) return 1;
+  m = (uint8_t*)calloc((size_t)q * (size_t)q, 1);
+  if (!m) return 1;
+  for (t = 0; t < ntri; ++t) {
+    double px[3], py[3], den, lo, hi;
+    int k, x0, x1, y0, y1;
+    for (k = 0; k < 3; ++k) {
+      double rx, ry;
+      px[k] = uv[6 * t + 2 * k] * q - 0.5;
+      py[k] = uv[6 * t + 2 * k + 1] * q - 0.5;
+      rx = py_round(px[k]), ry = py_round(py[k]);
+      if (!isfinite(rx) || !isfinite(ry)) {
+        free(m);
+        return 1;
+      }
+      m[(size_t)py_min(q - 1.0, py_max(0.0, ry)) * q + (size_t)py_min(q - 1.0, py_max(0.0, rx))] = 1;
+    }
+    den = (py[1] - py[2]) * (px[0] - px[2]) + (px[2] - px[1]) * (py[0] - py[2]);
+    if (fabs(den) < 1e-12) continue;
+    lo = py_max(0.0, floor(py_min(py_min(py[0], py[1]), py[2])));
+    hi = py_min(q - 1.0, ceil(py_max(py_max(py[0], py[1]), py[2])));
+    if (lo > hi) continue;
+    y0 = (int)lo, y1 = (int)hi;
+    lo = py_max(0.0, floor(py_min(py_min(px[0], px[1]), px[2])));
+    hi = py_min(q - 1.0, ceil(py_max(py_max(px[0], px[1]), px[2])));
+    if (lo > hi) continue;
+    x0 = (int)lo, x1 = (int)hi;
+    for (y = y0; y <= y1; ++y)
+      for (x = x0; x <= x1; ++x) {
+        const double w0 = ((py[1] - py[2]) * (x - px[2]) + (px[2] - px[1]) * (y - py[2])) / den;
+        const double w1 = ((py[2] - py[0]) * (x - px[2]) + (px[0] - px[2]) * (y - py[2])) / den;
+        if (w0 >= 0 && w1 >= 0 && w0 + w1 <= 1) m[(size_t)y * q + x] = 1;
+      }
+  }
+  memcpy(out, m, (size_t)q * (size_t)q);
+  for (y = 0; y < q; ++y)
+    for (x = 0; x < q; ++x)
+      if (m[(size_t)y * q + x]) {
+        int dy, dx;
+        for (dy = -1; dy <= 1; ++dy)
+          for (dx = -1; dx <= 1; ++dx)
+            if (x + dx >= 0 && x + dx < q && y + dy >= 0 && y + dy < q) out[(size_t)(y + dy) * q + x + dx] = 1;
+      }
+  free(m);
+  return 0;
+}
+
+/* damage_stats over one damage pool (n big-endian words): the moving vertices' offsets |d| (decode_damage_word: above
+ * 1e-4 m) into mags, their count returned (-1 = declined) */
+FM4NEWER_API int64_t fm4newer_damage_mags(const uint8_t* data, size_t len, int64_t n, double* mags) {
+  int64_t i, k = 0;
+  if (n < 0 || !data || len < (size_t)n * 4 || (n > 0 && !mags)) return -1;
+  for (i = 0; i < n; ++i) {
+    const uint8_t* p = data + 4 * i;
+    const uint32_t w = (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
+    int v0 = (int)(w & 0x7FF), v1 = (int)((w >> 11) & 0x7FF), v2 = (int)((w >> 22) & 0x3FF);
+    double f0, f1, f2, y, d0, d1, d2, m;
+    if (v0 & 0x400) v0 -= 0x800;
+    if (v1 & 0x400) v1 -= 0x800;
+    if (v2 & 0x200) v2 -= 0x400;
+    f0 = py_max(-1.0, v0 / 1023.0);
+    f1 = py_max(-1.0, v1 / 1023.0);
+    f2 = py_max(-1.0, v2 / 511.0);
+    y = sqrt(fabs(1.0 - f0 * f0 - f2 * f2));
+    d0 = 2 * f1 * f0, d1 = 2 * f1 * y, d2 = 2 * f1 * f2;
+    m = sqrt(d0 * d0 + d1 * d1 + d2 * d2);
+    if (m > 1e-4) mags[k++] = m;
+  }
+  return k;
+}
+
+/* damage_sheet's quarter-resolution fields (qq texels): the chart edges' weight from the blurred chart mask (cm 0: none),
+ * the noise as the sum of nl layers (noise: nl x qq doubles) times their weights, and from them the alpha and the gray */
+FM4NEWER_API int fm4newer_damage_fields(const double* blur, const uint8_t* cm, const double* noise, const double* wgt,
+                                        int nl, int64_t qq, double* edge, double* al, double* grey) {
+  int64_t i;
+  int l;
+  if (qq < 0 || nl < 0 || !blur || !cm || !edge || !al || !grey || (nl > 0 && (!noise || !wgt))) return 1;
+  for (i = 0; i < qq; ++i) {
+    double nz = 0.0;
+    const double e = cm[i] ? py_min(1.0, py_max(0.0, (1.0 - blur[i]) * 2.0)) : 0.0;
+    for (l = 0; l < nl; ++l) nz += wgt[l] * noise[(size_t)l * (size_t)qq + (size_t)i];
+    edge[i] = e;
+    al[i] = py_min(0.95, py_max(0.0, 0.9 * (nz - 0.3) + 0.6 * e));
+    grey[i] = py_min(170.0, py_max(60.0, 120.0 + 70.0 * (nz - 0.5) - 25.0 * e));
+  }
+  return 0;
+}
+
+/* Source.ao_maps' opened paint map: each texel the largest of its 3 x 3 neighbors (w x h gray bytes) */
+FM4NEWER_API int fm4newer_max3x3(const uint8_t* g, size_t len, int w, int h, uint8_t* out) {
+  int x, y;
+  if (w <= 0 || h <= 0 || !g || !out || len < (size_t)w * (size_t)h) return 1;
+  for (y = 0; y < h; ++y)
+    for (x = 0; x < w; ++x) {
+      int yy, xx, m = -1;
+      for (yy = y - 1 > 0 ? y - 1 : 0; yy < (y + 2 < h ? y + 2 : h); ++yy)
+        for (xx = x - 1 > 0 ? x - 1 : 0; xx < (x + 2 < w ? x + 2 : w); ++xx)
+          if (g[(size_t)yy * w + xx] > m) m = g[(size_t)yy * w + xx];
+      out[(size_t)y * w + x] = (uint8_t)m;
+    }
+  return 0;
+}
+
+/* livery_area_exact's paint triangles: each triangle's livery UVs (uv: 6 doubles, has[t] 0 = no Tri.liv) clamped to the
+ * sheet, its g x g blocks marked in area row by block row from its x extent in that row; triangles of area at most
+ * point (UV units) left out */
+FM4NEWER_API int fm4newer_livery_blocks(const double* uv, const uint8_t* has, int64_t ntri, int g, double point,
+                                        uint8_t* area) {
+  int64_t t;
+  if (g <= 0 || ntri < 0 || !area || (ntri > 0 && (!uv || !has))) return 1;
+  for (t = 0; t < ntri; ++t) {
+    const double* q = uv + 6 * t;
+    double px[3], py[3], y0, y1, fb0, fb1;
+    int k, by, b0, b1;
+    if (!has[t]) continue;
+    if (fabs((q[2] - q[0]) * (q[5] - q[1]) - (q[4] - q[0]) * (q[3] - q[1])) / 2 <= point) continue;
+    for (k = 0; k < 3; ++k) {
+      px[k] = py_min(1.0, py_max(0.0, q[2 * k])) * g;
+      py[k] = py_min(1.0, py_max(0.0, q[2 * k + 1])) * g;
+    }
+    y0 = py[0], y1 = py[0];
+    for (k = 1; k < 3; ++k) {
+      if (py[k] < y0) y0 = py[k];
+      if (py[k] > y1) y1 = py[k];
+    }
+    fb0 = py_max(0.0, trunc(y0)), fb1 = py_min(g - 1.0, trunc(y1));
+    b0 = (int)fb0, b1 = (int)fb1;
+    for (by = b0; by <= b1; ++by) {
+      const double lo = py_max(y0, (double)by), hi = py_min(y1, (double)(by + 1));
+      double xs[9], mn, mx;
+      int n = 0, e, s;
+      for (k = 0; k < 3; ++k)
+        if (lo <= py[k] && py[k] <= hi) xs[n++] = px[k];
+      for (e = 0; e < 3; ++e) {
+        const int a = e, b = (e + 1) % 3;
+        if (py[a] != py[b])
+          for (s = 0; s < 2; ++s) {
+            const double yy = s == 0 ? lo : hi;
+            const double kk = (yy - py[a]) / (py[b] - py[a]);
+            if (0.0 <= kk && kk <= 1.0) xs[n++] = px[a] + kk * (px[b] - px[a]);
+          }
+      }
+      if (n) {
+        double fx0, fx1;
+        int bx0, bx1, x;
+        mn = xs[0], mx = xs[0];
+        for (k = 1; k < n; ++k) {
+          if (xs[k] < mn) mn = xs[k];
+          if (xs[k] > mx) mx = xs[k];
+        }
+        fx0 = py_max(0.0, trunc(mn)), fx1 = py_min(g - 1.0, trunc(mx));
+        if (!isfinite(fx0) || !isfinite(fx1)) return 1;
+        bx0 = (int)fx0, bx1 = (int)fx1;
+        for (x = bx0; x <= bx1; ++x) area[(size_t)by * g + x] = 1;
+      }
+    }
+  }
+  return 0;
+}
+
+/* Python's round(x, nd) as the double it returns (s = 10^nd): the bin / s (a correctly rounded quotient: the double
+ * nearest bin x 10^-nd, as CPython's decimal round trip gives), -0.0 for a zero bin of a negative x */
+static double py_round_nd(double x, double s) {
+  const int64_t k = round_bin(x, s);
+  if (k == 0) return signbit(x) ? -0.0 : 0.0;
+  return (double)k / s;
+}
+
+typedef struct {
+  double x, z;
+  int64_t i;
+} RoundedXZ;
+
+/* (x, z) as Python compares tuples of floats (-0.0 equal to 0.0), then the original order */
+static int cmp_xz(const void* a, const void* b) {
+  const RoundedXZ* p = (const RoundedXZ*)a;
+  const RoundedXZ* q = (const RoundedXZ*)b;
+  if (p->x < q->x) return -1;
+  if (p->x > q->x) return 1;
+  if (p->z < q->z) return -1;
+  if (p->z > q->z) return 1;
+  return p->i < q->i ? -1 : p->i > q->i ? 1 : 0;
+}
+
+/* model3car.underside's points: sorted(set((round(x, 4), round(z, 4)) for x, z in pts)) over n (x, z) pairs, into out
+ * (2 doubles a point); returns the count (-1 = declined: a value out of round's range here, out of memory).  Equal pairs
+ * keep the first one's bits (a set keeps the element first put in: -0.0 against 0.0). */
+FM4NEWER_API int64_t fm4newer_round_unique(const double* xz, int64_t n, double* out) {
+  RoundedXZ* r;
+  int64_t i, k = 0;
+  if (n < 0 || (n > 0 && (!xz || !out))) return -1;
+  if (n == 0) return 0;
+  r = (RoundedXZ*)malloc((size_t)n * sizeof(RoundedXZ));
+  if (!r) return -1;
+  for (i = 0; i < n; ++i) {
+    if (!(fabs(xz[2 * i]) < 1e9) || !(fabs(xz[2 * i + 1]) < 1e9)) {
+      free(r);
+      return -1;
+    }
+    r[i].x = py_round_nd(xz[2 * i], 10000.0);
+    r[i].z = py_round_nd(xz[2 * i + 1], 10000.0);
+    r[i].i = i;
+  }
+  qsort(r, (size_t)n, sizeof(RoundedXZ), cmp_xz);
+  for (i = 0; i < n; ++i) {
+    if (k > 0 && out[2 * (k - 1)] == r[i].x && out[2 * (k - 1) + 1] == r[i].z) continue;
+    out[2 * k] = r[i].x;
+    out[2 * k + 1] = r[i].z;
+    ++k;
+  }
+  free(r);
+  return k;
+}
+
+/* ------------------------------------------------------------------- add_meshes "grid": a surface's heights */
+
+/* fm23car._surface_heights_py: for each of n (x, z) points, the highest y over the ntri triangles (9 doubles each, the
+ * source's corner order) whose (x, z) projection holds it - barycentric s, t from the first corner a, den = v0x v1z -
+ * v1x v0z, a face with |den| <= 1e-12 never counts, held where s >= 0, t >= 0 and s + t <= 1, y = a.y + s (b.y - a.y) +
+ * t (c.y - a.y), the first face's on a tie - or NaN where none holds it.  s10 > 0: every position is first rounded as Python's round(v, nd)
+ * (s10 = 10^nd).  The points are independent: any split of them over calls gives the same values.  1 = declined (a
+ * position round can't take, out of memory). */
+FM4NEWER_API int fm4newer_surface_heights(const double* tris, int64_t ntri, double s10, const double* xz, int64_t n,
+                                          double* out) {
+  double* f;
+  int64_t i, t;
+  if (ntri < 0 || n < 0 || (ntri > 0 && !tris) || (n > 0 && (!xz || !out))) return 1;
+  if (n == 0) return 0;
+  /* per face: a.x, a.y, a.z, v0x, v0z, v1x, v1z, den, b.y - a.y, c.y - a.y, ok */
+  f = (double*)malloc((size_t)(ntri > 0 ? ntri : 1) * 11 * sizeof(double));
+  if (!f) return 1;
+  for (t = 0; t < ntri; ++t) {
+    double p[9], den;
+    double* o = f + 11 * t;
+    int k;
+    for (k = 0; k < 9; ++k) {
+      const double v = tris[9 * t + k];
+      if (s10 > 0) {
+        if (!(fabs(v) < 1e9)) {
+          free(f);
+          return 1;
+        }
+        p[k] = py_round_nd(v, s10);
+      } else {
+        p[k] = v;
+      }
+    }
+    o[0] = p[0], o[1] = p[1], o[2] = p[2];
+    o[3] = p[3] - p[0], o[4] = p[5] - p[2], o[5] = p[6] - p[0], o[6] = p[8] - p[2];
+    den = o[3] * o[6] - o[5] * o[4];
+    o[10] = fabs(den) > 1e-12 ? 1.0 : 0.0;
+    o[7] = o[10] != 0.0 ? den : 1.0;
+    o[8] = p[4] - p[1], o[9] = p[7] - p[1];
+  }
+  for (i = 0; i < n; ++i) {
+    const double x = xz[2 * i], z = xz[2 * i + 1];
+    double best = 0.0;
+    int found = 0;
+    for (t = 0; t < ntri; ++t) {
+      const double* o = f + 11 * t;
+      double px, pz, s, u, y;
+      if (o[10] == 0.0) continue;
+      px = x - o[0], pz = z - o[2];
+      s = (px * o[6] - o[5] * pz) / o[7];
+      u = (o[3] * pz - px * o[4]) / o[7];
+      if (!(s >= 0 && u >= 0 && s + u <= 1)) continue;
+      y = o[1] + s * o[8] + u * o[9];
+      if (!found || y > best) best = y, found = 1;
+    }
+    out[i] = found ? best : NAN;
+  }
+  free(f);
+  return 0;
+}
+
+/* ------------------------------------------------------------------------------------- backfire point records */
+
+static void put_be32(uint8_t* p, uint32_t v) {
+  p[0] = (uint8_t)(v >> 24);
+  p[1] = (uint8_t)(v >> 16);
+  p[2] = (uint8_t)(v >> 8);
+  p[3] = (uint8_t)v;
+}
+
+static void put_bef(uint8_t* p, double v) {
+  const float f = (float)v; /* struct.pack(">f"): the double rounded to nearest */
+  uint32_t u;
+  memcpy(&u, &f, 4);
+  put_be32(p, u);
+}
+
+/* _backfire_records_py(points): n records of 0x8C bytes into out (n * 0x8C), big-endian: u32 0, i32 -1, a 4 x 4 matrix
+ * (identity axes, the point as its translation row, 1), a 4 x 4 identity, u32 id (3 for a lone point; else 2 and the
+ * last 3). xyz: n x 3 doubles. */
+FM4NEWER_API int fm4newer_backfire_records(const double* xyz, int n, uint8_t* out) {
+  int k, j;
+  if (n < 1 || n > 1000) return -1;
+  for (k = 0; k < n; ++k) {
+    uint8_t* r = out + (size_t)k * 0x8C;
+    put_be32(r, 0);
+    put_be32(r + 4, 0xFFFFFFFFu);
+    for (j = 0; j < 16; ++j) put_bef(r + 8 + 4 * j, j < 12 ? (j % 5 == 0 ? 1.0 : 0.0) : j == 15 ? 1.0 : xyz[3 * k + j - 12]);
+    for (j = 0; j < 16; ++j) put_bef(r + 72 + 4 * j, j % 5 == 0 ? 1.0 : 0.0);
+    put_be32(r + 136, k == n - 1 ? 3u : 2u);
+  }
   return 0;
 }

@@ -7199,11 +7199,16 @@ static void PackCopyRowTests(const Inventory& inv, const fs::path& scratch) {
     return n;
   };
   {
+    // the on / off split is the inventory's (put the five LCE cars back on, 9 and 0)
+    const int on = int(std::count_if(mine.begin(), mine.end(), [](const InventoryPort* p) { return p->install_default; }));
+    const int off = int(mine.size()) - on;
     const ContentState st = ComputeState(inv, l, found({"fh1.disc", oct}));
     const SourceState* row = st.Find(lce);
     Check(row && row->light == Light::kFound && row->found_as == oct && row->found == base / "found" / oct &&
-              row->ports_default == 4 && row->ports_off == 5,
-          "pack pair: the October pack alone: the row Found (as the October pack), 4 cars on by default, 5 off");
+              row->ports_default == on && row->ports_off == off,
+          "pack pair: the October pack alone: the row Found (as the October pack), " + std::to_string(on) +
+              " cars on by default, " + std::to_string(off) + " off (" +
+              (row ? std::to_string(row->ports_default) + " / " + std::to_string(row->ports_off) : std::string("no row")) + ")");
     Check(!ready.empty() && planned(st, {}) == ready, "pack pair: the October pack alone: its cars planned (" +
                                                          std::to_string(ready.size()) + " ready with no FM4 pack)");
     Check(planned(st, {lce}).empty(), "pack pair: the row unticked: none of them planned");

@@ -94,6 +94,23 @@ void TestResumeLines() {
   Expect("done over total", !LastResumePoint("rerate-progress d after-id 1 cars 5 of 2 save 3 4\n").valid);
 }
 
+void TestMarks() {
+  const char* all = "rerated-after-tire-grip-fix";
+  const char* trim = "rerated-after-port-trims-1";
+  const std::string first = "rerated-after-tire-grip-fix day1 417 cars, 0 changed\n";
+  const std::string both = first + "rerated-after-port-trims-1 day2 2 cars, 2 changed\r\n";
+  Expect("mark found", HasMark(first, all) && HasMark(both, trim) && HasMark("x\r\nrerated-after-port-trims-1", trim));
+  Expect("mark needs its own word", !HasMark("rerated-after-port-trims-10 day 1 cars, 0 changed\n", trim));
+  Expect("progress is no mark", !HasMark(ProgressLine("day1", 3, 1, 2, 3, 4), all));
+  Expect("fresh profile: all", DuePass("", false, all, trim) == PassKind::kAll);
+  Expect("progress only: all", DuePass(ProgressLine("day1", 3, 1, 2, 3, 4) + "\n", false, all, trim) == PassKind::kAll);
+  Expect("first pass done: trimmed", DuePass(first, false, all, trim) == PassKind::kTrimmed);
+  Expect("both done: none", DuePass(both, false, all, trim) == PassKind::kNone);
+  Expect("trim mark alone: all", DuePass("rerated-after-port-trims-1 day2 2 cars, 2 changed\n", false, all, trim) ==
+                                     PassKind::kAll);
+  Expect("forced: all", DuePass(both, true, all, trim) == PassKind::kAll);
+}
+
 void TestHashAndChunks() {
   Expect("fnv empty", Fnv1a("", 0) == 0xcbf29ce484222325ull);
   Expect("fnv a", Fnv1a("a", 1) == 0xaf63dc4c8601ec8cull);
@@ -180,6 +197,7 @@ int main() {
   TestColumnNames();
   TestFraction();
   TestResumeLines();
+  TestMarks();
   TestHashAndChunks();
   if (g_failed) {
     std::printf("%d failed\n", g_failed);

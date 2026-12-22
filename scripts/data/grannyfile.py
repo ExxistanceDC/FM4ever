@@ -30,6 +30,7 @@ IDENTITY_TRANSFORM = (0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 
 # and offset by selector; the second half is the first negated [V: default.bin file offset 0x1A4E30]
 DA_K32F_C32F, DA_IDENTITY, DA_CONSTANT32F, D3_CONSTANT32F, D4_CONSTANT32F = 1, 2, 3, 4, 5
 D4N_K16U_C15U, D4N_K8U_C7U, D3I1_K16U_C16U, D3I1_K8U_C8U = 8, 9, 17, 18
+D3_K16U_C16U, D3_K8U_C8U = 10, 11
 _R2 = 2 ** 0.5
 _H = _R2 / 2
 QUAT_TABLE = [(_R2, -_H), (_H, -_H / 2), (_H / 2, -_H * 3 / 4), (_H / 2, -_H / 4),
@@ -182,6 +183,15 @@ def curve_keys(curve):
         rate = struct.unpack("<f", struct.pack("<I", curve["OneOverKnotScaleTrunc"] << 16))[0]
         scales, offsets = curve["ControlScales"], curve["ControlOffsets"]
         out = [tuple(data[n + i] * s + o for s, o in zip(scales, offsets)) for i in range(n)]
+        return degree, [k / rate for k in data[:n]], out
+    if fmt in (D3_K16U_C16U, D3_K8U_C8U):
+        # three components a knot, each its own scale and offset (D3I1's one shared component per knot, three wide): the
+        # knots, then x, y, z per knot (FM2023 scissor doors' position tracks: moving_parts reads every motion file)
+        data = _elements(curve["KnotsControls"])
+        n = len(data) // 4
+        rate = struct.unpack("<f", struct.pack("<I", curve["OneOverKnotScaleTrunc"] << 16))[0]
+        scales, offsets = curve["ControlScales"], curve["ControlOffsets"]
+        out = [tuple(data[n + i * 3 + k] * scales[k] + offsets[k] for k in range(3)) for i in range(n)]
         return degree, [k / rate for k in data[:n]], out
     raise ValueError(f"curve format {fmt} is not read")
 

@@ -445,6 +445,9 @@ bool Textures::Initialize() {
   if (const char* host = FM4_TEST_ENV("FM4_DEBUG_HOST_RESOLVE")) host_resolves_allowed_ = std::atoi(host) != 0;
   debug_verify_host_ = FM4_TEST_ENV("FM4_DEBUG_VERIFY_HOST_RESOLVE") != nullptr;
   if (const char* partial = FM4_TEST_ENV("FM4_DEBUG_PARTIAL_RELOAD")) partial_reloads_allowed_ = std::atoi(partial) != 0;
+  if (const char* scaled = FM4_TEST_ENV("FM4_DEBUG_PARTIAL_RELOAD_SCALED")) {
+    partial_reloads_scaled_ = std::atoi(scaled) != 0;
+  }
   debug_verify_partial_ = FM4_TEST_ENV("FM4_DEBUG_VERIFY_PARTIAL_RELOAD") != nullptr;
   {
     const gfx::Format views[4] = {gfx::Format::kR32Uint, gfx::Format::kR10G10B10A2Uint,
@@ -1015,7 +1018,9 @@ void Textures::ForgetHost(const Texture* texture) {
 
 bool Textures::GatherDense(const Key& key, gfx::CommandList* list, ViewAllocator allocate,
                            void* allocate_context, uint32_t dense_width, uint32_t dense_height,
-                           uint32_t pitch, uint32_t slice_bytes) {
+                           uint32_t pitch, uint32_t slice_bytes, uint32_t row_first, uint32_t row_end) {
+  row_end = std::min(row_end, dense_height);
+  if (row_first >= row_end) return false;
   ScaledResolves::Extent* extent = ScaledSource(key, false);
   if (!extent) return false;
   // FM4_DEBUG_GPU_TAGS: the gather's GPU time on its own, apart from the 1x load after it.
@@ -1070,14 +1075,15 @@ bool Textures::GatherDense(const Key& key, gfx::CommandList* list, ViewAllocator
       pitch,
       layout.base.array_slice_stride_bytes,
       slice_bytes,
-      0,
-      0};
+      row_first,
+      row_end};
   list->SetComputeRootSignature(dense_root_signature_.get());
   list->SetPipelineState(dense_pipeline_.get());
   list->SetComputeRoot32BitConstants(0, 16, constants, 0);
   list->SetComputeRootDescriptorTable(1, views.gpu);
   const uint32_t per_log2 = 4 - b_log2;
-  list->Dispatch((((dense_width + (1u << per_log2) - 1) >> per_log2) + 7) / 8, (dense_height + 7) / 8, slices);
+  list->Dispatch((((dense_width + (1u << per_log2) - 1) >> per_log2) + 7) / 8, (row_end - row_first + 7) / 8,
+                 slices);
   gfx::Transition(list, dense_.get(), dense_state_, gfx::ResourceState::kNonPixelShaderResource);
   return true;
 }
@@ -1245,12 +1251,17 @@ bool Textures::Load(Texture& texture, gfx::CommandList* list, gfx::Resource* sha
   gfx::Pipeline* pipeline =
       scaled && !dense ? load_pipelines_scaled_[load].get() : load_pipelines_[load].get();
   if (!pipeline) return false;
-  if (dense && (band || key.mip_page || !key.base_page)) return false;
+  if (dense && (key.mip_page || !key.base_page)) return false;
   // The SDK's scaled loaders write N x N texels per guest texel (whole scales).
   const uint32_t sx = scaled && !dense ? scaled_resolves_->scale().x.WholeOnly() : 1;
   const uint32_t sy = scaled && !dense ? scaled_resolves_->scale().y.WholeOnly() : 1;
   const uint32_t dense_width = dense ? scaled_resolves_->scale().x.Host(width) : 0;
   const uint32_t dense_height = dense ? scaled_resolves_->scale().y.Host(full_height) : 0;
+  // A band at a rational scale: the dense texture's host rows of its guest rows (the bands'
+  // host rows partition the texture's: Host() is the gather's HostEdge).
+  const uint32_t dense_row0 = dense && band ? scaled_resolves_->scale().y.Host(band_y) : 0;
+  const uint32_t dense_rows =
+      !dense ? 0 : band ? scaled_resolves_->scale().y.Host(band_y + height) - dense_row0 : dense_height;
   if (trace_) {
     std::printf("  texture load %08X v%llu fmt %u %ux%ux%u mips %u%s%s\n", uint32_t(key.base_page) << 12,
                 (unsigned long long)key.base_version, uint32_t(key.format), width, height,
@@ -1322,7 +1333,7 @@ bool Textures::Load(Texture& texture, gfx::CommandList* list, gfx::Resource* sha
     l.footprint.height = round_up(l.footprint.height * sy, host_block_height);
     if (dense) {
       l.footprint.width = dense_width;
-      l.footprint.height = dense_height;
+      l.footprint.height = dense_rows;
     }
     l.footprint.row_pitch = round_up(round_up(l.footprint.width / host_block_width,
                                               host_x_blocks_per_thread) *
@@ -1381,7 +1392,7 @@ bool Textures::Load(Texture& texture, gfx::CommandList* list, gfx::Resource* sha
   const uint32_t dense_slice = dense ? round_up(dense_pitch * dense_height, 4096) : 0;
   if (dense) {
     if (!GatherDense(key, list, allocate, allocate_context, dense_width, dense_height, dense_pitch,
-                     dense_slice)) {
+                     dense_slice, dense_row0, dense_row0 + dense_rows)) {
       return false;
     }
     srv.elements = uint32_t((uint64_t(dense_slice) * array_size) >> info.source_bpe_log2);
@@ -1426,7 +1437,8 @@ bool Textures::Load(Texture& texture, gfx::CommandList* list, gfx::Resource* sha
     const auto& guest_level = is_base ? layout.base : layout.mips[level];
     // A band: a tiled 32bpb texel's address 32 rows further down is 32 rows' bytes further on (whole
     // 4 KB macro tiles; Xenia's XeTextureTiledOffset2D), so the band loads as a texture of its own.
-    if (is_base && band) constants.guest_offset += band_y * guest_level.row_pitch_bytes;
+    // At a whole scale its scaled bytes start as many scaled bytes further on.
+    if (is_base && band) constants.guest_offset += band_y * guest_level.row_pitch_bytes * (sx * sy);
     uint32_t guest_pitch = guest_level.row_pitch_bytes;
     if (key.tiled) guest_pitch /= bytes_per_block;  // tiled: pitch in blocks
     constants.guest_pitch_aligned = guest_pitch;
@@ -1446,13 +1458,13 @@ bool Textures::Load(Texture& texture, gfx::CommandList* list, gfx::Resource* sha
     constants.size_blocks[2] = level_depth;
     constants.height_texels = level_height;
     if (dense) {
-      // The gathered texels: untiled rows of the dense size from the buffer's start.
-      constants.guest_offset = 0;
+      // The gathered texels: untiled rows of the dense size from the buffer's start (a band: its rows).
+      constants.guest_offset = dense_row0 * dense_pitch;
       constants.guest_pitch_aligned = dense_pitch;
       constants.guest_z_stride_block_rows_aligned = dense_height;
       constants.size_blocks[0] = dense_width;
-      constants.size_blocks[1] = dense_height;
-      constants.height_texels = dense_height;
+      constants.size_blocks[1] = dense_rows;
+      constants.height_texels = dense_rows;
     }
     const uint32_t groups_x =
         (constants.size_blocks[0] + (1u << x_blocks_per_group_log2) - 1) >> x_blocks_per_group_log2;
@@ -1521,8 +1533,10 @@ bool Textures::Load(Texture& texture, gfx::CommandList* list, gfx::Resource* sha
       box.back = box.front + std::max(depth >> level, 1u);
       box_ptr = &box;
     }
+    // A band's first host row (at a scale its scaled rows').
+    const uint32_t host_y = dense ? dense_row0 : band_y * sy;
     for (uint32_t slice = 0; slice < array_size; ++slice) {
-      list->CopyTextureRegion(dest, 0, band_y, 0, source, box_ptr);
+      list->CopyTextureRegion(dest, 0, host_y, 0, source, box_ptr);
       dest.subresource += level_count;
       source.offset += slice_size;
     }
@@ -1532,6 +1546,7 @@ bool Textures::Load(Texture& texture, gfx::CommandList* list, gfx::Resource* sha
   // What it holds now is what the shared memory holds (in GPU order) after every write noted so far:
   // a band's rows are, and the rest were already (PartialReload).
   texture.loaded_stamp = shared_stamp_ ? shared_stamp_(shared_context_) : 0;
+  if (scaled && !band) texture.loaded_prunes = scaled_resolves_->prunes();
   return true;
 }
 
@@ -1542,7 +1557,9 @@ bool Textures::PartialReload(Texture& texture, gfx::CommandList* list, gfx::Reso
     return false;
   }
   const Key& key = texture.key;
-  if (!key.valid || !key.tiled || !key.base_page || key.scaled || key.packed_mips || key.signed_separate ||
+  // Scaled ones too: their bands from the scaled resolve output, dense at a rational scale.
+  if (key.scaled && (!partial_reloads_scaled_ || texture.loaded_prunes != scaled_resolves_->prunes())) return false;
+  if (!key.valid || !key.tiled || !key.base_page || key.packed_mips || key.signed_separate ||
       key.mip_max_level || key.dimension != xenos::DataDimension::k2DOrStacked || key.depth_or_array_size() != 1) {
     return false;
   }

@@ -22,10 +22,12 @@ int fm4lzx_decompress(const uint8_t* src, size_t src_size, uint8_t* out, size_t 
 int fm4carfix_version(void);
 int fm4carfix_count(void);
 int fm4carfix_row(int i, const char** media, const char** package, const char** zip, const char** lod0_sha256,
-                  const char** lod_sha256, const char** out0_sha256, const char** out1_sha256);
-size_t fm4carfix_bound(int i, size_t lod0_size, size_t lod_size);
+                  const char** lod_sha256, const char** out0_sha256, const char** out1_sha256,
+                  const char** cockpit_sha256, const char** out2_sha256);
+size_t fm4carfix_bound(int i, size_t lod0_size, size_t lod_size, size_t cockpit_size);
 int fm4carfix_apply(int i, int file, const uint8_t* lod0, size_t lod0_size, const uint8_t* lod, size_t lod_size,
-                    uint8_t* out, size_t out_cap, size_t* out_size, char* err, size_t err_size);
+                    const uint8_t* cockpit, size_t cockpit_size, uint8_t* out, size_t out_cap, size_t* out_size,
+                    char* err, size_t err_size);
 }
 
 namespace fm4setup {
@@ -304,15 +306,16 @@ fs::path CarFixesHeader(const Layout& layout) {
 
 bool ApplyCarFixes(const Layout& layout, CarFixesResult* result, std::string* error) {
   CarFixesResult r;
-  if (fm4carfix_version() != 2) {
+  if (fm4carfix_version() != 3) {
     if (error) *error = "the car fixes' table is of another version";
     return false;
   }
   std::vector<std::pair<std::string, Bytes>> entries;
   const fs::path store = ContentStore(layout);
   for (int i = 0; i < fm4carfix_count(); ++i) {
-    const char *media, *package, *zip, *s0, *s1, *o0, *o1;
-    fm4carfix_row(i, &media, &package, &zip, &s0, &s1, &o0, &o1);
+    const char *media, *package, *zip, *s0, *s1, *o0, *o1, *s2, *o2;
+    fm4carfix_row(i, &media, &package, &zip, &s0, &s1, &o0, &o1, &s2, &o2);
+    const bool with_cockpit = *s2 != 0;
     const bool disc1 = !*package;
     const std::string low = Lower(media);
     // A pack car: media/cars/<media>/<file> in the pack's zip. A Disc 1 car: the files at the root of the game
@@ -331,14 +334,15 @@ bool ApplyCarFixes(const Layout& layout, CarFixesResult* result, std::string* er
     std::string why;
     const std::string in = disc1 ? std::string() : std::string("media/cars/") + media + "/";
     const std::string base = std::string("media/cars/") + media + "/";
-    Bytes lod0, lod;
+    Bytes lod0, lod, cockpit;
     if (!ReadZipDirectory(LongPath(z), dir, &why) || !ReadEntry(z, dir, in + low + "_lod0.carbin", lod0, &why) ||
-        !ReadEntry(z, dir, in + low + ".carbin", lod, &why)) {
+        !ReadEntry(z, dir, in + low + ".carbin", lod, &why) ||
+        (with_cockpit && !ReadEntry(z, dir, in + low + "_cockpit.carbin", cockpit, &why))) {
       ++r.refused;
       r.lines.push_back(std::string(media) + ": not fixed, its model files can't be read (" + why + ")");
       continue;
     }
-    if (Sha256Hex(lod0) != s0 || Sha256Hex(lod) != s1) {
+    if (Sha256Hex(lod0) != s0 || Sha256Hex(lod) != s1 || (with_cockpit && Sha256Hex(cockpit) != s2)) {
       ++r.refused;
       r.lines.push_back(std::string(media) + ": not fixed, its model files are not the ones the fix was made for");
       continue;
@@ -346,11 +350,13 @@ bool ApplyCarFixes(const Layout& layout, CarFixesResult* result, std::string* er
     // Each file the row changes: made, then checked against the recorded result. A car goes in whole or not at all.
     std::vector<std::pair<std::string, Bytes>> files;
     std::string fault;
-    for (int f = 0; f < 2 && fault.empty(); ++f) {
-      Bytes out(fm4carfix_bound(i, lod0.size(), lod.size()));
+    static const char* const kSuffix[3] = {"_lod0.carbin", ".carbin", "_cockpit.carbin"};
+    for (int f = 0; f < (with_cockpit ? 3 : 2) && fault.empty(); ++f) {
+      Bytes out(fm4carfix_bound(i, lod0.size(), lod.size(), cockpit.size()));
       size_t n = 0;
       char err[512] = {};
-      const int rc = fm4carfix_apply(i, f, lod0.data(), lod0.size(), lod.data(), lod.size(), out.data(), out.size(),
+      const int rc = fm4carfix_apply(i, f, lod0.data(), lod0.size(), lod.data(), lod.size(),
+                                     with_cockpit ? cockpit.data() : nullptr, cockpit.size(), out.data(), out.size(),
                                      &n, err, sizeof err);
       if (rc == 1) continue;
       if (rc != 0) {
@@ -358,11 +364,11 @@ bool ApplyCarFixes(const Layout& layout, CarFixesResult* result, std::string* er
         break;
       }
       out.resize(n);
-      if (Sha256Hex(out) != (f == 0 ? o0 : o1)) {
+      if (Sha256Hex(out) != (f == 0 ? o0 : f == 1 ? o1 : o2)) {
         fault = "the result is not the recorded one";
         break;
       }
-      files.emplace_back(base + low + (f == 0 ? "_lod0.carbin" : ".carbin"), std::move(out));
+      files.emplace_back(base + low + kSuffix[f], std::move(out));
     }
     if (!fault.empty() || files.empty()) {
       ++r.refused;

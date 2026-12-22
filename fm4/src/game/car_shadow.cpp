@@ -36,6 +36,7 @@
 #include <rex/logging.h>
 #include <rex/ppc/func.h>
 
+#include "game/wheel_fix.h"
 
 
 
@@ -288,6 +289,8 @@ bool NoFlatSunShadow(const uint8_t* base) {
 }  // namespace
 
 REX_HOOK_RAW(sub_82312F60) {
+  // The listed cars' wheels moved into their arches before any of them is drawn (game\wheel_fix.cpp).
+  fm4::wheel_fix::BeforePlayback(base, ctx.r3.u32);
   // The caller uses no return value (0x82312F60's one call, then r30's view flags).
   if (ctx.r5.u32 && (base[ctx.r5.u32 + 588] & 0x08) && NoFlatSunShadow(base)) return;
 #if FM4EVER_DEV_TOOLS

@@ -18,8 +18,13 @@ void AddRow(fm4::guest::Guest& g, uint32_t menu);
 void OnProfileInput(uint32_t screen);
 
 // A CMenuCtrl's input is about to run (sub_8263EA88, hooked in game\page_jump.cpp; r3 `menu`, r4 `input`): in the
-// column, while the page shows, the menu's up / down are taken so the game's empty column list makes no end sound
-// under the page's own.
+// column, from the frame it is entered to the frame it is left, the menu's A, up and down are taken, so the game's
+// empty column list makes no end sound under the page's own and A selects nothing.
 void OnMenuInput(PPCContext& ctx, uint8_t* base, uint32_t menu, uint32_t input);
+
+// A menu list's activate is about to run (sub_82648E98, hooked in game\benchmark.cpp; `part` its r3, CMenuCtrl
+// +0x6C): false when it would activate the column's own empty list (the game read through null there),
+// and the caller then skips the game's activate.
+bool OnMenuActivate(const uint8_t* base, uint32_t part);
 
 }  // namespace fm4::achievements_menu

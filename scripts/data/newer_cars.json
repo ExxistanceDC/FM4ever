@@ -24,11 +24,13 @@
       "hood_camera": {"CamHoodHeightOffset": 0.3798, "CamHoodZOffset": 0.5886},
       "hood_camera_why": "FM4's own placement over the built windscreen's base (fm23car windscreen_base: 0.215 m above it, 0.029 m behind it, the median of FM4's own cars). The donor's pair (0.4929 / 0.4123) sat 0.328 m over and 0.205 m behind this windscreen's base, outside FM4's band. Every other older port outside the band takes FM4's placement",
       "signed_off": true,
-      "signed_off_why": "Frozen; changed since for the ride floor on the frozen ports that clip at full lowering, rev 7, and for the reversing lamps per car (material_overrides), rev 9. Frozen again: converter changes leave it byte-identical",
+      "signed_off_why": "Frozen again: converter changes leave it byte-identical. Changed): the reversing lamps per car (material_overrides), rev 9. Frozen again: converter changes leave it byte-identical Changed), rev 12: its own backfire points (exhaust_points), only the LOD1-5 model's point records changed. Frozen again: converter changes leave it byte-identical",
       "brake_badge_fixes": false,
       "brake_badge_fixes_why": "frozen before the calliper badge fixes (fm23car brake_badge_fixes): kept as frozen",
-      "rev": 11,
-      "rev_note": "The bonnet camera now sits where Forza Motorsport 4 places it on its own cars, just above the windscreen's base.",
+      "rev": 12,
+      "rev_note": "The backfire flames now come out of the exhaust pipes.",
+      "exhaust_points": "source",
+      "exhaust_points_why": "The backfire batch for 0.7.9 (the standing check): the port kept its donor R8 V10's two points (+-0.675, 0.218, 2.099) at the bumper's corners, where the NSX has no pipe. The NSX's four tips sit in a row in the middle, at x +-0.040 and +-0.111, ending at z 2.149 / 2.147. FM2023's own carLocator_Exhaust_<n> markers, checked against the LOD0 tips (pictures): x +-0.037..+-0.110, y 0.107, z 2.146: in the four tips, nearest the rear",
       "black_insides": true,
       "black_insides_why": "FM4 culls back faces and this car's source bumpers are single-sided with nothing behind their intakes: the offline survey found 4 pixels of ground through or inside the bumper zones (front bumper 1, rear bumper 0, other parts 3; seven 400 x 225 views; the installed rev)",
       "ride_floor": true,
@@ -285,9 +287,11 @@
       "hood_camera": {"CamHoodHeightOffset": 0.5130, "CamHoodZOffset": 0.3518},
       "hood_camera_why": "FM4's own placement over the built windscreen's base (fm23car windscreen_base: 0.215 m above it, 0.029 m behind it, the median of FM4's own cars). The donor's pair (0.5900 / 0.1600) sat 0.292 m over and 0.221 m behind this windscreen's base, outside FM4's band. Every other older port outside the band takes FM4's placement",
       "signed_off": true,
-      "signed_off_why": "Frozen; changed since for the ride floor on the frozen ports that clip at full lowering, rev 5, and for the reversing lamps per car (material_overrides; the rear fog lamp dark, unlit_lamp_channels), rev 7. Frozen again: converter changes leave it byte-identical",
-      "rev": 9,
-      "rev_note": "The bonnet camera now sits where Forza Motorsport 4 places it on its own cars, just above the windscreen's base.",
+      "signed_off_why": "Frozen again: converter changes leave it byte-identical. Changed): the reversing lamps per car (material_overrides; the rear fog lamp dark, unlit_lamp_channels), rev 7. Frozen again: converter changes leave it byte-identical Changed), rev 10: its own backfire points (exhaust_points), only the LOD1-5 model's point records changed. Frozen again: converter changes leave it byte-identical",
+      "rev": 10,
+      "rev_note": "The backfire flames now come out of the exhaust pipes.",
+      "exhaust_points": "source",
+      "exhaust_points_why": "The backfire batch for 0.7.9 (the standing check): the port kept its donor Cayman R's two points (+-0.055, 0.219, 2.064), 9 cm inside the GTS's tips. Its twin centre tips end at (+-0.049, 0.175), z 2.153. FM2023's own carLocator_Exhaust_<n> markers, checked against the LOD0 tips (pictures): (+-0.047, 0.160, 2.154), in each tip, nearest the rear",
       "black_insides": true,
       "black_insides_why": "FM4 culls back faces and this car's source bumpers are single-sided with nothing behind their intakes: the offline survey found 756 pixels of ground through or inside the bumper zones (front bumper 755, rear bumper 1, other parts 0; seven 400 x 225 views; the installed rev)",
       "ride_floor": true,
@@ -752,9 +756,11 @@
       "brake_decals": false,
       "brake_decals_why": "as brake_labels",
       "signed_off": true,
-      "signed_off_why": "Changed for the reversing lamps per car (material_overrides), rev 8. Frozen again: converter changes leave it byte-identical",
-      "rev": 10,
-      "rev_note": "The bonnet camera now sits where Forza Motorsport 4 places it on its own cars, just above the windscreen's base.",
+      "signed_off_why": "Changed): the reversing lamps per car (material_overrides), rev 8. Frozen again: converter changes leave it byte-identical Changed), rev 11: its own backfire points (exhaust_points), only the LOD1-5 model's point records changed. Frozen again: converter changes leave it byte-identical",
+      "rev": 11,
+      "rev_note": "The backfire flames now come out of the exhaust pipes, and the rear wing and front louvres move as in Forza Motorsport: the wing rises as an air brake when braking hard at speed.",
+      "exhaust_points": "source",
+      "exhaust_points_why": "The backfire batch for 0.7.9 (the standing check): the port kept its donor Aventador's two points (+-0.055, 0.212, 2.321), 12 cm inside the ONE's tail. Its exhaust is one outlet in the middle (x +-0.075), ending at z 2.445. FM2023's own carLocator_Exhaust_<n> markers, checked against the LOD0 tips (pictures): (0, 0.245, 2.457), in the outlet, nearest the rear: one point",
       "black_insides": true,
       "black_insides_why": "FM4 culls back faces and this car's source bumpers are single-sided with nothing behind their intakes: the offline survey found 2008 pixels of ground through or inside the bumper zones (front bumper 1783, rear bumper 0, other parts 225; seven 400 x 225 views; the installed rev)",
       "floor_clear_wheels": true,
@@ -873,7 +879,7 @@
       "part_map": {"trunkbadge_a": "winga"},
       "part_map_why": "FM2023 hangs the rear badge on the wing's bone (trunkBadge_a: bonewing): on `trunk` it would stay behind, floating, when the wing rises",
       "moving_parts": {
-        "about": "FM2023's rig and motions in FM4's files (fm23rig.py): the wing in its six moving groups (FM4's own part names of that kind: the Veyron's winga_arm, _lower, _piston, the MP4-12C's _suspension) and the eight fender louvres, each its own part. FM2023's switch speeds are in its game code, so the wing and louvres use the speeds the wing had on the donor's trigger (up at 50 mph, down below 35); the airbrake's are FM2023's own (Animations\\MER_AMGOne_21.gsf: on at 60 mph with brake 0.5, off below 40 mph or brake 0.4)",
+        "about": "FM2023's rig and motions in FM4's files (fm23rig.py): the wing in its six moving groups (FM4's own part names of that kind: the Veyron's winga_arm, _lower, _piston, the MP4-12C's _suspension) and the eight fender louvres, each its own part. FM2023's switch speeds are in its game code, so the wing and louvres use the speeds the wing had on the donor's trigger (up at 50 mph, down below 35); the airbrake's are FM2023's own (Animations\\MER_AMGOne_21.gsf: on at 60 mph with brake 0.5, off below 40 mph or brake 0.4) Triggers FM2023's own rules read from its .gsf (to the aero revisit; knowledge forza\\fm4-granny-animation.md): FM2023's graph has a race-mode set (input 'mode' == 1: wing and louvres up; FM4 has no drive mode) and a speed set, used here: the rear wing is an air brake on wing_open (Airbrake / Disengage: up at 60 mph or more with the brake at half or more, down under 40 mph or at brake 0.4 or less), the louvres open between 60 and 130 mph while the brake is under half and close at 40 mph or less. The highSpeed_open pose stays in the files but no trigger plays it (FM2023's graph never does). Before: the wing up from 50 mph, down below 35, the highSpeed pose on hard braking; the louvres 50 / 35.",
         "source": "MER_AMGOne_21",
         "lod1_copies": true,
         "lod1_copies_why": "the wing's two pistons (boneWingPiston_001 / 002) are LOD0-only meshes, so they were missing from the lower-LOD file and never moved (FM4 moves only parts that file has): they stayed inside the deck when the wing rose. Found with the hybrid hypercar ; on: (amg_pistons_sheet.png)",
@@ -931,15 +937,49 @@
             "default": "Off",
             "states": {
               "Off": [
-                {"target": "Up", "animation": "Off_to_Up", "duration": 1.0, "when": [["SpeedMPH", "GreaterOrEqual", 50.0]]}
+                {
+                  "target": "Up",
+                  "animation": "Off_to_Up",
+                  "duration": 0.4,
+                  "when": [
+                    [
+                      "SpeedMPH",
+                      "GreaterOrEqual",
+                      60.0
+                    ],
+                    [
+                      "BrakeInput",
+                      "GreaterOrEqual",
+                      0.5
+                    ]
+                  ]
+                }
               ],
               "Up": [
-                {"target": "Off", "animation": "Up_to_Off", "duration": 1.0, "when": [["SpeedMPH", "StrictlyLess", 35.0]]},
-                {"target": "Air", "animation": "Up_to_Air", "duration": 1.0, "when": [["SpeedMPH", "GreaterOrEqual", 60.0], ["BrakeInput", "GreaterOrEqual", 0.5]]}
-              ],
-              "Air": [
-                {"target": "Up", "animation": "Air_to_Up", "duration": 1.0, "when": [["BrakeInput", "StrictlyLess", 0.4]]},
-                {"target": "Up", "animation": "Air_to_Up", "duration": 1.0, "when": [["SpeedMPH", "StrictlyLess", 40.0]]}
+                {
+                  "target": "Off",
+                  "animation": "Up_to_Off",
+                  "duration": 0.4,
+                  "when": [
+                    [
+                      "BrakeInput",
+                      "LessOrEqual",
+                      0.4
+                    ]
+                  ]
+                },
+                {
+                  "target": "Off",
+                  "animation": "Up_to_Off",
+                  "duration": 0.75,
+                  "when": [
+                    [
+                      "SpeedMPH",
+                      "StrictlyLess",
+                      40.0
+                    ]
+                  ]
+                }
               ]
             }
           },
@@ -948,10 +988,42 @@
             "default": "Closed",
             "states": {
               "Closed": [
-                {"target": "Open", "animation": "Closed_to_Open", "duration": 1.0, "when": [["SpeedMPH", "GreaterOrEqual", 50.0]]}
+                {
+                  "target": "Open",
+                  "animation": "Closed_to_Open",
+                  "duration": 1.0,
+                  "when": [
+                    [
+                      "SpeedMPH",
+                      "GreaterOrEqual",
+                      60.0
+                    ],
+                    [
+                      "SpeedMPH",
+                      "StrictlyLess",
+                      130.0
+                    ],
+                    [
+                      "BrakeInput",
+                      "StrictlyLess",
+                      0.5
+                    ]
+                  ]
+                }
               ],
               "Open": [
-                {"target": "Closed", "animation": "Open_to_Closed", "duration": 1.0, "when": [["SpeedMPH", "StrictlyLess", 35.0]]}
+                {
+                  "target": "Closed",
+                  "animation": "Open_to_Closed",
+                  "duration": 1.0,
+                  "when": [
+                    [
+                      "SpeedMPH",
+                      "LessOrEqual",
+                      40.0
+                    ]
+                  ]
+                }
               ]
             }
           }
@@ -1197,11 +1269,13 @@
       "brake_decals": false,
       "brake_decals_why": "as brake_labels",
       "signed_off": true,
-      "signed_off_why": "Frozen; changed since for the ride height raise_m and the ride floor, rev 7. Frozen again: converter changes leave it byte-identical",
+      "signed_off_why": "Frozen: converter changes leave it byte-identical. Rev 12: its own backfire points (exhaust_points), only the LOD1-5 model's point records changed",
       "brake_badge_fixes": false,
       "brake_badge_fixes_why": "frozen before the calliper badge fixes (fm23car brake_badge_fixes): kept as frozen",
-      "rev": 11,
-      "rev_note": "The bonnet camera now sits where Forza Motorsport 4 places it on its own cars, just above the windscreen's base.",
+      "rev": 12,
+      "rev_note": "The backfire flames now come out of the exhaust pipes.",
+      "exhaust_points": "source",
+      "exhaust_points_why": "The backfire batch for 0.7.9 (the standing check): the port kept its donor Evora's two points (+-0.05, 0.153, 2.046) in the middle under the tail, where the Emira has no pipe. Its two tips end at (+-0.421, 0.213), z 2.177. FM2023's own carLocator_Exhaust_<n> markers, checked against the LOD0 tips (pictures): (+-0.427, 0.213, 2.158), 2 cm inside each tip, nearest the rear",
       "brakes_on_axle": true,
       "brakes_on_axle_why": "The Jesko's calliper wobble. FM2023's data places the discs off their wheels' axes (built disc centres front 13.1 / 7.4 mm, rear 4.0 / 7.0 mm off); FM4 spins the disc about the axle, so it swung under its fixed calliper. Rotor and calliper moved together onto the axle (the calliper's place on its disc unchanged); only the eight brake files change",
       "black_insides": true,
@@ -1441,8 +1515,10 @@
       "dash_why": "the Huracan's cluster is a screen: FM2023's page UI\\LAM_HuracanP_18.xaml converted into an FM4 scene (xamldash.py)",
       "colours": "fm2023",
       "colours_why": "FM2023's own factory paints for the Performante (ManufacturerColors.bin, fm23car.factory_colours), the rule",
-      "rev": 7,
-      "rev_note": "The bonnet camera sits lower and further forward, so a strip of the bonnet shows.",
+      "rev": 8,
+      "rev_note": "The backfire flames now come out of the exhaust pipes.",
+      "exhaust_points": "source",
+      "exhaust_points_why": "The backfire batch for 0.7.9 (the standing check): the port kept its donor Gallardo Superleggera's two points (+-0.570, 0.245, 2.086) low at the bumper's sides, where the Performante has no pipe. Its two pipes sit high, ending at (+-0.354, 0.433), z 2.222. FM2023's own carLocator_Exhaust_<n> markers, checked against the LOD0 tips (pictures): (+-0.352, 0.432, 2.251), 3 cm past each mouth, nearest the rear",
       "brakes_on_axle": true,
       "brakes_on_axle_why": "(found on the Jesko): the rear discs sit 13.1 / 8.1 mm off their wheels' axes in FM2023's data and swung under their callipers in motion; rotor and calliper moved together onto the axle. The front discs are 0.02 mm off: the key moves them that much (their files' bytes change, nothing visible); only the eight brake files change",
       "black_insides": true,
@@ -1650,14 +1726,16 @@
       "media": "CHE_Corvette_20",
       "hood_camera": {"CamHoodHeightOffset": 0.4270, "CamHoodZOffset": 0.5295},
       "hood_camera_why": "FM4's own placement over the built windscreen's base (fm23car windscreen_base: 0.215 m above it, 0.029 m behind it, the median of FM4's own cars). The donor's pair (0.4300 / 0.4000) sat 0.218 m over and 0.159 m behind this windscreen's base, outside FM4's band. Every other older port outside the band takes FM4's placement",
-      "rev": 6,
-      "rev_note": "The bonnet camera now sits where Forza Motorsport 4 places it on its own cars, just above the windscreen's base.",
+      "rev": 7,
+      "rev_note": "The backfire flames now come out of the exhaust pipes.",
+      "exhaust_points": [[-0.7915, 0.201, 2.218], [-0.6775, 0.2, 2.256], [0.6775, 0.2, 2.256], [0.7915, 0.201, 2.218]],
+      "exhaust_points_why": "The backfire batch for 0.7.9 (the standing check): the port kept its donor 458 Italia's two points (+-0.108, 0.226, 2.260) in the middle of the diffuser, where the C8 has no pipe. The C8's four tips sit two a side: inner (+-0.678, 0.200) ending at z 2.246, outer (+-0.792, 0.201) ending at z 2.208 (q_tips4.py, the tip pieces' boxes). FM2023's markers sit 6-7 cm behind the mouths (z 2.313 / 2.266), so measured points: each tip's centre 1 cm past its mouth; all nearest the rear",
       "stripe_badges_cut": true,
       "stripe_badges_cut_why": "Its 9 StripeColors rows (stripe_schemes) tint every opaque texel the paint shader shows, its emblems baked on the paint too (Corvette_086); the LOD0 badges now go on the cut-out badge material, which takes no tint. A change to a frozen car",
       "black_insides": true,
       "black_insides_why": "FM4 culls back faces and this car's source bumpers are single-sided with nothing behind their intakes: the offline survey found 17 pixels of ground through or inside the bumper zones (front bumper 1, rear bumper 16, other parts 0; seven 400 x 225 views; the installed rev)",
       "signed_off": true,
-      "signed_off_why": "(rebuilt byte-identical to the installed pack first); the badge fix (rev 3, installed) looked at; released in the Mid-engine Madness Launch Pack, frozen at rev 3",
+      "signed_off_why": "(rebuilt byte-identical to the installed pack first); the badge fix (rev 3, installed) looked at; released in the Mid-engine Madness Launch Pack, frozen at rev 3 Changed), rev 7: its own backfire points (exhaust_points), only the LOD1-5 model's point records changed. Frozen again: converter changes leave it byte-identical",
       "name": "2020 Chevrolet Corvette Stingray",
       "game": "fm2023",
       "source": "che_corvette_20",

@@ -92,6 +92,7 @@
 
 #include "game/achievements_menu.h"
 #include "game/guest_call.h"
+#include "game/my_profile_stats.h"
 #include "game/page_jump_menu.h"
 
 REXCVAR_DEFINE_BOOL(fm4_page_jump, true, "FM4",
@@ -345,12 +346,15 @@ REX_HOOK_RAW(sub_822D0AC8) {
 
 // A CMenuCtrl's input (My Profile's columns): a jump in the column shown, kept by the menu as its own step's.
 REX_HOOK_RAW(sub_8263EA88) {
-  const uint32_t menu = ctx.r3.u32, input = ctx.r4.u32;
+  const uint32_t menu = ctx.r3.u32, input = ctx.r4.u32, caller = uint32_t(ctx.lr);
   // My Profile's ACHIEVEMENTS column: up / down taken from the empty column list first.
   fm4::achievements_menu::OnMenuInput(ctx, base, menu, input);
+  // My Profile's MY STATS / OPPONENTS: whether the menu acts on A, for its stats list's input after it.
+  fm4::my_profile_stats::BeforeMenuInput(ctx, base, caller, input);
   const uint32_t list = REXCVAR_GET(fm4_page_jump) ? MenuList(base, menu) : 0;
   if (!list) {
     __imp__sub_8263EA88(ctx, base);
+    fm4::my_profile_stats::AfterMenuInput(caller, input, (ctx.r3.u32 & 0xFF) != 0);
     return;
   }
   const int64_t now = NowMs();
@@ -362,14 +366,18 @@ REX_HOOK_RAW(sub_8263EA88) {
     Jump(g, list, l, press.direction, "a menu");
     MenuKeepsFocus(g, menu, list);
     ctx.r3.u64 = 1;  // handled
+    fm4::my_profile_stats::AfterMenuInput(caller, input, false);  // a jump, no activate
     return;
   }
   __imp__sub_8263EA88(ctx, base);
+  fm4::my_profile_stats::AfterMenuInput(caller, input, (ctx.r3.u32 & 0xFF) != 0);
 }
 
 // The list control's input: a jump back or on for LB / RB in a vertical list where they are free.
 REX_HOOK_RAW(sub_82638DE0) {
   const uint32_t list = ctx.r3.u32, input = ctx.r4.u32, caller = uint32_t(ctx.lr);
+  // My Profile's stats list (MY STATS / OPPONENTS): no second activate for the A its menu acted on.
+  fm4::my_profile_stats::BeforeListInput(ctx, base, caller, input);
   // A menu's column list is the menu's (above); FM4's own fast scroll pages its list itself.
   if (!list || !REXCVAR_GET(fm4_page_jump) || caller == kMenuInputToList ||
       (Load32(base, list + kController) != 0 && !REXCVAR_GET(fm4_page_jump_log))) {

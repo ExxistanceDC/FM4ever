@@ -227,6 +227,8 @@ std::string NeededByText(const PackNeeds& n);
 
 // "Forza Motorsport 3" etc. for a game key.
 const char* GameName(std::string_view game);
+// The short name on Optional content's tabs: "FM4", "FM3", "FH2 F&F", "FM 2023" ...
+const char* GameShortName(std::string_view game);
 uint32_t GameTitleId(std::string_view game);
 
 // The disc source every ported car of a donor game is converted with ("fm3.disc1", "fh1.disc"; Forza Motorsport

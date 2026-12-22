@@ -1,5 +1,6 @@
 // The one-off re-rate of every owned car at the first profile load after the
-// TIRE GRIP fix (made cheaper, resumable and shown, 16.8). See rerate.cpp.
+// TIRE GRIP fix (made cheaper, resumable and shown, 16.8), and one more of
+// the owned copies of ports trimmed into R1 later (16.10). See rerate.cpp.
 #pragma once
 
 #include <cstdint>

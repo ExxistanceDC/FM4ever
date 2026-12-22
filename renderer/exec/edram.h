@@ -404,6 +404,9 @@ class Edram {
   bool direct_ = true, direct_copies_ = true;  // noted clears; direct resolves
   // FM4_DEBUG_LAZY_SCENE_CLEAR=0 (test aid): oversized targets' resolve clears done at once, as before.
   bool lazy_clears_ = true;
+  // FM4_DEBUG_GROW_OVERSIZED_CLEARS=0 (test aid): a resolve clear of an oversized target reaching rows its
+  // resource does not hold leaves it at its size, as before (ClearOversized).
+  bool grow_oversized_clears_ = true;
   // SetOversized: the oversized targets seen (their bases cap each other's tracked tiles).
   std::vector<RenderTarget*> oversized_targets_;
   // The one-pass scene's own rows shared: a 2x surface
@@ -445,9 +448,10 @@ class Edram {
   gfx::Ref<gfx::Resource> own_rows_;  // made at the first hand-over, the EDRAM buffer's size
   gfx::ResourceState own_rows_state_ = gfx::ResourceState::kUnorderedAccess;
   uint64_t own_serial_ = 0;
-  // A resolve clear of an oversized target's span: a host clear of all of it (false: not one).
+  // A resolve clear of an oversized target's span (`span_rows` tile rows from its base): a host clear of
+  // all of it (false: not one).
   bool ClearOversized(gfx::CommandList* list, const rex::graphics::draw_util::ResolveEdramInfo& edram_info,
-                      uint32_t span_base, uint32_t value);
+                      uint32_t span_base, uint32_t span_rows, uint32_t value);
   gfx::Ref<gfx::PipelineLayout> direct_root_signature_;  // b0 constants, table t0-t1 + u0
   // By [shader][depth][msaa], at this model's scale (made at first use); the HOST_DEST ones by
   // [kind 0, 1, 6 as 0-2][depth][msaa], their layout with 4 more constants and u1.

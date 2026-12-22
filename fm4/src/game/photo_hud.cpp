@@ -16,7 +16,8 @@
 //     FM4's own again (RETURN_FROM_FULLSCREEN). The clean view ends the moment FM4's view does (the state read
 //     before and after the game handles the input: START, B, a photo), while A is held (back once A is let go
 //     with no photo), and with the cycle when another screen takes the input or the photo screen stops getting
-//     it, so the frames of a photo or a Big Shot are drawn as without this.
+//     it, so the frames of a photo or a Big Shot are drawn as without this. Ended by FM4's own return to its
+//     overlay, the reticle stays out of the frames drawn until they reach that return (Skip's `returning`).
 //   - The prompt: START with the game's own HelpButtons IDS_HideUI ("HIDE UI", in every language) in the
 //     photo screen's help bar (+1628) while START does something there (states 0 and 2), last in the row. The
 //     game builds the bar with A, B, X, Y and RB (sub_825B78A0) and puts X, Y and RB back after a photo
@@ -95,22 +96,27 @@ bool PhotoScreen(const uint8_t* base, uint32_t screen) {
   return vtable == kIngameVtable || vtable == kShowroomVtable;
 }
 
-void Skip(bool on) {
+// `returning`: the skip ends with the game's own return to its overlay (RETURN_FROM_FULLSCREEN). The frames
+// still on their way to the screen draw the reticle at full opacity until the scene's DEFAULT slide reaches
+// them, which takes the reticle away and fades it in after the overlay; the executor keeps those frames'
+// reticle out (renderer\exec\hud.h g_photo_return), so it comes back with the HUD, not on its own first.
+void Skip(bool on, bool returning = false) {
   if (g_skip.exchange(on, std::memory_order_relaxed) == on) return;
+  if (!on && returning) renderer::exec::g_photo_return.store(true, std::memory_order_relaxed);
   renderer::exec::g_photo_full_screen.store(on, std::memory_order_relaxed);
 }
 
-void Clean(bool on, const char* why) {
+void Clean(bool on, const char* why, bool returning = false) {
   if (g_clean.exchange(on, std::memory_order_relaxed) == on) return;
   REXLOG_INFO("[photo hud] the clean view {} ({})", on ? "on: the reticle left out too" : "off", why);
-  if (!on) Skip(false);
+  if (!on) Skip(false, returning);
 }
 
 // The photo screen with the input, `state` its state now: the clean view lasts while FM4's full-screen view
 // does; the skip also waits while A is held (a photo or the Big Shot's box).
 void Update(uint32_t state) {
   if (state != kStateFullScreen) {
-    Clean(false, "FM4's view ended");
+    Clean(false, "FM4's view ended", true);
     return;
   }
   if (!g_clean.load(std::memory_order_relaxed)) return;
@@ -216,8 +222,8 @@ void AfterInput(uint8_t* base, uint32_t screen) {
   if (!PhotoScreen(base, screen)) return;
   const uint32_t state = Load32(base, screen + kState);
   if (state == kStateFullScreen && g_photo.last_state != kStateFullScreen) g_photo.full_at = Clock::now();
-  // The game left its full-screen view in this hand-over (START, B, a photo): the reticle back now.
-  if (state != kStateFullScreen) Clean(false, "FM4's view ended");
+  // The game left its full-screen view in this hand-over (START, B, a photo): the reticle back with its HUD.
+  if (state != kStateFullScreen) Clean(false, "FM4's view ended", true);
 }
 
 }  // namespace fm4::photo_hud

@@ -9,7 +9,7 @@ FM4_TRACK_CHECK=1 runs both and raises on any difference (the proof runs).
 """
 import os
 
-VERSION = 6
+VERSION = 7
 XDS_KINDS = {"dxt1": 0, "dxt3": 1, "dxt5": 2, "dxn": 3, "dxt5a": 4, "dxt3a": 5}
 CHECK = bool(os.environ.get("FM4_TRACK_CHECK"))
 _lib = None
@@ -84,6 +84,8 @@ def lib():
                     native.fm4track_bake_ids.argtypes = [p, p, p, i64, C.c_double, C.c_double, C.c_double, i64, i64, p, p, p, p]
                     native.fm4track_bake_reach.restype = i
                     native.fm4track_bake_reach.argtypes = [p, p, p, i64, i64, i64, C.c_double, p]
+                    native.fm4track_place_insts.restype = i
+                    native.fm4track_place_insts.argtypes = [p, i64, p, p, p, p, p, p, p]
                     _lib = native
                     _why = None
             except AttributeError as e:
@@ -576,6 +578,37 @@ def pvs_models(data, at, nm):
     return models, end.value
 
 
+def place_insts(rec, model, R, pos, lo=None, hi=None):
+    """fm1env.place_records' records ((n, 68) uint8) and, with lo / hi, place_boxes' boxes ((n, 6)); or None."""
+    L = lib()
+    if L is None or len(rec) != 68:
+        return None
+    import numpy as np
+    n = len(model)
+    md = np.ascontiguousarray(model, np.uint16).reshape(-1)
+    Rr = np.ascontiguousarray(R, np.float64).reshape(-1)
+    P = np.ascontiguousarray(pos, np.float64).reshape(-1)
+    if len(md) != n or len(Rr) != 9 * n or len(P) != 3 * n:
+        return None
+    out = np.zeros((max(n, 1), 68), np.uint8)
+    box = None
+    if lo is not None:
+        A = np.ascontiguousarray(lo, np.float64).reshape(-1)
+        B = np.ascontiguousarray(hi, np.float64).reshape(-1)
+        if len(A) != 3 * n or len(B) != 3 * n:
+            return None
+        box = np.zeros((max(n, 1), 6))
+    if n == 0:
+        return (out[:0], None if box is None else box[:0])
+    rc = L.fm4track_place_insts(bytes(rec), n, md.ctypes.data, Rr.ctypes.data, P.ctypes.data,
+                                None if box is None else A.ctypes.data, None if box is None else B.ctypes.data,
+                                out.ctypes.data, None if box is None else box.ctypes.data)
+    if rc != 0:
+        return None
+    _count("place_insts")
+    return out, box
+
+
 def encode_color_blocks(rgb):
     """homespace_floor.encode_color_blocks's (n, 8) uint8, or None: (n, 16, 3) float64 blocks."""
     L = lib()
@@ -737,6 +770,19 @@ def selftest(rounds=300, seed=14):
         encode_dxt1a_holes(rgb, a)
         fm1env._encode_dxt1a_holes_py(rgb, b)
         same(f"encode_dxt1a_holes {n} kind {kind}", True, same_array(a, b))
+    # placed instance records (fm1env): halves at every scale (ties, subnormals, overflow), the boxes
+    for r in range(max(1, rounds // 10)):
+        n = int(g.integers(0, 300))
+        rec = bytes(g.integers(0, 256, 68, dtype=np.uint8))
+        model = g.integers(0, 65536, n)
+        R = g.normal(0, 1, (n, 9)) * np.exp2(g.integers(-30, 20, (n, 9)))
+        R[: n // 4] = np.float16(g.normal(0, 1, (n // 4, 9))).astype(np.float64) * (1 + 2.0 ** -11)   # ties
+        pos = g.normal(0, 500, (n, 3))
+        lo = g.normal(0, 5, (n, 3))
+        hi = lo + g.random((n, 3)) * 10
+        got = place_insts(rec, model, R, pos, lo, hi)
+        same(f"place_insts {n}", True, got is not None and same_array(got[0], fm1env.place_records_py(rec, model, R, pos))
+             and same_array(got[1], fm1env.place_boxes_py(R, pos, lo, hi)))
     # tangents (rmb_convert), point to triangle and the backings' first pass (fm1env)
     import rmb_convert
     for r in range(max(1, rounds // 10)):

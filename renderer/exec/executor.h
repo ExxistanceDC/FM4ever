@@ -405,6 +405,7 @@ class Executor {
     hud_masks_.clear();
     hud_boxes_last_.swap(hud_boxes_);
     hud_boxes_.clear();
+    PhotoReturnFrame();
     toast_panels_.clear();
     toast_last_ = toast_now_;
     toast_rect_last_ = toast_rect_;
@@ -1606,8 +1607,14 @@ class Executor {
   bool ToastPart(const DrawInput& input, const rex::graphics::DxbcShader& vs, const HudShader& hud,
                  const rex::graphics::draw_util::Scissor& scissor);
   bool ToastKey(const DrawInput& input);
-  // Photo mode's focus reticle: a HUD draw of UI4\HUD\Photomode_Focus_Reticle (dealership.cpp).
-  bool PhotoReticle(const DrawInput& input);
+  // Photo mode's focus reticle: a HUD draw of UI4\HUD\Photomode_Focus_Reticle (dealership.cpp);
+  // `exact`: its texture's bytes checked too (the overlay drawn around it).
+  bool PhotoReticle(const DrawInput& input, bool exact = false);
+  // hud.h g_photo_return at a frame's end: cleared after a whole frame without the reticle (dealership.cpp).
+  void PhotoReturnFrame();
+  bool photo_reticle_in_frame_ = false;
+  uint32_t photo_return_frames_ = 0;
+  std::map<std::pair<uint32_t, uint64_t>, bool> photo_reticle_cache_;
   std::vector<HudRect> toast_panels_;
   bool toast_now_ = false, toast_last_ = false, toast_open_ = false;
   HudRect toast_rect_{}, toast_rect_last_{};
@@ -2222,6 +2229,9 @@ class Executor {
   bool vignette_ = true;
   // Test aid (g_draw_only_vertices): the scene's clear quad's registers, blending to black.
   std::unique_ptr<rex::graphics::RegisterFile> clear_black_regs_;
+
+
+
   // Test aid (g_debug_tint_shaders): a tinted draw's registers (its blending replaced).
   std::unique_ptr<rex::graphics::RegisterFile> debug_tint_regs_;
   std::unique_ptr<rex::graphics::RegisterFile> wheel_patch_regs_;  // FM4_DEBUG_WHEEL_B0

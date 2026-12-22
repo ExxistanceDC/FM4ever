@@ -1211,7 +1211,16 @@ void Pipelines::Sync() {
   Enqueue(queued, start, false, later);
 }
 
-void Pipelines::Enqueue(const std::vector<Entry*>& queued, Clock::time_point start, bool front,
+bool Pipelines::LikelyQueuedLocked() const {
+  for (uint32_t c = 0; c < 2; ++c) {
+    for (const std::deque<Entry*>& queue : queues_[c]) {
+      if (!queue.empty()) return true;
+    }
+  }
+  return false;
+}
+
+void Pipelines::Enqueue(const std::vector<Entry*>& queued, Clock::time_point start, bool urgent,
                         const std::vector<Entry*>& later) {
   {
     std::lock_guard lock(queue_mutex_);
@@ -1222,16 +1231,16 @@ void Pipelines::Enqueue(const std::vector<Entry*>& queued, Clock::time_point sta
         precompile_total_ = 0;
         precompile_seconds_.store(0, std::memory_order_relaxed);
       }
-      if (!queued.empty() && !likely_in_flight_ && queues_[0][0].empty() &&
-          queues_[0][1].empty() && queues_[0][2].empty()) {
+      if (!queued.empty() && !likely_in_flight_ && !LikelyQueuedLocked()) {
         likely_start_ = start;  // the likely keys' queue starts again
       }
       precompile_total_ += uint32_t(count);
       precompile_remaining_.fetch_add(uint32_t(count), std::memory_order_acq_rel);
+      for (Entry* entry : queued) entry->urgent = urgent;
       for (Entry* entry : later) entry->later = 1;
-      std::deque<Entry*>& likely = queues_[0][0];
-      likely.insert(front ? likely.begin() : likely.end(), queued.begin(), queued.end());
-      queues_[1][0].insert(queues_[1][0].end(), later.begin(), later.end());
+      std::deque<Entry*>& likely = queues_[urgent ? 0 : 1][0];
+      likely.insert(likely.end(), queued.begin(), queued.end());
+      queues_[2][0].insert(queues_[2][0].end(), later.begin(), later.end());
       queued_ += count;
     }
   }
@@ -1261,7 +1270,7 @@ void Pipelines::Enqueue(const std::vector<Entry*>& queued, Clock::time_point sta
 
 Pipelines::Entry* Pipelines::PopLocked(uint32_t& stage) {
   if (!queued_) return nullptr;
-  for (uint32_t c = 0; c < 2; ++c) {
+  for (uint32_t c = 0; c < kQueueClasses; ++c) {
     for (stage = 0; stage < 3; ++stage) {
       std::deque<Entry*>& queue = queues_[c][stage];
       if (queue.empty()) continue;
@@ -1287,8 +1296,7 @@ void Pipelines::LikelyDoneLocked(const Entry* built) {
       likely_last_unit_ = Clock::now();
     }
   }
-  if (likely_in_flight_ || !queues_[0][0].empty() || !queues_[0][1].empty() ||
-      !queues_[0][2].empty() || !likely_built_) {
+  if (likely_in_flight_ || LikelyQueuedLocked() || !likely_built_) {
     return;
   }
   // FM4_DEBUG_PIPELINE_LOG, or the first few: every time the likely keys' queue runs empty.
@@ -1397,8 +1405,11 @@ void Pipelines::SetWorkersBoost(bool on) {
 uint32_t Pipelines::LikelyPending() {
   std::lock_guard lock(queue_mutex_);
   if (paused_ || stop_ || !threads_) return 0;
-  return uint32_t(queues_[0][0].size() + queues_[0][1].size() + queues_[0][2].size()) +
-         likely_in_flight_;
+  uint32_t queued = 0;
+  for (uint32_t c = 0; c < 2; ++c) {
+    for (const std::deque<Entry*>& queue : queues_[c]) queued += uint32_t(queue.size());
+  }
+  return queued + likely_in_flight_;
 }
 
 void Pipelines::WorkerMain() {
@@ -1439,7 +1450,7 @@ void Pipelines::WorkerMain() {
         // (Counted once a key brings no new unit: it then only links.)
         if (back == 2) deferred_.fetch_add(1, std::memory_order_relaxed);
         std::lock_guard lock(queue_mutex_);
-        queues_[entry->later][back].push_back(entry);
+        queues_[QueueClass(*entry)][back].push_back(entry);
         ++queued_;
         if (!entry->later) {
           if (back == 2) ++likely_deferred_;
@@ -1450,7 +1461,7 @@ void Pipelines::WorkerMain() {
       if (cover_first_ && stage < 2 && entry->brings_units.load(std::memory_order_relaxed)) {
         covering = true;  // its check claimed new units: they compile from here
         std::lock_guard lock(queue_mutex_);
-        ++cover_in_flight_[entry->later];
+        ++cover_in_flight_[QueueClass(*entry)];
       }
       uint8_t expected = kQueued;
       if (entry->status.compare_exchange_strong(expected, kBuilding, std::memory_order_acquire)) {
@@ -1476,7 +1487,7 @@ void Pipelines::WorkerMain() {
       bool wake = false;
       {
         std::lock_guard lock(queue_mutex_);
-        if (covering) wake = --cover_in_flight_[entry->later] == 0 && queued_;
+        if (covering) wake = --cover_in_flight_[QueueClass(*entry)] == 0 && queued_;
         if (!entry->later) LikelyDoneLocked(tried ? entry : nullptr);
       }
       if (wake) queue_wake_.notify_all();  // the keys put behind can go now

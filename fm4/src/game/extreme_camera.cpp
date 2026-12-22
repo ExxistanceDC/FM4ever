@@ -87,6 +87,9 @@
 #include "exec/hud.h"
 #include "game/benchmark.h"
 #include "game/guest_call.h"
+
+
+
 #include "game/photo_hud.h"
 
 REXCVAR_DEFINE_BOOL(fm4_extreme_camera, true, "FM4",
@@ -193,6 +196,20 @@ bool g_blocking = false;  // a host_input::HideFromGame held (under g_mutex)
 // Game thread: the label.
 uint32_t g_label = 0;
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 struct Vec {
   float x = 0, y = 0, z = 0;
 };
@@ -227,6 +244,9 @@ struct Pose {
   float limit_radius = kRoomRadius, limit_top = kCeiling, limit_floor = kFloor;
 };
 Pose g_pose;
+
+
+
 int64_t g_last_update = 0;
 uint16_t g_previous_buttons = 0;
 int64_t g_logged_at = 0;
@@ -243,6 +263,9 @@ void Axes(const Pose& p, Vec* x, Vec* y, Vec* z) {
 void TurnOff(const char* why) {
   std::lock_guard lock(g_mutex);
   if (!g_on.exchange(false)) return;
+
+
+
   renderer::exec::g_hide_hud_camera.store(false, std::memory_order_relaxed);  // the game's UI back
   if (g_blocking) {
     fm4::host_input::ShowToGame();  // what is still held stays hidden from the game until let go
@@ -259,6 +282,16 @@ float FloorAt(float r) {
 // Keeps the eye in the room; limits the game's own camera already passed are kept as they were
 // when this camera started, so starting never jumps.
 void Confine(Pose& p) {
+
+
+
+
+
+
+
+
+
+
   const float r = std::hypot(p.eye.x, p.eye.z);
   if (r > p.limit_radius) {
     p.eye.x *= p.limit_radius / r;
@@ -297,6 +330,9 @@ void TurnOn(const uint8_t* base, uint32_t params, uint32_t screen, Kind kind) {
     g_on_at = Ticks();
     g_on = true;
     // The game's UI hidden while on (its own flag, set once, exec\hud.h).
+
+
+
     renderer::exec::g_hide_hud_camera.store(true, std::memory_order_relaxed);
   }
   REXLOG_INFO("[extreme camera] on in the {} (screen {:08X}): eye {:.2f} {:.2f} {:.2f}, yaw {:.1f}, "
@@ -329,8 +365,11 @@ void Fly(Pose& p, const fm4::host_input::PadState& pad, float dt) {
   }
   const float yaw = p.yaw / kDeg;
   const Vec forward{std::sin(yaw), 0, std::cos(yaw)}, right{std::cos(yaw), 0, -std::sin(yaw)};
-  p.eye = p.eye + forward * (Stick(pad.left_y) * kMoveSpeed * dt) +
-          right * (Stick(pad.left_x) * kMoveSpeed * dt);
+  float speed = kMoveSpeed;
+
+
+
+  p.eye = p.eye + forward * (Stick(pad.left_y) * speed * dt) + right * (Stick(pad.left_x) * speed * dt);
   const float climb = (float(pad.right_trigger) - float(pad.left_trigger)) / 255.0f;
   p.eye.y += climb * std::abs(climb) * kClimbSpeed * dt;
   float fov_change = 0;
@@ -447,6 +486,40 @@ float FocusAtCentre(Vec eye, Vec dir) {
   return std::clamp(best, 0.3f, 50.0f);
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // Render thread: the focus while on.
 enum class Focus { kCar, kHeld };
 Focus g_focus_mode = Focus::kCar;
@@ -553,6 +626,9 @@ void OnInput(PPCContext& ctx, uint8_t* base, uint32_t screen) {
     reported = false;
     if (log) REXLOG_INFO("[extreme camera] none of its screens has the controller");
   }
+
+
+
   if (g_on) {
     if (!ours || g_focus.load(std::memory_order_relaxed) != g_on_screen) {
       TurnOff("its screen lost the controller");
@@ -577,6 +653,9 @@ void OnInput(PPCContext& ctx, uint8_t* base, uint32_t screen) {
 REX_EXTERN(__imp__sub_824BDCA0);
 REX_HOOK_RAW(sub_824BDCA0) {
   if (g_on.load(std::memory_order_relaxed)) return;
+
+
+
   __imp__sub_824BDCA0(ctx, base);
 }
 
@@ -594,6 +673,11 @@ REX_HOOK_RAW(sub_822A1930) {
   if (g_on.load(std::memory_order_relaxed) && ctx.r4.u32 && REXCVAR_GET(fm4_extreme_camera_focus)) {
     StoreFloat(base, ctx.r4.u32 + kFocalDistance, g_focal_distance.load(std::memory_order_relaxed));
   }
+
+
+
+
+
   __imp__sub_822A1930(ctx, base);
 }
 
@@ -648,11 +732,46 @@ REX_HOOK_RAW(sub_82985620) {
   __imp__sub_82985620(ctx, base);
   fm4::photo_hud::AfterInput(base, screen);
   OnInput(ctx, base, screen);
+
+
+
 }
 
 namespace fm4::extreme_camera {
 
 bool On() { return g_on.load(std::memory_order_relaxed); }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // In FREE LOOK the car view may take no input (its UI is hidden), so the screen is the last car view that had the
 // controller, still a car view (its vtable), with FREE LOOK on (+521 0), its 3D scene drawn within the last half
@@ -692,6 +811,71 @@ bool AutovistaHasInput() {
   return at && Ticks() - at <= Ms(300);
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 void OnMenuCamera(PPCContext& ctx, uint8_t* base, uint32_t params) {
   if (Load32(base, params + kViewportW) != 1280 || Load32(base, params + kViewportH) != 720) return;
   const int64_t now = Ticks();
@@ -701,7 +885,16 @@ void OnMenuCamera(PPCContext& ctx, uint8_t* base, uint32_t params) {
   const uint16_t pressed = uint16_t(pad.buttons & ~g_previous_buttons);
   g_previous_buttons = pad.buttons;
   using namespace rex::input;
-  if (!g_on) {
+  bool garage = false;  // flying in a room of the unreleased features
+
+
+
+
+
+
+
+  if (garage) {
+  } else if (!g_on) {
     if (!(pressed & X_INPUT_GAMEPAD_Y) || !REXCVAR_GET(fm4_extreme_camera)) return;
     const uint32_t screen = g_focus.load(std::memory_order_relaxed);
     const Kind kind = g_focus_kind.load(std::memory_order_relaxed);
@@ -720,6 +913,9 @@ void OnMenuCamera(PPCContext& ctx, uint8_t* base, uint32_t params) {
     return;
   }
   // The guest's frames come at 30 (or 60) a second; a stall is not a leap.
+
+
+
   const float dt = std::clamp(float(std::chrono::duration<double>(Clock::duration(now - g_last_update))
                                         .count()),
                               0.0f, 0.1f);
@@ -733,6 +929,9 @@ void OnMenuCamera(PPCContext& ctx, uint8_t* base, uint32_t params) {
     if (g_focus_mode == Focus::kCar) {
       g_focus_mode = Focus::kHeld;
       g_held_distance = FocusAtCentre(g_pose.eye, view);
+
+
+
     } else {
       g_focus_mode = Focus::kCar;
     }
@@ -740,8 +939,11 @@ void OnMenuCamera(PPCContext& ctx, uint8_t* base, uint32_t params) {
                                                    ? std::string("on the car")
                                                    : fmt::format("held at {:.2f} m", g_held_distance));
   }
-  g_focal_distance.store(g_focus_mode == Focus::kHeld ? g_held_distance : FocusOnCar(g_pose.eye, view),
-                         std::memory_order_relaxed);
+  float on_car = FocusOnCar(g_pose.eye, view);
+
+
+
+  g_focal_distance.store(g_focus_mode == Focus::kHeld ? g_held_distance : on_car, std::memory_order_relaxed);
   ClearFade(ctx, base);
   if (REXCVAR_GET(fm4_extreme_camera_log) && now - g_logged_at > Ms(1000)) {
     g_logged_at = now;

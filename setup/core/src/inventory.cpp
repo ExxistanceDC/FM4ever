@@ -425,6 +425,17 @@ const char* GameName(std::string_view game) {
   return "?";
 }
 
+const char* GameShortName(std::string_view game) {
+  if (game == "fm4") return "FM4";
+  if (game == "fm1") return "FM1";
+  if (game == "fm3") return "FM3";
+  if (game == "fh1") return "FH1";
+  if (game == "fh2") return "FH2 (360)";
+  if (game == "fh2ff") return "FH2 F&F (360)";
+  if (game == "fm2023") return "FM 2023";
+  return "?";
+}
+
 // The converters read the disc's database (a pack's patch applies over it) and, for Horizon's download
 // cars, the disc's audio tuning zips (hzbatch.py make_dlc_root); a pack or download alone converts nothing.
 // FM2023's car packs are made from the game's install folder (fm23car.py reads it in place).

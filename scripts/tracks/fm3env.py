@@ -39,6 +39,7 @@ What FM4 needs, and where each piece comes from (BORROWED = an FM4 stand-in, lis
   UI art           BORROWED placeholders (listed)
 """
 import argparse
+import base64
 import json
 import math
 import os
@@ -47,6 +48,7 @@ import shutil
 import sqlite3
 import struct
 import sys
+import zlib
 from collections import Counter, OrderedDict
 from pathlib import Path
 
@@ -238,6 +240,68 @@ ENVS = OrderedDict({
                           2175: "BLDG_Amfi_PTD02_LOD02_002", 2176: "BLDG_Amfi_PTB02_LOD01_003",
                           2177: "BLDG_Amfi_PTB02_LOD01_010", 2183: "BLDG_Amfi_PTB02_LOD02_010"},
         "stream_listed_sections": (60, 80),
+        # the palms (FM3's only VEG_Palm_ render objects, three levels each): every level listed wherever one is, so the
+        # level the game picks by the car's distance is there (GitHub issue 152: the island's palms blinked in and out
+        # at 7.9-8.15 km, 3 to 6 of 9 drawn at 650-860 m)
+        "level_lists": {32: "VEG_Palm_A_LOD00_001", 702: "VEG_Palm_A_LOD01_001", 701: "VEG_Palm_A_LOD02_001",
+                        33: "VEG_Palm_G_LOD00_003", 932: "VEG_Palm_G_LOD01_003", 844: "VEG_Palm_G_LOD02_003",
+                        34: "VEG_Palm_H_LOD00_003", 879: "VEG_Palm_H_LOD01_003", 891: "VEG_Palm_H_LOD02_003"},
+        # ... and the 9 palms on the island off the road at 4.15-4.35 km (118-274 m from the AI line; record x, z) drawn
+        # as their far card up to 2.4 km (FM3's 900 m: they popped in at 3.25 km, 890 m ahead; FM3 lists the cards out to
+        # 2.17 km), every level listed in the sections that list any of them, gaps of up to 16 sections bridged: listed
+        # from 0.85 to 9.4 km, the island behind the car at the start and in the cliffs at the end
+        "far_reach": {"positions": [(-1212.5, -1044.3), (-1221.0, -1039.9), (-1223.0, -1025.5), (-1283.2, -1051.0),
+                                    (-1279.2, -1038.5), (-1274.6, -1019.8), (-1261.0, -1006.0), (-1264.7, -1010.0),
+                                    (-1384.3, -972.0)],
+                      "reach": 2400.0, "bridge": 16},
+        # ... and every palm listed wherever it can be seen: FM3 starts naming some in open view (three on
+        # the headland at 1.8 km, 450 m ahead, from section 36 on; 34 such pops on a lap each way). The
+        # table: for each level of the 200 palms, the 50 m sections with a clear line from the road to the
+        # palm at the level's distances, made once with. "hold": palms without a far model keep their last
+        # one out to 2.4 km, and those without a middle one keep the near one until the far one takes over
+        "sight_lists": {"hold": 2400.0, "table": (
+            "c-oDce~cbQ8OLXD>FwN)_uUmtsq}c?H5y2WhEs#7a^8y}{IID+6h#n13n>JNa6|}1n!ejyL4pDS{t&D{lu9rVB>ap8&0A1f><<cpV4<+"
+            "K5a_kNcdrM1_ukvvah}=T+1cIMcig1(?&Z_x`#jG)GxN;sd&SGIzlRZj+&U^ei?+<~;YbUS2D&l&c_M?@$uB<qCq_Ii`E+Q@oXQFy3M-"
+            "qpgsHo}U?qLpTNb^aB03<Bk+t%btv?kIjaf0WR=%-yOl4(k>k3zqy7gQ4q(Qrckh)K;)In54Y!rRsQW^SF9y#<1-p#FqBz`CoWDqO<*&"
+            "*O)Yo7$6LIE*BDEchWDDnYC#@MenY@6T_wWx%Syd+17m0P!cZ5C%@3@F$TKL8~01=U#O8i^I+=l*RM3aJx>mShla#Rq>2z5rr#cTE|xX"
+            "!{3;vFM9KVt2jd(|>LM@+aAd=m2CRTD0Sey<%PrHb$l><nB29@3g$dF+w83BWg8LU$O|F0WBjQ?hJx=Uh`I3n9^bZgbRfYmf^@s2C<Rb"
+            "Km>|GPlqu@zP|IMx3M_Lgvbys1U?`sVzY!KLaj~?xo_vMRYHI$gaAo}G?~!fc0R2V0wkSBQXxQ?P!k543C-q^k6yh^C@C)<rc6l%uTH9"
+            "vZ|<6TOW`gc3U>jq+1kVNl1I+kb#NaS@(6_r<qb$W8|zL9l3l$KItmb%Bj@Z|C5b3gyMQPn0wf#J_B^s`*LC@bS~+(C5rmu)Bwb&m5k0"
+            "i)6jelkWFm435do5o=-oWB>5b+4g=t^sDfW?w@BzR`_PB3cq_P5t!phTct~ijj5<fQz$OZooVxykVi*H_#ZZ`g8JxH=UkwL5sqDB8ZMc"
+            "#Vz2Z9w{W(APciYBvi`tGS|!3zJ}Y4RVR+I@8ni8mR-k=5_qbugP3FCR1@+!yRn#L6Qtzw_`R!3r%DFKSN043hpkSf?yU%Uap_&Lf9%z"
+            "T~X{B3J=m@>WLQ{q&%8q|<o>NY+Z>xns}W(-|vOZ<6^EWRTPfohH>MCiSe9qu(F;R93PMAtGY+uDbi*pP0?`42czkTdBHBMR!fqpSY`u"
+            "NGjwLtrjEc^96UY$_gL~D=qi=nY269lEwj+`NYh5d%Y<vbfJ1k9HRz5x&~UqT3SGayimk+G>Sl1B_PQv#R?qiWCXc-)WrjG>)z!DN`=;"
+            "PBr8-;g;GQ&q@_X|_ny8#BSc8cAi5U|!2?J}h}2seMVgUNg4k^9P1<~P8VYsKNLQ*?_MSME6A~jzkem>UNDu-f6A{Uz4xYn%A1g-GKv6"
+            "_&SQ%1?h$2iVG!i6=NKYdgM_%+B%ki=MHX8DE9dzpnqL?IrC|2*$eM^g}Yp{-%Mx-Z*B}`M6I*LRQnF(Uoc|-wA-8lW5ZS4%%wC{G0x9"
+            "3gXI@1XoCJRJs-@Pj2k`EUTmE<Li^8!doUdXxzw^EW9GyeO)hl461KomlND1@H-_)AA{x&dS#pO%)!5DSemBu~(-38oq#Hq>E5Dh6(D`"
+            "S{!ALWl_gk_btxfDj-Gp<N$Ob}(8=>q%TBZ;Unyj|l-HOf{50SHhaU|LJ6#2n+6d2sVE}topLdDk>s+WF;z0VoKZ{p?^C2Z}D+qJDiBt"
+            "g+K#$$EMmoHsVc+BW$Kp#0aTvK&+^1X$s>PiMmEeyR;QkM<iCf$V$kp08+H#iB?um-Ba%F7|Zyj2X33eb(9>WX&PE4><<W*m_UQM4Tx2"
+            "D;TYXullX)LVMP|wQ3AxS!x%xsL3g!rK!#&Mx^_Bb?SVUEq5ld(A%SXQc_9q3nnB!kP@&7AwFqIeaOm^~AwcY?Cy#{I0#aQW2^k>tn*-"
+            "Mz=EXpAH5q72Xf*(0nXIHj%|qaBoSjifO6@2@9-lsA9z!u0j-+5v%_Eb~OrJ@SWquh#?Y};K+yFLdpyOiMB@Gk1RRF}IOBm!<7-`;9(J"
+            "=yq9Z(zMFb2GBpiWP;Zw+zW2upkkX^Gt2zE+0Rglnijv?mEpr+9HYG10S3$S)IuOSA3mUl57VNU|r;ytLbwgOCUJL?uFgdqU;Q=e)DP7"
+            "oDBcH0kaKh&968MUEz2hL(COR8{~{SXu4ehOyaW^K2176q_(0icR>KnadV1EM(MTQ?~FD^1GQ40~QZYZlOW{<;K|y`(YS6@?s!#Y5`)y"
+            "Y26g>NX7mcJvO@#;^d6XTlcWe)|Un=Z$K=lE`zHlU2XDgpFNe7SV6HBKr&Xw86ut*?)+p*;!7Y}0YqU1b(#h*Z@rior~r!CNj;}XpI~I"
+            "DGYM8;ETmRwNdaQVn_!8R$<C$y5K*Vx7eK6dj3fx{znB$vORS@~$I1>P-D_{}tW*gBq7VW^A+)LUEXK6lJS`A}{JJ0nNHPPQv>3!A(my"
+            "&6VVd1$)Pojo>%j^j)ZNpvM|&;=D<&Wcq1QT(8aTSbDa#8WMJuRZu<|2+s)C^oeWI1j>GS<|1w-c&h)5`&tFQNuu3~oe8<tsF<3BzWTR"
+            "}Y#Yq}@0!|xoG%p+la5rYOqvPy|T@AfaI?lyY`edb)3XSYNM5Q$J#`1$O)j>-xk3M=24TfV5ccx0>q!mY?h`lh*~EzAx%Ys#{F^V|z&g"
+            "al=I`R&}5Dum2!q4S7DGoZLMv#pmR{HjyFdiQs)94H38M%YR8#oa!JXxZ#qf)F59<ZDYZ04{Ci0I}msRtW+N%Hr-Q_oY!3q6?`32nf;D"
+            "yCoT;NNAJ^5hPuu;Ip;e_bRL~y++v>t?OD*?RurP`^)Y&3w!lm`}70dr7Gn2-4{(J)RInn*q#2^y>}3&m(a!C-eiast-CHMN8-FVM3*2"
+            "sdbs<bN(c~z5FlI#Nrg6bH<;M#)hVI=`6pD!;QW(jl-*hxa{T-Q13e<56|Do3MAXb5p`y39_Wb?5tUzG`V!=w6&C3W!A}e<M&LKs3b-<"
+            "u}QE*o}kBI)@{KXPqxE1i_$@x!c)ip~lW!dxmd|QHKHk;1}mSkn%LUh_2tAk@D2oewiNHT%bCM#8?2R%USv^ENdAG%Lp6=>AmhWsKTe%"
+            "liK9hO6~j)<28EzuW1xDb*GJr$fst+3fBJO9J^2oQ@OKMErq(vb!v7IMs@5UgC!iK#=f?2_Xas;cY)(kr{PO#s9$yx>TKriX~*7d)8u&"
+            "=3egPl$WKR~Pz+5=6Q(M2KB@8L(EIQD-dthg&hE$0H4pI3i!N2f(!`Aa<I`!U9iYTd~j{N`|p1U!{Jsa1-t^r{QBjtY`=DNb%MQHYq^t"
+            "C`_ktY=H@Dpx43;7)Rgla3$`-H#Yz&4r7?E3>vzHT!nFboOX*==(N`XNvtqrBxgmZ_3$tcS~37+k`O>Fjcq(ZNnQZ4`M4)uglX^HTsGL"
+            "Zp1Ug%3f2)F5DS$G1)C!zBb1FO*xW>wzDHFN0iuWq5Jg0jedll?U3P&>4`LLFg+iIo<_IZ9#N8sBo6GL%`(aNZjSxV336Tg<L^RX)*#S"
+            "IWddziOCIZCnQJA!;tm~iYWyPab08v=Evj3l$ThU}arVfaemU3|hn9NEKA-Gz5tbe;o2oQx3APS*w{~no;@T~$J5H4g$gzC%+7ivmZhB"
+            "d|uy@X&?0O=t#ON9W*2#pnl`tb>a7&bUl>|ZiBtAJQ(pIwI7y^&M!&$&>^Gc$17Fs93Ei}Xa8FOK{@R*V!6g*<5J5l$UEn`c+HzPv<qK"
+            "&;G7Q(*uA;j@txgkY0eHF(DWuF<+^B6-)=(g3k)x$hpN&lvI<VlPf~3&TjOPP=ySTdIfvu_P^_5D_4Xh}I8Yqliccq<2IN$wY+m5$Q8S"
+            "v^}r6#BI9rig6fX)xcr5DSfTuGQ_SWuQdxoArsojgyhX(EVMBaa!9$*##qQF($o?C<l%FNF}zBFsn+C|l!7nDis9vS-Sx`0i6)&~fLPI"
+            "GqRd~?ju1Qf8Um4Q69io_d~gWY9q4vEQd}9pmpg}HCvkJ#Y$l?&hmThw)5Axw0=cL1eG#cikb5g<i%4C9+*f&mE*|lBvgFT(%J*=R-4Z"
+            "L0R0b*vD}Sn7J)}S$uLS)V%DC<{<!|qGK<wljFC=+CM8p~J=gN}Em-55%bCru!zWk+fy#(PwL$(i9{;C>)!<CoB)X9(&svi#G_-e%?($"
+            "nWj)sHw*64uGpyA#Bh)C)BE->p8AAYKV_Q*}2>U0uEhuro|`jj9;dS8u>f$aG`~jM0wjVGwFH<U%g}^Lq6NLvp@|bN7wvWd<Hgz9GzuK"
+            "@)r#HD@DV8d6{2sL(Jy9OtDB`I&jn03Kt-;7O1MP2F|oxdS-5q7;s~<Ko-7W2|4n0I)^3WEhuNcSK{9>?Bc>FP_!Tw@!q@gw5V78Kd*9"
+            "AH$q3nMCZl*t$f8tc--B&1gb;VY<p11}mshZl!HKG=N9gs6a%du#=eRf17+Pt^"
+        )},
         "slot_kinds": {20: 4},            # FM3's road detail map as a plain texture
         "linear_textures": [0x32a],
         # the sea (ocean_anim_norm_refl_5) reflected FM3's pale environment cube at c2.x = 0.5 and drew white under FM4's
@@ -247,6 +311,13 @@ ENVS = OrderedDict({
         # pre-race: per ribbon FM3's first wide vista (picked by prerace_pick), then FM4 Amalfi Coast ribbon 1's car
         # cuts with the car 30 m past the layout's start line
         "prerace": {"vistas": "auto", "donor": ("AmalfiGP", 1), "at": 30.0, "at_start_line": True},
+        # Stage A (ribbon 2, track 122) only: FM3's opener (cut, keys 0 / 16.0 s) pans yaw 116 -> -18 deg
+        # from the sea to the town with a zoom from FOV 24 to 46, 14 s on screen (117 deg at 8.4 deg/s);
+        # FM4's openers hold one view about 10 s (pan median 6 deg, p90 13 deg and 1.4 deg/s, at most 2.9
+        # deg/s; zoom at most 4.6 deg). the pick (option B2): the town end of that pan, 12.43-14.0 s of
+        # its keys (yaw +12 -> -1, FOV 41.5 -> 43.6, the eye still), played over 10 s: 13 deg at 1.3
+        # deg/s, as Suzuka's. Stage A reverse (ribbon 8) keeps the same file's pan (change route A only).
+        "prerace_window": {2: {0: (12.43, 14.0, 10.0)}},
         # FM3's title update 4: new cameras for ribbons 4 and 10 (Stage C and its reverse)
         "tu_cams": fm3track.DATA / "fm3" / "update" / "tu4" / "disc001" / "media.zip",
         # replay cameras: FM4 Amalfi Coast's own on the stretches the rally shares with the circuit
@@ -1693,7 +1764,11 @@ def prerace(cfg, rib, rev, fm3_text, rep, borrowed, start_fraction=None):
     dpts = geo_points(ci(fm3track.FM4_MEDIA, "AI", "Tracks", f"{env4}_{drib:02d}.geo"))
     npts = geo_points(ci(cfg["fm3"], "AI", "Tracks", fm3track.ai_name(src_env(cfg), rib, rev) + ".geo"))
     vistas = prerace_pick(fm3_text, npts) if pr["vistas"] == "auto" else pr["vistas"]
-    out = fm3track.prerace_fm4_rhythm(fm3_text, donor, vistas, rep)
+    # a vista shown as a stretch of its own path (registry `prerace_window` {ribbon: {FM3 cut: (t0, t1, seconds)}})
+    windows = cfg.get("prerace_window", {}).get(rib)
+    if windows and not set(windows) <= set(vistas):
+        raise SystemExit(f"prerace_window ribbon {rib}: cuts {sorted(windows)} are not the picked vistas {vistas}")
+    out = fm3track.prerace_fm4_rhythm(fm3_text, donor, vistas, rep, windows=windows)
 
     def frame(pts, k):
         p, q = pts[k], pts[(k + 2) % len(pts)]
@@ -1842,6 +1917,7 @@ def pvs_slot_kinds(d, mapping, rep):
 
 
 LOOKAHEAD_MAX_MODELS, LOOKAHEAD_MAX_INSTANCES = 1000, 2000
+FM4_MAX_INSTANCES = 2068                      # the most instances one section of FM4's own tracks lists (Nordschleife)
 
 
 def pvs_lookahead(d, boxes, k, min_size, rep, sizes=None, cap_mb=None):
@@ -2027,6 +2103,201 @@ def pvs_stream_listed(d, wanted, rep, sizes=None, sections=None):
     where = "" if only is None else f" in sections {min(only)}-{max(only)}"
     log(rep, f"  .pvs: the textures of {what} streamed where they are listed{where} ({added} slots "
              f"in {grew} sections, at most {kb_max:,.0f} KB a section)")
+    return bytes(out)
+
+
+def level_distances(levels, d, hold):
+    """The three draw distances of a placed object with these levels (the flag bits present: 0x08 near, 0x10 middle,
+    0x20 far; `d` its own), so that a level it lacks leaves no gap. The game's pick (sub_82888BB0): from the second
+    distance on only the far level draws, at any distance; before the first only the near one; between them only the
+    middle one. Without a far level the object's last one is held to `hold` m; without a middle one the near one is
+    kept up to the second distance."""
+    a, b, c = d
+    if 0x20 in levels:
+        return (a, b, c) if 0x10 in levels else (b, b, c)
+    return (a, hold, hold) if 0x10 in levels else (hold, hold, hold)
+
+
+SIGHT_REC = struct.Struct("<hhB30s")          # x, z in 0.1 m, the level's bit, a bit per section (240, the lowest first)
+
+
+def sight_pack(rows):
+    """{(x, z, level bit): sections} as the text of a "sight_lists" table."""
+    return base64.b85encode(zlib.compress(b"".join(
+        SIGHT_REC.pack(round(x * 10), round(z * 10), bit, sum(1 << j for j in js).to_bytes(30, "little"))
+        for (x, z, bit), js in sorted(rows.items())), 9)).decode("ascii")
+
+
+def sight_unpack(text):
+    """A "sight_lists" table as {(x, z in 0.1 m, level bit): set of sections}."""
+    out = {}
+    for x, z, bit, m in SIGHT_REC.iter_unpack(zlib.decompress(base64.b85decode(text))):
+        m = int.from_bytes(m, "little")
+        out[x, z, bit] = {j for j in range(240) if m >> j & 1}
+    return out
+
+
+def pvs_level_lists(d, models, rep, sizes=None, far=None, sight=None):
+    """FM3's .pvs (version 24) with (A) every section that lists one level of detail of a placed object of `models`
+    ({render file: name}) also listing its other levels (the instances at the same position), their models and their
+    models' streamed texture slots, and (B) with `far` ({"positions": [(x, z)], "reach": m, "bridge": sections}),
+    those objects' far reach raised to `reach` and all their levels listed in every section that lists any of them
+    (FM3's lists with the look-ahead) and in gaps of up to `bridge` sections between two such; these few entries may
+    take a section up to 27 past LOOKAHEAD_MAX_INSTANCES (FM4's own files reach 2,068), and (C) with `sight`
+    ({"hold": m, "table": sight_pack's text}) each level listed in the sections of the lap from which the object is in
+    sight at that level's distances (up to FM4_MAX_INSTANCES), and the gaps its missing levels leave closed
+    (level_distances).
+
+    Why: a placed object's levels are separate instances at one position (the level in the flags' high
+    byte, 0x08 near, 0x10 middle, 0x20 far) sharing three half-float distances at record bytes 20-25
+    (Positano's palms: 700 / 800 / 900 m); the game picks the level by the car's distance and draws it
+    only if the section lists that level. FM3's lists often name the near level where the middle or far
+    one is due, so palms blink in and out (Rally di Positano's island, 7.9-8.15 km, GitHub issue 152),
+    and often start or stop naming a palm in open view (three on the headland at 1.8 km). Added
+    instances take the section's smallest weight; added slots the flag most sections give them. A
+    section keeps to LOOKAHEAD_MAX_INSTANCES / _MODELS: past them the listed objects with the largest
+    weight (the visibility render's pixel count) get their levels first, the rest are left as they were."""
+    r = fm3track._Rd(d)
+    r.take("III"); r.take("HH")
+    sec_at = r.o
+    secs = [(r.vec("H"), r.vec("H"), r.vec("I"), r.vec("B")) for _ in range(r.take("I"))]
+    sec_end = r.o
+    nt = r.take("I")
+    slot_id = [struct.unpack_from(">I", d, r.o + 28 * q)[0] for q in range(nt)]
+    r.o += 28 * nt
+    for _ in range(r.take("I")):
+        r.string()
+    ni = r.take("I")
+    inst_at = r.o
+    recs = [d[inst_at + 56 * i:inst_at + 56 * (i + 1)] for i in range(ni)]
+    r.o += 56 * ni
+    model_tex = []
+    for _ in range(r.take("I")):
+        model_tex.append(r.vec("I"))
+        r.vec("I"); r.take("16f"); r.take("4f")
+    r.o += 56
+    r.vec("I"); r.vec("I"); r.take("16f"); r.take("4f")
+    ne = r.take("I")
+    r.o += 56 * ne
+    r.string()
+    r.o += 2
+    for _ in range(r.take("I")):
+        r.string()
+    w_at = r.o
+    weights = [r.vec("H") for _ in range(r.take("I"))]
+    w_end = r.o
+
+    model = [struct.unpack_from(">H", x, 0)[0] for x in recs]
+    lod = [(struct.unpack_from(">H", x, 4)[0] >> 8) & 0x38 for x in recs]
+    pos = [struct.unpack_from(">3f", x, 26) for x in recs]
+    group = {}
+    for i in range(ni):
+        if model[i] in models and lod[i] and pos[i] != (0.0, 0.0, 0.0):
+            group.setdefault(tuple(round(v, 2) for v in pos[i]), []).append(i)
+    of = {i: g for g in group.values() for i in g}
+    flags = {}
+    for _a, _b, c, f in secs:
+        for t, fl in zip(c, f):
+            flags.setdefault(t, Counter())[fl] += 1
+    out_d = bytearray(d)
+    # (B) the far objects: their instances, the far reach, and the sections that list them
+    far_inst, far_secs, far_groups = [], set(), 0
+    if far:
+        for g in group.values():
+            x, _y, z = pos[g[0]]
+            if any(abs(x - px) < 0.2 and abs(z - pz) < 0.2 for px, pz in far["positions"]):
+                far_inst += g
+                far_groups += 1
+        for i in far_inst:
+            struct.pack_into(">e", out_d, inst_at + 56 * i + 24, far["reach"])
+        fs = set(far_inst)
+        on = sorted(j for j, s in enumerate(secs) if fs & set(s[0]))
+        far_secs = set(on)
+        # and the gaps of up to far["bridge"] sections between two that list them (the lap is closed): a listing that
+        # stops and starts again 15 sections later is the island going out of view and back, or FM3's visibility
+        # render missing a small far object; behind terrain the depth test hides it anyway
+        for x, j0 in enumerate(on):
+            k = (on[(x + 1) % len(on)] - j0) % len(secs)
+            if 1 < k <= far.get("bridge", 0) + 1:
+                far_secs.update((j0 + q) % len(secs) for q in range(1, k))
+    # (C) the objects in sight: the sections of each level, and the distances without gaps
+    seen, n_seen = {}, 0
+    if sight:
+        table = sight_unpack(sight["table"])
+        for g in group.values():
+            levels = {lod[i] for i in g}
+            for i in g:
+                own = struct.unpack_from(">3e", out_d, inst_at + 56 * i + 20)
+                struct.pack_into(">3e", out_d, inst_at + 56 * i + 20, *level_distances(levels, own, sight["hold"]))
+                js = table.get((round(pos[i][0] * 10), round(pos[i][2] * 10), lod[i]))
+                n_seen += js is not None
+                for j in js or ():
+                    seen.setdefault(j, []).append(i)
+        if n_seen < len(of):
+            log(rep, f"  .pvs: {len(of) - n_seen} of {len(of)} placed objects' records are not in the sight table")
+    out_secs, out_w = [], []
+    added = added_far = added_seen = added_slots = capped = 0
+    kb_max = 0.0
+    for j, (a, b, c, f) in enumerate(secs):
+        w = list(weights[j]) if j < len(weights) else [0] * len(a)
+        wi = dict(zip(a, w))
+        have, mset, cset = set(a), set(b), set(c)
+        extra = []
+        # (B) the far objects, every level (at most 27 entries, past the instance cap), then (C) the levels in sight (up
+        # to FM4's own most), then (A) the other levels of each listed object, the most visible first
+        want = [k for k in far_inst if k not in have] if j in far_secs else []
+        nf = len(want)
+        want += [k for k in seen.get(j, ()) if k not in have]
+        ns = len(want)
+        for i in sorted((i for i in a if i in of), key=lambda i: -wi.get(i, 0)):
+            want += [k for k in of[i] if k not in have]
+        for n, k in enumerate(want):
+            if k in have:
+                continue
+            full = n >= nf and len(a) + len(extra) >= (FM4_MAX_INSTANCES if n < ns else LOOKAHEAD_MAX_INSTANCES)
+            if full or (model[k] not in mset and len(mset) >= LOOKAHEAD_MAX_MODELS):
+                capped += 1
+                continue
+            have.add(k)
+            mset.add(model[k])
+            extra.append(k)
+            if n < nf:
+                added_far += 1
+            elif n < ns:
+                added_seen += 1
+            else:
+                added += 1
+        c2, f2 = list(c), list(f)
+        for k in extra:
+            for t in model_tex[model[k]] if model[k] < len(model_tex) else ():
+                if t in flags and t not in cset:
+                    cset.add(t)
+                    c2.append(t)
+                    f2.append(flags[t].most_common(1)[0][0])
+        added_slots += len(c2) - len(c)
+        kb_max = max(kb_max, sum((sizes or {}).get(slot_id[t], 0) for t in c2[len(c):]) / 1024)
+        lo = min(w) if w else 0
+        bset = set(b)
+        new_models = [m for m in dict.fromkeys(model[k] for k in extra) if m not in bset]
+        out_secs.append((list(a) + extra, list(b) + new_models, c2, f2))
+        out_w.append(w + [lo] * len(extra))
+    out = bytearray(d[:sec_at]) + struct.pack(">I", len(out_secs))
+    for a, b, c, f in out_secs:
+        for fmt, v in (("H", a), ("H", b), ("I", c), ("B", f)):
+            out += struct.pack(f">I{len(v)}{fmt}", len(v), *v)
+    out += out_d[sec_end:w_at] + struct.pack(">I", len(out_w))
+    for w in out_w:
+        out += struct.pack(f">I{len(w)}H", len(w), *w)
+    out += d[w_end:]
+    log(rep, f"  .pvs: every level listed with any level of {len(group)} placed objects ({len(models)} models): "
+             f"{added} instances" + (f"; far reach of {far_groups} of them {far['reach']:g} m "
+                                     f"({len(far_inst)} records), "
+                                     f"every level in the {len(far_secs)} sections that list any: {added_far} instances"
+                                     if far else "")
+             + (f"; {added_seen} instances listed where they are in sight" if sight else "")
+             + f"; {added_slots} streamed slots (at most {kb_max:,.0f} KB a section); {capped} left out at the "
+             f"{LOOKAHEAD_MAX_INSTANCES:,} instance / {LOOKAHEAD_MAX_MODELS:,} model cap; per section max "
+             f"{max(len(s[0]) for s in out_secs)} instances, {max(len(s[1]) for s in out_secs)} models")
     return bytes(out)
 
 
@@ -2283,6 +2554,8 @@ def build(args):
             lo_hi = cfg.get("stream_listed_sections")
             pv = pvs_stream_listed(pv, cfg["stream_listed"], rep, sizes,
                                    range(lo_hi[0], lo_hi[1] + 1) if lo_hi else None)
+        if cfg.get("level_lists"):
+            pv = pvs_level_lists(pv, cfg["level_lists"], rep, sizes, cfg.get("far_reach"), cfg.get("sight_lists"))
         if args.stream_mb or args.stream_budget:
             pv = pvs_stream_budget(pv, args.stream_budget or 1 << 30, rep, always, sizes, args.stream_mb)
         else:

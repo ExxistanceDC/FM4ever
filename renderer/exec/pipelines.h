@@ -289,6 +289,10 @@ class Pipelines {
     bool from_store = false;  // or from the key list: precompiled
     bool record_on_use = false;  // a listed key the store lacks: recorded at its first draw
     uint8_t later = 0;  // queued behind the others: a listed key the settings do not draw
+    // A listed key the settings draw that a shader the game has just created completed
+    // (TakeShaderLoads): the game may draw it within a frame, so it is queued in a class
+    // of its own, ahead of every key queued before (cover-first order within the class).
+    bool urgent = false;
     // Its build claimed at least one driver cache unit no earlier build had (set by whichever
     // thread claimed them: a worker's check, or Build).
     std::atomic<bool> brings_units{false};
@@ -349,11 +353,11 @@ class Pipelines {
   void QueueListed(const std::vector<uint64_t>& arrived, std::vector<Entry*>& queued,
                    std::vector<Entry*>& later);
   // Hands `queued` to the workers (built here without workers); `start` begins a new precompile
-  // when none is running. `front`: ahead of what is queued already - the listed keys of shaders
-  // the game has just created, which it mostly draws within a second. `later` goes behind
-  // everything queued.
+  // when none is running. `urgent`: ahead of what is queued already, in a class of their own - the
+  // listed keys of shaders the game has just created, which it may draw within a frame. `later`
+  // goes behind everything queued.
   void Enqueue(const std::vector<Entry*>& queued, std::chrono::steady_clock::time_point start,
-               bool front = false, const std::vector<Entry*>& later = {});
+               bool urgent = false, const std::vector<Entry*>& later = {});
   // A listed key's first draw: its shaders and key into the store.
   void RecordUse(Entry& entry);
   void StartWorkers();
@@ -407,21 +411,25 @@ class Pipelines {
   uint32_t threads_ = 0;
   std::mutex queue_mutex_;
   std::condition_variable queue_wake_;
-  // The workers' queue, under queue_mutex_: [class][stage], taken in that order. Class 0 = the
-  // keys the settings in effect draw, 1 = the others (PipelineKeyBase::Likely). Stage 0 = not
-  // looked at yet (a newly created shader's keys go to the front), 1 = brings some new units but
-  // not all, 2 = brings none: about 1 ms once its units are built, so it waits behind every key
-  // of its class that compiles something (the draw thread builds it itself if it needs it first).
-  // Without cover-first order every entry stays in stage 0.
-  std::deque<Entry*> queues_[2][3];
+  // The workers' queue, under queue_mutex_: [class][stage], taken in that order (QueueClass). Class
+  // 0 = the urgent keys (listed keys a shader the game has just created completed), 1 =
+  // the other keys the settings in effect draw, 2 = the rest (PipelineKeyBase::Likely). Stage 0 =
+  // not looked at yet, 1 = brings some new units but not all, 2 = brings none: about 1 ms once its
+  // units are built, so it waits behind every key of its class that compiles something (the draw
+  // thread builds it itself if it needs it first). Without cover-first order every entry stays in
+  // stage 0. Classes 0 and 1 are the likely keys (LikelyPending).
+  static constexpr uint32_t kQueueClasses = 3;
+  static uint32_t QueueClass(const Entry& entry) { return entry.urgent ? 0 : 1 + entry.later; }
+  std::deque<Entry*> queues_[kQueueClasses][3];
   size_t queued_ = 0;  // entries in queues_
+  bool LikelyQueuedLocked() const;  // any entry of classes 0 and 1
   bool cover_first_ = true;
   bool paused_ = false, stop_ = false;
   // The likely keys' progress since their queue last ran empty (under queue_mutex_): taken by a
   // worker and not done yet, built, and built bringing a new unit (the last of those when).
   uint32_t likely_in_flight_ = 0, likely_built_ = 0, likely_cover_ = 0, likely_deferred_ = 0;
   // Builds whose check claimed new units, still compiling, by class: that class's stage 2 waits.
-  uint32_t cover_in_flight_[2] = {};
+  uint32_t cover_in_flight_[kQueueClasses] = {};
   std::chrono::steady_clock::time_point likely_start_, likely_last_unit_;
   // Driver cache units claimed so far (UnitIds), by any thread.
   mutable std::mutex units_mutex_;

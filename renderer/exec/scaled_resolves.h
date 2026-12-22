@@ -55,6 +55,8 @@ class ScaledResolves {
   // Pages Invalidate turned from valid to invalid so far (unchanged: every texture finds the same
   // scaled bytes it found before).
   uint64_t invalidations() const { return invalidations_; }
+  // Extents Prune dropped so far (a texture's scaled bytes loaded before may not be made again alike).
+  uint64_t prunes() const { return prunes_; }
   // The extent holding all of [start, end) valid with this texel size, or null.
   Extent* Find(uint32_t start, uint32_t end, uint32_t texel_bytes_log2);
   void Transition(gfx::CommandList* list, Extent& extent, gfx::ResourceState state) {
@@ -79,6 +81,7 @@ class ScaledResolves {
   uint64_t bytes_ = 0;
   uint32_t seconds_ = 0;
   uint64_t invalidations_ = 0;
+  uint64_t prunes_ = 0;
 };
 
 }  // namespace renderer::exec

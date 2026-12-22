@@ -278,6 +278,9 @@ class Textures {
     // load of its range gives (a load recorded then); 0 = not known (never loaded, or taken from
     // resolves' writes, or remade).
     uint64_t loaded_stamp = 0;
+    // A scaled texture: the scaled resolve output's prune count at that load (ScaledResolves::prunes;
+    // an extent dropped and made again holds other scaled bytes for the same guest bytes).
+    uint64_t loaded_prunes = 0;
   };
   struct Binding {
     Key key;
@@ -356,7 +359,7 @@ class Textures {
   bool host_resolves_allowed_ = true;  // FM4_DEBUG_HOST_RESOLVE=0: never
   bool debug_verify_host_ = false;     // FM4_DEBUG_VERIFY_HOST_RESOLVE=1
   // `band_first` / `band_count`: only those 32-row bands of the base level
-  // (0, 0: all of it).
+  // (0, 0: all of it); at a resolution scale their host rows.
   bool Load(Texture& texture, gfx::CommandList* list, gfx::Resource* shared_memory,
             ViewAllocator allocate, void* allocate_context, uint32_t band_first = 0, uint32_t band_count = 0);
   // A new version of a texture whose resource holds the previous load: only the bands of 32
@@ -368,6 +371,7 @@ class Textures {
   SharedWrittenSince shared_written_ = nullptr;
   void* shared_context_ = nullptr;
   bool partial_reloads_allowed_ = true;  // FM4_DEBUG_PARTIAL_RELOAD=0: always whole
+  bool partial_reloads_scaled_ = true;   // FM4_DEBUG_PARTIAL_RELOAD_SCALED=0: scaled ones whole
   bool debug_verify_partial_ = false;    // FM4_DEBUG_VERIFY_PARTIAL_RELOAD=1
   uint32_t GetSrv(Texture& texture, bool is_signed, uint32_t host_swizzle);
   gfx::CpuDescriptor CacheHandle(uint32_t index) const {
@@ -393,9 +397,11 @@ class Textures {
   uint64_t dense_bytes_ = 0;
   gfx::ResourceState dense_state_ = gfx::ResourceState::kUnorderedAccess;
   // Gathers `key`'s base level at scale into dense_ (UNORDERED_ACCESS -> NON_PIXEL_SHADER_RESOURCE
-  // afterwards): its rows `pitch` bytes apart, slices `slice_bytes`. False if it cannot.
+  // afterwards): its rows `pitch` bytes apart, slices `slice_bytes`; only host rows [row_first, row_end)
+  // when given (a band's). False if it cannot.
   bool GatherDense(const Key& key, gfx::CommandList* list, ViewAllocator allocate, void* allocate_context,
-                   uint32_t dense_width, uint32_t dense_height, uint32_t pitch, uint32_t slice_bytes);
+                   uint32_t dense_width, uint32_t dense_height, uint32_t pitch, uint32_t slice_bytes,
+                   uint32_t row_first = 0, uint32_t row_end = UINT32_MAX);
   gfx::Ref<gfx::DescriptorHeap> null_srvs_;  // 2D array, 3D, cube
   gfx::Ref<gfx::DescriptorHeap> srv_cache_;
   gfx::CpuDescriptor null_start_, cache_start_;

@@ -1,0 +1,2077 @@
+From ee5225e1bfd4a425baaf8eff8ed0108b6b58d561 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] input: wheel axes by what the device says they are; wheels
+ SDL does not type as wheels; pedal sets of their own
+
+A Logitech G29 on Windows read its clutch pedal as the brake. The known layout numbered the G29's axes
+as Linux's evdev lists them (X, Y, Z, Rz: gas 1, clutch 2, brake 3), but under Logitech's Windows
+driver the clutch is a slider, which SDL's DirectInput driver numbers after Rz (X, Y, Rz, slider: brake
+2, clutch 3); without that driver Windows shows Linux's order again. No fixed number fits every PC.
+
+When a wheel or pedal set opens, ReadAxisUsages (input/sdl/wheel_axes_probe.cpp) reads what each axis
+is from the device: DirectInput's axis objects and their HID usages on Windows (the device whose path is
+SDL's), the event node's ABS codes on Linux, each put in SDL's order for that route. A layout now names
+its axes by usage, best first (wheel::AxisRoles: the G29 gas Y, brake Rz, clutch Z or a slider; the
+G920 gas Y, brake Z or Rz, clutch Rz or a slider); the per-route numbers stay as the fallback when the
+description can't be read or its count differs from SDL's (Windows: the G29's brake 2, clutch 3).
+
+Wheels SDL does not type as wheels are opened too (wheel::ClassifyDevice): ones known by USB ids (every
+MOZA base, old and new firmware ids, from Linux's hid-ids.h; a MOZA R5 on 346e:0014 was dropped), any
+non-pad joystick named as a wheel, and any other non-pad joystick that has a constant force effect and
+an axis; names of sticks, throttles, shifters, handbrakes and vJoy are left out, as are pads,
+Xbox-route devices and virtual devices. They get the generic layout: steering on its Steering usage or
+X, the pedals on their Accelerator / Brake / Clutch usages, else the next axes in order. MOZA bases:
+gas Z, brake Rz, clutch a slider, pedals resting low (an R5's evtest).
+
+A joystick named as pedals joins the wheel as its pedal set, its axes laid out the same way.
+
+A joystick that is neither a pad nor a wheel no longer logs a hint about --hid_mappings_file; the log
+says '"<name>" was not recognized as a controller or wheel; please report it with this log.', and the
+GUID and the mapping hint only with the new input_developer_log.
+
+Each decision has a Wheel: log line (why a device is or isn't a wheel, its axes as described, the
+layout picked by usage or number, the pedal set).
+
+Unit tests in tests/unit/input/wheel_layout_test.cpp: the G29 of GitHub issue 154 (its clutch on the
+brake under the old numbers, right now), the G29 and G920 in both axis orders, the MOZA R5 of issue 180,
+unknown wheels, pedal sets, and pads, flight sticks and vJoy left alone.
+---
+ include/rex/input/sdl/sdl_wheel.h      |  34 +-
+ include/rex/input/wheel_layout.h       | 149 ++++++-
+ src/input/CMakeLists.txt               |   9 +-
+ src/input/sdl/sdl_input_driver.cpp     |  69 ++-
+ src/input/sdl/sdl_wheel.cpp            | 159 +++++--
+ src/input/sdl/wheel_axes_probe.cpp     | 219 ++++++++++
+ src/input/wheel_layout.cpp             | 582 +++++++++++++++++++++----
+ tests/unit/input/wheel_layout_test.cpp | 409 ++++++++++++++++-
+ 8 files changed, 1472 insertions(+), 158 deletions(-)
+ create mode 100644 src/input/sdl/wheel_axes_probe.cpp
+
+diff --git a/include/rex/input/sdl/sdl_wheel.h b/include/rex/input/sdl/sdl_wheel.h
+index b833a907..e93820f7 100644
+--- a/include/rex/input/sdl/sdl_wheel.h
++++ b/include/rex/input/sdl/sdl_wheel.h
+@@ -23,28 +23,41 @@
+ 
+ namespace rex::input::sdl {
+ 
++/// What a joystick's axes are, from the device's own description, in SDL's axis order
++/// (wheel_axes_probe.cpp): DirectInput's axis objects on Windows, evdev's ABS codes on Linux.
++/// Empty when they can't be read; *note says how it went, for the log.
++std::vector<wheel::AxisUsage> ReadAxisUsages(const char* path, uint16_t vendor, uint16_t product,
++                                             std::string* note);
++
+ class SdlWheel {
+  public:
+-  /// A device to open as a wheel: one SDL knows as a wheel on a route that has no gamepad layout of
+-  /// its own, or the device named by wheel_device.
++  /// What to do with a joystick that was added: the wheel_device / wheel_pedals_device settings
++  /// first, then wheel::ClassifyDevice on what SDL tells of it.
++  static wheel::DeviceClass Classify(SDL_JoystickID instance_id);
++  /// A device to open as a wheel whatever its force feedback (Classify's kWheel).
+   static bool IsWheel(SDL_JoystickID instance_id);
+   /// A device SDL knows as a wheel that is in its Xbox mode (an XInput-class route): it stays a
+   /// pad, without force feedback.
+   static bool IsXboxModeWheel(SDL_JoystickID instance_id);
+-  /// A separate pedal set or shifter named by wheel_pedals_device / wheel_shifter_device.
++  /// A separate pedal set (wheel_pedals_device, or one Classify takes for pedals) or shifter
++  /// (wheel_shifter_device).
+   static bool IsPedals(SDL_JoystickID instance_id);
+   static bool IsShifter(SDL_JoystickID instance_id);
+ 
+-  /// Null when SDL cannot open it. A wheel SDL has no haptics for still steers; it reports no
+-  /// force feedback.
+-  static std::shared_ptr<SdlWheel> Open(SDL_JoystickID instance_id, DeviceId id);
++  /// Null when SDL cannot open it, or when `require_force_feedback` and it has no constant force
++  /// or no axis (it is closed again). A wheel SDL has no haptics for still steers; it reports no
++  /// force feedback. `reason`: why it is taken for a wheel, for the log.
++  static std::shared_ptr<SdlWheel> Open(SDL_JoystickID instance_id, DeviceId id,
++                                        bool require_force_feedback, const char* reason);
+   ~SdlWheel();
+ 
+   DeviceId id() const { return id_; }
+   SDL_JoystickID instance_id() const { return instance_id_; }
+   bool force_feedback() const { return haptic_ != nullptr; }
+ 
+-  /// Separate devices this wheel reads its pedals / gears from. Null: the wheel itself.
++  /// Separate devices this wheel reads its pedals / gears from. Null: the wheel itself. A pedal
++  /// set's axes are read from it (ReadAxisUsages) and laid out as its known layout or the generic
++  /// pedals'.
+   void SetPedals(SDL_Joystick* joystick);
+   void SetShifter(SDL_Joystick* joystick);
+   void ForgetDevice(SDL_Joystick* joystick);
+@@ -110,7 +123,12 @@ class SdlWheel {
+   std::string backend_;
+   uint16_t vendor_ = 0;
+   uint16_t product_ = 0;
+-  const wheel::Layout* layout_ = nullptr;  // the known wheel's, else the generic one
++  const wheel::Layout* layout_ = nullptr;  // the known wheel's; null: the generic one
++  std::vector<wheel::AxisUsage> usages_;   // the wheel's axes as it describes them; empty: unknown
++  // A separate pedal set's layout and axes (with pedals_).
++  const wheel::Layout* pedals_layout_ = nullptr;
++  std::vector<wheel::AxisUsage> pedals_usages_;
++  std::string pedals_name_;
+   uint64_t opened_ms_ = 0;                 // SDL_GetTicks when opened
+   uint64_t settings_generation_ = ~0ull;   // rex::cvar::ValueGeneration at the last ResolveLayout
+   std::string resolved_key_;               // what ResolveLayout last set up
+diff --git a/include/rex/input/wheel_layout.h b/include/rex/input/wheel_layout.h
+index 51f41a23..fe0ff278 100644
+--- a/include/rex/input/wheel_layout.h
++++ b/include/rex/input/wheel_layout.h
+@@ -1,22 +1,27 @@
+ #pragma once
+ /**
+  * @file        rex/input/wheel_layout.h
+- * @brief       Known racing wheels' controls (which joystick axis is the steering, gas, brake and
+- *              clutch, which button is A / B / X / Y), and the direction of each pedal: no SDL here,
+- *              so the rules can be tested on recorded and made-up readings.
++ * @brief       Racing wheels and pedal sets: which devices are wheels, which joystick axis is the
++ *              steering, gas, brake and clutch, which button is A / B / X / Y, and the direction of
++ *              each pedal. No SDL here, so the rules can be tested on recorded and made-up devices.
+  *
+  * @license     BSD 3-Clause License
+  *              See LICENSE file in the project root for full license text.
+  *
+  * @remarks     Axis numbers are SDL's joystick axes. On Windows SDL's DirectInput driver sorts a
+- *              device's axes by their DIJOYSTATE2 offset (X, Y, Z, Rx, Ry, Rz, sliders;
++ *              device's axes by their DIJOYSTATE2 offset (X, Y, Z, Rx, Ry, Rz, then the sliders;
+  *              SDL_dinputjoystick.c SortDevObjects); Linux's evdev driver lists them in ABS code
+- *              order, which is the same order for the HID usages X, Y, Z, Rz. SDL's HIDAPI driver for
+- *              the older Logitech wheels (SDL_hidapi_lg4ff.c, off on Windows) numbers them its own
+- *              way, so it has rows of its own. Each row names its evidence.
++ *              order. The same wheel can therefore number its axes differently on the two systems,
++ *              and on Windows differently again with or without its maker's driver (a Logitech G29's
++ *              clutch is Z on Linux and a slider under Logitech's Windows driver). So each known
++ *              wheel names its axes by what they are (their HID usages, read from the device when
++ *              it opens), with axis numbers per route only as the fallback when they can't be read.
++ *              Each row names its evidence.
+  */
+ 
++#include <array>
+ #include <cstdint>
++#include <string>
+ #include <string_view>
+ #include <vector>
+ 
+@@ -25,9 +30,56 @@ namespace rex::input::wheel {
+ /// Where a wheel's separate pedals rest: at the top of the axis range (+32767) or the bottom.
+ enum class PedalRest : uint8_t { kUnknown, kLow, kHigh };
+ 
++/// What an axis is, from the device's own description: its HID usage (Windows) or its evdev code
++/// (Linux, which the kernel took from the HID usage).
++enum class AxisUsage : uint8_t {
++  kUnknown,
++  // Generic desktop page
++  kX,
++  kY,
++  kZ,
++  kRx,
++  kRy,
++  kRz,
++  kSlider,  // also Linux's ABS_THROTTLE, which a HID slider becomes
++  kDial,    // also Linux's ABS_RUDDER
++  // Simulation controls page
++  kSteering,  // also the generic Wheel usage, and Linux's ABS_WHEEL
++  kAccelerator,
++  kBrake,
++  kClutch,
++};
++
++const char* AxisUsageName(AxisUsage usage);
++/// A HID usage (page 1 generic desktop, page 2 simulation controls) as an AxisUsage.
++AxisUsage AxisUsageFromHid(uint16_t page, uint16_t usage);
++/// A Linux evdev ABS_* code as an AxisUsage (linux/input-event-codes.h numbering; hid-input.c
++/// maps HID X..Rz, Slider, Dial, Wheel to ABS_X + (usage & 0xf), the simulation page's
++/// Accelerator / Brake / Steering to ABS_GAS / ABS_BRAKE / ABS_WHEEL).
++AxisUsage AxisUsageFromEvdev(int abs_code);
++
++/// The SDL route a device is read through. SDL numbers the same device's axes differently per
++/// route, so a known wheel's fallback axis numbers are per route.
++enum class Route : uint8_t {
++  kDirectInput,  // Windows: SDL's DirectInput joystick driver (GUID driver byte 0, "system")
++  kEvdev,        // Linux: SDL's evdev joystick driver (GUID driver byte 0, "system")
++  kHidapi,       // SDL's own HIDAPI driver (GUID driver byte 'h')
++};
++
++/// The usages each control may have on a wheel, best first; kUnknown ends a list.
++struct AxisRoles {
++  std::array<AxisUsage, 4> steering;
++  std::array<AxisUsage, 4> gas;
++  std::array<AxisUsage, 4> brake;
++  std::array<AxisUsage, 4> clutch;
++  /// A control none of whose usages is on the device takes the next unused axis in SDL's order
++  /// (the generic layout: steering, then gas, brake, clutch as the axes come).
++  bool fill_in_order;
++};
++
+ struct Layout {
+   const char* name;  // "Logitech G29"
+-  int steering;      // SDL joystick axes; -1: none
++  int steering;      // SDL joystick axes when the device's usages can't be read; -1: none
+   int throttle;
+   int brake;
+   int clutch;
+@@ -35,14 +87,87 @@ struct Layout {
+   const char* buttons;  // in wheel_buttons' form: "a=0,b=1,..."
+   PedalRest pedals;     // kUnknown: from each pedal's own first reading
+   const char* source;   // the evidence, for the log and the notes
++  const AxisRoles* roles;  // the axes by usage; null: by number only
+ };
+ 
+-/// The layout for a wheel nobody has described: the wheel_* settings' defaults.
++/// The layout for a wheel nobody has described: steering on the steering / X axis, the pedals on
++/// the simulation usages if the device has them, else the next axes in order; the wheel_*
++/// settings' default buttons.
+ const Layout& GenericLayout();
++/// The layout for a separate pedal set nobody has described: no steering; the pedals on their
++/// simulation usages, else the axes in order (gas, brake, clutch).
++const Layout& GenericPedalsLayout();
++
++/// A known wheel by USB ids, for the route SDL reads it through. Null when not known.
++const Layout* FindLayout(uint16_t vendor, uint16_t product, Route route);
++
++/// The axes a layout gives on one device.
++struct AxisPick {
++  int steering = -1, throttle = -1, brake = -1, clutch = -1, handbrake = -1;
++  bool by_usage = false;  // from the device's own description; false: the layout's numbers
++};
++/// `usages`: the device's axes in SDL's order, empty when they could not be read (or did not
++/// match the number of axes SDL has).
++AxisPick PickAxes(const Layout& layout, const std::vector<AxisUsage>& usages);
++
++/// "X, Y, Rz, Slider" for the log.
++std::string DescribeUsages(const std::vector<AxisUsage>& usages);
++
++// --- Reading the device's own description, in SDL's axis order ------------------------------
++
++/// A DirectInput axis object as IDirectInputDevice8::EnumObjects lists it: its guidType, and its
++/// HID usage (DIDEVICEOBJECTINSTANCE wUsagePage / wUsage; 0 when the device is not HID).
++enum class DiAxisType : uint8_t { kX, kY, kZ, kRx, kRy, kRz, kSlider, kOther };
++struct DiAxis {
++  DiAxisType type;
++  uint16_t usage_page;
++  uint16_t usage;
++};
++/// The axes as SDL's DirectInput driver numbers them (SDL_dinputjoystick.c: EnumDevObjectsCallback
++/// keeps X..Rz and sliders, the k-th slider at DIJOFS_SLIDER(k), skips other types; SortDevObjects
++/// orders by offset), each with what it is (its HID usage, else its DirectInput type).
++std::vector<AxisUsage> DirectInputAxisOrder(const std::vector<DiAxis>& listed);
++
++/// An evdev absolute axis as EVIOCGBIT / EVIOCGABS report it.
++struct EvdevAxis {
++  int code;
++  int minimum, maximum;
++  int fuzz, flat, resolution;
++};
++/// The axes as SDL's Linux evdev driver numbers them (SDL_sysjoystick.c ConfigJoystick: codes in
++/// ascending order, a hat pair left out when GuessIfAxesAreDigitalHat takes it for a digital hat).
++std::vector<AxisUsage> EvdevAxisOrder(const std::vector<EvdevAxis>& present);
++
++// --- Which devices are wheels ---------------------------------------------------------------
++
++/// What can be told about a joystick before opening it.
++struct DeviceFacts {
++  uint16_t vendor = 0;
++  uint16_t product = 0;
++  std::string_view name;
++  bool sdl_wheel = false;       // SDL types it as a wheel (its built-in list of wheels)
++  bool sdl_other_type = false;  // SDL types it as something else: flight stick, throttle, guitar...
++  bool xbox_route = false;      // read through XInput / WGI / GameInput: an Xbox-mode wheel is a pad
++  bool virtual_device = false;  // SDL's virtual driver
++  bool gamepad = false;         // SDL has a gamepad layout for it
++};
++
++enum class DeviceKind : uint8_t {
++  kOther,                  // not ours: a pad (the gamepad path), or nothing usable
++  kWheel,                  // open as a wheel
++  kWheelIfForceFeedback,   // open as a wheel if it has a constant force and an axis; else not ours
++  kPedals,                 // a separate pedal set: joined to the wheel
++};
++struct DeviceClass {
++  DeviceKind kind;
++  const char* reason;  // for the Wheel: log line
++};
++DeviceClass ClassifyDevice(const DeviceFacts& facts);
++
++/// The log line for a joystick that is neither a pad nor a wheel.
++std::string NotRecognizedMessage(std::string_view name);
+ 
+-/// A known wheel by USB ids. `hidapi`: SDL reads it through its HIDAPI driver (GUID letter 'h'),
+-/// which numbers the axes differently from DirectInput / evdev. Null when not known.
+-const Layout* FindLayout(uint16_t vendor, uint16_t product, bool hidapi);
++// --- Buttons and pedals ---------------------------------------------------------------------
+ 
+ /// The guest's button (X_INPUT_GAMEPAD_*) for a name of wheel_buttons ("a", "rb", "start"...), 0
+ /// for an unknown name.
+diff --git a/src/input/CMakeLists.txt b/src/input/CMakeLists.txt
+index 9669caa6..4d0da228 100644
+--- a/src/input/CMakeLists.txt
++++ b/src/input/CMakeLists.txt
+@@ -32,9 +32,14 @@ target_include_directories(rexinput PUBLIC
+     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+ )
+ if(WIN32)
+-    target_sources(rexinput PRIVATE sdl/sdl_input_driver.cpp sdl/sdl_wheel.cpp xinput/xinput_input_driver.cpp)
++    target_sources(rexinput PRIVATE sdl/sdl_input_driver.cpp sdl/sdl_wheel.cpp sdl/wheel_axes_probe.cpp
++                   xinput/xinput_input_driver.cpp)
+ else()
+-    target_sources(rexinput PRIVATE sdl/sdl_input_driver.cpp sdl/sdl_wheel.cpp)
++    target_sources(rexinput PRIVATE sdl/sdl_input_driver.cpp sdl/sdl_wheel.cpp sdl/wheel_axes_probe.cpp)
+ endif()
+ 
+ target_link_libraries(rexinput PUBLIC rexcore rexui SDL3::SDL3)
++if(WIN32)
++    # wheel_axes_probe.cpp: DirectInput's GUIDs (dinput8.dll itself is loaded at run time).
++    target_link_libraries(rexinput PUBLIC dxguid)
++endif()
+diff --git a/src/input/sdl/sdl_input_driver.cpp b/src/input/sdl/sdl_input_driver.cpp
+index 95209f88..3167ff21 100644
+--- a/src/input/sdl/sdl_input_driver.cpp
++++ b/src/input/sdl/sdl_input_driver.cpp
+@@ -25,6 +25,9 @@
+ 
+ REXCVAR_DEFINE_STRING(hid_mappings_file, "gamecontrollerdb.txt", "Input",
+                       "Path to SDL gamecontroller mappings file");
++REXCVAR_DEFINE_BOOL(input_developer_log, false, "Input",
++                    "Developer detail in the log for devices that are neither pads nor wheels "
++                    "(their GUID, how to add a gamepad layout); off, the player's line only");
+ 
+ namespace rex::input::sdl {
+ 
+@@ -972,24 +975,34 @@ void SDLInputDriver::OnJoystickDeviceAddedLocked(const SDL_Event& event) {
+       "HasGamepadMapping({})",
+       name ? name : "?", SDL_GetJoystickVendorForID(id), SDL_GetJoystickProductForID(id), guid_text,
+       is_gamepad);
+-  if (SdlWheel::IsWheel(id)) {
+-    if (auto wheel = SdlWheel::Open(id, AllocateDeviceId())) {
+-      AttachWheelExtrasLocked(*wheel);
+-      WheelEntry entry;
+-      entry.wheel = std::move(wheel);
+-      wheels_.push_back(std::move(entry));
+-    }
+-    return;
+-  }
++  const uint16_t vendor = SDL_GetJoystickVendorForID(id);
++  const uint16_t product = SDL_GetJoystickProductForID(id);
+   if (SdlWheel::IsXboxModeWheel(id)) {
+     // A Logitech G920 / G923 for Xbox comes up like this until Logitech G HUB switches it to its
+     // PC mode (a new product id, opened as a force-feedback wheel).
+     REXLOG_INFO(
+         "Wheel: \"{}\" ({:04x}:{:04x}) is in its Xbox mode: it reads as a pad, without force "
+         "feedback.",
+-        name ? name : "?", SDL_GetJoystickVendorForID(id), SDL_GetJoystickProductForID(id));
+-  }
+-  if (SdlWheel::IsPedals(id) || SdlWheel::IsShifter(id)) {
++        name ? name : "?", vendor, product);
++  }
++  const bool shifter = SdlWheel::IsShifter(id);
++  const wheel::DeviceClass decision =
++      shifter ? wheel::DeviceClass{wheel::DeviceKind::kOther, "named by wheel_shifter_device"}
++              : SdlWheel::Classify(id);
++  if (decision.kind == wheel::DeviceKind::kWheel ||
++      decision.kind == wheel::DeviceKind::kWheelIfForceFeedback) {
++    const bool look = decision.kind == wheel::DeviceKind::kWheelIfForceFeedback;
++    if (auto wheel = SdlWheel::Open(id, AllocateDeviceId(), look, decision.reason)) {
++      AttachWheelExtrasLocked(*wheel);
++      WheelEntry entry;
++      entry.wheel = std::move(wheel);
++      wheels_.push_back(std::move(entry));
++      return;
++    }
++    if (!look) {
++      return;  // could not be opened: logged
++    }
++  } else if (shifter || decision.kind == wheel::DeviceKind::kPedals) {
+     SDL_Joystick* joystick = SDL_OpenJoystick(id);
+     if (!joystick) {
+       REXLOG_WARN("Wheel: could not open \"{}\": {}", name ? name : "?", SDL_GetError());
+@@ -998,20 +1011,28 @@ void SDLInputDriver::OnJoystickDeviceAddedLocked(const SDL_Event& event) {
+     WheelExtra extra;
+     extra.joystick = joystick;
+     extra.instance_id = id;
+-    extra.pedals = SdlWheel::IsPedals(id);
++    extra.pedals = !shifter;
+     wheel_extras_.push_back(extra);
+-    REXLOG_INFO("Wheel: \"{}\" read as the wheel's {}.", name ? name : "?",
+-                extra.pedals ? "pedals" : "shifter");
++    REXLOG_INFO("Wheel: \"{}\" ({:04x}:{:04x}) read as the wheel's {}: {}.", name ? name : "?",
++                vendor, product, extra.pedals ? "pedals" : "shifter", decision.reason);
+     for (auto& entry : wheels_) {
+       AttachWheelExtrasLocked(*entry.wheel);
+     }
+     return;
++  } else if (!is_gamepad) {
++    REXLOG_INFO("Wheel: \"{}\" ({:04x}:{:04x}) is not a wheel: {}.", name ? name : "?", vendor,
++                product, decision.reason);
+   }
+   if (!is_gamepad) {
+-    REXLOG_WARN(
+-        "SDL JoystickAdded: \"{}\" has no gamepad mapping, so it will not be usable. Add one to "
+-        "the file named by --hid_mappings_file.",
+-        name ? name : "?");
++    // Neither a pad nor a wheel.
++    // developers (hid_mappings_file is not a player's setting).
++    REXLOG_WARN("{}", wheel::NotRecognizedMessage(name ? name : ""));
++    if (REXCVAR_GET(input_developer_log)) {
++      REXLOG_INFO(
++          "SDL JoystickAdded: \"{}\" has no gamepad mapping (GUID {}); a line for it in the file "
++          "named by hid_mappings_file would make it a pad.",
++          name ? name : "?", guid_text);
++    }
+   }
+ }
+ 
+@@ -1043,6 +1064,16 @@ void SDLInputDriver::OnJoystickDeviceRemovedLocked(const SDL_Event& event) {
+ void SDLInputDriver::OnControllerDeviceAddedLocked(const SDL_Event& event) {
+   // Opened as a joystick when it was added (OnJoystickDeviceAddedLocked), also if SDL or the
+   // mappings file has a gamepad layout for it.
++  for (const auto& entry : wheels_) {
++    if (entry.wheel->instance_id() == event.gdevice.which) {
++      return;
++    }
++  }
++  for (const auto& extra : wheel_extras_) {
++    if (extra.instance_id == event.gdevice.which) {
++      return;
++    }
++  }
+   if (SdlWheel::IsWheel(event.gdevice.which) || SdlWheel::IsPedals(event.gdevice.which) ||
+       SdlWheel::IsShifter(event.gdevice.which)) {
+     return;
+diff --git a/src/input/sdl/sdl_wheel.cpp b/src/input/sdl/sdl_wheel.cpp
+index 001ec070..d5506822 100644
+--- a/src/input/sdl/sdl_wheel.cpp
++++ b/src/input/sdl/sdl_wheel.cpp
+@@ -10,7 +10,9 @@
+  * holds the number of gears in its high byte when there is a shifter.
+  *
+  * Which joystick axis and button is which comes from the settings the user set, else from the
+- * wheel's known layout (rex/input/wheel_layout.h), else from the settings' defaults.
++ * wheel's known layout (rex/input/wheel_layout.h), else from the generic one; a layout places the
++ * axes by what the device says they are (ReadAxisUsages), or by number when that can't be read. A
++ * separate pedal set, when one is joined, gives the pedals.
+  *
+  * @license     BSD 3-Clause License
+  *              See LICENSE file in the project root for full license text.
+@@ -120,6 +122,53 @@ bool IsXboxClassBackend(const std::string& backend) {
+   return backend == "XInput" || backend == "WGI" || backend == "GameInput";
+ }
+ 
++// The route SDL reads a device through, for the known layouts' axis numbers: its HIDAPI driver,
++// else the system's own (DirectInput on Windows, evdev on Linux).
++wheel::Route RouteOf(const std::string& backend) {
++  if (backend == "HIDAPI") {
++    return wheel::Route::kHidapi;
++  }
++#if defined(_WIN32)
++  return wheel::Route::kDirectInput;
++#else
++  return wheel::Route::kEvdev;
++#endif
++}
++
++// The joystick's axes as the device describes them, in SDL's order; empty (with the reason in
++// *note) when they can't be read or don't match the axes SDL has.
++std::vector<wheel::AxisUsage> DescribedAxes(SDL_Joystick* joystick, std::string* note) {
++  const std::string backend = BackendOf(SDL_GetJoystickGUID(joystick));
++  if (backend != "system") {
++    *note = "SDL reads it through its " + backend + " driver, which numbers the axes itself";
++    return {};
++  }
++  const char* path = SDL_GetJoystickPath(joystick);
++  std::vector<wheel::AxisUsage> usages = ReadAxisUsages(
++      path, SDL_GetJoystickVendor(joystick), SDL_GetJoystickProduct(joystick), note);
++  const int axes = SDL_GetNumJoystickAxes(joystick);
++  if (usages.empty()) {
++    *note += ", no axes listed";
++    return {};
++  }
++  if (static_cast<int>(usages.size()) != axes) {
++    *note += ", " + std::to_string(usages.size()) + " axes where SDL has " + std::to_string(axes);
++    return {};
++  }
++  return usages;
++}
++
++void LogDescribedAxes(const char* what, const std::vector<wheel::AxisUsage>& usages,
++                      const std::string& note) {
++  if (usages.empty()) {
++    REXLOG_INFO("Wheel: the {}'s axes could not be read ({}); the layout's axis numbers are used.",
++                what, note);
++  } else {
++    REXLOG_INFO("Wheel: the {}'s axes as it describes them ({}): {}.", what, note,
++                wheel::DescribeUsages(usages));
++  }
++}
++
+ // Calls `use(name, number)` per "name=number" of a comma-separated list.
+ template <typename Use>
+ void ForEachPair(std::string_view list, Use use) {
+@@ -243,16 +292,32 @@ SDL_HapticEffect ToSdlEffect(const WheelEffect& effect) {
+ 
+ }  // namespace
+ 
+-bool SdlWheel::IsWheel(SDL_JoystickID instance_id) {
++wheel::DeviceClass SdlWheel::Classify(SDL_JoystickID instance_id) {
+   if (Names(REXCVAR_GET(wheel_device), instance_id)) {
+-    return true;
+-  }
+-  if (SDL_GetJoystickTypeForID(instance_id) != SDL_JOYSTICK_TYPE_WHEEL) {
+-    return false;
+-  }
++    return {wheel::DeviceKind::kWheel, "named by wheel_device"};
++  }
++  if (Names(REXCVAR_GET(wheel_pedals_device), instance_id)) {
++    return {wheel::DeviceKind::kPedals, "named by wheel_pedals_device"};
++  }
++  const SDL_JoystickType type = SDL_GetJoystickTypeForID(instance_id);
++  const std::string backend = BackendOf(SDL_GetJoystickGUIDForID(instance_id));
++  const char* name = SDL_GetJoystickNameForID(instance_id);
++  wheel::DeviceFacts facts;
++  facts.vendor = SDL_GetJoystickVendorForID(instance_id);
++  facts.product = SDL_GetJoystickProductForID(instance_id);
++  facts.name = name ? name : "";
++  facts.sdl_wheel = type == SDL_JOYSTICK_TYPE_WHEEL;
++  facts.sdl_other_type = type != SDL_JOYSTICK_TYPE_WHEEL && type != SDL_JOYSTICK_TYPE_UNKNOWN;
+   // A wheel in its Xbox mode already reads as an XInput pad with a wheel's subtype. SDL has no
+   // force feedback for it, and its layout is the pad's: left on the gamepad path.
+-  return !IsXboxClassBackend(BackendOf(SDL_GetJoystickGUIDForID(instance_id)));
++  facts.xbox_route = IsXboxClassBackend(backend);
++  facts.virtual_device = backend == "Virtual";
++  facts.gamepad = SDL_IsGamepad(instance_id);
++  return wheel::ClassifyDevice(facts);
++}
++
++bool SdlWheel::IsWheel(SDL_JoystickID instance_id) {
++  return Classify(instance_id).kind == wheel::DeviceKind::kWheel;
+ }
+ 
+ bool SdlWheel::IsXboxModeWheel(SDL_JoystickID instance_id) {
+@@ -261,14 +326,15 @@ bool SdlWheel::IsXboxModeWheel(SDL_JoystickID instance_id) {
+ }
+ 
+ bool SdlWheel::IsPedals(SDL_JoystickID instance_id) {
+-  return Names(REXCVAR_GET(wheel_pedals_device), instance_id);
++  return Classify(instance_id).kind == wheel::DeviceKind::kPedals;
+ }
+ 
+ bool SdlWheel::IsShifter(SDL_JoystickID instance_id) {
+   return Names(REXCVAR_GET(wheel_shifter_device), instance_id);
+ }
+ 
+-std::shared_ptr<SdlWheel> SdlWheel::Open(SDL_JoystickID instance_id, DeviceId id) {
++std::shared_ptr<SdlWheel> SdlWheel::Open(SDL_JoystickID instance_id, DeviceId id,
++                                         bool require_force_feedback, const char* reason) {
+   SDL_Joystick* joystick = SDL_OpenJoystick(instance_id);
+   if (!joystick) {
+     REXLOG_WARN("Wheel: could not open joystick {}: {}", instance_id, SDL_GetError());
+@@ -290,7 +356,7 @@ std::shared_ptr<SdlWheel> SdlWheel::Open(SDL_JoystickID instance_id, DeviceId id
+   wheel->backend_ = BackendOf(guid);
+   wheel->vendor_ = SDL_GetJoystickVendor(joystick);
+   wheel->product_ = SDL_GetJoystickProduct(joystick);
+-  wheel->layout_ = wheel::FindLayout(wheel->vendor_, wheel->product_, wheel->backend_ == "HIDAPI");
++  wheel->layout_ = wheel::FindLayout(wheel->vendor_, wheel->product_, RouteOf(wheel->backend_));
+ 
+   SDL_Haptic* haptic = SDL_OpenHapticFromJoystick(joystick);
+   std::string haptic_note;
+@@ -314,11 +380,23 @@ std::shared_ptr<SdlWheel> SdlWheel::Open(SDL_JoystickID instance_id, DeviceId id
+   } else {
+     haptic_note = std::string(" (") + SDL_GetError() + ")";
+   }
++  const int axis_count = SDL_GetNumJoystickAxes(joystick);
++  if (require_force_feedback && (!wheel->haptic_ || axis_count < 1)) {
++    REXLOG_INFO("Wheel: \"{}\" ({:04x}:{:04x}, {}) looked at as a wheel ({}): {}, so not one.",
++                wheel->name_, wheel->vendor_, wheel->product_, wheel->backend_, reason,
++                axis_count < 1 ? std::string("no axes") : "no force feedback" + haptic_note);
++    wheel->Close();
++    return nullptr;
++  }
+   REXLOG_INFO(
+-      "Wheel: \"{}\" ({:04x}:{:04x}, {}), {} axes, {} buttons, {} hats, force feedback: {}{}",
+-      wheel->name_, wheel->vendor_, wheel->product_, wheel->backend_, SDL_GetNumJoystickAxes(joystick),
++      "Wheel: \"{}\" ({:04x}:{:04x}, {}), {} axes, {} buttons, {} hats, force feedback: {}{}; "
++      "opened as a wheel: {}.",
++      wheel->name_, wheel->vendor_, wheel->product_, wheel->backend_, axis_count,
+       SDL_GetNumJoystickButtons(joystick), SDL_GetNumJoystickHats(joystick),
+-      wheel->haptic_ ? "yes" : "no", haptic_note);
++      wheel->haptic_ ? "yes" : "no", haptic_note, reason);
++  std::string note;
++  wheel->usages_ = DescribedAxes(joystick, &note);
++  LogDescribedAxes("wheel", wheel->usages_, note);
+   wheel->ResolveLayout();
+   return wheel;
+ }
+@@ -328,6 +406,12 @@ SdlWheel::~SdlWheel() = default;
+ void SdlWheel::ResolveLayout() {
+   settings_generation_ = rex::cvar::ValueGeneration();
+   const wheel::Layout& layout = layout_ ? *layout_ : wheel::GenericLayout();
++  // The steering from the wheel; the pedals from a separate pedal set when one is joined.
++  const wheel::AxisPick wheel_axes = wheel::PickAxes(layout, usages_);
++  const wheel::Layout& pedal_layout =
++      pedals_ ? (pedals_layout_ ? *pedals_layout_ : wheel::GenericPedalsLayout()) : layout;
++  const wheel::AxisPick pedal_axes =
++      pedals_ ? wheel::PickAxes(pedal_layout, pedals_usages_) : wheel_axes;
+   std::string overridden;
+   const auto pick = [&](std::string_view setting, int value, int from_layout) {
+     if (!UserSet(setting)) {
+@@ -337,12 +421,13 @@ void SdlWheel::ResolveLayout() {
+     overridden += setting;
+     return value;
+   };
+-  steering_axis_ = pick("wheel_steering_axis", REXCVAR_GET(wheel_steering_axis), layout.steering);
++  steering_axis_ =
++      pick("wheel_steering_axis", REXCVAR_GET(wheel_steering_axis), wheel_axes.steering);
+   const int axes[4] = {
+-      pick("wheel_throttle_axis", REXCVAR_GET(wheel_throttle_axis), layout.throttle),
+-      pick("wheel_brake_axis", REXCVAR_GET(wheel_brake_axis), layout.brake),
+-      pick("wheel_clutch_axis", REXCVAR_GET(wheel_clutch_axis), layout.clutch),
+-      pick("wheel_handbrake_axis", REXCVAR_GET(wheel_handbrake_axis), layout.handbrake),
++      pick("wheel_throttle_axis", REXCVAR_GET(wheel_throttle_axis), pedal_axes.throttle),
++      pick("wheel_brake_axis", REXCVAR_GET(wheel_brake_axis), pedal_axes.brake),
++      pick("wheel_clutch_axis", REXCVAR_GET(wheel_clutch_axis), pedal_axes.clutch),
++      pick("wheel_handbrake_axis", REXCVAR_GET(wheel_handbrake_axis), pedal_axes.handbrake),
+   };
+   const std::string buttons = UserSet("wheel_buttons") ? REXCVAR_GET(wheel_buttons) : layout.buttons;
+   if (UserSet("wheel_buttons")) {
+@@ -366,7 +451,7 @@ void SdlWheel::ResolveLayout() {
+   for (size_t i = 0; i < pedal_axes_.size(); i++) {
+     PedalAxis& pedal = pedal_axes_[i];
+     pedal.axis = axes[i];
+-    pedal.reader.Configure(setting, layout.pedals);
++    pedal.reader.Configure(setting, pedal_layout.pedals);
+     pedal.waiting_logged = false;
+   }
+ 
+@@ -381,18 +466,38 @@ void SdlWheel::ResolveLayout() {
+       has_gears_ = true;
+     }
+   });
++  std::string pedals_note;
++  if (pedals_) {
++    pedals_note = "; pedals from \"" + pedals_name_ + "\" (" + pedal_layout.name + ", " +
++                  (pedal_axes.by_usage ? "by what its axes are" : "by axis number") + ")";
++  }
+   REXLOG_INFO(
+-      "Wheel: layout \"{}\"{}: steering axis {}, gas {}, brake {}, clutch {}, handbrake {}; "
++      "Wheel: layout \"{}\"{}: steering axis {}, gas {}, brake {}, clutch {}, handbrake {} ({}){}; "
+       "buttons {}{}{}",
+       layout.name, layout_ ? "" : " (not a known wheel)", steering_axis_, axes[0], axes[1], axes[2],
+-      axes[3], buttons, overridden.empty() ? "" : "; set by the user: ", overridden);
+-  if (layout_) {
+-    REXLOG_INFO("Wheel: the \"{}\" layout's source: {}.", layout.name, layout.source);
+-  }
++      axes[3], wheel_axes.by_usage ? "by what its axes are" : "by axis number", pedals_note,
++      buttons, overridden.empty() ? "" : "; set by the user: ", overridden);
++  REXLOG_INFO("Wheel: the \"{}\" layout's source: {}.", layout.name, layout.source);
+ }
+ 
+ void SdlWheel::SetPedals(SDL_Joystick* joystick) {
++  if (pedals_ == joystick) {
++    return;  // already joined: the pedals keep their direction
++  }
+   pedals_ = joystick;
++  pedals_layout_ = nullptr;
++  pedals_usages_.clear();
++  pedals_name_.clear();
++  if (joystick) {
++    const char* name = SDL_GetJoystickName(joystick);
++    pedals_name_ = name ? name : "";
++    const std::string backend = BackendOf(SDL_GetJoystickGUID(joystick));
++    pedals_layout_ = wheel::FindLayout(SDL_GetJoystickVendor(joystick),
++                                       SDL_GetJoystickProduct(joystick), RouteOf(backend));
++    std::string note;
++    pedals_usages_ = DescribedAxes(joystick, &note);
++    LogDescribedAxes("pedal set", pedals_usages_, note);
++  }
+   settings_generation_ = ~0ull;  // the pedals decide their direction again
+   resolved_key_.clear();
+ }
+@@ -403,9 +508,7 @@ void SdlWheel::SetShifter(SDL_Joystick* joystick) {
+ 
+ void SdlWheel::ForgetDevice(SDL_Joystick* joystick) {
+   if (pedals_ == joystick) {
+-    pedals_ = nullptr;
+-    settings_generation_ = ~0ull;
+-    resolved_key_.clear();
++    SetPedals(nullptr);
+   }
+   if (shifter_ == joystick) {
+     shifter_ = nullptr;
+diff --git a/src/input/sdl/wheel_axes_probe.cpp b/src/input/sdl/wheel_axes_probe.cpp
+new file mode 100644
+index 00000000..a32945f9
+--- /dev/null
++++ b/src/input/sdl/wheel_axes_probe.cpp
+@@ -0,0 +1,219 @@
++/**
++ * @file        input/sdl/wheel_axes_probe.cpp
++ * @brief       What a wheel's or pedal set's axes are, read from the device itself, in the order SDL
++ *              numbers them (rex/input/sdl/sdl_wheel.h ReadAxisUsages).
++ *
++ * SDL tells a joystick's axes only by number, and the same wheel numbers them differently per
++ * system and per driver (rex/input/wheel_layout.h). The device's own description says what each
++ * axis is: on Windows DirectInput lists each axis object with its HID usage, on Linux evdev lists
++ * the ABS codes the kernel gave the HID usages. Each is put in the order SDL's driver for that
++ * route uses; the caller checks the count against SDL's and falls back to the layout's numbers
++ * when they differ.
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#include <rex/input/sdl/sdl_wheel.h>
++
++#include <cstring>
++#include <cwctype>
++#include <string>
++#include <vector>
++
++#if defined(_WIN32)
++#ifndef WIN32_LEAN_AND_MEAN
++#define WIN32_LEAN_AND_MEAN
++#endif
++#ifndef NOMINMAX
++#define NOMINMAX
++#endif
++#ifndef DIRECTINPUT_VERSION
++#define DIRECTINPUT_VERSION 0x0800
++#endif
++#include <windows.h>
++#include <dinput.h>
++#elif defined(__linux__)
++#include <fcntl.h>
++#include <linux/input.h>
++#include <sys/ioctl.h>
++#include <unistd.h>
++#endif
++
++namespace rex::input::sdl {
++
++#if defined(_WIN32)
++
++namespace {
++
++struct FindContext {
++  IDirectInput8W* dinput = nullptr;
++  std::wstring want_path;  // upper case, as SDL keeps it
++  uint16_t vendor = 0;
++  uint16_t product = 0;
++  GUID by_path = {};
++  GUID by_ids = {};
++  bool found_path = false;
++  int found_ids = 0;
++};
++
++std::wstring Upper(std::wstring text) {
++  for (wchar_t& c : text) {
++    c = static_cast<wchar_t>(towupper(c));
++  }
++  return text;
++}
++
++BOOL CALLBACK FindDevice(LPCDIDEVICEINSTANCEW instance, LPVOID context_pointer) {
++  auto* context = static_cast<FindContext*>(context_pointer);
++  // guidProduct.Data1 holds the USB ids: product in the high word, vendor in the low.
++  const uint16_t vendor = static_cast<uint16_t>(instance->guidProduct.Data1 & 0xffff);
++  const uint16_t product = static_cast<uint16_t>(instance->guidProduct.Data1 >> 16);
++  if (vendor != context->vendor || product != context->product) {
++    return DIENUM_CONTINUE;
++  }
++  context->found_ids++;
++  context->by_ids = instance->guidInstance;
++  IDirectInputDevice8W* device = nullptr;
++  if (SUCCEEDED(context->dinput->CreateDevice(instance->guidInstance, &device, nullptr))) {
++    DIPROPGUIDANDPATH path = {};
++    path.diph.dwSize = sizeof(path);
++    path.diph.dwHeaderSize = sizeof(path.diph);
++    path.diph.dwHow = DIPH_DEVICE;
++    if (SUCCEEDED(device->GetProperty(DIPROP_GUIDANDPATH, &path.diph)) &&
++        Upper(path.wszPath) == context->want_path) {
++      context->by_path = instance->guidInstance;
++      context->found_path = true;
++    }
++    device->Release();
++  }
++  return context->found_path ? DIENUM_STOP : DIENUM_CONTINUE;
++}
++
++BOOL CALLBACK ListAxis(LPCDIDEVICEOBJECTINSTANCEW object, LPVOID axes_pointer) {
++  auto* axes = static_cast<std::vector<wheel::DiAxis>*>(axes_pointer);
++  wheel::DiAxisType type = wheel::DiAxisType::kOther;
++  const GUID& kind = object->guidType;
++  if (kind == GUID_XAxis) {
++    type = wheel::DiAxisType::kX;
++  } else if (kind == GUID_YAxis) {
++    type = wheel::DiAxisType::kY;
++  } else if (kind == GUID_ZAxis) {
++    type = wheel::DiAxisType::kZ;
++  } else if (kind == GUID_RxAxis) {
++    type = wheel::DiAxisType::kRx;
++  } else if (kind == GUID_RyAxis) {
++    type = wheel::DiAxisType::kRy;
++  } else if (kind == GUID_RzAxis) {
++    type = wheel::DiAxisType::kRz;
++  } else if (kind == GUID_Slider) {
++    type = wheel::DiAxisType::kSlider;
++  }
++  axes->push_back({type, object->wUsagePage, object->wUsage});
++  return DIENUM_CONTINUE;
++}
++
++}  // namespace
++
++std::vector<wheel::AxisUsage> ReadAxisUsages(const char* path, uint16_t vendor, uint16_t product,
++                                             std::string* note) {
++  using DirectInput8CreateFn = HRESULT(WINAPI*)(HINSTANCE, DWORD, REFIID, LPVOID*, LPUNKNOWN);
++  HMODULE module = LoadLibraryW(L"dinput8.dll");
++  if (!module) {
++    *note = "dinput8.dll not loaded";
++    return {};
++  }
++  std::vector<wheel::AxisUsage> usages;
++  auto create = reinterpret_cast<DirectInput8CreateFn>(GetProcAddress(module, "DirectInput8Create"));
++  IDirectInput8W* dinput = nullptr;
++  if (!create || FAILED(create(GetModuleHandleW(nullptr), DIRECTINPUT_VERSION, IID_IDirectInput8W,
++                               reinterpret_cast<LPVOID*>(&dinput), nullptr))) {
++    *note = "DirectInput not available";
++    FreeLibrary(module);
++    return {};
++  }
++  FindContext context;
++  context.dinput = dinput;
++  context.vendor = vendor;
++  context.product = product;
++  if (path && *path) {
++    const int length = MultiByteToWideChar(CP_UTF8, 0, path, -1, nullptr, 0);
++    if (length > 0) {
++      std::wstring wide(static_cast<size_t>(length), L'\0');
++      MultiByteToWideChar(CP_UTF8, 0, path, -1, wide.data(), length);
++      wide.resize(wcslen(wide.c_str()));
++      context.want_path = Upper(wide);
++    }
++  }
++  dinput->EnumDevices(DI8DEVCLASS_GAMECTRL, FindDevice, &context, DIEDFL_ATTACHEDONLY);
++  GUID instance = {};
++  if (context.found_path) {
++    instance = context.by_path;
++  } else if (context.found_ids == 1) {
++    instance = context.by_ids;  // one device with these ids: it, whatever its path reads
++  }
++  if (!context.found_path && context.found_ids != 1) {
++    *note = context.found_ids ? "several devices with these ids, none with SDL's path"
++                              : "not found in DirectInput's list";
++  } else {
++    IDirectInputDevice8W* device = nullptr;
++    if (SUCCEEDED(dinput->CreateDevice(instance, &device, nullptr))) {
++      std::vector<wheel::DiAxis> axes;
++      device->EnumObjects(ListAxis, &axes, DIDFT_AXIS);
++      device->Release();
++      usages = wheel::DirectInputAxisOrder(axes);
++      *note = "DirectInput's axis objects";
++    } else {
++      *note = "DirectInput could not open it";
++    }
++  }
++  dinput->Release();
++  FreeLibrary(module);
++  return usages;
++}
++
++#elif defined(__linux__)
++
++std::vector<wheel::AxisUsage> ReadAxisUsages(const char* path, uint16_t /*vendor*/,
++                                             uint16_t /*product*/, std::string* note) {
++  if (!path || std::strncmp(path, "/dev/input/event", 16) != 0) {
++    *note = "not an evdev device";
++    return {};
++  }
++  const int fd = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK);
++  if (fd < 0) {
++    *note = "could not open its event device";
++    return {};
++  }
++  constexpr size_t kBitsPerLong = sizeof(unsigned long) * 8;
++  unsigned long bits[(ABS_CNT + kBitsPerLong - 1) / kBitsPerLong] = {};
++  std::vector<wheel::EvdevAxis> present;
++  if (ioctl(fd, EVIOCGBIT(EV_ABS, sizeof(bits)), bits) >= 0) {
++    for (int code = 0; code < ABS_MAX; code++) {
++      if (!(bits[code / kBitsPerLong] & (1ul << (code % kBitsPerLong)))) {
++        continue;
++      }
++      input_absinfo info = {};
++      if (ioctl(fd, EVIOCGABS(code), &info) < 0) {
++        continue;  // SDL skips it too
++      }
++      present.push_back({code, info.minimum, info.maximum, info.fuzz, info.flat, info.resolution});
++    }
++    *note = "evdev's axis codes";
++  } else {
++    *note = "evdev did not list its axes";
++  }
++  close(fd);
++  return wheel::EvdevAxisOrder(present);
++}
++
++#else
++
++std::vector<wheel::AxisUsage> ReadAxisUsages(const char*, uint16_t, uint16_t, std::string* note) {
++  *note = "not read on this system";
++  return {};
++}
++
++#endif
++
++}  // namespace rex::input::sdl
+diff --git a/src/input/wheel_layout.cpp b/src/input/wheel_layout.cpp
+index 46b55290..454919c8 100644
+--- a/src/input/wheel_layout.cpp
++++ b/src/input/wheel_layout.cpp
+@@ -1,35 +1,48 @@
+ /**
+  * @file        input/wheel_layout.cpp
+- * @brief       Known racing wheels' controls and the pedal direction rule (rex/input/wheel_layout.h).
++ * @brief       Racing wheels: which devices are wheels, their controls, and the pedal direction
++ *              rule (rex/input/wheel_layout.h).
+  *
+  * @license     BSD 3-Clause License
+  *              See LICENSE file in the project root for full license text.
+  *
+- * @remarks     Evidence for the Logitech rows (no wheel was at hand; the FM4 project's research
+- *              note on racing wheels has the detail):
+- *              - The G29's input report (SDL_hidapi_lg4ff.c, and the field names of
+- *                sonik-br/lgff_wheel_adapter reports.h that it cites): a 4-bit hat, then the
+- *                buttons cross, square, circle, triangle, R1, L1, R2, L2, share, options, R3, L3,
+- *                shifter 1-6, shifter R, plus, minus, dial cw, dial ccw, enter, PS (25), the 16-bit
+- *                wheel, then the gas, brake and clutch bytes. R1 / L1 are the right / left paddles.
+- *              - The G29's pedal usages: the Linux driver's combine_pedals puts the combined gas
+- *                and brake on the Y axis (sysfs-driver-hid-logitech-lg4ff) by rewriting byte 6, the
+- *                gas, so the gas is Y; the brake reads on Rz (evtest, Wine merge request 11319, which
+- *                also says Windows games expect it there); the clutch is the remaining Z. All three
+- *                read 255, the top, at rest (evtest dump, berarma/new-lg4ff issue 91).
+- *              - The G920 (PC mode, 046d:c262): Wine's winebus.sys bus_sdl.c gives its four axes
+- *                the usages X wheel, Y accelerator, Z brake, Rz clutch, as Windows has them. Its
+- *                pedals read full at rest in Logitech G HUB and DirectInput games (users' reports).
+- *                Its button numbers are not documented; the row's are the Xbox order (A, B, X, Y,
+- *                right paddle, left paddle, Menu, View, right stick, left stick), unconfirmed.
++ * @remarks     Evidence (no wheel was at hand; the FM4 project's research note on racing wheels
++ *              has the detail and the links). Facts only were taken from these sources; no code.
++ *              - Logitech G29 (046d:c24f): its input report (SDL_hidapi_lg4ff.c, and the field
++ *                names of sonik-br/lgff_wheel_adapter reports.h that it cites): a 4-bit hat, then
++ *                the buttons cross, square, circle, triangle, R1, L1, R2, L2, share, options, R3,
++ *                L3, shifter 1-6, shifter R, plus, minus, dial cw, dial ccw, enter, PS (25), the
++ *                16-bit wheel, then the gas, brake and clutch bytes. R1 / L1 are the paddles.
++ *                Its axes: Linux evdev lists ABS_X, ABS_Y, ABS_Z, ABS_RZ (an evtest dump,
++ *                berarma/new-lg4ff issue 91); the gas is Y (the lg4ff combine_pedals sysfs
++ *                attribute puts the combined pedals on Y by rewriting the gas byte), the brake Rz
++ *                (evtest, Wine merge request 11319; Rewired's G29 definition has the brake on
++ *                "Rotation Z" for DirectInput and Raw Input), so the clutch is Z on Linux. Under
++ *                Logitech's Windows driver the clutch is a slider (a Joystick Gremlin set-up for
++ *                the G29: "the Y axis is the Gas Pedal, and the Slider is the Clutch Pedal", brake
++ *                "Z Rotation"), which SDL's DirectInput driver numbers after Rz: axes X, Y, Rz,
++ *                slider. A player's G29 on Windows confirmed it (GitHub issue 154: with the Linux
++ *                numbering, brake 3 and clutch 2, the clutch pedal drove the brake). All three
++ *                pedals rest at the top (evtest: 255).
++ *              - Logitech G920 (046d:c262, PC mode): Wine's winebus.sys bus_sdl.c gives its four
++ *                axes the usages X wheel, Y accelerator, Z brake, Rz clutch, as Windows has them.
++ *                Its pedals read full at rest in G HUB and DirectInput games (users' reports). Its
++ *                button numbers are not documented; the row's are the Xbox order, unconfirmed.
+  *              - SDL's HIDAPI Logitech driver (Linux and macOS when it can open the device) sends
+  *                the wheel as axis 0, the clutch byte as 1, the gas as 2 and the brake as 3, the
+- *                buttons in report order, and the pedals as byte * 257 - 32768 (255 at rest: the top).
++ *                buttons in report order, and the pedals as byte * 257 - 32768 (255 at rest).
++ *              - MOZA wheel bases (vendor 0x346e): the Linux kernel's hid-ids.h names the bases
++ *                R16 / R21 0x0000 and 0x0010, R9 0x0002 / 0x0012, R5 0x0004 / 0x0014, R3 0x0005 /
++ *                0x0015, R12 0x0006 / 0x0016 (the second id: newer firmware; SDL's wheel list has
++ *                only the first). An R5 with pedals on the base, evtest (berarma/oversteer issue
++ *                218): steering ABS_X, gas ABS_Z, brake ABS_RZ, clutch ABS_THROTTLE (a HID
++ *                slider), each pedal reading about +32600 fully pressed, so resting low.
+  */
+ 
+ #include <rex/input/wheel_layout.h>
+ 
+ #include <algorithm>
++#include <cctype>
+ #include <cstdlib>
+ #include <string>
+ 
+@@ -39,45 +52,118 @@ namespace rex::input::wheel {
+ 
+ namespace {
+ 
+-constexpr Layout kGeneric = {
+-    "generic", 0, 1, 2, 3, -1, "a=0,b=1,x=2,y=3,rb=4,lb=5,back=8,start=9,rthumb=10,lthumb=11",
+-    PedalRest::kUnknown, "the settings' defaults"};
++using U = AxisUsage;
++constexpr U kEnd = U::kUnknown;
++
++constexpr const char* kGenericButtons =
++    "a=0,b=1,x=2,y=3,rb=4,lb=5,back=8,start=9,rthumb=10,lthumb=11";
++
++// Unknown wheels: the steering on its usage or X, the pedals on their simulation usages, else the
++// axes in order after the steering (X, Y, Z, Rz on most wheels: steering 0, gas 1, brake 2,
++// clutch 3, the wheel_* settings' defaults).
++constexpr AxisRoles kGenericRoles = {{U::kSteering, U::kX, kEnd, kEnd},
++                                     {U::kAccelerator, kEnd, kEnd, kEnd},
++                                     {U::kBrake, kEnd, kEnd, kEnd},
++                                     {U::kClutch, kEnd, kEnd, kEnd},
++                                     true};
++constexpr AxisRoles kGenericPedalRoles = {{kEnd, kEnd, kEnd, kEnd},
++                                          {U::kAccelerator, kEnd, kEnd, kEnd},
++                                          {U::kBrake, kEnd, kEnd, kEnd},
++                                          {U::kClutch, kEnd, kEnd, kEnd},
++                                          true};
++constexpr Layout kGeneric = {"generic", 0,     1, 2, 3, -1, kGenericButtons, PedalRest::kUnknown,
++                             "steering on X, the pedals by their usages or in order",
++                             &kGenericRoles};
++constexpr Layout kGenericPedals = {"generic pedals",
++                                   -1,
++                                   0,
++                                   1,
++                                   2,
++                                   -1,
++                                   "",
++                                   PedalRest::kUnknown,
++                                   "the pedals by their usages or in order: gas, brake, clutch",
++                                   &kGenericPedalRoles};
++
++// The G29: gas Y; brake Rz; clutch Z (Linux, and Windows without Logitech's driver) or a slider
++// (Logitech's Windows driver).
++constexpr AxisRoles kG29Roles = {{U::kSteering, U::kX, kEnd, kEnd},
++                                 {U::kAccelerator, U::kY, kEnd, kEnd},
++                                 {U::kBrake, U::kRz, U::kZ, kEnd},
++                                 {U::kClutch, U::kZ, U::kSlider, U::kRz},
++                                 false};
++// The G920: gas Y, brake Z, clutch Rz (Wine's table, as Windows has them); a slider clutch with
++// the brake on Rz, as the G29 under Logitech's driver, also comes out right.
++constexpr AxisRoles kG920Roles = {{U::kSteering, U::kX, kEnd, kEnd},
++                                  {U::kAccelerator, U::kY, kEnd, kEnd},
++                                  {U::kBrake, U::kZ, U::kRz, kEnd},
++                                  {U::kClutch, U::kRz, U::kSlider, kEnd},
++                                  false};
++// MOZA bases with pedals on the base: gas Z, brake Rz, clutch a slider (evtest of an R5).
++constexpr AxisRoles kMozaRoles = {{U::kSteering, U::kX, kEnd, kEnd},
++                                  {U::kAccelerator, U::kZ, kEnd, kEnd},
++                                  {U::kBrake, U::kRz, kEnd, kEnd},
++                                  {U::kClutch, U::kSlider, kEnd, kEnd},
++                                  false};
+ 
+ // The G29's report order with the PlayStation symbols at the Xbox positions: cross A, circle B,
+ // square X, triangle Y; share Back, options Start.
+ constexpr const char* kG29Buttons = "a=0,x=1,b=2,y=3,rb=4,lb=5,back=8,start=9,rthumb=10,lthumb=11";
++constexpr const char* kG920Buttons = "a=0,b=1,x=2,y=3,rb=4,lb=5,start=6,back=7,rthumb=8,lthumb=9";
+ 
+-constexpr Layout kG29 = {"Logitech G29",
+-                         0,
+-                         1,
+-                         3,
+-                         2,
+-                         -1,
+-                         kG29Buttons,
+-                         PedalRest::kHigh,
+-                         "G29 report order (SDL lg4ff driver); gas Y, clutch Z, brake Rz (Linux "
+-                         "lg4ff, Wine MR 11319); pedals rest high (evtest)"};
+-constexpr Layout kG923Ps = {"Logitech G923 (PlayStation / PC)", 0, 1, 3, 2, -1, kG29Buttons,
+-                            PedalRest::kHigh, "taken as the G29's (its successor), unconfirmed"};
++constexpr const char* kG29Source =
++    "G29 report order (SDL lg4ff driver); gas Y, brake Rz (Linux lg4ff, Wine MR 11319, Rewired); "
++    "clutch Z on Linux, a slider under Logitech's Windows driver (Joystick Gremlin set-up, GitHub "
++    "issue 154); pedals rest high (evtest)";
++
++// Windows (DirectInput) numbering when the usages can't be read: Logitech's driver, X, Y, Rz,
++// slider.
++constexpr Layout kG29DirectInput = {"Logitech G29", 0, 1, 2, 3, -1, kG29Buttons, PedalRest::kHigh,
++                                    kG29Source, &kG29Roles};
++// Linux (evdev) numbering: X, Y, Z, Rz.
++constexpr Layout kG29Evdev = {"Logitech G29", 0, 1, 3, 2, -1, kG29Buttons, PedalRest::kHigh,
++                              kG29Source, &kG29Roles};
++constexpr Layout kG923PsDirectInput = {"Logitech G923 (PlayStation / PC)",
++                                       0,
++                                       1,
++                                       2,
++                                       3,
++                                       -1,
++                                       kG29Buttons,
++                                       PedalRest::kHigh,
++                                       "taken as the G29's (its successor), unconfirmed",
++                                       &kG29Roles};
++constexpr Layout kG923PsEvdev = {"Logitech G923 (PlayStation / PC)",
++                                 0,
++                                 1,
++                                 3,
++                                 2,
++                                 -1,
++                                 kG29Buttons,
++                                 PedalRest::kHigh,
++                                 "taken as the G29's (its successor), unconfirmed",
++                                 &kG29Roles};
+ constexpr Layout kG920 = {"Logitech G920",
+                           0,
+                           1,
+                           2,
+                           3,
+                           -1,
+-                          "a=0,b=1,x=2,y=3,rb=4,lb=5,start=6,back=7,rthumb=8,lthumb=9",
++                          kG920Buttons,
+                           PedalRest::kHigh,
+                           "axes from Wine's G920 table (gas Y, brake Z, clutch Rz); pedals rest "
+-                          "high (G HUB); buttons in Xbox order, unconfirmed"};
++                          "high (G HUB); buttons in Xbox order, unconfirmed",
++                          &kG920Roles};
+ constexpr Layout kG923Xbox = {"Logitech G923 (Xbox / PC)",
+                               0,
+                               1,
+                               2,
+                               3,
+                               -1,
+-                              "a=0,b=1,x=2,y=3,rb=4,lb=5,start=6,back=7,rthumb=8,lthumb=9",
++                              kG920Buttons,
+                               PedalRest::kHigh,
+-                              "taken as the G920's (its successor), unconfirmed"};
++                              "taken as the G920's (its successor), unconfirmed",
++                              &kG920Roles};
+ // Older Logitech wheels: only the pedal rest is known (their pedal bytes rest at 255, as the
+ // G29's); axes and buttons stay the generic ones.
+ constexpr Layout kG27 = {"Logitech G27",
+@@ -86,15 +172,17 @@ constexpr Layout kG27 = {"Logitech G27",
+                          2,
+                          3,
+                          -1,
+-                         kGeneric.buttons,
++                         kGenericButtons,
+                          PedalRest::kHigh,
+-                         "pedals rest high (Logitech); axes and buttons generic"};
+-constexpr Layout kG25 = {"Logitech G25",       0, 1, 2, 3, -1, kGeneric.buttons, PedalRest::kHigh,
+-                         kG27.source};
+-constexpr Layout kDfgt = {"Logitech Driving Force GT", 0, 1, 2, 3, -1, kGeneric.buttons,
+-                          PedalRest::kHigh, kG27.source};
++                         "pedals rest high (Logitech); axes and buttons generic",
++                         nullptr};
++constexpr Layout kG25 = {"Logitech G25",       0, 1, 2, 3, -1, kGenericButtons, PedalRest::kHigh,
++                         kG27.source, nullptr};
++constexpr Layout kDfgt = {"Logitech Driving Force GT", 0, 1, 2, 3, -1, kGenericButtons,
++                          PedalRest::kHigh, kG27.source, nullptr};
+ 
+-// SDL's HIDAPI Logitech driver: wheel 0, clutch 1, gas 2, brake 3, buttons in report order.
++// SDL's HIDAPI Logitech driver: wheel 0, clutch 1, gas 2, brake 3, buttons in report order. Its
++// axes have no usages to read: by number.
+ constexpr Layout kG29Hidapi = {"Logitech G29 (SDL HIDAPI)",
+                                0,
+                                2,
+@@ -103,68 +191,414 @@ constexpr Layout kG29Hidapi = {"Logitech G29 (SDL HIDAPI)",
+                                -1,
+                                kG29Buttons,
+                                PedalRest::kHigh,
+-                               "SDL lg4ff driver: wheel 0, clutch 1, gas 2, brake 3; report order"};
++                               "SDL lg4ff driver: wheel 0, clutch 1, gas 2, brake 3; report order",
++                               nullptr};
+ constexpr Layout kG27Hidapi = {"Logitech G27 / G25 (SDL HIDAPI)",
+                                0,
+                                2,
+                                3,
+                                1,
+                                -1,
+-                               kGeneric.buttons,
++                               kGenericButtons,
+                                PedalRest::kHigh,
+-                               "SDL lg4ff driver: wheel 0, clutch 1, gas 2, brake 3"};
++                               "SDL lg4ff driver: wheel 0, clutch 1, gas 2, brake 3",
++                               nullptr};
++
++// MOZA bases. By number (when the usages can't be read): the four axes the evtest showed, in
++// order.
++constexpr Layout kMoza = {"MOZA wheel base",
++                          0,
++                          1,
++                          2,
++                          3,
++                          -1,
++                          kGenericButtons,
++                          PedalRest::kLow,
++                          "MOZA R5 with pedals on the base (evtest, berarma/oversteer issue 218): "
++                          "steering X, gas Z, brake Rz, clutch a slider, pedals rest low; buttons "
++                          "generic",
++                          &kMozaRoles};
+ 
+ constexpr uint16_t kLogitech = 0x046d;
++constexpr uint16_t kMozaVendor = 0x346e;
++constexpr uint16_t kFanatec = 0x0eb7;
+ 
+ struct Row {
++  uint16_t vendor;
+   uint16_t product;
+   const Layout* layout;
+ };
+ 
+-constexpr Row kRows[] = {
+-    {0xc24f, &kG29},       // G29 (PlayStation 3 mode, the one PCs see); G923 PS in its G29 mode
+-    {0xc260, &kG29},       // G29 (PlayStation 4 mode)
+-    {0xc266, &kG923Ps},    // G923 for PlayStation 4 and PC (PC mode)
+-    {0xc267, &kG923Ps},    // G923 for PlayStation 4 and PC (PlayStation 4 mode)
+-    {0xc262, &kG920},      // G920 (PC mode, after Logitech's software switches it)
+-    {0xc26e, &kG923Xbox},  // G923 for Xbox and PC (PC mode)
+-    {0xc29b, &kG27},       // G27
+-    {0xc299, &kG25},       // G25
+-    {0xc29a, &kDfgt},      // Driving Force GT
++constexpr Row kDirectInputRows[] = {
++    {kLogitech, 0xc24f, &kG29DirectInput},     // G29 (PlayStation 3 mode, the one PCs see)
++    {kLogitech, 0xc260, &kG29DirectInput},     // G29 (PlayStation 4 mode)
++    {kLogitech, 0xc266, &kG923PsDirectInput},  // G923 for PlayStation 4 and PC (PC mode)
++    {kLogitech, 0xc267, &kG923PsDirectInput},  // G923 for PlayStation 4 and PC (PS4 mode)
++    {kLogitech, 0xc262, &kG920},               // G920 (PC mode, after Logitech's software)
++    {kLogitech, 0xc26e, &kG923Xbox},           // G923 for Xbox and PC (PC mode)
++    {kLogitech, 0xc29b, &kG27},
++    {kLogitech, 0xc299, &kG25},
++    {kLogitech, 0xc29a, &kDfgt},
++};
++constexpr Row kEvdevRows[] = {
++    {kLogitech, 0xc24f, &kG29Evdev},    {kLogitech, 0xc260, &kG29Evdev},
++    {kLogitech, 0xc266, &kG923PsEvdev}, {kLogitech, 0xc267, &kG923PsEvdev},
++    {kLogitech, 0xc262, &kG920},        {kLogitech, 0xc26e, &kG923Xbox},
++    {kLogitech, 0xc29b, &kG27},         {kLogitech, 0xc299, &kG25},
++    {kLogitech, 0xc29a, &kDfgt},
+ };
+-
+ constexpr Row kHidapiRows[] = {
+-    {0xc24f, &kG29Hidapi},
+-    {0xc29b, &kG27Hidapi},
+-    {0xc299, &kG27Hidapi},
++    {kLogitech, 0xc24f, &kG29Hidapi},
++    {kLogitech, 0xc29b, &kG27Hidapi},
++    {kLogitech, 0xc299, &kG27Hidapi},
++    // SDL's HIDAPI driver also opens the DFGT / DFP, numbered otherwise: only their rest is known.
++    {kLogitech, 0xc29a, &kDfgt},
+ };
++// The MOZA bases (Linux hid-ids.h), the same on every route that reads their HID axes.
++constexpr uint16_t kMozaBases[] = {0x0000, 0x0002, 0x0004, 0x0005, 0x0006,
++                                   0x0010, 0x0012, 0x0014, 0x0015, 0x0016};
++
++bool NameHas(std::string_view name, std::string_view needle) {
++  if (needle.empty() || name.size() < needle.size()) {
++    return false;
++  }
++  return std::search(name.begin(), name.end(), needle.begin(), needle.end(), [](char a, char b) {
++           return std::tolower(static_cast<unsigned char>(a)) ==
++                  std::tolower(static_cast<unsigned char>(b));
++         }) != name.end();
++}
+ 
+ }  // namespace
+ 
++const char* AxisUsageName(AxisUsage usage) {
++  switch (usage) {
++    case U::kX:
++      return "X";
++    case U::kY:
++      return "Y";
++    case U::kZ:
++      return "Z";
++    case U::kRx:
++      return "Rx";
++    case U::kRy:
++      return "Ry";
++    case U::kRz:
++      return "Rz";
++    case U::kSlider:
++      return "Slider";
++    case U::kDial:
++      return "Dial";
++    case U::kSteering:
++      return "Steering";
++    case U::kAccelerator:
++      return "Accelerator";
++    case U::kBrake:
++      return "Brake";
++    case U::kClutch:
++      return "Clutch";
++    case U::kUnknown:
++      break;
++  }
++  return "?";
++}
++
++AxisUsage AxisUsageFromHid(uint16_t page, uint16_t usage) {
++  if (page == 0x01) {
++    switch (usage) {
++      case 0x30:
++        return U::kX;
++      case 0x31:
++        return U::kY;
++      case 0x32:
++        return U::kZ;
++      case 0x33:
++        return U::kRx;
++      case 0x34:
++        return U::kRy;
++      case 0x35:
++        return U::kRz;
++      case 0x36:
++        return U::kSlider;
++      case 0x37:
++        return U::kDial;
++      case 0x38:
++        return U::kSteering;  // Wheel; Linux makes it ABS_WHEEL, as Steering
++      default:
++        return U::kUnknown;
++    }
++  }
++  if (page == 0x02) {
++    switch (usage) {
++      case 0xba:
++        return U::kDial;  // Rudder; Linux ABS_RUDDER, as a dial
++      case 0xbb:
++        return U::kSlider;  // Throttle; Linux ABS_THROTTLE, as a slider
++      case 0xc4:
++        return U::kAccelerator;
++      case 0xc5:
++        return U::kBrake;
++      case 0xc6:
++        return U::kClutch;
++      case 0xc8:
++        return U::kSteering;
++      default:
++        return U::kUnknown;
++    }
++  }
++  return U::kUnknown;
++}
++
++AxisUsage AxisUsageFromEvdev(int abs_code) {
++  switch (abs_code) {
++    case 0x00:
++      return U::kX;
++    case 0x01:
++      return U::kY;
++    case 0x02:
++      return U::kZ;
++    case 0x03:
++      return U::kRx;
++    case 0x04:
++      return U::kRy;
++    case 0x05:
++      return U::kRz;
++    case 0x06:
++      return U::kSlider;  // ABS_THROTTLE
++    case 0x07:
++      return U::kDial;  // ABS_RUDDER
++    case 0x08:
++      return U::kSteering;  // ABS_WHEEL
++    case 0x09:
++      return U::kAccelerator;  // ABS_GAS
++    case 0x0a:
++      return U::kBrake;  // ABS_BRAKE
++    default:
++      return U::kUnknown;
++  }
++}
++
+ const Layout& GenericLayout() { return kGeneric; }
++const Layout& GenericPedalsLayout() { return kGenericPedals; }
+ 
+-const Layout* FindLayout(uint16_t vendor, uint16_t product, bool hidapi) {
+-  if (vendor != kLogitech) {
++const Layout* FindLayout(uint16_t vendor, uint16_t product, Route route) {
++  if (vendor == kMozaVendor && route != Route::kHidapi) {
++    for (uint16_t base : kMozaBases) {
++      if (base == product) {
++        return &kMoza;
++      }
++    }
+     return nullptr;
+   }
+-  if (hidapi) {
+-    for (const Row& row : kHidapiRows) {
+-      if (row.product == product) {
++  const auto find = [&](const auto& rows) -> const Layout* {
++    for (const Row& row : rows) {
++      if (row.vendor == vendor && row.product == product) {
+         return row.layout;
+       }
+     }
+-    // SDL's HIDAPI driver also opens the DFGT / DFP, numbered otherwise: only their rest is known.
+-    if (product == 0xc29a) {
+-      return &kDfgt;
++    return nullptr;
++  };
++  switch (route) {
++    case Route::kDirectInput:
++      return find(kDirectInputRows);
++    case Route::kEvdev:
++      return find(kEvdevRows);
++    case Route::kHidapi:
++      return find(kHidapiRows);
++  }
++  return nullptr;
++}
++
++AxisPick PickAxes(const Layout& layout, const std::vector<AxisUsage>& usages) {
++  AxisPick pick;
++  if (!layout.roles || usages.empty()) {
++    pick.steering = layout.steering;
++    pick.throttle = layout.throttle;
++    pick.brake = layout.brake;
++    pick.clutch = layout.clutch;
++    pick.handbrake = layout.handbrake;
++    return pick;
++  }
++  pick.by_usage = true;
++  const AxisRoles& roles = *layout.roles;
++  std::vector<bool> taken(usages.size(), false);
++  const auto take = [&](const std::array<AxisUsage, 4>& wanted) {
++    for (AxisUsage usage : wanted) {
++      if (usage == kEnd) {
++        break;
++      }
++      for (size_t i = 0; i < usages.size(); i++) {
++        if (!taken[i] && usages[i] == usage) {
++          taken[i] = true;
++          return static_cast<int>(i);
++        }
++      }
++    }
++    return -1;
++  };
++  const auto next = [&]() {
++    for (size_t i = 0; i < usages.size(); i++) {
++      if (!taken[i]) {
++        taken[i] = true;
++        return static_cast<int>(i);
++      }
++    }
++    return -1;
++  };
++  pick.steering = take(roles.steering);
++  pick.throttle = take(roles.gas);
++  pick.brake = take(roles.brake);
++  pick.clutch = take(roles.clutch);
++  if (roles.fill_in_order) {
++    if (pick.steering < 0 && layout.steering >= 0) {
++      pick.steering = next();
++    }
++    for (int* pedal : {&pick.throttle, &pick.brake, &pick.clutch}) {
++      if (*pedal < 0) {
++        *pedal = next();
++      }
++    }
++  }
++  return pick;
++}
++
++std::string DescribeUsages(const std::vector<AxisUsage>& usages) {
++  std::string out;
++  for (size_t i = 0; i < usages.size(); i++) {
++    out += i ? ", " : "";
++    out += std::to_string(i) + " " + AxisUsageName(usages[i]);
++  }
++  return out;
++}
++
++std::vector<AxisUsage> DirectInputAxisOrder(const std::vector<DiAxis>& listed) {
++  struct Item {
++    int offset;
++    AxisUsage usage;
++  };
++  std::vector<Item> items;
++  int sliders = 0;
++  for (const DiAxis& axis : listed) {
++    int offset = 0;
++    AxisUsage from_type = U::kUnknown;
++    switch (axis.type) {
++      case DiAxisType::kX:
++        offset = 0, from_type = U::kX;
++        break;
++      case DiAxisType::kY:
++        offset = 1, from_type = U::kY;
++        break;
++      case DiAxisType::kZ:
++        offset = 2, from_type = U::kZ;
++        break;
++      case DiAxisType::kRx:
++        offset = 3, from_type = U::kRx;
++        break;
++      case DiAxisType::kRy:
++        offset = 4, from_type = U::kRy;
++        break;
++      case DiAxisType::kRz:
++        offset = 5, from_type = U::kRz;
++        break;
++      case DiAxisType::kSlider:
++        offset = 6 + sliders++, from_type = U::kSlider;
++        break;
++      case DiAxisType::kOther:
++        continue;  // SDL skips the axes it can't place
++    }
++    AxisUsage usage = axis.usage_page ? AxisUsageFromHid(axis.usage_page, axis.usage) : U::kUnknown;
++    items.push_back({offset, usage != U::kUnknown ? usage : from_type});
++  }
++  std::stable_sort(items.begin(), items.end(),
++                   [](const Item& a, const Item& b) { return a.offset < b.offset; });
++  std::vector<AxisUsage> out;
++  out.reserve(items.size());
++  for (const Item& item : items) {
++    out.push_back(item.usage);
++  }
++  return out;
++}
++
++std::vector<AxisUsage> EvdevAxisOrder(const std::vector<EvdevAxis>& present) {
++  constexpr int kHat0X = 0x10, kHat3Y = 0x17, kAbsMax = 0x3f;
++  const auto find = [&](int code) -> const EvdevAxis* {
++    for (const EvdevAxis& axis : present) {
++      if (axis.code == code) {
++        return &axis;
++      }
+     }
+     return nullptr;
++  };
++  // SDL's GuessIfAxesAreDigitalHat (without its hint): a pair whose present axes all range -1..1,
++  // or all lack fuzz, flat and resolution.
++  bool digital_hat[4] = {};
++  for (int pair = 0; pair < 4; pair++) {
++    const EvdevAxis* x = find(kHat0X + pair * 2);
++    const EvdevAxis* y = find(kHat0X + pair * 2 + 1);
++    if (!x && !y) {
++      continue;
++    }
++    const auto unit = [](const EvdevAxis* a) { return !a || (a->minimum == -1 && a->maximum == 1); };
++    const auto bare = [](const EvdevAxis* a) {
++      return !a || (a->fuzz == 0 && a->flat == 0 && a->resolution == 0);
++    };
++    digital_hat[pair] = (unit(x) && unit(y)) || (bare(x) && bare(y));
+   }
+-  for (const Row& row : kRows) {
+-    if (row.product == product) {
+-      return row.layout;
++  std::vector<AxisUsage> out;
++  for (int code = 0; code < kAbsMax; code++) {
++    if (code >= kHat0X && code <= kHat3Y && digital_hat[(code - kHat0X) / 2]) {
++      continue;
++    }
++    if (find(code)) {
++      out.push_back(AxisUsageFromEvdev(code));
+     }
+   }
+-  return nullptr;
++  return out;
++}
++
++DeviceClass ClassifyDevice(const DeviceFacts& facts) {
++  if (facts.xbox_route) {
++    return {DeviceKind::kOther, "read as an Xbox controller (an Xbox-mode wheel stays a pad)"};
++  }
++  if (facts.virtual_device) {
++    return {DeviceKind::kOther, "a virtual device"};
++  }
++  if (facts.sdl_wheel) {
++    return {DeviceKind::kWheel, "SDL knows it as a wheel"};
++  }
++  if (FindLayout(facts.vendor, facts.product, Route::kDirectInput)) {
++    return {DeviceKind::kWheel, "a wheel FM4ever knows by its USB ids"};
++  }
++  if (facts.gamepad) {
++    return {DeviceKind::kOther, "a gamepad"};
++  }
++  if (NameHas(facts.name, "pedal")) {
++    return {DeviceKind::kPedals, "its name says pedals"};
++  }
++  if (facts.sdl_other_type) {
++    return {DeviceKind::kOther, "SDL knows it as another kind of controller"};
++  }
++  // Devices that are something else by name: a flight stick with force feedback must not read as
++  // a wheel, nor vJoy's virtual devices, which can have force feedback.
++  static constexpr std::string_view kNotWheels[] = {
++      "stick",    "hotas",   "flight",   "yoke",       "rudder",   "throttle", "vjoy",
++      "shifter",  "handbrake", "gamepad", "controller", "keyboard", "mouse",   "button box"};
++  for (std::string_view word : kNotWheels) {
++    if (NameHas(facts.name, word)) {
++      return {DeviceKind::kOther, "its name says it is not a wheel"};
++    }
++  }
++  if (NameHas(facts.name, "wheel")) {
++    return {DeviceKind::kWheel, "its name says wheel"};
++  }
++  if (facts.vendor == kMozaVendor || facts.vendor == kFanatec) {
++    return {DeviceKind::kWheelIfForceFeedback, "made by a wheel maker"};
++  }
++  return {DeviceKind::kWheelIfForceFeedback, "an unknown device"};
++}
++
++std::string NotRecognizedMessage(std::string_view name) {
++  return "\"" + std::string(name.empty() ? "A device" : name) +
++         "\" was not recognized as a controller or wheel; please report it with this log.";
+ }
+ 
+ uint16_t GuestButton(std::string_view name) {
+diff --git a/tests/unit/input/wheel_layout_test.cpp b/tests/unit/input/wheel_layout_test.cpp
+index 85510cea..91654b1d 100644
+--- a/tests/unit/input/wheel_layout_test.cpp
++++ b/tests/unit/input/wheel_layout_test.cpp
+@@ -6,7 +6,10 @@
+  * @license     BSD 3-Clause License
+  *              See LICENSE file in the project root for full license text.
+  *
+- * @remarks     The recorded case is a player's Logitech G29 on DirectInput (SDL's "system" route):
++ * @remarks     Recorded cases: a player's G29 on 0.7.8 (GitHub issue 154: 046d:c24f, DirectInput,
++ *              the clutch pedal drove the brake) and a player's MOZA R5 (issue 180: 346e:0014, no
++ *              gamepad mapping, not typed as a wheel by SDL, so never opened). The first case:
++ *              a player's Logitech G29 on DirectInput (SDL's "system" route):
+  *              opened with 4 axes, 25 buttons and 1 hat, all three pedal axes read 0 when the wheel
+  *              had just opened, so the old rule (the direction from that first sample) took them
+  *              as resting low and every pedal then read fully pressed at rest. Logitech pedals rest
+@@ -18,11 +21,15 @@
+ #include <array>
+ #include <cmath>
+ #include <cstdint>
++#include <string>
+ 
+ #include <rex/input/input.h>
+ #include <rex/input/wheel_layout.h>
+ 
+ namespace wheel = rex::input::wheel;
++using wheel::AxisUsage;
++using wheel::DeviceKind;
++using wheel::Route;
+ using rex::input::X_INPUT_GAMEPAD_A;
+ using rex::input::X_INPUT_GAMEPAD_B;
+ using rex::input::X_INPUT_GAMEPAD_BACK;
+@@ -61,7 +68,8 @@ struct PedalSet {
+ }  // namespace
+ 
+ TEST_CASE("Logitech wheels have known layouts; others do not", "[input][wheel]") {
+-  const wheel::Layout* g29 = wheel::FindLayout(0x046d, 0xc24f, false);
++  // Linux (evdev numbers the G29's X, Y, Z, Rz in that order): gas Y, clutch Z, brake Rz.
++  const wheel::Layout* g29 = wheel::FindLayout(0x046d, 0xc24f, Route::kEvdev);
+   REQUIRE(g29 != nullptr);
+   CHECK(g29->steering == 0);
+   CHECK(g29->throttle == 1);  // Y
+@@ -69,31 +77,41 @@ TEST_CASE("Logitech wheels have known layouts; others do not", "[input][wheel]")
+   CHECK(g29->brake == 3);     // Rz
+   CHECK(g29->pedals == wheel::PedalRest::kHigh);
+ 
+-  const wheel::Layout* g920 = wheel::FindLayout(0x046d, 0xc262, false);
+-  REQUIRE(g920 != nullptr);
+-  CHECK(g920->throttle == 1);  // Y
+-  CHECK(g920->brake == 2);     // Z
+-  CHECK(g920->clutch == 3);    // Rz
+-  CHECK(g920->pedals == wheel::PedalRest::kHigh);
++  // Windows (Logitech's driver: X, Y, Rz, slider): brake 2, clutch 3.
++  const wheel::Layout* g29_windows = wheel::FindLayout(0x046d, 0xc24f, Route::kDirectInput);
++  REQUIRE(g29_windows != nullptr);
++  CHECK(g29_windows->throttle == 1);
++  CHECK(g29_windows->brake == 2);
++  CHECK(g29_windows->clutch == 3);
++
++  for (Route route : {Route::kDirectInput, Route::kEvdev}) {
++    const wheel::Layout* g920 = wheel::FindLayout(0x046d, 0xc262, route);
++    REQUIRE(g920 != nullptr);
++    CHECK(g920->throttle == 1);  // Y
++    CHECK(g920->brake == 2);     // Z
++    CHECK(g920->clutch == 3);    // Rz
++    CHECK(g920->pedals == wheel::PedalRest::kHigh);
++  }
+ 
+   // SDL's HIDAPI driver numbers the G29's pedals its own way: clutch 1, gas 2, brake 3.
+-  const wheel::Layout* g29_hidapi = wheel::FindLayout(0x046d, 0xc24f, true);
++  const wheel::Layout* g29_hidapi = wheel::FindLayout(0x046d, 0xc24f, Route::kHidapi);
+   REQUIRE(g29_hidapi != nullptr);
+   CHECK(g29_hidapi->throttle == 2);
+   CHECK(g29_hidapi->brake == 3);
+   CHECK(g29_hidapi->clutch == 1);
++  CHECK(g29_hidapi->roles == nullptr);  // no usages to read on that route
+ 
+-  REQUIRE(wheel::FindLayout(0x046d, 0xc29b, false) != nullptr);  // G27: the rest only
+-  CHECK(wheel::FindLayout(0x046d, 0xc29b, false)->pedals == wheel::PedalRest::kHigh);
+-  CHECK(wheel::FindLayout(0x046d, 0xc261, false) == nullptr);  // G920 in its Xbox mode: a pad
+-  CHECK(wheel::FindLayout(0x044f, 0xb66e, false) == nullptr);  // a Thrustmaster: generic
++  REQUIRE(wheel::FindLayout(0x046d, 0xc29b, Route::kDirectInput) != nullptr);  // G27: rest only
++  CHECK(wheel::FindLayout(0x046d, 0xc29b, Route::kDirectInput)->pedals == wheel::PedalRest::kHigh);
++  CHECK(wheel::FindLayout(0x046d, 0xc261, Route::kDirectInput) == nullptr);  // G920 Xbox mode
++  CHECK(wheel::FindLayout(0x044f, 0xb66e, Route::kDirectInput) == nullptr);  // a Thrustmaster
+   CHECK(wheel::GenericLayout().pedals == wheel::PedalRest::kUnknown);
+   CHECK(wheel::GenericLayout().brake == 2);
+ }
+ 
+ TEST_CASE("The G29's buttons put the PlayStation symbols at the Xbox positions",
+           "[input][wheel]") {
+-  const wheel::Layout* g29 = wheel::FindLayout(0x046d, 0xc24f, false);
++  const wheel::Layout* g29 = wheel::FindLayout(0x046d, 0xc24f, Route::kDirectInput);
+   REQUIRE(g29 != nullptr);
+   const auto map = wheel::ParseButtonMap(g29->buttons, 25);
+   REQUIRE(map.size() == 25);
+@@ -126,7 +144,8 @@ TEST_CASE("A button list drops unknown names and numbers outside the wheel", "[i
+ 
+ TEST_CASE("The recorded G29: pedals read released before the first report, then right",
+           "[input][wheel]") {
+-  const wheel::Layout* g29 = wheel::FindLayout(0x046d, 0xc24f, false);
++  // The pedal-rest case of issue 154's first log, on Linux's numbering (brake 3, clutch 2).
++  const wheel::Layout* g29 = wheel::FindLayout(0x046d, 0xc24f, Route::kEvdev);
+   REQUIRE(g29 != nullptr);
+   PedalSet pedals(*g29);
+ 
+@@ -238,3 +257,363 @@ TEST_CASE("A decision is made once", "[input][wheel]") {
+   CHECK(pedal.inverted());
+   CHECK(pedal.rest() == 32767);
+ }
++
++// --- 0.7.9: axes by what the device says they are; wheels FM4ever does not know by name ---------
++
++namespace {
++
++wheel::DiAxis Gd(wheel::DiAxisType type, uint16_t usage) { return {type, 0x01, usage}; }
++
++// Pedal readings through an AxisPick, as SdlWheel::ReadState reads them.
++struct PickedPedals {
++  wheel::AxisPick pick;
++  wheel::PedalReader gas, brake, clutch;
++  PickedPedals(const wheel::AxisPick& p, wheel::PedalRest rest) : pick(p) {
++    gas.Configure(-1, rest);
++    brake.Configure(-1, rest);
++    clutch.Configure(-1, rest);
++  }
++  template <size_t N>
++  Pedals Read(const std::array<int, N>& axes) {
++    const auto at = [&](int axis) { return axis >= 0 ? axes[static_cast<size_t>(axis)] : 0; };
++    return {gas.Read(at(pick.throttle)), brake.Read(at(pick.brake)), clutch.Read(at(pick.clutch))};
++  }
++};
++
++}  // namespace
++
++TEST_CASE("HID usages and evdev codes name the axes", "[input][wheel]") {
++  CHECK(wheel::AxisUsageFromHid(0x01, 0x30) == AxisUsage::kX);
++  CHECK(wheel::AxisUsageFromHid(0x01, 0x35) == AxisUsage::kRz);
++  CHECK(wheel::AxisUsageFromHid(0x01, 0x36) == AxisUsage::kSlider);
++  CHECK(wheel::AxisUsageFromHid(0x02, 0xc4) == AxisUsage::kAccelerator);
++  CHECK(wheel::AxisUsageFromHid(0x02, 0xc5) == AxisUsage::kBrake);
++  CHECK(wheel::AxisUsageFromHid(0x02, 0xc6) == AxisUsage::kClutch);
++  CHECK(wheel::AxisUsageFromHid(0x02, 0xc8) == AxisUsage::kSteering);
++  CHECK(wheel::AxisUsageFromHid(0x09, 0x01) == AxisUsage::kUnknown);
++  // Linux: hid-input.c makes a HID slider ABS_THROTTLE (6), Accelerator ABS_GAS (9), Brake
++  // ABS_BRAKE (10), Steering ABS_WHEEL (8).
++  CHECK(wheel::AxisUsageFromEvdev(5) == AxisUsage::kRz);
++  CHECK(wheel::AxisUsageFromEvdev(6) == AxisUsage::kSlider);
++  CHECK(wheel::AxisUsageFromEvdev(8) == AxisUsage::kSteering);
++  CHECK(wheel::AxisUsageFromEvdev(9) == AxisUsage::kAccelerator);
++  CHECK(wheel::AxisUsageFromEvdev(10) == AxisUsage::kBrake);
++  CHECK(wheel::AxisUsageFromEvdev(0x28) == AxisUsage::kUnknown);  // ABS_MISC
++}
++
++TEST_CASE("DirectInput's axis objects in SDL's order", "[input][wheel]") {
++  using T = wheel::DiAxisType;
++  // Listed in any order; SDL sorts X..Rz by offset, then the sliders in the order listed. An
++  // object of another type is skipped, as SDL skips it.
++  const auto usages = wheel::DirectInputAxisOrder({
++      Gd(T::kSlider, 0x36),
++      Gd(T::kRz, 0x35),
++      {T::kOther, 0x01, 0x37},
++      Gd(T::kX, 0x30),
++      {T::kSlider, 0x02, 0xc6},  // a slider whose HID usage is the clutch
++      Gd(T::kY, 0x31),
++  });
++  REQUIRE(usages.size() == 5);
++  CHECK(usages[0] == AxisUsage::kX);
++  CHECK(usages[1] == AxisUsage::kY);
++  CHECK(usages[2] == AxisUsage::kRz);
++  CHECK(usages[3] == AxisUsage::kSlider);
++  CHECK(usages[4] == AxisUsage::kClutch);
++  // No HID usage (a non-HID device): the DirectInput type says what it is.
++  const auto plain = wheel::DirectInputAxisOrder({{T::kZ, 0, 0}, {T::kX, 0, 0}});
++  REQUIRE(plain.size() == 2);
++  CHECK(plain[0] == AxisUsage::kX);
++  CHECK(plain[1] == AxisUsage::kZ);
++  CHECK(wheel::DescribeUsages(usages) == "0 X, 1 Y, 2 Rz, 3 Slider, 4 Clutch");
++}
++
++TEST_CASE("evdev's axes in SDL's order, digital hats left out", "[input][wheel]") {
++  // The G29's evtest dump (berarma/new-lg4ff issue 91): ABS_X, ABS_Y, ABS_Z, ABS_RZ and a hat
++  // pair ranging -1..1.
++  const auto usages = wheel::EvdevAxisOrder({{0x11, -1, 1, 0, 0, 0},
++                                             {0x05, 0, 255, 0, 0, 0},
++                                             {0x00, 0, 65535, 0, 0, 0},
++                                             {0x10, -1, 1, 0, 0, 0},
++                                             {0x01, 0, 255, 0, 0, 0},
++                                             {0x02, 0, 255, 0, 0, 0}});
++  REQUIRE(usages.size() == 4);
++  CHECK(usages[0] == AxisUsage::kX);
++  CHECK(usages[1] == AxisUsage::kY);
++  CHECK(usages[2] == AxisUsage::kZ);
++  CHECK(usages[3] == AxisUsage::kRz);
++  // An analog pair in the hat codes (fuzz and a wide range) stays two axes, as in SDL.
++  const auto analog = wheel::EvdevAxisOrder({{0x00, -32768, 32767, 16, 0, 0},
++                                             {0x10, -32768, 32767, 16, 128, 0},
++                                             {0x11, -32768, 32767, 16, 128, 0}});
++  CHECK(analog.size() == 3);
++}
++
++TEST_CASE("Issue 154's G29 on Windows: the clutch no longer works as the brake", "[input][wheel]") {
++  using T = wheel::DiAxisType;
++  // The log: 046d:c24f on SDL's "system" route (DirectInput), 4 axes, 25 buttons, 1 hat, force
++  // feedback; under Logitech's driver its axes are X, Y, Rz and a slider (the clutch).
++  const auto usages = wheel::DirectInputAxisOrder(
++      {Gd(T::kX, 0x30), Gd(T::kY, 0x31), Gd(T::kRz, 0x35), Gd(T::kSlider, 0x36)});
++  REQUIRE(usages.size() == 4);  // = the log's "4 axes", so the description is used
++  const wheel::Layout* g29 = wheel::FindLayout(0x046d, 0xc24f, Route::kDirectInput);
++  REQUIRE(g29 != nullptr);
++  const wheel::AxisPick pick = wheel::PickAxes(*g29, usages);
++  CHECK(pick.by_usage);
++  CHECK(pick.steering == 0);
++  CHECK(pick.throttle == 1);
++  CHECK(pick.brake == 2);
++  CHECK(pick.clutch == 3);
++
++  // 0.7.8 read the brake from axis 3 and the clutch from axis 2 (Linux's numbering): the
++  // reporter's clutch pedal (axis 3, the slider) drove the brake.
++  wheel::AxisPick old_pick;
++  old_pick.throttle = 1, old_pick.brake = 3, old_pick.clutch = 2;
++  PickedPedals before(old_pick, wheel::PedalRest::kHigh);
++  before.Read(std::array<int, 4>{0, 32767, 32767, 32767});  // the first report: all at rest
++  Pedals p = before.Read(std::array<int, 4>{0, 32767, 32767, -32768});  // clutch pedal down
++  CHECK(Near(p.brake, 1.0f));
++  CHECK(p.clutch == 0.0f);
++
++  PickedPedals now(pick, g29->pedals);
++  now.Read(std::array<int, 4>{0, 0, 0, 0});  // DirectInput's placeholder before the first report
++  now.Read(std::array<int, 4>{0, 32767, 32767, 32767});
++  p = now.Read(std::array<int, 4>{0, 32767, 32767, -32768});  // clutch pedal down
++  CHECK(Near(p.clutch, 1.0f));
++  CHECK(p.brake == 0.0f);
++  CHECK(p.gas == 0.0f);
++  p = now.Read(std::array<int, 4>{0, 32767, -32768, 32767});  // brake pedal down
++  CHECK(Near(p.brake, 1.0f));
++  CHECK(p.clutch == 0.0f);
++  p = now.Read(std::array<int, 4>{0, 0, 32767, 32767});  // gas half down
++  CHECK(Near(p.gas, 0.5f));
++
++  // Without the description (it could not be read): Windows' numbers are the same.
++  const wheel::AxisPick fallback = wheel::PickAxes(*g29, {});
++  CHECK_FALSE(fallback.by_usage);
++  CHECK(fallback.brake == 2);
++  CHECK(fallback.clutch == 3);
++}
++
++TEST_CASE("A G29 read as X, Y, Z, Rz (Linux, or Windows without Logitech's driver)",
++          "[input][wheel]") {
++  using T = wheel::DiAxisType;
++  const auto raw_hid = wheel::DirectInputAxisOrder(
++      {Gd(T::kX, 0x30), Gd(T::kY, 0x31), Gd(T::kZ, 0x32), Gd(T::kRz, 0x35)});
++  const auto evdev = wheel::EvdevAxisOrder(
++      {{0, 0, 65535, 0, 0, 0}, {1, 0, 255, 0, 0, 0}, {2, 0, 255, 0, 0, 0}, {5, 0, 255, 0, 0, 0}});
++  for (const auto& usages : {raw_hid, evdev}) {
++    for (Route route : {Route::kDirectInput, Route::kEvdev}) {
++      const wheel::AxisPick pick = wheel::PickAxes(*wheel::FindLayout(0x046d, 0xc24f, route), usages);
++      CHECK(pick.throttle == 1);  // Y
++      CHECK(pick.brake == 3);     // Rz
++      CHECK(pick.clutch == 2);    // Z
++    }
++  }
++  // The G923 (PlayStation / PC) follows the G29.
++  const wheel::AxisPick g923 =
++      wheel::PickAxes(*wheel::FindLayout(0x046d, 0xc266, Route::kDirectInput), raw_hid);
++  CHECK(g923.brake == 3);
++  CHECK(g923.clutch == 2);
++}
++
++TEST_CASE("The G920: brake Z and clutch Rz, or brake Rz and a slider clutch", "[input][wheel]") {
++  using T = wheel::DiAxisType;
++  const wheel::Layout* g920 = wheel::FindLayout(0x046d, 0xc262, Route::kDirectInput);
++  REQUIRE(g920 != nullptr);
++  const wheel::AxisPick wine = wheel::PickAxes(
++      *g920, wheel::DirectInputAxisOrder(
++                 {Gd(T::kX, 0x30), Gd(T::kY, 0x31), Gd(T::kZ, 0x32), Gd(T::kRz, 0x35)}));
++  CHECK(wine.throttle == 1);
++  CHECK(wine.brake == 2);
++  CHECK(wine.clutch == 3);
++  const wheel::AxisPick slider = wheel::PickAxes(
++      *g920, wheel::DirectInputAxisOrder(
++                 {Gd(T::kX, 0x30), Gd(T::kY, 0x31), Gd(T::kRz, 0x35), Gd(T::kSlider, 0x36)}));
++  CHECK(slider.brake == 2);
++  CHECK(slider.clutch == 3);
++  const wheel::AxisPick g923 = wheel::PickAxes(
++      *wheel::FindLayout(0x046d, 0xc26e, Route::kEvdev),
++      wheel::EvdevAxisOrder({{0, 0, 65535, 0, 0, 0},
++                             {1, 0, 255, 0, 0, 0},
++                             {2, 0, 255, 0, 0, 0},
++                             {5, 0, 255, 0, 0, 0}}));
++  CHECK(g923.brake == 2);
++  CHECK(g923.clutch == 3);
++}
++
++TEST_CASE("Issue 180's MOZA R5 is opened as a wheel", "[input][wheel]") {
++  // The log: "Gudsen MOZA R5 Base", 346e:0014, HasGamepadMapping(false); SDL's wheel list has the
++  // R5 only as 0x0004, so SDL did not type it as a wheel and 0.7.8 dropped it.
++  wheel::DeviceFacts r5;
++  r5.vendor = 0x346e;
++  r5.product = 0x0014;
++  r5.name = "Gudsen MOZA R5 Base";
++  const wheel::DeviceClass decision = wheel::ClassifyDevice(r5);
++  CHECK(decision.kind == DeviceKind::kWheel);
++  CHECK(std::string(decision.reason) == "a wheel FM4ever knows by its USB ids");
++  // Every MOZA base id in Linux's hid-ids.h, old and new firmware.
++  for (uint16_t product : {0x0000, 0x0002, 0x0004, 0x0005, 0x0006, 0x0010, 0x0012, 0x0014, 0x0015,
++                           0x0016}) {
++    r5.product = product;
++    CHECK(wheel::ClassifyDevice(r5).kind == DeviceKind::kWheel);
++    REQUIRE(wheel::FindLayout(0x346e, product, Route::kDirectInput) != nullptr);
++    REQUIRE(wheel::FindLayout(0x346e, product, Route::kEvdev) != nullptr);
++  }
++
++  const wheel::Layout* moza = wheel::FindLayout(0x346e, 0x0014, Route::kDirectInput);
++  CHECK(moza->pedals == wheel::PedalRest::kLow);
++  // The R5's evtest (berarma/oversteer issue 218): steering ABS_X, gas ABS_Z, brake ABS_RZ, clutch
++  // ABS_THROTTLE.
++  const auto evtest = wheel::EvdevAxisOrder({{0, -32768, 32767, 0, 0, 0},
++                                             {2, -32768, 32767, 0, 0, 0},
++                                             {5, -32768, 32767, 0, 0, 0},
++                                             {6, -32768, 32767, 0, 0, 0}});
++  wheel::AxisPick pick = wheel::PickAxes(*moza, evtest);
++  CHECK(pick.steering == 0);
++  CHECK(pick.throttle == 1);
++  CHECK(pick.brake == 2);
++  CHECK(pick.clutch == 3);
++  // With more axes described (made up: the base's unused Y, Rx, Ry and a second slider), the
++  // pedals stay on their usages.
++  using T = wheel::DiAxisType;
++  const auto many = wheel::DirectInputAxisOrder({Gd(T::kX, 0x30), Gd(T::kY, 0x31), Gd(T::kZ, 0x32),
++                                                 Gd(T::kRx, 0x33), Gd(T::kRy, 0x34),
++                                                 Gd(T::kRz, 0x35), Gd(T::kSlider, 0x36),
++                                                 Gd(T::kSlider, 0x37)});
++  pick = wheel::PickAxes(*moza, many);
++  CHECK(pick.throttle == 2);
++  CHECK(pick.brake == 5);
++  CHECK(pick.clutch == 6);
++
++  // Its pedals rest low: released at rest, pressed at the top (the evtest's ~+32600).
++  PickedPedals pedals(wheel::PickAxes(*moza, evtest), moza->pedals);
++  Pedals p = pedals.Read(std::array<int, 4>{0, -32768, -32768, -32768});
++  CHECK(p.gas == 0.0f);
++  CHECK(p.brake == 0.0f);
++  p = pedals.Read(std::array<int, 4>{0, 32583, -32768, -32768});
++  CHECK(Near(p.gas, 0.997f));
++  CHECK(p.brake == 0.0f);
++}
++
++TEST_CASE("Unknown wheels get the generic layout", "[input][wheel]") {
++  using T = wheel::DiAxisType;
++  const wheel::Layout& generic = wheel::GenericLayout();
++  // X, Y, Z, Rz: steering 0, gas 1, brake 2, clutch 3, as 0.7.8's generic numbers.
++  wheel::AxisPick pick = wheel::PickAxes(
++      generic, wheel::DirectInputAxisOrder(
++                   {Gd(T::kX, 0x30), Gd(T::kY, 0x31), Gd(T::kZ, 0x32), Gd(T::kRz, 0x35)}));
++  CHECK(pick.steering == 0);
++  CHECK(pick.throttle == 1);
++  CHECK(pick.brake == 2);
++  CHECK(pick.clutch == 3);
++  // Simulation usages win wherever they sit.
++  pick = wheel::PickAxes(generic, {AxisUsage::kBrake, AxisUsage::kSteering, AxisUsage::kClutch,
++                                   AxisUsage::kAccelerator});
++  CHECK(pick.steering == 1);
++  CHECK(pick.throttle == 3);
++  CHECK(pick.brake == 0);
++  CHECK(pick.clutch == 2);
++  // Not described: by number.
++  pick = wheel::PickAxes(generic, {});
++  CHECK_FALSE(pick.by_usage);
++  CHECK(pick.throttle == 1);
++  CHECK(pick.brake == 2);
++  // A wheel with only steering and one pedal axis: the others none.
++  pick = wheel::PickAxes(generic, {AxisUsage::kX, AxisUsage::kY});
++  CHECK(pick.throttle == 1);
++  CHECK(pick.brake == -1);
++  CHECK(pick.clutch == -1);
++}
++
++TEST_CASE("A separate pedal set is joined, its axes as gas, brake, clutch", "[input][wheel]") {
++  wheel::DeviceFacts pedals;
++  pedals.vendor = 0x1234;  // made up
++  pedals.product = 0x0001;
++  pedals.name = "Example Load Cell Pedals";
++  CHECK(wheel::ClassifyDevice(pedals).kind == DeviceKind::kPedals);
++
++  const wheel::Layout& layout = wheel::GenericPedalsLayout();
++  wheel::AxisPick pick =
++      wheel::PickAxes(layout, {AxisUsage::kX, AxisUsage::kY, AxisUsage::kZ});
++  CHECK(pick.steering == -1);
++  CHECK(pick.throttle == 0);
++  CHECK(pick.brake == 1);
++  CHECK(pick.clutch == 2);
++  pick = wheel::PickAxes(layout, {AxisUsage::kRx, AxisUsage::kBrake, AxisUsage::kAccelerator});
++  CHECK(pick.throttle == 2);
++  CHECK(pick.brake == 1);
++  CHECK(pick.clutch == 0);
++  pick = wheel::PickAxes(layout, {});
++  CHECK(pick.steering == -1);
++  CHECK(pick.throttle == 0);
++}
++
++TEST_CASE("Pads and other controllers are not taken for wheels", "[input][wheel]") {
++  wheel::DeviceFacts pad;
++  pad.vendor = 0x045e;
++  pad.product = 0x0b12;
++  pad.name = "Xbox Series X Controller";
++  pad.gamepad = true;
++  CHECK(wheel::ClassifyDevice(pad).kind == DeviceKind::kOther);
++
++  wheel::DeviceFacts xbox_wheel;  // a G920 before G HUB switches it: an XInput pad
++  xbox_wheel.vendor = 0x046d;
++  xbox_wheel.product = 0xc261;
++  xbox_wheel.sdl_wheel = true;
++  xbox_wheel.xbox_route = true;
++  xbox_wheel.gamepad = true;
++  CHECK(wheel::ClassifyDevice(xbox_wheel).kind == DeviceKind::kOther);
++
++  wheel::DeviceFacts g29;
++  g29.vendor = 0x046d;
++  g29.product = 0xc24f;
++  g29.name = "Logitech G29 Driving Force Racing Wheel";
++  g29.sdl_wheel = true;
++  CHECK(wheel::ClassifyDevice(g29).kind == DeviceKind::kWheel);
++
++  wheel::DeviceFacts stick;
++  stick.vendor = 0x044f;
++  stick.product = 0x0402;
++  stick.name = "Joystick - HOTAS Warthog";
++  CHECK(wheel::ClassifyDevice(stick).kind == DeviceKind::kOther);
++  stick.name = "Some Flight Device";
++  stick.sdl_other_type = true;  // SDL's flight stick list
++  CHECK(wheel::ClassifyDevice(stick).kind == DeviceKind::kOther);
++
++  wheel::DeviceFacts vjoy;
++  vjoy.vendor = 0x1234;
++  vjoy.product = 0xbead;
++  vjoy.name = "vJoy Device";
++  CHECK(wheel::ClassifyDevice(vjoy).kind == DeviceKind::kOther);
++
++  wheel::DeviceFacts handbrake;
++  handbrake.vendor = 0x346e;
++  handbrake.product = 0x1000;  // made up: a MOZA device that is not a base
++  handbrake.name = "MOZA HBP Handbrake";
++  CHECK(wheel::ClassifyDevice(handbrake).kind == DeviceKind::kOther);
++
++  wheel::DeviceFacts named;
++  named.vendor = 0x1234;  // made up
++  named.name = "USB Racing Wheel";
++  CHECK(wheel::ClassifyDevice(named).kind == DeviceKind::kWheel);
++
++  wheel::DeviceFacts fanatec;  // a Fanatec base missing from SDL's list
++  fanatec.vendor = 0x0eb7;
++  fanatec.product = 0x0021;  // made up
++  fanatec.name = "FANATEC Base";
++  CHECK(wheel::ClassifyDevice(fanatec).kind == DeviceKind::kWheelIfForceFeedback);
++
++  wheel::DeviceFacts unknown;  // anything else: a wheel only with force feedback
++  unknown.vendor = 0x1234;
++  unknown.name = "Something";
++  CHECK(wheel::ClassifyDevice(unknown).kind == DeviceKind::kWheelIfForceFeedback);
++}
++
++TEST_CASE(", "[input][wheel]") {
++  const std::string message = wheel::NotRecognizedMessage("Gudsen MOZA R5 Base");
++  CHECK(message ==
++        "\"Gudsen MOZA R5 Base\" was not recognized as a controller or wheel; please report it "
++        "with this log.");
++  CHECK(message.find("hid_mappings") == std::string::npos);
++  CHECK(wheel::NotRecognizedMessage("").find("A device") != std::string::npos);
++}
+\ No newline at end of file
+-- 
+2.56.0.windows.1
+

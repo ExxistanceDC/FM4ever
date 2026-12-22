@@ -3873,6 +3873,32 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
       return DrawGuest(plain);
     }
   }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   // Test aid (g_draw_only_black: one model part alone on black): the scene's clear quad
   // (a rectangle with depth written always, on a 1280-pitch colour target) blends to black.
   if (DrawOnlyBlack() && input.regs != clear_black_regs_.get()) {
@@ -4174,7 +4200,12 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
   if (hud && g_hide_hud.load(std::memory_order_relaxed)) return skip("HUD hidden (test aid)");
   if (hud && g_hide_hud_camera.load(std::memory_order_relaxed)) return skip("HUD hidden (EXTREME CAMERA)");
   if (hud && g_photo_full_screen.load(std::memory_order_relaxed) && PhotoReticle(input)) {
+    photo_reticle_in_frame_ = true;
     return skip("photo mode's reticle (its full-screen view)");
+  }
+  if (hud && g_photo_return.load(std::memory_order_relaxed) && PhotoReticle(input, true)) {
+    photo_reticle_in_frame_ = true;
+    return skip("photo mode's reticle (the HUD coming back)");
   }
   HudMap hud_map;  // x' = a * x + b in guest pixels (in a taller frame y' = c * y + d)
   tall_part_free_ = false;  // HudAnchorRows sets it for this draw
@@ -4602,8 +4633,21 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
     slots[binding_count++] = 4;
   }
   // Guest rows (the viewport's bound back in guest pixels).
-  uint32_t rows = std::min(scissor.offset[1] + scissor.extent[1],
-                           raster_y.GuestCeil(viewport_info.xy_offset[1] + viewport_info.xy_extent[1]));
+  uint32_t viewport_rows = raster_y.GuestCeil(viewport_info.xy_offset[1] + viewport_info.xy_extent[1]);
+  // The host viewport is clamped to kViewportBoundsMax host pixels, from a raster of 4 rows up fewer than
+  // 8192 guest rows (32767 / 4: 8191). A viewport that does not bound the draw (the XDK's clear rectangles:
+  // no clipping, the largest viewport) then read as bounding it at 8191 rows - under the 8192 that hands the
+  // rows to the vertices below - and the clears of the cars' shadow maps reached the EDRAM's whole height
+  // instead of their 256-512 rows (square shadows at INTERNAL RESOLUTION 4x). Such a viewport's
+  // rows are taken as at 1x, so every scale bounds a draw as 1x does.
+  if (const uint32_t viewport_limit = raster_y.Guest(uint32_t(gfx::kViewportBoundsMax));
+      viewport_limit < 8192 && viewport_rows >= viewport_limit) {
+    draw_util::ViewportInfo unscaled;
+    draw_util::GetHostViewportInfoRational(regs, 1, 1, 1, 1, true, gfx::kViewportBoundsMax, gfx::kViewportBoundsMax,
+                                           false, depth_control, false, true, ps && ps->writes_depth(), unscaled);
+    viewport_rows = unscaled.xy_offset[1] + unscaled.xy_extent[1];
+  }
+  uint32_t rows = std::min(scissor.offset[1] + scissor.extent[1], viewport_rows);
   const bool rows_estimated = rows >= 8192;  // from the vertices: not repeated (RepeatDraw)
   if (rows_estimated) rows = std::min(rows, EstimateScreenSpaceRows(input, vs, vertex_count));
   Edram::RenderTarget* targets[5] = {};

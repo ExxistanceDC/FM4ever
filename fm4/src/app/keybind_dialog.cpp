@@ -1,15 +1,15 @@
 // The KEY BINDINGS screen; see keybind_dialog.h. Its rules are app\keybind_model.h's; this is the
 // drawing and the input.
 //
-// The look is FM4's own pop-up (app\popup_look.h): the window
-// dimmed, a column 980 wide (x 150-1130 of the game's 1280x720 frame), the title KEY BINDINGS with the tabs
-// MENUS / RACE / CAMERAS at its right (LB / RB switch them), its rule, eleven rows 35 apart that scroll -
-// an action's name (MENUS' with the pad's own picture of its control) and up to three key slots, the
-// focused row the game's red-edged bar and the focused slot a white frame; a changed row has a red mark, an
-// action without a key reads UNBOUND in red, a key the template gives two actions reads SHARED - then the
-// line beside the list, the light rule, a note at the left and the button bar: A CHANGE, X CLEAR, Y RESET,
-// START SAVE, B BACK. The keys are the prompts' own caps (app\key_prompt_art.h: style A, the long keys
-// wide, the keyboard layout's letters); plain caps (a frame and the key's words) without the cap library.
+// The look is FM4's own pop-up (app\popup_look.h): the page beneath
+// blurred, a scrim near solid behind the panel fading toward the edges, a column 980 wide (x 150-1130 of the
+// game's 1280x720 frame), the title KEY BINDINGS with the tabs MENUS / RACE / CAMERAS at its right (LB / RB switch
+// them), its rule, eleven rows 35 apart that scroll - an action's name (MENUS' with the pad's own picture of its
+// control) and up to three key slots, the focused row the game's red-edged bar and the focused slot a white frame;
+// a changed row has a red mark, an action without a key reads UNBOUND in red, a key the template gives two actions
+// reads SHARED - then the line beside the list, the light rule, a note at the left and the button bar: A CHANGE, X
+// CLEAR, Y RESET, START SAVE, B BACK. The keys are the prompts' own caps (app\key_prompt_art.h: style A, the long
+// keys wide, the keyboard layout's letters); plain caps (a frame and the key's words) without the cap library.
 //
 // A (or a click on a slot) waits for a key: PRESS A KEY in the row, the keyboard's pad idle meanwhile
 // (keyboard_input BeginCapture), Esc cancels, Esc held a second binds Esc (KEEP HOLDING TO USE and a filling ring),
@@ -23,7 +23,9 @@
 // locks the screen); the mouse (a click on a slot, a tab, a pop-up's row or a button of the bar; the wheel scrolls
 // while the MENUS bindings leave its direction free). "Press a key" also takes the mouse's buttons, its side buttons
 // and a notch of the wheel.
-// The game's pad is blocked while it shows; what is held when it closes stays hidden from the game until let go.
+// The game's pad is blocked while it shows; what is held when it closes stays hidden from the game until let go. The
+// block starts when the screen is asked for (OpenOnUiThread, on the asking thread: the game's, from the KEYBOARD +
+// MOUSE page's input), not when the UI thread makes it, so no press reaches the page underneath in between.
 #include "app/keybind_dialog.h"
 
 #include <algorithm>
@@ -63,7 +65,9 @@
 #include "app/popup_look.h"
 #include "app/user_settings.h"
 #include "game/ui_sound.h"
+#include "gpu/hdr_display.h"
 #include "gpu/screenshot.h"
+#include "exec/hdr.h"
 
 FM4_DEV_CVAR_INT32(fm4_debug_keybind_shots, 0, "FM4",
                    "Test aid (development build): this many seconds after the start, open the KEY "
@@ -83,6 +87,101 @@ using kp::TabRow;
 
 rex::ui::WindowedAppContext* g_context = nullptr;
 std::atomic<bool> g_showing{false};
+std::atomic<float> g_backdrop_shown{0.0f};    // the strength the last game frame was blurred with
+std::atomic<int64_t> g_backdrop_shown_at{0};  // steady_clock ticks: when that was told
+
+// The backdrop (GitHub issue 167, and E for how dark, A's 94 / 55 % being too dark
+// in game): the page beneath blurred by the native renderer (Executor::BlurBackdrop:
+// a quarter-size Gaussian of sigma 6 units of the 720-tall frame), and over it a
+// black scrim, 80 % behind the panel and 16 units round it, falling over the next
+// 120 units (a smoothstep of the distance from that rounded box) to 30 % toward the
+// screen's edges, so the blur shows there and no edge is seen where it stops.
+constexpr float kBlurReach = 2.0f * 6.0f / 720.0f;  // BlurBackdrop's radius (twice the sigma), a share of the height
+constexpr float kScrimCentre = 0.80f, kScrimEdge = 0.30f, kScrimPad = 16.0f, kScrimFade = 120.0f;
+constexpr int kScrimSteps = 12;  // the grid's lines across the fade (ImGui's colours interpolate between them)
+
+// How much of the frame under the screen was blurred lately (the frame shown lags one).
+float BackdropBlurred() {
+  const auto age = std::chrono::steady_clock::now().time_since_epoch().count() - g_backdrop_shown_at.load();
+  if (age > std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::milliseconds(250)).count()) {
+    return 0.0f;  // no blurred frame lately
+  }
+  return std::clamp(g_backdrop_shown.load(), 0.0f, 1.0f);
+}
+
+// `nits` as the HDR10 signal (SMPTE ST 2084, 0-1).
+float PqSignal(float nits) {
+  const float y = std::pow(std::max(nits, 0.0f) / 10000.0f, 0.1593017578125f);
+  return std::pow((0.8359375f + 18.8515625f * y) / (1.0f + 18.6875f * y), 78.84375f);
+}
+
+// The opacity that darkens as `alpha` does in SDR. The presenters blend the UI on the HDR10 signal, whose steps are
+// far steeper than SDR's 2.2 curve: black at 55 % looked 63-80 % dark there. The match is exact for a page of
+// kHdrScrimPage's brightness (menu pages are dark) and near it around that.
+constexpr float kHdrScrimPage = 0.3f;
+float DimAlpha(float alpha, const renderer::exec::HdrOutput& hdr) {
+  if (!hdr.enabled || alpha <= 0.0f || alpha >= 1.0f) return alpha;
+  const auto nits = [&](float v) { return hdr.paper_white_nits * std::pow(v, 2.2f); };
+  return std::clamp(1.0f - PqSignal(nits(kHdrScrimPage * (1.0f - alpha))) / PqSignal(nits(kHdrScrimPage)), 0.0f, 1.0f);
+}
+
+// The scrim's opacity at (ux, uy) in the 720-tall frame's units, for the panel's box (x0, y0)-(x1, y1).
+float ScrimAlpha(float ux, float uy, float x0, float y0, float x1, float y1) {
+  const float qx = std::abs(ux - (x0 + x1) * 0.5f) - ((x1 - x0) * 0.5f + kScrimPad);
+  const float qy = std::abs(uy - (y0 + y1) * 0.5f) - ((y1 - y0) * 0.5f + kScrimPad);
+  const float d = std::hypot(std::max(qx, 0.0f), std::max(qy, 0.0f)) + std::min(std::max(qx, qy), 0.0f);
+  float t = std::clamp(d / kScrimFade, 0.0f, 1.0f);
+  t = t * t * (3.0f - 2.0f * t);
+  return kScrimCentre + (kScrimEdge - kScrimCentre) * t;
+}
+
+// The scrim over the whole window: a grid of vertices whose lines run through the fade band, each with the scrim's
+// opacity at its place (shapes on ImGui's white texel, so a screenshot draws it again too).
+void Scrim(ImDrawList* draw, const look::Frame& f, const ImVec2& display, const renderer::exec::HdrOutput& hdr, float x0,
+           float y0, float x1, float y1) {
+  auto lines = [&](float lo, float hi, float size, auto to_px) {
+    std::vector<float> v = {0.0f, size};
+    for (int k = 0; k <= kScrimSteps; ++k) {
+      const float out = kScrimPad + kScrimFade * float(k) / float(kScrimSteps);
+      v.push_back(to_px(lo - out));
+      v.push_back(to_px(hi + out));
+    }
+    for (float& p : v) p = std::clamp(p, 0.0f, size);
+    std::sort(v.begin(), v.end());
+    std::vector<float> kept;
+    for (float p : v) {
+      if (kept.empty() || p - kept.back() >= 0.5f) kept.push_back(p);
+    }
+    if (kept.back() < size) kept.back() = size;
+    return kept;
+  };
+  const std::vector<float> xs = lines(x0, x1, display.x, [&](float u) { return f.X(u); });
+  const std::vector<float> ys = lines(y0, y1, display.y, [&](float u) { return f.Y(u); });
+  if (xs.size() < 2 || ys.size() < 2) return;
+  const int nx = int(xs.size()), ny = int(ys.size());
+  const ImVec2 white = ImGui::GetFontTexUvWhitePixel();
+  draw->PrimReserve((nx - 1) * (ny - 1) * 6, nx * ny);
+  const auto base = ImDrawIdx(draw->_VtxCurrentIdx);
+  for (int j = 0; j < ny; ++j) {
+    for (int i = 0; i < nx; ++i) {
+      const float a = DimAlpha(
+          ScrimAlpha((xs[size_t(i)] - f.origin.x) / f.s, (ys[size_t(j)] - f.origin.y) / f.s, x0, y0, x1, y1), hdr);
+      draw->PrimWriteVtx(ImVec2(xs[size_t(i)], ys[size_t(j)]), white, IM_COL32(0, 0, 0, int(a * 255.0f + 0.5f)));
+    }
+  }
+  for (int j = 0; j + 1 < ny; ++j) {
+    for (int i = 0; i + 1 < nx; ++i) {
+      const auto v00 = ImDrawIdx(base + j * nx + i), v10 = ImDrawIdx(v00 + 1);
+      const auto v01 = ImDrawIdx(v00 + nx), v11 = ImDrawIdx(v01 + 1);
+      draw->PrimWriteIdx(v00);
+      draw->PrimWriteIdx(v10);
+      draw->PrimWriteIdx(v11);
+      draw->PrimWriteIdx(v00);
+      draw->PrimWriteIdx(v11);
+      draw->PrimWriteIdx(v01);
+    }
+  }
+}
 
 // The layout in the game's 720-tall frame.
 constexpr float kLeft = 150.0f, kRight = 1130.0f;
@@ -174,7 +273,7 @@ class KeyBindings final : public rex::ui::ImGuiDialog {
         art_(drawer),
         drawer_(drawer),
         test_(test) {
-    host_input::BlockGuest();
+    // The game's pad is blocked already (OpenOnUiThread); OnClose lets it go.
     SetTab(Group::kRace);
   }
 
@@ -797,9 +896,17 @@ class KeyBindings final : public rex::ui::ImGuiDialog {
     // Outlines (the slots, the focused slot's frame, the Esc ring) as shapes, not ImGui's baked line texture, so a
     // screenshot (F12, drawn again on the CPU) shows them too.
     draw->Flags &= ~ImDrawListFlags_AntiAliasedLinesUseTex;
-    look::Dim(draw, display);
 
     const float title = std::round(360.0f - look::ListHeight(kVisible) * 0.5f);
+    // The page beneath: blurred by the renderer, the scrim over it; where it is not blurred, darkened flat as
+    // before as well, as much less as the blur is in.
+    const renderer::exec::HdrOutput hdr = fm4::gpu::HdrOutputNow();
+    if (const float blurred = BackdropBlurred(); blurred < 1.0f) {
+      const float dim = float((look::kDim >> IM_COL32_A_SHIFT) & 0xFF) / 255.0f * (1.0f - blurred);
+      draw->AddRectFilled(ImVec2(0.0f, 0.0f), display, IM_COL32(0, 0, 0, int(DimAlpha(dim, hdr) * 255.0f + 0.5f)));
+    }
+    Scrim(draw, f, display, hdr, kLeft, title, kRight, title + look::ListHeight(kVisible));
+
     art_.Text(draw, look::Face::kTitle, "KEY BINDINGS", f.X(kLeft + look::kTitleIn), f.Y(title), look::kWhite);
     DrawTabs(draw, f, title);
     const float rule = title + look::kTitleToRule;
@@ -1212,17 +1319,24 @@ class KeyBindings final : public rex::ui::ImGuiDialog {
   std::string test_name_;
 };
 
+// The game's pad blocked from here, before the UI thread makes the screen; the screen's OnClose unblocks it (or this,
+// when the screen is never made).
 void OpenOnUiThread(bool test) {
+  host_input::BlockGuest();
   const bool queued = g_context->CallInUIThread([test] {
     auto* drawer = REX_KERNEL_STATE()->emulator()->imgui_drawer();
     if (!drawer) {
+      host_input::UnblockGuest();
       g_showing = false;
       return;
     }
     new KeyBindings(drawer, test);  // deletes itself when closed
     REXLOG_INFO("[key bindings] open{}", test ? " (test aid)" : "");
   });
-  if (!queued) g_showing = false;
+  if (!queued) {
+    host_input::UnblockGuest();
+    g_showing = false;
+  }
 }
 
 }  // namespace
@@ -1239,6 +1353,18 @@ void Open() {
     pad_glyphs::XboxPictureOf(b);
   }
   OpenOnUiThread(false);
+}
+
+Backdrop BackdropNow() {
+  Backdrop b;
+  b.radius = kBlurReach;
+  b.strength = g_showing.load() ? 1.0f : 0.0f;
+  return b;
+}
+
+void BackdropShown(float strength) {
+  g_backdrop_shown = strength;
+  g_backdrop_shown_at = std::chrono::steady_clock::now().time_since_epoch().count();
 }
 
 void StartDebugTrigger() {

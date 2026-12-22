@@ -248,7 +248,19 @@ TABLE = {
                        dict(part="bumperRb", material="chrome", box=box(-0.85, 0.85, 0.15, 0.43, 2.17, 2.43),
                             uv=(0.65625, 0.78125),
                             swatch=dict(sheets=("nodamage_lod0.xds", "nodamage.xds", "damage_lod0.xds", "damage.xds"),
-                                        box=(0.640625, 0.765625, 0.671875, 0.796875), rgba=(176, 176, 176, 255)))],
+                                        box=(0.640625, 0.765625, 0.671875, 0.796875), rgba=(176, 176, 176, 255)))]
+        # GitHub issue 166 (FM3's own fault): an amber side-marker lamp behind each front wheel arch's leading edge,
+        # in every front bumper (a, b, c, d, race) at every LOD. Its lens, a 4 x 6 cm quad at x +-0.91..0.96,
+        # y 0.47-0.54, z -1.73..-1.66, faces back and down (normal (0, -0.75, 0.66)) into the wheel arch, framed by
+        # the bumper's black return; a closed textured_reflector box sits behind it, and the bumper's skin covers it
+        # from the side, so only the arch shows it, lit amber above the tyre. The lens (detail_glass_amber at LOD0,
+        # reflector on bumperFc's LOD0 and on every bumper's LOD1-5, 2 triangles a side) goes to the frame's
+        # material, black, on the opaque black cell above (21, 21, 21) / (24, 20, 24): a black plate that closes the
+        # box like the arch return round it
+        + [dict(part=p, material=m, to="black", box=box(-0.97, 0.97, 0.47, 0.54, -1.74, -1.66), whole=True,
+                uv=(0.8535, 0.0566))
+           for p in ("bumperFa", "bumperFb", "bumperFc", "bumperFd", "bumperFrace")
+           for m in ("detail_glass_amber", "reflector")],
     },
     # a4: the race bumper and the race wing's mounts on the paint material over dark
     # opaque texels ((0, 0, 0), (63, 63, 63)); the car's stripe tint turned them white.

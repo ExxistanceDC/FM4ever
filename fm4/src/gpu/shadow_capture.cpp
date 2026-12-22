@@ -70,6 +70,7 @@
 #include "gpu/wide_art.h"
 #include "live/shadow_renderer.h"
 #include "app/guide.h"
+#include "app/keybind_dialog.h"
 #include "app/path_text.h"
 
 FM4_DEV_CVAR_BOOL(fm4_renderer_capture, false, "FM4",
@@ -1059,16 +1060,28 @@ renderer::live::ShadowRenderer* InstallShadowRenderer(rex::system::IGraphicsSyst
   };
   // The performance overlay (fm4_perf_overlay; frame_timing.cpp counted this swap already).
   options.overlay_text = [](std::vector<std::string>* lines) { return PerfOverlayLines(lines); };
-  // The in-game guide's blurred backdrop (app\guide.h).
+  // The blurred backdrop of the in-game guide (app\guide.h) and of the KEY BINDINGS screen
+  // (app\keybind_dialog.h, no darkening: the screen draws its own scrim). The guide's
+  // reach and darkening while it is in (over the screen too), at the stronger of the two.
   options.backdrop = [] {
-    const fm4::guide::Backdrop b = fm4::guide::BackdropNow();
+    const fm4::guide::Backdrop g = fm4::guide::BackdropNow();
+    const fm4::keybind_dialog::Backdrop k = fm4::keybind_dialog::BackdropNow();
     renderer::live::ShadowRenderer::Options::Backdrop r;
-    r.strength = b.strength;
-    r.radius = b.radius;
-    r.dim = b.dim;
+    if (g.strength > 0.0f || k.strength <= 0.0f) {
+      r.strength = std::max(g.strength, k.strength);
+      r.radius = g.radius;
+      r.dim = g.dim;
+    } else {
+      r.strength = k.strength;
+      r.radius = k.radius;
+      r.dim = 0.0f;
+    }
     return r;
   };
-  options.on_backdrop = [](float strength) { fm4::guide::BackdropShown(strength); };
+  options.on_backdrop = [](float strength) {
+    fm4::guide::BackdropShown(strength);
+    fm4::keybind_dialog::BackdropShown(strength);
+  };
   // It keeps to the window's corner in 16:9 scenes too; stretched frames (no bars)
   // have it there already.
   options.output_aspect = [] {

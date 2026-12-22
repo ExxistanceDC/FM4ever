@@ -178,6 +178,7 @@ def _deps_key(fns):
     todo = list(fns)
     while todo:
         fn = todo.pop()
+        fn = getattr(fn, "__wrapped__", fn)     # (a step-timing wrapper: the function itself)
         if id(fn) in seen:
             continue
         seen.add(id(fn))
@@ -191,7 +192,7 @@ def _deps_key(fns):
         for n in sorted(names):
             if n not in g or n in _NOT_INPUTS:
                 continue
-            v = g[n]
+            v = getattr(g[n], "__wrapped__", g[n])
             if isinstance(v, types.FunctionType) and v.__module__ == fn.__module__:
                 todo.append(v)
             elif isinstance(v, type) and v.__module__ == fn.__module__:
@@ -215,13 +216,36 @@ def _memo(name, fns, compute, data_key=None):
     data_key = _SRC_KEY if data_key is None else data_key
     if CACHE_DIR is None or data_key is None:
         return compute()
+    return _memo_file(CACHE_DIR / "memo" / f"{name}_{data_key}_{_deps_key(fns)}.pkl", compute)
+
+
+_MEMO_MAGIC = b"FM4MEMO1"
+_MEMO_DAMAGED = []          # the entries found damaged (and made again) in this process
+
+
+def _memo_file(p, compute):
+    """compute() remembered in the file p: the pickle, its SHA-1 and _MEMO_MAGIC, written beside it and renamed into
+    place (a build stopped half way leaves no half-written entry). An entry that does not check out - cut short, its
+    bytes changed - is made again; one from before the check (no magic at its end) is taken when it unpickles."""
     import pickle
-    p = CACHE_DIR / "memo" / f"{name}_{data_key}_{_deps_key(fns)}.pkl"
     if p.is_file():
-        return pickle.loads(p.read_bytes())
+        try:
+            raw = p.read_bytes()
+            if raw[-8:] == _MEMO_MAGIC:
+                body = raw[:-28]
+                if hashlib.sha1(body).digest() != raw[-28:-8]:
+                    raise ValueError("checksum")
+            else:
+                body = raw
+            return pickle.loads(body)
+        except Exception:               # (damaged: made again below)
+            _MEMO_DAMAGED.append(str(p))
     r = compute()
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_bytes(pickle.dumps(r, protocol=pickle.HIGHEST_PROTOCOL))
+    body = pickle.dumps(r, protocol=pickle.HIGHEST_PROTOCOL)
+    tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
+    tmp.write_bytes(body + hashlib.sha1(body).digest() + _MEMO_MAGIC)
+    os.replace(tmp, p)
     return r
 
 
@@ -4573,6 +4597,49 @@ def set_inst(rec, model, dist=None):
     return bytes(r)
 
 
+def place_records(rec, model, R, pos, lo=None, hi=None):
+    """Placed instance records ((n, 68) uint8: `rec` with each model, position and 3 x 3; place_records_py) and, with the
+    models' boxes lo / hi (n x 3, render frame), each placement's world box ((n, 6) render frame: place_boxes_py), or
+    None for the box. In C (fm4track_place_insts: the same bytes)."""
+    nat = _track_native()
+    if nat is not None:
+        got = nat.place_insts(rec, model, R, pos, lo, hi)
+        if got is not None:
+            if nat.CHECK:
+                nat.check("place_insts", got[0], place_records_py(rec, model, R, pos))
+                if lo is not None:
+                    nat.check("place_insts boxes", got[1], place_boxes_py(R, pos, lo, hi))
+            return got
+    return place_records_py(rec, model, R, pos), (None if lo is None else place_boxes_py(R, pos, lo, hi))
+
+
+def place_records_py(rec, model, R, pos):
+    """place_records' records in numpy (the reference of the C): the 68-byte record `rec` once a placement, its model
+    (u16 at +0), position (f32 at +38) and 3 x 3 (R row-major, halves at +50) in FM4's instance frame (z = +AI y: the game
+    draws a model vertex v at flip_z(R v + pos); FM4's own placed records)."""
+    n = len(model)
+    out = np.tile(np.frombuffer(bytes(rec), np.uint8), (n, 1))
+    out[:, 0:2] = np.asarray(model).astype(">u2").view(np.uint8).reshape(n, 2)
+    out[:, 38:50] = np.asarray(pos, np.float64).reshape(n, 3).astype(">f4").view(np.uint8).reshape(n, 12)
+    out[:, 50:68] = np.asarray(R, np.float64).reshape(n, 9).astype(">f2").view(np.uint8).reshape(n, 18)
+    return out
+
+
+def place_boxes_py(R, pos, lo, hi):
+    """Each placement's world box in the render frame ((n, 6): min, max) of its model's box lo / hi: the centre through R
+    plus pos, z negated, the half size by |R| (sums left to right: the C's order)."""
+    R = np.asarray(R, np.float64).reshape(-1, 9)
+    pos = np.asarray(pos, np.float64).reshape(-1, 3)
+    lo, hi = np.asarray(lo, np.float64).reshape(-1, 3), np.asarray(hi, np.float64).reshape(-1, 3)
+    c, h = (lo + hi) / 2, (hi - lo) / 2
+    w = np.stack([R[:, 3 * i] * c[:, 0] + R[:, 3 * i + 1] * c[:, 1] + R[:, 3 * i + 2] * c[:, 2] + pos[:, i]
+                  for i in range(3)], 1)
+    wh = np.stack([np.abs(R[:, 3 * i]) * h[:, 0] + np.abs(R[:, 3 * i + 1]) * h[:, 1] + np.abs(R[:, 3 * i + 2]) * h[:, 2]
+                   for i in range(3)], 1)
+    w[:, 2] = -w[:, 2]
+    return np.concatenate([w - wh, w + wh], 1)
+
+
 class Donor:
     """The FM4 environment FM1's track borrows its effects, sky, resident textures and templates from."""
 
@@ -4624,7 +4691,10 @@ class Donor:
         """{slot index: mean RGB} of the donor's streamed kind-4 / kind-12 textures (their small resident copies
         are the same picture), cached in `cache` (a .json in the stage folder)."""
         if cache.is_file():
-            return {int(k): v for k, v in json.loads(cache.read_text()).items()}
+            try:
+                return {int(k): v for k, v in json.loads(cache.read_text()).items()}
+            except ValueError:          # (cut short: made again)
+                pass
         hf = _hf()
         out = {}
         for k, s in enumerate(self.pvs.slots):
@@ -4641,11 +4711,26 @@ class Donor:
             img = hf.decode_level(t["format"], w, h, lin)
             out[k] = [float(x) for x in img[..., :3].reshape(-1, 3).mean(0)]
         cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps(out))
+        tmp = cache.with_name(f"{cache.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(out))
+        os.replace(tmp, cache)
         return out
 
 
 # -- textures of the scene -------------------------------------------------------------------------------------
+def picture_contrast(image):
+    """The RMS deviation (0-255) of a picture's colours from their mean at the resident copies' size (box-reduced
+    until its longer side is 32 at most): how busy its stand-in tile may be (TextureSet._resident `contrast`)."""
+    a = np.asarray(image, np.float64)[..., :3]
+    f = max(1, max(a.shape[:2]) // 32)
+    if f > 1:
+        fh, fw = min(f, a.shape[0]), min(f, a.shape[1])
+        h, w = a.shape[0] // fh * fh, a.shape[1] // fw * fw
+        a = a[:h, :w].reshape(h // fh, fh, w // fw, fw, 3).mean((1, 3))
+    a = a.reshape(-1, 3)
+    return float(np.sqrt(((a - a.mean(0)) ** 2).mean()))
+
+
 class TextureSet:
     """FM1's textures the objects use, as FM4 streamed textures: id, BIX1 pair, size, the slot to add."""
 
@@ -4661,9 +4746,46 @@ class TextureSet:
                          12: [k for k, v in means.items() if donor.pvs.slots[k][6] == 12]}
         self.stats = Counter()
 
-    def _resident(self, kind, mean):
-        """The donor slot whose resident copy stands in until the streamed texture is in: the nearest mean colour."""
+    def _resident(self, kind, mean, cover=None, contrast=None):
+        """The donor slot whose resident copy stands in until the streamed texture is in: the nearest mean colour.
+        `cover` (an alpha-tested texture's share of texels passing the test, when the builder set
+        `alpha_cover`): the donor's alpha-tested tiles nearest in that share first, so the stand-in
+        neither tests away nor draws a block. `contrast` (picture_contrast of the texture, when the
+        builder set `tile_contrast` {donor slot: its tile's}, `contrast_k` and `chroma_k`): the tile
+        nearest in brightness and - `chroma_k` times - in hue, a tile busier than the picture counting
+        its extra contrast `contrast_k` times a step of brightness, so a plain picture stands in as a
+        plain tile of about its colour and not as another picture (no FM1 / FM3 port sets it)."""
         cands = self.fallback[kind]
+        ac = getattr(self, "alpha_cover", None)
+        if cover is not None and ac:
+            near = [c for c in cands if 0.15 <= ac.get(c, -1.0) <= 0.9]
+            if near:
+                k = min(near, key=lambda c: (sum((a - b) ** 2 for a, b in zip(self.means[c], mean)) / (3 * 255.0 ** 2)
+                                             + 4.0 * (ac[c] - cover) ** 2, c))
+                s = self.donor.pvs.slots[k]
+                self.stats["alpha-tested stand-ins by cover"] += 1
+                return s[1], s[2:6]
+        tc = getattr(self, "tile_contrast", None)
+        if contrast is not None and tc and kind == 4:
+            ck, cw = float(getattr(self, "contrast_k", 1.0)), float(getattr(self, "chroma_k", 1.0))
+
+            def ycc(c):
+                y = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+                return y, 0.564 * (c[2] - y), 0.713 * (c[0] - y)
+            my = ycc(mean)
+
+            def cost(c):
+                # (a step of hue counts `chroma_k` times a step of brightness: by plain RGB distance a dark grey
+                # roof took a dark green tile, a blue wall a grey one)
+                ty = ycc(self.means[c])
+                return ((ty[0] - my[0]) ** 2 + cw * ((ty[1] - my[1]) ** 2 + (ty[2] - my[2]) ** 2)
+                        + (ck * max(0.0, tc.get(c, 255.0) - contrast)) ** 2, c)
+            k = min(cands, key=cost)
+            s = self.donor.pvs.slots[k]
+            self.stats["stand-ins no busier than their picture"] += 1
+            if tc.get(k, 255.0) <= max(contrast, 12.0):
+                self.stats["... a plain tile (contrast 12 at most, or the picture's own)"] += 1
+            return s[1], s[2:6]
         k = min(cands, key=lambda c: sum((a - b) ** 2 for a, b in zip(self.means[c], mean)))
         s = self.donor.pvs.slots[k]
         return s[1], s[2:6]
@@ -4752,7 +4874,16 @@ class TextureSet:
             tid = self.next_id
             self.next_id += 1
         kind = 12 if role == "lightmap" else 4
-        res, uv = self._resident(kind, mean)
+        cover = None
+        if keep_alpha and kind == 4 and getattr(self, "alpha_cover", None) and image is not None \
+                and np.asarray(image).shape[-1] == 4:
+            cover = float((np.asarray(image)[..., 3] >= 128).mean())
+        contrast = None
+        if kind == 4 and getattr(self, "tile_contrast", None):
+            contrast = picture_contrast(image) if image is not None else \
+                (0.0 if isinstance(ent, tuple) and ent[0] == "solid" else None)
+        res, uv = self._resident(kind, mean, cover, contrast) if contrast is not None else \
+            self._resident(kind, mean, cover)
         info = {"id": tid, "fmt": fmt, "w": w, "h": h, "bytes": len(bix) + len(bixb), "kind": kind, "name": name,
                 "files": {f"_0x{tid:08x}.bix": bix, f"_0x{tid:08x}_B.bix": bixb},
                 "slot": (tid, res, *(uv if kind == 12 else (1.0, 1.0, 0.0, 0.0)), kind)}
@@ -6178,6 +6309,10 @@ def build_scene(cfg, src, donor, stage, rep, proof=None):
 REACH_BASE, REACH_PER_M, REACH_MAX = 150.0, 8.0, 800.0
 TOP_WEIGHT = 0.75             # metres of height over the street that count as a metre of size (build_pvs)
 MAX_SECTION_MODELS, MAX_SECTION_SLOTS = 960, 1000
+# placed objects (an object's "places": one model drawn at many spots by instance records of their own, as FM4's
+# Nordschleife draws its 5,876 trees from 59 models): the cap is on a section's distinct models (MAX_SECTION_MODELS) and
+# its instances (FM4's own sections list up to 2,068; fm3env's builds 1,800, boot-checked)
+MAX_SECTION_INSTANCES = 1800
 STREAM_AHEAD = 2               # sections whose listed textures a section streams too (build_pvs)
 
 
@@ -6224,19 +6359,86 @@ FM1_VIS_NET = 60.0      # the safety net round FM1's own lists (build_pvs), m
 FM1_VIS_AHEAD = 100.0
 
 
+TEX_HOLD = 8.0          # tex_hysteresis: a slot the section before streamed counts its weight this many times
+TEX_NEAR_M = 60.0       # tex_hysteresis's second tier: objects whose listing box is this near the section
+SIGHT_MIN_ANGLE = 0.0025  # build_pvs "sight": listed past its reach while its size over its distance is at least this
+                          # (about 3 pixels of a 1440-pixel-high view at FM4's chase camera)
+
+
+def tex_hysteresis(sections, stats, demand, slot_bytes, models, keep, donor_streamed, cap_mb, max_slots, rep):
+    """The sections' streamed slots made again in lap order with hysteresis (build_pvs, objects carrying "tex_first"):
+    the sky's first, then each slot the section's objects use by (tier, weight) - tier -1 the "tex_lead" objects', 0
+    the tex_first objects', 1 within TEX_NEAR_M, 2 the rest (or an object's own "tex_tier"); with "tex_fair" a tie in the weight goes to the slot
+    whose nearest such object is nearer the section's points, then to the one costing fewer bytes a listed model
+    that uses it - a slot the section before streamed counting TEX_HOLD times its weight, so a slot near the
+    cap's edge keeps its place instead of dropping out for a section and coming back (FM4 then draws the donor's
+    stand-in tile, and an alpha-tested one tests away). Two passes round the lap (the first only seeds the second's
+    start), so the result does not depend on where the lap begins."""
+    n = len(sections)
+    cap = cap_mb * 2 ** 20
+    sky = list(models[SKY_MODEL][0])
+    out = [None] * n
+    prev = set()
+    for p in range(2):
+        for j in range(n):
+            dem = demand[j]
+            # (a demand of four - build_pvs, objects carrying "tex_fair" - breaks a tie in the weight by its own two
+            # last figures before the slot number)
+            cand = sorted(dem, key=lambda s: (dem[s][0], dem[s][1] * (TEX_HOLD if s in prev else 1.0)) + tuple(dem[s][2:]) + (s,))
+            c, tot, seen = [], 0, set()
+            for s in sky + cand:
+                if s in seen:
+                    continue
+                seen.add(s)
+                if s in slot_bytes:
+                    if tot + slot_bytes[s] > cap or len(c) >= max_slots:
+                        continue
+                    tot += slot_bytes[s]
+                    c.append(s)
+                elif keep[s] in donor_streamed:
+                    c.append(s)
+            prev = {s for s in c if s in slot_bytes}
+            if p == 1:
+                out[j] = (c, tot)
+    for j in range(n):
+        a, b = sections[j][0], sections[j][1]
+        c, tot = out[j]
+        sections[j] = (a, b, c, [0] * len(c))
+        stats[j] = (stats[j][0], stats[j][1], len(c), tot / 2 ** 20)
+    # (report) slots dropped for 1-4 sections while still used, before the section after takes them back
+    churn = 0
+    st = [set(s[2]) for s in sections]
+    for j in range(n):
+        for s in demand[j]:
+            if s in slot_bytes and s in st[j] and s not in st[(j + 1) % n] and s in demand[(j + 1) % n]:
+                churn += any(s in st[(j + d) % n] for d in range(2, 6))
+    log(rep, f".pvs textures: tiers (near, tex_first, the rest) with hysteresis x{TEX_HOLD:g}; slots dropped for 1-4 "
+             f"sections while used, then streamed again: {churn}")
+    return sections, stats
+
+
 def build_pvs(cfg, donor, objects, tex, tmpl, ai_xy, rep, cap_mb=100.0, max_models=640, max_slots=640,
-              fm1_cells=None, n_real=None, lm_map=None, sky_key=("sky",)):
+              fm1_cells=None, n_real=None, lm_map=None, sky_key=("sky",), max_instances=MAX_SECTION_INSTANCES,
+              sight=None, sight_mb=0.0):
     """FM1's track as FM4's visibility file: the donor's header, models 0-8 (cone, sun, flare, empty, domes) and their
     slots, FM1's objects as world-space instances, one section per 50 m of the AI line. `n_real`: a closed point-to-point
     line's own waypoints (cfg "open_line"); its generated ones after them list nothing. `lm_map` {lightmap id: texture
-    info}, `sky_key`: another look's lightmaps and sky (cfg "look2": the same objects drawn with other textures)."""
+    info}, `sky_key`: another look's lightmaps and sky (cfg "look2": the same objects drawn with other textures).
+    A placed object (o["places"]: {"R" (n, 9), "pos" (n, 3), "near" (n,), "reach" (n,)} in FM4's instance frame; its
+    min / max its model's own box) is one model drawn by n instance records (place_records), each listed by its own box
+    and band; a section then lists at most max_models distinct models and max_instances instances."""
     lm_map = lm_map or {}
     D = donor.pvs
     out = PvsFile(donor.pvs_bytes)
     # (objects left with no triangles keep their numbers as empty models, build_scene; the signs' effect name is its own
     # donor's; neither those nor the signs count in the street's median height, so nothing else's size changes)
-    street_ys = [o["min_y"] if o.get("ghost") else o["min"][1] for o in objects if o.get("template") != "film"]
+    # (placed objects' boxes are their models' own, in the model's frame: not counted either)
+    street_ys = [o["min_y"] if o.get("ghost") else o["min"][1] for o in objects if o.get("template") != "film"
+                 and "places" not in o]
     objects = [o for o in objects if not o.get("ghost")]
+    placed = any("places" in o for o in objects)
+    if placed and fm1_cells is not None:
+        raise ValueError("build_pvs: placed objects with FM1's own visibility cells")
     shader_of = lambda t: t.source.pvs.shaders[t.model_rec[1][0]]
     # texture slots: the donor's the kept models and the templates' shared positions use, then FM1's
     keep = []
@@ -6265,6 +6467,7 @@ def build_pvs(cfg, donor, objects, tex, tmpl, ai_xy, rep, cap_mb=100.0, max_mode
         models.append((txs, [sh_index[D.shaders[s]] for s in sh], mat, ext))
     instances = []
     obj_inst = []
+    place_box = []                  # a placed object's world boxes (place_records), None for the others
     if objects and objects[0]["model"] > len(models):
         # (test) unused model numbers before FM1's: empty records, as the donor's own models 3-6
         empty = D.models[3]
@@ -6313,7 +6516,20 @@ def build_pvs(cfg, donor, objects, tex, tmpl, ai_xy, rep, cap_mb=100.0, max_mode
             # instance flag 0x8000: FM4 sets it only on its crowds and a few moving instances a track (flags, camera
             # flashes, 0-135 per track). FM1's objects are static: cleared, whatever the template's instance has
             struct.pack_into(">H", rec, 4, struct.unpack_from(">H", rec, 4)[0] & ~INST_MOVING & 0xFFFF)
+        if "places" in o:
+            # a placed object: its model (its own frame, the box above) drawn at each place by a record of its own
+            pl = o["places"]
+            n_pl = len(pl["pos"])
+            recs, boxes = place_records(bytes(rec), np.full(n_pl, o["model"]), pl["R"], pl["pos"],
+                                        np.tile(np.asarray(o["min"], np.float64), (n_pl, 1)),
+                                        np.tile(np.asarray(o["max"], np.float64), (n_pl, 1)))
+            place_box.append(boxes)
+            instances.extend(bytes(r_) for r_ in recs)
+            continue
+        place_box.append(None)
         instances.append(bytes(rec))
+    if len(instances) + 2 > 0xFFFF:
+        raise ValueError(f"build_pvs: {len(instances):,} instances (a section lists them as u16)")
     # the sky dome: instances of its own after all the others, named only by the .pvs sky lists and never
     # listed in a section, as FM4's own tracks have it (Suzuka: instances 3347 / 3348, the last two). Listed
     # in every section (the first builds), the game drew the dome from its sky lists while loading before
@@ -6362,19 +6578,151 @@ def build_pvs(cfg, donor, objects, tex, tmpl, ai_xy, rep, cap_mb=100.0, max_mode
     obj_bld = [sorted({bid.setdefault(building_key(str(n)), len(bid)) for n in o.get("names", [])
                        if getattr(n, "src", -1) >= 0}) for o in objects]
     land = {b_: [k for k in range(len(objects)) if bid.get(b_) in obj_bld[k]] for b_ in LANDMARK_WHOLE if b_ in bid}
+    # what a section lists: units, an object's one instance, or each place of a placed object with its own box, size and
+    # band (its "places": near / reach); without placed objects the units are the objects, as before
+    uo = np.arange(len(objects))
+    unit_inst = list(obj_inst)
+    unit_model = [o["model"] for o in objects]
+    if placed:
+        ul, uh, us, ur, un, ui, uo_, uins, umod = [], [], [], [], [], [], [], [], []
+        for k, o in enumerate(objects):
+            bx = place_box[k]
+            if bx is None:
+                ul.append(lo[k:k + 1]), uh.append(hi[k:k + 1]), us.append(size[k:k + 1]), ur.append(reach[k:k + 1])
+                un.append(near[k:k + 1]), ui.append(imp[k:k + 1]), uo_.append([k]), uins.append([obj_inst[k]])
+                umod.append([o["model"]])
+                continue
+            n_pl = len(bx)
+            ul.append(np.c_[bx[:, 0], -bx[:, 5]]), uh.append(np.c_[bx[:, 3], -bx[:, 2]])
+            sz = np.maximum(np.max(bx[:, 3:] - bx[:, :3], axis=1), TOP_WEIGHT * (bx[:, 4] - street))
+            sz = np.maximum(sz, o.get("bsize", 0.0))
+            us.append(sz), ui.append(np.full(n_pl, o["bsize"]) if o.get("bsize") else sz)
+            ur.append(np.asarray(o["places"]["reach"], np.float64)), un.append(np.asarray(o["places"]["near"], np.float64))
+            uo_.append(np.full(n_pl, k)), uins.append(range(obj_inst[k], obj_inst[k] + n_pl)), umod.append([o["model"]] * n_pl)
+        lo, hi, size, reach, near, imp = (np.concatenate(v) for v in (ul, uh, us, ur, un, ui))
+        uo = np.concatenate(uo_).astype(int)
+        unit_inst = [i for v in uins for i in v]
+        unit_model = [m for v in umod for m in v]
     slot_bytes = {tex_slot[i["id"]]: i["bytes"] for i in tex.by_key.values()}
     donor_streamed = {c for a, b, cc, d in D.sections for c in cc}
     sections, weights = [], []
     stats = []
-    for j in range(n_sec):
+    cands = []                      # (placed builds) a section's candidates before the cap: units, distinct models
+
+    def sec_dist(j):
         # the section's own 50 m and the next section's (a look-ahead: what comes into view is listed, and its
         # textures streamed, a section early)
         pts = [at(50.0 * j + f) for f in (0.0, 25.0, 50.0, 75.0, 100.0)]
-        dist = np.full(len(objects), 1e9)
+        dist = np.full(len(lo), 1e9)
         for p in pts:
             dx = np.maximum(0, np.maximum(lo[:, 0] - p[0], p[0] - hi[:, 0]))
             dy = np.maximum(0, np.maximum(lo[:, 1] - p[1], p[1] - hi[:, 1]))
             dist = np.minimum(dist, np.hypot(dx, dy))
+        return dist
+    # (an object's "hold": its band is the last of its LOD chain, so it is also listed in a section next to one that
+    # lists it while it is past its reach there - the line's bends make a far object's distance go up and down section
+    # by section, and it came and went at its far edge: the pop-in. Nothing follows that band, so nothing is drawn
+    # twice. Objects without it, and every FM1 / FM3 port, list as before)
+    hold = np.array([bool(objects[k].get("hold")) for k in uo]) if any(o.get("hold") for o in objects) else None
+    # (an object's "fill" N: up to N sections between two that list it are filled in where it
+    # is past its reach - its distance went over and back at a bend; no FM1 / FM3 port does)
+    fill = np.array([int(objects[k].get("fill", 0)) for k in uo]) if any(o.get("fill") for o in objects) else None
+    # (an object's "tex_first": its textures stream before every other's, and every section's streamed list is
+    # kept steady (tex_hysteresis) - an alpha-tested texture left to its donor stand-in tests away, so a tree whose
+    # texture lost its place for a section vanished and came back. Only objects that carry it:
+    # no FM1 / FM3 port does)
+    tex_first = np.array([bool(o.get("tex_first")) for o in objects]) if any(o.get("tex_first") for o in objects) else None
+    # (an object's "tex_lead" n: the first n positions of its texture list - 1: its diffuse - ahead of every tex_first
+    # object's textures, a tier of their own right after the sky; its other textures keep their place: f15, the
+    # road's pictures, not its lightmaps. "tex_fair", with "tex_first": among the slots such objects use a tie in
+    # the weight goes by the distance of the nearest of them to the section's points, then by the slot's bytes a
+    # listed model that uses it, where it went to the lower slot number: the pictures made first won every tie,
+    # whatever they were. Only objects that carry them: no FM1 / FM3 port does)
+    tex_lead = np.array([int(o.get("tex_lead") or 0) for o in objects]) \
+        if tex_first is not None and any(o.get("tex_lead") for o in objects) else None
+    tex_fair = np.array([bool(o.get("tex_fair")) for o in objects]) \
+        if tex_first is not None and any(o.get("tex_fair") for o in objects) else None
+    # (an object's "tex_tier", a number, without "tex_first": its textures' tier in place of 1 / 2 - 0.5: after every
+    # tex_first object's, ahead of the near ones; f15's far valley)
+    tex_tier = np.array([float(o.get("tex_tier", -9.0)) for o in objects]) \
+        if tex_first is not None and any("tex_tier" in o for o in objects) else None
+    demand = []
+    # (an object's "sight": metres from the line a section sees ahead (`sight`, per section the points of that line in
+    # the AI frame) within which it is listed past its reach. Only objects that carry it: no FM1 / FM3 port does)
+    sight_side = np.array([float(objects[k].get("sight", 0.0)) for k in uo]) \
+        if sight is not None and any(o.get("sight") for o in objects) else None
+    # (its size for the sight's angle: "sight_size" m when the object gives one - the height of its tallest piece - else
+    # its listing size)
+    sight_size = np.array([float(objects[k].get("sight_size", s_)) for k, s_ in zip(uo, size)]) \
+        if sight_side is not None else None
+    dist_all =[sec_dist(j) for j in range(n_sec)] if (hold is not None or fill is not None) and fm1_cells is None \
+        else None
+    filled = None
+    if fill is not None and dist_all is not None:
+        Dm = np.array(dist_all)
+        B = (Dm < reach[None, :]) & (Dm >= near[None, :])
+        if hold is not None:
+            # (the hold's section either side first: the gaps left between two held runs are filled too)
+            B = B | (hold[None, :] & (Dm >= reach[None, :]) & (np.roll(B, 1, 0) | np.roll(B, -1, 0)))
+        if sight_side is not None:
+            # (objects carrying "sight": also listed past their reach where they stand within that many metres of the
+            # line the section sees ahead, while they cover about SIGHT_MIN_ANGLE of the view - their last LOD down a
+            # straight to the end of the view; before the gap fill, which closes a crest's gaps too)
+            # (a section takes them, most visible first - height over distance - while the models it lists stay within
+            # `sight_mb` of geometry: vertices x 32 + triangles x 6 bytes, the builders' pool estimate; a placed
+            # object's further places cost nothing once its model is listed)
+            ucost = np.array([32.0 * objects[k].get("verts", 0) + 6.0 * objects[k].get("tris", 0) for k in uo])
+            umod = np.asarray(unit_model)
+            mcost = {}
+            for u_ in range(len(uo)):
+                mcost[umod[u_]] = ucost[u_]
+            cap_b = sight_mb * 2 ** 20
+            sight_added = 0
+            for j in range(n_sec):
+                if not len(sight[j]):
+                    continue
+                cand = np.nonzero((sight_side > 0) & (Dm[j] >= reach) & (Dm[j] >= near) & ~B[j]
+                                  & (sight_size >= SIGHT_MIN_ANGLE * Dm[j]))[0]
+                if not len(cand):
+                    continue
+                P = np.asarray(sight[j], np.float64)
+                dm = np.full(len(cand), 1e9)
+                for p0 in range(0, len(P), 64):
+                    pp = P[p0:p0 + 64]
+                    dx = np.maximum(0, np.maximum(lo[cand, 0][None, :] - pp[:, :1], pp[:, :1] - hi[cand, 0][None, :]))
+                    dy = np.maximum(0, np.maximum(lo[cand, 1][None, :] - pp[:, 1:], pp[:, 1:] - hi[cand, 1][None, :]))
+                    dm = np.minimum(dm, np.hypot(dx, dy).min(axis=0))
+                cand = cand[dm <= sight_side[cand]]
+                listed_m = set(umod[B[j]].tolist())
+                spent = sum(mcost[m_] for m_ in listed_m)
+                for u_ in cand[np.lexsort((cand, -sight_size[cand] / np.maximum(Dm[j][cand], 1.0)))]:
+                    m_ = umod[u_]
+                    extra = 0.0 if m_ in listed_m else mcost[m_]
+                    if spent + extra > cap_b:
+                        continue
+                    spent += extra
+                    listed_m.add(m_)
+                    B[j, u_] = True
+                    sight_added += 1
+            log(rep, f".pvs sight: {sight_added:,} listings past their reach (models within {sight_mb:g} MB a section)")
+        # per section, the nearest listing section before and after it (round the lap): a run of unlisted sections
+        # between them of at most fill[k], all past the reach, is listed
+        on3 = np.concatenate([B, B, B])
+        i3 = np.arange(3 * n_sec)[:, None]
+        prev = np.maximum.accumulate(np.where(on3, i3, -10 ** 9), axis=0)[n_sec:2 * n_sec] - n_sec
+        nxt = np.minimum.accumulate(np.where(on3, i3, 10 ** 9)[::-1], axis=0)[::-1][n_sec:2 * n_sec] - n_sec
+        gap = nxt - prev - 1
+        past = Dm >= reach[None, :]
+        # (the whole run must be past the reach: the run's sections counted from prev; a cumulative count of "not past")
+        notp = np.concatenate([~past, ~past, ~past]).astype(np.int64).cumsum(0)
+        cols = np.arange(len(reach))[None, :]
+        lo_i = np.clip(prev + n_sec, 0, 3 * n_sec - 1)
+        hi_i = np.clip(nxt + n_sec - 1, 0, 3 * n_sec - 1)
+        run_np = notp[hi_i, cols] - notp[lo_i, cols]
+        filled = B | ((~B) & (fill[None, :] > 0) & (gap <= fill[None, :]) & (prev > -10 ** 8) & (nxt < 10 ** 8)
+                      & (run_np == 0))
+    for j in range(n_sec):
+        dist = dist_all[j] if dist_all is not None else sec_dist(j)
         if fm1_cells is not None:
             # FM1's own visibility: what FM1 draws from the section's cells, the next section's and one
             # cell each side, plus everything within FM1_VIS_NET m (FM4's chase camera, a wider view, a car off the
@@ -6400,6 +6748,11 @@ def build_pvs(cfg, donor, objects, tex, tmpl, ai_xy, rep, cap_mb=100.0, max_mode
                 fm1_has = not set().union(*(obj_src[k] for k in ks)).isdisjoint(seen_m)
                 rest = set(vis.tolist()) - set(ks)
                 vis = np.array(sorted(rest | set(ks) if fm1_has else rest), int)
+        elif filled is not None:
+            vis = np.nonzero(filled[j])[0]
+        elif dist_all is not None:
+            base = lambda q: (dist_all[q % n_sec] < reach) & (dist_all[q % n_sec] >= near)
+            vis = np.nonzero(base(j) | (hold & (dist >= reach) & (base(j - 1) | base(j + 1))))[0]
         else:
             vis = np.nonzero((dist < reach) & (dist >= near))[0]
         if n_real is not None and not ((acc[:n_real] - 50.0 * j) % lap <= 50.0 + FM1_VIS_AHEAD).any():
@@ -6407,7 +6760,7 @@ def build_pvs(cfg, donor, objects, tex, tmpl, ai_xy, rep, cap_mb=100.0, max_mode
             vis = np.zeros(0, int)
         maxm = int(os.environ.get("FM1ENV_LISTMAX", "0"))
         if maxm:                       # (test) list only models up to this number
-            vis = np.array([k for k in vis if objects[k]["model"] <= maxm], dtype=int)
+            vis = np.array([k for k in vis if unit_model[k] <= maxm], dtype=int)
         # most important first (near and big): a section's list in that order, so whatever the game leaves undrawn
         # from the end of a long list is the smallest and farthest
         # importance: the largest building an object holds a piece of (an object merged over a whole tile is no more
@@ -6417,22 +6770,59 @@ def build_pvs(cfg, donor, objects, tex, tmpl, ai_xy, rep, cap_mb=100.0, max_mode
         # building next to each other (cut by the cap, part of the Epson building drew without its facade)
         best = {}
         for q, k in enumerate(vis):
-            for b_ in obj_bld[k]:
+            for b_ in obj_bld[uo[k]]:
                 best[b_] = max(best.get(b_, 0.0), score[q])
-        rank_ = np.array([max([best[b_] for b_ in obj_bld[k]] or [score[q]]) for q, k in enumerate(vis)])
-        grp = np.array([min(obj_bld[k]) if obj_bld[k] else -1 - k for k in vis])
-        vis = vis[np.lexsort((grp, -rank_))[:max_models]]
+        rank_ = np.array([max([best[b_] for b_ in obj_bld[uo[k]]] or [score[q]]) for q, k in enumerate(vis)])
+        grp = np.array([min(obj_bld[uo[k]]) if obj_bld[uo[k]] else -1 - k for k in vis])
+        if placed:
+            # the cap on models and on instances: down the ranked list, a unit kept while its model is already listed or
+            # there is room for one more model, until the instances are full
+            keep_q, mods = [], set()
+            cands.append((len(vis), len({unit_model[k] for k in vis})))
+            for q in np.lexsort((grp, -rank_)):
+                m_ = unit_model[vis[q]]
+                if m_ not in mods:
+                    if len(mods) >= max_models:
+                        continue
+                    mods.add(m_)
+                keep_q.append(q)
+                if len(keep_q) >= max_instances:
+                    break
+            vis = vis[np.array(keep_q, int)]
+        else:
+            vis = vis[np.lexsort((grp, -rank_))[:max_models]]
         if os.environ.get("FM1ENV_LISTORDER") == "index":     # (test) the first builds' order
             vis.sort()
-        a = [obj_inst[k] for k in vis]
+        a = [unit_inst[k] for k in vis]
         b = list(dict.fromkeys(inst_model(instances[i]) for i in a))
         w = [int(max(4000 if dist[k] < 60 else 50, min(57600, 57600 * min(1.0, (1.5 * size[k] / max(dist[k], 1.0)) ** 2))))
              for k in vis]
         # streamed: every slot of the listed models (the kept donor slots as the donor streams them), by weight
         order = sorted(range(len(vis)), key=lambda q: -w[q])
+        if tex_first is not None:
+            # (objects carrying "tex_first": a slot's place in the order is its tier - the tex_first objects', those
+            # within TEX_NEAR_M, the rest - then its weight; the section's list is made again below with hysteresis)
+            dem = {}
+            fair_d, fair_m = {}, {}
+            for q in order:
+                tier = 0 if tex_first[uo[vis[q]]] else (1 if dist[vis[q]] < TEX_NEAR_M else 2)
+                if tex_tier is not None and tier and tex_tier[uo[vis[q]]] > -9.0:
+                    tier = float(tex_tier[uo[vis[q]]])
+                lead = int(tex_lead[uo[vis[q]]]) if tex_lead is not None else 0
+                for pos_, s in enumerate(models[unit_model[vis[q]]][0]):
+                    if (-1 if pos_ < lead else tier, -w[q]) < dem.get(s, (9, 0)):
+                        dem[s] = (-1 if pos_ < lead else tier, -w[q])
+                    if tex_fair is not None:
+                        fair_m.setdefault(s, set()).add(unit_model[vis[q]])
+                        if tex_fair[uo[vis[q]]]:
+                            fair_d[s] = min(fair_d.get(s, 1e9), float(dist[vis[q]]))
+            if tex_fair is not None:
+                dem = {s: v + ((fair_d[s], slot_bytes.get(s, 0) / len(fair_m[s])) if s in fair_d else (0.0, 0.0))
+                       for s, v in dem.items()}
+            demand.append(dem)
         c, tot = [], 0
         seen = set()
-        for mi in [SKY_MODEL] + [objects[vis[q]]["model"] for q in order]:
+        for mi in [SKY_MODEL] + [unit_model[vis[q]] for q in order]:
             for s in models[mi][0]:
                 if s in seen:
                     continue
@@ -6447,6 +6837,9 @@ def build_pvs(cfg, donor, objects, tex, tmpl, ai_xy, rep, cap_mb=100.0, max_mode
         sections.append((a, b, c, [0] * len(c)))
         weights.append(w)
         stats.append((len(a), len(b), len(c), tot / 2 ** 20))
+    if tex_first is not None:
+        sections, stats = tex_hysteresis(sections, stats, demand, slot_bytes, models, keep, donor_streamed, cap_mb,
+                                         max_slots, rep)
     # streaming look-ahead: a section also streams the textures the next STREAM_AHEAD sections list (nearest section
     # first, within the caps), so a stretch's textures load over the 100-150 m before it rather than all at once on
     # arrival [the back straight's brick building drew a stand-in texture as the car reached it; entering that
@@ -6490,6 +6883,13 @@ def build_pvs(cfg, donor, objects, tex, tmpl, ai_xy, rep, cap_mb=100.0, max_mode
              f"{int(st[:, 1].max())} models / {int(st[:, 2].max())} streamed slots, streamed MB max {st[:, 3].max():.1f} "
              f"mean {st[:, 3].mean():.1f} (cap {cap_mb:g}); the busiest: "
              + ", ".join(f"{int(k) * 50}-{int(k) * 50 + 50} m {st[k, 3]:.1f} MB" for k in np.argsort(-st[:, 3], kind="stable")[:5]))
+    if cands:
+        cu = np.array(cands)
+        over = (cu[:, 1] > max_models) | (cu[:, 0] > max_instances)
+        log(rep, f"placed: candidates a section p50 {int(np.median(cu[:, 0]))} instances / {int(np.median(cu[:, 1]))} models, "
+                 f"max {int(cu[:, 0].max())} / {int(cu[:, 1].max())}; over a cap ({max_models} models, {max_instances} "
+                 f"instances) {int(over.sum())} of {len(cu)} sections, units cut there {int((cu[:, 0] - st[:, 0])[over].sum())} "
+                 f"(at most {int((cu[:, 0] - st[:, 0]).max())} a section)")
     return data, shaders
 
 

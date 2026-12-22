@@ -31,6 +31,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <initializer_list>
 #include <mutex>
@@ -64,6 +65,10 @@ FM4_DEV_CVAR_INT32(fm4_debug_garage_fill, 0, "FM4",
                    "many (past the limit: the game refuses the rest), then save. 0 = off")
     .range(0, 2100)
     .debug_only();
+FM4_DEV_CVAR_STRING(fm4_debug_garage_fill_cars, "", "FM4",
+                    "Debug, test profiles only (user_data_root data/user-test...): at profile load, add "
+                    "these cars (Data_Car ids, comma-separated) through the game's own add-car path, "
+                    "stock, then save (the re-rate test). Empty = off");
 FM4_DEV_CVAR_BOOL(fm4_debug_garage_fill_heavy, false, "FM4",
                   "Debug: cars added by fm4_debug_garage_fill also get 100 purchased parts each "
                   "(within the parts budget) and random tuning: the save-size model's worst case")
@@ -371,6 +376,44 @@ bool DebugFill(Guest& g, uint32_t profile, uint32_t garage, int32_t target) {
   return added > 0;
 }
 
+// fm4_debug_garage_fill_cars: the named cars added as the debug fill adds its cars, stock.
+bool DebugFillCars(Guest& g, uint32_t profile, uint32_t garage, const std::string& list) {
+  uint8_t* base = g.base();
+  if (!IsTestUserData()) {
+    REXLOG_WARN("[garage] fm4_debug_garage_fill_cars ignored: only for user_data_root data/user-test");
+    return false;
+  }
+  if (!garage || Load32(base, garage) != profile) return false;
+  const std::string prefix = Prefix(g, profile);
+  int64_t added = 0;
+  size_t at = 0;
+  while (at < list.size()) {
+    size_t end = list.find(',', at);
+    if (end == std::string::npos) end = list.size();
+    const std::string word = list.substr(at, end - at);
+    at = end + 1;
+    char* stop = nullptr;
+    const unsigned long id = std::strtoul(word.c_str(), &stop, 10);
+    if (word.empty() || (stop && *stop && *stop != ' ') || id == 0 ||
+        QueryInt(g, fmt::format("SELECT COUNT() FROM Data_Car WHERE Id = {}", id)) != 1) {
+      REXLOG_WARN("[garage] debug fill: no car '{}'", word);
+      continue;
+    }
+    const uint32_t car = g.Slot(), garage_id = g.Slot(), donor = g.Slot();
+    g.StackByte(0x57, 0);
+    g.Call(sub_82432FC0, {car, garage, uint32_t(id), 1, garage_id, 2, donor, 0});
+    const uint32_t car_object = Load32(base, car);
+    const uint32_t gid = Load32(base, garage_id);
+    g.Reset();
+    if (car_object) g.CallVirtual(car_object, 0x8, {car_object});
+    REXLOG_INFO("[garage] debug fill: car {} {}", id, gid ? fmt::format("added as garage car {}", gid) : "refused");
+    if (gid) ++added;
+  }
+  REXLOG_INFO("[garage] debug fill: {} named cars added, {} cars now", added,
+              QueryInt(g, fmt::format("SELECT COUNT() FROM {}Career_Garage", prefix)));
+  return added > 0;
+}
+
 // fm4_debug_save_check: the debug fill's save made three times, and every PlayerDatabase
 // save of the session logged with a digest of the bytes written to its stream ([save check] save N),
 // its image kept in fm4_debug_save_check_dir when that is set. Two runs from copies of the same profile,
@@ -577,11 +620,15 @@ REX_HOOK_RAW(sub_82436328) {
   const uint32_t player = ctx.r3.u32;
   __imp__sub_82436328(ctx, base);
   const int32_t fill = REXCVAR_GET(fm4_debug_garage_fill);
-  if (fill <= 0 || ctx.r3.u32 != 0) return;
+  const std::string fill_cars = REXCVAR_GET(fm4_debug_garage_fill_cars);
+  if ((fill <= 0 && fill_cars.empty()) || ctx.r3.u32 != 0) return;
   const uint32_t profile = Load32(base, player + 0x9C);
   const uint32_t garage = Load32(base, player + 0xA0);
   Guest g(ctx, base);
-  if (!profile || !DebugFill(g, profile, garage, fill)) return;
+  if (!profile) return;
+  const bool filled = fill > 0 && DebugFill(g, profile, garage, fill);
+  const bool named = !fill_cars.empty() && DebugFillCars(g, profile, garage, fill_cars);
+  if (!filled && !named) return;
   // Saving is enabled once the player's storage is confirmed (sub_823EAC98, from the front-end
   // flow), which a scripted test run may not reach.
   g.Call(sub_823EAC98, {profile});

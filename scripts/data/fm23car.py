@@ -68,6 +68,7 @@ What the proof of concept converts:
 import argparse
 import json
 import math
+import operator
 import os
 import re
 import shutil
@@ -340,7 +341,18 @@ class Atlas:
         return False
 
     def _find(self, grid, bw, bh, step=1):
-        """Top-left (bx, by) of the first free bw x bh blocks of `grid` (row by row, on `step`), or None."""
+        """Top-left (bx, by) of the first free bw x bh blocks of `grid` (row by row, on `step`), or None.  In C when the
+        library is there (newer_native.find_free); _find_py the reference."""
+        nat = _newer_native()
+        got = nat.find_free(grid, self.blocks, bw, bh, step) if nat else None
+        if got is None or nat.CHECK:
+            ref = self._find_py(grid, bw, bh, step)
+            if got is not None:
+                nat.check("find_free", got if got is not False else None, ref)
+            return ref
+        return got if got is not False else None
+
+    def _find_py(self, grid, bw, bh, step=1):
         g = self.blocks
         sat = [0] * ((g + 1) * (g + 1))      # summed-area table
         for y in range(g):
@@ -995,6 +1007,29 @@ FH5_WHEEL_DETAIL = False
 # channel over 0.9, missed it and the clear lower section lit red with the brakes (the 3D viewer's night mode)
 FH5_REVERSE_CHANNEL = False
 
+def _livery_blocks_py(livs, g, area):
+    """livery_area_exact's paint triangles in Python (the reference of newer_native.livery_blocks): each Tri.liv's
+    blocks marked in area (g x g) in place."""
+    for q in livs:
+        if not q or abs((q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) -
+                        (q[2][0] - q[0][0]) * (q[1][1] - q[0][1])) / 2 <= LIVERY_POINT:
+            continue
+        pts = [(min(1.0, max(0.0, c[0])) * g, min(1.0, max(0.0, c[1])) * g) for c in q]
+        y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
+        for by in range(max(0, int(y0)), min(g - 1, int(y1)) + 1):
+            lo, hi = max(y0, by), min(y1, by + 1)    # the triangle's x extent inside this block row
+            xs = [p[0] for p in pts if lo <= p[1] <= hi]
+            for a, b in ((pts[0], pts[1]), (pts[1], pts[2]), (pts[2], pts[0])):
+                if a[1] != b[1]:
+                    for yy in (lo, hi):
+                        k = (yy - a[1]) / (b[1] - a[1])
+                        if 0.0 <= k <= 1.0:
+                            xs.append(a[0] + k * (b[0] - a[0]))
+            if xs:
+                bx0, bx1 = max(0, int(min(xs))), min(g - 1, int(max(xs)))
+                area[by * g + bx0:by * g + bx1 + 1] = b"\x01" * (bx1 - bx0 + 1)
+
+
 def livery_area_exact(src, tris):
     """livery_area from what FM4's livery render really draws and the body really reads: the masks' own texels (FM4
     draws each view's canvas into its rectangle only where that view's mask is set - the rectangles overlap and the
@@ -1016,25 +1051,18 @@ def livery_area_exact(src, tris):
                     continue
                 if any(r[bx * sx:(bx + 1) * sx].strip(b"\x00") for r in rows):
                     area[by * g + bx] = 1
-    for t in tris:
-        q = t.liv
-        if not q or abs((q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) -
-                        (q[2][0] - q[0][0]) * (q[1][1] - q[0][1])) / 2 <= LIVERY_POINT:
-            continue
-        pts = [(min(1.0, max(0.0, c[0])) * g, min(1.0, max(0.0, c[1])) * g) for c in q]
-        y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
-        for by in range(max(0, int(y0)), min(g - 1, int(y1)) + 1):
-            lo, hi = max(y0, by), min(y1, by + 1)    # the triangle's x extent inside this block row
-            xs = [p[0] for p in pts if lo <= p[1] <= hi]
-            for a, b in ((pts[0], pts[1]), (pts[1], pts[2]), (pts[2], pts[0])):
-                if a[1] != b[1]:
-                    for yy in (lo, hi):
-                        k = (yy - a[1]) / (b[1] - a[1])
-                        if 0.0 <= k <= 1.0:
-                            xs.append(a[0] + k * (b[0] - a[0]))
-            if xs:
-                bx0, bx1 = max(0, int(min(xs))), min(g - 1, int(max(xs)))
-                area[by * g + bx0:by * g + bx1 + 1] = b"\x01" * (bx1 - bx0 + 1)
+    # the triangle loop in C when the library is there (newer_native.livery_blocks); the loop below the
+    # reference
+    nat = _newer_native()
+    c_area = bytearray(area) if nat else None
+    if c_area is not None and not nat.livery_blocks([t.liv for t in tris], g, LIVERY_POINT, c_area):
+        c_area = None
+    if c_area is not None and not nat.CHECK:
+        area[:] = c_area
+    else:
+        _livery_blocks_py([t.liv for t in tris], g, area)
+        if c_area is not None:
+            nat.check("livery_blocks", bytes(c_area), bytes(area))
     r = -(-LIVERY_MARGIN // LIVERY_BLOCK)
     wide = bytearray(g * g)                           # the margin: across, then down
     for y in range(g):
@@ -2489,9 +2517,12 @@ def box_uv(t, density):
     axis, times `density` (repeats per metre)."""
     if t.fn is None:
         return ((0.0, 0.0),) * 3
-    a = max(range(3), key=lambda k: abs(t.fn[k]))
-    u_ax, v_ax = {0: (2, 1), 1: (0, 2), 2: (0, 1)}[a]
-    return tuple((p[u_ax] * density, p[v_ax] * density) for p in t.p)
+    f0, f1, f2 = abs(t.fn[0]), abs(t.fn[1]), abs(t.fn[2])
+    # the largest axis, the first of equal ones (as max(range(3), key=...))
+    u_ax, v_ax = ((0, 1) if f2 > f1 else (0, 2)) if f1 > f0 else ((0, 1) if f2 > f0 else (2, 1))
+    a, b, c = t.p
+    return ((a[u_ax] * density, a[v_ax] * density), (b[u_ax] * density, b[v_ax] * density),
+            (c[u_ax] * density, c[v_ax] * density))
 
 
 # Forged carbon (registry "forged_carbon": true).  FM2023's forged composite is carbonfiber.materialbin with
@@ -3160,10 +3191,31 @@ def project_details(pieces, tmpl, report):
                            f"inside's UV0 at {carbon[True]:.0f} a metre")
     counts = Counter()
     grain = {}                  # SOURCE_FIRST: (FM2023 material name, FM4 material, density) -> LOD0 triangles
+    densities = {}              # source_grain_density per (material, FM4 material): it reads nothing else
+    nat = _newer_native()
+    if SOURCE_FIRST and nat and nat.workers() > 1:
+        # the grain measures (a normal map's FFT each, numpy) side by side on the cores before the loop asks for them one
+        # by one: each its own texture, the same values (_SOURCE_MEASURES keeps them)
+        want = []
+        for (part, mat, sw, mesh), (levels, tris) in pieces.lists.items():
+            if mat in dens and 0 in levels and mat in FM4_GRAIN_CYCLES:
+                for m in {id(t.src): t.src for t in tris}.values():
+                    path = m.eff.get(PARAM_NORMAL_TEXTURE, (None, None))[1]
+                    if ("grain", path) not in _SOURCE_MEASURES and path not in want:
+                        want.append(path)
+        texs = [_source_texture(path) for path in want]         # read one after another (one zip file handle)
+        got = list(nat.pool().map(lambda tx: None if tx is None else grain_cycles(*tx), texs))
+        for path, g in zip(want, got):
+            _SOURCE_MEASURES[("grain", path)] = g
     for (part, mat, sw, mesh), (levels, tris) in pieces.lists.items():
         if mat in dens and 0 in levels:
             for t in tris:
-                d = source_grain_density(t.src, mat) if SOURCE_FIRST else None
+                d = None
+                if SOURCE_FIRST:
+                    dk = (id(t.src), mat)
+                    if dk not in densities:
+                        densities[dk] = (t.src, source_grain_density(t.src, mat))
+                    d = densities[dk][1]
                 if d is not None:
                     key = (t.src.name, mat, round(d, 1))
                     grain[key] = grain.get(key, 0) + 1
@@ -3597,7 +3649,20 @@ class Tri:
         self.mat = self.swatch = None
 
     def centroid(self):
-        return tuple((self.p[0][k] + self.p[1][k] + self.p[2][k]) / 3 for k in range(3))
+        a, b, c = self.p
+        return ((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3)
+
+    @classmethod
+    def made(cls, p, src, ao, area, fn):
+        """A Tri whose area and face normal are already known (Source.load's triangles read in C: the same values
+        __init__ computes from p)."""
+        t = cls.__new__(cls)
+        t.p, t.src, t.ao, t.area, t.fn = p, src, ao, area, fn
+        t.dmg = t.uv = t.uv1 = t.uv0 = t.liv = t.n = t.mat = t.swatch = None
+        return t
+
+
+_tri_p, _tri_n, _tri_ao, _tri_dmg, _tri_uv, _tri_uv1 = (operator.attrgetter(a) for a in ("p", "n", "ao", "dmg", "uv", "uv1"))
 
 
 def _key(p):
@@ -3625,6 +3690,102 @@ def _in_polygon(x, y, poly):
             inside = not inside
         j = i
     return inside
+
+
+def _surface_heights_py(tris, nd, points):
+    """For each (x, z) point, the highest y over the triangles (9 floats each, the source's own corner order) whose plan
+    holds it (the first face's on a tie), or NaN where none does: barycentric s, t from the first corner, a face whose
+    plan determinant |den| is at most 1e-12 never counts; positions rounded to nd decimals first (round(v, nd); None: as
+    they are).  The reference of newer_native.surface_heights (fm4newer_surface_heights)."""
+    import numpy as np
+    P = np.array([round(v, nd) for v in tris] if nd is not None else list(tris), dtype=np.float64).reshape(-1, 3, 3)
+    a, b, c = P[:, 0], P[:, 1], P[:, 2]
+    v0x, v0z = b[:, 0] - a[:, 0], b[:, 2] - a[:, 2]
+    v1x, v1z = c[:, 0] - a[:, 0], c[:, 2] - a[:, 2]
+    den = v0x * v1z - v1x * v0z
+    ok = np.abs(den) > 1e-12
+    den = np.where(ok, den, 1)
+    out = []
+    for x, z in points:
+        px, pz = x - a[:, 0], z - a[:, 2]
+        s = (px * v1z - v1x * pz) / den
+        t = (v0x * pz - px * v0z) / den
+        i = np.flatnonzero(ok & (s >= 0) & (t >= 0) & (s + t <= 1))
+        best = float("nan")
+        for k, y in enumerate((a[i, 1] + s[i] * (b[i, 1] - a[i, 1]) + t[i] * (c[i, 1] - a[i, 1])).tolist()):
+            if k == 0 or y > best:       # the first face's on a tie (0.0 against -0.0)
+                best = y
+        out.append(best)
+    return out
+
+
+def surface_heights(tris, nd, points):
+    """_surface_heights_py's heights, in C when the library is there."""
+    nat = _newer_native()
+    got = nat.surface_heights(tris, nd, points) if nat else None
+    if got is None:
+        return _surface_heights_py(tris, nd, points)
+    if nat.CHECK:
+        nat.check("surface_heights", got, _surface_heights_py(tris, nd, points))
+    return got
+
+
+def surface_grid(tris, g):
+    """Registry add_meshes "grid": a flat picture's quad laid over a part's surface, made at conversion time from the
+    source's own faces (tris: array('d'), 9 a triangle, the sampled part's LOD0 faces of the grid's materials in the
+    source's car space, +z front).  g: {"name", "file", "materials" (Source.load gathers those), "centre": [x, z],
+    "width": metres across (x), "v": [v0, v1] (the picture's rows; u runs 0..1 from +x to -x, read from the front),
+    "aspect": the picture's height / width (square texels: the grid's length along the surface is (v1 - v0) x width x
+    aspect), "counts": [columns, rows] of corners, "lift": metres over the surface, "round": positions rounded to that
+    many decimals first (optional), "walk": [half span, steps] (optional, default [0.03, 600])}.
+
+    The rows are spaced along the surface: its profile under x = centre is sampled over centre z +- half span, the arc
+    length summed, and the rows' z spread evenly between the two points that length / 2 either side of the centre.  Each
+    corner is the surface's height there (the highest face straight above or below) + lift.  Returns P (n, 3, 3) and UV
+    (n, 3, 2), two triangles a cell, wound facing up (+y), as an "npz" file's."""
+    import numpy as np
+    nd = g.get("round")
+    W = float(g["width"])
+    cx, cz = (float(v) for v in g["centre"])
+    lift = float(g["lift"])
+    v0, v1 = (float(v) for v in g["v"])
+    nx, nz = (int(v) for v in g["counts"])
+    half, steps = g.get("walk", (0.03, 600))
+    half, steps = float(half), int(steps)
+    H = (v1 - v0) * W * float(g["aspect"])
+    if nx < 2 or nz < 2 or steps < 1 or not W > 0:
+        raise ConvError(f"registry add_meshes grid {g.get('name')}: counts / walk / width out of range")
+
+    def heights(pts):
+        ys = surface_heights(tris, nd, pts)
+        for (x, z), y in zip(pts, ys):
+            if math.isnan(y):
+                raise ConvError(f"registry add_meshes grid {g.get('name')}: no {g.get('file')} face under x {x:.4f} "
+                                f"z {z:.4f}")
+        return ys
+    zs = np.linspace(cz - half, cz + half, steps + 1)
+    ys = np.array(heights([(cx, float(z)) for z in zs]))
+    arc = np.concatenate([[0], np.cumsum(np.hypot(np.diff(zs), np.diff(ys)))])
+    mid = np.interp(cz, zs, arc)
+    z0, z1 = np.interp(mid - H / 2, arc, zs), np.interp(mid + H / 2, arc, zs)
+    cells = [(j, i, z0 + (z1 - z0) * j / (nz - 1), i / (nx - 1)) for j in range(nz) for i in range(nx)]
+    pts = [(cx + W / 2 - u * W, float(z)) for _, _, z, u in cells]
+    G = np.zeros((nz, nx, 3))
+    UV = np.zeros((nz, nx, 2))
+    for (j, i, z, u), (x, _), y in zip(cells, pts, heights(pts)):
+        G[j, i] = (x, y + lift, z)
+        UV[j, i] = (u, v0 + (v1 - v0) * j / (nz - 1))
+    P, T = [], []
+    for j in range(nz - 1):
+        for i in range(nx - 1):
+            for q in (((j, i), (j + 1, i), (j, i + 1)), ((j, i + 1), (j + 1, i), (j + 1, i + 1))):
+                t = np.array([G[p] for p in q])
+                if np.cross(t[1] - t[0], t[2] - t[0])[1] < 0:
+                    q = (q[0], q[2], q[1])
+                    t = np.array([G[p] for p in q])
+                P.append(t)
+                T.append([UV[p] for p in q])
+    return np.array(P), np.array(T)
 
 
 class Source:
@@ -3659,6 +3820,7 @@ class Source:
         # read, a label in its own colour, and short letters inside a name kept (badge_picture, badge_texture:
         # the front-engine GT's and the V12 hypercar's callipers); the cars built before set it false
         self.brake_badge_fixes = bool(car.get("brake_badge_fixes", True))
+        self.exhaust_points = car.get("exhaust_points")                 # backfire_points
         # the generated tyre-placement ring at the wheel edge's front when it reaches in front of the face plane (build_wheel)
         self.wheel_edge_ring = bool(car.get("wheel_edge_ring", True))
         self.wheel_paint_mix = bool(car.get("wheel_paint_mix"))
@@ -3795,6 +3957,13 @@ class Source:
         # geometry added to one (an option a car variant leaves off, a part of another shape in its place)
         self.drop_pieces = car.get("drop_pieces") or []
         self.add_meshes = car.get("add_meshes") or []
+        # add_meshes "grid" (surface_grid): the part file whose LOD0 faces of the named materials Source.load gathers
+        # ({file base: [(spec index, material names lower case)]}; self.grid_tris: spec index -> array('d'))
+        self.grid_files = defaultdict(list)
+        for k, s in enumerate(self.add_meshes):
+            if "grid" in s:
+                self.grid_files[s["grid"]["file"].lower()].append((k, {n.lower() for n in s["grid"]["materials"]}))
+        self.grid_tris = {}
         self.inside_faces = car.get("inside_faces")                           # build_models, inside_face_copies
         # registry "black_insides" (on by default from offer BLACK_INSIDES_FROM_OFFER): build_models, black_inside_copies
         self.black_insides = bool(car.get("black_insides", (car.get("offer") or 0) >= BLACK_INSIDES_FROM_OFFER))
@@ -4032,12 +4201,19 @@ class Source:
             # the large triangles round it dark (the NSX's "dirty seams" were the same: PAINT_AO)
             lw, lh, lpx = modelbin.swatch_rgba(data, level=min(3, max(0, mips - 1)))
             g = lpx[0::4]
-            opened = bytearray(lw * lh)
-            for y in range(lh):
-                for x in range(lw):
-                    opened[y * lw + x] = max(g[yy * lw + xx] for yy in range(max(0, y - 1), min(lh, y + 2))
-                                             for xx in range(max(0, x - 1), min(lw, x + 2)))
-            self.paint_ao[stem] = (lw, lh, bytes(opened))
+            # in C when the library is there (newer_native.max3x3); the loop below the reference
+            nat = _newer_native()
+            got = nat.max3x3(g, lw, lh) if nat else None
+            if got is None or nat.CHECK:
+                opened = bytearray(lw * lh)
+                for y in range(lh):
+                    for x in range(lw):
+                        opened[y * lw + x] = max(g[yy * lw + xx] for yy in range(max(0, y - 1), min(lh, y + 2))
+                                                 for xx in range(max(0, x - 1), min(lw, x + 2)))
+                if got is not None:
+                    nat.check("max3x3", got, bytes(opened))
+                got = bytes(opened)
+            self.paint_ao[stem] = (lw, lh, got)
         uses = {}
         for base, paths in self.texture_slots(zip_path).items():
             ao = next((p for p in paths if "\\textures\\ao\\" in p), None)
@@ -4056,6 +4232,7 @@ class Source:
         """The stock part files (PARTS) into self.files and the registry's kit part files (kit_bases: FM2023 file
         bases, lower case) into self.kits, both {base: (FM4 part or None, interior, [(mesh, levels, [Tri])])}."""
         ao_uses, ao_maps = self.ao_maps()
+        nat = _newer_native()
         with_ao = set()
         tex = None                       # FM2023 pictures (the defroster's wires), opened when needed
         clear_decals = []                # outside lower-detail decals left out (outside_clear_decal)
@@ -4122,6 +4299,15 @@ class Source:
                 self.report["same-named files"] = ", ".join(filter(None, (
                     self.report["same-named files"] if "same-named files" in self.report else "", f"{rel} as {base}")))
             md = data if isinstance(data, modelbin.Model) else modelbin.Model(data)
+            if ctx is None and not kit and base in self.grid_files:
+                # registry add_meshes "grid" (surface_grid): the LOD0 faces it samples, as modelbin reads them (the
+                # source's car space, its corner order), whatever the converter keeps of them
+                import array
+                for k, names in self.grid_files[base]:
+                    self.grid_tris[k] = array.array("d", [
+                        v for m in md.meshes if "0" in m["levels"] and not modelbin.KIT.search(m["name"])
+                        and (md.materials.get(m["material"]) or "").lower() in names
+                        for tri in md.triangles(m) for p in tri for v in p])
             self.skeleton = self.skeleton or md.bones
             mats = {mid: self.lib.resolve(name, md.material_data[mid]) for mid, name in md.materials.items()}
             if self.material_edits or self.cabin_labels or any(":" in s["material"] for s in self.add_meshes):
@@ -4244,16 +4430,17 @@ class Source:
                 if uvs is not None:
                     with_ao.add(base)
                 wires = self.defrost_wires and not interior and "0" in lv and is_defroster(mat)
-                screen = (md.triangle_uvs(m, 0) if is_dash_screen(mat) or mat.family == "mirror"
-                          or (interior and (decal_kind(mat) or tile_kind(mat)))
-                          or (interior and (base, mat.name.lower()) in self.fabric_tile_keys)
-                          or badge_decal(mat) or mat.outside or wires or mat.relief
-                          or (base, mat.name.lower()) in self.edit_uv_keys else None)
+                screen_set = (0 if is_dash_screen(mat) or mat.family == "mirror"
+                              or (interior and (decal_kind(mat) or tile_kind(mat)))
+                              or (interior and (base, mat.name.lower()) in self.fabric_tile_keys)
+                              or badge_decal(mat) or mat.outside or wires or mat.relief
+                              or (base, mat.name.lower()) in self.edit_uv_keys else None)
                 if mat.family == "grille":
                     # a grille_materials grille is a detail material: its pattern repeats over UV0 (the V12
                     # hypercar's rear panels: UV0 -4.8..5.0, set 1 0.16..1.94 - one hexagon across a panel on set 1)
-                    screen = (md.triangle_uvs(m, 0) if f"{base}:{mat.name}".lower() in self.grille_materials
-                              else md.triangle_uvs(m, GRILLE_UVSET) or md.triangle_uvs(m, 0))
+                    screen_set = (0 if f"{base}:{mat.name}".lower() in self.grille_materials
+                                  else GRILLE_UVSET if md.triangle_uvs(m, GRILLE_UVSET) is not None else 0)
+                screen = md.triangle_uvs(m, screen_set) if screen_set is not None else None
                 livery = md.triangle_uvs(m, LIVERY_UVSET) if mat.family == "paint" and not interior else None
                 morph = md.triangle_morphs(m) if not interior else None
                 # SOURCE_FIRST: FM2023's own normals on the car's own files (placed by a translation and the z flip only); a
@@ -4266,8 +4453,15 @@ class Source:
                         self.normal_counts["triangles turned"] += own_n[1]
                     else:
                         self.normal_counts["triangles recomputed"] += m["count"] // 3
-                tris = []
-                for ti, tri in enumerate(md.triangles(m)):
+                # the car's own meshes read in C when the library is there (_load_tris_c); the loop below is
+                # the reference (and every parts_from file's, moved by its map or warp, and a showroom patch's)
+                fast = None
+                if nat and ctx is None and keep is None and type(md) is modelbin.Model:
+                    fast = _load_tris_c(nat, md, m, mat, self.dy, self.dz, aomap if uvs is not None else None,
+                                        screen_set if screen is not None else None, detail,
+                                        livery is not None, morph is not None, own_n)
+                tris = fast if fast is not None and not nat.CHECK else []
+                for ti, tri in enumerate(md.triangles(m) if tris is not fast else ()):
                     if ctx is None:
                         p = [(x, y + self.dy, -z + self.dz) for x, y, z in tri]
                     elif lin is not None:
@@ -4310,6 +4504,8 @@ class Source:
                     if keep is not None and not keep(tri):
                         continue
                     tris.append(t)
+                if fast is not None and tris is not fast:
+                    nat.check("load triangles", [_tri_fields(t) for t in fast], [_tri_fields(t) for t in tris])
                 if keep is not None:
                     self.report[f"showroom patch {base}"] += (f"{'; ' if self.report[f'showroom patch {base}'] else ''}"
                                                              f"{m['name']} {mat.name} {'S' if md is not file_md else '0'}: "
@@ -4486,7 +4682,9 @@ class Source:
 
         "add_meshes": [{"file": part file base, "npz": a file under DATA with "P" (n, 3, 3) triangles in the source's car
         space, wound as the source's own (the load's corner swap makes them FM4's) and optionally "UV" (n, 3, 2) FM2023-style UV0 (mirror
-        glass, screens), "material": the name of a material that file already has (the new triangles take it), or
+        glass, screens) - or "grid": a flat picture's quad laid over a part's surface, made here from the source's own
+        faces (surface_grid: nothing game-derived kept on disk) -, "material": the name of a material that file already has
+        (the new triangles take it), or
         "file:material" (another part file's: a label picture as an outside badge), "levels":
         "0" (default) or e.g. "012", "ao": "dropped" (optional: the AO of what drop_pieces took out there), "why"}] - prepared
         geometry added to a part file: a part of another shape (a round
@@ -4556,7 +4754,7 @@ class Source:
         if dropped:
             self.report["drop_pieces"] = "; ".join(dropped)
         added = []
-        for spec in self.add_meshes:
+        for k_spec, spec in enumerate(self.add_meshes):
             base = spec["file"].lower()
             if base not in self.files:
                 raise ConvError(f"registry add_meshes: no part file {base}")
@@ -4576,8 +4774,17 @@ class Source:
                 mat = file_mats.get(base, {}).get(n_)
             if mat is None:
                 raise ConvError(f"registry add_meshes: {base} has no material {spec['material']}")
-            z = np.load(DATA / spec["npz"])
-            P, UV = z["P"], (z["UV"] if "UV" in z.files else None)
+            if "grid" in spec:
+                # made here from the source's own faces (surface_grid), the same arrays an "npz" of it holds
+                if k_spec not in self.grid_tris:
+                    raise ConvError(f"registry add_meshes grid: no part file {spec['grid']['file']} to sample")
+                P, UV = surface_grid(self.grid_tris[k_spec], spec["grid"])
+                stem, made = spec["grid"]["name"], (f"a grid over {spec['grid']['file']} "
+                                                    f"({', '.join(spec['grid']['materials'])})")
+            else:
+                z = np.load(DATA / spec["npz"])
+                P, UV = z["P"], (z["UV"] if "UV" in z.files else None)
+                stem, made = Path(spec["npz"]).stem, spec["npz"]
             # the file's corners of the first level named, for the damage offset and the livery layout
             near = [(p, t, k) for _, l, ts in meshes if min(lv) in l for t in ts for k, p in enumerate(t.p)]
             pts = np.array([p for p, _, _ in near]) if near else None
@@ -4615,8 +4822,8 @@ class Source:
                     t.ao = tuple(float(ao_src[int(np.argmin(((ao_pts - np.array(p)) ** 2).sum(1)))][1]) for p in t.p)
                 tris.append(t)
             smooth_normals_subset(tris, tris)
-            meshes.append((f"added_{Path(spec['npz']).stem}", lv, tris))
-            added.append(f"{base} {len(tris)} triangles ({spec['material']}, levels {''.join(sorted(lv))}) from {spec['npz']}")
+            meshes.append((f"added_{stem}", lv, tris))
+            added.append(f"{base} {len(tris)} triangles ({spec['material']}, levels {''.join(sorted(lv))}) from {made}")
         if added:
             self.report["add_meshes"] = "; ".join(added)
 
@@ -5099,7 +5306,15 @@ class Source:
                     cands = under.get(part, ())
                     packed[part] = (array("d", [v for _, ce in cands for v in ce]),
                                     array("d", [v for g, _ in cands for corner in g.p for v in corner]))
-                got = nat.nearest_tris(packed[part][0], packed[part][1], pts)
+                # each point's search is its own: long lists in chunks on the cores, the same answers
+                step = -(-len(pts) // nat.workers())
+                if len(pts) >= 256 and nat.workers() > 1:
+                    parts = list(nat.pool().map(lambda i: nat.nearest_tris(packed[part][0], packed[part][1],
+                                                                           pts[i:i + step]),
+                                                range(0, len(pts), step)))
+                    got = None if any(g is None for g in parts) else [h for g in parts for h in g]
+                else:
+                    got = nat.nearest_tris(packed[part][0], packed[part][1], pts)
                 if got is not None:
                     out = [None if i < 0 else (d, under[part][i][0], w) for i, d, w in got]
                     if nat.CHECK:
@@ -5108,12 +5323,23 @@ class Source:
                         nat.check("nearest_tris", key, [None if h is None else (h[0], id(h[1]), h[2]) for h in want])
                     return out
             return [nearest(part, p) for p in pts]
+        # every sticker's and plate's corners searched up front, one list per part (the triangles searched, `under`, are
+        # neither, and nothing below moves a corner): the same hits as a search per triangle
+        hit_of = {}
+        for group in (stickers, plates):
+            by_part = defaultdict(list)
+            for _, part, t in group:
+                by_part[part].append(t)
+            for part, ts in by_part.items():
+                got = nearest_all(part, [p for t in ts for p in t.p])
+                for i, t in enumerate(ts):
+                    hit_of[id(t)] = got[3 * i:3 * i + 3]
         by_mesh = defaultdict(list)
         for mesh, part, t in stickers:
             by_mesh[mesh].append((part, t))
         on_paint, off = Counter(), Counter()
         for mesh, items in by_mesh.items():
-            hits = [(t, nearest_all(part, t.p)) for part, t in items]
+            hits = [(t, hit_of[id(t)]) for part, t in items]
             corners = [h for _, hs in hits for h in hs]
             if not STRIPE_STICKERS_CUT and all(h is not None and h[1].src.family == "paint" and h[0] <= 0.02 ** 2
                                                for h in corners):
@@ -5138,7 +5364,7 @@ class Source:
             by_plate[mesh].append((part, t))
         flat, kept = [], []
         for mesh, items in by_plate.items():
-            hits = [(t, nearest_all(part, t.p)) for part, t in items]
+            hits = [(t, hit_of[id(t)]) for part, t in items]
             corners = [h for _, hs in hits for h in hs]
             gap = max(math.sqrt(h[0]) if h is not None else math.inf for h in corners)
             name = f"{mesh[0]} {items[0][1].src.name} {len(items)} ({gap * 1000:.1f} mm)"
@@ -5318,6 +5544,96 @@ AO_MIN = 0.15                  # the darkest a vertex's ambient term goes (fully
 PAINT_AO = 0.35
 
 
+def _load_tris_c(nat, md, m, mat, dy, dz, aomap, screen_set, detail, livery, morph, own_n):
+    """Source.load's Tris of one of the car's own meshes (placed by (0, dy, dz) and the z flip) from newer_native's
+    readers: the positions, area and face normal (mesh_tris), the AO (aomap: sample_ao over UV set AO_UVSET, paint's lift
+    when mat is paint), uv0 (screen_set: that UV set; detail: moved into the picture's own repeat), liv (livery: UV set
+    LIVERY_UVSET), dmg (morph: the damage morph), n (own_n: FM2023's own normals).  None: a reader declined (the Python
+    loop then runs)."""
+    ib, pb = md.index, md.buffers.get(-1)
+    if ib is None or pb is None:
+        return None
+    w = md.bones[m["bone"]]["world"] if 0 <= m["bone"] < len(md.bones) else None
+    got = nat.mesh_tris(ib.data, ib.stride, m["start"], m["count"], pb.data, m["scale"], m["offset"], w, dy, dz)
+    if got is None:
+        return None
+    pts, af, ok = got
+    ntri = len(ok)
+    tc, ab = md.texcoords.get(m["layout"], {}), md.buffers.get(m["attr_buffer"])
+
+    def uvs_of(uvset):
+        if uvset not in tc or ab is None:
+            return None
+        return nat.mesh_uvs(ib.data, ib.stride, m["start"], m["count"], m["base"], ab.data, ab.stride, tc[uvset],
+                            m["uv"][uvset])
+    ao = uv0 = liv = dmg = None
+    if aomap is not None:
+        uv = uvs_of(AO_UVSET)
+        ao = nat.sample_ao(uv, aomap, mat.family == "paint", AO_MIN, PAINT_AO) if uv is not None else None
+        if ao is None:
+            return None
+        ao = ao.tolist()
+    if screen_set is not None:
+        uv0 = uvs_of(screen_set)
+        if uv0 is None:
+            return None
+        uv0 = uv0.tolist()
+    if livery:
+        liv = uvs_of(LIVERY_UVSET)
+        if liv is None:
+            return None
+        liv = liv.tolist()
+    if morph:
+        mb = md.morphs.get(m["morph_buffer"])
+        got = (nat.mesh_morphs(ib.data, ib.stride, m["start"], m["count"], m["base"], mb.data, mb.stride, mb.count, w)
+               if mb is not None else None)
+        if got is None:
+            return None
+        dmg, nz = got[0].tolist(), got[1]
+    # the tuples grouped by zip over one iterator (points of 3, corners of 3), then one Tri.made each
+    def triples(values, k):
+        it = iter(values)
+        g = zip(*([it] * k))
+        g3 = iter(g)
+        return list(zip(g3, g3, g3))
+    A = af.tolist()
+    fns = list(zip(A[1::4], A[2::4], A[3::4]))
+    if not all(ok):
+        fns = [f if o else None for f, o in zip(fns, ok)]
+    aos = list(zip(*([iter(ao)] * 3))) if ao is not None else [None] * ntri
+    made = Tri.made
+    out = [made(p, mat, a, ar, fn) for p, a, ar, fn in zip(triples(pts.tolist(), 3), aos, A[0::4], fns)]
+    if own_n is not None:
+        N = own_n[0]
+        for t, n3 in zip(out, triples(N.tolist() if hasattr(N, "tolist") else N, 3)):
+            t.n = list(n3)
+    if uv0 is not None:
+        if detail:
+            for ti, t in enumerate(out):
+                o6 = 6 * ti
+                # as Source.load's loop: the sums in FM2023's corner order (0, 1, 2 = Tri's 0, 2, 1)
+                fu = math.floor(sum((uv0[o6], uv0[o6 + 4], uv0[o6 + 2])) / 3)
+                fv = math.floor(sum((uv0[o6 + 1], uv0[o6 + 5], uv0[o6 + 3])) / 3)
+                t.uv0 = ((uv0[o6] - fu, uv0[o6 + 1] - fv), (uv0[o6 + 2] - fu, uv0[o6 + 3] - fv),
+                         (uv0[o6 + 4] - fu, uv0[o6 + 5] - fv))
+        else:
+            for t, q in zip(out, triples(uv0, 2)):
+                t.uv0 = q
+    if liv is not None:
+        for t, q in zip(out, triples(liv, 2)):
+            t.liv = q
+    if dmg is not None:
+        for t, q, z in zip(out, triples(dmg, 3), nz):
+            if z:
+                t.dmg = q
+    return out
+
+
+def _tri_fields(t):
+    """A Tri's values for FM4_NEWER_CHECK's comparison of Source.load's two paths."""
+    return (t.p, t.ao, t.area, t.fn, t.n, t.uv0, t.liv, t.dmg)
+
+
 def sample_ao(aomap, u, v):
     """Bilinear AO (0-1, 1 = open) at (u, v) of an AO map, clamped at the edges, lifted by AO_MIN."""
     w, h, g = aomap
@@ -5482,6 +5798,7 @@ def damage_stats(data):
     """{part: (vertices, moving, [|offset| of the moving ones])} of a built FM4 model file (LOD0 and LOD1-5
     pools), decoded as the game's shader reads the words."""
     out = {}
+    nat = _newer_native()
     for p in carbin.Carbin.parse(data).model.parts:
         if not p.flag:
             continue
@@ -5491,13 +5808,158 @@ def damage_stats(data):
             if aux.stride != 4:
                 continue
             n += aux.count
+            # in C when the library is there (newer_native.damage_mags); the loop below the reference
+            got = nat.damage_mags(aux.data, aux.count) if nat else None
+            if got is not None and not nat.CHECK:
+                mags.extend(got)
+                continue
+            ref = []
             for i in range(aux.count):
                 d = decode_damage_word(struct.unpack_from(">I", aux.data, 4 * i)[0])
                 m = math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2])
                 if m > 1e-4:
-                    mags.append(m)
+                    ref.append(m)
+            if got is not None:
+                nat.check("damage_mags", got, ref)
+            mags.extend(ref)
         out[p.name] = (n, len(mags), mags)
     return out
+
+
+_ONES3 = (1.0, 1.0, 1.0)
+_ZERO_D = ((0.0, 0.0, 0.0),) * 3
+_ZERO_UV = ((0.0, 0.0),) * 3
+
+
+def _flat_tris(tris, damage):
+    """One subsection's triangles as the flat arrays newer_native.pack_sub / part_bounds read (corner after corner): pos,
+    nrm (Tri.p / Tri.n), ao (1.0 without Tri.ao), dmg_on / dmg (damage only: 1 a triangle with Tri.dmg, its offsets),
+    uv0 (Tri.uv when the first triangle has one, as make_part tiles then), uv1_on / uv1 (Tri.uv1's); "floats": every
+    position a float (sum() adds ints another way).  None where the C would not see what make_part's Python sees: a
+    corner count other than 3, a UV pair of another type than the others it is compared with (a list never equals a tuple
+    in the vertex key), a value that is no number."""
+    from array import array
+    from itertools import chain
+    ch = chain.from_iterable
+    try:
+        ps = list(map(_tri_p, tris))
+        ns = list(map(_tri_n, tris))
+        if set(map(len, ps)) != {3} or set(map(len, ns)) != {3}:
+            return None
+        pts, nps = list(ch(ps)), list(ch(ns))
+        if set(map(len, pts)) != {3} or set(map(len, nps)) != {3}:
+            return None
+        # (lists first, then the arrays: array() over a list is faster than over an iterator)
+        n = len(tris)
+        pl = list(ch(pts))
+        out = {"pos": array("d", pl), "nrm": array("d", list(ch(nps))), "floats": set(map(type, pl)) == {float}}
+        aos = list(map(_tri_ao, tris))
+        if not any(aos):
+            out["ao"] = array("d", _ONES3) * n
+        else:
+            if set(map(len, [a for a in aos if a])) != {3}:
+                return None
+            out["ao"] = array("d", list(ch([a or _ONES3 for a in aos])))
+        out["dmg_on"] = out["dmg"] = None
+        if damage:
+            ds = list(map(_tri_dmg, tris))
+            out["dmg_on"] = bytes(map(bool, ds))
+            if not any(ds):
+                out["dmg"] = array("d", bytes(72 * n))
+            else:
+                on = [d for d in ds if d]
+                if set(map(len, on)) != {3} or set(map(len, ch(on))) != {3}:
+                    return None
+                out["dmg"] = array("d", list(ch(ch([d or _ZERO_D for d in ds]))))
+        out["uv0"] = None
+        if tris[0].uv is not None:
+            us = list(map(_tri_uv, tris))
+            if set(map(len, us)) != {3}:
+                return None
+            cs = list(ch(us))
+            types = set(map(type, cs))
+            if len(types) != 1 or not types <= {tuple, list} or set(map(len, cs)) != {2}:
+                return None
+            out["uv0"] = array("d", list(ch(cs)))
+        u1 = list(map(_tri_uv1, tris))
+        out["uv1_on"] = bytes(map(bool, u1))
+        if not any(u1):
+            out["uv1"] = array("d", bytes(48 * n))
+        else:
+            own = [u for u in u1 if u]
+            if set(map(len, own)) != {3}:
+                return None
+            cs = list(ch(own))
+            types = set(map(type, cs)) | ({tuple} if len(own) < len(u1) else set())
+            if len(types) != 1 or not types <= {tuple, list} or set(map(len, cs)) != {2}:
+                return None
+            out["uv1"] = array("d", list(ch(ch([u or _ZERO_UV for u in u1]))))
+    except (TypeError, ValueError):
+        return None
+    n = len(tris)
+    if (len(out["pos"]) != 9 * n or len(out["nrm"]) != 9 * n or len(out["ao"]) != 3 * n or len(out["uv1"]) != 6 * n
+            or (out["dmg"] is not None and len(out["dmg"]) != 9 * n)
+            or (out["uv0"] is not None and len(out["uv0"]) != 6 * n)):
+        return None
+    return out
+
+
+def _pack_sub_py(tris, tr_head, damage, off, hm, nv, restart):
+    """make_part's loop over one subsection in Python (the reference of newer_native.pack_sub): (tr, vertex bytes, damage
+    word bytes, indices with a restart between triangles, new vertices); the vertices numbered from nv.  tr_head: the
+    swatch cell's tr[0..3] (not tiled), else None (UV0 from Tri.uv)."""
+    nv0 = nv
+    verts, words = bytearray(), bytearray()
+    uv1s = [t.uv1[c] if t.uv1 else (UV1_SCALE * t.p[c][0], UV1_SCALE * t.p[c][2] + 1.0)
+            for t in tris for c in range(3)]
+    own_uv1 = any(t.uv1 for t in tris)
+    if tr_head is None:
+        uv0s = [uv for t in tris for uv in t.uv]
+        tr = []
+        for axis in (0, 1):
+            tr += list(fm3conv.uv_transform([t[axis] for t in uv0s]))
+    else:
+        uv0s = None
+        tr = list(tr_head)
+    for axis in (0, 1):
+        tr += list(fm3conv.uv_transform([t[axis] for t in uv1s] or [0.0]))
+    index_of = {}
+    idx = []
+    k = 0
+    for t in tris:
+        for c in range(3):
+            p, n = t.p[c], t.n[c]
+            ao = t.ao[c] if t.ao else 1.0
+            word = damage_word(t.dmg[c]) if damage and t.dmg else NO_DAMAGE
+            key = (_key(p), round(n[0], 3), round(n[1], 3), round(n[2], 3), round(ao, 2),
+                   uv0s[k] if uv0s else None, uv1s[k] if own_uv1 else None, word)
+            vi = index_of.get(key)
+            if vi is None:
+                lx, ly, lz = p[0] - off[0], p[1] - off[1], p[2] - off[2]
+                ln = math.sqrt(lx * lx + ly * ly + lz * lz)
+                if ln > 0:
+                    pos = (fm3conv.s16(lx / ln), fm3conv.s16(ly / ln), fm3conv.s16(lz / ln),
+                           fm3conv.s16(min(1.0, ln / hm)))
+                else:
+                    pos = (0, 0, 0, 0)
+                u1, v1 = uv1s[k]
+                q = fm3conv.frame_quaternion(n, None)
+                e0, e1 = ((fm3conv.enc_uv(uv0s[k][0], tr[0], tr[1]), fm3conv.enc_uv(uv0s[k][1], tr[2], tr[3]))
+                          if uv0s else (0, 0))
+                verts += struct.pack(">4h4H4h4h", *pos, e0, e1,
+                                     fm3conv.enc_uv(u1, tr[4], tr[5]), fm3conv.enc_uv(v1, tr[6], tr[7]),
+                                     *(fm3conv.s16(x) for x in q),
+                                     # FM4's per-vertex ambient term (model3car.py's SH), scaled by the AO
+                                     fm3conv.s16(SH_C00 * ao), fm3conv.s16(-SH_L1 * ao * n[1]),
+                                     fm3conv.s16(SH_L1 * ao * n[2]), fm3conv.s16(-SH_L1 * ao * n[0]))
+                words += word
+                vi = nv
+                index_of[key] = vi
+                nv += 1
+            idx.append(vi)
+            k += 1
+        idx.append(restart)
+    return tr, bytes(verts), bytes(words), idx[:-1], nv - nv0
 
 
 def make_part(name, subs_in, lod0_pool, report, atlas, index32=None, damage=None):
@@ -5509,9 +5971,27 @@ def make_part(name, subs_in, lod0_pool, report, atlas, index32=None, damage=None
     vertex's word from its Tri's FM2023 damage morph (damage_word; none: NO_DAMAGE)."""
     if damage is None:
         damage = bool(fm3conv.EXTERIOR_PARTS.match(name.lower()))
-    allp = [p for _, _, _, tris in subs_in for t in tris for p in t.p]
-    lo = [min(p[k] for p in allp) for k in range(3)]
-    hi = [max(p[k] for p in allp) for k in range(3)]
+    # the loops in C when the library is there (newer_native.part_bounds / pack_sub over _flat_tris' arrays);
+    # the Python below each call is the reference, FM4_NEWER_CHECK runs both
+    nat = _newer_native()
+    flat = {}                                          # id(tris) -> _flat_tris' arrays (None: the Python for that list)
+    if nat:
+        for _, _, _, tris in subs_in:
+            if id(tris) not in flat:
+                flat[id(tris)] = _flat_tris(tris, damage)
+    bounds = None
+    if nat and all(f is not None and f["floats"] for f in flat.values()):
+        bounds = nat.part_bounds([flat[id(tris)]["pos"] for _, _, _, tris in subs_in])
+    allp = None
+    if bounds is None or nat.CHECK:
+        allp = [p for _, _, _, tris in subs_in for t in tris for p in t.p]
+        ref = ([min(p[k] for p in allp) for k in range(3)], [max(p[k] for p in allp) for k in range(3)],
+               [sum(q[k] for q in allp) for k in range(3)])
+        if bounds is not None:
+            nat.check("part_bounds", bounds, ref)
+        bounds = ref
+    lo, hi, sums = bounds
+    ncorners = sum(3 * len(tris) for _, _, _, tris in subs_in)
     off = [fm3conv.f32((lo[k] + hi[k]) / 2) for k in range(3)]
     half = [fm3conv.f32(max((hi[k] - lo[k]) / 2, 1e-4)) for k in range(3)]
     hm = math.sqrt(sum(h * h for h in half))
@@ -5528,68 +6008,35 @@ def make_part(name, subs_in, lod0_pool, report, atlas, index32=None, damage=None
             _, tr, idx = shared[(which, id(tris))]
             subs.append(model3car.make_sub(mat, lod, tr, idx, big))
             continue
-        uv1s = [t.uv1[c] if t.uv1 else (UV1_SCALE * t.p[c][0], UV1_SCALE * t.p[c][2] + 1.0)
-                for t in tris for c in range(3)]
-        own_uv1 = any(t.uv1 for t in tris)
-        tiled = tris[0].uv is not None
-        if tiled:
-            uv0s = [uv for t in tris for uv in t.uv]
-            tr = []
-            for axis in (0, 1):
-                tr += list(fm3conv.uv_transform([t[axis] for t in uv0s]))
-        else:
+        tr_head = None
+        if tris[0].uv is None:
             u0, v0 = atlas.uv(sw)
-            uv0s = None
-            tr = [fm3conv.f32(u0), 0.0, fm3conv.f32(v0), 0.0]
-        for axis in (0, 1):
-            tr += list(fm3conv.uv_transform([t[axis] for t in uv1s] or [0.0]))
-        index_of = {}
-        idx = []
-        k = 0
-        for t in tris:
-            for c in range(3):
-                p, n = t.p[c], t.n[c]
-                ao = t.ao[c] if t.ao else 1.0
-                word = damage_word(t.dmg[c]) if damage and t.dmg else NO_DAMAGE
-                key = (_key(p), round(n[0], 3), round(n[1], 3), round(n[2], 3), round(ao, 2),
-                       uv0s[k] if uv0s else None, uv1s[k] if own_uv1 else None, word)
-                vi = index_of.get(key)
-                if vi is None:
-                    lx, ly, lz = p[0] - off[0], p[1] - off[1], p[2] - off[2]
-                    ln = math.sqrt(lx * lx + ly * ly + lz * lz)
-                    if ln > 0:
-                        pos = (fm3conv.s16(lx / ln), fm3conv.s16(ly / ln), fm3conv.s16(lz / ln),
-                               fm3conv.s16(min(1.0, ln / hm)))
-                    else:
-                        pos = (0, 0, 0, 0)
-                    u1, v1 = uv1s[k]
-                    q = fm3conv.frame_quaternion(n, None)
-                    e0, e1 = ((fm3conv.enc_uv(uv0s[k][0], tr[0], tr[1]), fm3conv.enc_uv(uv0s[k][1], tr[2], tr[3]))
-                              if uv0s else (0, 0))
-                    verts += struct.pack(">4h4H4h4h", *pos, e0, e1,
-                                         fm3conv.enc_uv(u1, tr[4], tr[5]), fm3conv.enc_uv(v1, tr[6], tr[7]),
-                                         *(fm3conv.s16(x) for x in q),
-                                         # FM4's per-vertex ambient term (model3car.py's SH), scaled by the AO
-                                         fm3conv.s16(SH_C00 * ao), fm3conv.s16(-SH_L1 * ao * n[1]),
-                                         fm3conv.s16(SH_L1 * ao * n[2]), fm3conv.s16(-SH_L1 * ao * n[0]))
-                    words[which] += word
-                    vi = nv
-                    index_of[key] = vi
-                    nv += 1
-                idx.append(vi)
-                k += 1
-            idx.append(restart)
+            tr_head = [fm3conv.f32(u0), 0.0, fm3conv.f32(v0), 0.0]
+        got = None
+        f = flat.get(id(tris))
+        if f is not None and (f["uv0"] is not None) == (tr_head is None):
+            got = nat.pack_sub(len(tris), f["pos"], f["nrm"], f["ao"], f["dmg_on"], f["dmg"], f["uv0"], f["uv1_on"],
+                               f["uv1"], off + [hm, UV1_SCALE, DAMAGE_SCALE, DAMAGE_MAX, SH_C00, SH_L1, restart, nv],
+                               tr_head)
+        if got is None or nat.CHECK:
+            ref = _pack_sub_py(tris, tr_head, damage, off, hm, nv, restart)
+            if got is not None:
+                nat.check("pack_sub", got, ref)
+            got = ref
+        tr, vb, wb, idx, n_new = got
+        verts += vb
+        words[which] += wb
+        nv += n_new
         if nv >= (0xFFFFFF if big else 0xFFFF):
             raise ConvError(f"part {name}: {nv} vertices do not fit its index size")
         pools[which][1] = nv
-        idx = idx[:-1]
         shared[(which, id(tris))] = (sw, tr, idx)
         subs.append(model3car.make_sub(mat, lod, tr, idx, big))
     p = carbin.Part()
     p.offset = None
     p.version = 5
     p.xform = struct.pack(">9f", *off, *(-h for h in half), *half)
-    mean = [sum(q[k] for q in allp) / len(allp) - off[k] for k in range(3)]
+    mean = [sums[k] / (len(allp) if allp is not None else ncorners) - off[k] for k in range(3)]
     p.raw28 = struct.pack(">f3f3I", 1.0, *mean, 0, 1, 1)
     p.n16, p.recs16, p.raw4, p.m2, p.recs2 = 0, b"", struct.pack(">I", 1), 0, b""
     transparent = any(m.lower() in carbin.TRANSPARENT_MATERIALS for _, m, _, _ in subs_in)
@@ -5703,8 +6150,26 @@ class Lite:
 
 
 def floor_tris(tris, report):
-    """model3car.underside's floor (convex hull from above at the lowest point, facing down) as Tris."""
-    under = model3car.underside([Lite(t.p) for t in tris], report)
+    """model3car.underside's floor (convex hull from above at the lowest point, facing down) as Tris.  Its plan points
+    rounded and sorted in C when the library is there (newer_native.round_unique);
+    model3car.underside_points the reference."""
+    nat = _newer_native()
+    points = None
+    if nat and tris:
+        from array import array
+        from itertools import chain
+        corners = list(chain.from_iterable(map(_tri_p, tris)))
+        if set(map(len, corners)) == {3}:
+            co = list(chain.from_iterable(corners))
+            got = nat.round_unique(array("d", chain.from_iterable(zip(co[0::3], co[2::3]))))
+            if got is not None:
+                points = (got, min(co[1::3]) + 0.005)
+    if points is None or nat.CHECK:
+        ref = model3car.underside_points([Lite(t.p) for t in tris])
+        if points is not None:
+            nat.check("round_unique", points, ref)
+        points = ref
+    under = model3car.underside(None, report, points)
     out = []
     for f in under:
         t = Tri(tuple(tuple(p) for p in f.p), Mat("floor", family="under"))
@@ -5879,14 +6344,14 @@ class SurfaceIndex:
 
     def __init__(self, tris):
         self.grid = defaultdict(list)
+        cell, fl = self.CELL, math.floor
         for t in tris:
             if t.fn is None:
                 continue
-            lo = [min(p[k] for p in t.p) for k in range(3)]
-            hi = [max(p[k] for p in t.p) for k in range(3)]
-            for i in range(int(math.floor(lo[0] / self.CELL)), int(math.floor(hi[0] / self.CELL)) + 1):
-                for j in range(int(math.floor(lo[1] / self.CELL)), int(math.floor(hi[1] / self.CELL)) + 1):
-                    for k in range(int(math.floor(lo[2] / self.CELL)), int(math.floor(hi[2] / self.CELL)) + 1):
+            a, b, c = t.p
+            for i in range(int(fl(min(a[0], b[0], c[0]) / cell)), int(fl(max(a[0], b[0], c[0]) / cell)) + 1):
+                for j in range(int(fl(min(a[1], b[1], c[1]) / cell)), int(fl(max(a[1], b[1], c[1]) / cell)) + 1):
+                    for k in range(int(fl(min(a[2], b[2], c[2]) / cell)), int(fl(max(a[2], b[2], c[2]) / cell)) + 1):
                         self.grid[(i, j, k)].append(t)
 
     def near(self, p, n, tol):
@@ -6114,12 +6579,19 @@ def black_inside_copies(pieces, report, zone_skip=()):
         return (part.startswith(BLACK_INSIDE_SKIP_PARTS) or mat in BLACK_INSIDE_CLEAR
                 or any(s in mat for s in BLACK_INSIDE_SKIP_MATS)
                 or (isinstance(key[3], tuple) and key[3][-1:] in (("inside",), ("backing",), ("black_inside",))))
-    pts = [p for key, (levels, tris) in pieces.lists.items() if 0 in levels and tris and not skip(key)
-           and key[0] not in zone_skip for t in tris for p in t.p]
+    from itertools import chain
+    pts = list(chain.from_iterable(map(_tri_p, chain.from_iterable(
+        tris for key, (levels, tris) in pieces.lists.items() if 0 in levels and tris and not skip(key)
+        and key[0] not in zone_skip))))
     if not pts:
         return
-    lo_y = min(p[1] for p in pts)
-    lo_z, hi_z = min(p[2] for p in pts), max(p[2] for p in pts)
+    if set(map(len, pts)) == {3}:
+        co = list(chain.from_iterable(pts))           # x, y, z after each other: the min / max over slices
+        lo_y = min(co[1::3])
+        lo_z, hi_z = min(co[2::3]), max(co[2::3])
+    else:
+        lo_y = min(p[1] for p in pts)
+        lo_z, hi_z = min(p[2] for p in pts), max(p[2] for p in pts)
     h, d = BLACK_INSIDE_ZONE
     blacks = [key[2] for key, (levels, tris) in pieces.lists.items() if key[1] == "black" and tris and 0 in levels
               and not skip(key) and key[0] not in zone_skip and isinstance(key[2], tuple) and len(key[2]) == 4]
@@ -6136,7 +6608,11 @@ def black_inside_copies(pieces, report, zone_skip=()):
             if not (c[1] < lo_y + h and (c[2] < lo_z + d or c[2] > hi_z - d)):
                 continue
             g = Tri((t.p[0], t.p[2], t.p[1]), t.src, (t.ao[0], t.ao[2], t.ao[1]) if t.ao else None)
-            g.n = [tuple(-v for v in t.n[i]) for i in (0, 2, 1)] if t.n else None
+            if t.n and len(t.n) == 3 and len(t.n[0]) == len(t.n[1]) == len(t.n[2]) == 3:
+                n0, n1, n2 = t.n[0], t.n[2], t.n[1]
+                g.n = [(-n0[0], -n0[1], -n0[2]), (-n1[0], -n1[1], -n1[2]), (-n2[0], -n2[1], -n2[2])]
+            else:
+                g.n = [tuple(-v for v in t.n[i]) for i in (0, 2, 1)] if t.n else None
             g.dmg = (t.dmg[0], t.dmg[2], t.dmg[1]) if t.dmg else None
             if grille:
                 g.uv = (t.uv[0], t.uv[2], t.uv[1]) if t.uv else None
@@ -8959,7 +9435,19 @@ def _box_blur_py(img, q, r):
 
 def chart_mask(charts, q):
     """q x q coverage (1 / 0) of UV triangles (sheet UV, (u, v) x 3), each texel centre tested, plus the texels
-    under the corners (slivers), grown by one texel (filtering)."""
+    under the corners (slivers), grown by one texel (filtering). In C when the
+    library is there (newer_native.chart_mask); _chart_mask_py the reference."""
+    nat = _newer_native()
+    got = nat.chart_mask(charts, q) if nat else None
+    if got is None or nat.CHECK:
+        ref = _chart_mask_py(charts, q)
+        if got is not None:
+            nat.check("chart_mask", bytes(got), bytes(ref))
+        return ref
+    return got
+
+
+def _chart_mask_py(charts, q):
     m = bytearray(q * q)
     for tri in charts:
         pts = [(u * q - 0.5, v * q - 0.5) for u, v in tri]
@@ -8997,11 +9485,18 @@ def damage_sheet(rgba, size, report=None, charts=None, seed=DAMAGE_SEED):
     from array import array
     rng = random.Random(seed)
     s = size
-    px = array("I")
-    px.frombytes(bytes(rgba))
-    white = struct.unpack("<I", bytes(PAINT))[0]
-    paint = bytearray(1 if v == white else 0 for v in px)
-    n_paint = sum(paint)
+    nat = _newer_native()
+    got = nat.paint_mask(rgba, bytes(PAINT)) if nat else None
+    if got is None or nat.CHECK:
+        px = array("I")
+        px.frombytes(bytes(rgba))
+        white = struct.unpack("<I", bytes(PAINT))[0]
+        paint = bytearray(1 if v == white else 0 for v in px)
+        n_paint = sum(paint)
+        if got is not None:
+            nat.check("paint_mask", (bytes(got[0]), got[1]), (bytes(paint), n_paint))
+    else:
+        paint, n_paint = got
     out = bytearray(rgba)
     if not n_paint:
         return out
@@ -9019,16 +9514,23 @@ def damage_sheet(rgba, size, report=None, charts=None, seed=DAMAGE_SEED):
         cm = chart_mask(charts, q)
     # the edge band: ~32 texels of 2048 (~12 cm of the NSX's paint at 260 texels a metre)
     blur = _box_blur([float(v) for v in cm], q, max(1, q // 64))
-    edge = [min(1.0, max(0.0, (1.0 - b) * 2.0)) if c else 0.0 for b, c in zip(blur, cm)]
-    noise = [0.0] * (q * q)
-    for period, wgt in ((32, 0.45), (16, 0.3), (8, 0.15), (4, 0.1)):
-        per = max(2, period * q // 512)
-        for i, v in enumerate(_value_noise(q, per, rng)):
-            noise[i] += wgt * v
-    al_q = [min(0.95, max(0.0, 0.9 * (nz - 0.3) + 0.6 * e)) for nz, e in zip(noise, edge)]
-    grey_q = [min(170.0, max(60.0, 120.0 + 70.0 * (nz - 0.5) - 25.0 * e)) for nz, e in zip(noise, edge)]
+    octaves = ((32, 0.45), (16, 0.3), (8, 0.15), (4, 0.1))
+    layers = [_value_noise(q, max(2, period * q // 512), rng) for period, _ in octaves]
+    # the fields in C when the library is there (newer_native.damage_fields); the loops below the reference
+    got = nat.damage_fields(blur, cm, layers, [w for _, w in octaves]) if nat else None
+    if got is None or nat.CHECK:
+        edge = [min(1.0, max(0.0, (1.0 - b) * 2.0)) if c else 0.0 for b, c in zip(blur, cm)]
+        noise = [0.0] * (q * q)
+        for (_, wgt), layer in zip(octaves, layers):
+            for i, v in enumerate(layer):
+                noise[i] += wgt * v
+        al_q = [min(0.95, max(0.0, 0.9 * (nz - 0.3) + 0.6 * e)) for nz, e in zip(noise, edge)]
+        grey_q = [min(170.0, max(60.0, 120.0 + 70.0 * (nz - 0.5) - 25.0 * e)) for nz, e in zip(noise, edge)]
+        if got is not None:
+            nat.check("damage_fields", [g.tolist() for g in got], [edge, al_q, grey_q])
+    else:
+        edge, al_q, grey_q = got
     alpha = bytearray(s * s)
-    nat = _newer_native()
     if nat:
         want = (bytearray(out), bytearray(alpha)) if nat.CHECK else None
         done = nat.damage_texels(paint, s, f, grey_q, al_q, out, alpha)
@@ -9466,6 +9968,73 @@ def _cover_probe_py(tris, size, cover):
     return bytes(out)
 
 
+# Backfire flames.  FM4 fires a flame at every 0x8C-byte point record of the
+# LOD1-5 body model (the backfire update, sub_82378588, walks them all) out of the face of the car model's box nearest the
+# point, left side, right side or rear, turned only by carattribs' BackfireYaw override; the record's rotation is not read.
+# A port keeps the template's records (its donor's exhausts) unless the registry's "exhaust_points" names its own: a list of
+# [x, y, z] in FM4 model space (any count; FM4's own cars carry 0, 1, 2 or 4), or "source": the source's own
+# carLocator_Exhaust_<n> locators in their number order (FM2023 marks each outlet just behind its mouth).  The records'
+# ids are FM4's: a lone point 3, more points 2 and the last 3 (its 4-point cars: 2, 2, 2, 3).  Registry "backfire_yaw"
+# (radians): carattribs' override (backfire_direction).  Unset, nothing changes.
+BACKFIRE_RECORD = 0x8C
+_IDENTITY16 = (1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0)
+
+
+def backfire_points(src, report):
+    """[(x, y, z), ...] the registry's exhaust_points (FM4 model space), or None (the template's records stay)."""
+    spec = src.exhaust_points
+    if not spec:
+        return None
+    if spec == "source":
+        loc = src.locators()
+        named = sorted(((int(m.group(1)), k) for k in loc for m in [re.fullmatch(r"carLocator_Exhaust_(\d+)", k)] if m))
+        if not named:
+            raise ConvError("registry exhaust_points \"source\": the source's Locators.xml has no carLocator_Exhaust_<n>")
+        points, how = [tuple(loc[k]) for _, k in named], "the source's " + ", ".join(k for _, k in named)
+    else:
+        if not isinstance(spec, list) or any(not isinstance(q, list) or len(q) != 3 for q in spec):
+            raise ConvError("registry exhaust_points: \"source\" or a list of [x, y, z] (FM4 model space)")
+        points, how = [tuple(float(v) for v in q) for q in spec], "registry exhaust_points"
+    if not 1 <= len(points) <= 1000:
+        raise ConvError(f"registry exhaust_points: {len(points)} points")
+    report["backfire points"] = ", ".join("({:+.3f}, {:.3f}, {:.3f})".format(*q) for q in points) + f" ({how})"
+    return points
+
+
+def _backfire_records_py(points):
+    """The LOD1-5 body model's backfire point records for points [(x, y, z), ...] (the reference; newer_native's C)."""
+    out = b""
+    for k, (x, y, z) in enumerate(points):
+        out += struct.pack(">Ii", 0, -1) + struct.pack(">16f", *(_IDENTITY16[:12] + (x, y, z, 1.0)))
+        out += struct.pack(">16f", *_IDENTITY16) + struct.pack(">I", 3 if k == len(points) - 1 else 2)
+    return out
+
+
+def backfire_records(points):
+    nat = _newer_native()
+    out = nat.backfire_records(points) if nat else None
+    if out is None:
+        return _backfire_records_py(points)
+    if nat.CHECK:
+        nat.check("backfire_records", out, _backfire_records_py(points))
+    return out
+
+
+def backfire_direction(ca, yaw):
+    """carattribs.xml text with <General> OverrideBackireDirection 1, BackirePitch 0 and this BackfireYaw (radians;
+    Turn 10's spelling, Version 3 as every FM4 car with the override)."""
+    m = list(re.finditer(r"<General\b[^>]*?/?>", ca))
+    if len(m) != 1:
+        raise ConvError(f"registry backfire_yaw: carattribs.xml has {len(m)} <General> elements, expected 1")
+    g = m[0].group(0)
+    for a in ("Version", "OverrideBackireDirection", "BackirePitch", "BackfireYaw"):
+        g = re.sub(rf'\s{a}="[^"]*"', "", g)
+    end = "/>" if g.endswith("/>") else ">"
+    g = (g[:-len(end)].rstrip().replace("<General", '<General Version="3"', 1)
+         + f' OverrideBackireDirection="1" BackirePitch="0.000000" BackfireYaw="{float(yaw):.6f}"' + end)
+    return ca[:m[0].start()] + g + ca[m[0].end():]
+
+
 def build_models(src, template, media, eye, report, lib, donor, own_dash=True, kits=None, gauges=None):
     """{file: bytes} of the car's models and textures, plus facts for the database (lamps, steering wheel).
     gauges: the registry's analog gauges (needle_parts), else the template's cockpit records stay."""
@@ -9546,6 +10115,9 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
     lod1_out = []                        # LOD1 outside triangles (glass too), for the floor and the thumbnail
     mats = Counter()
     mat_rows = {}
+    # fm4_material depends only on its arguments (and the build's settings): once per material, part, level and flags
+    # (the loop below asks for every triangle)
+    fm4_mats = {}
     for base, (part, interior, meshes) in src.files.items():
         for mi, (mname, lv, tris) in enumerate(meshes):
             levels = sorted(int(l) for l in lv)
@@ -9560,7 +10132,12 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
                 for group in ([l for l in levels if l == 0], [l for l in levels if l > 0]):
                     if not group:
                         continue
-                    got = fm4_material(t.src, part, group[0], interior, base in src.clear_marker_files)
+                    mkey = (id(t.src), part, group[0], interior, base in src.clear_marker_files)
+                    if mkey in fm4_mats:
+                        got = fm4_mats[mkey][1]
+                    else:
+                        got = fm4_material(t.src, part, group[0], interior, mkey[4])
+                        fm4_mats[mkey] = (t.src, got)          # the material kept: its id stays its own
                     if got is None:
                         continue
                     got = src.material_overrides.get((base, t.src.name.lower()), got)
@@ -9898,6 +10475,10 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
         if keep:
             lod_parts.append(make_part(part, keep, False, report, atlas))
     out[f"{low}.carbin"] = model3car.make_model(tmpl["lods"], lod_parts, [1, 2, 3, 4, 5])
+    points = backfire_points(src, report)
+    if points:
+        body = out[f"{low}.carbin"].model
+        body.n1, body.recs8c = len(points), backfire_records(points)
     if grips_mid is not None:
         body = out[f"{low}.carbin"].model
         body.block = body_controls(body.block, tmpl["cockpit"].model.block, ck.block, report)
@@ -10066,6 +10647,20 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
 
 def tga_rle(grey, w, h):
     """A 32-bit RLE TGA (type 10, bottom-left origin, as FM4's own masks) with R = G = B = A = grey."""
+    head = struct.pack("<BBBHHBHHHHBB", 0, 0, 10, 0, 0, 0, 0, 0, w, h, 32, 8)
+    # the packets in C when the library is there (newer_native.tga_rle_body); _tga_rle_py the reference
+    nat = _newer_native()
+    body = nat.tga_rle_body(grey, w, h) if nat else None
+    if body is None or nat.CHECK:
+        ref = _tga_rle_py(grey, w, h)
+        if body is not None:
+            nat.check("tga_rle", head + body, ref)
+        return ref
+    return head + body
+
+
+def _tga_rle_py(grey, w, h):
+    """tga_rle in Python (the reference)."""
     out = bytearray(struct.pack("<BBBHHBHHHHBB", 0, 0, 10, 0, 0, 0, 0, 0, w, h, 32, 8))
     for y in range(h - 1, -1, -1):
         row = grey[y * w:(y + 1) * w]
@@ -10224,10 +10819,27 @@ def relief_picture(tex, mat, size=WHEEL_PICTURE):
     the material's colour, the relief's flanks (the normal map's slope) in RELIEF_INK, closed over a texel so a ring's two
     flanks read as one line, alpha the mask's.  FM2023 shows the raised rings by their reflections; FM4's wheel_emblem
     is a flat picture, so the design is drawn in."""
-    nw, nh, npx = tex.get(mat.eff[PARAM_NORMAL_TEXTURE][1])
+    npic = tex.get(mat.eff[PARAM_NORMAL_TEXTURE][1])
     mk = tex.get(mat.eff.get(PARAM_ALPHA_TEXTURE, (None, None))[1])
     base = tex.get(mat.eff.get(modelbin.PARAM_BASE_TEXTURE, (None, None))[1])
     col = mat.colour or (40, 40, 40)
+    # the loops in C when the library is there (newer_native.relief); _relief_picture_py the reference
+    nat = _newer_native()
+    got = None
+    if nat and npic is not None:
+        src = mk if mk is not None else base
+        got = nat.relief(npic, src, 0 if mk is not None else 3, size, col, RELIEF_INK, RELIEF_GAIN, RELIEF_BLUR)
+    if got is None or nat.CHECK:
+        ref = _relief_picture_py(npic, mk, base, col, size)
+        if got is not None:
+            nat.check("relief", bytes(got), bytes(ref))
+        got = ref
+    return size, size, got
+
+
+def _relief_picture_py(npic, mk, base, col, size):
+    """relief_picture's picture in Python (the reference of newer_native.relief): a bytearray, size x size RGBA."""
+    nw, nh, npx = npic
     gx, gy = [0.0] * (size * size), [0.0] * (size * size)
     a = [255] * (size * size)
     for j in range(size):
@@ -10260,7 +10872,7 @@ def relief_picture(tex, mat, size=WHEEL_PICTURE):
     for k in range(size * size):
         t = closed[k]
         out[k * 4:k * 4 + 4] = bytes(round(col[c] * (1 - t) + RELIEF_INK[c] * t) for c in range(3)) + bytes((a[k],))
-    return size, size, out
+    return out
 
 
 def emblem_picture(tex, mat, size=WHEEL_PICTURE, tint=None, mask_only=False):
@@ -10270,19 +10882,38 @@ def emblem_picture(tex, mat, size=WHEEL_PICTURE, tint=None, mask_only=False):
     Without it the crest drew as one brown cell.  tint (sRGB): lettering in one colour, the
     picture's own only for its shape (a label: the A110's lip lettering, its base picture near black)."""
     base = tex.get(mat.eff.get(modelbin.PARAM_BASE_TEXTURE, (None, None))[1])
+    flat = None
     if base is None and mask_only and mat.colour:
         # no base picture, the design only in the mask, in the material's tint (registry wheel_tint_badges: the W16
         # hypercar's blue EB on its centre caps, bug_badge_002's mask; drawn flat it was a plain silver disc)
         mk = tex.get(mat.eff.get(PARAM_ALPHA_TEXTURE, (None, None))[1])
         if mk is None:
             return None
-        base = (mk[0], mk[1], bytes(v for _ in range(mk[0] * mk[1]) for v in (*mat.colour[:3], 255)))
-    if base is None:
+        flat = (mk[0], mk[1], mat.colour[:3])
+    elif base is None:
         return None
+    mk = tex.get(mat.eff.get(PARAM_ALPHA_TEXTURE, (None, None))[1])
+    # the loop in C when the library is there (newer_native.emblem); _emblem_picture_py the reference
+    nat = _newer_native()
+    got = None
+    if nat and (tint is None or len(tint) == 3):
+        got = (nat.emblem(None, flat[0], flat[1], flat[2], tint, mk, size) if flat is not None
+               else nat.emblem(base[2], base[0], base[1], None, tint, mk, size))
+    if got is None or nat.CHECK:
+        ref = _emblem_picture_py(base, flat, tint, mk, size)
+        if got is not None:
+            nat.check("emblem", bytes(got), bytes(ref))
+        got = ref
+    return size, size, got
+
+
+def _emblem_picture_py(base, flat, tint, mk, size):
+    """emblem_picture's picture in Python (the reference of newer_native.emblem): a bytearray, size x size RGBA."""
+    if flat is not None:
+        base = (flat[0], flat[1], bytes(v for _ in range(flat[0] * flat[1]) for v in (*flat[2], 255)))
     w, h, px = base
     if tint is not None:
         px = bytes(v for i in range(0, len(px), 4) for v in (*tint, px[i + 3]))
-    mk = tex.get(mat.eff.get(PARAM_ALPHA_TEXTURE, (None, None))[1])
     out = bytearray(size * size * 4)
     for j in range(size):
         y0, y1 = j * h // size, max(j * h // size + 1, (j + 1) * h // size)
@@ -10303,7 +10934,7 @@ def emblem_picture(tex, mat, size=WHEEL_PICTURE, tint=None, mask_only=False):
                     n += 1
             o = (j * size + i) * 4
             out[o:o + 4] = bytes(round(v / n) for v in acc)
-    return size, size, out
+    return out
 
 
 CREST_MONO_TAG = "crestmono:"   # a wheel_crest picture recoloured by crest_mono (build_wheel registers it in the TexCache)
@@ -10535,6 +11166,259 @@ def donor_wheel(donor):
     return carbin.Carbin.parse(next(v for k, v in files.items() if k.endswith(".carbin")))
 
 
+# registry "tire_stripe": {"rgb": [r, g, b], "band": [f0, f1], "why"} - a coloured band on the tyres' sidewalls (a source
+# car's coloured sidewall stripe, which FM2023 keeps in its database).  FM4 draws a car's tyres from
+# game:\media\wheels\tire<t><MediaName>\ when that folder exists, else from the generic set of the tyre type
+# (game:\media\wheels\tire<t>\, the disc's tirea.zip / TireB.zip / TireC.zip): sub_82909888 builds the car's path first
+# (hzcar.build_tires ships such copies for small rims; the disc's TireACIT_C1_11.zip and others are FM4's own).  The
+# generic sidewalls are single-channel pictures (k_DXT5A) that the sidewall's pixel shader (6F117751AD9CF86A) reads in
+# three channels, so a colour copy draws in colour.  Each set goes into the car's package as media\wheels\
+# Tire<T><media>\ (its model renamed tire<t><media>.carbin, as FM4's own per-car sets), its sidewall picture copied in
+# colour (DXT5, square: its rows doubled, the UVs are normalised) with the band painted on the rows where the set's own
+# LOD0 sidewall lies at radius fraction f0..f1 from the rim (0) to the tread's shoulder (1), the rubber's texture kept as
+# the band's shading.  Made from the player's own FM4 files at conversion time.  Unset, no files.
+TIRE_SETS = ("a", "b", "c")
+
+
+def tire_set_files(t):
+    """{file name (lower case): bytes} of FM4's tyre set `t` (disc 1's media\\wheels\\tire<t>.zip, its name in any case)."""
+    from fzip import FZip
+    wheels = DATA / "extracted" / "disc1" / "media" / "wheels"
+    want = f"tire{t}.zip"
+    path = next((p for p in wheels.iterdir() if p.name.lower() == want), None) if wheels.is_dir() else None
+    if path is None:
+        raise ConvError(f"registry tire_stripe: FM4's tyre set {want} is not on disc 1 ({wheels})")
+    z = FZip(path)
+    files = {i.filename.lower().rsplit("/", 1)[-1]: z.read(i) for i in z.infos()}
+    z.close()
+    return files
+
+
+def _tire_sidewall_tris(cb_data):
+    """[(radii (3), v (3))] of a tyre model's LOD0 `sidewall` triangles (radius about the axle, x the tyre's width)."""
+    out = []
+    for p in carbin.Carbin.parse(cb_data).model.parts:
+        fl = struct.unpack(">9f", p.xform)
+        hm = math.sqrt(sum(x * x for x in fl[6:9]))
+        pool = p.pool_lod0
+        if pool is None or pool.count == 0:
+            continue
+        n16 = pool.stride // 2
+        q = struct.unpack(f">{pool.count * n16}h", pool.data[:pool.count * pool.stride])
+        uq = struct.unpack(f">{pool.count * n16}H", pool.data[:pool.count * pool.stride])
+        for sub in p.subs:
+            if sub.lod != 0 or sub.material.lower() != "sidewall":
+                continue
+            tr = struct.unpack(">8f", sub.uvx)
+            for t in strip_tris(sub.ib.indices(), 0x00FFFFFF if sub.ib.size == 4 else 0xFFFF):
+                if max(t) >= pool.count:
+                    continue
+                rs, vs = [], []
+                for i in t:
+                    o = i * n16
+                    s = q[o + 3] / 32767 * hm / 32767
+                    y, z = fl[1] + q[o + 1] * s, fl[2] + q[o + 2] * s
+                    rs.append(math.hypot(y, z))
+                    vs.append(tr[2] + uq[o + 5] / 65535 * tr[3])
+                out.append((rs, vs))
+    return out
+
+
+TIRE_FLAT_NORMAL = (127, 127)        # the generic sidewall normal maps' (k_DXN) value on their plain, unembossed rows
+TIRE_STRIP_GAP = 0.15                # a gap in the sidewall's v wider than this separates two of the picture's strips
+
+
+def tire_one_strip_a_side(cb_data, rep_parts=None):
+    """A tyre model's bytes with each sidewall side (x < 0, x > 0) on one strip of its picture.  FM4's tirea gives its -x
+    side some stretches on the strip its +x side uses (v 0.67-1.0, besides its own 0-0.34)
+    with other ring spacing, so a band painted by rows came out at two widths along that
+    side. A side's vertices on a strip the other side also uses (and that is the other's
+    only one) take the v their radius has on the side's own strip (interpolated along its
+    rings); u is unchanged. Only the car's copy of the set changes (tire<t><media>.carbin)."""
+    t = carbin.Carbin.parse(cb_data)
+    moved = 0
+    for p in t.model.parts:
+        pool = p.pool_lod0
+        if pool is None or pool.count == 0:
+            continue
+        fl = struct.unpack(">9f", p.xform)
+        hm = math.sqrt(sum(x * x for x in fl[6:9]))
+        n16 = pool.stride // 2
+        q = struct.unpack(f">{pool.count * n16}h", pool.data[:pool.count * pool.stride])
+        buf = bytearray(pool.data)
+        side_subs = [s for s in p.subs if s.lod == 0 and s.material.lower() == "sidewall"]
+        other = set()
+        for s in p.subs:
+            if s.lod == 0 and s.material.lower() != "sidewall":
+                other.update(i for tri in strip_tris(s.ib.indices(), 0x00FFFFFF if s.ib.size == 4 else 0xFFFF) for i in tri)
+        for s in side_subs:
+            tr = struct.unpack(">8f", s.uvx)
+            verts = {}
+            for tri in strip_tris(s.ib.indices(), 0x00FFFFFF if s.ib.size == 4 else 0xFFFF):
+                for i in tri:
+                    if i >= pool.count or i in other or i in verts:
+                        continue
+                    o = i * n16
+                    sc = q[o + 3] / 32767 * hm / 32767
+                    x, y, z = fl[0] + q[o] * sc, fl[1] + q[o + 1] * sc, fl[2] + q[o + 2] * sc
+                    uv = struct.unpack_from(">H", buf, i * pool.stride + 10)[0]
+                    verts[i] = (x > 0, math.hypot(y, z), tr[2] + uv / 65535 * tr[3])
+            if not verts:
+                continue
+            vs = sorted({round(v[2], 5) for v in verts.values()})
+            strips, start = [], vs[0]
+            for a, b in zip(vs, vs[1:]):
+                if b - a > TIRE_STRIP_GAP:
+                    strips.append((start, a))
+                    start = b
+            strips.append((start, vs[-1]))
+
+            def strip_of(v):
+                return next(k for k, (a, b) in enumerate(strips) if a - 1e-6 <= v <= b + 1e-6)
+            use = defaultdict(set)
+            for side, r, v in verts.values():
+                use[side].add(strip_of(round(v, 5)))
+            for side in (False, True):
+                own = use[side] - use[not side]
+                shared = use[side] & use[not side]
+                if not own or not shared or len(use[not side]) != 1:
+                    continue
+                ring = sorted({(r, v) for sd, r, v in verts.values() if sd == side and strip_of(round(v, 5)) in own})
+
+                def v_at(r):
+                    if r <= ring[0][0]:
+                        return ring[0][1]
+                    for (r0, v0), (r1, v1) in zip(ring, ring[1:]):
+                        if r0 <= r <= r1:
+                            return v0 + (r - r0) / (r1 - r0) * (v1 - v0) if r1 > r0 else v0
+                    return ring[-1][1]
+                for i, (sd, r, v) in verts.items():
+                    if sd == side and strip_of(round(v, 5)) in shared:
+                        nv = v_at(r)
+                        struct.pack_into(">H", buf, i * pool.stride + 10,
+                                         max(0, min(65535, round((nv - tr[2]) / tr[3] * 65535))))
+                        moved += 1
+        pool.data = bytes(buf)
+    if rep_parts is not None and moved:
+        rep_parts.append(f"{moved} sidewall vertices onto their side's own strip")
+    return t.to_bytes() if moved else cb_data
+
+
+def _tire_band_rows(files, t, band, w, h):
+    """[(row, cover 0..1)] of set `t`'s sidewall pictures (w x h) that the band covers, and the sidewall's radius range."""
+    cb = next((v for k, v in files.items() if k.endswith(".carbin") and not k.endswith("_s.carbin")), None)
+    if cb is None:
+        raise ConvError(f"registry tire_stripe: tyre set {t} has no model")
+    tris = _tire_sidewall_tris(cb)
+    if not tris:
+        raise ConvError(f"registry tire_stripe: tyre set {t}'s model has no LOD0 sidewall")
+    rmin = min(min(r) for r, _ in tris)
+    rmax = max(max(r) for r, _ in tris)
+
+    def frac_at(v):
+        # the radius fraction where the sidewall's triangles cross the row at v (its rings: one radius a row)
+        got = []
+        for rs, vs in tris:
+            if not min(vs) <= v <= max(vs):
+                continue
+            for a, b in ((0, 1), (1, 2), (2, 0)):
+                if vs[a] != vs[b] and min(vs[a], vs[b]) <= v <= max(vs[a], vs[b]):
+                    k = (v - vs[a]) / (vs[b] - vs[a])
+                    got.append(rs[a] + k * (rs[b] - rs[a]))
+        return None if not got else (sum(got) / len(got) - rmin) / (rmax - rmin)
+    f0, f1 = float(band[0]), float(band[1])
+    rows = []
+    for y in range(h):
+        lo, hi = frac_at(y / h), frac_at((y + 1) / h)
+        if lo is None or hi is None:
+            continue
+        a, b = min(lo, hi), max(lo, hi)
+        cover = (max(0.0, min(b, f1) - max(a, f0)) / (b - a)) if b > a else (1.0 if f0 <= a <= f1 else 0.0)
+        if cover > 0.0:
+            rows.append((y, cover))
+    return rows, rmin, rmax
+
+
+def _square_rows(px, w, h, name):
+    """A w x h RGBA picture (w = 2^k x h) as w x w, each row repeated (the UVs are normalised)."""
+    if w == h:
+        return bytes(px)
+    if w < h or w % h:
+        raise ConvError(f"registry tire_stripe: {name} is {w} x {h}")
+    rep_rows = w // h
+    sq = bytearray()
+    for y in range(h):
+        sq += bytes(px[y * w * 4:(y + 1) * w * 4]) * rep_rows
+    return bytes(sq)
+
+
+def write_xds_dxn(rgba, size):
+    """A square two-channel picture (R = x, G = y) as an FM4 k_DXN normal map (format 49, unsigned, as FM4's own sidewall
+    normals) with box-filtered mips down to 32 x 32: each BC5 block the alpha halves of two BC3 blocks (model3car's
+    encoder, its C path when there), x then y."""
+    levels = [rgba]
+    s = size
+    while s > 32:
+        levels.append(model3car.downscale(levels[-1], s))
+        s //= 2
+    data = bytearray()
+    offsets = []
+    for li, lv in enumerate(levels):
+        ls = size >> li
+        wb = ls // 4
+        halves = []
+        for ch in (0, 1):
+            a = bytearray(lv)
+            a[3::4] = lv[ch::4]
+            halves.append(model3car.dxt5_blocks(bytes(a), ls))
+        n = wb * wb
+        lin = bytearray(n * 16)
+        for k in range(n):
+            lin[k * 16:k * 16 + 8] = halves[0][k * 16:k * 16 + 8]
+            lin[k * 16 + 8:k * 16 + 16] = halves[1][k * 16:k * 16 + 8]
+        pitch = max(32, xds.align(wb, 32))
+        rows = xds.align(wb, 32)
+        raw = bytearray(xds.align(pitch * rows * 16, 4096))
+        xds.tile_into(raw, lin, wb, wb, pitch, 16)
+        offsets.append(len(data))
+        data += xds.endian_swap(raw, 1)
+    mip_addr = offsets[1] if len(levels) > 1 else 0
+    d0 = (1 << 31) | ((size // 32) << 22) | 0x02
+    d1 = (1 << 6) | 49
+    d2 = (size - 1) | ((size - 1) << 13)
+    d3 = 0x00000D10
+    d4 = (len(levels) - 1) << 6
+    d5 = mip_addr | (1 << 9)
+    return model3car.XDS_HEADER + struct.pack(">6I", d0, d1, d2, d3, d4, d5) + bytes(data)
+
+
+def tire_stripe_pictures(files, t, rgb, band, rep_parts):
+    """(colour, normal map) .xds bytes of set `t`'s sidewall with the band: the colour copy (DXT5) with the band in one flat
+    colour, the normal map (DXN) flat under it, so the set's embossing does not show through the band."""
+    clr = files.get(f"sidewall{t}_clr.xds")
+    nrm = files.get(f"sidewall{t}_nrm.xds")
+    if clr is None or nrm is None:
+        raise ConvError(f"registry tire_stripe: tyre set {t} has no sidewall{t}_clr.xds / _nrm.xds")
+    w, h, src = xds.Xds(clr, f"sidewall{t}_clr.xds").decode_rgba()
+    nw, nh, nsrc = xds.Xds(nrm, f"sidewall{t}_nrm.xds").decode_rgba()
+    if (nw, nh) != (w, h):
+        raise ConvError(f"registry tire_stripe: tyre set {t}'s sidewall pictures differ in size")
+    rows, rmin, rmax = _tire_band_rows(files, t, band, w, h)
+    out, nout = bytearray(src), bytearray(nsrc)
+    for y, cover in rows:
+        for x in range(w):
+            o = (y * w + x) * 4
+            for k in range(3):
+                out[o + k] = round(src[o + k] * (1.0 - cover) + rgb[k] * cover)
+            for k in range(2):
+                nout[o + k] = round(nsrc[o + k] * (1.0 - cover) + TIRE_FLAT_NORMAL[k] * cover)
+    for i in range(3, len(out), 4):
+        out[i] = 255
+    rep_parts.append(f"{t} {len(rows)} of {h} rows (radius {rmin:.3f}..{rmax:.3f})")
+    return (model3car.write_xds_dxt5(_square_rows(out, w, h, f"sidewall{t}_clr.xds"), w),
+            write_xds_dxn(_square_rows(nout, w, h, f"sidewall{t}_nrm.xds"), w))
+
+
 def pool_points(p, pool):
     """Model-space positions of a carbin part pool's vertices (32-byte vertices: four s16, direction times
     length over the part's half-extent, about the part offset; fm3conv.wheel_head_floats' decoding)."""
@@ -10719,6 +11603,97 @@ def rim_pictures(faces, sheet, sheet_size, radius, clear_from=None, gain=1.0):
     per point or None)]; sheet: the wheel sheet's RGBA (`sheet_size` square) for the faces that carry a picture.  The
     nearest surface wins (FM2023's outer face at x 0, inboard +x); alpha = a BLUR_FACE surface there, colour its texel
     shaded by how squarely it faces the axle (spoke sides darker, as FM4's own pictures)."""
+    # the loops in C when the library is there (_rim_pictures_c); _rim_pictures_py the reference
+    nat = _newer_native()
+    got = _rim_pictures_c(nat, faces, sheet, sheet_size, radius, clear_from, gain) if nat else None
+    if got is None or nat.CHECK:
+        ref = _rim_pictures_py(faces, sheet, sheet_size, radius, clear_from, gain)
+        if got is not None:
+            nat.check("rim_pictures", got, ref)
+        got = ref
+    return got
+
+
+_rim_grids = {}
+
+
+def _rim_grid(s, nr, na):
+    """rim_pictures' fixed grids for an s-texel picture (computed once, by Python's math as rim_pictures does): the polar
+    grid's texels (array('q'), nr x na), each texel center's distance from the center (array('d')) and polar step
+    (array('q'))."""
+    from array import array
+    key = (s, nr, na)
+    if key not in _rim_grids:
+        c0 = s / 2
+        ring = array("q")
+        for r in range(nr):
+            for k in range(na):
+                th = 2 * math.pi * k / na
+                i = min(s - 1, max(0, int(c0 + r * math.cos(th))))
+                j = min(s - 1, max(0, int(c0 + r * math.sin(th))))
+                ring.append(j * s + i)
+        hyp, kidx = array("d"), array("q")
+        for j in range(s):
+            for i in range(s):
+                dx, dy = i + 0.5 - c0, j + 0.5 - c0
+                hyp.append(math.hypot(dx, dy))
+                kidx.append(int(round(math.atan2(dy, dx) / (2 * math.pi) * na)) % na)
+        _rim_grids[key] = (ring, hyp, kidx)
+    return _rim_grids[key]
+
+
+def _rim_pictures_c(nat, faces, sheet, sheet_size, radius, clear_from, gain):
+    """rim_pictures through newer_native (rim_raster, rim_polar, rim_image), or None."""
+    from array import array
+    pts, face, sw, has_uv, uvs = array("d"), bytearray(), array("i"), bytearray(), array("d")
+    for p3, m4, swc, uv3 in faces:
+        if len(p3) != 3 or any(len(p) != 3 for p in p3) or len(swc) < 3 or any(type(c) is not int for c in swc[:3]):
+            return None
+        pts.extend(c for p in p3 for c in p)
+        face.append(1 if m4 in BLUR_FACE else 0)
+        sw.extend(swc[:3])
+        if uv3 is None:
+            has_uv.append(0)
+            uvs.extend((0.0,) * 6)
+        else:
+            if len(uv3) != 3 or any(len(q) != 2 for q in uv3):
+                return None
+            has_uv.append(1)
+            uvs.extend(c for q in uv3 for c in q)
+    s, ss = BLUR_PICTURE, BLUR_SUPERSAMPLE
+    got = nat.rim_raster(pts, bytes(face), sw, bytes(has_uv), uvs, sheet, sheet_size, radius, BLUR_DISC_UV, s, ss)
+    if got is None:
+        return None
+    alpha, pre = got
+    c0 = s / 2
+    nr, na = int(c0) + 2, 720
+    ring, hyp, kidx = _rim_grid(s, nr, na)
+    cum = nat.rim_polar(alpha, pre, ring, nr, na)
+    if cum is None:
+        return None
+    fill = []
+    for r in range(nr):
+        t = cum[4 * ((r + 1) * (na + 1) - 1):4 * (r + 1) * (na + 1)]
+        fill.append(tuple(t[1 + c] / t[0] for c in range(3)) if t[0] > 0 else None)
+    every = next((f for f in fill if f is not None), (128.0, 128.0, 128.0))
+    for r in range(nr):
+        if fill[r] is None:
+            fill[r] = next((fill[q] for q in sorted(range(nr), key=lambda q: abs(q - r)) if fill[q] is not None), every)
+    flat_fill = [c for f in fill for c in f]
+    cut = c0 * BLUR_DISC_UV * clear_from / radius if clear_from else None
+    out = []
+    for pk, (deg, lift) in enumerate(zip(BLUR_PICTURE_DEG, BLUR_PICTURE_LIFT)):
+        g = gain ** (pk / 3)
+        half = round(deg / 360 * na / 2)
+        img = nat.rim_image(alpha, pre, cum, nr, na, s, half, hyp, kidx, flat_fill, g, lift, cut, BLUR_STEP_FADE)
+        if img is None:
+            return None
+        out.append(img)
+    return out
+
+
+def _rim_pictures_py(faces, sheet, sheet_size, radius, clear_from=None, gain=1.0):
+    """rim_pictures in Python (the reference)."""
     n = BLUR_PICTURE * BLUR_SUPERSAMPLE
     zb = [math.inf] * (n * n)
     col = [None] * (n * n)
@@ -11169,21 +12144,36 @@ def _wheel_model(src, lib, donor, tmpl, found, atlas, tex, report, mount_overrid
             return (tuple(a[0][k] + t * (b[0][k] - a[0][k]) for k in range(3)),
                     tuple(a[1][k] + t * (b[1][k] - a[1][k]) for k in range(2)))
 
+        def cut_from(a, b, axis, at):
+            # cut() with each end's weights over its source triangle's corners carried along (the same t)
+            if a > b:
+                a, b = b, a
+            t = (at - a[1][axis]) / (b[1][axis] - a[1][axis])
+            return (tuple(a[0][k] + t * (b[0][k] - a[0][k]) for k in range(3)),
+                    tuple(a[1][k] + t * (b[1][k] - a[1][k]) for k in range(2)),
+                    tuple(a[2][k] + t * (b[2][k] - a[2][k]) for k in range(3)))
+
         def clip(poly, axis, at, keep_above):
             out = []
+            cut_ = cut_from if poly and len(poly[0]) > 2 else cut
             for i, cur in enumerate(poly):
                 prev = poly[i - 1]
                 ci, pi = (cur[1][axis] >= at) == keep_above, (prev[1][axis] >= at) == keep_above
                 if ci:
                     if not pi:
-                        out.append(cut(prev, cur, axis, at))
+                        out.append(cut_(prev, cur, axis, at))
                     out.append(cur)
                 elif pi:
-                    out.append(cut(prev, cur, axis, at))
+                    out.append(cut_(prev, cur, axis, at))
             return out
-        out_t, out_uv = [], []
-        for tri in tris_:
+        out_t, out_uv, out_from = [], [], []
+        smooth = bool(weave_cfg.get("smooth_normals"))
+        for n_tri, tri in enumerate(tris_):
             poly = [(tuple(p), (p[1] / T, p[2] / T)) for p in tri]
+            if smooth:
+                # registry wheel_carbon_weave "smooth_normals": each corner's weights over the source triangle's corners,
+                # so a cut corner inside it takes the smoothed normals' blend (weave_normals), not the face's own
+                poly = [q + (tuple(1.0 if k == c else 0.0 for k in range(3)),) for c, q in enumerate(poly)]
             us, vs = [q[1][0] for q in poly], [q[1][1] for q in poly]
             for i in range(math.floor(min(us)), math.ceil(max(us))):
                 col = clip(clip(poly, 0, i, True), 0, i + 1, False)
@@ -11199,7 +12189,26 @@ def _wheel_model(src, lib, donor, tmpl, found, atlas, tex, report, mount_overrid
                             continue
                         out_t.append(tuple(q[0] for q in tri3))
                         out_uv.append(tuple((min(1.0, max(0.0, q[1][0] - i)), min(1.0, max(0.0, q[1][1] - j))) for q in tri3))
-        return out_t, iter(out_uv)
+                        if smooth:
+                            out_from.append((n_tri, tuple(q[2] for q in tri3)))
+        return out_t, iter(out_uv), out_from
+
+    def weave_normals(tris_, src_tris, froms, xm_, sc_, mat_):
+        """Registry wheel_carbon_weave "smooth_normals": the cut weave pieces' normals blended from their source triangle's
+        smoothed corner normals (the source mesh smoothed uncut, as an uncut mesh is).  Smoothing the pieces themselves gave
+        every corner inside a source triangle that triangle's flat normal beside its smoothed corners: on curved spoke
+        inserts a crumpled, faceted shading (a V12 hypercar's carbon wheel blades)."""
+        parents = []
+        for tri in src_tris:
+            p = [(xm_(x), y * sc_, -z * sc_) for x, y, z in tri]
+            parents.append(Tri((p[0], p[2], p[1]), mat_))
+        smooth_normals_subset(parents, parents)
+        for t, (pi, ws) in zip(tris_, froms):
+            pn = parents[pi].n
+            src_n = (pn[0], pn[2], pn[1])                 # the parent's corners back in the source's order
+            ns = [norm(tuple(sum(w[k] * src_n[k][i] for k in range(3)) for i in range(3))) or t.fn or (0.0, 1.0, 0.0)
+                  for w in ws]
+            t.n = [ns[0], ns[2], ns[1]]                   # the piece's Tri holds its corners as (0, 2, 1)
     if weave_cfg:
         report["wheel carbon weave"] = (f"{', '.join(sorted(m.name for m in mats.values() if weave_of(m)))} on rim: FM4's "
                                         f"carbon tile {int(weave_cfg.get('texels', WHEEL_WEAVE_TEXELS))} texels across r "
@@ -11515,9 +12524,13 @@ def _wheel_model(src, lib, donor, tmpl, found, atlas, tex, report, mount_overrid
             if mi in nut_meshes and nut_back:
                 xm = lambda x, nb=nut_back: xmap(x + nb)
             mesh_tris = md.triangles(m)
+            weave_from = None
             if badge and weave_of(mat) and weave_cfg.get("tile_src"):
                 if 0 in levels:
-                    mesh_tris, uvs = weave_split(list(md.triangles(m)))
+                    src_tris = list(md.triangles(m))
+                    mesh_tris, uvs, froms = weave_split(src_tris)
+                    if froms:
+                        weave_from = (src_tris, froms)
                 else:
                     # LOD1-5 (seen from afar, where the fine weave mips to its mean anyway): the weave's mean swatch, uncut
                     uvs = None
@@ -11567,7 +12580,10 @@ def _wheel_model(src, lib, donor, tmpl, found, atlas, tex, report, mount_overrid
                 report["wheel zones"] = (report.get("wheel zones", "") + f"{mat.name} LOD{min(levels)}: " + ", ".join(
                     f"{zm4} {zsw4[:3]} {len(zt)}" for (zm4, zsw4), zt in zoned.items()) + "; ")
                 continue
-            smooth_normals_subset(tris, tris)
+            if weave_from is not None:
+                weave_normals(tris, weave_from[0], weave_from[1], xm, sc, mat)
+            else:
+                smooth_normals_subset(tris, tris)
             pieces.put("wheel", m4, sw4, key, levels, tris)
             counts[m4] += len(tris)
     if step_lips:
@@ -14493,6 +15509,10 @@ def build(args):
         if glob and re.search(r"<PartDropGlobalScalar [^>]*>", ca):
             ca = re.sub(r"<PartDropGlobalScalar [^>]*>", lambda _: glob.group(0), ca, count=1)
         rep["car attributes"] += f"; damage table (DamageScalars, DamageScrape, PartDropGlobalScalar) {c['damage_table']}'s"
+    if c.get("backfire_yaw") is not None:
+        # registry backfire_yaw: the flames turned from the box face FM4 picks (backfire_direction)
+        ca = backfire_direction(ca, c["backfire_yaw"])
+        rep["car attributes"] += f"; BackfireYaw {float(c['backfire_yaw']):.6f} (registry backfire_yaw)"
     (cars_dir / "carattribs.xml").write_bytes(ca.encode("latin-1"))
     # SOURCE_FIRST: the source's blocks (SOURCE_SHADER_BLOCKS: carbon) in place of the donor's, the registry's settings over them
     shader_sets = {m: dict(v) for m, v in SOURCE_SHADER_BLOCKS.items()}
@@ -14695,7 +15715,8 @@ def build(args):
             raise ConvError(f"registry wheel_id {c['wheel_id']} is also {dup}'s")
     rows = model3car.clone_rows(f, others, donor_id, car_id, media, c["string_names"], c["year"], c["offer"],
                                 int(c["offer_id"], 16), c["mapping_id"], lamps, rep, wheel=True, camera=camera,
-                                wheel_id=c.get("wheel_id"), engine_id=c.get("engine_id"))
+                                wheel_id=c.get("wheel_id"), engine_id=c.get("engine_id"),
+                                drivetrain_id=c.get("drivetrain_id"))
     # the hood camera against FM4's own placement, every port (a report line: no pack changes)
     cam_row = (rows.get("CameraOverrides") or [{}])[0]
     if wbase is None:
@@ -14785,8 +15806,17 @@ def build(args):
     hubs = {"F": ((corners[5][1] + corners[6][1]) / 2, -(corners[5][2] + corners[6][2]) / 2),
             "R": ((corners[7][1] + corners[8][1]) / 2, -(corners[7][2] + corners[8][2]) / 2)}
     stance = built_stance(files[f"{media.lower()}_lod0.carbin"], hubs, tyre_r)
+    # registry stance_gaps_mm {"front": mm, "rear": mm}: the tyre-top gap under the arch lip measured by hand where
+    # built_stance reads none (an arch closed by a liner: the Centenario's read -329 / -336), at the fender's outer edge;
+    # the ride floor then works on that axle.  Used only where the automatic reading is None; unset, as before
+    by_hand = set()
+    for a, k in (("F", "front"), ("R", "rear")):
+        if stance["gap_mm"][a] is None and (c.get("stance_gaps_mm") or {}).get(k) is not None:
+            stance["gap_mm"][a] = float(c["stance_gaps_mm"][k])
+            by_hand.add(a)
     maker_h = (c.get("wheel_centres_from_height") or {}).get("height_m")
-    gap_txt = " / ".join(f"{stance['gap_mm'][a]:.0f}" if stance["gap_mm"][a] is not None else "closed arch"
+    gap_txt = " / ".join((f"{stance['gap_mm'][a]:.0f} (by hand, registry stance_gaps_mm)" if a in by_hand else
+                          f"{stance['gap_mm'][a]:.0f}") if stance["gap_mm"][a] is not None else "closed arch"
                          if stance["raw_mm"][a] is None else f"liner ({stance['raw_mm'][a]:.0f}: no reading)" for a in "FR")
     rep["stance (built body)"] = (f"height {stance['height_mm']:.0f} mm" + (
         f" (maker {maker_h * 1000:.0f}, {stance['height_mm'] - maker_h * 1000:+.0f})" if maker_h else
@@ -14818,6 +15848,11 @@ def build(args):
         if k not in dc:
             raise SystemExit(f"Data_Car has no column {k}")
         dc[k] = v
+    # no FM4 card is above R1 (class 9; X is for upgraded owned cars): a port the game rates there is trimmed into R1, as
+    # Turn 10 kept its prototypes, never shown as X at the dealer (hzcar_db's rule)
+    if (c.get("measured") or {}).get("Data_Car") and int(dc.get("ClassID") or 0) > 9:
+        raise SystemExit(f"measured ClassID {dc['ClassID']} (PI {dc.get('PerformanceIndex')}) is above R1, which no FM4 "
+                         f"card is: trim the port's physics into R1")
     # aftermarket parts (registry "upgrades" and "kits"; fm4upgrades.py): FM4's upgrade tree over the stock rows,
     # then a body-kit row for each kit part the model carries.  The stock rows keep their values (only some
     # stock levels change, as FM4's rules tie a level to the part), so the stock car's PI stays the measured one.
@@ -14921,6 +15956,33 @@ def build(args):
 
 
 
+    # registry tire_stripe (TIRE_SETS): the car's own copies of FM4's tyre sets, their sidewalls with the band
+    ts = c.get("tire_stripe")
+    if ts:
+        rgb = [int(v) for v in ts["rgb"]][:3]
+        band = [float(v) for v in ts["band"]][:2]
+        if len(rgb) != 3 or len(band) != 2 or not 0.0 <= band[0] < band[1] <= 1.0:
+            raise ConvError(f"registry tire_stripe: rgb {ts.get('rgb')} / band {ts.get('band')} (fractions 0..1, rim to shoulder)")
+        parts = []
+        for t in TIRE_SETS:
+            files = tire_set_files(t)
+            dst = stage / "media" / "wheels" / f"Tire{t.upper()}{media}"
+            dst.mkdir(parents=True, exist_ok=True)
+            for name in [k for k in files if k.endswith(".carbin")]:
+                files[name] = tire_one_strip_a_side(files[name], parts)
+            clr, nrm = tire_stripe_pictures(files, t, rgb, band, parts)
+            for name, data in sorted(files.items()):
+                if name.endswith((".html", ".txt", ".xml")):
+                    continue
+                if name.endswith(".carbin"):
+                    name = f"tire{t}{media.lower()}.carbin"
+                elif name == f"sidewall{t}_clr.xds":
+                    data = clr
+                elif name == f"sidewall{t}_nrm.xds":
+                    data = nrm
+                (dst / name).write_bytes(data)
+        rep["tire stripe"] = (f"{tuple(rgb)} at radius fraction {band[0]:g}..{band[1]:g} (rim 0, shoulder 1): media/wheels/"
+                              f"Tire<A|B|C>{media}/, FM4's three tyre sets with their sidewalls in colour: " + "; ".join(parts))
     # package (installed form), as model3car.py / hzcar.py write them; names from the shared strings pack
     dzp = pkg / "Media" / "DLCZips"
     dzp.mkdir(parents=True, exist_ok=True)
@@ -14955,6 +16017,19 @@ def build(args):
         dst.write_bytes(REAR_WHEEL_FILE)
         rep["rear wheel marker"] = (f"loose Media/Wheels/{media}/RearWheel.xml: the {media}_rightside model on the rear "
                                     f"axle")
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -15222,7 +16297,10 @@ def verify(args):
     ns = argparse.Namespace(pack=str(pack_dir(args, c)), sibling=c["templates"],
                             fm4_root=str(DATA / "extracted" / "disc1"), materials=str(DATA / "horizon" / "fm4_material_names.txt"),
                             tmp=str(Path(args.out) / "_tmp"), fm4_db=str(DATA / "extracted" / "disc1" / "media" / "db" / "gamedb.slt"),
-                            fm4_patches=None, registry=None)
+                            fm4_patches=None, registry=None,
+                            # registry dash_static_texts: the build keeps static texts' words as the .fbf default text on
+                            # purpose (own_dash static_defaults), so verify allows them
+                            dash_defaults=bool(c.get("dash_static_texts")))
     # The donor is only a comparison: an upgrade category it has and the port lacks (the build leaves out
     # the R8's turbo and intercooler kits, all upgrades) is a warning, as in hzbatch.py.
     import contextlib, io, hzbatch

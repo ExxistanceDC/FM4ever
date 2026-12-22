@@ -31,6 +31,8 @@
 //     (sub_823ED5E0).
 // FM4ever writes nothing of its own into the save: the -1 only selects the cars, and the game's UPDATE replaces it.
 // The pass waits until the profile can be saved (+0x1A), so a re-rate that would not be kept is not marked done.
+// Ports trimmed into R1 after the first pass (kTrimmedCars) get one more, smaller pass of their own: the same
+// machinery on their owned copies only, marked by its own line (kTrimDone), once their trimmed packs are installed.
 #include "game/rerate.h"
 
 #include <algorithm>
@@ -114,6 +116,14 @@ constexpr uint32_t kRatingInPass = 0x824237D8;     // sub_824236F0's call of sub
 constexpr uint32_t kProfileSave = 0x8242CDB8;      // the profile's save after the pass (r3 = the profile)
 constexpr char kRatingsFile[] = "FM4ever-ratings.txt";
 constexpr char kRerateDone[] = "rerated-after-tire-grip-fix";
+// Ports whose physics were trimmed into R1 after that pass, by car id: the FM3 2007 Peugeot 908 (630,
+// pack rev 4) and the 2009 Audi Forza Ultimate R15 TDI (1312, rev 3). Their older packs stored the dealer card capped
+// at R1's top while the game rated an owned copy X; owned copies are re-rated once more with the trimmed pack, marked
+// by kTrimDone. That waits while an older pack is installed (its card is exactly R1's top, CarClasses 9's
+// MaxPerformanceIndex, where nothing but the cap put a card) or an owned copy's pack is not installed at all.
+constexpr char kTrimDone[] = "rerated-after-port-trims-1";
+constexpr char kTrimmedCars[] = "630, 1312";
+constexpr int32_t kTrimmedCarCount = 2;
 constexpr double kSaveEveryMs = 15000.0;  // a profile save inside the pass after at least this much work
 constexpr double kChunkMs = 1500.0;       // the cars given to the game's pass at a time: about this much work
 
@@ -266,13 +276,20 @@ std::string ReadRatingsFile(const fs::path& folder) {
   return text.str();
 }
 
-bool RerateDone(const std::string& text) {
-  std::istringstream in(text);
-  std::string line;
-  while (std::getline(in, line)) {
-    if (line.rfind(kRerateDone, 0) == 0) return true;
-  }
-  return false;
+PassKind Due(const std::string& text, bool force) { return DuePass(text, force, kRerateDone, kTrimDone); }
+
+// Why the trimmed ports' re-rate cannot run yet, or "" when it can: an older pack of one of them is
+// installed, or an owned copy's pack is not installed (rated once it is).
+std::string TrimWait(RerateGuest& g, const std::string& table) {
+  const int64_t old_packs = g.Int(fmt::format(
+      "SELECT COUNT() FROM Data_Car WHERE Id IN ({}) AND PerformanceIndex = (SELECT MaxPerformanceIndex FROM CarClasses "
+      "WHERE Id = 9)", kTrimmedCars));
+  const int64_t not_installed = g.Int(fmt::format(
+      "SELECT COUNT() FROM {0} WHERE CarId IN ({1}) AND NOT IsCarInstalled({0}.CarId)", table, kTrimmedCars));
+  if (old_packs < 0 || not_installed < 0) return "its check failed";
+  if (old_packs > 0) return fmt::format("{} of the trimmed ports' packs are older ones", old_packs);
+  if (not_installed > 0) return fmt::format("{} owned copies of them are not installed", not_installed);
+  return {};
 }
 
 std::string Today() {
@@ -485,7 +502,14 @@ void PassDue(bool* due, int32_t* cars) {
     folder = g_profile;
   }
   const std::string text = folder.empty() ? std::string() : ReadRatingsFile(folder);
-  *due = REXCVAR_GET(fm4_debug_rerate_force) || (!folder.empty() && !RerateDone(text));
+  const bool force = REXCVAR_GET(fm4_debug_rerate_force);
+  const PassKind kind = Due(text, force);
+  *due = force || (!folder.empty() && kind != PassKind::kNone);
+  // The trimmed ports' re-rate: their owned copies at most.
+  if (*due && kind == PassKind::kTrimmed) {
+    *cars = kTrimmedCarCount;
+    return;
+  }
   const ResumePoint point = LastResumePoint(text);
   *cars = point.valid ? point.total - point.done : 0;
   // Else from the save's size, which the screen knows long before the cars are counted: the file starts "cmss" and
@@ -706,14 +730,34 @@ REX_HOOK_RAW(sub_824236F0) {
     folder = g_profile;
   }
   const std::string ratings_text = folder.empty() ? std::string() : ReadRatingsFile(folder);
-  const bool done = !folder.empty() && RerateDone(ratings_text);
+  // Which re-rate this load owes: every installed car (the pass), or the trimmed ports' owned copies.
+  const PassKind kind = folder.empty() && !force ? PassKind::kNone : Due(ratings_text, force);
+  const bool trimmed = kind == PassKind::kTrimmed;
+  const bool done = !folder.empty() && kind == PassKind::kNone;
   const bool table_ok = table.ends_with("Career_Garage") &&
                         table.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_") ==
                             std::string::npos;
   // A benchmark autorun puts the profile's files back when it ends: a re-rate saved there would
   // be lost while marked done.
   const bool autorun = REXCVAR_GET(fm4_benchmark_autorun) && !REXCVAR_GET(fm4_debug_rerate_in_autorun);
-  const bool pass = table_ok && saving && (force || (!done && !folder.empty() && !autorun));
+  bool pass = table_ok && saving && (force || (!done && !folder.empty() && !autorun));
+  std::string trim_wait;
+  int64_t trim_cars = 0;
+  if (pass && trimmed) {
+    RerateGuest check(ctx, base);
+    trim_wait = TrimWait(check, table);
+    trim_cars = check.Int(fmt::format("SELECT COUNT() FROM {0} WHERE CarId IN ({1}) AND IsCarInstalled({0}.CarId)",
+                                      table, kTrimmedCars));
+    if (!trim_wait.empty() || trim_cars < 0) {
+      pass = false;
+    } else if (trim_cars == 0) {
+      // No owned copy to re-rate: done as it is (nothing to save).
+      pass = false;
+      trim_wait = AppendLine(folder, fmt::format("{} {} 0 cars, 0 changed", kTrimDone, Today()))
+                      ? "none owned; marked done in FM4ever-ratings.txt"
+                      : "none owned; could not write FM4ever-ratings.txt";
+    }
+  }
   if (!pass) {
     {
       std::lock_guard lock(g_progress_mutex);
@@ -722,10 +766,15 @@ REX_HOOK_RAW(sub_824236F0) {
     __imp__sub_824236F0(ctx, base);
     if (table_ok) {
       REXLOG_INFO("[ratings] profile load: {}",
-                  done ? "every owned car was re-rated once before (FM4ever-ratings.txt); the game's own pass only"
+                  done ? "every owned car was re-rated once before, the trimmed ports' copies too (FM4ever-ratings.txt); "
+                         "the game's own pass only"
                   : folder.empty() ? "the one-off re-rate waits (no profile folder)"
                   : !saving        ? "the one-off re-rate waits (the profile cannot be saved yet: its byte +0x1A is 0)"
-                                   : "the one-off re-rate waits (a benchmark autorun puts the save back)");
+                  : autorun        ? "the one-off re-rate waits (a benchmark autorun puts the save back)"
+                  : trim_cars == 0 && trim_wait.starts_with("none owned")
+                      ? fmt::format("the trimmed ports' re-rate: {}; the game's own pass only", trim_wait)
+                      : fmt::format("the trimmed ports' re-rate waits ({}); the game's own pass only",
+                                    trim_wait.empty() ? "its count failed" : trim_wait));
     }
     return;
   }
@@ -758,7 +807,9 @@ REX_HOOK_RAW(sub_824236F0) {
   if (begun) StartScreenShow();
 
   RerateGuest g(ctx, base);
-  const std::string installed = fmt::format("IsCarInstalled({}.CarId)", table);
+  // The trimmed ports' re-rate takes only their owned copies.
+  const std::string installed = fmt::format("IsCarInstalled({}.CarId){}", table,
+                                            trimmed ? fmt::format(" AND CarId IN ({})", kTrimmedCars) : std::string());
   const int64_t cars = g.Int(fmt::format("SELECT COUNT() FROM {} WHERE {}", table, installed));
   const int64_t game_due =
       g.Int(fmt::format("SELECT COUNT() FROM {} WHERE PerformanceIndex <> MirroredPerformanceIndex AND {}", table,
@@ -766,8 +817,9 @@ REX_HOOK_RAW(sub_824236F0) {
   const std::string change_log = std::string(table, 0, table.size() - std::strlen("Career_Garage")) + "ChangeTracking";
   const int64_t changes_before = g.Int(fmt::format("SELECT COUNT() FROM {}", change_log));
 
-  // A pass a quit cut short carries on after its last progress save, while the save file is still that one.
-  const ResumePoint point = force ? ResumePoint{} : LastResumePoint(ratings_text);
+  // A pass a quit cut short carries on after its last progress save, while the save file is still that one. (The
+  // trimmed ports' re-rate is a few cars: it never saves on the way and starts over.)
+  const ResumePoint point = force || trimmed ? ResumePoint{} : LastResumePoint(ratings_text);
   bool resume = false;
   std::string resume_note;
   if (point.valid) {
@@ -873,7 +925,7 @@ REX_HOOK_RAW(sub_824236F0) {
       saves_ms += std::chrono::duration<double, std::milli>(last_save - save_start).count();
       if (t_timing) t_car_mark = last_save;
       ++saves_between;
-      if (saved && !force) {
+      if (saved && !force && !trimmed) {
         const SaveFile file = ReadSaveFile(folder);
         if (file.bytes) {
           AppendLine(folder, ProgressLine(Today().c_str(), prev, done_now, int32_t(cars), file.bytes, file.hash));
@@ -988,12 +1040,24 @@ REX_HOOK_RAW(sub_824236F0) {
   } else if (!saved) {
     outcome = "; the profile was not saved: tried again at the next load";
   } else if (complete) {
-    outcome = AppendLine(folder, fmt::format("{} {} {} cars, {} changed", kRerateDone, Today(), cars, changed))
-                  ? "; marked done in FM4ever-ratings.txt"
-                  : "; could not write FM4ever-ratings.txt";
+    // Every installed car's pass covers the trimmed ports' copies too, once their trimmed packs are in.
+    RerateGuest mark(ctx, base);
+    const std::string trim_after = trimmed ? std::string() : TrimWait(mark, table);
+    const bool wrote = AppendLine(folder, fmt::format("{} {} {} cars, {} changed", trimmed ? kTrimDone : kRerateDone,
+                                                      Today(), cars, changed));
+    const bool wrote_trim =
+        wrote && !trimmed && trim_after.empty() &&
+        AppendLine(folder, fmt::format("{} {} {} cars, in the first pass", kTrimDone, Today(),
+                                       mark.Int(fmt::format("SELECT COUNT() FROM {0} WHERE CarId IN ({1}) AND "
+                                                            "IsCarInstalled({0}.CarId)", table, kTrimmedCars))));
+    outcome = !wrote ? "; could not write FM4ever-ratings.txt"
+              : trimmed ? "; the trimmed ports' copies, marked done in FM4ever-ratings.txt"
+              : wrote_trim ? "; marked done in FM4ever-ratings.txt, the trimmed ports' copies too"
+                           : fmt::format("; marked done in FM4ever-ratings.txt (the trimmed ports' copies wait: {})",
+                                         trim_after.empty() ? "the mark was not written" : trim_after);
   } else {
     outcome = "; NOT complete, carried on at the next load";
-    if (const SaveFile file = ReadSaveFile(folder); file.bytes && prev > after_id) {
+    if (const SaveFile file = ReadSaveFile(folder); !trimmed && file.bytes && prev > after_id) {
       AppendLine(folder, ProgressLine(Today().c_str(), prev, g_done.load(std::memory_order_relaxed), int32_t(cars),
                                       file.bytes, file.hash));
     }
@@ -1003,10 +1067,10 @@ REX_HOOK_RAW(sub_824236F0) {
     g_screen.pass_ended = true;
     g_last_event = Clock::now();
   }
-  REXLOG_INFO("[ratings] profile load: {} cars checked, {} re-rated (rating changed; {} rows differ in any column, "
+  REXLOG_INFO("[ratings] profile load: {}{} cars checked, {} re-rated (rating changed; {} rows differ in any column, "
               "{} the game had due anyway), {:.2f} s ({} chunks, {} saves on the way{}), change log {} -> {} rows, "
               "profile saving on{}{}",
-              cars, changed, rows_differ, game_due, std::chrono::duration<double>(Clock::now() - start).count(),
+              trimmed ? "the trimmed ports' owned copies: " : "", cars, changed, rows_differ, game_due, std::chrono::duration<double>(Clock::now() - start).count(),
               chunks, saves_between, twice ? "; the game's way" : "", changes_before, changes_after, resume_note,
               outcome);
   // Saved here: the caller's own save is left out (it saves only when this returns 1). Not saved: as the game would.

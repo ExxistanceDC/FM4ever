@@ -1,0 +1,222 @@
+From e666a91a49850bc6e6e886fb79466d6883fff009 Mon Sep 17 00:00:00 2001
+From: FM4ever <fm4ever@localhost>
+Subject: [PATCH] achievements: the unlock state saved by a writer thread of
+ its own
+
+An unlock (XGIUserWriteAchievements, run on the title's calling thread) wrote the whole unlock file, deleted
+the old one and renamed the new one before it returned: a few ms on an SSD, tens with a hard disk or an
+antivirus that scans new files, and the title's game thread waited for it (FM4: a 48 ms hitch when Top Gear
+Bowling's first strike unlocked Kingpin). The save is now queued for a writer thread; unlocks queued while
+it writes go into the next save. SetUnlockSavePath writes a queued save to the old path first, the
+destructor writes what is still queued, and FlushUnlockState() waits for it (the unit tests use it).
+---
+ include/rex/system/achievement_manager.h      | 27 ++++++++-
+ src/system/achievement_manager.cpp            | 58 ++++++++++++++++++-
+ .../unit/system/achievement_manager_test.cpp  | 22 +++++++
+ 3 files changed, 105 insertions(+), 2 deletions(-)
+
+diff --git a/include/rex/system/achievement_manager.h b/include/rex/system/achievement_manager.h
+index ca995dde..e1a31fd3 100644
+--- a/include/rex/system/achievement_manager.h
++++ b/include/rex/system/achievement_manager.h
+@@ -10,12 +10,14 @@
+  */
+ #pragma once
+ 
++#include <condition_variable>
+ #include <cstdint>
+ #include <filesystem>
+ #include <functional>
+ #include <mutex>
+ #include <optional>
+ #include <span>
++#include <thread>
+ #include <unordered_map>
+ #include <vector>
+ 
+@@ -44,6 +46,12 @@ using AchievementCallback = std::function<void(const AchievementEvent&)>;
+ 
+ class AchievementManager {
+  public:
++  AchievementManager() = default;
++  // Writes an unlock state still queued for saving.
++  ~AchievementManager();
++  AchievementManager(const AchievementManager&) = delete;
++  AchievementManager& operator=(const AchievementManager&) = delete;
++
+   // Adds a new achievement or overrides an existing achievement with the same
+   // ID. Intended for startup hooks so recomp-specific metadata can layer over
+   // extracted title metadata.
+@@ -59,7 +67,10 @@ class AchievementManager {
+ 
+   // Unlock persistence and presentation are separate by default. Pass kShow
+   // for a convenience notification, or call ShowAchievementNotification()
+-  // explicitly when title-specific timing is required.
++  // explicitly when title-specific timing is required. The unlock state is
++  // saved by a writer thread of its own: the calling thread (a title's, in
++  // XGIUserWriteAchievements) never waits on the disk. FlushUnlockState()
++  // waits for it.
+   AchievementUnlockResult UnlockAchievement(
+       uint32_t id, AchievementNotification notification = AchievementNotification::kSuppress);
+   bool ShowAchievementNotification(uint32_t id);
+@@ -70,12 +81,18 @@ class AchievementManager {
+   AchievementListenerHandle RegisterNotificationCallback(AchievementCallback callback);
+   void UnregisterCallback(AchievementListenerHandle handle);
+ 
++  // Writes any queued save to the old path first.
+   void SetUnlockSavePath(std::filesystem::path path);
+   void LoadUnlockState();
+   void SaveUnlockState() const;
++  // Blocks until every unlock so far is on disk (or its save has failed).
++  void FlushUnlockState();
+ 
+  private:
+   static uint64_t CurrentFileTime();
++  // The unlock state saved by the writer thread (started on first use).
++  void QueueSave();
++  void SaveWriterMain();
+ 
+   void DispatchCallbacks(
+       const std::unordered_map<AchievementListenerHandle, AchievementCallback>& callbacks,
+@@ -89,6 +106,14 @@ class AchievementManager {
+   std::unordered_map<AchievementListenerHandle, AchievementCallback> unlock_callbacks_;
+   std::unordered_map<AchievementListenerHandle, AchievementCallback> notification_callbacks_;
+   AchievementListenerHandle next_listener_handle_ = 1;
++
++  // The writer thread's queue: a save asked for, one being written, the writer to end.
++  std::mutex save_queue_mutex_;
++  std::condition_variable save_queue_cv_;
++  bool save_pending_ = false;
++  bool save_running_ = false;
++  bool save_stop_ = false;
++  std::thread save_thread_;
+ };
+ 
+ }  // namespace rex::system
+diff --git a/src/system/achievement_manager.cpp b/src/system/achievement_manager.cpp
+index f4e0efd9..043a8535 100644
+--- a/src/system/achievement_manager.cpp
++++ b/src/system/achievement_manager.cpp
+@@ -148,7 +148,9 @@ AchievementUnlockResult AchievementManager::UnlockAchievement(
+   }
+ 
+   REXSYS_INFO("Achievement unlocked: {:08X}", id);
+-  SaveUnlockState();
++  // Off the calling thread: a title unlocks from its game thread, and a file write, delete and
++  // rename (an antivirus scan on close, a hard disk) can hold it up for a frame or more.
++  QueueSave();
+   DispatchCallbacks(unlock_callbacks_, event);
+   if (notification == AchievementNotification::kShow) {
+     DispatchCallbacks(notification_callbacks_, event);
+@@ -210,7 +212,61 @@ void AchievementManager::UnregisterCallback(AchievementListenerHandle handle) {
+   notification_callbacks_.erase(handle);
+ }
+ 
++AchievementManager::~AchievementManager() {
++  {
++    std::lock_guard lock(save_queue_mutex_);
++    save_stop_ = true;
++  }
++  save_queue_cv_.notify_all();
++  if (save_thread_.joinable()) {
++    save_thread_.join();  // after a save still queued
++  }
++}
++
++void AchievementManager::QueueSave() {
++  {
++    std::lock_guard lock(save_queue_mutex_);
++    save_pending_ = true;
++    if (!save_thread_.joinable() && !save_stop_) {
++      save_thread_ = std::thread([this] { SaveWriterMain(); });
++    }
++  }
++  save_queue_cv_.notify_all();
++}
++
++void AchievementManager::SaveWriterMain() {
++  std::unique_lock lock(save_queue_mutex_);
++  for (;;) {
++    save_queue_cv_.wait(lock, [this] { return save_pending_ || save_stop_; });
++    if (!save_pending_) {
++      return;
++    }
++    // Unlocks queued while this one is written are in the next.
++    save_pending_ = false;
++    save_running_ = true;
++    lock.unlock();
++    SaveUnlockState();
++    lock.lock();
++    save_running_ = false;
++    save_queue_cv_.notify_all();
++  }
++}
++
++void AchievementManager::FlushUnlockState() {
++  std::unique_lock lock(save_queue_mutex_);
++  if (!save_thread_.joinable()) {
++    if (save_pending_) {
++      save_pending_ = false;  // the writer never started (stopped): written here
++      lock.unlock();
++      SaveUnlockState();
++    }
++    return;
++  }
++  save_queue_cv_.wait(lock, [this] { return !save_pending_ && !save_running_; });
++}
++
+ void AchievementManager::SetUnlockSavePath(std::filesystem::path path) {
++  FlushUnlockState();  // a queued save belongs to the old path
+   std::lock_guard lock(mutex_);
+   unlock_save_path_ = std::move(path);
+   unlocked_achievements_.clear();
+diff --git a/tests/unit/system/achievement_manager_test.cpp b/tests/unit/system/achievement_manager_test.cpp
+index 3eaaad44..62e0e932 100644
+--- a/tests/unit/system/achievement_manager_test.cpp
++++ b/tests/unit/system/achievement_manager_test.cpp
+@@ -147,6 +147,7 @@ TEST_CASE("achievement unlock state persists across manager instances", "[achiev
+   first.RegisterAchievement(MakeAchievement(1, "One"));
+   first.SetUnlockSavePath(save_path);
+   REQUIRE(first.UnlockAchievement(1) == rex::system::AchievementUnlockResult::kUnlocked);
++  first.FlushUnlockState();  // saved by the writer thread
+   REQUIRE(std::filesystem::exists(save_path));
+   auto unlock_time = first.GetUnlockTime(1);
+   REQUIRE(unlock_time != 0);
+@@ -159,6 +160,26 @@ TEST_CASE("achievement unlock state persists across manager instances", "[achiev
+   CHECK(second.GetUnlockTime(1) == unlock_time);
+ }
+ 
++TEST_CASE("a queued unlock save is written before the manager goes", "[achievements]") {
++  TempDirectory temp("rex_achievement_queued_save");
++  auto save_path = temp.path() / "saves" / "12345678.toml";
++  {
++    rex::system::AchievementManager first;
++    first.RegisterAchievement(MakeAchievement(1, "One"));
++    first.RegisterAchievement(MakeAchievement(2, "Two"));
++    first.SetUnlockSavePath(save_path);
++    REQUIRE(first.UnlockAchievement(1) == rex::system::AchievementUnlockResult::kUnlocked);
++    REQUIRE(first.UnlockAchievement(2) == rex::system::AchievementUnlockResult::kUnlocked);
++  }
++  rex::system::AchievementManager second;
++  second.RegisterAchievement(MakeAchievement(1, "One"));
++  second.RegisterAchievement(MakeAchievement(2, "Two"));
++  second.SetUnlockSavePath(save_path);
++  second.LoadUnlockState();
++  CHECK(second.IsUnlocked(1));
++  CHECK(second.IsUnlocked(2));
++}
++
+ TEST_CASE("achievement unlock saves serialize concurrent writers", "[achievements]") {
+   TempDirectory temp("rex_achievement_concurrent_save");
+   auto save_path = temp.path() / "saves" / "12345678.toml";
+@@ -176,6 +197,7 @@ TEST_CASE("achievement unlock saves serialize concurrent writers", "[achievement
+   for (auto& thread : threads) {
+     thread.join();
+   }
++  manager.FlushUnlockState();
+ 
+   rex::system::AchievementManager reloaded;
+   reloaded.SetUnlockSavePath(save_path);
+-- 
+2.56.0.windows.1
+

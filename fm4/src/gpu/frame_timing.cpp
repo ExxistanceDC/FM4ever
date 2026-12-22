@@ -12,6 +12,9 @@
 #include "app/win32_shim.h"
 #endif
 
+
+
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -102,6 +105,9 @@ REX_HOOK_RAW(sub_822E50F8) {
   const uint32_t before = fm4::aspect::RenderFrame();
   fm4::game::RenderExecuteBegin(queue, index);  // (game\loop_rate.cpp)
   fm4::game::probe::ExecuteBegin(before);       // (game\frame_probe.cpp)
+
+
+
   __imp__sub_822E50F8(ctx, base);
   const bool drawn = frame && fm4::aspect::RenderFrame() != before;
   fm4::game::probe::ExecuteEnd(drawn);
