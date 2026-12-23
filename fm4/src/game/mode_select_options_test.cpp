@@ -253,6 +253,13 @@ void VersionTitleCases() {
   Near("title 16:9 in 16:10 right", c.right, 1265.0f);
   Near("title 16:9 in 16:10 capitals", c.cap_top, 760.0f - 12.0f - 8.91f);
   Expect("title no window: none", !CornerOf(0.0f, 0.0f, 1.0f, cap).ok);
+  // A version of three parts keeps its size; a hotfix's four parts fit the same width, the baseline unmoved.
+  using fm4::title_version::FittedCap;
+  Near("title version of three parts", FittedCap(cap, 81.2f), cap);
+  const float small = FittedCap(cap, 89.8f);
+  Near("title version of four parts", 89.8f * small / cap, 81.0f);
+  Near("title version of four parts, baseline", CornerOf(2560.0f, 1440.0f, 1.0f, small).cap_top + small * 2.0f,
+       1440.0f - 24.0f);
 }
 
 }  // namespace

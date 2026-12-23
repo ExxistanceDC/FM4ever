@@ -1070,12 +1070,26 @@
     {
       "media": "VW_LCESciroccoR_11",
       "split_pieces": false,
-      "rev": 3,
+      "rev": 4,
       "damage_table": "AUD_R8V10_10",
       "damage_why": "(GitHub issue 28): Forza Horizon's own table (1 / 25 / 200 mph, scrape off, PartDropGlobalScalar 0.15, no debris) barely dents a car and drops its mirrors at a touch; FM4's standard response, the R8 V10's, is on 79 % of FM4's own cars. the five FH1 cars on the Veyron's rows too",
       "dents": "sibling",
       "dents_why": "The FM4 sibling is this car's model vertex for vertex; FM4's own words where a vertex sits on one of the same part, made ones elsewhere and throughout when the player's FM4 files lack the sibling's pack ('fall back to made dents')",
-      "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
+      "rev_note": "The panel behind the exhausts is back, and the head and tail lamps are complete from a distance.",
+      "material_map": {
+        "reserved": "reserved"
+      },
+      "material_why": "Forza Horizon names `reserved` (no shader in FM4 or Horizon) on the rear bumper's panel behind the exhausts and a small trim piece at LOD0 and on the head and tail lamp housings at LOD1-4, and the default rule drops it. FM4's own Scirocco R has the same triangles: kept here, named per part below",
+      "part_materials": [
+        {"part": "bumperRa", "from": "reserved", "to": "misc", "files": ["lod0"]},
+        {"part": "body", "from": "reserved", "to": "misc", "files": ["lod0"]},
+        {"part": "headlightL", "from": "reserved", "to": "chrome_2", "files": ["lod1"]},
+        {"part": "headlightR", "from": "reserved", "to": "chrome_2", "files": ["lod1"]},
+        {"part": "taillightL", "from": "reserved", "to": "chrome_2", "files": ["lod1"]},
+        {"part": "taillightR", "from": "reserved", "to": "chrome_2", "files": ["lod1"]},
+        {"part": "bumperRc", "from": "reserved", "to": "body", "files": ["lod1"]}
+      ],
+      "part_materials_why": "FM4's own Scirocco R's (car pack 25) material on the same triangles, part by part",
       "name": "2011 Volkswagen Scirocco R LCE",
       "source": "dlc",
       "horizon_pack": "38776C61",
@@ -1104,12 +1118,24 @@
     {
       "media": "FOR_LCESVTRaptor_12",
       "split_pieces": false,
-      "rev": 3,
+      "rev": 4,
       "damage_table": "AUD_R8V10_10",
       "damage_why": "(GitHub issue 28): Forza Horizon's own table (1 / 25 / 200 mph, scrape off, PartDropGlobalScalar 0.15, no debris) barely dents a car and drops its mirrors at a touch; FM4's standard response, the R8 V10's, is on 79 % of FM4's own cars. the five FH1 cars on the Veyron's rows too",
       "dents": "sibling",
       "dents_why": "The FM4 sibling is this car's model vertex for vertex; FM4's own words where a vertex sits on one of the same part, made ones elsewhere and throughout when the player's FM4 files lack the sibling's pack ('fall back to made dents')",
-      "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
+      "rev_note": "The side steps and the rear wing upgrades are complete, and the truck stands on the ground in its car select picture.",
+      "material_map": {
+        "reserved": "reserved"
+      },
+      "material_why": "Forza Horizon's Raptors, its disc one included, name `reserved` (no shader in FM4 or Horizon) on the side steps' bars at every LOD and on parts of the three optional rear wings, and the default rule drops it, so the bars were gone and only their brackets were drawn. FM4's own Raptor has the same triangles as plastic2, and as chrome on the body's radio mast and small trim, the stock tailgate (LOD0) and the cockpit's a_pillar: kept here, named per part below",
+      "part_materials": [
+        {"part": "body", "from": "reserved", "to": "chrome", "files": ["lod0"]},
+        {"part": "body", "from": "reserved", "to": "chrome", "files": ["lod1"], "lods": [1, 2, 3]},
+        {"part": "winga", "from": "reserved", "to": "chrome", "files": ["lod0"]},
+        {"part": "a_pillar", "from": "reserved", "to": "chrome", "files": ["cockpit"]},
+        {"part": "*", "from": "reserved", "to": "plastic2", "files": ["lod0", "lod1", "cockpit"]}
+      ],
+      "part_materials_why": "FM4's own SVT Raptor's (car pack 26) material on the same triangles, part by part",
       "name": "2011 Ford F-150 SVT Raptor LCE",
       "source": "dlc",
       "horizon_pack": "38776C61",
@@ -1133,7 +1159,9 @@
         "IDS_DisplayName_1585_FH",
         "IDS_ModelShort_1585_FH"
       ],
-      "install": true
+      "install": true,
+      "thumb_cam_from": 1460,
+      "thumb_cam_why": "FM4's own SVT Raptor (car pack 26, the sibling), as the Halo Edition: its entries for both views (fov 16.04 / 17.32 instead of 14.29 / 16.38)"
     },
     {
       "media": "MIT_LCELancerEvoXGSR_08",
@@ -1679,12 +1707,24 @@
     {
       "media": "FOR_SVTRaptorHALO_12",
       "split_pieces": false,
-      "rev": 3,
+      "rev": 4,
       "damage_table": "AUD_R8V10_10",
       "damage_why": "(GitHub issue 28): Forza Horizon's own table (1 / 25 / 200 mph, scrape off, PartDropGlobalScalar 0.15, no debris) barely dents a car and drops its mirrors at a touch; FM4's standard response, the R8 V10's, is on 79 % of FM4's own cars. the five FH1 cars on the Veyron's rows too",
       "dents": "sibling",
       "dents_why": "The FM4 sibling is this car's model vertex for vertex; FM4's own words where a vertex sits on one of the same part, made ones elsewhere and throughout when the player's FM4 files lack the sibling's pack ('fall back to made dents')",
-      "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
+      "rev_note": "The side steps and the rear wing upgrades are complete.",
+      "material_map": {
+        "reserved": "reserved"
+      },
+      "material_why": "Forza Horizon's Raptors, its disc one included, name `reserved` (no shader in FM4 or Horizon) on the side steps' bars at every LOD and on parts of the three optional rear wings, and the default rule drops it, so the bars were gone and only their brackets were drawn. FM4's own Raptor has the same triangles as plastic2, and as chrome on the body's radio mast and small trim, the stock tailgate (LOD0) and the cockpit's a_pillar: kept here, named per part below",
+      "part_materials": [
+        {"part": "body", "from": "reserved", "to": "chrome", "files": ["lod0"]},
+        {"part": "body", "from": "reserved", "to": "chrome", "files": ["lod1"], "lods": [1, 2, 3]},
+        {"part": "winga", "from": "reserved", "to": "chrome", "files": ["lod0"]},
+        {"part": "a_pillar", "from": "reserved", "to": "chrome", "files": ["cockpit"]},
+        {"part": "*", "from": "reserved", "to": "plastic2", "files": ["lod0", "lod1", "cockpit"]}
+      ],
+      "part_materials_why": "FM4's own SVT Raptor's (car pack 26) material on the same triangles, part by part",
       "name": "2011 Ford F-150 SVT Raptor: Halo Edition",
       "source": "dlc",
       "horizon_pack": "BC6F8A24",

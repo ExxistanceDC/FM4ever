@@ -17,6 +17,9 @@ namespace fm4::title_version {
 
 inline constexpr float kTitleVersionRight = 15.0f;
 inline constexpr float kTitleVersionUp = 12.0f;
+// The widest text the corner takes at full size, in units, and the width a wider one is drawn at: "FM4ever 0.7.9" is
+// 81 units, and a hotfix's fourth part (0.7.9.1, 90 units) ran into the car panel's white edge.
+inline constexpr float kTitleVersionWidest = 84.0f, kTitleVersionFitted = 81.0f;
 
 // Window pixels: the scale (pixels per unit), the ink's right end and the capitals' top.
 struct Corner {
@@ -24,6 +27,11 @@ struct Corner {
   float s = 0.0f;
   float right = 0.0f, cap_top = 0.0f;
 };
+
+// The capitals' height for a text `width` units wide at `cap`: `cap` itself where it fits the corner, else smaller.
+inline float FittedCap(float cap, float width) {
+  return width > kTitleVersionWidest ? cap * kTitleVersionFitted / width : cap;
+}
 
 // `k` the title's factor (1 at 16:9; below 16:9 none), `cap` the face's capitals' height in units.
 inline Corner CornerOf(float display_w, float display_h, float k, float cap) {

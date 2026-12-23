@@ -24,26 +24,34 @@
 // The bigger streaming pool (base port). In the recompilation only physical allocations take
 // from the 512 MB (the SDK keeps the virtual heaps 0x00000000 / 0x40000000 apart, and the system's
 // share is not reserved): in a race 390 MB are in use and 121.9 MB are free in one run [V, in game,
-// fm4_debug_guest_memory]. streamsize grows by kStreamExtraMb, 100 MB (x 1.08 = 108 MB), so the
-// pregame / streaming region is 241.9 MB instead of 133.9 and the race's streamingGPU heap is that less
-// the track's streamingCPU (New York 231.4 MB instead of 123.5; the front end's pregame heap grows with
-// it, as it shares the memory); about 14 MB of physical memory stay free.
+// fm4_debug_guest_memory]. streamsize grows by kStreamExtraMb, 72 MB (x 1.08 = 77.8 MB), so the
+// pregame / streaming region is 211.7 MB instead of 133.9 and the race's streamingGPU heap is that less
+// the track's streamingCPU (New York 201.2 MB instead of 123.5; the front end's pregame heap grows with
+// it, as it shares the memory).
 //   - 72 MB: FM3's New York with its full texture lists (up to 91.5 MB a section)
 //     peaks at 167-173 MB, no failed allocation (with the old pool the lists had to be cut to 28 MB a
 //     section: 116.8 MB peak); FM4's own tracks peak where they did and lose their occasional
 //     fragmentation failures (stock Le Mans: two 0.5 MB track textures at the old size).
-//   - 100 MB (D): ported tracks with denser sections (1,400 models /
-//     3,000 instances) filled the 72 MB pool to within 7 MB at their
-//     busiest section; 28 MB more streamsize gives the pool 30.2 MB
-//     more and leaves about 14 MB of the 44 MB that were free.
-// Every other heap keeps its size; stock tracks peak where they did (the game sizes nothing from the
-// pool, a bigger heap only removes failures).
+//   - 100 MB: for ported tracks with denser sections; it left 14 MB of
+//     physical memory free, too little for a 16-car race (below). A test run sets that size with
+//     fm4_debug_stream_pool_extra_mb=100 and fm4_debug_fixed_pool_extra_mb=0.
+// Stock tracks peak where they did (the game sizes nothing from the pool, a bigger heap only removes
+// failures).
+//
+// The bigger fixed GPU heap (base port). A race's cars load into nuiGPU, then fixedGPU; when both are
+// full, XMemAlloc takes loose physical memory, a 4 KB page or more for every block (most are 1-2 KB). A
+// 16-car race fills both and takes 26-45 MB loose [V, in game]: with 14 MB free it ran out and the game
+// stopped as the race view started; with 44 MB free it still came down to 4 MB, one request refused.
+// d3dfixedsize grows by kFixedExtraMb, 24 MB, where the same blocks cost their own size; about 20 MB of
+// physical memory stay free for the rest. The other heaps keep
+// their sizes.
 //
 // fm4_debug_guest_memory (test runs) logs the set-up, every final allocation failure (sub_822B1850 /
 // sub_82AAB950 returning 0, with tag, size and caller; not XMemAlloc's first try, which falls back by
 // itself) and, every fm4_debug_guest_memory_period seconds, the twelve heaps and the physical memory in
 // use. fm4_debug_pvs_section_file moves the visibility section (a fly-through streams the whole lap
-// with the car standing), fm4_debug_stream_pool_extra_mb sets the pool for A/B runs.
+// with the car standing), fm4_debug_stream_pool_extra_mb and fm4_debug_fixed_pool_extra_mb set the two
+// sizes for A/B runs.
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -80,6 +88,9 @@ FM4_DEV_CVAR_STRING(fm4_debug_pvs_section_file, "", "FM4",
 FM4_DEV_CVAR_INT32(fm4_debug_stream_pool_extra_mb, -1, "FM4",
                    "Test runs: megabytes added to the streaming pool (streamsize) instead of the "
                    "built-in amount; -1 = built in, 0 = the Xbox 360's 124 MB");
+FM4_DEV_CVAR_INT32(fm4_debug_fixed_pool_extra_mb, -1, "FM4",
+                   "Test runs: megabytes added to the fixed GPU heap (d3dfixedsize) instead of the "
+                   "built-in amount; -1 = built in, 0 = the Xbox 360's 116 MB");
 FM4_DEV_CVAR_INT32(fm4_debug_guest_memory_period, 15, "FM4",
                    "Test runs, with fm4_debug_guest_memory: seconds between heap reports");
 
@@ -99,7 +110,8 @@ namespace {
 constexpr uint32_t kParams = 0x82DC4570;      // CForzaCommandLineParameters
 constexpr uint32_t kCategories = 0x82D9B910;  // 6 x 0x22C
 constexpr uint32_t kCategorySize = 0x22C;
-constexpr int32_t kStreamExtraMb = 100;  // 72; D: 100 (see the top of the file)
+constexpr int32_t kStreamExtraMb = 72;  // see the top of the file
+constexpr int32_t kFixedExtraMb = 24;
 
 uint32_t Load32(const uint8_t* base, uint32_t a) { return rex::memory::load_and_swap<uint32_t>(base + a); }
 float LoadF(const uint8_t* base, uint32_t a) { return rex::memory::load_and_swap<float>(base + a); }
@@ -266,18 +278,19 @@ void StartReporter() {
 }  // namespace
 
 // CForzaCommandLineParameters' constructor sets the defaults the heap set-up reads (sub_823EA4A0:
-// streamsize +0x668 = 0x07C00000, 124 MB). The pool grows by kStreamExtraMb (see the top of the file).
+// streamsize +0x668 = 0x07C00000, 124 MB; d3dfixedsize +0x688, 116 MB). The pool grows by kStreamExtraMb
+// and the fixed GPU heap by kFixedExtraMb (see the top of the file).
 REX_HOOK_RAW(sub_823EA4A0) {
   const uint32_t params = ctx.r3.u32;
   __imp__sub_823EA4A0(ctx, base);
   fm4::title_skip::OnParams(base, params);  // Disablesplashintro
   fm4::ai_field_probe::OnParams(base, params);  // The field-size probe (development build)
-  int32_t extra = REXCVAR_GET(fm4_debug_stream_pool_extra_mb);
-  if (extra < 0) extra = kStreamExtraMb;
-  if (extra > 0) {
-    const uint32_t size = Load32(base, params + 0x668);
-    rex::memory::store_and_swap<uint32_t>(base + params + 0x668, size + (static_cast<uint32_t>(extra) << 20));
-  }
+  const auto grow = [&](uint32_t offset, int32_t test_mb, int32_t built_in_mb) {
+    const uint32_t extra = static_cast<uint32_t>(test_mb < 0 ? built_in_mb : test_mb) << 20;
+    if (extra) rex::memory::store_and_swap<uint32_t>(base + params + offset, Load32(base, params + offset) + extra);
+  };
+  grow(0x668, REXCVAR_GET(fm4_debug_stream_pool_extra_mb), kStreamExtraMb);
+  grow(0x688, REXCVAR_GET(fm4_debug_fixed_pool_extra_mb), kFixedExtraMb);
 }
 
 // sub_826D1E78: the heap set-up at start-up (see the top of the file).

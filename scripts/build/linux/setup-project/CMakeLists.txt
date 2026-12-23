@@ -15,13 +15,18 @@ get_filename_component(_fm4_repo_root ${CMAKE_CURRENT_SOURCE_DIR}/../../../.. AB
 # FM4ever's one version: read from fm4\CMakeLists.txt, so there is still one place for it.
 file(STRINGS ${_fm4_repo_root}/fm4/CMakeLists.txt _fm4_version_line REGEX "^set\\(FM4EVER_VERSION [0-9.]+\\)")
 string(REGEX REPLACE "^set\\(FM4EVER_VERSION ([0-9.]+)\\)$" "\\1" FM4EVER_VERSION "${_fm4_version_line}")
-if(NOT FM4EVER_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
+if(NOT FM4EVER_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+(\\.[0-9]+)?$")
     message(FATAL_ERROR "no FM4EVER_VERSION in fm4/CMakeLists.txt")
 endif()
 string(REPLACE "." ";" _fm4ever_parts "${FM4EVER_VERSION}")
 list(GET _fm4ever_parts 0 FM4EVER_VERSION_MAJOR)
 list(GET _fm4ever_parts 1 FM4EVER_VERSION_MINOR)
 list(GET _fm4ever_parts 2 FM4EVER_VERSION_PATCH)
+list(LENGTH _fm4ever_parts _fm4ever_part_count)
+set(FM4EVER_VERSION_TWEAK 0)
+if(_fm4ever_part_count GREATER 3)
+    list(GET _fm4ever_parts 3 FM4EVER_VERSION_TWEAK)
+endif()
 
 # The end-user flavour of setup: no development test hooks.
 option(FM4EVER_DEV_TOOLS "Setup's development test hooks" OFF)

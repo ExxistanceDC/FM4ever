@@ -1140,7 +1140,8 @@ def _model_kind(name):
 
 
 # Registry part_materials [{"part": name or "*", "from": material, "to": material, "files":
-# [lod0|lod1|cockpit]}]: one part's subsections of one material renamed in the named model files (the
+# [lod0|lod1|cockpit], "lods": [n, ...] (optional: those LODs only)}], applied in order, so a later "*"
+# takes what is left: one part's subsections of one material renamed in the named model files (the
 # Escalade '12's right fog lens is a tail_light subsection of the stock front bumper: lit with the
 # brakes, as in Forza Horizon; the NSX race cars' cockpit carbon_fiber, FM4's NSX carbon_fiber_no_env).
 # Registry uv_windows [{"part", "material", "from": [u0, v0, u1, v1], "to": [...]}]: that part's
@@ -1168,7 +1169,7 @@ def apply_part_materials(args, models, rep, known):
                 if r["part"] not in ("*", p.name):
                     continue
                 for s in p.subs:
-                    if s.material == r["from"]:
+                    if s.material == r["from"] and s.lod in r.get("lods", (s.lod,)):
                         s.material = r["to"]
                         changed[f"{p.name}/{r['from']} -> {r['to']} LOD{s.lod}"] += 1
         if changed:
@@ -1198,6 +1199,8 @@ def apply_part_materials(args, models, rep, known):
         if changed:
             d = c.to_bytes()
             for prob in carbin.check(carbin.Carbin.parse(d), strict_rev=carbin.FM4, known_materials=known):
+                if args.allow_unknown_materials and "unknown to FM4" in prob:
+                    continue                       # kept on purpose, warned about at conversion (convert_models)
                 raise SystemExit(f"{name}: part_materials / uv_windows fail the FM4 checks: {prob}")
             out[name] = d
             log(rep, f"  {name}: " + "; ".join(f"{k} ({n})" for k, n in sorted(changed.items()))

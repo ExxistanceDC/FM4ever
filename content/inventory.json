@@ -7291,8 +7291,8 @@
    "other_sources": [
     "fh1.dlc.b75175be"
    ],
-   "rev": 3,
-   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
+   "rev": 4,
+   "rev_note": "The panel behind the exhausts is back, and the head and tail lamps are complete from a distance.",
    "fm4_bank_needs": [
     {
      "sibling": "VW_SciroccoR_11",
@@ -7312,8 +7312,8 @@
    "other_sources": [
     "fh1.dlc.b75175be"
    ],
-   "rev": 3,
-   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
+   "rev": 4,
+   "rev_note": "The side steps and the rear wing upgrades are complete, and the truck stands on the ground in its car select picture.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_69Z28_Int.fsb",
@@ -7561,8 +7561,8 @@
    "source": "fh1.dlc.bc6f8a24",
    "install_default": true,
    "package": "4d53091048000659",
-   "rev": 3,
-   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
+   "rev": 4,
+   "rev_note": "The side steps and the rear wing upgrades are complete.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_69Z28_Int.fsb",

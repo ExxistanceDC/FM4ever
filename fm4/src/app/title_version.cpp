@@ -63,7 +63,7 @@ class Tag final : public rex::ui::ImGuiDialog {
     const ImVec2 display = io.DisplaySize;
     // The title's factor once its car panels have wide art (quit_dialog's B row's rule).
     const float k = fm4::gpu::TitlePanelReach() > 0.0f ? fm4::aspect::TitleFactor() : 1.0f;
-    const Corner c = CornerOf(display.x, display.y, k, look::CapOf(look::Face::kLabel));
+    Corner c = CornerOf(display.x, display.y, k, look::CapOf(look::Face::kLabel));
     if (!c.ok) {
       if (!logged_) {
         logged_ = true;
@@ -84,7 +84,13 @@ class Tag final : public rex::ui::ImGuiDialog {
     ImDrawList* draw = ImGui::GetWindowDrawList();
     art_.BeginFrame(c.s);
     const ImU32 colour = (kGrey & 0x00FFFFFFu) | (ImU32(255.0f * alpha + 0.5f) << IM_COL32_A_SHIFT);
-    art_.Text(draw, look::Face::kLabel, version_text::Short(), c.right, c.cap_top, colour, 1.0f);
+    // A longer version than the corner takes (a hotfix's fourth part) is drawn a little smaller, on the same baseline.
+    constexpr game_font::Face kFace = game_font::Face::kB;  // look::Face::kLabel's
+    const char* text = version_text::Short();
+    const float full = look::CapOf(look::Face::kLabel);
+    const float cap = FittedCap(full, art_.WidthAt(kFace, full, text) / c.s);
+    if (cap < full) c = CornerOf(display.x, display.y, k, cap);
+    art_.TextAt(draw, kFace, cap, text, c.right, c.cap_top, colour, 1.0f);
     art_.Capture(draw, display);
     ImGui::End();
     if (!logged_ && alpha >= 1.0f) {

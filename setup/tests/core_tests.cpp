@@ -8466,6 +8466,8 @@ int main(int argc, char** argv) {
     Check(CompareVersions("0.4.10", "0.4.10", &ok) == 0 && ok, "update: the same version");
     Check(CompareVersions("0.4", "0.4.0", &ok) == 0 && ok, "update: 0.4 == 0.4.0");
     Check(CompareVersions("0.4.9", "0.4.10", &ok) == -1 && ok, "update: older");
+    Check(CompareVersions("0.7.9.1", "0.7.9", &ok) == 1 && ok, "update: a hotfix's fourth part is newer");
+    Check(CompareVersions("0.8.0", "0.7.9.1", &ok) == 1 && ok, "update: the next version is newer than a hotfix");
     // The first public release after the 0.4.x tester builds: newer than the last of them, the tag's "v0.7.0" too.
     Check(CompareVersions("0.7.0", "0.4.12", &ok) == 1 && ok, "update: 0.7.0 is newer than 0.4.12");
     Check(CompareVersions("v0.7.0", "0.4.12", &ok) == 1 && ok && CompareVersions("0.7", "0.7.0", &ok) == 0 && ok,

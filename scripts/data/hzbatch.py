@@ -116,7 +116,9 @@ cleared on those parts in the LOD1-5 body model, so they cast the race sun shado
 mode (hzcar.shadow_parts); unset, nothing changes. Any entry may carry `part_uv` {part: {material:
 [u, v]}} (with `part_uv_why`): one part's subsections of one material drawn with that one texel of
 their sheet, in every body model (hzcar.part_uv); unset, nothing changes. `part_materials` [{"part",
-"from", "to", "files"}] renames one part's subsections of one material in the named model files;
+"from", "to", "files", "lods"}] renames one part's subsections of one material in the named model
+files (and, with `lods`, at those LODs only), the entries in order; a source material the default map
+drops is kept for it by a `material_map` of its name to itself (the F-150 Raptors' `reserved`);
 `uv_windows` [{"part", "material", "from", "to"}] maps that part's triangles inside one UV rectangle
 onto another (a subsection of their own); `shader_drop` [blocks] removes shadersettings.xml blocks
 (hzcar.apply_part_materials / shader_drop; each with its `_why`). Every build warns about a

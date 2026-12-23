@@ -16,11 +16,17 @@ endif()
 # all take it from here. Three parts, major.minor.patch (the Windows version resources need them). The
 # tester builds ran 0.4.x up to 0.4.12; the first public release is 0.7.0. Bump
 # it before each release.
-set(FM4EVER_VERSION 0.7.9)
+# A hotfix may have a fourth part (0.7.9.1), the Windows version resources' fourth number.
+set(FM4EVER_VERSION 0.7.9.1)
 string(REPLACE "." ";" _fm4ever_parts "${FM4EVER_VERSION}")
 list(GET _fm4ever_parts 0 FM4EVER_VERSION_MAJOR)
 list(GET _fm4ever_parts 1 FM4EVER_VERSION_MINOR)
 list(GET _fm4ever_parts 2 FM4EVER_VERSION_PATCH)
+list(LENGTH _fm4ever_parts _fm4ever_part_count)
+set(FM4EVER_VERSION_TWEAK 0)
+if(_fm4ever_part_count GREATER 3)
+    list(GET _fm4ever_parts 3 FM4EVER_VERSION_TWEAK)
+endif()
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
