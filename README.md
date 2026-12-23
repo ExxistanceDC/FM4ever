@@ -468,6 +468,11 @@ trademarks of their respective owners.
 <summary>Version history</summary>
 <br>
 
+**Version 0.7.9.1 (12/22/2026)**
+- Races with 16 cars no longer crash the game while loading, as they could since 0.7.9 on Sidewinder Proving Grounds
+- Forza Horizon's two Ford F-150 SVT Raptors, the Limited Collector's Edition and the Halo Edition, have their side steps back, and their rear wing upgrades are no longer missing parts. The Limited Collector's Edition no longer floats in its car select picture. Setup offers to update the cars
+- Volkswagen Scirocco R Limited Collector's Edition: the panel behind the exhausts is back. Setup offers to update the car
+
 **Version 0.7.9 (12/22/2026)**
 
 *New*
