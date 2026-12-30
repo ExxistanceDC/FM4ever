@@ -317,7 +317,7 @@ The plan is periodic "car packs" like this one, every month or so, giving player
 | Forza Horizon 2 (Xbox 360 version) | 15 cars |
 | Forza Horizon 2 Presents Fast & Furious (Xbox 360 version) | 9 cars |
 | Forza Motorsport (2005) | Tokyo Circuit |
-| Forza Motorsport (2023) (Steam) | The Mid-engine Madness car pack: 7 cars |
+| Forza Motorsport (2023) (Steam) | 2 car packs, 14 cars: Mid-engine Madness and Hypercar Royalty |
 
 <details>
 <summary>Every supported disc and pack</summary>
@@ -443,6 +443,7 @@ and can't include, and what you agree to when you send one.
 
 - **Special Thanks**
 	- BlackBirdOsaka's FM4 Disc 3 mod
+	- The maintainer of OEMColorDB (oemcolordb.vercel.app), for the car paint database used to check paint names
 	- See Third Party Notices for all the various open source software to which others have so graciously devoted their time and talent, without which this project would not be possible.
 
 ## License
@@ -467,6 +468,32 @@ trademarks of their respective owners.
 <details>
 <summary>Version history</summary>
 <br>
+
+**Version 0.8.0 (12/30/2026)**
+
+*New*
+- New car pack, Hypercar Royalty: the 2014 Porsche 918 Spyder, 2016 Lamborghini Centenario LP 770-4, 2018 McLaren Senna, 2019 Bugatti Divo, 2020 Koenigsegg Jesko, 2022 Gordon Murray Automotive T.50 and 2023 Aston Martin Valkyrie. Setup converts them from your Forza Motorsport (2023) install
+- New driver view: cycling through the camera button will show a new cockpit view without the steering wheel, with the camera closer to the gauges (similar to FM2023). It also works in split screen and replays
+- Tougher AI: AI DRIVER BEHAVIOR on the GAMEPLAY page adds TO THE END, HARDER and UNBEATABLE, for career and Quick Race. With TO THE END no AI driver is held back, HARDER makes every driver faster and their cars stronger, and UNBEATABLE also puts every driver at Pro level. ORIGINAL is the default
+- Toast message added to the Mode Select section that a new FM4ever version is out (only for users who opted-in to check for updates in Setup)
+
+*Improvements*
+- MOTION BLUR now has four choices: OFF, RACES ONLY, REPLAYS ONLY and ON. OFF now also keeps the road sharp in races, and the blur no longer disappears while you look around with the mouse
+- When a ported car or track can't be converted because one of your Forza Motorsport 4 files is missing or changed, Setup names the file and tells you how to put it back
+- The dash display and shift lights now work in the three Ferrari 550 GTS race cars and the #008 Aston Martin DBR9
+
+*Fixes*
+- With CAR DETAIL above DEFAULT, a car with vinyls keeps its cockpit and its detailed model after a hit. Before, the cockpit went black
+- The roll cages and other bare metal in the cockpits of the Forza Motorsport 3 cars are no longer too bright in tunnels and shade, and light car interiors no longer glow when seen from outside in races
+- Racing wheels: force feedback no longer pulls the wheel the way you're steering at speed, it now pulls back toward the center. If you reversed the force in your wheel's own software, turn that off again
+- Logitech G29: the throttle and clutch pedals are no longer swapped on Windows
+- Linux and Steam Deck: custom liveries no longer lose some of their decals, and Setup now accepts NVIDIA's DLSS file
+- Paint shop: racing stripes and lettering always follow the manufacturer color you pick. On some cars they could keep the wrong color or disappear
+- Tokyo Circuit: the rear-view mirror shows the whole scene again. Setup offers to update the track
+- A changed Forza Motorsport 4 car pack no longer stops the career races from getting your other new cars as opponents
+- The driver now sits properly in the seat, seen from outside, on 13 Forza Motorsport 3 cars, including the Audi R8s, both Saleen S7Rs and the No. 25 and No. 35 Supras. Setup offers to update the cars
+- Original game bugs on Forza Motorsport 4's own cars, fixed by Setup on your PC: exhaust tips, meshes, side markers and paint with upgrade bumpers on the Honda and Acura Integra Type R, Mazdaspeed Familia, Mazda MX-5 Miata '94, Mitsubishi FTO, Nissan Silvias, Skyline GT-R V-Spec '97 and 350GT, Infiniti G35, Suzuki SX4, and VW Golf GTI and Scirocco GT, the brakes of the VW Bora V6 and Golf R32, the interior colors of the Ferrari F50, 360 Modena and F355 Challenge and the Lamborghini Murcielago '05, the Bugatti Veyron's exhaust, and the Plymouth GTX's air filter
+- Porsche Boxster S '03: the dent in the stock rear bumper's license plate recess is gone. Setup offers to update the car
 
 **Version 0.7.9.1 (12/22/2026)**
 - Races with 16 cars no longer crash the game while loading, as they could since 0.7.9 on Sidewinder Proving Grounds
