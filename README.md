@@ -111,6 +111,8 @@ Every unique car from Forza Motorsport 3, Forza Horizon, and Forza Horizon 2—a
 dealership. DLC cars and ported cars also show
 up as opponents in career events. (Of course, you can just have the stock FM4 experience as well.)
 
+See every car and where it comes from in the [Car List](CARS.md).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="media/800cars-dark.png">
@@ -269,6 +271,7 @@ FM4ever launches with the **Mid-engine Madness** car pack, giving players the ab
 - 2023 Lotus Emira 
 
 The plan is periodic "car packs" like this one, every month or so, giving players the ability to race and tune ever more new-to-FM4 cars.
+See all the packs so far in [Car Packs](CAR-PACKS.md).
 
 <img src="media/car-pack-1.png" alt="The Mid-engine Madness car pack: Porsche Cayman GTS, Acura NSX, Alpine A110, Lamborghini Huracán Performante, Chevrolet Corvette Stingray, Mercedes-AMG ONE and Lotus Emira" width="800">
 

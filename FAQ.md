@@ -18,6 +18,10 @@ Not currently, but it's a potential roadmap item. What would come back online fi
 Not really, but it's recommended for the full FM4ever experience. Everything beyond FM4's discs and title update is optional. Each game or pack you add brings its cars or
 tracks; anything you don't add is simply left out. See the [optional content list](README.md#optional-content).
 
+**Which cars are in FM4ever?**
+See the [Car List](CARS.md). It has every car by manufacturer and year, with the game each one comes from. The packs of
+newer cars are in [Car Packs](CAR-PACKS.md).
+
 **How do the Forza Motorsport (2023) cars work?**
 If you own Forza Motorsport (2023) on Steam, Setup reads the cars for each FM4ever car pack straight from your
 install. You don't need to have unlocked those cars in FM2023.
