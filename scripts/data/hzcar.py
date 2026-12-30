@@ -225,6 +225,60 @@ def hands_placement(text, args, rep):
     return text
 
 
+DRIVER_SEAT = {"butt_lod0": "ButtOffsetLOD0", "butt": "ButtOffset", "lean": "BodyLean", "scale": "BodyScale"}
+# <Driver Version="6">'s three vectors for the player's car; the game reads them from version 6 on (sub_8290F120)
+DRIVER_LOD0 = "".join(f' {name}.{a}="0.000000"' for name in ("ButtOffsetLOD0", "LeftHandOffsetLOD0", "RightHandOffsetLOD0")
+                      for a in "xyzw")
+# a carattribs.xml for a car without one: <Driver> alone, at the values the game starts from (sub_82910DB0); it keeps its
+# own value for everything a file does not name
+DRIVER_ONLY = (
+    '\r\n<CarAttributes Version="17">\r\n  <Driver Version="6" BodyLean="0.000000"'
+    + "".join(f' ButtOffset.{a}="0.000000"' for a in "xyzw") + ' BodyScale="1.000000"'
+    + "".join(f' {name}.{a}="0.000000"' for name in ("LeftHandOffset", "RightHandOffset", "ShifterOffset", "HandBrakeOffset")
+              for a in "xyzw")
+    + ' HasPaddleShifter="0" HasNoHandBrake="0" ForwardAccelerationScale="0.500000" LateralAccelerationScale="1.000000"'
+    ' IKGuideScale.x="2.000000" IKGuideScale.y="1.000000" IKGuideScale.z="-2.000000" IKGuideScale.w="0.000000"'
+    ' IKGuideTranslation.x="0.000000" IKGuideTranslation.y="-0.500000" IKGuideTranslation.z="0.000000"'
+    ' IKGuideTranslation.w="0.000000"' + DRIVER_LOD0 + "/>\r\n</CarAttributes>")
+
+
+def driver_seat(text, args, rep):
+    """carattribs with the registry's place of the driver seen from outside (driver_seat): <Driver>
+    ButtOffsetLOD0 (butt_lod0: the player's car, on the cockpit file's hip point), ButtOffset
+    (butt: every other car, on the body file's), BodyLean (radians back) and BodyScale. FM4
+    reads the four for its third-person driver alone: no camera, cockpit hand or countdown shot
+    uses them. Only the given values are written, every other character is kept; unset, the text
+    is returned unchanged. butt_lod0 on a <Driver Version="5">, which has no vectors for the
+    player's car: raised to version 6 with the three at 0, what the game uses without them."""
+    if not getattr(args, "driver_seat", None):
+        return text
+    want = json.loads(args.driver_seat)
+    if not want or set(want) - set(DRIVER_SEAT):
+        raise SystemExit(f"driver_seat: takes {', '.join(DRIVER_SEAT)}, not {', '.join(sorted(want)) or 'nothing'}")
+    el = re.findall(r"<Driver\b[^>]*>", text)
+    if len(el) != 1:
+        raise SystemExit(f"driver_seat: carattribs.xml has {len(el)} <Driver> elements, expected 1")
+    new = el[0]
+    if "butt_lod0" in want and "LOD0" not in new and re.search(r'<Driver Version="5"', new):
+        new = re.sub(r"\s*/>$", lambda _: DRIVER_LOD0 + "/>", new.replace('<Driver Version="5"', '<Driver Version="6"', 1))
+        log(rep, "  carattribs: <Driver> version 5 -> 6, the vectors for the player's car added at 0")
+    for key, name in DRIVER_SEAT.items():
+        if key not in want:
+            continue
+        pairs = [(name, want[key])]
+        if key.startswith("butt"):
+            if len(want[key]) != 3:
+                raise SystemExit(f"driver_seat: {key} takes x, y, z")
+            pairs = list(zip((name + ".x", name + ".y", name + ".z"), want[key]))
+        for attr, v in pairs:
+            new, n = re.subn(rf'(?<![\w.]){re.escape(attr)}="[^"]*"', f'{attr}="{float(v):.6f}"', new)
+            if n != 1:
+                raise SystemExit(f"driver_seat: <Driver> has {n} {attr}, expected 1")
+    log(rep, "  carattribs: the driver seen from outside, " + ", ".join(
+        f"{DRIVER_SEAT[k]} {want[k]}" for k in DRIVER_SEAT if k in want) + " (registry driver_seat)")
+    return text.replace(el[0], new)
+
+
 DAMAGE_TAGS = (r"<DamageScrape\b[^>]*/>", r"<PartDropGlobalScalar\b[^>]*/>")
 CAR_DEBRIS = r"<CarDebris\s*/>|<CarDebris>.*?</CarDebris>"
 
@@ -1141,12 +1195,15 @@ def _model_kind(name):
 
 # Registry part_materials [{"part": name or "*", "from": material, "to": material, "files":
 # [lod0|lod1|cockpit], "lods": [n, ...] (optional: those LODs only)}], applied in order, so a later "*"
-# takes what is left: one part's subsections of one material renamed in the named model files (the
-# Escalade '12's right fog lens is a tail_light subsection of the stock front bumper: lit with the
-# brakes, as in Forza Horizon; the NSX race cars' cockpit carbon_fiber, FM4's NSX carbon_fiber_no_env).
-# Registry uv_windows [{"part", "material", "from": [u0, v0, u1, v1], "to": [...]}]: that part's
-# triangles of that material whose UV centroid lies in `from` moved to a subsection of their own whose
-# UV transform maps `from` onto `to`, in every body file (mapped onto the band's plain carbon rows).
+# takes what is left With "split" {"count": n, "<material>": [[first, last], ...], ...}: a subsection of n
+# triangles in which the source merged several materials; those triangles (their numbers in drawing order,
+# degenerate ones not counted) go to subsections of their own in the named materials, the rest gets "to".
+# Another count: left as it is, with a warning. One part's subsections of one material renamed in the named
+# model files (the Escalade '12's right fog lens is a tail_light subsection of the stock front bumper: lit
+# with the brakes, as in Forza Horizon; the NSX race cars' cockpit carbon_fiber, FM4's NSX
+# carbon_fiber_no_env). Registry uv_windows [{"part", "material", "from": [u0, v0, u1, v1], "to": [...]}]:
+# that part's triangles of that material whose UV centroid lies in `from` moved to a subsection of their own
+# whose UV transform maps `from` onto `to`, in every body file (mapped onto the band's plain carbon rows).
 def apply_part_materials(args, models, rep, known):
     spec = json.loads(args.part_materials) if getattr(args, "part_materials", None) else []
     wins = json.loads(args.uv_windows) if getattr(args, "uv_windows", None) else []
@@ -1162,8 +1219,24 @@ def apply_part_materials(args, models, rep, known):
         if c.kind != carbin.KIND_BODY:
             continue
         changed = Counter()
+        cut = carcut.ModelEdit(c, name)
         for r in spec:
             if kind not in r.get("files", ["lod0", "lod1"]):
+                continue
+            if "split" in r:
+                for v in cut.subs(r["part"], materials=[r["from"]], lods=r.get("lods")):
+                    ids = v.ids()
+                    if len(ids) != r["split"]["count"]:
+                        log(rep, f"  WARNING {name}: {r['part']}/{r['from']} has {len(ids)} triangles, not "
+                                 f"{r['split']['count']}: not split (registry part_materials)")
+                        continue
+                    for mat, runs in r["split"].items():
+                        if mat != "count":
+                            pick = [t for a, b in runs for t in ids[a:b + 1]]
+                            cut.move_tris(v, pick, mat)
+                            changed[f"{r['part']}/{r['from']}: {len(pick)} triangles -> {mat} LOD{v.lod}"] += 1
+                    v.sub.material = r["to"]
+                    changed[f"{r['part']}/{r['from']} -> {r['to']} LOD{v.lod}"] += 1
                 continue
             for p in c.model.parts:
                 if r["part"] not in ("*", p.name):
@@ -1172,7 +1245,9 @@ def apply_part_materials(args, models, rep, known):
                     if s.material == r["from"] and s.lod in r.get("lods", (s.lod,)):
                         s.material = r["to"]
                         changed[f"{p.name}/{r['from']} -> {r['to']} LOD{s.lod}"] += 1
-        if changed:
+        if cut.views:
+            cut.commit(Counter())
+        elif changed:
             carbin.relist(c.model)
         if wins and kind != "cockpit":
             e = carcut.ModelEdit(c, name)
@@ -1539,6 +1614,7 @@ def build_files(src, media, car_id, stage, material_map, args, rep, known):
             if fm4_sib:
                 ref = fm4_sib.read(next(fm4_sib.infos(["carattribs.xml"]))).decode("latin-1")
             text = hands_placement(convert_carattribs(data.decode("latin-1"), rep, ref), args, rep)
+            text = driver_seat(text, args, rep)
             if getattr(args, "damage_table", None):
                 text = damage_table(text, src, args.damage_table, rep)
             data = backfire_direction(text, args, rep).encode("latin-1")
@@ -1942,6 +2018,16 @@ def fm3_dash(src, media, args, car_dir, rep, h, fm3_root):
             raise SystemExit(f"dash_from {args.dash_from}: FM3 gives the car a scene of its own ({r[0]})")
         fm4_dash_scene(src, media, args.dash_from, car_dir, rep, args)
         return
+    if dash_page_of(args):
+        if r is not None:
+            raise SystemExit(f"dash_page: FM3 gives the car a scene of its own ({r[0]})")
+        files = dash_page_scene(dash_page_of(args), media)
+        (car_dir / "digitalgauge").mkdir(parents=True, exist_ok=True)
+        for n, data in sorted(files.items()):
+            (car_dir / "digitalgauge" / n).write_bytes(data)
+        log(rep, f"  digital dash: the car's own page (registry dash_page; {len(files)} files, "
+                 f"{sum(len(d) for d in files.values()):,} bytes)")
+        return
     if r is None:
         log(rep, "  digital dash: none in FM3 (GaugeID -1)")
         return
@@ -1987,7 +2073,7 @@ def fm4_dash_scene(src, media, donor, car_dir, rep, args=None):
     read from the player's FM4 files on every build (FM4's disc, else the FM4 package carrying the car)."""
     got = fm4_car_entries(src, args, donor, lambda rel: rel.startswith("digitalgauge/"))
     if not got:
-        raise SystemExit(f"dash_from {donor}: no media\\cars\\{donor} in FM4's files")
+        raise SystemExit(f"dash_from {donor}: " + fm4_car_lacks(src, args, donor, "digitalgauge\\ files"))
     files = {rel.split("/", 1)[1]: data for rel, data in got.items()}
     want = f"dash_{donor.lower()}"
     if not all(want + e in files for e in (".fbf", ".bgf", ".bsg")):
@@ -2151,7 +2237,7 @@ def apply_dash_screen(args, src, media, models, car_dir, rep, known):
     (the Commodore's pointed at an opaque green picture of a lit screen). The screen's vertices must be its own."""
     donor = getattr(args, "dash_from", None)
     if not donor:
-        return models
+        return apply_dash_page(args, media, models, car_dir, rep, known) if dash_page_of(args) else models
     if getattr(args, "dash_screen", None):
         return apply_screen_islands(args, src, media, models, car_dir, rep, known)
     name = f"{media.lower()}_cockpit.carbin"
@@ -2243,6 +2329,23 @@ def fm4_car_entries(src, args, donor, pred):
     finally:
         close()
     return out
+
+
+def fm4_car_lacks(src, args, donor, what):
+    """Why fm4_car_entries found nothing: the FM4 car's file is there without them, or it isn't there at all (the
+    two read the same before)."""
+    import fm4packs
+    import model3car
+    if src.fm4.joinpath("media", "cars", f"{donor}.zip").is_file():
+        return f"FM4's media\\cars\\{donor}.zip has no {what}"
+    rec = fm4packs.load(getattr(args, "fm4_packs", None) or fm4packs.INDEX).get(donor.lower())
+    if rec is None:
+        return f"FM4's media\\cars\\{donor}.zip isn't there"
+    got = fm4packs.main_zip(rec, store=model3car.FM4_STORE)
+    if got is None:
+        return f"FM4's {rec['display']} isn't there ({rec['package']}, {rec['zip']})"
+    got[1]()
+    return f"FM4's {rec['display']} has no {what} of {donor} ({rec['package']}, {rec['zip']})"
 
 
 # Screens and shift lights from the FM4 car's cockpit (registry dash_screen with dash_from). FM4 drives every screen
@@ -2385,7 +2488,7 @@ def apply_screen_islands(args, src, media, models, car_dir, rep, known):
         raise SystemExit(f"dash_screen: no {name}")
     files = fm4_car_entries(src, args, donor, lambda rel: rel.endswith("_cockpit.carbin"))
     if not files:
-        raise SystemExit(f"dash_screen {donor}: no cockpit model in FM4's files")
+        raise SystemExit(f"dash_screen {donor}: " + fm4_car_lacks(src, args, donor, "cockpit model"))
     dc = carbin.Carbin.parse(next(iter(files.values())))
     dtris, dpieces, dsrc = _donor_screen(dc)
     if not dtris:
@@ -2553,6 +2656,147 @@ def apply_screen_islands(args, src, media, models, car_dir, rep, known):
     return out
 
 
+# A dash scene of the car's own (registry dash_page), for a cockpit that no FM4 car has (dash_from needs one)
+# and that FM3 gives no scene: the car's small windows and its shift light lenses, drawn from one page that is described
+# in the registry.  Nothing of an FM4 scene is in it; the scene is anark.DashBuilder's, FM4's dash fonts are named.
+#   {"screens": [{"at": [x, y, z], "page": [x0, y0, x1, y1]}, ...],
+#    "texts": [{"value": "TEXT_GEAR", "at": [x, baseline y], "size": 80, "font": "dg5", "align": "center",
+#               "color": [r, g, b]}, ...],
+#    "lights": {"from": "plastic", "cells": [x0, y0, size, step], "flash_ms": [lit, whole],
+#               "lamps": [{"at": [x, y, z], "color": [r, g, b], "on": 0.75}, ...]}}
+# Page places are canvas units of the 1280 x 720 page from its top left corner, y down; "at" of a
+# piece is the centre of its bounding box in the cockpit model, meters. A screen is a
+# digital_gauge piece, laid whole on its rectangle; a lamp a piece of the material "from", turned
+# into digital_gauge with every vertex on the middle of its cell; "on" the share of the fill (0 a
+# standing engine, 1 = 90 % of the car's maximum engine speed, above it the lamps flash).
+DASH_PAGE_REACH = 0.002                                     # a piece's centre from its "at", meters
+DASH_LAMP_UNLIT = 0.06                                      # an unlit lamp's share of its color
+DASH_LAMP_STEP = 4                                          # ms of the 1000 ms fill a lamp takes to light
+DASH_ALIGN = {"left": 0, "center": 1, "right": 2}
+
+
+def dash_page_of(args):
+    cfg = getattr(args, "dash_page", None)
+    return json.loads(cfg) if isinstance(cfg, str) else cfg
+
+
+def dash_page_scene(cfg, media):
+    """{file name: bytes} of the scene a registry dash_page describes."""
+    import anark
+    b = anark.DashBuilder(media)
+    W, H = b.width, b.height
+    b.rect(b.layer, "BACK", (0.0, 0.0), (W, H), z=0.0, colour=(0, 0, 0))
+    lights = cfg.get("lights")
+    if lights:
+        x0, y0, size, step = lights["cells"]
+        lit, whole = lights["flash_ms"]
+        meter = b.shift_lights(b.layer, "METER_SHIFT_LIGHTS", progress_end=1000, flash_end=whole)
+        for i, lamp in enumerate(lights["lamps"]):
+            g = b.group(meter, f"LIGHT_{i + 1}")
+            at = (x0 + i * step + size / 2 - W / 2, H / 2 - y0 - size / 2)
+            b.rect(g, "OFF", at, (size, size), z=-1.0, colour=tuple(c * DASH_LAMP_UNLIT for c in lamp["color"]))
+            on = b.rect(g, "ON", at, (size, size), z=-2.0, colour=tuple(lamp["color"]))
+            t = int(round(1000 * lamp["on"]))
+            b.animate(meter, on, "opacity", [(t - DASH_LAMP_STEP, 0.0), (t, 100.0)])
+            b.animate(meter, on, "opacity", [(0, 100.0), (lit, 100.0), (lit + DASH_LAMP_STEP, 0.0)], slide="FLASH")
+        b.bind("CONTROL_SHIFT_LIGHTS", meter)
+    for t in cfg.get("texts", []):
+        x, base = t["at"]
+        font, size = t.get("font", "dg1"), t["size"]
+        node = b.text(b.layer, t["value"], (x - W / 2, H / 2 - base + anark.text_baseline(font, size)), size, font=font,
+                      halign=DASH_ALIGN[t.get("align", "center")], colour=tuple(t["color"]), z=-10.0)
+        b.bind(t["value"], node)
+    files = b.build()
+    for p in anark.check_built(files, media):
+        raise SystemExit(f"dash_page: {p}")
+    return files
+
+
+def apply_dash_page(args, media, models, car_dir, rep, known):
+    """The cockpit's side of dash_page: the windows' UV0 on their rectangles, the lamps turned into digital_gauge."""
+    import carcut
+    cfg = dash_page_of(args)
+    name = f"{media.lower()}_cockpit.carbin"
+    if name not in models:
+        raise SystemExit(f"dash_page: no {name}")
+    c = carbin.Carbin.parse(models[name])
+    e = carcut.ModelEdit(c, name)
+    lamps = cfg.get("lights", {}).get("lamps", [])
+    mats = {DASH_SCREEN_MATERIAL} | ({cfg["lights"]["from"].lower()} if lamps else set())
+    pieces = {m: [] for m in mats}                          # material -> [(view, triangles, vertices, lo, hi)]
+    for p in c.model.parts:
+        for v in e.subs(p.name):
+            m = v.material.lower()
+            if m == DASH_SCREEN_MATERIAL and v.lod != 0:
+                raise SystemExit(f"dash_page: a {DASH_SCREEN_MATERIAL} at LOD {v.lod} (LOD0 only is handled)")
+            if m in mats and v.lod == 0:
+                for group in v.pieces():
+                    lo, hi = v.bbox(group)
+                    pieces[m].append((v, group, sorted({i for t in group for i in v.tris[t]}), lo, hi))
+
+    def at(material, want, what):
+        hit = [x for x in pieces[material] if all(abs((x[3][k] + x[4][k]) / 2 - want[k]) <= DASH_PAGE_REACH for k in range(3))]
+        if len(hit) != 1:
+            raise SystemExit(f"dash_page: {len(hit)} pieces of {material} at {want} ({what})")
+        return hit[0]
+
+    try:
+        u1, v1, where = _dark_clear_texel(car_dir)
+    except SystemExit:
+        u1, v1, where = _darkest_clear_texel(car_dir)
+    raw = lambda t: max(0, min(65535, int(round(t * 65535))))  # noqa: E731
+    W, H = 1280.0, 720.0
+    screens = [at(DASH_SCREEN_MATERIAL, s["at"], f"screen {i + 1}") for i, s in enumerate(cfg["screens"])]
+    if len(screens) != len(pieces[DASH_SCREEN_MATERIAL]):
+        raise SystemExit(f"dash_page: the cockpit has {len(pieces[DASH_SCREEN_MATERIAL])} {DASH_SCREEN_MATERIAL} pieces, "
+                         f"{len(screens)} are on the page")
+    views = {id(x[0]): x[0] for x in screens}
+    if len(views) != 1:
+        raise SystemExit(f"dash_page: the screens lie in {len(views)} subsections (one is handled)")
+    dst = screens[0][0]
+    for (v, _, vs, _, _), s in zip(screens, cfg["screens"]):
+        x0, y0, x1, y1 = s["page"]
+        P = [v.vp.pos[i] for i in vs]
+        ab = _plane_coords(P, _screen_plane(P))
+        a0, a1 = min(a for a, _ in ab), max(a for a, _ in ab)
+        b0, b1 = min(b for _, b in ab), max(b for _, b in ab)
+        for i, (a, b) in zip(vs, ab):
+            struct.pack_into(">4H", v.vp.data, i * 32 + 8, raw((x0 + (a - a0) / (a1 - a0) * (x1 - x0)) / W),
+                             raw((y0 + (b1 - b) / (b1 - b0) * (y1 - y0)) / H), raw(u1), raw(v1))
+    moved = [at(cfg["lights"]["from"].lower(), x["at"], f"lamp {i + 1}") for i, x in enumerate(lamps)]
+    turned = {(id(x[0]), t) for x in moved for t in x[1]}
+    if len(turned) != sum(len(x[1]) for x in moved):
+        raise SystemExit("dash_page: two lamps are the same piece")
+    others = {}
+    for v in list(e.views.values()):
+        if v.lod == 0:
+            others.setdefault(id(v.vp), set()).update(i for t in v.ids() if (id(v), t) not in turned for i in v.tris[t])
+    for i, (v, group, vs, _, _) in enumerate(moved):
+        if v.vp is not dst.vp:
+            raise SystemExit("dash_page: a lamp in another part than the screens")
+        if others[id(v.vp)] & set(vs):
+            raise SystemExit(f"dash_page: lamp {i + 1} shares vertices with another piece")
+        x0, y0, size, step = cfg["lights"]["cells"]
+        uv = raw((x0 + i * step + size / 2) / W), raw((y0 + size / 2) / H), raw(u1), raw(v1)
+        for j in vs:
+            struct.pack_into(">4H", v.vp.data, j * 32 + 8, *uv)
+        for t in group:
+            dst.add_tri(*v.tris[t])
+        v.drop(group)
+    dst.vp.turned = True
+    dst.sub.uvx = struct.pack(">8f", 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0)
+    e.commit(Counter())
+    d = c.to_bytes()
+    for prob in carbin.check(carbin.Carbin.parse(d), strict_rev=carbin.FM4, known_materials=known):
+        raise SystemExit(f"{name}: dash_page fails the FM4 checks: {prob}")
+    out = OrderedDict(models)
+    out[name] = d
+    log(rep, f"  dash screen: {len(screens)} windows on the car's own page, {len(moved)} pieces of "
+             f"{cfg['lights']['from'] if lamps else '-'} turned into {DASH_SCREEN_MATERIAL} shift lights; UV1 on the sheet's "
+             f"dark clear texels at {where[0]}, {where[1]} (registry dash_page)")
+    return out
+
+
 # The cockpit needles' emission (cockpit_gauge_needle GaugeEmissiveScale, pixel constant c14.x of the needle
 # shader) is on another scale in each game: FM3's ShaderSettings\Normal.xml defaults it to 5.0, FM4's
 # (Shared.zip ShaderSettings/Normal.xml) to 0.009; FM4's own cars that set it use 0.004 - 0.17 (9 of 256 disc
@@ -2706,7 +2950,8 @@ def build_files_fm3(src, media, car_id, stage, args, rep, known, h):
                 data = carcut.carattribs(args.model_cut, data.decode("latin-1"), crep).encode("latin-1")
                 for k in sorted(crep):
                     log(rep, f"  carattribs: {k} (model cut {args.model_cut})")
-            data = backfire_direction(hands_placement(data.decode("latin-1"), args, rep), args, rep).encode("latin-1")
+            text = driver_seat(hands_placement(data.decode("latin-1"), args, rep), args, rep)
+            data = backfire_direction(text, args, rep).encode("latin-1")
         elif base.lower() == "shadersettings.xml":
             text = convert_shadersettings(data.decode("latin-1"), known, tokens, rep)
             if getattr(args, "fm4_needle_emission", False):
@@ -2717,6 +2962,9 @@ def build_files_fm3(src, media, car_id, stage, args, rep, known, h):
         out = car_dir / low_rel
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_bytes(data)
+    if getattr(args, "driver_seat", None) and not (car_dir / "carattribs.xml").exists():
+        log(rep, "  carattribs: the car has none; written with <Driver> alone")
+        (car_dir / "carattribs.xml").write_bytes(driver_seat(DRIVER_ONLY, args, rep).encode("latin-1"))
     if getattr(args, "fm4_metal_paint", False):
         fm4_metal_paint(car_dir, rep)
     # cockpit head flag: the FM4 sibling's (FM4 writes 1 for 45 of 313 disc cockpits, race cars mostly);
@@ -3364,6 +3612,8 @@ def build(args):
     game = getattr(args, "game", "fh1")
     donor = "Forza Horizon" if game != "fm3" else hzcar_db.GAME_NAMES[game]
     log(rep, f"== {media}: {donor} -> FM4 ({args.offer}.puboffer, package {package})")
+    if dash_page_of(args) and (game != "fm3" or getattr(args, "dash_from", None)):
+        raise SystemExit("dash_page: for an FM3 port, and not together with dash_from")
     if game == "fm3" and not args.no_strings:
         raise SystemExit("an FM3 port takes its names from the shared strings pack: add --no-strings")
 
@@ -3395,7 +3645,8 @@ def build(args):
                             kit_maker_fix=getattr(args, "kit_maker_rule", False),
                             kit_makers=json.loads(args.kit_makers) if getattr(args, "kit_makers", None) else None,
                             kit_parts=json.loads(args.kit_parts) if getattr(args, "kit_parts", None) else None,
-                            countdown_forward=getattr(args, "countdown_forward", None))
+                            countdown_forward=getattr(args, "countdown_forward", None),
+                            eye_raise=getattr(args, "eye_raise", None))
     if args.string_names and not args.no_strings:
         raise SystemExit("--string-names are the shared strings pack's names: add --no-strings")
     patch = stage / "media" / "db" / "patch" / f"{args.offer * 1000}_merge.slt"
@@ -3405,7 +3656,8 @@ def build(args):
     for k in ("car id renumbered", "make", "family ids FM4 does not list", "strings", "renumbered",
               "shared engines kept as FM4 has them", "shared drivetrains kept as FM4 has them", "leaf rows renumbered",
               "IsUnicorn", "PI", "ratings to FM4's scale", "steering", "classification", "FM3 fills", "cockpit eye",
-              "spec columns the donor leaves at -1", "chase camera", "countdown camera", "countdown camera forward") \
+              "spec columns the donor leaves at -1", "chase camera", "countdown camera", "countdown camera forward",
+              "cockpit eye moved") \
             + hzcar_db.PHYSICS_REPORT_KEYS:
         if k in db_rep:
             log(rep, f"  {k}: {db_rep[k]}")
@@ -3980,11 +4232,18 @@ def main():
                    help="PartId 9 that far forward after --countdown-anchor so the countdown's in-car camera is in front "
                         "of the seat, the race eye kept (registry countdown_forward_m; "
                         "hzcar_db.apply_countdown_forward)")
+    b.add_argument("--eye-raise", type=float, metavar="M",
+                   help="the race cockpit eye that far up (negative: down), PartId 9 kept (registry eye_raise_m; hzcar_db.apply_eye_raise)")
+    b.add_argument("--dash-page", metavar="JSON",
+                   help="a dash scene of the car's own and the cockpit pieces it shows on (registry dash_page; dash_page_scene)")
     b.add_argument("--hands-offset", metavar="X,Y,Z",
                    help="carattribs DriverHandsOffset, model space metres (registry hands_offset; set)")
     b.add_argument("--hands-spread", type=float,
                    help="carattribs DriverHandsSteeringWheelOverride (registry hands_spread)")
     b.add_argument("--hands-scale", type=float, help="carattribs DriverHandsScale (registry hands_scale)")
+    b.add_argument("--driver-seat", metavar="JSON",
+                   help="carattribs ButtOffsetLOD0, ButtOffset, BodyLean, BodyScale: the driver seen from outside "
+                        "(registry driver_seat: butt_lod0, butt, lean, scale)")
     b.add_argument("--card-ratings", metavar="COL=V,...", type=hzcar_db.parse_card_ratings,
                    help="the five ratings the game computes for the owned car (registry card_ratings)")
     b.add_argument("--livery-masks", action="store_true",

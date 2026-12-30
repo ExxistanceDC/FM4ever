@@ -446,6 +446,10 @@ fm4_shader(framegen_inputs_cs shaders/framegen.hlsl cs_6_0 inputs)
 
 
 
+
+
+
+
 fm4_shader(motion_vectors_cs shaders/motion_vectors.hlsl cs_6_0 main)
 fm4_shader(motion_show_cs shaders/motion_vectors.hlsl cs_6_0 show)
 fm4_shader(wheel_composite_vs shaders/wheel_composite.hlsl vs_6_0 vs_main)
@@ -756,6 +760,7 @@ if(FM4_RENDERER_TESTS)
     endif()
     add_executable(renderer_tests
         tests/command_core_test.cpp
+        tests/command_list_test.cpp
         tests/dealership_layout_test.cpp
         tests/draw_transforms_test.cpp
         tests/edram_footprint_test.cpp
@@ -774,7 +779,7 @@ if(FM4_RENDERER_TESTS)
         tests/uploaded_table_test.cpp
         live/split_recording.cpp
     )
-    target_link_libraries(renderer_tests PRIVATE fm4_renderer_ir fm4_renderer_store fm4_renderer_transforms
+    target_link_libraries(renderer_tests PRIVATE fm4_renderer_ir fm4_renderer_gfx fm4_renderer_store fm4_renderer_transforms
                           Catch2::Catch2WithMain)
 
 

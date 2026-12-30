@@ -17,11 +17,23 @@ enum class DlssVerdict {
   kUnverified,  // signed by NVIDIA, but the certificate could not be checked here (offline): allowed
   kMissing,     // no such file (or not a regular file)
   kTooBig,      // over 200 MB
-  kNotDll,      // not a 64-bit Windows DLL
+  kNotDll,      // not a 64-bit Windows DLL (Linux: not a 64-bit Linux library)
   kOtherDlss,   // NVIDIA's frame generation / ray reconstruction / neural rendering DLL, not the upscaler
   kNotDlss,     // a DLL, but not NVIDIA DLSS
   kNotSigned,   // no signature, or not NVIDIA's, or a damaged one: NGX would refuse it
 };
+
+// Whose DLSS file is meant: each system has its own (Windows nvngx_dlss.dll, Linux
+// libnvidia-ngx-dlss.so.<version>). The functions below take this system's unless told otherwise, which only
+// the tests do: so the Linux path runs whole on every system, but for the Windows one's signature check.
+enum class DlssSystem { kWindows, kLinux, kOther };
+#if defined(_WIN32)
+inline constexpr DlssSystem kDlssSystemHere = DlssSystem::kWindows;
+#elif defined(__linux__)
+inline constexpr DlssSystem kDlssSystemHere = DlssSystem::kLinux;
+#else
+inline constexpr DlssSystem kDlssSystemHere = DlssSystem::kOther;
+#endif
 
 struct DlssFileCheck {
   DlssVerdict verdict = DlssVerdict::kMissing;
@@ -32,20 +44,21 @@ struct DlssFileCheck {
   bool usable() const { return verdict == DlssVerdict::kOk || verdict == DlssVerdict::kUnverified; }
 };
 
-// The checks on a picked file: a 64-bit PE DLL of at most 200 MB, its version resource (NVIDIA's
+// The checks on a picked file. Windows: a 64-bit PE DLL of at most 200 MB, its version resource (NVIDIA's
 // DLSS, not one of its other DLLs - by the file name and the description), and its Authenticode
 // signature (WinVerifyTrust without network retrieval, signer "NVIDIA Corporation"). Linux:
-// CheckDlssLinuxFile (below); elsewhere kNotDll.
-DlssFileCheck CheckDlssFile(const std::filesystem::path& file);
+// CheckDlssLinuxFile (below), nothing of Windows' first; elsewhere kNotDll.
+DlssFileCheck CheckDlssFile(const std::filesystem::path& file, DlssSystem system = kDlssSystemHere);
 
 // Copies `file` into folder\nvngx_dlss.dll (the folder made), through a temporary name and a rename,
 // so an earlier one is replaced whole or not at all. The picked file stays where it was. Linux:
 // ImportDlssLinuxFile.
-bool ImportDlssFile(const std::filesystem::path& file, const std::filesystem::path& folder, std::string* error);
+bool ImportDlssFile(const std::filesystem::path& file, const std::filesystem::path& folder, std::string* error,
+                    DlssSystem system = kDlssSystemHere);
 
 // Deletes folder\nvngx_dlss.dll (only that file) and the folder when it is then empty. Linux:
 // RemoveDlssLinuxFiles.
-bool RemoveDlssFile(const std::filesystem::path& folder, std::string* error);
+bool RemoveDlssFile(const std::filesystem::path& folder, std::string* error, DlssSystem system = kDlssSystemHere);
 
 // Whether DLSS can run on this PC at all: an NVIDIA graphics card (vendor id 0x10DE: Windows' DXGI,
 // Linux's /sys/class/drm). `why` for the player when not.
@@ -66,7 +79,7 @@ bool ImportDlssLinuxFile(const std::filesystem::path& file, const std::filesyste
 bool RemoveDlssLinuxFiles(const std::filesystem::path& folder, std::string* error);
 // The DLSS file in `folder`: Windows folder\nvngx_dlss.dll, Linux its libnvidia-ngx-dlss.so.<version>.
 // Empty: none.
-std::filesystem::path InstalledDlssFile(const std::filesystem::path& folder);
+std::filesystem::path InstalledDlssFile(const std::filesystem::path& folder, DlssSystem system = kDlssSystemHere);
 
 // DLSS frame generation's files: FM4ever ships none of them either. The player picks
 // NVIDIA's frame-generation plugin, sl.dlss_g.dll, from the bin\x64 folder of NVIDIA's Streamline
@@ -160,8 +173,8 @@ inline constexpr const char* kNvidiaDlssgModelVersion = "310.9.1";
 inline constexpr const char* kNvidiaDlssgLicence =
     "https://github.com/NVIDIA-RTX/Streamline/blob/v2.14.1/external/ngx-sdk/license.txt";
 
-// This system's DLSS pin: Windows' DLL, Linux's library; null elsewhere (no DLSS).
-const NvidiaFilePin* NvidiaDlssPinHere();
+// A system's DLSS pin: Windows' DLL, Linux's library; null elsewhere (no DLSS).
+const NvidiaFilePin* NvidiaDlssPinHere(DlssSystem system = kDlssSystemHere);
 
 // The working folder a download uses inside the DLSS folder; removed when the download ends, however it ends.
 inline constexpr const char* kNvidiaDownloadFolder = ".download";
@@ -192,7 +205,8 @@ struct NvidiaDownloadOptions {
   std::function<void(uint64_t done, uint64_t total)> progress;  // total 0: not known yet
   // Tests and the development tool only; FM4ever-Setup.exe sets none of these. Another transport, other pins, any
   // https host as the first address (its redirects still held to the rules), the whole zip instead of its ranges,
-  // and a change made to a downloaded file before its checks.
+  // a change made to a downloaded file before its checks, and another system's DLSS file.
+  DlssSystem system = kDlssSystemHere;
   DownloadTransport* transport = nullptr;
   const NvidiaFilePin* dlss_pin = nullptr;
   const NvidiaZipPin* zip_pin = nullptr;

@@ -58,6 +58,11 @@ void TestAngle() {
     forwards = forwards && a >= last;
     last = a;
   }
+  // The false end of a look: only while the mouse keeps driving it.
+  Check(FalseLookEnd(true, true, false, false), "held: the look has not ended");
+  Check(!FalseLookEnd(false, true, false, false), "just taken: the game's own start or end stays");
+  Check(!FalseLookEnd(true, false, false, false), "let go: a real end");
+  Check(!FalseLookEnd(true, true, true, false) && !FalseLookEnd(true, true, false, true), "look back: a real cut");
   Check(forwards, "a sweep round: the angle never goes back");
 }
 

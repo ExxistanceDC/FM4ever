@@ -17,7 +17,7 @@ endif()
 # tester builds ran 0.4.x up to 0.4.12; the first public release is 0.7.0. Bump
 # it before each release.
 # A hotfix may have a fourth part (0.7.9.1), the Windows version resources' fourth number.
-set(FM4EVER_VERSION 0.7.9.1)
+set(FM4EVER_VERSION 0.8.0)
 string(REPLACE "." ";" _fm4ever_parts "${FM4EVER_VERSION}")
 list(GET _fm4ever_parts 0 FM4EVER_VERSION_MAJOR)
 list(GET _fm4ever_parts 1 FM4EVER_VERSION_MINOR)
@@ -232,6 +232,7 @@ set(FM4_SOURCES
     src/app/system_load.cpp
     src/app/text_entry.cpp
     src/app/title_version.cpp
+    src/app/update_notice.cpp
     src/app/user_settings.cpp
     src/app/version_text.cpp
     src/app/window_place.cpp
@@ -316,9 +317,11 @@ set(FM4_SOURCES
     src/game/quit_game.cpp
     src/game/rear_wheel.cpp
     src/game/driver_hands.cpp
+    src/game/driver_view.cpp
     src/game/reflection_rate.cpp
     src/game/render_wait.cpp
     src/game/rim_paint.cpp
+    src/game/color_settings.cpp
     src/game/scene_tiling.cpp
     src/game/small_rim.cpp
     src/game/split_guest.cpp
@@ -350,7 +353,23 @@ set(FM4_SOURCES
     # Setup's small JSON reader (header-only setup/core/include beside it): the source game labels read the
     # installed bin\inventory.json with it (game\port_labels.cpp).
     ${CMAKE_CURRENT_SOURCE_DIR}/../setup/core/src/json.cpp
+    # The version check at the game's start (app\update_notice.cpp), Setup's own code for it.
+    ${CMAKE_CURRENT_SOURCE_DIR}/../setup/core/src/curl_https.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../setup/core/src/download_address.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../setup/core/src/https_download.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../setup/core/src/launch_check.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../setup/core/src/online.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../setup/core/src/setup_notes.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../setup/core/src/update_check.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../setup/core/src/update_record.cpp
 )
+# The repository it asks: setup/CMakeLists.txt's, the one place for it.
+file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../setup/CMakeLists.txt _fm4_releases_repo REGEX "^set\\(FM4EVER_RELEASES_REPO \"[^\"]+\"\\)")
+if(NOT _fm4_releases_repo MATCHES "^set\\(FM4EVER_RELEASES_REPO \"([^\"]+)\"\\)")
+    message(FATAL_ERROR "no FM4EVER_RELEASES_REPO in setup/CMakeLists.txt")
+endif()
+set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/../setup/core/src/update_check.cpp PROPERTIES
+    COMPILE_DEFINITIONS FM4EVER_RELEASES_REPO="${CMAKE_MATCH_1}")
 # NVIDIA Streamline: LOW LATENCY and DLSS frame generation. Its MIT headers as
 # scripts\build\Build-Streamline.ps1 leaves them (Tools\streamline's with patches\streamline applied:
 # 0002 makes them build as C++23); FM4ever's own build of its DLLs is loaded at run time
@@ -439,6 +458,16 @@ target_include_directories(fm4_dualsense_feel_test PRIVATE ${CMAKE_CURRENT_SOURC
 # cmake --build out\fm4 --target fm4_driver_hands_test, then out\fm4\fm4_driver_hands_test.exe.
 add_executable(fm4_driver_hands_test EXCLUDE_FROM_ALL src/game/driver_hands_test.cpp)
 target_include_directories(fm4_driver_hands_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The unit test of the driver view's table and rules (src/game/driver_view_rules.h); built only when asked for:
+# cmake --build out\fm4 --target fm4_driver_view_test, then out\fm4\fm4_driver_view_test.exe.
+add_executable(fm4_driver_view_test EXCLUDE_FROM_ALL src/game/driver_view_test.cpp)
+target_include_directories(fm4_driver_view_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_definitions(fm4_driver_view_test PRIVATE FM4EVER_UNRELEASED=$<BOOL:${FM4EVER_UNRELEASED}>
+    FM4EVER_DEV_TOOLS=$<BOOL:${FM4EVER_DEV_TOOLS}>)
+# The unit test of CAR DETAIL's choices (src/game/car_detail_rules.h); built only when asked for:
+# cmake --build out\fm4 --target fm4_car_detail_test, then out\fm4\fm4_car_detail_test.exe.
+add_executable(fm4_car_detail_test EXCLUDE_FROM_ALL src/game/car_detail_test.cpp)
+target_include_directories(fm4_car_detail_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # The unit test of the mix-block de-click; built only when asked for:
 # cmake --build out\fm4 --target fm4_mix_declick_test, then out\fm4\fm4_mix_declick_test.exe.
 add_executable(fm4_mix_declick_test EXCLUDE_FROM_ALL src/game/mix_declick_test.cpp src/game/mix_declick.cpp)
@@ -455,6 +484,14 @@ target_include_directories(fm4_track_lod_guard_test PRIVATE ${CMAKE_CURRENT_SOUR
 # cmake --build out\fm4 --target fm4_small_rim_test, then out\fm4\fm4_small_rim_test.exe.
 add_executable(fm4_small_rim_test EXCLUDE_FROM_ALL src/game/small_rim_test.cpp)
 target_include_directories(fm4_small_rim_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# A factory color's shader settings followed live (src/game/color_settings_rules.h); built only when asked for:
+# cmake --build out\fm4 --target fm4_color_settings_test, then out\fm4\fm4_color_settings_test.exe.
+add_executable(fm4_color_settings_test EXCLUDE_FROM_ALL src/game/color_settings_test.cpp)
+target_include_directories(fm4_color_settings_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The rim colour that follows the factory paint (src/game/rim_paint_rules.h); built only when asked for:
+# cmake --build out\fm4 --target fm4_rim_paint_test, then out\fm4\fm4_rim_paint_test.exe.
+add_executable(fm4_rim_paint_test EXCLUDE_FROM_ALL src/game/rim_paint_test.cpp)
+target_include_directories(fm4_rim_paint_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # The wheel-in-arch fix's table and offsets; built only when asked for:
 # cmake --build out\fm4 --target fm4_wheel_fix_test, then out\fm4\fm4_wheel_fix_test.exe.
 add_executable(fm4_wheel_fix_test EXCLUDE_FROM_ALL src/game/wheel_fix_test.cpp)
@@ -547,6 +584,10 @@ target_include_directories(fm4_chase_camera_ground_test PRIVATE ${CMAKE_CURRENT_
 # fm4_race_mouse_camera_test, then out\fm4\fm4_race_mouse_camera_test.exe.
 add_executable(fm4_race_mouse_camera_test EXCLUDE_FROM_ALL src/game/race_mouse_camera_test.cpp)
 target_include_directories(fm4_race_mouse_camera_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# PC GRAPHICS > MOTION BLUR's rules (src/gpu/motion_blur_rules.h): cmake --build out\fm4 --target
+# fm4_motion_blur_test, then out\fm4\fm4_motion_blur_test.exe.
+add_executable(fm4_motion_blur_test EXCLUDE_FROM_ALL src/gpu/motion_blur_test.cpp)
+target_include_directories(fm4_motion_blur_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # ENHANCEMENTS > GRID SIZE's rules (src/game/grid_size_rules.h): cmake --build out\fm4 --target
 # fm4_grid_size_test, then out\fm4\fm4_grid_size_test.exe.
 add_executable(fm4_grid_size_test EXCLUDE_FROM_ALL src/game/grid_size_test.cpp)
@@ -555,8 +596,6 @@ target_include_directories(fm4_grid_size_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 # fm4_gameplay_rules_test, then out\fm4\fm4_gameplay_rules_test.exe.
 add_executable(fm4_gameplay_rules_test EXCLUDE_FROM_ALL src/game/gameplay_rules_test.cpp)
 target_include_directories(fm4_gameplay_rules_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-# The tree's FM4EVER_UNRELEASED, as the game code sees it.
-target_compile_definitions(fm4_gameplay_rules_test PRIVATE FM4EVER_UNRELEASED=$<BOOL:${FM4EVER_UNRELEASED}>)
 # The one-off re-rate's pure parts (src/game/rerate_math.h): the percentage, FM4ever-ratings.txt's
 # progress lines, the chunks: cmake --build out\fm4 --target fm4_rerate_test, then out\fm4\fm4_rerate_test.exe.
 add_executable(fm4_rerate_test EXCLUDE_FROM_ALL src/game/rerate_test.cpp)
@@ -566,6 +605,10 @@ target_include_directories(fm4_rerate_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/s
 # fm4_mode_select_options_test, then out\fm4\fm4_mode_select_options_test.exe.
 add_executable(fm4_mode_select_options_test EXCLUDE_FROM_ALL src/game/mode_select_options_test.cpp)
 target_include_directories(fm4_mode_select_options_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The new version's notice: where it goes and when it shows (src/app/update_notice_layout.h): cmake --build out\fm4
+# --target fm4_update_notice_test, then out\fm4\fm4_update_notice_test.exe.
+add_executable(fm4_update_notice_test EXCLUDE_FROM_ALL src/app/update_notice_test.cpp)
+target_include_directories(fm4_update_notice_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # The benchmark's way back into My Profile (src/game/benchmark_walk.h): cmake --build out\fm4 --target
 # fm4_benchmark_walk_test, then out\fm4\fm4_benchmark_walk_test.exe.
 add_executable(fm4_benchmark_walk_test EXCLUDE_FROM_ALL src/game/benchmark_walk_test.cpp)
@@ -602,7 +645,8 @@ add_executable(fm4_port_labels_test EXCLUDE_FROM_ALL src/game/port_labels_test.c
 target_include_directories(fm4_port_labels_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/../setup/core/include)
 target_compile_definitions(fm4_port_labels_test PRIVATE
-    FM4_PORT_LABELS_INVENTORY="${CMAKE_CURRENT_SOURCE_DIR}/../content/inventory.json")
+    FM4_PORT_LABELS_INVENTORY="${CMAKE_CURRENT_SOURCE_DIR}/../content/inventory.json"
+    FM4EVER_UNRELEASED=$<BOOL:${FM4EVER_UNRELEASED}>)
 # The unit test of the log's [load] line (src/app/system_load_math.h); built only when asked for:
 # cmake --build out\fm4 --target fm4_system_load_test, then out\fm4\fm4_system_load_test.exe.
 add_executable(fm4_system_load_test EXCLUDE_FROM_ALL src/app/system_load_test.cpp)
@@ -1092,4 +1136,7 @@ if(WIN32)
     # DXGI adapters, Windows' version (src/app/system_info.cpp)
     target_link_libraries(fm4 PRIVATE dxgi advapi32)
     target_link_libraries(fm4 PRIVATE pdh)  # GPU performance counters (src/app/system_load.cpp)
+    # The version check's HTTPS: loaded when it is first needed, so a PC where it can't be only has no check.
+    target_link_libraries(fm4 PRIVATE winhttp delayimp)
+    target_link_options(fm4 PRIVATE LINKER:/DELAYLOAD:winhttp.dll)
 endif()

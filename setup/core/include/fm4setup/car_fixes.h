@@ -1,13 +1,17 @@
-// FM4ever Setup: fixes of FM4's own car models, made on the player's PC from the player's own files. The
-// fix table and the model edit are C (setup\native\fm4carfix.c, also in fm4native for its proof); this
-// step reads each fixed car's two model files out of its installed FM4 package (the content store's copy)
-// or, for a Disc 1 car, the game folder's Media\cars\<media>.zip, refuses a car whose files are not the
-// recorded ones (SHA-256), checks each fixed file against the recorded result, and writes the fixed files
-// into one package of FM4ever's own whose zip outranks both (priority 140 against the packs' 65 and the
-// disc's car zips' 130: the game mounts zipmanifest.xml's zips at their priority + 50, measured with
-// fm4_debug_lookup_watch; below the disc's 95 + 50 zips, which hold no car): the game reads the fixed
-// file in place of FM4's. No byte of an FM4 file ships: the package is made on the player's PC each time,
-// and the same input always gives the same bytes (a second run finds it in place and writes nothing).
+// FM4ever Setup: fixes of FM4's own car models, made on the player's PC from the player's own files. The fix
+// table and the model edit are C (setup\native\fm4carfix.c, also in fm4native for its proof); this step reads
+// each fixed car's two model files out of its installed FM4 package (the content store's copy) or, for a Disc
+// 1 car, the game folder's Media\cars\<media>.zip, refuses a car whose files are not the recorded ones
+// (SHA-256), checks each fixed file against the recorded result, and writes the fixed files into one package
+// of FM4ever's own whose zip outranks both (priority 140 against the packs' 65 and the disc's car zips' 130:
+// the game mounts zipmanifest.xml's zips at their priority + 50, measured with fm4_debug_lookup_watch; below
+// the disc's 95 + 50 zips, which hold no car): the game reads the fixed file in place of FM4's. No byte of an
+// FM4 file ships: the package is made on the player's PC each time, and the same input always gives the same
+// bytes (a second run finds it in place and writes nothing). A row can also change the car's shader settings
+// (the F50's seats by its paint): shadersettings.xml, made from the player's own with some numbers set, and
+// colorshadersettings<n>.xml, which the game adds for the car's factory color n. They go into the same zip,
+// beside the car's models, under the same rules: checked by SHA-256 (a file the car shouldn't have counts as
+// a changed one), the car whole or not at all, gone with the package.
 #pragma once
 
 #include <filesystem>

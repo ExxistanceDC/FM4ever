@@ -10,6 +10,10 @@
 // Y play / pause, X stop.
 #pragma once
 
+#include <memory>
+
+#include "app/game_ui_art.h"
+
 struct ImDrawList;
 
 namespace rex::ui {
@@ -49,5 +53,9 @@ void BackdropShown(float strength);
 float BehindVisibility();
 // Multiplies by BehindVisibility the alpha of what `draw` got from `first_vertex` on. UI thread.
 void FadeBehind(ImDrawList* draw, int first_vertex);
+
+// Setup's red 4EVER logo, cut to its ink (the guide's header, the new version's notice); null in a build without it.
+// Any thread; decoded once.
+std::shared_ptr<const game_ui_art::Image> LogoImage();
 
 }  // namespace fm4::guide

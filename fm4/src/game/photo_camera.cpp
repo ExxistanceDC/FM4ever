@@ -36,6 +36,7 @@
 #include "game/aspect.h"
 #include "game/camera_cuts.h"
 #include "game/debug_camera.h"
+#include "game/driver_view.h"
 #include "game/loop_rate.h"
 #include "game/panorama.h"
 
@@ -292,5 +293,6 @@ REX_HOOK_RAW(sub_822B75C8) {
       if (inside) ctx.r4.u64 = 1;
     }
   }
+  ctx.r4.u64 = fm4::driver_view::CockpitFlag(base, cam, ctx.r4.u32);
   __imp__sub_822B75C8(ctx, base);
 }

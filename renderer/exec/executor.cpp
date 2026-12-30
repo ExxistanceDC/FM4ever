@@ -213,6 +213,7 @@ bool Executor::Initialize() {
       device_.CreateCommandSink(allocators_[0].allocator.get(), fence_.get());
   if (!sink) return false;
   list_ = std::make_unique<gfx::CommandList>(std::move(sink));
+  edram_.set_list(list_.get());
 
   // Default-heap buffers take shader writes (the shared memory: resolves, memexport's null UAV).
   auto buffer = [&](gfx::HeapType heap, uint64_t size, gfx::ResourceState state,
@@ -3727,6 +3728,206 @@ const char* Executor::DrawGuest(const DrawInput& input) {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 const char* Executor::DrawGuestEffects(const DrawInput& input) {
   // Transparent effects: FM4's tyre smoke, dust and other particles have no motion of
   // their own; the upscaler is told where they are (SceneUpscale::Reactive).
@@ -3853,6 +4054,17 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
     DrawInput identity = input;
     identity.regs = game_blur_regs_.get();
     return DrawGuest(identity);
+  }
+  // The road's grain with the blur off: mixed from the sharp map alone, whatever the speed.
+  if (no_game_blur && input.pixel_shader.hash == exec::kRoadBlurPixelShader && input.regs != road_blur_regs_.get()) {
+    if (!road_blur_regs_) road_blur_regs_ = std::make_unique<RegisterFile>();
+    std::memcpy(road_blur_regs_->values, regs.values, sizeof(regs.values));
+    static constexpr float kSharpOnly[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    std::memcpy(&(*road_blur_regs_)[XE_GPU_REG_SHADER_CONSTANT_256_X + 4 * exec::kRoadBlurSharesConstant], kSharpOnly,
+                sizeof(kSharpOnly));
+    DrawInput sharp = input;
+    sharp.regs = road_blur_regs_.get();
+    return DrawGuest(sharp);
   }
   // VIGNETTE OFF (set_vignette): a tone-map variant with a
   // vignette is drawn with its strength (pixel constant vignette + 2, .w) 0. The microcode scales the
@@ -5828,7 +6040,8 @@ const char* Executor::DrawGuestOne(const DrawInput& input) {
       input.vertex_shader.hash != kToneMapVertexShader &&
       input.vertex_shader.hash != kSceneCompositeShader &&
       input.vertex_shader.hash != kPopupBlurShader &&
-      input.pixel_shader.hash != exec::kGameMotionBlurPixelShader) {
+      input.pixel_shader.hash != exec::kGameMotionBlurPixelShader &&
+      input.pixel_shader.hash != exec::kRoadBlurPixelShader) {
     DrawRepeat& r = draw_repeat_;
     r.valid = true;
     r.serial = draw_serial_;
@@ -6068,6 +6281,7 @@ const char* Executor::Resolve(const DrawInput& input) {
   // at y 512 and 1024 at scale 2 (PC GRAPHICS page). So every rectangle is
   // filled; the race frames' band rows come out the same either way.
   if (!info.coordinate_info.width_div_8 || !info.height_div_8) return "empty resolve";
+
 
 
 

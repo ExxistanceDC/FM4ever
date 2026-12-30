@@ -455,7 +455,7 @@ bool ShadowRenderer::CreateExecutor() {
   executor->set_chain(options_.chain);
   executor->set_capture_resolves(false);
   executor->set_anisotropy(options_.anisotropy);
-  executor->set_game_motion_blur(options_.game_motion_blur);
+  executor->set_game_motion_blur(motion_blur_here_);
   executor->set_vignette(!vignette_off_here_);
   executor->set_hud_shaders(options_.hud_shaders);
   executor->set_hud_area(1.0f);
@@ -623,12 +623,11 @@ void ShadowRenderer::ApplyRequestedSettings() {
                 anisotropy > 1 ? fmt::format("{}x", std::bit_floor(anisotropy))
                                : std::string("off (Xbox 360 baseline)"));
   }
-  const uint32_t motion_blur = requested_motion_blur_.exchange(kNoRequest);
-  if (motion_blur != kNoRequest && (motion_blur != 0) != options_.game_motion_blur) {
-    options_.game_motion_blur = motion_blur != 0;
-    executor_->set_game_motion_blur(options_.game_motion_blur);
-    REXLOG_INFO("[shadow] frame {}: the game's motion blur {}", frame_,
-                options_.game_motion_blur ? "on (Xbox 360 baseline)" : "off");
+  // The game's motion blurs in this frame (the setting, and what the frame shows).
+  if (const bool blur = !options_.motion_blur_here || options_.motion_blur_here(); blur != motion_blur_here_) {
+    motion_blur_here_ = blur;
+    executor_->set_game_motion_blur(blur);
+    REXLOG_INFO("[shadow] frame {}: the game's motion blur {}", frame_, blur ? "drawn" : "left out");
   }
   const uint32_t vignette = requested_vignette_.exchange(kNoRequest);
   if (vignette != kNoRequest && (vignette != 0) != options_.vignette) {

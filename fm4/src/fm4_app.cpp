@@ -59,6 +59,7 @@
 
 
 #include "app/title_version.h"
+#include "app/update_notice.h"
 #include "app/save_backup.h"
 #include "app/scripted_input.h"
 #include "app/single_instance.h"
@@ -402,6 +403,7 @@ void Fm4App::OnPostSetup() {
   fm4::grid_scroll_bar::Initialize(&app_context());  // the STARTING GRID's scroll marker
   fm4::title_version::Initialize(&app_context());   // FM4ever's version on the title
   fm4::achievements_page::Initialize(&app_context());
+  fm4::update_notice::Initialize(&app_context(), user_data_root());  // a new version's notice: its check, in the background
   fm4::custom_music::Initialize();  // the player's own music: nothing runs with CUSTOM MUSIC OFF
   // The packs folder (SDK patch 0193): the content every profile shares, wherever Setup keeps it. Before
   // anything below lists or installs a package.

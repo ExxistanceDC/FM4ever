@@ -16,11 +16,7 @@
 // (GameTunableSettings.ini AIAutoUpgrades\MaxFront / MaxRearTireFrictionScale), which is not in the database:
 // AiTireCap below, written into the game's settings object after the ini is read (game\loop_rate.cpp,
 // gameplay_rules.cpp).
-
-
-
-
-
+// AI DRIVERS HARDER writes the same object's other AI upgrade limits (AiUpgrade below).
 //
 // WORLD TOUR LENGTH is not in the package either: World Tour's laps live in its calendar, not the database, and two
 // mid-asm hooks scale them as the game reads them, live (LongerLaps below, gameplay_rules.cpp).
@@ -53,14 +49,13 @@ struct Rules {
   int prize_money = 100;           // fm4_rule_prize_money, percent: 50 HALF, 200 DOUBLE, anything else ORIGINAL
   int event_length = 100;          // fm4_rule_event_length, percent: 110 / 125 / 150 / 175 / 200 / 250, else ORIGINAL
   bool level_reward_cars = true;   // fm4_rule_level_reward_cars: OFF = no car gifted at a level-up
-
-
-
+  int ai_drivers = 0;              // fm4_rule_ai_drivers: 1 TO THE END, 2 HARDER, 3 UNBEATABLE, anything else ORIGINAL
 };
-
-
-
-
+constexpr int kAiToTheEnd = 1;
+constexpr int kAiHarder = 2;
+constexpr int kAiUnbeatable = 3;
+// HARDER's statements and limits belong to UNBEATABLE too.
+constexpr bool HasAiHarder(int ai_drivers) { return ai_drivers == kAiHarder || ai_drivers == kAiUnbeatable; }
 
 // One statement per line, as the game's SQLite runs an execute patch (fm4_app.cpp kPortedTrackRacesOffSql).
 
@@ -134,50 +129,75 @@ constexpr char kNoRewardCarsSql[] =
     "DELETE FROM Rewards_DriverLevelv3;\r\n"
     "UPDATE PlayerLevelDef SET MaxGiftCars = 0;\r\n";
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+// AI DRIVERS (fm4_rule_ai_drivers). How FM4 picks an AI driver's
+// skill, from default.xex 0.0.4.8 (FM4ever's own analysis):
+//   - The skill is an AISkills row id: 1 the best (braking / cornering 0.99-1.0) ... 20 the weakest (0.5-0.65 of the
+//     car's limit, with its torque cut to 0.8). An AI driver gets the event's row for the profile's AI difficulty
+//     (Events.AISkillEasy / Med / Hard / Pro: 20 / 15 / 8 / 1 on 335 of 337 events; sub_8248E428), the opening race
+//     (event 500) always row 150 (`cmplwi r11, 0x1f4` / `li r31, 0x96` at 0x8248E71C-0x8248E724). A World Tour lap
+//     race (CareerRaceModes.xml AffectsDynamicAI="1", flags 0x82DDB220 / 0x82DDB222, sub_824994B8) takes the
+//     career's own level instead: the profile's Main/AISkill (1-20, read by sub_8247B5C0; sub_8248EA48).
+//   - To either, sub_8248E428 / sub_8248EA48 add the driver's AIPlayers.SkillModifier (`SELECT SkillModifier,
+//     AggroModifier FROM AIPlayers WHERE Id=%u`, clamped 0-20) and AggroModifier to the temperament (AITemperaments
+//     1 the most aggressive ... 10 the softest, clamped 0-10). On the disc 30 named drivers have SkillModifier 1-6
+//     (weaker) and 27 AggroModifier: 24 of 1-8 (softer), 3 of -7 (more aggressive).
+//   - After each World Tour lap race, CDynamicAIComponent's sub_82487BB8 moves Main/AISkill by
+//     `SELECT SkillAdjustment FROM AISkillAdjustments WHERE TimeRatio=%d` / min(World Tour races so far + 1,
+//     DynamicDifficulty\MaxNumRaces 3), clamped 1-20, with TimeRatio = 100 x the player's time / the best other
+//     driver's (sub_82487A58), clamped 90-110. The disc's table: 90-93 -9 ... 98 -1 (harder after a clear win), 99 +1
+//     ... 110 +15 (easier after every race lost, or won by under 1 %).
+// TO THE END: the AI never eases off and no named driver is held back. The career level only rises (after clear wins,
+// as FM4 does) and never falls: SkillAdjustment above 0 becomes 0 (TimeRatio 99-110, 12 of 21 rows); every
+// SkillModifier and every positive AggroModifier 0 (the three -7 drivers keep their aggression). Project Forza Plus 4
+// uses -9 ... -3 for the table (harder after every race, whatever the result: the career level reaches 1 within a few
+// races) and zeroes the three -7s too; both left out on purpose.
+constexpr char kAiToTheEndSql[] =
+    "UPDATE AISkillAdjustments SET SkillAdjustment = 0 WHERE SkillAdjustment > 0;\r\n"
+    "UPDATE AIPlayers SET SkillModifier = 0 WHERE SkillModifier > 0;\r\n"
+    "UPDATE AIPlayers SET AggroModifier = 0 WHERE AggroModifier > 0;\r\n";
+// HARDER: TO THE END, plus every difficulty level of AISkills (1-20) and the opening race's (150) close to the best:
+// braking and cornering from 1.0 - 0.01 x (id - 1) up to 1.0 (row 20 0.81-1.0, was 0.5-0.65; row 150 0.93-1.0, was
+// 0.5-0.85), full torque (SoloLapping_NominalTorqueScale 1.0, was 0.8-0.98 on rows 14-20 and 150), no far-behind torque
+// boost (FarBehindTorqueBoost 1.0, was up to 1.125) and the distances that scale them 1 m. Project Forza Plus 4's
+// "Harder AI" values on these rows; its other changed rows (21, 22, 100-104, no user found, and on 22 lower than the
+// disc) are left as they are. Rubber-band rows, cheat levels and traction assist unchanged. Every braking / cornering
+// value is at least the disc's (checked).
+constexpr char kAiHarderSql[] =
+    "UPDATE AISkills SET SoloLapping_BrakingMinimum = ROUND(1.01 - 0.01 * id, 2), SoloLapping_BrakingMaximum = 1.0, "
+    "SoloLapping_CorneringMinimum = ROUND(1.01 - 0.01 * id, 2), SoloLapping_CorneringMaximum = 1.0, "
+    "SoloLapping_DistBehindForMaxPerformance = 1.0, SoloLapping_NominalTorqueScale = 1.0, "
+    "SoloLapping_DistBehindForTorqueBoost = 1.0, SoloLapping_FarBehindTorqueBoost = 1.0 WHERE id BETWEEN 1 AND 20;\r\n"
+    "UPDATE AISkills SET SoloLapping_BrakingMinimum = 0.93, SoloLapping_BrakingMaximum = 1.0, "
+    "SoloLapping_CorneringMinimum = 0.93, SoloLapping_CorneringMaximum = 1.0, "
+    "SoloLapping_DistBehindForMaxPerformance = 1.0, SoloLapping_NominalTorqueScale = 1.0, "
+    "SoloLapping_DistBehindForTorqueBoost = 1.0, SoloLapping_FarBehindTorqueBoost = 1.0 WHERE id = 150;\r\n";
+// UNBEATABLE: HARDER, plus three things the game's code reads:
+//   - Every AISkills level is Pro's row, 1: braking and cornering 1.0 at every level. An AI driver draws both at random
+//     between the minimum and the maximum (sub_82A94F78, `lfs f2, 0x140(r11)` / `lfs f1, 0x13c(r11)`, then the random
+//     range sub_823861E0), so HARDER's 0.81-1.0 on level 20 averages 0.905. Rubberbands_id too: the rubber bands of
+//     levels 9-20 and 150 give an AI driver ahead of the player a 10-20 % chance of a braking or cornering limit far
+//     past the car's own (AIRubberbandModeChoices modes 3 / 4, sub_82A98BA0); Pro's has no such mode.
+//   - No torque cut: an AI car further ahead of the player than StartTorqueCutDistance drives on 1 - TorqueCutFactor of
+//     its torque, reached at MaxTorqueCutDistance (sub_82A98BA0, 0x82A98C50-0x82A98CAC). The factor 0 is no cut, also
+//     on the three tracks whose TrackSpecificAI rows replace the distances (they hold no factor).
+//   - Every temperament is the most aggressive, row 1: all columns, so also its small gaps to other cars
+//     (Passing_CarClearance) and to the track's edge.
+// None of it is above the car's own limits. Rows 21, 22 and 100-104 of AISkills are left as HARDER leaves them.
+constexpr char kAiUnbeatableSql[] =
+    "UPDATE AISkills SET SoloLapping_BrakingMinimum = 1.0, SoloLapping_BrakingMaximum = 1.0, "
+    "SoloLapping_CorneringMinimum = 1.0, SoloLapping_CorneringMaximum = 1.0, "
+    "Rubberbands_id = (SELECT Rubberbands_id FROM AISkills WHERE id = 1) WHERE id BETWEEN 1 AND 20 OR id = 150;\r\n"
+    "UPDATE AIRubberbands SET TorqueCutFactor = 0.0;\r\n"
+    "UPDATE AITemperaments SET MiscDriver_Pass = (SELECT MiscDriver_Pass FROM AITemperaments WHERE id = 1), "
+    "Passing_AggressionLevel = (SELECT Passing_AggressionLevel FROM AITemperaments WHERE id = 1), "
+    "Passing_StartPassAtImpactTime = (SELECT Passing_StartPassAtImpactTime FROM AITemperaments WHERE id = 1), "
+    "Passing_TrailingDistance = (SELECT Passing_TrailingDistance FROM AITemperaments WHERE id = 1), "
+    "Passing_ScriptedPassProbability = (SELECT Passing_ScriptedPassProbability FROM AITemperaments WHERE id = 1), "
+    "Passing_InteractionLinePassProbability = (SELECT Passing_InteractionLinePassProbability FROM AITemperaments WHERE "
+    "id = 1), "
+    "Passing_LowRelVelPassProbability = (SELECT Passing_LowRelVelPassProbability FROM AITemperaments WHERE id = 1), "
+    "Passing_CarClearance = (SELECT Passing_CarClearance FROM AITemperaments WHERE id = 1), "
+    "Passing_TrackEdgeClearance = (SELECT Passing_TrackEdgeClearance FROM AITemperaments WHERE id = 1);\r\n";
 
 // WORLD TOUR LENGTH (fm4_rule_world_tour_length, the same percents as EVENT LENGTH): World
 // Tour's laps are not in the database but in each calendar stop (Calendar.cal, stop +0xC,
@@ -220,10 +240,9 @@ inline std::string Sql(const Rules& rules) {
   if (rules.event_length == 200) sql += kEventLength200Sql;
   if (rules.event_length == 250) sql += kEventLength250Sql;
   if (!rules.level_reward_cars) sql += kNoRewardCarsSql;
-
-
-
-
+  if (rules.ai_drivers == kAiToTheEnd || HasAiHarder(rules.ai_drivers)) sql += kAiToTheEndSql;
+  if (HasAiHarder(rules.ai_drivers)) sql += kAiHarderSql;
+  if (rules.ai_drivers == kAiUnbeatable) sql += kAiUnbeatableSql;
   return sql;
 }
 
@@ -292,47 +311,44 @@ constexpr uint32_t kGameSettings = 0x82DC386C;
 constexpr uint32_t kAiMaxFrontTireFriction = 0x650;
 constexpr uint32_t kAiMaxRearTireFriction = 0x654;
 constexpr float kAiTireCapMore = 1.15f;
-
-
-
-
-
-
-
+// AI DRIVERS HARDER adds Project Forza Plus 4's step from its base ini to its "Harder AI" ini (1.15 -> 1.17) to
+// whichever cap TIRE GRIP gives: ORIGINAL 1.10 -> 1.12, MORE 1.15 -> 1.17 (the mod's own pair). The shipped ini's 1.1
+// (the title update carries no ini) is the base when TIRE GRIP is ORIGINAL.
+constexpr float kAiTireCapOriginal = 1.10f;
+constexpr float kAiTireCapHarderStep = 0.02f;
 
 // The AI cap the rules want, 0 for the game's own.
 constexpr float AiTireCap(const Rules& rules) {
-
-
-
-
-
+  if (HasAiHarder(rules.ai_drivers)) {
+    return (rules.tire_grip ? kAiTireCapMore : kAiTireCapOriginal) + kAiTireCapHarderStep;
+  }
   return rules.tire_grip ? kAiTireCapMore : 0.0f;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+// AI DRIVERS HARDER's other AI upgrade limits, in the same object (registered by sub_823EE230 after the
+// AIAutoUpgrades group name at 0x823F2270: `addi r5, r31, 0x648` MinMassScale, 0x64C MaxTorqueScale, 0x658
+// Iterations, 0x65C FakedPIRange, 0x660 PIAdditionForFaking). The AI's auto-upgrade sub_823C4BE8 reads the mass and
+// torque limits live (`lfs f13, 0x648(r27)`, `lfs f10, 0x64c(r27)`) with the tire caps, and searches (Iterations 7
+// steps) for the scale between the stock car and those limits that gives the AI car's target PI: always the top of the
+// event's class (sub_8289D4E8 on the class byte, `bl` at 0x823CB85C, into f1), whatever the next two values are.
+// PIAdditionForFaking and FakedPIRange only make the PI shown for the car (sub_82479DC0, called by the career's AI field
+// sub_82490DE8 and by sub_823C5C50; the only reader of both): min(the car's stock PI + the addition, the class's top
+// PI - a random 0-4 (FakedPIRange 5)). So neither changes how fast an AI car is,
+// and UNBEATABLE leaves FakedPIRange alone: 0 would divide by zero. Shipped ini: 0.9 / 1.3 / 150; the mod's "Harder AI"
+// ini: 0.89 / 1.53 (its base ini already has 200, with its tire caps). HARDER's +200 raises the number shown for 430 of
+// the career's 2,239 AI entries; its wider limits make the cars stronger. UNBEATABLE has
+// HARDER's values.
+constexpr uint32_t kAiMinMassScale = 0x648;
+constexpr uint32_t kAiMaxTorqueScale = 0x64C;
+constexpr uint32_t kAiPiAdditionForFaking = 0x660;
+struct AiUpgrade {
+  float min_mass = 0.0f, max_torque = 0.0f;  // 0 = the game's own
+  int32_t pi_addition = 0;                   // 0 = the game's own
+};
+constexpr AiUpgrade AiUpgradeLimits(const Rules& rules) {
+  if (!HasAiHarder(rules.ai_drivers)) return {};
+  return {0.89f, 1.53f, 200};
+}
 
 // The per-race payout caps. A
 // race's base B = round(laps x track length x CreditsPerMile x WinningsScalar) is both its credits base and its XP,

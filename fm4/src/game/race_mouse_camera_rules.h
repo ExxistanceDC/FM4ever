@@ -49,6 +49,15 @@ inline float AwayFromEyeSteps(float angle) {
   return angle > kPi ? angle - 2.0f * kPi : angle;
 }
 
+// The look's read zeroes the camera's velocity for a frame when the stick starts or stops looking round (it sets the
+// camera manager's counter, mgr + 0x7C): the road's speed blur, which follows that velocity, pauses for that frame. With
+// the mouse holding the angle, the read finds the stick centered and the mouse's own angle in the target, so it calls
+// every frame the end of a look. True for such a false end: the mouse drove this look at its last read and
+// drives it now, and LOOK STRAIGHT BACK (whose start and end are real ones) did not change.
+constexpr bool FalseLookEnd(bool driven_before, bool driven_now, bool back_before, bool back_now) {
+  return driven_before && driven_now && back_before == back_now;
+}
+
 // The look's target from the mouse camera's angle (keyboard_pad TurnYaw: + turns the view right, as the right
 // stick's LOOK RIGHT, whose action 12 makes the look's atan2 positive): in (-pi, pi], off the eye steps.
 inline float GameAngle(float yaw) {

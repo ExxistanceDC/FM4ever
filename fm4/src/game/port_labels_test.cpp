@@ -39,6 +39,9 @@ void Labels() {
   ExpectText("fm2023", kLabels[LabelOf("fm2023")].text, "FM2023");
   ExpectText("fm7", kLabels[LabelOf("fm7")].text, "FM7");
   ExpectText("fh5", kLabels[LabelOf("fh5")].text, "FH5");
+
+
+
   // No label: the arcade cars, FM4's own, FM1, anything else.
   for (const char* game : {"arcade", "fm4", "fm1", "", "FM3"}) Expect(game, LabelOf(game), -1);
   // Every label has a texture of its own.
@@ -59,19 +62,23 @@ void Lookup() {
       " {\"media\": \"\", \"game\": \"fm3\"},"                    // no media
       " {\"game\": \"fh2\"},"                                     // no media
       " \"not an object\""
-      "], \"cars\": [{\"media\": \"ACU_NSX_16\", \"game\": \"fm2023\"}]}";
+      "], \"cars\": [{\"media\": \"ACU_NSX_16\", \"game\": \"fm2023\"},"
+      " {\"media\": \"AAA_OwnLabel_01\", \"game\": \"fm2023\", \"label\": \"fh5\"},"       // its own label before its game's
+      " {\"media\": \"AAA_Unknown_01\", \"game\": \"fm2023\", \"label\": \"nothing\"}]}";  // an unknown label: none
   fm4setup::JsonValue root;
   std::string error;
   Expect("parse", fm4setup::ParseJson(text, root, &error), 1);
   Table table;
   Expect("ports added", (long long)(AddCars(root, "ports", table)), 3);
-  Expect("cars added", (long long)(AddCars(root, "cars", table)), 1);
+  Expect("cars added", (long long)(AddCars(root, "cars", table)), 2);
   Expect("no such array", (long long)(AddCars(root, "homespaces", table)), 0);
   Expect("458 Spider", Find(table, "FER_458Spider_12"), LabelOf("fh1"));
   Expect("case", Find(table, "fer_458spider_12"), LabelOf("fh1"));
   Expect("R8 LMS", Find(table, "AUD_R8LMS_09"), LabelOf("fm3"));
   Expect("Charger", Find(table, "DOD_Charger_70"), LabelOf("fh2ff"));
   Expect("NSX", Find(table, "ACU_NSX_16"), LabelOf("fm2023"));
+  Expect("own label", Find(table, "AAA_OwnLabel_01"), LabelOf("fh5"));
+  Expect("unknown label", Find(table, "AAA_Unknown_01"), -1);
   Expect("arcade", Find(table, "MCL_F1_93"), -1);
   Expect("FM4's own", Find(table, "FER_458Italia_10"), -1);
 }
@@ -93,13 +100,13 @@ void Inventory() {
   // Every port in the list has a source game with a label (the arcade cars are not in "ports").
   const fm4setup::JsonValue* ports = root.Find("ports");
   Expect("every port labelled", (long long)(added), ports && ports->IsArray() ? (long long)(ports->array.size()) : -1);
-  // The list: FM3 93, Forza Horizon 61, Forza Horizon 2 15, Fast & Furious 9, FM2023 7. A new pack
+  // The list: FM3 93, Forza Horizon 61, Forza Horizon 2 15, Fast & Furious 9; FM2023 14 with Hypercar Royalty. A new pack
   // changes the counts; the test then says so.
   Expect("FM3", by_label[LabelOf("fm3")], 93);
   Expect("FH", by_label[LabelOf("fh1")], 61);
   Expect("FH2", by_label[LabelOf("fh2")], 15);
   Expect("F&F", by_label[LabelOf("fh2ff")], 9);
-  Expect("FM2023", by_label[LabelOf("fm2023")], 7);
+  Expect("FM2023", by_label[LabelOf("fm2023")], 14);
 #else
   std::printf("inventory: not given (FM4_PORT_LABELS_INVENTORY), skipped\n");
 #endif
@@ -131,6 +138,7 @@ void GuestFacts() {
   Expect("E3_Arrow", (long long)(BaseLevelBytes(50, 15, 21)), 4096);
   Expect("Test_UV", (long long)(BaseLevelBytes(51, 128, 128)), 8192);
   Expect("OrientationTest", (long long)(BaseLevelBytes(51, 4, 4)), 8192);
+  Expect("106 x 106 DXT5", (long long)(BaseLevelBytes(53, 106, 106)), 16384);
   Expect("1280 x 720 8888", (long long)(BaseLevelBytes(50, 1280, 720)), 1280ll * 736 * 4);
   Expect("unknown format", (long long)(BaseLevelBytes(2, 16, 16)), 0);
   // A guest std::string: inline under 16 characters, else on the heap.

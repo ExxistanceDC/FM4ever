@@ -51,6 +51,9 @@ bool FrameIsMenuScene();
 // state the frame shows. Before the threads are paired up: the mode now. Ask before the frame's
 // first draw (VIGNETTE OFF applies in the pre-race scene).
 int32_t FrameWorldMode();
+// GPU thread: the type of the camera of the race or replay in that frame (0 / 1 chase,
+// 2 cockpit, ... 12-14 trackside), as the game last set up a view of it; -1 before the first.
+int32_t FrameCamera();
 // GPU thread: whether that menu scene is PAINT CAR's (its camera's 1280x719 viewport; the colour
 // picker is laid out wide by the renderer). Ask with FrameFactor.
 bool FrameIsPaintScene();

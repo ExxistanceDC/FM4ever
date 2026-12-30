@@ -174,7 +174,7 @@ int RunShots(SDL_GPUDevice* gpu, SDL_Window* window, const std::filesystem::path
         {P::kUninstalled, D::kNone, 0, "uninstalled-portable", false, 1},
         {P::kUninstalled, D::kNone, 0, "uninstalled-left", false, 2},
         // The update checker's first-run question on the first page, and the setting.
-        {P::kOptions, D::kNone, 0, "options"},
+        {P::kOptions, D::kNone, 0, "options"}, {P::kOptions, D::kNone, 0, "options-end", true},
         {P::kInstall, D::kNone, 0, "update-ask-install", false, 0, 0, 1},
         {P::kInstall, D::kNone, 0, "update-ask-install-end", true, 0, 0, 1},
         // The packs folder's card on a made-up install, scrolled to it: the choices, asking (a removable drive),

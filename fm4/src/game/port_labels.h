@@ -27,7 +27,7 @@
 namespace fm4::port_labels {
 
 struct Label {
-  const char* game;    // the registries' "game" key (content\inventory.json ports, scripts\data\newer_cars*.json)
+  const char* game;    // the registries' "game" or "label" key (content\inventory.json ports, scripts\data\newer_cars*.json)
   const char* text;    // what the tile shows
   const char* member;  // the signal texture: a member of the game's Media\UI\Textures.zip that nothing else draws
 };
@@ -40,6 +40,11 @@ inline constexpr Label kLabels[] = {
     {"fh2", "FH2", "Tools/Test_UVY0.xds"},      {"fh2ff", "F&F", "Tools/Test_UVY1.xds"},
     {"fm2023", "FM2023", "Tools/Test_UVZ0.xds"}, {"fm7", "FM7", "Tools/Test_UVZ1.xds"},
     {"fh5", "FH5", "OrientationTest.xds"},
+
+
+
+
+
 };
 inline constexpr int kLabelCount = int(std::size(kLabels));
 
@@ -72,7 +77,8 @@ struct Table {
 };
 
 // The cars of one registry array (inventory.json's "ports", a newer-cars registry's "cars"): every object with a
-// "media" and a "game" that has a label. Returns how many were added; a car listed again takes the later label.
+// "media" and a "label" or else a "game" that has a label. Returns how many were added; a car listed again takes the
+// later label.
 inline size_t AddCars(const fm4setup::JsonValue& root, std::string_view array, Table& table) {
   const fm4setup::JsonValue* cars = root.Find(array);
   if (!cars || !cars->IsArray()) return 0;
@@ -80,7 +86,8 @@ inline size_t AddCars(const fm4setup::JsonValue& root, std::string_view array, T
   for (const fm4setup::JsonValue& car : cars->array) {
     if (!car.IsObject()) continue;
     const std::string media = car.Str("media");
-    const int label = LabelOf(car.Str("game"));
+    const std::string own = car.Str("label");
+    const int label = LabelOf(own.empty() ? car.Str("game") : own);
     if (media.empty() || label < 0) continue;
     table.labels[Lower(media)] = label;
     ++added;

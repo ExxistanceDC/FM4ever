@@ -95,6 +95,11 @@ bool GroundShadowDraw(const DescribedDraw& d);
 // The replay motion blur's pixel shader: a full-screen pass right after the scene's
 // resolve in replays, the photo mode and the pre-race intro.
 constexpr uint64_t kGameMotionBlurPixelShader = 0x4746CAD32EF168CFull;
+// The road's speed blur: the pass that rebuilds the asphalt's grain
+// texture from the sharp map (tf0) and pre-smeared strips (tf1-tf4). Pixel constant 5 holds their shares: x, y, z the
+// three smear lengths, rising with the camera's speed, w the sharp map. Every road material reads what it writes.
+constexpr uint64_t kRoadBlurPixelShader = 0x79B4914F27ECEC73ull;
+constexpr uint32_t kRoadBlurSharesConstant = 5;
 
 // What the upscaler and the real-wheel blur need of a guest draw.
 struct DescribedDraw {

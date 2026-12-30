@@ -38,6 +38,18 @@
   "oneshift-cygnet": {
    "url": "https://www.oneshift.com/articles/news/first-look-aston-martin-cygnet-launch-editions/",
    "what": "OneShift, Cygnet Launch Editions: Snow White (white edition) and Magic Black (metallic black edition)"
+  },
+  "paintscratch-viridian": {
+   "url": "https://www.paintscratch.com/colors/aston-martin/viridian-green-ast5104d/",
+   "what": "PaintScratch, Aston Martin Viridian Green, code AST5104D (aftermarket touch-up list; a 2010 Aston Martin paint)"
+  },
+  "racecar-q-2019": {
+   "url": "https://www.racecar.com/news/90148/modus-vivendi/optimise-your-new-aston-martin-valkyrie-with-the-personalisation-service-q-by-aston-martin",
+   "what": "Racecar.com, 24 Jan 2019, Aston Martin's Q by Aston Martin release for the Valkyrie: the Designer Specifications ULTIMATE (fully exposed satin carbon fibre body, red tinted carbon fibre roof and engine cover), MANTIS ('Iridescent Emerald' Q by Aston Martin Collection Paint, green tinted carbon roof and engine cover, gold leaf livery) and SPIRIT ('Ethanol Silver' paint finish, 'Caycous Orange' exterior graphics, exposed gloss lacquered carbon fibre roof and engine cover); the exclusive Valkyrie colours Slipstream Green, Liquid Petroleum, Ethanol Silver and Maximum Orange"
+  },
+  "motoringresearch-q-2019": {
+   "url": "https://www.motoringresearch.com/car-news/aston-martin-valkyrie-amr-track-pack/",
+   "what": "Motoring Research, 23 Jan 2019, the Valkyrie's Track Pack and Q options: the same four exclusive colours; 'the Ethanol Silver with Caycous Orange highlights'; 'the Mantis green car'"
   }
  },
  "cars": {
@@ -1063,6 +1075,68 @@
      "kind": "plain",
      "confidence": "likely",
      "source": []
+    }
+   }
+  },
+  "AST_Valkyrie_23": {
+   "car_id": 1028,
+   "year": 2023,
+   "make": "Aston Martin",
+   "model": "Valkyrie",
+   "origin": "port from Forza Motorsport 2023 (newer_cars.json, in the Hypercar Royalty pack); FM2023's five schemes, which follow Aston's 2019 Designer Specifications: MANTIS (colour 2), SPIRIT (colour 3), ULTIMATE (colour 5)",
+   "swatches": {
+    "1": {
+     "name": "Viridian Green",
+     "code": "AST5104D",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "paintscratch-viridian"
+     ],
+     "note": "a dark green metallic: FM2023's viridiangreen_met_ast, Aston's own paint name; no Valkyrie source names it (the Valkyrie's exclusive green is Slipstream Green)",
+     "runner_up": "Slipstream Green"
+    },
+    "2": {
+     "name": "Iridescent Emerald",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "racecar-q-2019",
+      "motoringresearch-q-2019"
+     ],
+     "note": "a bright green: FM2023 calls it Mantis Green, the name of Aston's MANTIS Designer Specification, whose paint is Iridescent Emerald",
+     "runner_up": "Mantis Green"
+    },
+    "3": {
+     "name": "Ethanol Silver / Caycous Orange Stripe",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "racecar-q-2019",
+      "motoringresearch-q-2019"
+     ],
+     "note": "a silver with orange accent strips along the doors' and the clamshell's upper edges and a carbon top: Aston's SPIRIT Designer Specification (Ethanol Silver, Caycous Orange graphics, exposed carbon roof and engine cover); FM2023's paints are Lotus's metallic silver and burnt orange",
+     "runner_up": "Metallic Silver / Burnt Orange Stripe"
+    },
+    "4": {
+     "name": "Bare Carbon",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [],
+     "note": "an exposed carbon body, no paint (FM2023's carbon scheme 0)"
+    },
+    "5": {
+     "name": "Bare Carbon / Red Carbon Stripe",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [
+      "racecar-q-2019"
+     ],
+     "note": "an exposed carbon body with red-tinted carbon accent strips (FM2023's carbon scheme 4): after Aston's ULTIMATE Designer Specification (exposed satin carbon body, red tinted carbon roof and engine cover)"
     }
    }
   },

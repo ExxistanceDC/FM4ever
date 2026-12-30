@@ -347,6 +347,8 @@ ENVS = OrderedDict({
         "road_sun_ignore": ("s9_overhead_sign1", "s8_roadsigns"),
         # m: the smaller objects, and every cut-out, stay out of the car's reflection cube
         "cube_min": 60.0,
+        # the objects "cube_min" keeps out of the cube still draw in the rear-view mirror
+        "mirror_pass": True,
         # the street lamps' lit lenses: just turning on at sunset, the pick of 0.3-1.2
         "street_lamps": 0.5,
         # track select's clock on a time of day above the first covers this map's corner, so the tile's clock is in the map's picture, opposite (F10 3053)
@@ -693,13 +695,14 @@ _BOX_SERIAL = 0
 
 
 def no_cube(t):
-    """Template `t` with passes 1-2 empty (CUBE_SLOTS): what draws on it stays out of the car's reflection cube, the main view as it was."""
+    """Template `t` with pass 1 empty (_CUBE_DROP; without cfg "mirror_pass" pass 2 too): what draws on it stays out of the car's
+    reflection cube, the main view as it was."""
     v = getattr(t, "no_cube", None)
     if v is None:
         v = copy.copy(t)
         if not t.spec.get("pass0_only"):
             e, h, ents = rc.split_post(t.data)
-            v.data = rc.assemble_post(t.data[:e], h, [None if k in CUBE_SLOTS else x for k, x in enumerate(ents)])
+            v.data = rc.assemble_post(t.data[:e], h, [None if k in _CUBE_DROP else x for k, x in enumerate(ents)])
             v.part, v.sub = (lambda P: (P[0], P[0]["subs"][0]))(tm.parse(v.data))
         t.no_cube = v
     return v
@@ -1263,8 +1266,10 @@ ROAD_BAKE_MAX_SIDE = 1024           # a page's side at most (a larger box takes 
 ROAD_BAKE_ALIGN = 32                # texels: the pages' corners on this lattice
 ROAD_BAKE_ROOF_DZ = 2.0             # m: cfg "tunnel_ramp", how far above or below a roof's floor the open street counts as its mouth
 ROAD_BAKE_ROOF_GAP = 2.0            # m: and how far into the open its mouth starts (a slot in a roof, open straight up, is no mouth)
-# cfg "cube_min": the pass slots that draw an object into the car's reflection cube; m: an object this near a tunnel lamp and no higher stays in it
-CUBE_SLOTS, CUBE_TUNNEL = (3, 4, 5, 6, 7, 8), 70.0
+# cfg "cube_min": the pass slots that draw an object into the car's reflection cube (pass 1); m: an object this near a
+# tunnel lamp and no higher stays in it. The rear-view mirror draws pass 2, slots of its own; FM4's own tracks
+# have many objects with pass 2 and no pass 1 (Le Mans 580). cfg "mirror_pass" keeps pass 2 on the objects left out of the cube
+CUBE_SLOTS, MIRROR_SLOTS, CUBE_TUNNEL = (3, 4, 5), (6, 7, 8), 70.0
 # cfg "street_lamps", the lit lens's gain: FM1 marks a lamp's lit faces class 18; of those the lenses, by their boxes (u0, v0, u1, v1) in the lamp's
 # texture, not the poles and boxes also in that class, go on a white lightmap: texel x gain x LightColor, FM4's warm dusk colour
 LAMP_LIGHT = ("lamplight",)
@@ -1813,6 +1818,7 @@ _TUNNEL_LAMPS, _TUNNEL_CENTRE = None, None     # cfg "tunnel_light": every lamp'
 _ROAD_SHADOWS, _ROAD_COVER = False, None       # cfg "road_shadows"; {"occ", "sun", "pts", "shade"}: road_occluders, road_sun_points (set by build_scene)
 _ROAD_LINES = False                             # cfg "road_lines_receive" (scene_groups; set by build_scene)
 _CUBE_MIN = 0.0                                # cfg "cube_min" (set by build_scene)
+_CUBE_DROP = CUBE_SLOTS + MIRROR_SLOTS         # the slots no_cube empties: cfg "mirror_pass" (set by build_scene)
 _STREET_LAMPS = 0.0                            # cfg "street_lamps" (set by build_scene)
 
 
@@ -5517,20 +5523,22 @@ FM1_FILES = {"tokyo": ("media/cabs/Mega.ca2", "media/Tracks/Tokyo/QuickPreview1.
 # (fm3track.write_offer_zips), the other entries' bytes the same (every board was eb1d9faa... /
 # stored c470161c...; no logo boards 3ccce73d... / 3f1d26f7...). Both values from this PC's
 # --art-patches builds of that day, whose Tokyo_pri_65.zip already differed from its known value
-# before the change (a69188ec... / c934ecac..., stored a4eac6d4... / f971acec...).
+# before the change (a69188ec... / c934ecac..., stored a4eac6d4... / f971acec...): these four had
+# not been updated. Tokyo_pri_65.zip (cfg "mirror_pass"): the four values below are builds with
+# that change; the other two zips are unchanged.
 KNOWN_ZIPS = {
-    "every board": {"Tokyo_pri_65.zip": "77105520c7fec4bcd65d31c2b7ecabee78b7dff03bf5ddf790cb94e580a8fb9a",
+    "every board": {"Tokyo_pri_65.zip": "3167c7a2b4437ca85afda283c57151643fa2adf73145e78bd7a1fcb18b9305f0",
                     "4107_pri_65.zip": "ccac907f6fd997b71bae1099159d81996a51fbf500dfba0ea7187c110bbfda9e",
                     "4107UI_pri_70.zip": "414b965bd5bf3d216034dba092736faa807b62c7c5fc13b4dcb4b77f6233e60f"},
-    "no logo boards": {"Tokyo_pri_65.zip": "752592c611250464ba911fe6e8d27067eb40d306367c223cd79823b94117ba03",
+    "no logo boards": {"Tokyo_pri_65.zip": "8171c75e6b4e0c1dfbf4187f96e188df2f7a43cafeacd51ef7fc3497b0e1abc2",
                        "4107_pri_65.zip": "4ccc4a985894082b204dd8ac751e6b60afaa4f63d298cf29800af9f18c08f5dd",
                        "4107UI_pri_70.zip": "414b965bd5bf3d216034dba092736faa807b62c7c5fc13b4dcb4b77f6233e60f"},
 }
 KNOWN_ZIPS_STORED = {
-    "every board": {"Tokyo_pri_65.zip": "1b10a3d741cd82e1de3eba96c29ca6dd8fb741a01b87a4c38a7247cb594c4296",
+    "every board": {"Tokyo_pri_65.zip": "bb8536084da55cd0f2501f1c26468abfafde778509f2f26bcacdefe27b750155",
                     "4107_pri_65.zip": "11f1f27dd45b7477bb6dc5f7f7bf73d94438424cfd537066a22d73772a324167",
                     "4107UI_pri_70.zip": "ae83a99a274cb1ef32a6a4dbb75284fdc537852ef1c169e0ee6a7788f50e8db4"},
-    "no logo boards": {"Tokyo_pri_65.zip": "379bb7274e8c6a196ffb8d8c86f0b7d1e9a55f597466a9328db7749b0c149141",
+    "no logo boards": {"Tokyo_pri_65.zip": "2ee2b5f93d116efc55ec6f1e6772befd68e617e9adee3f393f9e2a2601457bb5",
                        "4107_pri_65.zip": "edbeb82a9d9f9ce3f09d7670ee3322c95fa1081aeac31375099764b3c7bef6b2",
                        "4107UI_pri_70.zip": "ae83a99a274cb1ef32a6a4dbb75284fdc537852ef1c169e0ee6a7788f50e8db4"},
 }
@@ -5963,12 +5971,13 @@ def build_scene(cfg, src, donor, stage, rep, proof=None):
     _ANIM_DUP.clear()
     _ANIM_DUP.update(anim_duplicates(meshes))
     _FAR_STANDS.clear()
-    global _TUNNEL_LAMPS, _TUNNEL_CENTRE, _ROAD_SHADOWS, _ROAD_COVER, _CUBE_MIN, _STREET_LAMPS, _SKIP_MESHES, _ROAD_MESH, _ROAD_FAR_OWN
+    global _TUNNEL_LAMPS, _TUNNEL_CENTRE, _ROAD_SHADOWS, _ROAD_COVER, _CUBE_MIN, _CUBE_DROP, _STREET_LAMPS, _SKIP_MESHES, _ROAD_MESH, _ROAD_FAR_OWN
     _TUNNEL_LAMPS, _TUNNEL_CENTRE, _ROAD_COVER = None, None, None
     _SKIP_MESHES = cfg.get("skip_meshes")
     _ROAD_MESH = cfg.get("road_shadow_mesh", ROAD_SHADOW_MESH)
     _ROAD_FAR_OWN = bool(cfg.get("road_far_own_vertices"))
     _CUBE_MIN = cfg.get("cube_min", 0.0)
+    _CUBE_DROP = CUBE_SLOTS if cfg.get("mirror_pass") else CUBE_SLOTS + MIRROR_SLOTS
     _STREET_LAMPS = cfg.get("street_lamps", 0.0) if proof is None else 0.0
     _ROAD_SHADOWS = bool(cfg.get("road_shadows")) and proof is None
     global _ROAD_LIFT, _ROAD_LINES, _ROAD_FADE, _ROAD_BAKE

@@ -691,7 +691,7 @@ class Fev:
         property), or None when there is none."""
         tot = None
         for name, pts in self.automations(holder, idx):
-            if name in values:
+            if name in values and pts:              # an automation whose curve holds no points changes nothing
                 tot = (tot or 0.0) + curve_value(pts, values[name])
         return tot
 
@@ -706,7 +706,7 @@ class Fev:
         db = self.level_db(g, x["volume"], values)
         gain = _db(db)
         for name, pts in self.automations(g, 4):
-            if name in values:
+            if name in values and pts:
                 gain *= max(0.0, curve_value(pts, values[name]))
         return gain
 

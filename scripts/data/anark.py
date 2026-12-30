@@ -1193,7 +1193,8 @@ LIGHT_FBF = bytes.fromhex("00000003" + "3f800000" * 8 + "00000000" * 6 + "800000
 CAMERA_FBF = (1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 600.0, 1.0)
 LAYER_FBF = (0.0, 0.0, 0.0, 0.0, 1.0, 1.0)
 # contract objects of driven components: name hash, class, the key of their "parent" string
-CONTRACT_OBJ = {"PROGRESS_BAR": (0x20B25330, 0xAE9496FF), "SHIFT_LIGHTS": (None, 0xAA62CD6E)}
+CONTRACT_OBJ = {"PROGRESS_BAR": (0x20B25330, 0xAE9496FF), "SHIFT_LIGHTS": (0xAE4BB809, 0xAA62CD6E)}
+SHIFT_MASTER_END = 10000                  # the end time of a shift light component and of its Master Slide
 MATERIAL_MID = bytes(28) + struct.pack(">fI", 1.0, 0)
 GREY_502 = (0.501961, 0.501961, 0.501961, 1.0)
 # a text's 48 properties in FM4's order (key, value); fields the builder sets are named below
@@ -1319,6 +1320,7 @@ class DashBuilder:
         self.width, self.height = width, height
         self.tracks = []                      # TrackSpec
         self.components = []                  # (node, progress_end)
+        self.flash = {}                       # id(shift light component) -> the end of its FLASH slide, ms
         self.animated = {}                    # id(node) -> set of vector bases
         self.ids = 2                          # next id: FM4 numbers the scene 1, the layer 2 ...
         self.priority = 0
@@ -1344,6 +1346,23 @@ class DashBuilder:
                  fbf=FbfObject(K_GROUP, 0, name))
         parent.children.append(n)
         self.components.append((n, progress_end))
+        return n
+
+    def shift_lights(self, parent, name, progress_end=1000, flash_end=600, pos=(0.0, 0.0, 0.0)):
+        """A SHIFT_LIGHTS component for CONTROL_SHIFT_LIGHTS.  Its PROGRESS slide is the fill:
+        time 0 a standing engine, progress_end 90 % of the car's maximum engine speed.  Above that FM4 plays the FLASH
+        slide (0..flash_end ms, over and over) and goes back to PROGRESS below it.  animate() keys one or the other
+        (slide=).  As in all 118 of FM4's scenes with shift lights: play mode 3, three slides."""
+        nh, parent_key = CONTRACT_OBJ["SHIFT_LIGHTS"]
+        end = SHIFT_MASTER_END
+        con = Node("contract", "SHIFT_LIGHTS", namehash=nh,
+                   props=[(K_ENDTIME, end), (K_OBJTYPE, "contract"), (0xA73F25FB, 1), (K_CLASS, "SHIFT_LIGHTS"),
+                          (parent_key, "parent")])
+        n = Node("component", name, children=[con], flags=5, mode=3, endtime=end, bsg=self._bsg(pos),
+                 fbf=FbfObject(K_GROUP, 0, name))
+        parent.children.append(n)
+        self.components.append((n, progress_end))
+        self.flash[id(n)] = flash_end
         return n
 
     def rect(self, parent, name, centre, size, z=0.0, colour=(255, 255, 255), opacity=100.0, texture=None,
@@ -1460,10 +1479,17 @@ class DashBuilder:
             self.set(exists, 1)
 
     # -- animation ---------------------------------------------------------------------------------
-    def animate(self, component, node, prop, points):
-        """Keyframes on `node` inside `component`, played over its PROGRESS slide.  prop: 'rotation' (radians,
+    def animate(self, component, node, prop, points, slide="PROGRESS"):
+        """Keyframes on `node` inside `component`, played over its PROGRESS slide, or over its FLASH slide (a
+        shift_lights component's; opacity only, and the node's PROGRESS keys come first).  prop: 'rotation' (radians,
         about z), 'position' / 'scale' ((x, y) pairs; z kept), 'opacity' (0..100), 'diffuse' ((r, g, b) 0..255,
         on the node's material).  points: [(t ms, value)], times rising; repeat a time + 1 for a step."""
+        if slide != "PROGRESS" and (slide != "FLASH" or id(component) not in self.flash):
+            raise SceneError(f"{component.name} has no slide {slide}")
+        if id(component) in self.flash and prop != "opacity":
+            raise SceneError("shift lights: only opacity is animated")
+        if slide == "FLASH" and prop not in self.animated.get(id(node), ()):
+            raise SceneError(f"{node.name}: FLASH keys before its PROGRESS keys")
         target = node.children[0] if prop == "diffuse" else node
         b = node.bsg
         if prop == "rotation":
@@ -1488,6 +1514,9 @@ class DashBuilder:
         for nm, pts in zip(names, comps):
             self.tracks.append(TrackSpec(target, prop_key(nm, T_ANY), linear_keys(pts, last)))
             self.tracks[-1].component = component
+            self.tracks[-1].slide = slide
+        if slide == "FLASH":                  # the start values stay those of PROGRESS
+            return
         self.animated.setdefault(id(target), set()).add(prop)
         # the start values: what the scene shows before the game first sets the value
         v0 = points[0][1]
@@ -1509,11 +1538,13 @@ class DashBuilder:
         """FM4's element properties for members of driven components: endtime (and timeoffset on groups), and the
         master values of every transform an animation touches (bsg and bgf agree)."""
         for comp, end in self.components:
+            if id(comp) in self.flash:
+                end = SHIFT_MASTER_END
             for n in slide_members(comp)[1:]:
                 if n.kind == "contract" or n.kind == "component":
                     continue
                 props = [(K_ENDTIME, end)]
-                if n.kind == "group":
+                if n.kind == "group" and id(comp) not in self.flash:
                     props.append((K_TIMEOFFSET, 0))
                 anim = self.animated.get(id(n), set())
                 b = n.bsg
@@ -1522,6 +1553,9 @@ class DashBuilder:
                         c = n.fbf.colour
                         props += [(prop_key(f"diffuse.{k}", T_FLOAT), f2u(round(c[i] * 255.0))) for i, k in enumerate("rgb")]
                         props.append((prop_key("diffuse.a", T_FLOAT), f2u(255.0)))
+                elif id(comp) in self.flash:   # opacity is all that moves
+                    if anim:
+                        props.append((prop_key("opacity", T_FLOAT), f2u(b.opacity * 100.0)))
                 elif anim and b is not None:
                     if "opacity" in anim:
                         props.append((prop_key("opacity", T_FLOAT), f2u(b.opacity * 100.0)))
@@ -1550,6 +1584,9 @@ class DashBuilder:
         for comp, end in self.components:
             members = slide_members(comp)
             mine = [t for t in self.tracks if t.component is comp]
+            if id(comp) in self.flash:
+                spec.slides += self._shift_slides(comp, end, members, mine)
+                continue
             for slide, flag in (("Master Slide", 0), ("PROGRESS", 1)):
                 entries = []
                 for m in members:
@@ -1558,6 +1595,25 @@ class DashBuilder:
                     entries.append((m, flag, props, refs))
                 spec.slides.append(SlideSpec(comp, slide, 9, end, entries))
         return spec
+
+    def _shift_slides(self, comp, end, members, tracks):
+        """Master Slide (every track), PROGRESS and FLASH (their own tracks) of a shift light component.  A moving node's
+        entries carry the opacity the slide starts with."""
+        opacity = prop_key("opacity", T_FLOAT)
+        out = []
+        for slide, flag, mode, stop in (("Master Slide", 0, 9, SHIFT_MASTER_END), ("PROGRESS", 1, 9, end),
+                                        ("FLASH", 1, 0, self.flash[id(comp)])):
+            entries = []
+            for m in members:
+                mine = [t for t in tracks if t.node is m]
+                refs = [(flag << 16, t) for t in mine if not flag or t.slide == slide]
+                props = [(K_ENDTIME, stop)] if flag and m is not comp else []
+                if mine:
+                    first = refs[0][1].keys[0][1] if flag and refs else m.bsg.opacity * 100.0
+                    props.append((opacity, f2u(first)))
+                entries.append((m, flag, props, refs))
+            out.append(SlideSpec(comp, slide, mode, stop, entries))
+        return out
 
     def build(self):
         """{file name (lower case, as in digitalgauge/): bytes}: the scene triplet and the textures."""
@@ -1804,6 +1860,56 @@ def minimal_scene(media="TST_DASH_00"):
     return b
 
 
+def shift_scene(media="TST_DASH_01"):
+    """A small new scene for the self-test: three shift lights (an unlit and a lit rectangle each) that fill at 70, 80 and
+    90 % of the PROGRESS slide and flash together, and a gear text."""
+    b = DashBuilder(media)
+    lights = b.shift_lights(b.layer, "METER_SHIFT_LIGHTS", progress_end=1000, flash_end=300)
+    for i, col in enumerate(((40, 255, 60), (255, 150, 0), (255, 24, 24))):
+        g = b.group(lights, f"LIGHT_{i + 1}")
+        at = (-100.0 + 100.0 * i, 0.0)
+        b.rect(g, "OFF", at, (60.0, 60.0), z=-1.0, colour=tuple(c * 0.06 for c in col))
+        on = b.rect(g, "ON", at, (60.0, 60.0), z=-2.0, colour=col)
+        t = 700 + 100 * i
+        b.animate(lights, on, "opacity", [(t, 0.0), (t + 4, 100.0)])
+        b.animate(lights, on, "opacity", [(0, 100.0), (180, 100.0), (184, 0.0)], slide="FLASH")
+    b.bind("CONTROL_SHIFT_LIGHTS", lights)
+    b.bind("TEXT_GEAR", b.text(b.layer, "TEXT_GEAR", (0.0, -120.0), 80, font="dg5", halign=1, z=-10.0))
+    return b
+
+
+def shift_problems(files, media):
+    """What a scene's shift lights lack of FM4's form; [] for a scene without any."""
+    low = media.lower()
+    spec = decompose(Scene.parse({e: files[f"dash_{low}{e}"] for e in (".bgf", ".bsg", ".fbf")}))
+    ui = dict(spec.root.children[0].props)
+    key = next(k for k in UI_KEYS if k & KEY_MASK == name_hash("CONTROL_SHIFT_LIGHTS") & KEY_MASK)
+    if ui.get(key) in (UNBOUND, "this"):
+        return []
+    out = []
+    node = spec.root
+    for part in ui[key].split(".")[1:]:
+        node = next((c for c in node.children if c.namehash == name_hash(part)), None)
+        if node is None:
+            return [f"CONTROL_SHIFT_LIGHTS: {ui[key]} does not resolve"]
+    con = next((c for c in node.children if c.kind == "contract"), None)
+    if node.kind != "component" or con is None or con.namehash != CONTRACT_OBJ["SHIFT_LIGHTS"][0]:
+        return [f"{ui[key]} is not a SHIFT_LIGHTS component"]
+    slides = {s.name: s for s in spec.slides if s.component is node}
+    if list(slides) != ["Master Slide", "PROGRESS", "FLASH"]:
+        return [f"shift lights: slides {', '.join(slides)}"]
+    refs = {n: {id(t) for e in s.entries for _, t in e[3]} for n, s in slides.items()}
+    if not refs["PROGRESS"] or not refs["FLASH"]:
+        out.append("shift lights: a slide without keys")
+    if refs["PROGRESS"] & refs["FLASH"] or refs["PROGRESS"] | refs["FLASH"] != refs["Master Slide"]:
+        out.append("shift lights: the Master Slide's keys are not those of PROGRESS and FLASH")
+    for n in ("PROGRESS", "FLASH"):
+        last = max((k[0] for e in slides[n].entries for _, t in e[3] for k in t.keys), default=0)
+        if last > slides[n].endtime:
+            out.append(f"shift lights: {n} ends at {slides[n].endtime} ms, its last key is at {last}")
+    return out
+
+
 def check_built(files, media, defaults=False):
     """Problems of a built dash (the triplet and textures as {name: bytes}): FM4's checks (hzdash), a parse /
     write / rebuild round, the UIContract against FM4's variable list, the textures the .fbf loads.  defaults:
@@ -1838,6 +1944,7 @@ def check_built(files, media, defaults=False):
                 node = kids[0]
             if not ok:
                 probs.append(f"{key_name(k)}: path {sc.bgf.string(v)} does not resolve")
+    probs += shift_problems(files, media)
     for car, tex in hzdash.texture_refs(trip[".fbf"]):
         if car.upper() != media.upper():
             probs.append(f"texture {tex} of another car ({car})")
@@ -1858,19 +1965,24 @@ def cmd_selftest(args):
     rc |= cmd_roundtrip(argparse.Namespace(list=False))
     print("rebuild from element trees:")
     rc |= cmd_rebuild(argparse.Namespace(list=False))
-    print("a new scene (builder):")
-    b = minimal_scene()
-    files = b.build()
-    probs = check_built(files, b.media)
-    for p in probs:
-        print("  PROBLEM " + p)
-    print(f"  {len(files)} files, {sum(len(v) for v in files.values()):,} bytes; " + ("OK" if not probs else "FAILED"))
-    if args.out:
-        out = Path(args.out)
-        out.mkdir(parents=True, exist_ok=True)
-        for n, d in files.items():
-            (out / n).write_bytes(d)
-    return rc | (1 if probs else 0)
+    for what, make in (("a new scene (builder):", minimal_scene), ("a new scene with shift lights:", shift_scene)):
+        print(what)
+        b = make()
+        files = b.build()
+        probs = check_built(files, b.media)
+        for p in probs:
+            print("  PROBLEM " + p)
+        print(f"  {len(files)} files, {sum(len(v) for v in files.values()):,} bytes; " + ("OK" if not probs else "FAILED"))
+        if args.out:
+            out = Path(args.out)
+            out.mkdir(parents=True, exist_ok=True)
+            for n, d in files.items():
+                (out / n).write_bytes(d)
+        rc |= 1 if probs else 0
+    bad = sum(1 for media, (_, files, _) in fm4_scenes().items()
+              if shift_problems({f"dash_{media}{e}": d for e, d in files.items()}, media))
+    print(f"FM4's own scenes looser than the builder's shift light form: {bad} (11 known)")
+    return rc
 
 
 def cmd_dump(args):

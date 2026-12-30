@@ -14,6 +14,7 @@
 
 #include "app/base_resolution_steps.h"
 #include "app/graphics_presets.h"
+#include "gpu/motion_blur_rules.h"
 
 using namespace fm4::presets;
 namespace fs = std::filesystem;
@@ -45,16 +46,18 @@ int MatchOf(const std::map<Row, int>& rows, bool linux_build, int prefer = -1) {
       linux_build, false, prefer);
 }
 
-// The tables as they were built: the Windows build keeps them exactly.
+// The tables as they were built: the Windows build keeps them exactly. MOTION BLUR's ON is its last
+// choice (OFF, RACES ONLY, REPLAYS ONLY, ON).
+constexpr int kBlurOn = int(fm4::motion_blur::Choice::kOn);
 const std::map<Row, int> kLowRows = {{Row::kAntiAliasing, 0}, {Row::kTextureFiltering, 0}, {Row::kCarDetail, 0},
                                  {Row::kMotionBlur, 0},   {Row::kSmoothReflections, 0}, {Row::kSmoothMirror, 0}};
 const std::map<Row, int> kDefaultRows = {{Row::kAntiAliasing, 1}, {Row::kTextureFiltering, 0},
-                                         {Row::kCarDetail, 0},    {Row::kMotionBlur, 1},
+                                         {Row::kCarDetail, 0},    {Row::kMotionBlur, kBlurOn},
                                          {Row::kSmoothReflections, 0}, {Row::kSmoothMirror, 0}};
 const std::map<Row, int> kUltraRows = {{Row::kAntiAliasing, 1}, {Row::kTextureFiltering, 4}, {Row::kCarDetail, 2},
-                                       {Row::kMotionBlur, 1},   {Row::kSmoothReflections, 1}, {Row::kSmoothMirror, 0}};
+                                       {Row::kMotionBlur, kBlurOn}, {Row::kSmoothReflections, 1}, {Row::kSmoothMirror, 0}};
 const std::map<Row, int> kExtremeRows = {{Row::kAntiAliasing, 3}, {Row::kTextureFiltering, 4},
-                                         {Row::kCarDetail, 3},    {Row::kMotionBlur, 1},
+                                         {Row::kCarDetail, 3},    {Row::kMotionBlur, kBlurOn},
                                          {Row::kSmoothReflections, 1}, {Row::kSmoothMirror, 1}};
 
 // A fake DMI folder: board_vendor and product_name as the kernel writes them (a line each).
@@ -115,6 +118,11 @@ int main(int argc, char** argv) {
     rows = kDefaultRows;
     rows[Row::kCarDetail] = 1;
     Check(MatchOf(rows, false) == Custom(false), "Windows: a row changed by hand reads CUSTOM");
+    for (int blur = 0; blur < kBlurOn; ++blur) {
+      rows = kDefaultRows;
+      rows[Row::kMotionBlur] = blur;
+      Check(MatchOf(rows, false) == Custom(false), "Windows: DEFAULT with MOTION BLUR not ON reads CUSTOM");
+    }
   }
   // Linux: LOW, DEFAULT, ULTRA, EXTREME as on Windows (no FAST SCENE); STEAM DECK.
   {

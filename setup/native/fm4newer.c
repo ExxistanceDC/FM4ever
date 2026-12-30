@@ -26,6 +26,8 @@
  *   - fm4newer_find_free, fm4newer_paint_mask, fm4newer_chart_mask,
  *     fm4newer_damage_mags: Atlas._find, damage_sheet's paint mask and chart_mask,
  *     damage_stats' offsets; fm4newer_round_unique: model3car.underside's plan points;
+ *   - fm4newer_scuff_map, _scuff_edges, _scuff_wear, _scuff_count, _scuff_texels: damage_sheet_fm4 (registry "scuffs":
+ *     "fm4"), the damaged sheet's scrapes and worn edges drawn in the car's own space;
  *   - fm4newer_surface_heights: the heights of a part's surface under points (_surface_heights_py: a registry add_meshes
  *     "grid" made at conversion time from the source's own faces).
  *
@@ -2124,6 +2126,304 @@ FM4NEWER_API int fm4newer_damage_fields(const double* blur, const uint8_t* cm, c
     al[i] = py_min(0.95, py_max(0.0, 0.9 * (nz - 0.3) + 0.6 * e));
     grey[i] = py_min(170.0, py_max(60.0, 120.0 + 70.0 * (nz - 0.5) - 25.0 * e));
   }
+  return 0;
+}
+
+/* ------------------------------------------------------------------------------ damage_sheet_fm4 (registry scuffs) */
+
+/* The scuffs in FM4's style are drawn in the car's own space: every paint texel knows its place and normal on the car
+ * (scuff_map), so a scrape runs level along the body whichever way its chart lies on the sheet. Values and order of
+ * operations as fm23car's _scuff_*_py. A map texel is six int16: the place in 1 / 4000 m, the normal x 32767; a normal of
+ * all zeros = no paint there. Rows y0 .. y1 - 1 only, so the caller runs bands on the cores. */
+
+/* the paint triangles (p, n: 9 doubles each, uv: 6) into the map's rows; the first triangle on a texel stays */
+FM4NEWER_API int fm4newer_scuff_map(const double* p, const double* n, const double* uv, int64_t ntri, int s, int y0, int y1,
+                                    int16_t* out) {
+  int64_t t;
+  if (s <= 0 || ntri < 0 || y0 < 0 || y1 > s || y0 > y1 || !out || (ntri > 0 && (!p || !n || !uv))) return 1;
+  for (t = 0; t < 18 * ntri; ++t)
+    if (!isfinite(t < 9 * ntri ? p[t] : n[t - 9 * ntri])) return 1;
+  memset(out, 0, (size_t)(y1 - y0) * (size_t)s * 6 * sizeof(int16_t));
+  for (t = 0; t < ntri; ++t) {
+    double px[3], py[3], den, lo, hi;
+    int k, x, y, x0, x1, r0, r1;
+    const double *P = p + 9 * t, *N = n + 9 * t;
+    for (k = 0; k < 3; ++k) {
+      px[k] = uv[6 * t + 2 * k] * s - 0.5;
+      py[k] = uv[6 * t + 2 * k + 1] * s - 0.5;
+      if (!isfinite(px[k]) || !isfinite(py[k])) return 1;
+    }
+    den = (py[1] - py[2]) * (px[0] - px[2]) + (px[2] - px[1]) * (py[0] - py[2]);
+    if (fabs(den) < 1e-12) continue;
+    lo = py_max((double)y0, floor(py_min(py_min(py[0], py[1]), py[2])));
+    hi = py_min(y1 - 1.0, ceil(py_max(py_max(py[0], py[1]), py[2])));
+    if (lo > hi) continue;
+    r0 = (int)lo, r1 = (int)hi;
+    lo = py_max(0.0, floor(py_min(py_min(px[0], px[1]), px[2])));
+    hi = py_min(s - 1.0, ceil(py_max(py_max(px[0], px[1]), px[2])));
+    if (lo > hi) continue;
+    x0 = (int)lo, x1 = (int)hi;
+    for (y = r0; y <= r1; ++y)
+      for (x = x0; x <= x1; ++x) {
+        int16_t* o = out + ((size_t)(y - y0) * s + x) * 6;
+        const double w0 = ((py[1] - py[2]) * (x - px[2]) + (px[2] - px[1]) * (y - py[2])) / den;
+        const double w1 = ((py[2] - py[0]) * (x - px[2]) + (px[0] - px[2]) * (y - py[2])) / den;
+        const double w2 = 1.0 - w0 - w1;
+        double m[3], l;
+        if (!(w0 >= 0 && w1 >= 0 && w0 + w1 <= 1) || o[3] || o[4] || o[5]) continue;
+        for (k = 0; k < 3; ++k) m[k] = w0 * N[k] + w1 * N[3 + k] + w2 * N[6 + k];
+        l = sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);
+        if (l < 1e-9) continue;
+        for (k = 0; k < 3; ++k) {
+          const double v = py_round((w0 * P[k] + w1 * P[3 + k] + w2 * P[6 + k]) * 4000.0);
+          o[k] = (int16_t)py_min(32767.0, py_max(-32767.0, v));
+          o[3 + k] = (int16_t)py_round(m[k] / l * 32767.0);
+        }
+      }
+  }
+  return 0;
+}
+
+/* the map grown by `grow` texels over bare texels (filtering, mips; each takes its first covered neighbor's), then the
+ * chamfer distance (3 a side step, 4 a diagonal, at most 65535) of every texel from a panel's edge: a texel of the
+ * ungrown map beside a bare one, or where the normal turns (dot below bend) or the place jumps (over jump map units)
+ * within step texels.  ends: 0 bare, 1 a chart's texel, 2 one of a chart that faces the car's front or rear (its normals
+ * lie along the car more than any other way), + 2 for the grown texels */
+FM4NEWER_API int fm4newer_scuff_edges(int16_t* map, int s, int grow, int step, double bend, double jump, uint16_t* dist,
+                                      uint8_t* ends) {
+  static const int kDx[8] = {1, -1, 0, 0, 1, -1, 1, -1}, kDy[8] = {0, 0, 1, -1, 1, 1, -1, -1};
+  uint8_t* have;
+  int32_t* stack;
+  size_t top;
+  int x, y, k, g;
+  const size_t n = (size_t)(s > 0 ? s : 0) * (size_t)(s > 0 ? s : 0);
+  if (s <= 0 || grow < 0 || step < 1 || !map || !dist || !ends) return 1;
+  have = (uint8_t*)malloc(n);
+  stack = (int32_t*)malloc(n * sizeof(int32_t));
+  if (!have || !stack) {
+    free(have);
+    free(stack);
+    return 1;
+  }
+  for (y = 0; y < s; ++y)
+    for (x = 0; x < s; ++x) {
+      const int16_t* o = map + ((size_t)y * s + x) * 6;
+      have[(size_t)y * s + x] = (uint8_t)(o[3] || o[4] || o[5]);
+    }
+  for (y = 0; y < s; ++y)
+    for (x = 0; x < s; ++x) {
+      const size_t i = (size_t)y * s + x;
+      const int16_t* o = map + i * 6;
+      int edge = 0;
+      dist[i] = 65535;
+      if (!have[i]) continue;
+      for (k = 0; k < 4 && !edge; ++k) {
+        const int ax = x + kDx[k], ay = y + kDy[k], bx = x + step * kDx[k], by = y + step * kDy[k];
+        if (ax >= 0 && ax < s && ay >= 0 && ay < s && !have[(size_t)ay * s + ax]) edge = 1;
+        if (!edge && bx >= 0 && bx < s && by >= 0 && by < s && have[(size_t)by * s + bx]) {
+          const int16_t* q = map + ((size_t)by * s + bx) * 6;
+          const double dot = ((double)o[3] * q[3] + (double)o[4] * q[4] + (double)o[5] * q[5]) / (32767.0 * 32767.0);
+          const double d0 = (double)o[0] - q[0], d1 = (double)o[1] - q[1], d2 = (double)o[2] - q[2];
+          if (dot < bend || d0 * d0 + d1 * d1 + d2 * d2 > jump * jump) edge = 1;
+        }
+      }
+      if (edge) dist[i] = 0;
+    }
+  /* the charts: texels joined by their sides */
+  memset(ends, 0, n);
+  for (y = 0; y < s; ++y)
+    for (x = 0; x < s; ++x) {
+      int64_t sum[3] = {0, 0, 0};
+      size_t head = 0;
+      if (!have[(size_t)y * s + x] || ends[(size_t)y * s + x]) continue;
+      top = 0;
+      stack[top++] = y * s + x;
+      ends[(size_t)y * s + x] = 1;
+      while (head < top) {
+        const int i = stack[head++], cx = i % s, cy = i / s;
+        for (k = 0; k < 3; ++k) sum[k] += abs(map[(size_t)i * 6 + 3 + k]);
+        for (k = 0; k < 4; ++k) {
+          const int ax = cx + kDx[k], ay = cy + kDy[k];
+          const size_t j = (size_t)(ay * (int64_t)s + ax);
+          if (ax < 0 || ax >= s || ay < 0 || ay >= s || !have[j] || ends[j]) continue;
+          ends[j] = 1;
+          stack[top++] = (int32_t)j;
+        }
+      }
+      if (sum[2] > sum[0] && sum[2] > sum[1])
+        for (head = 0; head < top; ++head) ends[stack[head]] = 2;
+    }
+  free(stack);
+  for (g = 1; g <= grow; ++g)
+    for (y = 0; y < s; ++y)
+      for (x = 0; x < s; ++x) {
+        const size_t i = (size_t)y * s + x;
+        if (have[i]) continue;
+        for (k = 0; k < 8; ++k) {
+          const int ax = x + kDx[k], ay = y + kDy[k];
+          size_t j;
+          if (ax < 0 || ax >= s || ay < 0 || ay >= s) continue;
+          j = (size_t)ay * s + ax;
+          if (have[j] && have[j] <= g) {
+            memcpy(map + i * 6, map + j * 6, 6 * sizeof(int16_t));
+            ends[i] = (uint8_t)(ends[j] < 3 ? ends[j] + 2 : ends[j]);
+            have[i] = (uint8_t)(g + 1);
+            break;
+          }
+        }
+      }
+  free(have);
+  for (y = 0; y < s; ++y)
+    for (x = 0; x < s; ++x) {
+      const size_t i = (size_t)y * s + x;
+      int d = dist[i];
+      if (x > 0 && dist[i - 1] + 3 < d) d = dist[i - 1] + 3;
+      if (y > 0) {
+        if (dist[i - s] + 3 < d) d = dist[i - s] + 3;
+        if (x > 0 && dist[i - s - 1] + 4 < d) d = dist[i - s - 1] + 4;
+        if (x < s - 1 && dist[i - s + 1] + 4 < d) d = dist[i - s + 1] + 4;
+      }
+      dist[i] = (uint16_t)d;
+    }
+  for (y = s - 1; y >= 0; --y)
+    for (x = s - 1; x >= 0; --x) {
+      const size_t i = (size_t)y * s + x;
+      int d = dist[i];
+      if (x < s - 1 && dist[i + 1] + 3 < d) d = dist[i + 1] + 3;
+      if (y < s - 1) {
+        if (dist[i + s] + 3 < d) d = dist[i + s] + 3;
+        if (x < s - 1 && dist[i + s + 1] + 4 < d) d = dist[i + s + 1] + 4;
+        if (x > 0 && dist[i + s - 1] + 4 < d) d = dist[i + s - 1] + 4;
+      }
+      dist[i] = (uint16_t)d;
+    }
+  return 0;
+}
+
+/* value noise 0 .. 1 over a hashed grid (smoothstep-bilinear) */
+static double scuff_hash(int x, int y, uint32_t seed) {
+  uint32_t h = (uint32_t)x * 0x8DA6B343u ^ (uint32_t)y * 0xD8163841u ^ seed * 0xCB1AB31Fu;
+  h ^= h >> 15;
+  h *= 0x2C1B3C6Du;
+  h ^= h >> 12;
+  h *= 0x297A2D39u;
+  h ^= h >> 15;
+  return h / 4294967296.0;
+}
+static double scuff_noise(double x, double y, uint32_t seed) {
+  const double fx = floor(x), fy = floor(y);
+  const int ix = (int)fx, iy = (int)fy;
+  double tx = x - fx, ty = y - fy, a, b;
+  tx = tx * tx * (3 - 2 * tx);
+  ty = ty * ty * (3 - 2 * ty);
+  a = scuff_hash(ix, iy, seed);
+  a = a + (scuff_hash(ix + 1, iy, seed) - a) * tx;
+  b = scuff_hash(ix, iy + 1, seed);
+  b = b + (scuff_hash(ix + 1, iy + 1, seed) - b) * tx;
+  return a + (b - a) * ty;
+}
+static double scuff_ramp(double lo, double hi, double v) {
+  v = (v - lo) / (hi - lo);
+  return v < 0 ? 0.0 : v > 1 ? 1.0 : v;
+}
+
+/* One face direction's wear at u along the scrape, v across it (meters), e meters from a panel's edge: out[0] how early it
+ * shows (any scale: damage_sheet_fm4 ranks it), out[1] the gray's grain, -1 .. 1.
+ *   band   where along and across the panel things scraped by: long, level, clustered
+ *   drag   the marks inside a band: thin, long, their ends torn by `tear`
+ *   chip   worn edges: patches with hard, ragged outlines, some stretches of an edge left whole */
+static void scuff_wear(double u, double v, double e, double low, uint32_t seed, double* out) {
+  const double warp = (scuff_noise(u / 0.35, v / 0.30, seed + 1) - 0.5) * 0.040;
+  const double w = v + warp;
+  /* where things scraped by: patches longer than high, in level clusters */
+  const double band = 0.46 * scuff_noise(u / 0.40, w / 0.130, seed + 2) + 0.33 * scuff_noise(u / 0.17, w / 0.050, seed + 3) +
+                      0.21 * scuff_noise(u / 0.075, w / 0.020, seed + 13) + 0.14 * low;
+  /* the marks inside: thin, long, their ends torn */
+  const double tear = scuff_noise(u / 0.020, w / 0.0062, seed + 4);
+  const double drag = 0.40 * scuff_noise(u / 0.21, w / 0.0125, seed + 5) + 0.35 * scuff_noise(u / 0.13, w / 0.0066, seed + 6) +
+                      0.25 * scuff_noise(u / 0.075, w / 0.0038, seed + 7);
+  const double blot = 0.6 * scuff_noise(u / 0.085, v / 0.040, seed + 8) + 0.4 * scuff_noise(u / 0.030, v / 0.014, seed + 9);
+  const double some = scuff_noise(u / 0.24, v / 0.24, seed + 10);
+  const double fine = scuff_noise(u / 0.060, v / 0.0034, seed + 11), speck = scuff_noise(u / 0.0090, v / 0.0045, seed + 12);
+  const double reach = 0.001 + 0.075 * scuff_ramp(0.52, 0.80, some) * (0.10 + 0.90 * blot) * (0.6 + 0.4 * low);
+  const double chip = scuff_ramp(0.42, 0.54, some) *
+                      scuff_ramp(1.06, 0.94, e / reach + 0.50 * (tear - 0.5) + 0.60 * (blot - 0.5));
+  double h = 0.60 * band + 0.40 * drag + 0.08 * (tear - 0.5) + 0.05 * (fine - 0.5);
+  h = h + 0.45 * scuff_ramp(0.590, 0.615, 0.66 * band + 0.34 * drag + 0.10 * (tear - 0.5));
+  h = h + (1.10 + 0.10 * drag - h) * chip;
+  out[0] = h;
+  out[1] = (0.55 * fine + 0.25 * drag + 0.20 * speck - 0.5) * 2;
+}
+
+/* the wear of the map's rows y0 .. y1 - 1: high[] its strength before ranking (0: bare .. 65535), gray[] its grain
+ * (128: none). scale: meters a sheet texel (the edge distance). The three face directions (side: along the car,
+ * by height; top: along the car, by width; ends: across the car, by height) mixed by the normal */
+FM4NEWER_API int fm4newer_scuff_wear(const int16_t* map, const uint16_t* dist, const uint8_t* ends, int s, int y0,
+                                     int y1, double scale, uint32_t seed, uint16_t* high, uint8_t* gray) {
+  int x, y, k;
+  if (s <= 0 || y0 < 0 || y1 > s || y0 > y1 || !map || !dist || !ends || !high || !gray) return 1;
+  for (y = y0; y < y1; ++y)
+    for (x = 0; x < s; ++x) {
+      const size_t i = (size_t)y * s + x, o = (size_t)(y - y0) * s + x;
+      const int16_t* m = map + 6 * i;
+      const int end = ends[i] == 2 || ends[i] == 4;
+      double P[3], w[3], sum, h = 0.0, g = 0.0, e, low, r[2];
+      if (!m[3] && !m[4] && !m[5]) {
+        high[o] = 0;
+        gray[o] = 128;
+        continue;
+      }
+      for (k = 0; k < 3; ++k) {
+        const double a = m[3 + k] / 32767.0, b = a * a;
+        P[k] = m[k] / 4000.0;
+        w[k] = b * b;
+      }
+      w[1] = w[1] * 1.3; /* a hood's or a boot lid's nose still counts as top */
+      sum = w[0] + w[1] + w[2];
+      e = dist[i] / 3.0 * scale;
+      low = scuff_ramp(0.85, 0.30, P[1]); /* the lower body takes more */
+      if (end && low < 0.8) low = 0.8;
+      for (k = 0; k < 3; ++k) {
+        const double q = w[k] / sum;
+        if (q < 0.02) continue;
+        if (k == 0) scuff_wear(P[2], P[1], e, low, seed + (m[3] < 0 ? 100u : 200u), r);
+        if (k == 1 && !end) scuff_wear(P[2], P[0], e, low, seed + 300u, r);
+        if (k == 1 && end) scuff_wear(P[0], P[2], e, low, seed + 600u, r);
+        if (k == 2) scuff_wear(P[0], P[1], e, low, seed + (m[5] < 0 ? 400u : 500u), r);
+        h = h + q * r[0];
+        g = g + q * r[1];
+      }
+      h = py_round(h / 1.6 * 65535.0);
+      high[o] = (uint16_t)py_min(65535.0, py_max(1.0, h));
+      gray[o] = (uint8_t)py_min(255.0, py_max(0.0, py_round(128.0 + 127.0 * g)));
+    }
+  return 0;
+}
+
+/* how many paint texels of the charts (not of their grown rims) have each strength: count[65536] */
+FM4NEWER_API int fm4newer_scuff_count(const uint8_t* paint, const uint8_t* ends, const uint16_t* high, int64_t n,
+                                      int64_t* count) {
+  int64_t i;
+  if (n < 0 || !paint || !ends || !high || !count) return 1;
+  memset(count, 0, 65536 * sizeof(int64_t));
+  for (i = 0; i < n; ++i)
+    if (paint[i] && (ends[i] == 1 || ends[i] == 2)) ++count[high[i]];
+  return 0;
+}
+
+/* the paint texels: alpha = strength[high], the gray = tone[gray * 256 + alpha], a little warm */
+FM4NEWER_API int fm4newer_scuff_texels(const uint8_t* paint, const uint16_t* high, const uint8_t* gray, int64_t n,
+                                       const uint8_t* strength, const uint8_t* tone, uint8_t* out) {
+  int64_t i;
+  if (n < 0 || !paint || !high || !gray || !strength || !tone || !out) return 1;
+  for (i = 0; i < n; ++i)
+    if (paint[i]) {
+      const int a = strength[high[i]], g = tone[gray[i] * 256 + a];
+      out[4 * i] = (uint8_t)g;
+      out[4 * i + 1] = (uint8_t)(g > 1 ? g - 1 : 0);
+      out[4 * i + 2] = (uint8_t)(g > 2 ? g - 2 : 0);
+      out[4 * i + 3] = (uint8_t)a;
+    }
   return 0;
 }
 

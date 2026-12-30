@@ -1,0 +1,78 @@
+{
+ "format": 1,
+ "make": "Gordon Murray Automotive",
+ "about": "Gordon Murray Automotive paint names: our own list from public sources, keyed by the car's MediaName and Combo_Colors.Sequence. No game colour values. Built into fm4\\shipped\\paint-names.tsv by scripts\\data\\paint_names.py.",
+ "sources": {
+  "RMGMA81": {
+   "url": "https://rmsothebys.com/auctions/ad26/lots/r0015-2024-gordon-murray-automotive-t50",
+   "what": "T.50 chassis 081 bodywork 'dark silver', no formal colour name"
+  },
+  "DUPONTCANEPA": {
+   "url": "https://news.dupontregistry.com/blogs/gordon-murray-automotive/a-colorful-collection-of-ten-gordon-murray-t-50s-at-canepa",
+   "what": "Ten T.50s at Canepa in shades of blue, red, orange, green, silver; no names given"
+  },
+  "GMASUPERCARS": {
+   "url": "https://www.supercars.net/blog/for-sale-2025-gordon-murray-automotive-t-50/",
+   "what": "T.50 chassis 009 in bespoke 'Reef' colour (Arnage on chassis 063 and Celeste light blue per search summaries)"
+  }
+ },
+ "cars": {
+  "GMA_T50_22": {
+   "car_id": 1168,
+   "year": 2022,
+   "make": "Gordon Murray Automotive",
+   "model": "T.50",
+   "origin": "port from Forza Motorsport 2023 (newer_cars.json, in the Hypercar Royalty pack); every paint in the source's list is another maker's and GMA paints each car to order: plain names",
+   "swatches": {
+    "1": {
+     "name": "Silver",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "RMGMA81"
+     ],
+     "runner_up": "Harrier (a grey GMA name)",
+     "note": "GMA names T.50 colours per car (Harrier, Reef, Arnage, Celeste seen) but no palette listing was found; hues of Reef/Arnage unknown"
+    },
+    "2": {
+     "name": "Dark Red",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "DUPONTCANEPA"
+     ],
+     "note": "No GMA name for a dark red found"
+    },
+    "3": {
+     "name": "White",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "No GMA white name found"
+    },
+    "4": {
+     "name": "Black",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [],
+     "note": "No GMA black name found"
+    },
+    "5": {
+     "name": "Steel Blue",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "GMASUPERCARS"
+     ],
+     "runner_up": "Celeste (light blue GMA name, lighter than this swatch)",
+     "note": "No GMA name found for a steel blue"
+    }
+   }
+  }
+ }
+}

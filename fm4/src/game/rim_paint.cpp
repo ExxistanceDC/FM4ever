@@ -32,6 +32,14 @@
 // Media\DLCZips\<tag>_pri_65\Media\Wheels\<wheel MediaName>\RimPaint.xml (beside the package's zip, where the host can
 // read it; FM4 never asks for it; folder names in any case):
 //   <RimPaint Source="body"/>
+// or, for a wheel whose colour belongs to some of the car's factory paints, a rim colour per body colour (sRGB):
+//   <RimPaint>
+//     <Paint Body="RRGGBB" Rim="RRGGBB"/>
+//   </RimPaint>
+// The body record's colour is compared with each Body (game\rim_paint_rules.h: within a twentieth of a byte step, so a
+// neighbouring colour never matches; a custom body colour that is exactly the same bytes counts as that paint). No match:
+// the tyre model's own default goes back into the tint, so the wheel returns to its own colour when the paint changes on
+// a shown car. Such a wheel keeps its shader settings as FM4 builds them (the Tire\ui.xml part below is for Source="body").
 // Development builds log every call for a wheel that asks (kind, the body colour, tinted or left, the caller).
 // Read at start, and again at a model's load when the last read is more than a few seconds old (a pack installed
 // while the game runs). scripts\data\fm23car.py writes it for registry "rim_paint": "body".
@@ -48,6 +56,7 @@
 #include <sstream>
 #include <string>
 #include <system_error>
+#include <unordered_map>
 #include <unordered_set>
 
 #include <rex/hook.h>
@@ -55,6 +64,8 @@
 #include <rex/ppc/func.h>
 
 #include "app/path_text.h"
+#include "game/color_settings.h"
+#include "game/rim_paint_rules.h"
 #include "game/guest_call.h"
 
 REX_EXTERN(__imp__sub_82913460);  // a car model's paint record (model, kind, record, loading)
@@ -75,13 +86,14 @@ constexpr uint32_t kModelPaint = 0x520, kPaintStride = 0x90, kPaintSet = 0x20, k
 constexpr uint32_t kBody = 0, kRims = 4;
 constexpr uint32_t kTyreSetLoading = 0xB90, kTyreSetShown = 0xB94, kTyreStride = 0x6F0;
 constexpr uint32_t kRimTints[] = {0x1130, 0x1F10, 0x2CF0};  // the tyre models' +0x590 for set, set + 2, set + 4
+constexpr uint32_t kTyreDefaultTint = 0x10;               // from a tint to the tyre model's default for it (+0x5A0)
 constexpr uint32_t kMaxName = 64;
 constexpr uint32_t kPresentationModel = 0x1588;  // CCarPresentation: its car model
 constexpr uint32_t kGroupsAll = 3;               // slot 55's part-group argument that re-records everything itself
 
 std::mutex g_mutex;
 std::filesystem::path g_content;
-std::unordered_set<std::string> g_wheels;  // lower-case MediaNames asking for the body paint (under g_mutex)
+std::unordered_map<std::string, Ask> g_wheels;  // lower-case MediaNames and what they ask for (under g_mutex)
 std::unordered_set<std::string> g_logged;  // wheels whose first tint was logged (under g_mutex)
 std::chrono::steady_clock::time_point g_scanned{};
 std::atomic<bool> g_any{false};
@@ -106,14 +118,12 @@ std::filesystem::path Child(const std::filesystem::path& dir, const std::string&
   return {};
 }
 
-bool AsksForBody(const std::filesystem::path& file) {
+std::optional<Ask> ReadAsk(const std::filesystem::path& file) {
   std::ifstream in(file, std::ios::binary);
-  if (!in) return false;
+  if (!in) return std::nullopt;
   std::stringstream ss;
   ss << in.rdbuf();
-  const std::string text = ss.str();
-  const size_t root = text.find("<RimPaint");
-  return root != std::string::npos && text.find("Source=\"body\"", root) != std::string::npos;
+  return ParseRimPaint(ss.str());
 }
 
 // Every package's loose Media\Wheels\*\RimPaint.xml (under g_mutex).
@@ -132,9 +142,8 @@ void ScanLocked() {
         for (const auto& wheel : std::filesystem::directory_iterator(wheels, ec)) {
           if (!wheel.is_directory(ec)) continue;
           const std::filesystem::path file = wheel.path() / "RimPaint.xml";
-          if (std::filesystem::is_regular_file(file, ec) && AsksForBody(file)) {
-            g_wheels.insert(Lower(fm4::PathText(wheel.path().filename())));
-          }
+          if (!std::filesystem::is_regular_file(file, ec)) continue;
+          if (auto ask = ReadAsk(file)) g_wheels[Lower(fm4::PathText(wheel.path().filename()))] = std::move(*ask);
         }
       }
     }
@@ -154,7 +163,7 @@ std::string FittedWheel(const uint8_t* base, uint32_t model) {
   return Lower(std::string(reinterpret_cast<const char*>(base + text), size));
 }
 
-// True when the model's fitted wheel asks for the body paint.
+// True when the model's fitted wheel's tint follows the body colour.
 bool WheelAsks(const uint8_t* base, uint32_t model) {
   if (!g_any.load(std::memory_order_relaxed)) return false;
   const std::string wheel = FittedWheel(base, model);
@@ -193,8 +202,8 @@ void Initialize(const std::filesystem::path& content_packages) {
   g_content = content_packages;
   ScanLocked();
   std::string names;
-  for (const std::string& w : g_wheels) names += (names.empty() ? "" : ", ") + w;
-  REXLOG_INFO("[rim paint] {} wheel(s) take the body paint{}{}", g_wheels.size(), names.empty() ? "" : ": ", names);
+  for (const auto& [w, ask] : g_wheels) names += (names.empty() ? "" : ", ") + w;
+  REXLOG_INFO("[rim paint] {} wheel(s) follow the body paint{}{}", g_wheels.size(), names.empty() ? "" : ": ", names);
 }
 
 }  // namespace fm4::rim_paint
@@ -213,9 +222,12 @@ REX_HOOK_RAW(sub_82913460) {
   if (!g_any.load(std::memory_order_relaxed)) return;
   const std::string wheel = FittedWheel(base, model);
   if (wheel.empty()) return;
+  Ask ask;
   {
     std::lock_guard lock(g_mutex);
-    if (!g_wheels.count(wheel)) return;
+    const auto it = g_wheels.find(wheel);
+    if (it == g_wheels.end()) return;
+    ask = it->second;
   }
   const bool rims_painted = base[model + kModelPaint + kRims * kPaintStride + kPaintSet] != 0;
   const uint32_t body = model + kModelPaint + kBody * kPaintStride;
@@ -223,11 +235,21 @@ REX_HOOK_RAW(sub_82913460) {
   const uint32_t set = Load32(base, model + (loading ? kTyreSetLoading : kTyreSetShown));
   const bool apply = !rims_painted && body_set && set <= 1;  // painted rims keep FM4's own colour
   auto f = [&](int i) { return LoadFloat(base, body + kPaintColour + 4 * i); };
+  const std::optional<Colour> rim = ask.body ? std::nullopt : RimFor(ask, f(0), f(1), f(2));
   if (apply) {
     for (uint32_t tint : kRimTints) {
       const uint32_t at = model + set * kTyreStride + tint;
-      for (int i = 0; i < 3; ++i) StoreFloat(base, at + 4 * i, SrgbToLinear(f(i)));
-      StoreFloat(base, at + 12, f(3));
+      if (ask.body) {
+        for (int i = 0; i < 3; ++i) StoreFloat(base, at + 4 * i, SrgbToLinear(f(i)));
+        StoreFloat(base, at + 12, f(3));
+        continue;
+      }
+      // the paint's rim colour, or the wheel's own look back (the tyre model's default, what FM4 writes for unpainted rims)
+      for (int i = 0; i < 4; ++i) StoreFloat(base, at + 4 * i, LoadFloat(base, at + kTyreDefaultTint + 4 * i));
+      if (rim) {
+        const uint8_t c[3] = {rim->r, rim->g, rim->b};
+        for (int i = 0; i < 3; ++i) StoreFloat(base, at + 4 * i, SrgbToLinear(float(c[i]) / 255.0f));
+      }
     }
   }
 #if FM4EVER_DEV_TOOLS
@@ -235,10 +257,10 @@ REX_HOOK_RAW(sub_82913460) {
   REXLOG_INFO("[rim paint] {} model {:08X}: kind {} loading {} set {} body set {} ({:.3f} {:.3f} {:.3f}) rims painted {}"
               " -> {} (caller {:08X})",
               wheel, model, kind, loading ? 1 : 0, set, body_set ? 1 : 0, f(0), f(1), f(2), rims_painted ? 1 : 0,
-              apply ? "tinted" : "left", caller);
+              !apply ? "left" : ask.body ? "tinted" : rim ? "the paint's rim colour" : "the wheel's own colour", caller);
 #else
   (void)caller;
-  if (!apply) return;
+  if (!apply || !ask.body) return;
   std::lock_guard lock(g_mutex);
   if (g_logged.insert(wheel).second) {
     REXLOG_INFO("[rim paint] {}: the body paint ({:.3f} {:.3f} {:.3f}) on the rims (kind {}, set {})", wheel, f(0), f(1),
@@ -249,13 +271,19 @@ REX_HOOK_RAW(sub_82913460) {
 
 // The presentation's paint change (the paint shop's and car select's live preview): FM4 re-records only the painted part's
 // draw groups (sub_829596C0 over its groups: the body 0 / 0x12 / 0x13), so the wheels' rim tint and the cockpit trim keep
-// the colour they were recorded with. For a car whose wheel asks for the body paint, a body change ends with FM4's own
+// the colour they were recorded with. For a car whose wheel follows the body paint, a body change ends with FM4's own
 // re-record of every group (slot 75, sub_8295A878: sub_829596C0(presentation, 0, 16, 0, 63, 0, 6), what slot 55 itself
 // does for its part group 3), so the tinted parts and the trim take the colour the model now holds.
+//
+// The same change brings the shader settings of the new factory colour; game\color_settings.cpp notes it here
+// and has every part follow them once they are read in.
 REX_HOOK_RAW(sub_8295AB88) {
   using namespace fm4::rim_paint;
   const uint32_t presentation = ctx.r3.u32, kind = ctx.r4.u32, groups = ctx.r7.u32;
+  const fm4::color_settings::Settings before =
+      kind == kBody ? fm4::color_settings::Before(base, presentation) : fm4::color_settings::Settings{};
   __imp__sub_8295AB88(ctx, base);
+  if (kind == kBody) fm4::color_settings::After(base, presentation, before);
   if (kind != kBody || groups == kGroupsAll || !g_any.load(std::memory_order_relaxed)) return;
   const uint32_t model = Load32(base, presentation + kPresentationModel);
   if (!WheelAsks(base, model)) return;
@@ -293,7 +321,8 @@ REX_HOOK_RAW(sub_8240A3F8) {
   const std::string wheel = lower.substr(from, to - from);
   {
     std::lock_guard lock(g_mutex);
-    if (!g_wheels.count(wheel)) return;
+    const auto it = g_wheels.find(wheel);
+    if (it == g_wheels.end() || !it->second.body) return;
   }
   // the wheel's own file as the list names it (the same case), after ui.xml
   const size_t end = lower.find(".xml", to);

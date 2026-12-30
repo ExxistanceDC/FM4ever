@@ -21,6 +21,7 @@
 #include "fm4setup/car_fixes.h"
 #include "fm4setup/desktop_entry.h"
 #include "fm4setup/dlss.h"
+#include "fm4setup/fm4_files.h"
 #include "fm4setup/ports_record.h"
 #include "fm4setup/private_text.h"
 #include "fm4setup/process.h"
@@ -321,18 +322,20 @@ constexpr bool kProgramCopiedIn = true;
 constexpr const char* kUpdateAskTitle = "Check for new versions of FM4ever?";
 // Where setup updates itself (Windows; Linux with libcurl's download functions).
 constexpr const char* kUpdateAskTextUpdates =
-    "Setup can check GitHub for the latest version when it starts. Nothing about you or your PC is sent, and "
-    "nothing is downloaded until you press Update. You can change this in App options.";
+    "Setup and the game can check GitHub for the latest version when they start. Nothing about you or your PC is "
+    "sent, and nothing is downloaded until you press Update in Setup. You can change this in App options.";
 constexpr const char* kUpdateSettingTextUpdates =
-    "When setup starts, it can check GitHub, where FM4ever is published, for the latest version. Nothing "
-    "about you or your PC is sent. Setup downloads a new version only when you press Update.";
+    "When Setup or the game starts, it can check GitHub, where FM4ever is published, for the latest version. The "
+    "game shows a notice on the mode select when there is one. Nothing about you or your PC is sent. Setup "
+    "downloads a new version only when you press Update.";
 // Linux with the check only: the player downloads the new AppImage and opens it.
 constexpr const char* kUpdateAskTextCheckOnly =
-    "Setup can check GitHub for the latest version when it starts. Nothing about you or your PC is sent, and "
-    "nothing is downloaded. You can change this in App options.";
+    "Setup and the game can check GitHub for the latest version when they start. Nothing about you or your PC is "
+    "sent, and nothing is downloaded. You can change this in App options.";
 constexpr const char* kUpdateSettingTextCheckOnly =
-    "When setup starts, it can check GitHub, where FM4ever is published, for the latest version. Nothing "
-    "about you or your PC is sent, and nothing is downloaded.";
+    "When Setup or the game starts, it can check GitHub, where FM4ever is published, for the latest version. The "
+    "game shows a notice on the mode select when there is one. Nothing about you or your PC is sent, and nothing is "
+    "downloaded.";
 const char* UpdateAskText() { return InAppUpdateAvailable() ? kUpdateAskTextUpdates : kUpdateAskTextCheckOnly; }
 const char* UpdateSettingText() { return InAppUpdateAvailable() ? kUpdateSettingTextUpdates : kUpdateSettingTextCheckOnly; }
 // When there is no Update now (Linux): how to update by hand.
@@ -568,19 +571,12 @@ SetupApp::SetupApp(SDL_Window* window, float scale, const SetupOptions& options)
   base_style_ = style;
   {
     // The text size the player picked (Install folder page), kept with the install.
-    std::ifstream f(layout_.paths.user / "fm4_setup.txt", std::ios::binary);
-    std::string line;
-    while (std::getline(f, line)) {
-      if (!line.empty() && line.back() == '\r') line.pop_back();
-      if (line.rfind("text_size=large", 0) == 0) large_text_ = true;
-      if (line.rfind("profile=later", 0) == 0) profile_later_ = true;
-      // The update checker's answer; no line: not asked yet.
-      if (line == "update_check=on") update_pref_ = UpdatePref::kOn;
-      if (line == "update_check=off") update_pref_ = UpdatePref::kOff;
-      if (line.rfind("update_dismissed=", 0) == 0) update_dismissed_ = line.substr(17);
-      // a homespace of FM4ever's own the player left out or removed: its row stays unticked
-      if (line.rfind("homespace_off=", 0) == 0 && line.size() > 14) homespace_off_.insert(line.substr(14));
-    }
+    const SetupNotes notes = LoadSetupNotes(layout_.paths.user);
+    large_text_ = notes.large_text;
+    profile_later_ = notes.profile_later;
+    update_pref_ = notes.update_check;  // the update checker's answer; the game reads it too
+    update_dismissed_ = notes.update_dismissed;
+    homespace_off_ = notes.homespace_off;  // homespaces left out or removed: their rows stay unticked
     for (const std::string& key : homespace_off_) unticked_.insert("homespace." + key);
   }
   ApplyStyle();
@@ -1451,6 +1447,11 @@ void SetupApp::StartInstall(Scope scope) {
     track_error_.clear();
     track_details_.clear();
     foreign_notice_.clear();
+    career_left_out_.clear();
+    career_notice_.clear();
+    restore_rows_.clear();
+    career_details_.clear();
+    restore_after_.clear();
     code_building_ = build_code;
     code_built_ = false;
     code_error_.clear();
@@ -1650,6 +1651,15 @@ void SetupApp::StartInstall(Scope scope) {
     // (everything is installed; the builders never read it), never as a fault of FM4ever's
     const std::vector<StorePackage> foreign = ForeignPackages(inv_, layout_);
     for (const std::string& line : ForeignPackageLogLines(foreign)) SDL_Log("store: %s", line.c_str());
+    // A pack whose cars aren't among the career races' opponents, and what is wrong with it
+    std::set<std::string> left_out;
+    {
+      std::lock_guard<std::mutex> lock(mu_);
+      left_out = career_left_out_;
+    }
+    Fm4FileReport career_files;
+    const std::string career = CareerPacksNotice(inv_, layout_, left_out, InstallJobs(options_.jobs), &career_files);
+    NoteRestore(career_files.Rows(), "");
     RefreshGameCode();
 #ifdef __linux__
     // The app menu's FM4ever and FM4ever Setup (desktop_entry.h), for this install; not for a development
@@ -1666,6 +1676,8 @@ void SetupApp::StartInstall(Scope scope) {
       install_outcome_ = outcome;
       state_ = std::move(st);
       foreign_notice_ = outcome.status == InstallStatus::kDone ? ForeignPacksNotice(foreign) : std::string();
+      career_notice_ = career;
+      career_details_ = Fm4FilesDetails(career_files);
       install_finished_ = true;
     }
     worker_done_ = true;
@@ -2244,6 +2256,97 @@ int RunPython(const std::vector<std::string>& args, const std::vector<std::pair<
   return code;
 }
 
+// The converters' environment with the FM4 files they read listed (scripts\data\fm4reads.py) under <stage>\reads,
+// as `name`'s (hzbatch.py names each car itself). The lists are looked at only when something didn't convert.
+constexpr const char* kFm4ReadsFolder = "reads";
+constexpr const char* kSharedReads = "shared", *kPrepareReads = "prepare";
+std::vector<std::pair<std::string, std::string>> WithReads(std::vector<std::pair<std::string, std::string>> env,
+                                                           const Layout& layout, const fs::path& stage,
+                                                           const std::string& name) {
+  env.push_back({"FM4_READS", PathToUtf8(stage / kFm4ReadsFolder)});
+  env.push_back({"FM4_READS_NAME", name});
+  env.push_back({"FM4_READS_GAME", PathToUtf8(layout.paths.game)});
+  env.push_back({"FM4_READS_UPDATE", PathToUtf8(layout.paths.update)});
+  env.push_back({"FM4_READS_STORE", DisplayPath(ContentStore(layout) / "00000002")});
+  return env;
+}
+
+// FM4ever's faults and the player's are told apart: what didn't convert is ours only once the FM4 files its
+// conversion read are the original ones.
+constexpr const char* kOurFault = "This is an FM4ever bug, not a problem with your files.";
+
+// convert_sources.py's lines about files that aren't the ones it knows: FM4's own (its installed packs, its update), or
+// the other games'.
+struct StagingFaults {
+  int fm4 = 0, others = 0;
+  void Line(const std::string& l) {
+    const size_t at = l.rfind("MISMATCH ", 0) == 0 ? 9 : l.rfind("MISSING ", 0) == 0 ? 8 : 0;
+    if (!at) return;
+    const bool own = l.compare(at, 15, "horizon/fm4dlc/") == 0 || l.compare(at, 17, "research/tu_media") == 0;
+    ++(own ? fm4 : others);
+  }
+};
+
+// The FM4 files that something which didn't convert has read, against the original ones. Only asked after a
+// failure: a run that converts everything checks nothing.
+class Fm4Faults {
+ public:
+  Fm4Faults(const Inventory& inv, const Layout& layout, const fs::path& stage, int jobs, const std::atomic<bool>& cancel,
+            std::ostream& log)
+      : files_(inv, layout), folder_(stage / kFm4ReadsFolder), jobs_(jobs), cancel_(cancel), log_(log) {}
+
+  // `lists`: whose reads (a car's MediaName, a track's key, "shared", "prepare"). Nothing is checked once stopped.
+  Fm4FileReport Of(const std::vector<std::string>& lists) {
+    if (cancel_) return {};
+    const auto t0 = std::chrono::steady_clock::now();
+    const Fm4FileReport r = files_.Check(LoadFm4Reads(folder_, lists), jobs_, &cancel_);
+    const std::string found = Fm4FilesDetails(r);
+    char secs[32];
+    std::snprintf(secs, sizeof(secs), "%.1f", std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+    log_ << "setup: " << r.checked << " FM4 files read by " << NameList(lists) << " checked in " << secs << " s: "
+         << (found.empty() ? "all original\n" : "\n" + found);
+    seen_.Add(r);
+    return r;
+  }
+  // Everything found so far, one line per file (Details).
+  std::string Details() const { return Fm4FilesDetails(seen_); }
+
+ private:
+  Fm4FileChecker files_;
+  fs::path folder_;
+  int jobs_;
+  const std::atomic<bool>& cancel_;
+  std::ostream& log_;
+  Fm4FileReport seen_;
+};
+
+// The cars (or tracks) that failed by what stopped them: an FM4 file (named), one that couldn't be checked, or FM4ever.
+struct FailedByCause {
+  std::vector<std::string> ours, unchecked, fm4;
+  Fm4FileReport files;
+  void Add(const std::string& name, const Fm4FileReport& r) {
+    (!r.problems.empty() ? fm4 : !r.no_list.empty() ? unchecked : ours).push_back(name);
+    if (!r.problems.empty()) files.Add(r);
+  }
+  bool empty() const { return ours.empty() && unchecked.empty() && fm4.empty(); }
+  // "2 cars of 5 couldn't be converted: a and b. <others> <why>" for each cause; `others` once, with the last.
+  std::string Text(size_t total, const char* one, const char* many, const char* done, const std::string& others) const {
+    std::string s;
+    const auto add = [&](const std::vector<std::string>& names, const std::string& why, bool last) {
+      if (names.empty()) return;
+      s += (s.empty() ? "" : " ") + Plural(int(names.size()), one, many) + " of " + std::to_string(total) + " couldn't be " + done +
+           ": " + NameList(names) + "." + (last ? others : "") + " " + why;
+    };
+    add(ours, kOurFault, unchecked.empty() && fm4.empty());
+    add(unchecked, kFm4FilesNoList, fm4.empty());
+    add(fm4, Fm4FilesText(files), true);
+    return s;
+  }
+};
+// Why a whole step failed.
+std::string CauseText(const Fm4FileReport& r) {
+  return !r.problems.empty() ? Fm4FilesText(r) : !r.no_list.empty() ? std::string(kFm4FilesNoList) : std::string(kOurFault);
+}
 }  // namespace
 
 void SetupApp::SweepPackLeftovers() {
@@ -2317,6 +2420,11 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
   // the cars that didn't convert, by name (the message names them), and whether one ran out of memory
   std::vector<std::string> failed_names;
   std::vector<std::string> memory_names;  // those that ran out of memory
+  struct FailedCar {
+    std::string media, status;
+  };
+  std::vector<FailedCar> failed_cars;  // the same cars as failed_names
+  StagingFaults staging_faults;
   auto name_of = [&](const std::string& media) { return names.count(media) ? names[media] : media; };
   InstallTracker tracker;  // which cars the install step put in, for the record of their revisions
   // shows: the line's progress follows the lines (off for the cars side by side: their lines come in car order,
@@ -2326,14 +2434,17 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
       log << l << "\n";
       tail.push_back(l);
       if (tail.size() > 40) tail.erase(tail.begin());
+      staging_faults.Line(l);
       ConvertProgress cp;
       if (!ParseProgressLine(l, cp)) return;
+      NoteCareerLine(cp);
       tracker.OnProgress(cp);
       if (cp.step == "patches") strings_built = true;  // the strings pack comes first
       if (cp.step == "done") finished = true;
       if (cp.step == "built" && cp.status != "OK") {
         ++failed;
         failed_names.push_back(name_of(cp.car));
+        failed_cars.push_back({cp.car, cp.status});
         if (RanOutOfMemory(cp.status)) memory_names.push_back(failed_names.back());
       }
       if (!shows && (cp.step == "build" || cp.step == "strings" || cp.step == "patches")) return;
@@ -2378,6 +2489,7 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
   const std::vector<std::pair<std::string, std::string>> env = {
       {"FM4_DATA", PathToUtf8(stage / "data")}, {"PYTHONUTF8", "1"}, {"PYTHONIOENCODING", "utf-8"},
       {"PYTHONDONTWRITEBYTECODE", "1"}, {"PYTHONUNBUFFERED", "1"}, {"FM4_JOBS", "1"}};
+  const auto build_env = WithReads(env, layout_, stage, kSharedReads);
   bool ok = true;
   std::string why;
   // 1. The donor games' files out of the player's sources. With ported tracks to build after the cars (their
@@ -2389,17 +2501,28 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
                                       "--stop-file", PathToUtf8(stop)};
   const bool tracks_follow = !plan.tracks.empty() && plan.games.count("fm3") > 0;
   if (tracks_follow) prepare.insert(prepare.end(), {"--also-tracks", TrackKeys(plan)});
-  int rc = RunPython(prepare, env, stage, on_line(0.0, 0.33), &end_prepare);
-  // FM4ever's faults and the player's are told apart: only reading their files can be theirs to fix.
-  static const char* kOurFault = " This is an FM4ever bug, not a problem with your files.";
+  int rc = RunPython(prepare, WithReads(env, layout_, stage, kPrepareReads), stage, on_line(0.0, 0.33), &end_prepare);
+  Fm4Faults fm4_faults(inv_, layout_, stage, InstallJobs(options_.jobs), cancel_, log);
   if (rc == 2 || (rc != 0 && end_prepare)) ok = false, why = "stopped";
-  else if (rc == 3)
-    // every file checked first: Details ends with the list (convert_sources.py's MISMATCH / MISSING lines)
-    ok = false, why = "Some of the cars' files on your discs or packs aren't the versions FM4ever knows: another "
-                      "edition or dump, or a damaged copy. Details lists them.";
-  else if (rc != 0)
-    ok = false, why = "Setup couldn't read the cars' files from your discs and packs. Check they are still where "
-                      "setup found them, then install again.";
+  else if (rc != 0) {
+    ok = false;
+    const Fm4FileReport fm4 = fm4_faults.Of({kPrepareReads});
+    if (!fm4.problems.empty() && (rc != 3 || staging_faults.others == 0)) {
+      why = "Setup couldn't convert the ported cars. " + Fm4FilesText(fm4);
+      NoteRestore(fm4.Rows(), "the cars");
+    } else if (rc == 3) {
+      // every file checked first: Details ends with the list (convert_sources.py's MISMATCH / MISSING lines)
+      why = "Some of the cars' files on your discs or packs aren't the versions FM4ever knows: another "
+            "edition or dump, or a damaged copy. Details lists them.";
+      if (!fm4.problems.empty()) {
+        why += " " + Fm4FilesText(fm4);
+        NoteRestore(fm4.Rows(), "the cars");
+      }
+    } else {
+      why = "Setup couldn't read the cars' files from your discs and packs. Check they are still where "
+            "setup found them, then install again.";
+    }
+  }
   log << "setup: the files staged in " << int(since(t_start)) << " s\n";
   // The cars that didn't convert, named (with many at once the log's last lines may be another car's).
   auto failed_text = [&] {
@@ -2407,16 +2530,37 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
     if (!memory_names.empty()) {
       s = "Your PC ran out of memory converting " + NameList(memory_names) + ". Close other programs and install again.";
     }
-    const int others = failed - int(memory_names.size());
-    if (others > 0) {
-      std::vector<std::string> rest;
-      for (const std::string& n : failed_names) {
-        if (std::find(memory_names.begin(), memory_names.end(), n) == memory_names.end()) rest.push_back(n);
+    const std::string others_in = failed_names.size() < plan.cars.size() ? " The other cars are installed." : "";
+    // The rest by what stopped them. A car of an all-or-nothing pack that only waited for another one goes with that
+    // one; the database rows are made before the cars, from the files read for all of them.
+    std::map<std::string, Fm4FileReport> known;
+    FailedByCause by_cause;
+    for (size_t i = 0; i < failed_cars.size(); ++i) {
+      if (std::find(memory_names.begin(), memory_names.end(), failed_names[i]) != memory_names.end()) continue;
+      const FailedCar* c = &failed_cars[i];
+      if (c->status.rfind("FAILED (pack)", 0) == 0) {
+        for (const FailedCar& other : failed_cars) {
+          if (c->status.find(", and " + other.media + " did not build") != std::string::npos) c = &other;
+        }
       }
-      return s + (s.empty() ? "" : " ") + Plural(others, "car", "cars") + " of " + std::to_string(plan.cars.size()) +
-             " couldn't be converted: " + NameList(rest) + ". The other cars are installed." + kOurFault;
+      if (!known.count(c->media)) {
+        std::vector<std::string> lists{c->media};
+        if (c->status.rfind("FAILED (database)", 0) == 0) lists.push_back(kSharedReads);
+        known[c->media] = fm4_faults.Of(lists);
+      }
+      by_cause.Add(failed_names[i], known[c->media]);
     }
-    return s + " The other cars are installed.";
+    if (by_cause.empty()) return s + others_in;
+    NoteRestore(by_cause.files.Rows(), "the cars");
+    return s + (s.empty() ? "" : " ") + by_cause.Text(plan.cars.size(), "car", "cars", "converted", others_in);
+  };
+  // The conversion itself stopped, for every car: the FM4 files any of it read.
+  auto stopped_text = [&] {
+    std::vector<std::string> lists{kSharedReads};
+    for (const InventoryPort* p : plan.cars) lists.push_back(p->media);
+    const Fm4FileReport fm4 = fm4_faults.Of(lists);
+    NoteRestore(fm4.Rows(), "the cars");
+    return "Setup couldn't convert the ported cars. " + CauseText(fm4);
   };
   // The tracks' files staged with these (kTracksStaged): with the steps side by side they build now, beside the cars.
   bool tracks_beside = false;
@@ -2449,7 +2593,7 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
     for (const InventoryPort* p : plan.cars) prep.push_back(p->media);
     prep.insert(prep.end(), options.begin(), options.end());
     report(0.33, "Ported cars: preparing", "names and database changes");
-    rc = RunPython(prep, env, stage, on_line(0.33, 0.0), &cancel_);
+    rc = RunPython(prep, build_env, stage, on_line(0.33, 0.0), &cancel_);
     if (overlap.prepared) overlap.prepared->Open();
     log << "setup: prepared in " << int(since(t_build)) << " s\n";
     JsonValue jobs_doc;
@@ -2473,8 +2617,8 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
         job.seconds = newer ? double(kNewerCarSeconds) : 4.0;
         std::vector<std::string> args = {py, scripts + "/hzbatch.py", "build-car", media.back()};
         args.insert(args.end(), options.begin(), options.end());
-        job.run = [args, &env, &stage](const std::function<void(const std::string&)>& line) {
-          return RunPython(args, env, stage, line);
+        job.run = [args, &build_env, &stage](const std::function<void(const std::string&)>& line) {
+          return RunPython(args, build_env, stage, line);
         };
         jobs.push_back(std::move(job));
       }
@@ -2490,6 +2634,7 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
             if (r.ran && r.code != 0) {
               ++crashed;
               failed_names.push_back(name_of(media[i]));
+              failed_cars.push_back({media[i], ""});
               if (std::any_of(r.lines.begin(), r.lines.end(), [](const std::string& l) {
                     return RanOutOfMemory(l);
                   })) {
@@ -2509,12 +2654,12 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
           << int(since(t_build)) << " s\n";
       std::vector<std::string> finish = {py, scripts + "/hzbatch.py", "build-finish"};
       finish.insert(finish.end(), options.begin(), options.end());
-      rc = RunPython(finish, env, stage, on_line(0.93, 0.0, false));
+      rc = RunPython(finish, build_env, stage, on_line(0.93, 0.0, false));
     }
     if (cancel_ && !finished) why = "stopped";
     if (rc != 0 && !finished) {
       ok = false;
-      if (why.empty()) why = "Setup couldn't convert the ported cars." + std::string(kOurFault);
+      if (why.empty()) why = stopped_text();
     } else if (failed > 0) {
       why = failed_text();
 
@@ -2523,16 +2668,16 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
       const bool one = donor_sound == 1;
       why += std::string(why.empty() ? "" : " ") + Plural(donor_sound, "car", "cars") + (one ? " plays" : " play") +
              " an FM4 engine sound instead of " + (one ? "its" : "their") +
-             " own: setup couldn't convert the Forza Motorsport (2023) sound." + (why.empty() ? kOurFault : "");
+             " own: setup couldn't convert the Forza Motorsport (2023) sound." + (why.empty() ? std::string(" ") + kOurFault : "");
     }
   } else if (ok) {
-    rc = RunPython(build, env, stage, on_line(0.33, 0.6));
+    rc = RunPython(build, build_env, stage, on_line(0.33, 0.6));
     if (overlap.prepared) overlap.prepared->Open();
     log << "setup: converted in " << int(since(t_build)) << " s\n";
     if (rc != 0 && !finished) {
       // stopped part way (a fault of FM4ever's): the cars finished before it, with the strings pack, still go in
       ok = false;
-      why = "Setup couldn't convert the ported cars." + std::string(kOurFault);
+      why = stopped_text();
     } else if (failed > 0) {
       why = failed_text();
 
@@ -2541,7 +2686,7 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
       const bool one = donor_sound == 1;
       why += std::string(why.empty() ? "" : " ") + Plural(donor_sound, "car", "cars") + (one ? " plays" : " play") +
              " an FM4 engine sound instead of " + (one ? "its" : "their") +
-             " own: setup couldn't convert the Forza Motorsport (2023) sound." + (why.empty() ? kOurFault : "");
+             " own: setup couldn't convert the Forza Motorsport (2023) sound." + (why.empty() ? std::string(" ") + kOurFault : "");
     }
   }
   // 3. Install what was converted, as hzbatch.py install does (the shared strings pack too).
@@ -2588,8 +2733,9 @@ bool SetupApp::RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t 
     return true;  // stopped by what finished is installed
   }
   if (!why.empty() || !ok) {
-    *error = why.empty() ? "Setup couldn't convert the ported cars." + std::string(kOurFault) : why;
+    *error = why.empty() ? "Setup couldn't convert the ported cars. " + std::string(kOurFault) : why;
     for (const std::string& l : tail) *details += l + "\n";
+    *details += fm4_faults.Details();
     *details += "(the whole log: " + PathToUtf8(log_path) + "; " + kSetupVersionLine + ")";
     return false;
   }
@@ -2688,6 +2834,7 @@ bool SetupApp::RunNamesRefresh(uint64_t before, uint64_t weight, std::string* er
     log << l << "\n";
     tail.push_back(l);
     if (tail.size() > 40) tail.erase(tail.begin());
+    if (ConvertProgress cp; ParseProgressLine(l, cp)) NoteCareerLine(cp);
   };
   const std::string py = PathToUtf8(conv.python);
   const std::string scripts = PathToUtf8(conv.root / "scripts" / "data");
@@ -3042,13 +3189,17 @@ bool SetupApp::RunTrackConversion(const ConvertPlan& plan, uint64_t before, uint
   const double total_s = double(weight / kBytesPerSecond);
   const double stage_s = prestaged ? 0.0 : TrackStageSeconds(plan.tracks);
   const double stage_share = stage_s / total_s, names_share = 10.0 / total_s;
+  StagingFaults staging_faults;
   auto on_line = [&](double base, double span) {
     return [&, base, span](const std::string& l) {
       log << l << "\n";
       tail.push_back(l);
       if (tail.size() > 40) tail.erase(tail.begin());
+      staging_faults.Line(l);
       ConvertProgress cp;
-      if (span > 0 && ParseProgressLine(l, cp) && cp.step == "prepare") {
+      if (!ParseProgressLine(l, cp)) return;
+      NoteCareerLine(cp);
+      if (span > 0 && cp.step == "prepare") {
         report(base + span * (cp.total ? double(cp.done) / double(cp.total) : 0.0), "Ported tracks: getting their files",
                "reading your discs and packs");
       }
@@ -3075,13 +3226,14 @@ bool SetupApp::RunTrackConversion(const ConvertPlan& plan, uint64_t before, uint
   const std::vector<std::pair<std::string, std::string>> env = {
       {"FM4_DATA", PathToUtf8(stage / "data")}, {"PYTHONUTF8", "1"}, {"PYTHONIOENCODING", "utf-8"},
       {"PYTHONDONTWRITEBYTECODE", "1"}, {"PYTHONUNBUFFERED", "1"}, {"FM4_JOBS", "1"}};
-  static const char* kOurFault = " This is an FM4ever bug, not a problem with your files.";
+  Fm4Faults fm4_faults(inv_, layout_, stage, InstallJobs(options_.jobs), cancel_, log);
   std::string keys;
   for (const InventoryTrack* t : plan.tracks) keys += (keys.empty() ? "" : ",") + t->key;
   bool ok = true;
   std::string why;
   int installed = 0, failed = 0;
   std::vector<std::string> failed_names;  // the tracks that didn't build, named in the message
+  std::vector<std::string> failed_keys;   // the same tracks' keys
   std::vector<std::string> memory_names;  // those of them that ran out of memory
   // 1. The tracks' files out of the player's sources (unless the cars' staging has them).
   report(0.0, "Ported tracks: getting their files", "reading your discs and packs");
@@ -3092,15 +3244,27 @@ bool SetupApp::RunTrackConversion(const ConvertPlan& plan, uint64_t before, uint
     rc = RunPython({py, scripts + "/convert_sources.py", "prepare", PathToUtf8(stage / "sources.json"),
                     PathToUtf8(stage), "--tracks", keys, "--bundle", PathToUtf8(conv.root / "bundle"), "--progress",
                     "--stop-file", PathToUtf8(stop)},
-                   env, stage, on_line(0.0, stage_share), &end_prepare);
+                   WithReads(env, layout_, stage, kPrepareReads), stage, on_line(0.0, stage_share), &end_prepare);
   }
   if (rc == 2 || (rc != 0 && end_prepare)) ok = false, why = "stopped";
-  else if (rc == 3)
-    ok = false, why = "Some of the tracks' files on your discs or packs aren't the versions FM4ever knows: another "
-                      "edition or dump, or a damaged copy. Details lists them.";
-  else if (rc != 0)
-    ok = false, why = "Setup couldn't read the tracks' files from your discs and packs. Check they are still where "
-                      "setup found them, then install again.";
+  else if (rc != 0) {
+    ok = false;
+    const Fm4FileReport fm4 = fm4_faults.Of({kPrepareReads});
+    if (!fm4.problems.empty() && (rc != 3 || staging_faults.others == 0)) {
+      why = "Setup couldn't build the ported tracks. " + Fm4FilesText(fm4);
+      NoteRestore(fm4.Rows(), "the tracks");
+    } else if (rc == 3) {
+      why = "Some of the tracks' files on your discs or packs aren't the versions FM4ever knows: another "
+            "edition or dump, or a damaged copy. Details lists them.";
+      if (!fm4.problems.empty()) {
+        why += " " + Fm4FilesText(fm4);
+        NoteRestore(fm4.Rows(), "the tracks");
+      }
+    } else {
+      why = "Setup couldn't read the tracks' files from your discs and packs. Check they are still where "
+            "setup found them, then install again.";
+    }
+  }
   // 2. Each track built and installed, its build folder deleted before the next (a short folder name: the
   // packs' files reach 143 characters below it). Side by side (overlap.budget): every track building at once in
   // its own build folder, the longest first, each one's lines into the log in track order; installed in track order
@@ -3140,6 +3304,7 @@ bool SetupApp::RunTrackConversion(const ConvertPlan& plan, uint64_t before, uint
     } else {
       ++failed;
       failed_names.push_back(t.name);
+      failed_keys.push_back(t.key);
       log << "setup: " << t.key << " not built or not installed (exit code " << rc << ")\n";
     }
     fs::remove_all(out / t.key, ec);
@@ -3172,9 +3337,8 @@ bool SetupApp::RunTrackConversion(const ConvertPlan& plan, uint64_t before, uint
       PoolJob job;
       job.memory = t->builder == "fm1env" ? kTokyoJobBytes : kTrackJobBytes;
       job.seconds = double(TrackSeconds(t->key));
-      job.run = [&, bargs = build_args(*t)](const std::function<void(const std::string&)>& line) {
-        return RunPython(bargs, env, stage, line);
-      };
+      job.run = [&, bargs = build_args(*t), tenv = WithReads(env, layout_, stage, t->key)](
+                    const std::function<void(const std::string&)>& line) { return RunPython(bargs, tenv, stage, line); };
       jobs.push_back(std::move(job));
     }
     show();
@@ -3252,7 +3416,7 @@ bool SetupApp::RunTrackConversion(const ConvertPlan& plan, uint64_t before, uint
         }
       };
     }
-    rc = RunPython(bargs, env, stage, build_line);
+    rc = RunPython(bargs, WithReads(env, layout_, stage, t.key), stage, build_line);
     if (rc == 2 && fm1) {
       ok = false, why = "stopped";
       fs::remove_all(out / t.key, ec);
@@ -3280,10 +3444,30 @@ bool SetupApp::RunTrackConversion(const ConvertPlan& plan, uint64_t before, uint
     names_failed = rc != 0;
   }
   report(1.0, "Ported tracks: done", "done");
-  log << "setup: the tracks' step took " << int(since(t_start)) << " s\n";
   const bool out_of_memory = std::any_of(tail.begin(), tail.end(), [](const std::string& l) {
     return RanOutOfMemory(l);
   });
+  if (ok && failed > 0) {
+    // the tracks that didn't build, named; those that ran out of memory said apart (one at a time, the log's tail
+    // tells it), then the rest by what stopped them: an FM4 file the build read, or FM4ever
+    if (memory_names.empty() && out_of_memory) memory_names = failed_names;
+    FailedByCause by_cause;
+    for (size_t i = 0; i < failed_names.size(); ++i) {
+      if (std::find(memory_names.begin(), memory_names.end(), failed_names[i]) != memory_names.end()) continue;
+      by_cause.Add(failed_names[i], fm4_faults.Of({failed_keys[i]}));
+    }
+    if (!memory_names.empty()) {
+      why = "Your PC ran out of memory building " + NameList(memory_names) + ". Close other programs and install again.";
+    }
+    const std::string others = installed ? " The other tracks are installed." : "";
+    if (by_cause.empty()) {
+      why += others;
+    } else {
+      NoteRestore(by_cause.files.Rows(), "the tracks");
+      why += (why.empty() ? "" : " ") + by_cause.Text(plan.tracks.size(), "track", "tracks", "built", others);
+    }
+  }
+  log << "setup: the tracks' step took " << int(since(t_start)) << " s\n";
   watching = false;
   watcher.join();
   log.close();
@@ -3294,35 +3478,36 @@ bool SetupApp::RunTrackConversion(const ConvertPlan& plan, uint64_t before, uint
     *error = "";
     return true;  // stopped by the tracks finished before it are installed
   }
-  if (ok && failed > 0) {
-    // the tracks that didn't build, named; those that ran out of memory said apart (one at a time, the log's tail
-    // tells it)
-    if (memory_names.empty() && out_of_memory) memory_names = failed_names;
-    std::vector<std::string> rest;
-    for (const std::string& n : failed_names) {
-      if (std::find(memory_names.begin(), memory_names.end(), n) == memory_names.end()) rest.push_back(n);
-    }
-    if (!memory_names.empty()) {
-      why = "Your PC ran out of memory building " + NameList(memory_names) + ". Close other programs and install again.";
-    }
-    const std::string others = installed ? " The other tracks are installed." : "";
-    if (!rest.empty()) {
-      why += (why.empty() ? "" : " ") + Plural(int(rest.size()), "track", "tracks") + " of " +
-             std::to_string(plan.tracks.size()) + " couldn't be built: " + NameList(rest) + "." + others + kOurFault;
-    } else {
-      why += others;
-    }
-  } else if (ok && names_failed) {
+  if (ok && failed == 0 && names_failed) {
     why = "The ported tracks are installed, but their names weren't added to the game's lists. Install again to "
           "try once more; if it happens again, it's a fault in FM4ever.";
   }
   if (!why.empty()) {
     *error = why;
     for (const std::string& l : tail) *details += l + "\n";
+    *details += fm4_faults.Details();
     *details += "(the whole log: " + PathToUtf8(log_path) + "; " + kSetupVersionLine + ")";
     return false;
   }
   return true;
+}
+
+// hzbatch.py's "career-left-out" line: a package whose cars aren't among the career races' opponents, its
+// database unusable (any step that updates them, on that step's thread). Said once the install is over.
+void SetupApp::NoteCareerLine(const ConvertProgress& p) {
+  if (p.step != "career-left-out" || p.what.empty()) return;
+  SDL_Log("career opponents: package %s left out: %s", p.what.c_str(), p.status.c_str());
+  std::lock_guard<std::mutex> lock(mu_);
+  career_left_out_.insert(p.what);
+}
+
+// FM4 files to put back, and what to install after that ("the cars"): one sentence at the end of the install's
+// message (ModalInstallDone), whichever steps found them.
+void SetupApp::NoteRestore(const std::vector<const InventorySource*>& rows, const std::string& after) {
+  if (rows.empty()) return;
+  std::lock_guard<std::mutex> lock(mu_);
+  restore_rows_.insert(rows.begin(), rows.end());
+  if (!after.empty()) restore_after_.insert(after);
 }
 
 // ---------------------------------------------------------------------------------- dialog texts
@@ -3475,6 +3660,14 @@ void SetupApp::ModalInstallDone() {
                           : install_outcome_.failed + " could not be installed.";
     modal_.text += " Items before it were installed; the rest weren't.";
     modal_.tech = install_outcome_.failed + ": " + install_outcome_.error;
+  }
+  // an FM4 pack whose cars were left out of the career races, and how to put FM4's own files back
+  if (install_outcome_.status == InstallStatus::kDone) {
+    if (!career_notice_.empty()) modal_.text += " " + career_notice_;
+    if (!career_details_.empty()) modal_.tech += (modal_.tech.empty() ? "" : "\n\n") + career_details_;
+    if (!restore_rows_.empty()) {
+      modal_.text += " " + RestoreFm4Text({restore_rows_.begin(), restore_rows_.end()}, layout_, ListText({restore_after_.begin(), restore_after_.end()}));
+    }
   }
   // a third-party pack that hides FM4ever's names or cameras in the game, with the folder it is in
   if (!foreign_notice_.empty() && install_outcome_.status == InstallStatus::kDone) {
@@ -5349,7 +5542,7 @@ void SetupApp::ShotUninstallPlan(bool portable) {
   add(p.remove, p.remove_bytes, "Logs", p.data_root / "logs", 2400000ull, 6);
   add(p.saves, p.saves_bytes, "Profile Speedy Driver", user / "E000BAEEC9510067", 21400000ull, 38);
   add(p.saves, p.saves_bytes, "Screenshots", p.exe_dir / "screenshots", 96000000ull, 14);
-  if (!portable) p.others.push_back(p.exe_dir / "my setup notes.txt");
+  if (!portable) p.others.push_back(p.exe_dir / "my setup");
   uninstall_plan_ = std::move(p);
   saves_copy_to_ = fs::path(L"C:\\Users\\Player\\Documents\\FM4ever saves\\ 18-40");
 }
@@ -6094,14 +6287,13 @@ bool SetupApp::CommitProfile(std::string* error) {
 
 void SetupApp::SaveSetupPrefs() {
   if (options_.no_writes) return;
-  std::error_code ec;
-  fs::create_directories(layout_.paths.user, ec);
-  std::string rooms;
-  for (const std::string& key : homespace_off_) rooms += "homespace_off=" + key + "\n";
-  std::ofstream(layout_.paths.user / "fm4_setup.txt", std::ios::binary | std::ios::trunc)
-      << (large_text_ ? "text_size=large\n" : "text_size=normal\n") << (profile_later_ ? "profile=later\n" : "")
-      << (update_pref_ == UpdatePref::kOn ? "update_check=on\n" : update_pref_ == UpdatePref::kOff ? "update_check=off\n" : "")
-      << (update_dismissed_.empty() ? std::string() : "update_dismissed=" + update_dismissed_ + "\n") << rooms;
+  SetupNotes notes;
+  notes.large_text = large_text_;
+  notes.profile_later = profile_later_;
+  notes.update_check = update_pref_;
+  notes.update_dismissed = update_dismissed_;
+  notes.homespace_off = homespace_off_;
+  if (!SaveSetupNotes(layout_.paths.user, notes)) SDL_Log("%s couldn't be written", kSetupNotesFile);
 }
 
 // ---------------------------------------------------------------------------------- update checker
@@ -6112,13 +6304,13 @@ void SetupApp::StartUpdateCheck() {
   if (update_ || options_.no_writes || options_.no_update_check || !HttpsAvailable()) return;
   auto shared = std::make_shared<UpdateShared>();
   update_ = shared;
-  bool use_fake = false;
+  bool use_fake = false, made_up = false;
   std::string fake;
 #if FM4EVER_DEV_TOOLS
   // Development build only: FM4SETUP_FAKE_RELEASE holds a made-up /releases/latest reply (JSON text, or
   // the path of a file with it), used instead of the request, to see the notice without a release.
   if (const char* f = SDL_getenv("FM4SETUP_FAKE_RELEASE"); f && *f) {
-    use_fake = true;
+    use_fake = made_up = true;
     if (*f == '{') {
       fake = f;
     } else {
@@ -6135,11 +6327,13 @@ void SetupApp::StartUpdateCheck() {
 #endif
   if (!use_fake) SDL_Log("update check: asking %s", FM4EVER_RELEASES_API);
   // Newer than the game in the folder: a setup copied in alone is newer than the game it updates.
-  std::thread([shared, use_fake, fake = std::move(fake), cache = game_cache_, dir = layout_.exe_dir, said = options_.game_code_for] {
+  std::thread([shared, use_fake, made_up, fake = std::move(fake), user = layout_.paths.user, cache = game_cache_, dir = layout_.exe_dir, said = options_.game_code_for] {
     const std::string installed = GameInFolderOnce(*cache, dir, said).version;
     UpdateCheckResult r =
         use_fake ? EvaluateLatestRelease(fake, installed, FM4EVER_RELEASES_PAGE)
                  : CheckForUpdate(FM4EVER_RELEASES_API, FM4EVER_RELEASES_PAGE, installed, kUpdateTimeoutMs);
+    // Kept for the game's notice (fm4setup/update_record.h); a made-up reply is not.
+    if (r.kind != UpdateCheckResult::Kind::kNoAnswer && !made_up) SaveUpdateRecord(user, {r.latest, SecondsNow()});
     std::lock_guard<std::mutex> lock(shared->mu);
     shared->result = std::move(r);
     shared->done = true;
@@ -6562,7 +6756,7 @@ void SetupApp::UpdateSetting() {
   ImGui::Dummy(ImVec2(0, S(4)));
   const bool on = update_pref_ == UpdatePref::kOn;
   const char* off_label = "Don't check";
-  const char* on_label = "Check when setup starts";
+  const char* on_label = "Check when Setup or the game starts";
   if (Button(off_label, !on)) SetUpdateCheck(false);
   // Side by side when both fit, else one under the other.
   ImGui::PushFont(bold_, 15.0f);
@@ -7983,9 +8177,9 @@ bool SetupApp::RunHomespaces(const HomespacePlan& plan, const std::string& line,
     homespaces_out_ = out;
   }
   if (failed.empty()) return true;
-  *error = disc ? NameList(failed) + " couldn't be made: some of your installed Disc 1 files aren't the ones it's made "
-                                     "from. Install Disc 1 again from your disc, then install again."
+  *error = disc ? NameList(failed) + " couldn't be made: some of your installed Disc 1 files aren't the ones it's made from."
                 : NameList(failed) + " couldn't be installed. This is an FM4ever bug, not a problem with your files.";
+  if (disc) NoteRestore({inv_.Find("fm4.disc1")}, NameList(failed));
   *details = tech + std::string("(") + kSetupVersionLine + ")";
   return false;
 }

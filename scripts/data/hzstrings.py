@@ -360,13 +360,22 @@ ARCADE_REGISTRY = Path(__file__).resolve().parent / "arcade_cars.json"
 NEWER_REGISTRY = Path(__file__).resolve().parent / "newer_cars.json"
 
 
+
+
+
+
 def arcade_cars():
     """The arcade cars (model3car.py) and the newer games' cars (fm23car.py):
     registry entries with an allocated id; their names are the registry's `text`, the same in every
     language."""
     import newer_registry
     out = []
-    for reg in (ARCADE_REGISTRY, NEWER_REGISTRY):
+    registries = (ARCADE_REGISTRY, NEWER_REGISTRY)
+
+
+
+
+    for reg in registries:
         if reg.is_file():
             cars = (newer_registry.load() if reg == NEWER_REGISTRY else json.loads(reg.read_text(encoding="utf-8")))
             out += [c for c in cars.get("cars", []) if c.get("car_id") and c.get("string_names")]

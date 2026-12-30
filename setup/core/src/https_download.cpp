@@ -42,6 +42,8 @@ const char* DownloadStatusName(DownloadStatus status) {
 
 namespace {
 
+constexpr const char* kSetupAgent = "FM4ever-Setup";
+
 #ifdef _WIN32
 
 // WinHTTP's documented way to stop a request that is in progress is to close its handle, in asynchronous mode (it
@@ -106,6 +108,7 @@ std::string SecureFailureWords(DWORD flags) {
 
 class WinHttpTransport final : public DownloadTransport {
  public:
+  explicit WinHttpTransport(std::string user_agent) : user_agent_(std::move(user_agent)) {}
   ~WinHttpTransport() override {
     WinHttpTransport::Close();
     if (session_) WinHttpCloseHandle(session_);
@@ -114,7 +117,7 @@ class WinHttpTransport final : public DownloadTransport {
   DownloadStatus Open(const HttpsAddress& to, const ByteRange* range, int stall_ms, const std::atomic<bool>* cancel, TransportReply& reply,
                       std::string& why) override {
     Close();
-    if (!session_) session_ = OpenWinHttpSession("FM4ever-Setup", WINHTTP_FLAG_ASYNC);
+    if (!session_) session_ = OpenWinHttpSession(user_agent_, WINHTTP_FLAG_ASYNC);
     if (!session_) return Failed("starting WinHTTP", GetLastError(), why);
     WinHttpSetTimeouts(session_, stall_ms, stall_ms, stall_ms, stall_ms);
     connect_ = WinHttpConnect(session_, WinHttpWide(to.host).c_str(), INTERNET_PORT(to.port), 0);
@@ -250,21 +253,24 @@ class WinHttpTransport final : public DownloadTransport {
     return out;
   }
 
+  const std::string user_agent_;
   HINTERNET session_ = nullptr;
   HINTERNET connect_ = nullptr;
   HINTERNET request_ = nullptr;
   std::shared_ptr<AsyncRequest> state_;
 };
 
-std::unique_ptr<DownloadTransport> MakeSystemTransport() { return std::make_unique<WinHttpTransport>(); }
+std::unique_ptr<DownloadTransport> MakeSystemTransport(const std::string& user_agent = kSetupAgent) {
+  return std::make_unique<WinHttpTransport>(user_agent);
+}
 
 #else
 
 // Linux: the system's libcurl, loaded at run time (curl_https.h), when it has the download's functions.
 // macOS: none yet, as HttpsGet.
-std::unique_ptr<DownloadTransport> MakeSystemTransport() {
+std::unique_ptr<DownloadTransport> MakeSystemTransport(const std::string& user_agent = kSetupAgent) {
   const CurlApi* api = LoadSystemCurl();
-  return api ? MakeCurlTransport(*api) : nullptr;
+  return api ? MakeCurlTransport(*api, user_agent) : nullptr;
 }
 
 #endif
@@ -419,6 +425,8 @@ void RemovePart(const fs::path& part) {
 }
 
 }  // namespace
+
+std::unique_ptr<DownloadTransport> MakeHttpsTransport(const std::string& user_agent) { return MakeSystemTransport(user_agent); }
 
 DownloadResult HttpsDownload(const DownloadRequest& q) {
   DownloadResult r;

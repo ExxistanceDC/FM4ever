@@ -28,6 +28,16 @@ size_t fm4carfix_bound(int i, size_t lod0_size, size_t lod_size, size_t cockpit_
 int fm4carfix_apply(int i, int file, const uint8_t* lod0, size_t lod0_size, const uint8_t* lod, size_t lod_size,
                     const uint8_t* cockpit, size_t cockpit_size, uint8_t* out, size_t out_cap, size_t* out_size,
                     char* err, size_t err_size);
+int fm4carfix_settings(int i, int k, const char** name, const char** sha256, const char** out_sha256);
+int fm4carfix_settings_apply(int i, int k, const uint8_t* src, size_t n, uint8_t* out, size_t out_cap, size_t* out_size,
+                             char* err, size_t err_size);
+int fm4carfix_models(int i, int k, const char** suffix, const char** sha256, const char** out_sha256);
+int fm4carfix_models_apply(int i, int k, const uint8_t* src, size_t n, uint8_t* out, size_t out_cap, size_t* out_size, char* err,
+                           size_t err_size);
+int fm4carfix_sheets(int i, int k, const char** name, const char** sha256, const char** from, const char** from_sha256,
+                     const char** out_sha256);
+int fm4carfix_sheets_apply(int i, int k, const uint8_t* src, size_t n, const uint8_t* from, size_t from_n, uint8_t* out, size_t out_cap,
+                           size_t* out_size, char* err, size_t err_size);
 }
 
 namespace fm4setup {
@@ -98,6 +108,11 @@ bool WriteAll(const fs::path& p, const Bytes& b) {
   if (!b.empty()) f.write(reinterpret_cast<const char*>(b.data()), std::streamsize(b.size()));
   f.close();
   return bool(f);
+}
+
+bool HasEntry(const std::vector<ZipEntry>& dir, const std::string& name) {
+  const std::string want = Lower(name);
+  return std::any_of(dir.begin(), dir.end(), [&](const ZipEntry& e) { return Lower(e.name) == want; });
 }
 
 // One entry of a Forza zip, unpacked (stored or LZX).
@@ -306,7 +321,7 @@ fs::path CarFixesHeader(const Layout& layout) {
 
 bool ApplyCarFixes(const Layout& layout, CarFixesResult* result, std::string* error) {
   CarFixesResult r;
-  if (fm4carfix_version() != 3) {
+  if (fm4carfix_version() != 6) {
     if (error) *error = "the car fixes' table is of another version";
     return false;
   }
@@ -347,6 +362,42 @@ bool ApplyCarFixes(const Layout& layout, CarFixesResult* result, std::string* er
       r.lines.push_back(std::string(media) + ": not fixed, its model files are not the ones the fix was made for");
       continue;
     }
+    // The shader settings files the row changes (the player's own, "" when the car has none), its further models (the
+    // brakes) and its sheets (each made from two), checked like the models.
+    struct Text {
+      std::string name;
+      const char* out_sha256;
+      Bytes src;
+      int (*make)(int, int, const uint8_t*, size_t, uint8_t*, size_t, size_t*, char*, size_t);
+      int number;
+      Bytes from;  // a sheet's: the one it takes from
+    };
+    std::vector<Text> texts;
+    bool texts_right = true;
+    const char *name, *had, *made;
+    for (int k = 0; texts_right && fm4carfix_settings(i, k, &name, &had, &made) == 0; ++k) {
+      Text t{name, made, {}, fm4carfix_settings_apply, k, {}};
+      const bool there = HasEntry(dir, in + name);
+      texts_right = *had ? there && ReadEntry(z, dir, in + name, t.src, &why) && Sha256Hex(t.src) == had : !there;
+      texts.push_back(std::move(t));
+    }
+    for (int k = 0; texts_right && fm4carfix_models(i, k, &name, &had, &made) == 0; ++k) {
+      Text t{low + name, made, {}, fm4carfix_models_apply, k, {}};
+      texts_right = ReadEntry(z, dir, in + t.name, t.src, &why) && Sha256Hex(t.src) == had;
+      texts.push_back(std::move(t));
+    }
+    const char *from, *from_had;
+    for (int k = 0; texts_right && fm4carfix_sheets(i, k, &name, &had, &from, &from_had, &made) == 0; ++k) {
+      Text t{name, made, {}, nullptr, k, {}};
+      texts_right = ReadEntry(z, dir, in + name, t.src, &why) && Sha256Hex(t.src) == had && ReadEntry(z, dir, in + from, t.from, &why) &&
+                    Sha256Hex(t.from) == from_had;
+      texts.push_back(std::move(t));
+    }
+    if (!texts_right) {
+      ++r.refused;
+      r.lines.push_back(std::string(media) + ": not fixed, its " + texts.back().name + " is not the one the fix was made for");
+      continue;
+    }
     // Each file the row changes: made, then checked against the recorded result. A car goes in whole or not at all.
     std::vector<std::pair<std::string, Bytes>> files;
     std::string fault;
@@ -369,6 +420,24 @@ bool ApplyCarFixes(const Layout& layout, CarFixesResult* result, std::string* er
         break;
       }
       files.emplace_back(base + low + kSuffix[f], std::move(out));
+    }
+    for (size_t k = 0; k < texts.size() && fault.empty(); ++k) {
+      Bytes out(2 * texts[k].src.size() + 65536);
+      size_t n = 0;
+      char err[512] = {};
+      const Text& t = texts[k];
+      if ((t.make ? t.make(i, t.number, t.src.data(), t.src.size(), out.data(), out.size(), &n, err, sizeof err)
+                  : fm4carfix_sheets_apply(i, t.number, t.src.data(), t.src.size(), t.from.data(), t.from.size(), out.data(), out.size(),
+                                           &n, err, sizeof err)) != 0) {
+        fault = std::string("(") + err + ")";
+        break;
+      }
+      out.resize(n);
+      if (Sha256Hex(out) != texts[k].out_sha256) {
+        fault = "the result is not the recorded one";
+        break;
+      }
+      files.emplace_back(base + texts[k].name, std::move(out));
     }
     if (!fault.empty() || files.empty()) {
       ++r.refused;

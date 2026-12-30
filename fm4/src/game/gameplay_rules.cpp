@@ -51,14 +51,12 @@ REXCVAR_DEFINE_INT32(fm4_rule_world_tour_length, 100, "FM4",
 REXCVAR_DEFINE_BOOL(fm4_rule_level_reward_cars, true, "FM4",
                     "GAMEPLAY > LEVEL REWARD CARS: false = no car gifted at a driver level-up (cars "
                     "already gifted stay). Read at the start");
-
-
-
-
-
-
-
-
+REXCVAR_DEFINE_INT32(fm4_rule_ai_drivers, 0, "FM4",
+                     "GAMEPLAY > AI DRIVERS: 1 = TO THE END (the World Tour AI never eases off, no named driver "
+                     "held back), 2 = HARDER (TO THE END plus stronger AI skill levels and car upgrades), 3 = "
+                     "UNBEATABLE (HARDER plus Pro skill and the most aggressive temperament for every AI "
+                     "driver, and no torque cut far ahead of the player); "
+                     "anything else is the game's own. Read at the start");
 FM4_DEV_CVAR_BOOL(fm4_debug_tire_grip_log, false, "FM4",
                   "Debug: log every race car's tyre set-up (TIRE GRIP MORE's grip) and every lap-simulation rating "
                   "of a car physics struct (the PI, and whether Turn 10's tyre grip was put back for it), and the "
@@ -79,12 +77,11 @@ namespace {
 
 std::atomic<float> g_ai_cap{0.0f};  // this start's AI cap, 0 = the game's own
 std::atomic<bool> g_ai_cap_logged{false};
-
-
-
-
-
-
+std::atomic<bool> g_ai_cap_tire_grip{false};  // TIRE GRIP MORE this start (for the log line)
+// This start's AI upgrade limits (AI DRIVERS HARDER), 0 = the game's own; set before the game loop runs.
+std::atomic<float> g_ai_min_mass{0.0f}, g_ai_max_torque{0.0f};
+std::atomic<int32_t> g_ai_pi_addition{0};
+std::atomic<bool> g_ai_unbeatable{false};  // UNBEATABLE, not HARDER (for the log lines)
 
 uint32_t Load32(const uint8_t* base, uint32_t address) {
   uint32_t v;
@@ -194,9 +191,7 @@ Rules FromSettings() {
   r.prize_money = REXCVAR_GET(fm4_rule_prize_money);
   r.event_length = REXCVAR_GET(fm4_rule_event_length);
   r.level_reward_cars = REXCVAR_GET(fm4_rule_level_reward_cars);
-
-
-
+  r.ai_drivers = REXCVAR_GET(fm4_rule_ai_drivers);
   return r;
 }
 
@@ -209,13 +204,12 @@ std::string PackageSql(const Rules& rules) {
 void SetActive(const Rules& rules) {
   g_tire_grip.store(rules.tire_grip && !REXCVAR_GET(fm4_debug_tire_grip_in_database), std::memory_order_relaxed);
   g_ai_cap.store(AiTireCap(rules), std::memory_order_relaxed);
-
-
-
-
-
-
-
+  g_ai_cap_tire_grip.store(rules.tire_grip, std::memory_order_relaxed);
+  const AiUpgrade upgrade = AiUpgradeLimits(rules);
+  g_ai_min_mass.store(upgrade.min_mass, std::memory_order_relaxed);
+  g_ai_max_torque.store(upgrade.max_torque, std::memory_order_relaxed);
+  g_ai_pi_addition.store(upgrade.pi_addition, std::memory_order_relaxed);
+  g_ai_unbeatable.store(rules.ai_drivers == kAiUnbeatable, std::memory_order_relaxed);
   g_event_length.store(rules.event_length, std::memory_order_relaxed);
   g_prize_money.store(rules.prize_money, std::memory_order_relaxed);
 }
@@ -308,64 +302,50 @@ void OnGameLoop(uint8_t* base) {
   // The AI's upgrade limits (0 = the game's own, never written). Written again if the ini's values land after a first
   // write (it is read just after the object is made).
   const float cap = g_ai_cap.load(std::memory_order_relaxed);
-
-  if (cap == 0.0f) return;
+  // AI DRIVERS HARDER's limits beside TIRE GRIP MORE's cap.
+  const float min_mass = g_ai_min_mass.load(std::memory_order_relaxed);
+  const float max_torque = g_ai_max_torque.load(std::memory_order_relaxed);
+  const int32_t pi_addition = g_ai_pi_addition.load(std::memory_order_relaxed);
+  if (cap == 0.0f && min_mass == 0.0f && max_torque == 0.0f && pi_addition == 0) return;
   const float front = LoadFloat(base, settings + kAiMaxFrontTireFriction);
   const float rear = LoadFloat(base, settings + kAiMaxRearTireFriction);
-  if (front == cap && rear == cap) return;
-  StoreFloat(base, settings + kAiMaxFrontTireFriction, cap);
-  StoreFloat(base, settings + kAiMaxRearTireFriction, cap);
-  if (!g_ai_cap_logged.exchange(true)) {
-    REXLOG_INFO("[gameplay] TIRE GRIP MORE: the AI's tire upgrade cap {:.3f} / {:.3f} -> {:.3f} (settings {:08X})",
-                front, rear, cap, settings);
+  const float mass = LoadFloat(base, settings + kAiMinMassScale);
+  const float torque = LoadFloat(base, settings + kAiMaxTorqueScale);
+  const int32_t pi = int32_t(Load32(base, settings + kAiPiAdditionForFaking));
+  bool wrote = false;
+  if (cap != 0.0f && (front != cap || rear != cap)) {
+    StoreFloat(base, settings + kAiMaxFrontTireFriction, cap);
+    StoreFloat(base, settings + kAiMaxRearTireFriction, cap);
+    wrote = true;
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  if (min_mass != 0.0f && mass != min_mass) {
+    StoreFloat(base, settings + kAiMinMassScale, min_mass);
+    wrote = true;
+  }
+  if (max_torque != 0.0f && torque != max_torque) {
+    StoreFloat(base, settings + kAiMaxTorqueScale, max_torque);
+    wrote = true;
+  }
+  if (pi_addition != 0 && pi != pi_addition) {
+    Store32(base, settings + kAiPiAdditionForFaking, uint32_t(pi_addition));
+    wrote = true;
+  }
+  if (wrote && !g_ai_cap_logged.exchange(true)) {
+    const char* level = g_ai_unbeatable.load(std::memory_order_relaxed) ? "AI DRIVERS UNBEATABLE" : "AI DRIVERS HARDER";
+    if (cap != 0.0f) {
+      const bool grip = g_ai_cap_tire_grip.load(std::memory_order_relaxed);
+      const std::string why = max_torque == 0.0f ? "TIRE GRIP MORE" : grip ? std::string("TIRE GRIP MORE, ") + level : level;
+      REXLOG_INFO("[gameplay] {}: the AI's tire upgrade cap {:.3f} / {:.3f} -> {:.3f} (settings {:08X})", why, front,
+                  rear, cap, settings);
+    }
+    if (max_torque != 0.0f || min_mass != 0.0f || pi_addition != 0) {
+      REXLOG_INFO("[gameplay] {}: the AI's upgrade limits: mass {:.3f} -> {:.3f}, torque {:.3f} -> "
+                  "{:.3f}, PI addition {} -> {}",
+                  level, mass, LoadFloat(base, settings + kAiMinMassScale), torque,
+                  LoadFloat(base, settings + kAiMaxTorqueScale), pi,
+                  int32_t(Load32(base, settings + kAiPiAdditionForFaking)));
+    }
+  }
 }
 
 int WorldTourLaps(int laps) { return LongerLaps(laps, REXCVAR_GET(fm4_rule_world_tour_length)); }

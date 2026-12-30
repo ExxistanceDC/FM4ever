@@ -99,6 +99,10 @@ class DownloadTransport {
   virtual void Close() = 0;
 };
 
+// The system's: WinHTTP on Windows, libcurl on Linux when the system has it; null elsewhere and without it. user_agent:
+// the name the requests give.
+std::unique_ptr<DownloadTransport> MakeHttpsTransport(const std::string& user_agent);
+
 // --- The download ----------------------------------------------------------------------------------------------
 
 struct DownloadRequest {

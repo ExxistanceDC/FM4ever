@@ -27,7 +27,7 @@ bool NearVec(const std::optional<Vec>& v, float x, float y, float z) {
 }  // namespace
 
 int main() {
-  // The table: the seven cars, any case; nothing else.
+  // The table: the eight cars, any case; nothing else.
   auto front_only = [](const char* m) { const Entry* e = Find(m); return e && e->front_back_m != 0 && e->rear_back_m == 0; };
   auto rear_only = [](const char* m) { const Entry* e = Find(m); return e && e->front_back_m == 0 && e->rear_back_m != 0; };
   Check(front_only("VW_GolfR32_03"), "the Golf R32, front");
@@ -38,16 +38,21 @@ int main() {
   Check(rear_only("SUZ_Liana_02"), "the Liana, rear");
   Check(rear_only("TOY_YarisS_08"), "the Yaris, rear");
   {
+    const Entry* bora = Find("VW_BoraVR6_03");
+    Check(bora && Near(bora->front_back_m, 0.009f) && Near(bora->rear_back_m, -0.009f), "the Bora, toward each other");
+  }
+  {
     const Entry* dbs = Find("AST_DBS_09");
     Check(dbs && Near(dbs->front_back_m, -0.015f) && Near(dbs->rear_back_m, -0.013f), "the DBS, both axles forward");
   }
   Check(!Find("VW_GolfR32_0"), "a shorter name");
   Check(!Find(""), "no name");
-  Check(std::size(kEntries) == 7, "seven cars");
+  Check(std::size(kEntries) == 8, "eight cars");
   Check(Describe(*Find("VW_GolfR32_03")) == "front drawn 20 mm back", "the Golf's log words");
   Check(Describe(*Find("AST_DBS_09")) == "front drawn 15 mm forward, rear drawn 13 mm forward", "the DBS's log words");
   Check(Describe(*Find("HYU_TuscaniElisa_03")) == "rear drawn 23 mm forward", "the Tuscani's log words");
   Check(Describe(*Find("TOY_YarisS_08")) == "rear drawn 12 mm forward", "the Yaris's log words");
+  Check(Describe(*Find("VW_BoraVR6_03")) == "front drawn 9 mm back, rear drawn 9 mm forward", "the Bora's log words");
 
   // The offsets. A car at the world origin, unturned: its model z axis is world z, the front at -z.
   const Entry& golf = *Find("VW_GolfR32_03");
@@ -80,6 +85,12 @@ int main() {
     const Entry& dbs = *Find("AST_DBS_09");
     Check(NearVec(Offset(dbs, origin, z, {-0.797f, 0.175f, -1.370f}), 0, 0, -0.015f), "the DBS's front: 15 mm to -z");
     Check(NearVec(Offset(dbs, origin, z, {0.797f, 0.175f, 1.370f}), 0, 0, -0.013f), "the DBS's rear: 13 mm to -z");
+  }
+  // The Bora: the axles move toward each other (physics centers 2.512 m apart).
+  {
+    const Entry& bora = *Find("VW_BoraVR6_03");
+    Check(NearVec(Offset(bora, origin, z, {-0.745f, 0.1f, -1.256f}), 0, 0, 0.009f), "the Bora's front: 9 mm to +z");
+    Check(NearVec(Offset(bora, origin, z, {0.745f, 0.1f, 1.256f}), 0, 0, -0.009f), "the Bora's rear: 9 mm to -z");
   }
   // Nonsense refused: no axis, a wheel at the origin, a wheel 10 m away.
   Check(!Offset(golf, origin, {0, 0, 0}, {-0.743f, 0.174f, -1.216f}), "no body axis");

@@ -290,6 +290,18 @@
   "pc-stutt-pan": {
    "url": "https://colors.stuttcars.com/models/panamera",
    "what": "Stuttcars colour database, Panamera model page (secondhand): Topaz Brown Metallic M8X (970, 2010 on), Night Blue Metallic N5 (2010-2019), Jet Black Metallic C9X (2010 on), Luxor Beige Metallic M1T (2009-2010)"
+  },
+  "CARSDIRECT918": {
+   "url": "https://www.carsdirect.com/2015/porsche/918-spyder/colors",
+   "what": "2015 918 Spyder colours: Basalt Black Metallic, Black, Dark Blue Metallic, GT Silver Metallic, Guards Red, Liquid Metal Chrome Blue, Liquid Metal Silver, Meteor Gray Metallic, Racing Yellow, Rhodium Silver Metallic, Sapphire Blue Metallic, White, plus custom"
+  },
+  "ATU918": {
+   "url": "https://www.automotivetouchup.com/touch-up-paint/porsche/2015/918",
+   "what": "918 touch-up codes: Pure White 0Q/C9A, Black A1/041, Meteor Gray Metallic M7W, Sapphire Blue M5J, Dark Blue Metallic M5X, Racing Yellow 1S1, Rhodium Silver M7U, GT Silver M7Z, Basalt Black Metallic C9Z, Guards Red 80K, Liquid Chrome Blue L3R7"
+  },
+  "pc-br-918-us-2013": {
+   "url": "https://autocatalogarchive.com/wp-content/uploads/2019/10/Porsche-918-Spyder-2013-USA.pdf",
+   "what": "Porsche 918 Spyder US brochure (2013), page 36: four solid (Black, Guards Red, White, Racing Yellow) and six metallic (Rhodium Silver, Basalt Black, Sapphire Blue, Dark Blue, Meteor Grey, GT Silver) colours, plus Liquid Metal Silver and Liquid Metal Chrome Blue"
   }
  },
  "cars": {
@@ -3803,6 +3815,146 @@
       "pc-atu-pan-2010"
      ],
      "note": "The solid white. The 2010 US brochure was not found; matched to the 2012 US brochure's chart and the 2010 touch-up list."
+    }
+   }
+  },
+  "POR_918Spyder_14": {
+   "car_id": 1207,
+   "year": 2014,
+   "make": "Porsche",
+   "model": "918 Spyder",
+   "origin": "port from Forza Motorsport 2023 (newer_cars.json, in the Hypercar Royalty pack); the 918's own 12 factory paints",
+   "swatches": {
+    "1": {
+     "name": "Liquid Metal Silver",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pc-br-918-us-2013"
+     ],
+     "note": "the premium Liquid Metal finish; light silver"
+    },
+    "2": {
+     "name": "Guards Red",
+     "code": "80K",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pc-br-918-us-2013"
+     ],
+     "note": "one of the four solids"
+    },
+    "3": {
+     "name": "Racing Yellow",
+     "code": "1S1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pc-br-918-us-2013",
+      "CARSDIRECT918",
+      "ATU918"
+     ],
+     "note": "Only yellow on the 918's chart"
+    },
+    "4": {
+     "name": "Liquid Metal Chrome Blue",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-918-us-2013"
+     ],
+     "note": "by elimination: the brochure's 12 paints match the 12 swatches and this is the one left; the swatch (a mid blue-grey) is darker than the finish looks in photos",
+     "runner_up": "Blue-Grey"
+    },
+    "5": {
+     "name": "Sapphire Blue Metallic",
+     "code": "M5J",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pc-br-918-us-2013"
+     ],
+     "note": "one of the six metallics"
+    },
+    "6": {
+     "name": "Dark Blue Metallic",
+     "code": "M5X",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pc-br-918-us-2013",
+      "CARSDIRECT918",
+      "ATU918"
+     ],
+     "note": "Very dark blue metallic"
+    },
+    "7": {
+     "name": "Black",
+     "code": "A1",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pc-br-918-us-2013",
+      "CARSDIRECT918",
+      "ATU918"
+     ],
+     "note": "Solid black"
+    },
+    "8": {
+     "name": "Basalt Black Metallic",
+     "code": "C9Z",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pc-br-918-us-2013",
+      "CARSDIRECT918",
+      "ATU918"
+     ],
+     "note": "Near-black metallic"
+    },
+    "9": {
+     "name": "Meteor Grey Metallic",
+     "code": "M7W",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pc-br-918-us-2013"
+     ],
+     "note": "one of the six metallics"
+    },
+    "10": {
+     "name": "GT Silver Metallic",
+     "code": "M7Z",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pc-br-918-us-2013"
+     ],
+     "note": "one of the six metallics"
+    },
+    "11": {
+     "name": "Rhodium Silver Metallic",
+     "code": "M7U",
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "pc-br-918-us-2013"
+     ],
+     "note": "one of the six metallics"
+    },
+    "12": {
+     "name": "White",
+     "code": "C9A",
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "pc-br-918-us-2013",
+      "CARSDIRECT918",
+      "ATU918"
+     ],
+     "note": "the only white on the chart (solid); the swatch is flagged metallic and a touch grey"
     }
    }
   }

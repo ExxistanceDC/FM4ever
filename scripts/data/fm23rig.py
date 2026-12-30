@@ -14,6 +14,10 @@ Registry (`newer_cars.json`, "moving_parts"):
     pose:   {"file": motion file, "at": "start" / "end"} or a list of those, later entries over earlier ones (the bones each has)
     motion: {"trigger": <Animations> triggerName, "file": FM2023's motion, "from": state, "to": state}
     events: the <Part> tree of caranimationevents.xml
+    own_rig: a rig of our own beside the source's (a car whose source has none) -
+             {"bones": {bone: {"at": [x, y, z]}},  the hinge at rest, in the source car's space, axes along the car's
+              "motions": {name: {"duration": s, "keys": {bone: [[t, degrees about the car's x, dy, dz], ...]}}}}, the
+             degrees and the hinge's travel (metres) counted from rest, straight lines between keys
 """
 import math
 
@@ -105,6 +109,24 @@ class Rig:
             self.motions[name] = (a["Duration"], {
                 t["Name"]: (gr.curve_keys(t["OrientationCurve"]["CurveData"]),
                             gr.curve_keys(t["PositionCurve"]["CurveData"])) for t in tracks})
+
+    def add_own(self, own):
+        """Registry "own_rig" (see above) as bones without a parent and motions in the files' form."""
+        for name, bone in own["bones"].items():
+            x, y, z = (float(v) for v in bone["at"])
+            self.bones[name] = {"name": name, "parent": -1, "world": ((1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0),
+                                                                    (0.0, 0.0, 1.0, 0.0), (x, y, z, 1.0))}
+            self.order.append(name)
+            self.parent[name] = None
+        for name, m in own["motions"].items():
+            tracks = {}
+            for bone, keys in m["keys"].items():
+                x, y, z = self.bones[bone]["world"][3][:3]
+                times = [float(k[0]) for k in keys]
+                tracks[bone] = (
+                    (1, times, [(math.sin(math.radians(k[1]) / 2), 0.0, 0.0, math.cos(math.radians(k[1]) / 2)) for k in keys]),
+                    (1, times, [(x, y + k[2], z + k[3]) for k in keys]))
+            self.motions[name] = (float(m["duration"]), tracks)
 
     def rest_world(self, bone):
         # the model file's matrix: row vectors, the rows the bone's axes in the car's space
@@ -245,6 +267,8 @@ def build(bones, motion_files, moving, to_fm4):
     list; motion_files: {name: gr2 bytes}; moving: the registry block; to_fm4: FM2023 point -> FM4 model point (the
     converter's own shift)."""
     rig = Rig(bones, motion_files)
+    if moving.get("own_rig"):
+        rig.add_own(moving["own_rig"])
 
     def to_max(p):
         x, y, z = to_fm4(p)

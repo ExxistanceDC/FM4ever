@@ -66,6 +66,18 @@
   "ll-superleggera": {
    "url": "https://supercarnostalgia.com/blog/lamborghini-gallardo-superleggera",
    "what": "Supercar Nostalgia, Gallardo Superleggera guide, and Lamborghini's 2007 launch text: four colours Giallo Midas (Midas Yellow), Arancio Borealis (Borealis Orange), Grigio Telesto (Telesto Gray), Nero Noctis (Noctis Black) (seen as search snippets)"
+  },
+  "LAMGENEVA16": {
+   "url": "https://media.lamborghini.com/english/latest-news/the-lamborghini-centenario-at-2016-international-geneva-motor-show--futuristic-design-honours-the-la/s/82df1489-c7cb-4060-9b5d-886d595bc6b3",
+   "what": "Lamborghini's Geneva 2016 release for the Centenario coupe: the show car in exposed carbon fibre; no accent colour named"
+  },
+  "MOTORAUTH16": {
+   "url": "https://www.motorauthority.com/image/100547416_lamborghini-centenario",
+   "what": "the Geneva show car: gloss-coated carbon fibre body with yellow accents (no paint name)"
+  },
+  "GOAUTO16": {
+   "url": "https://goauto.com.au/motor-show/geneva/2015/6672.html",
+   "what": "the yellow trim theme on the side skirts, front splitter, tyre walls and six yellow-tipped rear fins (no paint name)"
   }
  },
  "cars": {
@@ -1763,6 +1775,28 @@
      "confidence": "certain",
      "source": [],
      "note": "a car with a single swatch: the picker shows no colour"
+    }
+   }
+  },
+  "LAM_Centenario_16": {
+   "car_id": 1019,
+   "year": 2016,
+   "make": "Lamborghini",
+   "model": "Centenario LP 770-4",
+   "origin": "port from Forza Motorsport 2023 (newer_cars.json, in the Hypercar Royalty pack): FM2023's one scheme is exposed carbon with the paint on the accents; its accent paint is a Lotus paint (3elevenyellow_met_lot), and Lamborghini named no colour for the show car's yellow accents: a plain name",
+   "swatches": {
+    "1": {
+     "name": "Yellow",
+     "code": null,
+     "kind": "plain",
+     "confidence": "guess",
+     "source": [
+      "LAMGENEVA16",
+      "MOTORAUTH16",
+      "GOAUTO16"
+     ],
+     "runner_up": "Giallo Orion (Lamborghini's deep pearl yellow of the period, the LP670-4 SV's; not documented on this car)",
+     "note": "the Geneva 2016 show car's yellow accents (splitter, sills, rear fins); no source names the shade"
     }
    }
   }

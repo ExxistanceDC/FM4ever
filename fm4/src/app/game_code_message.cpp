@@ -287,7 +287,9 @@ namespace {
 
 // fm4_game.dll or a name in it couldn't be had. Runs before main() (the generated Connect(), a static initialiser,
 // resolves every import), so it must not rely on anything being initialised.
-FARPROC WINAPI OnDelayLoadFailure(unsigned notification, PDelayLoadInfo) {
+// Another delay-loaded DLL is not the game's end: app\update_notice.cpp does without winhttp.dll.
+FARPROC WINAPI OnDelayLoadFailure(unsigned notification, PDelayLoadInfo info) {
+  if (info && info->szDll && lstrcmpiA(info->szDll, "fm4_game.dll") != 0) return nullptr;
   if (notification == dliFailLoadLib || notification == dliFailGetProc) {
     fm4::game_code_message::ShowAndExit(fm4::game_code_message::Reason::kLoad);
   }

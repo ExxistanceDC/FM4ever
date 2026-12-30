@@ -723,6 +723,103 @@ def damage_fields(blur, cm, layers, weights):
     return edge, al, grey
 
 
+def _scuff_lib():
+    """The library when it has damage_sheet_fm4's functions (an older one of this interface version has not), else None."""
+    L = lib()
+    if L is None:
+        return None
+    import ctypes as C
+    p, i, i64, d = C.c_void_p, C.c_int, C.c_int64, C.c_double
+    try:
+        for name, args in (("fm4newer_scuff_map", [p, p, p, i64, i, i, i, p]),
+                           ("fm4newer_scuff_edges", [p, i, i, i, d, d, p, p]),
+                           ("fm4newer_scuff_wear", [p, p, p, i, i, i, d, C.c_uint32, p, p]),
+                           ("fm4newer_scuff_count", [p, p, p, i64, p]),
+                           ("fm4newer_scuff_texels", [p, p, p, i64, p, p, p])):
+            f = getattr(L, name)
+            f.restype, f.argtypes = i, args
+    except AttributeError:
+        return None
+    return L
+
+
+def _bands(s, call):
+    """call(first row, last row + 1) over s rows in bands on the cores; True when every one returned 0."""
+    k = min(s, 2 * workers()) if s >= 256 else 1
+    return not any(pool().map(lambda b: call(s * b // k, s * (b + 1) // k), range(k)))
+
+
+def _at(buf, off):
+    import ctypes
+    return (ctypes.c_char * (len(buf) - off)).from_buffer(buf, off) if off < len(buf) else None
+
+
+def scuff_map(p, n, uv, s):
+    """fm23car._scuff_map_py's bytearray (six int16 a texel), or None. p, n: 9 doubles a triangle, uv: 6."""
+    L = _scuff_lib()
+    cnt = len(uv) // 6
+    if L is None or s <= 0 or len(p) != 9 * cnt or len(n) != 9 * cnt or len(uv) != 6 * cnt:
+        return None
+    p, n, uv = _doubles(p), _doubles(n), _doubles(uv)
+    out = bytearray(12 * s * s)
+    a = [_ro(v) if cnt else None for v in (p, n, uv)]
+    if not _bands(s, lambda y0, y1: L.fm4newer_scuff_map(*a, cnt, s, y0, y1, _at(out, 12 * s * y0))):
+        return None
+    _count("scuff_map")
+    return out
+
+
+def scuff_edges(m, s, grow, step, bend, jump):
+    """fm23car._scuff_edges_py: (dist, ends) as bytearrays (uint16, uint8), the map m grown in place; or None."""
+    L = _scuff_lib()
+    if L is None or len(m) != 12 * s * s:
+        return None
+    dist, ends = bytearray(2 * s * s), bytearray(s * s)
+    if L.fm4newer_scuff_edges(_rw(m), s, grow, step, bend, jump, _rw(dist), _rw(ends)) != 0:
+        return None
+    _count("scuff_edges")
+    return dist, ends
+
+
+def scuff_wear(m, dist, ends, s, scale, seed):
+    """fm23car._scuff_wear_py: (high, gray) as bytearrays (uint16, uint8), or None."""
+    L = _scuff_lib()
+    if L is None or len(m) != 12 * s * s or len(dist) != 2 * s * s or len(ends) != s * s:
+        return None
+    high, gray = bytearray(2 * s * s), bytearray(s * s)
+    a = _ro(m), _ro(dist), _ro(ends)
+    if not _bands(s, lambda y0, y1: L.fm4newer_scuff_wear(*a, s, y0, y1, scale, seed, _at(high, 2 * s * y0),
+                                                          _at(gray, s * y0))):
+        return None
+    _count("scuff_wear")
+    return high, gray
+
+
+def scuff_count(paint, ends, high):
+    """The paint texels of the charts per strength (a list of 65536), or None."""
+    L = _scuff_lib()
+    if L is None or len(ends) != len(paint) or len(high) != 2 * len(paint):
+        return None
+    import array
+    out = array.array("q", bytes(8 * 65536))
+    if L.fm4newer_scuff_count(_ro(paint), _ro(ends), _ro(high), len(paint), _ro(out)) != 0:
+        return None
+    _count("scuff_count")
+    return out.tolist()
+
+
+def scuff_texels(paint, high, gray, strength, tone, out):
+    """damage_sheet_fm4's texels into out (RGBA bytearray); True, or None."""
+    L = _scuff_lib()
+    if (L is None or len(high) != 2 * len(paint) or len(gray) != len(paint) or len(out) != 4 * len(paint)
+            or len(strength) != 65536 or len(tone) != 65536):
+        return None
+    if L.fm4newer_scuff_texels(_ro(paint), _ro(high), _ro(gray), len(paint), bytes(strength), bytes(tone), _rw(out)) != 0:
+        return None
+    _count("scuff_texels")
+    return True
+
+
 def max3x3(g, w, h):
     """Source.ao_maps' opened map (bytes: each texel the largest of its 3 x 3), or None."""
     L = lib()
@@ -1276,6 +1373,30 @@ def selftest(rounds=300, seed=176):
         same(f"damage_fields {fq}", [g.tolist() for g in got] if got is not None else None,
              [fe, [min(0.95, max(0.0, 0.9 * (nz - 0.3) + 0.6 * e)) for nz, e in zip(fn, fe)],
               [min(170.0, max(60.0, 120.0 + 70.0 * (nz - 0.5) - 25.0 * e)) for nz, e in zip(fn, fe)]])
+        if _scuff_lib() is not None and r % 10 == 0:
+            # damage_sheet_fm4 on a small sheet: random triangles (some shared places, thin, off the sheet), every step
+            zs = rnd.choice((8, 24, 40)) if r % 100 else 256
+            zt = rnd.randint(0, 9)
+            zp = array.array("d", [rnd.choice((rnd.uniform(-2.5, 2.5), 0.0, 0.7)) for _ in range(9 * zt)])
+            zn = array.array("d", [rnd.choice((rnd.uniform(-1, 1), 0.0, 1.0)) for _ in range(9 * zt)])
+            zu = array.array("d", [rnd.choice((rnd.uniform(-0.1, 1.1), rnd.randint(0, 8) / 8)) for _ in range(6 * zt)])
+            g1, w1 = scuff_map(zp, zn, zu, zs), fm23car._scuff_map_py(zp, zn, zu, zs)
+            same(f"scuff_map {zs}", bytes(g1), bytes(w1))
+            zg, zb, zj = rnd.randint(0, 4), rnd.choice((0.6, -2.0)), rnd.choice((120.0, 1e9))
+            g2, w2 = scuff_edges(g1, zs, zg, 3, zb, zj), fm23car._scuff_edges_py(w1, zs, zg, 3, zb, zj)
+            same(f"scuff_edges {zs}", [bytes(v) for v in (g1, *g2)], [bytes(v) for v in (w1, *w2)])
+            zc = rnd.choice((0.003, 0.02))
+            g3s, w3s = scuff_wear(g1, *g2, zs, zc, r), fm23car._scuff_wear_py(w1, *w2, zs, zc, r)
+            same(f"scuff_wear {zs}", [bytes(v) for v in g3s], [bytes(v) for v in w3s])
+            zpaint = bytearray(rnd.random() < 0.8 for _ in range(zs * zs))
+            g4, w4 = scuff_count(zpaint, g2[1], g3s[0]), fm23car._scuff_count_py(zpaint, w2[1], w3s[0])
+            same(f"scuff_count {zs}", g4, w4)
+            zst, zto = fm23car.scuff_strengths(w4), fm23car.scuff_tones()
+            zo1 = bytearray(blob(4 * zs * zs))
+            zo2 = bytearray(zo1)
+            scuff_texels(zpaint, *g3s, zst, zto, zo1)
+            fm23car._scuff_texels_py(zpaint, *w3s, zst, zto, zo2)
+            same(f"scuff_texels {zs}", bytes(zo1), bytes(zo2))
         mw3, mh3 = rnd.randint(1, 20), rnd.randint(1, 20)
         g3 = blob(mw3 * mh3)
         want = bytes(max(g3[yy * mw3 + xx] for yy in range(max(0, y - 1), min(mh3, y + 2))

@@ -290,6 +290,13 @@ bool CommandList::WaitSubmitted(uint64_t fence_value) {
   return !failed_;
 }
 
+void CommandList::WaitReplayed() {
+  if (!deferred_) return;
+  HandOver();
+  std::unique_lock lock(mutex_);
+  replayed_cv_.wait(lock, [&] { return queue_chunks_.empty() && !replaying_; });
+}
+
 void CommandList::WorkerMain() {
   for (;;) {
     std::unique_ptr<Chunk> chunk;
@@ -299,6 +306,7 @@ void CommandList::WorkerMain() {
       if (queue_chunks_.empty()) return;  // stopping, everything replayed
       chunk = std::move(queue_chunks_.front());
       queue_chunks_.pop_front();
+      replaying_ = true;
     }
     const auto start = std::chrono::steady_clock::now();
     if (!failed_ && !Replay(*chunk)) {
@@ -313,6 +321,8 @@ void CommandList::WorkerMain() {
     chunk->used = 0;
     std::lock_guard lock(mutex_);
     spare_.push_back(std::move(chunk));
+    replaying_ = false;
+    if (queue_chunks_.empty()) replayed_cv_.notify_all();
   }
 }
 

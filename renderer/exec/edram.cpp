@@ -1213,6 +1213,10 @@ bool Edram::CreateResource(RenderTarget& rt, bool first) {
   rt.state = rt.depth ? ResourceState::kDepthWrite : ResourceState::kRenderTarget;
   rt.resource = device_.CreateTexture(desc, rt.state, &clear);
   if (!rt.resource) return false;
+  // The recording worker reads a view slot when it replays the bind or clear that names it: what was
+  // recorded before a growth would draw into the new resource instead, and be missing from what is
+  // copied out of the old one (decals of a car's livery; seen on Vulkan, Direct3D 12 reads them alike).
+  if (!first && list_) list_->WaitReplayed();
   const bool msaa = rt.samples_log2 != 0;
   gfx::ViewDesc view;
   view.dimension = msaa ? gfx::ViewDimension::kTexture2DMS : gfx::ViewDimension::kTexture2D;

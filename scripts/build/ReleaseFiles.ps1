@@ -329,7 +329,7 @@ function Get-ReleaseNoteProblems {
     if ($Lines.Count -gt 20) { "notes: $($Lines.Count) lines, at most 20" }
     $rules = @(
         @('(?i)\bto-?\s?dos?\b', 'a to-do'),
-        @('#\s?\d+', 'a to-do number'),
+        @('#\s?(?!0)\d+', 'a to-do number'),   # "#008 Aston Martin DBR9" is a race car's number: a to-do number has no leading zero
         @('(?i)\b[\w.-]+\.(ps1|psm1|py|pyc|cpp|cc|c|h|hpp|cmake|sh|bat|cmd|toml|ini|md|pdb|lib)\b', 'a script or file name'),
         @('\b(New|Test|Run|Show|Get|Set|Build|Apply|Install|Uninstall|Bench)-[A-Z]\w*', 'a script name'),
         @('\b[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+\b', 'a setting or code name'),

@@ -1,8 +1,8 @@
 // FM4ever Setup: the update checker's core. One HTTPS GET of the project's latest release on
 // GitHub (its public releases API: no account, no token, nothing sent beyond the request), its tag
 // compared with FM4ever's own version. Nothing is downloaded here: setup downloads a new version only when the
-// player presses Update (update_flow.h). The game itself never connects to anything; only setup asks, and only
-// when the player said yes, or pressed Check now.
+// player presses Update (update_flow.h). Setup asks when the player said yes, or pressed Check now; the game asks
+// once as it starts, under the same yes (launch_check.h).
 #pragma once
 
 #include <cstdint>

@@ -6586,7 +6586,19 @@
    "game": "fm2023",
    "kind": "car_pack",
    "display_name": "Mid-engine Madness Launch Pack",
-   "size": 167664732,
+   "size": 167664729,
+   "required": false,
+   "made_from": "fm2023.steam",
+   "adds": {
+    "ports": 7
+   }
+  },
+  {
+   "id": "fm2023.pack.hypercar",
+   "game": "fm2023",
+   "kind": "car_pack",
+   "display_name": "Hypercar Royalty Car Pack",
+   "size": 173454218,
    "required": false,
    "made_from": "fm2023.steam",
    "adds": {
@@ -7291,8 +7303,8 @@
    "other_sources": [
     "fh1.dlc.b75175be"
    ],
-   "rev": 4,
-   "rev_note": "The panel behind the exhausts is back, and the head and tail lamps are complete from a distance.",
+   "rev": 5,
+   "rev_note": "With Volkswagen's race front bumper and rear bumper, the red tow straps look like fabric instead of shiny metal. The exhaust of the ABT rear bumper is chrome from a distance too.",
    "fm4_bank_needs": [
     {
      "sibling": "VW_SciroccoR_11",
@@ -7698,8 +7710,8 @@
    "source": "fh1.dlc.4e78f922",
    "install_default": true,
    "package": "4d53091048000643",
-   "rev": 2,
-   "rev_note": "Crashes now dent and scrape the body as they do on FM4's own cars.",
+   "rev": 3,
+   "rev_note": "The reversing lamps are a little less bright in daylight.",
    "fm4_bank_needs": [
     {
      "sibling": "AUD_RS5_11",
@@ -8037,7 +8049,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800020a",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The dash display and shift lights now work, and the cockpit camera sits a little lower so they show through the steering wheel. The white roll cage and other bare metal in the cockpit are no longer too bright in tunnels and shade."
   },
   {
    "media": "POR_BoxsterS_03",
@@ -8046,8 +8059,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800011d",
-   "rev": 4,
-   "rev_note": "The race front bumper's tow hook is red, with or without a livery. The reversing lamps no longer blow out into a large white halo in reverse gear.",
+   "rev": 5,
+   "rev_note": "The roll hoops and the other bare metal in the cockpit are no longer too bright in tunnels and shade. The dent in the rear bumper's license plate recess is gone.",
    "fm4_bank_needs": [
     {
      "sibling": "POR_BoxsterS_10",
@@ -8070,8 +8083,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000125",
-   "rev": 4,
-   "rev_note": "The race front bumper's lip in a satin grey that matches the wheels, the stock spoiler under the race wing and the wheels' silver centre caps; the race wing at its true size. The reversing lamps no longer blow out into a large white halo in reverse gear.",
+   "rev": 5,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade.",
    "fm4_bank_needs": [
     {
      "sibling": "POR_CaymanR_12",
@@ -8104,8 +8117,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d53091048000164",
-   "rev": 3,
-   "rev_note": "The race front bumper's tow hook is red, with or without a livery. The RMR front bumper no longer shows dark smudges on its lower panels."
+   "rev": 4,
+   "rev_note": "The light metal trim on the dash is no longer too bright in tunnels and shade."
   },
   {
    "media": "PON_GTO_68",
@@ -8114,8 +8127,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d53091048000167",
-   "rev": 3,
-   "rev_note": "The car now collides with walls and other cars at its actual body."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "HON_16_NSX_03",
@@ -8134,8 +8147,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800019a",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "AUD_1_RS6_03",
@@ -8144,8 +8157,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d530910480001a5",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "VOL_24_S60R_04",
@@ -8154,8 +8167,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d530910480001af",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "PON_Solstice_06",
@@ -8164,8 +8177,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d530910480001c1",
-   "rev": 3,
-   "rev_note": "The aftermarket bumpers' Pontiac badges are red and silver, and the reversing lamps no longer look lit; the race front bumper's tow hook stays red with a livery; the RK Sport rear bumper's lower panel is black and its second exhaust opening has a tip and pipe; the reversing lamps are no brighter than FM4's own Solstice GXP's."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "DOD_SRT4_03",
@@ -8174,8 +8187,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d530910480001c8",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "TOY_MR2TomsT020_95",
@@ -8194,8 +8207,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d530910480001d3",
-   "rev": 3,
-   "rev_note": "The race front bumper's tow hook is red, not black, with or without a livery."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "AUD_4_R8_01",
@@ -8204,8 +8217,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d530910480001ef",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade. The driver sits lower in the car, seen from outside."
   },
   {
    "media": "AUD_5_R8_04",
@@ -8214,8 +8227,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d530910480001f0",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade. The driver sits lower in the car, seen from outside."
   },
   {
    "media": "AUD_1_S4_02",
@@ -8224,8 +8237,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d530910480001f1",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "MCL_41_McLarenF1GTR_97",
@@ -8244,8 +8257,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d530910480001fa",
-   "rev": 2,
-   "rev_note": "The front splitter is plain carbon, without the green stripes."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "CHE_31_CorvetteZ06_05",
@@ -8254,8 +8267,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d530910480001fe",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "CHE_99_CorvetteZ06_05",
@@ -8264,8 +8277,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d530910480001ff",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "CHE_73_CorvetteZ06_03",
@@ -8274,8 +8287,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000200",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "DOD_1_ViperGTSR_02",
@@ -8284,8 +8297,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000202",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks past the driver's seat."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "DOD_22_ViperCC_04",
@@ -8294,7 +8307,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000205",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "DOD_23_ViperCC_03",
@@ -8303,7 +8317,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000206",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "DOD_57_ViperGTSR_00",
@@ -8312,8 +8327,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d53091048000208",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks past the driver's seat."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "FER_72_550Maranello_03",
@@ -8322,7 +8337,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d53091048000209",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The dash display and shift lights now work, and the cockpit camera sits a little lower so they show through the steering wheel. The white roll cage and other bare metal in the cockpit are no longer too bright in tunnels and shade."
   },
   {
    "media": "FER_88_550Maranello_03",
@@ -8331,7 +8347,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800020b",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The dash display and shift lights now work, and the cockpit camera sits a little lower so they show through the steering wheel. The white roll cage and other bare metal in the cockpit are no longer too bright in tunnels and shade."
   },
   {
    "media": "FOR_10_Mustang_04",
@@ -8340,8 +8357,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800020d",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "HON_8_NSX_05",
@@ -8380,8 +8397,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000215",
-   "rev": 5,
-   "rev_note": "The MoTeC dash screen now works.",
+   "rev": 6,
+   "rev_note": "The white roll cage and other bare metal in the cockpit are no longer too bright in tunnels and shade.",
    "fm4_bank_needs": [
     {
      "bank": "6N3_GT3R_EngAmb.fsb",
@@ -8417,8 +8434,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d5309104800021f",
-   "rev": 4,
-   "rev_note": "The steering wheel screens now show their readouts; in 0.7.8 only the shift lights worked."
+   "rev": 5,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "SAL_26_S7R_01",
@@ -8427,8 +8444,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d53091048000228",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade. The driver sits lower in the car, seen from outside.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_Ronart_Exh.fsb",
@@ -8445,8 +8462,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d5309104800022c",
-   "rev": 5,
-   "rev_note": "The steering wheel screen now shows its readouts; in 0.7.8 only the shift lights worked."
+   "rev": 6,
+   "rev_note": "The driver sits lower in the car, seen from outside."
   },
   {
    "media": "TOY_36_Supra_05",
@@ -8465,8 +8482,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d53091048000236",
-   "rev": 4,
-   "rev_note": "The reversing lamps no longer blow out into a large white halo in reverse gear.",
+   "rev": 5,
+   "rev_note": "The white roll cage and other bare metal in the cockpit are no longer too bright in tunnels and shade.",
    "fm4_bank_needs": [
     {
      "bank": "6N3_GT3R_EngAmb.fsb",
@@ -8502,8 +8519,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000247",
-   "rev": 4,
-   "rev_note": "The reversing lamps no longer blow out into a large white halo in reverse gear.",
+   "rev": 5,
+   "rev_note": "The white roll cage and other bare metal in the cockpit are no longer too bright in tunnels and shade.",
    "fm4_bank_needs": [
     {
      "bank": "6N3_GT3R_EngAmb.fsb",
@@ -8539,8 +8556,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d53091048000249",
-   "rev": 4,
-   "rev_note": "The steering wheel screen now shows its readouts; in 0.7.8 only the shift lights worked."
+   "rev": 5,
+   "rev_note": "The driver sits properly in the seat, seen from outside."
   },
   {
    "media": "POR_5_911GT3RSR_05",
@@ -8549,8 +8566,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800024b",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+   "rev": 3,
+   "rev_note": "The white roll cage and other bare metal in the cockpit are no longer too bright in tunnels and shade.",
    "fm4_bank_needs": [
     {
      "bank": "6N3_GT3R_EngAmb.fsb",
@@ -8586,8 +8603,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800024e",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+   "rev": 4,
+   "rev_note": "The driver sits lower in the car, seen from outside.",
    "fm4_bank_needs": [
     {
      "bank": "8N2_Ronart_Exh.fsb",
@@ -8604,8 +8621,8 @@
    "source": "fm3.pack.0015",
    "install_default": true,
    "package": "4d53091048000259",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "PEU_8_908_07",
@@ -8614,8 +8631,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000276",
-   "rev": 4,
-   "rev_note": "Now stays in R1 after you buy it, with the engine power and downforce of FM4's own 908."
+   "rev": 5,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "AUD_8_R10_06",
@@ -8624,8 +8641,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000278",
-   "rev": 3,
-   "rev_note": "Backfire flames now come out of both exhaust tips, not the middle of the diffuser."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade. The driver sits lower in the car, seen from outside."
   },
   {
    "media": "POR_996GT1_98",
@@ -8634,8 +8651,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000281",
-   "rev": 3,
-   "rev_note": "An unused reversing-lamp setting removed; the car looks the same.",
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade.",
    "fm4_bank_needs": [
     {
      "bank": "6N1_996GT3_EngAmb.fsb",
@@ -8665,8 +8682,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d530910480003f6",
-   "rev": 4,
-   "rev_note": "The race front bumper's tow hook is red, with or without a livery.",
+   "rev": 5,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade.",
    "fm4_bank_needs": [
     {
      "bank": "6N1_996GT3_EngAmb.fsb",
@@ -8706,8 +8723,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000405",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+   "rev": 4,
+   "rev_note": "The white roll cage and other bare metal in the cockpit are no longer too bright in tunnels and shade.",
    "fm4_bank_needs": [
     {
      "bank": "6N3_GT3R_EngAmb.fsb",
@@ -8774,8 +8791,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000421",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "CHE_50_CorvetteC5R_03",
@@ -8784,8 +8801,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800042b",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "POR_5_GT1_98",
@@ -8794,8 +8811,8 @@
    "source": "fm3.pack.0014",
    "install_default": true,
    "package": "4d5309104800042c",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade.",
    "fm4_bank_needs": [
     {
      "bank": "6N3_GT3R_Exh.fsb",
@@ -8831,7 +8848,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000432",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade. The driver sits lower in the car, seen from outside."
   },
   {
    "media": "MER_CClassTouring_08",
@@ -8840,8 +8858,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000433",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera.",
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade.",
    "fm4_bank_needs": [
     {
      "bank": "8N3_StangGTR_Exh.fsb",
@@ -8859,8 +8877,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000437",
-   "rev": 3,
-   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "NIS_12_GTR_08",
@@ -8869,8 +8887,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800043b",
-   "rev": 4,
-   "rev_note": "The steering wheel screens and shift lights now work."
+   "rev": 5,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade. The driver sits lower in the car, seen from outside."
   },
   {
    "media": "TOY_36_SC430_08",
@@ -8879,8 +8897,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800043f",
-   "rev": 3,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "FER_71_F430GT_08",
@@ -8889,8 +8907,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000440",
-   "rev": 2,
-   "rev_note": "FM4's own chase camera."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "FER_30_333SP_98",
@@ -8899,8 +8917,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000448",
-   "rev": 4,
-   "rev_note": "Backfire flames now shoot straight back from the exhausts instead of sideways."
+   "rev": 5,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade. The driver sits lower in the car, seen from outside."
   },
   {
    "media": "CHE_MonteCarloSSStockCar_07",
@@ -8909,8 +8927,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000460",
-   "rev": 3,
-   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "FOR_FusionStockCar_07",
@@ -8919,8 +8937,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000461",
-   "rev": 3,
-   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "DOD_ChargerStockCar_07",
@@ -8929,8 +8947,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000463",
-   "rev": 4,
-   "rev_note": "Backfire flames now come out of the side exhausts, not from under the middle of the car."
+   "rev": 5,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "FOR_01_Falcon_09",
@@ -8939,8 +8957,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000469",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "HOL_33_CommodoreVE_09",
@@ -8949,8 +8967,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800046c",
-   "rev": 3,
-   "rev_note": "The dash screen now shows the gear, speed, warning lights and lap times, and the dash shift lights work."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "PAN_50_LMP01_02",
@@ -8959,7 +8977,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800046f",
-   "rev": 1
+   "rev": 2,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade. The driver sits lower in the car, seen from outside."
   },
   {
    "media": "CAD_8_CTSV_08",
@@ -8968,8 +8987,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000471",
-   "rev": 2,
-   "rev_note": "The reversing lamps no longer blow out into a large white halo in reverse gear."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "NIS_23_R390_97",
@@ -8978,8 +8997,8 @@
    "source": "fm3.pack.0013",
    "install_default": true,
    "package": "4d53091048000476",
-   "rev": 4,
-   "rev_note": "The steering wheel screen now works."
+   "rev": 5,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "CHE_4_CorvetteC6R_07",
@@ -8988,8 +9007,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800047d",
-   "rev": 4,
-   "rev_note": "The steering wheel screens now show their readouts; in 0.7.8 only the shift lights worked."
+   "rev": 5,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "HOL_39_CommodoreVE_09",
@@ -8998,8 +9017,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800047f",
-   "rev": 3,
-   "rev_note": "The dash screen now shows the gear, speed, warning lights and lap times, and the dash shift lights work."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "HOL_2_CommodoreVE_09",
@@ -9008,8 +9027,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000480",
-   "rev": 3,
-   "rev_note": "The dash screen now shows the gear, speed, warning lights and lap times, and the dash shift lights work."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "HOL_51_CommodoreVE_09",
@@ -9018,8 +9037,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000481",
-   "rev": 3,
-   "rev_note": "The dash screen now shows the gear, speed, warning lights and lap times, and the dash shift lights work."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "FOR_5_FGFalcon_09",
@@ -9028,8 +9047,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000485",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "FOR_9_FGFalcon_09",
@@ -9038,8 +9057,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000486",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "AST_008_DBR9_08",
@@ -9048,8 +9067,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d53091048000487",
-   "rev": 4,
-   "rev_note": "The reversing lamps no longer blow out into a large white halo in reverse gear."
+   "rev": 5,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade, and the dash display and the shift lights now work."
   },
   {
    "media": "FOR_25_FGFalcon_09",
@@ -9058,8 +9077,8 @@
    "source": "fm3.disc1",
    "install_default": true,
    "package": "4d5309104800048a",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "HYU_GenesisCoupeHKS_10",
@@ -9078,8 +9097,8 @@
    "source": "fm3.dl.PreOrder",
    "install_default": true,
    "package": "4d530910480004a8",
-   "rev": 3,
-   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "BMW_M5MicroMania_09",
@@ -9088,8 +9107,8 @@
    "source": "fm3.dl.PreOrder",
    "install_default": true,
    "package": "4d530910480004a9",
-   "rev": 3,
-   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "BMW_M3GAME_09",
@@ -9108,8 +9127,8 @@
    "source": "fm3.dl.PreOrder",
    "install_default": true,
    "package": "4d530910480004ab",
-   "rev": 3,
-   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "MIT_LancerEvoXGSRGameStation_08",
@@ -9118,8 +9137,8 @@
    "source": "fm3.dl.PreOrder",
    "install_default": true,
    "package": "4d530910480004ac",
-   "rev": 3,
-   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "AUD_R8Community_10",
@@ -9138,8 +9157,8 @@
    "source": "fm3.pack.0030",
    "install_default": true,
    "package": "4d5309104800048b",
-   "rev": 4,
-   "rev_note": "The twin exhaust tips are back on the car, and the backfire flames come out of them."
+   "rev": 5,
+   "rev_note": "The driver sits closer to the seat, seen from outside."
   },
   {
    "media": "AST_ForzaDB9_05",
@@ -9148,8 +9167,8 @@
    "source": "fm3.pack.0030",
    "install_default": true,
    "package": "4d5309104800048c",
-   "rev": 3,
-   "rev_note": "The reversing lamps no longer blow out into a large white halo in reverse gear."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "NIS_ForzaFairladyZ_03",
@@ -9158,8 +9177,8 @@
    "source": "fm3.pack.0030",
    "install_default": true,
    "package": "4d5309104800048d",
-   "rev": 3,
-   "rev_note": "The race front bumper's tow hook is red, with or without a livery."
+   "rev": 4,
+   "rev_note": "The driver sits lower in the car, seen from outside."
   },
   {
    "media": "DOD_Xbox360Charger_08",
@@ -9168,8 +9187,8 @@
    "source": "fm3.pack.0030",
    "install_default": true,
    "package": "4d5309104800048e",
-   "rev": 4,
-   "rev_note": "Backfire flames now come out of the side exhausts, not from under the middle of the car."
+   "rev": 5,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "AUD_ForzaR8V10_10",
@@ -9188,8 +9207,8 @@
    "source": "fm3.pack.0035",
    "install_default": true,
    "package": "4d530910480004ca",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel."
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "AUD_R8Ultimate_10",
@@ -9208,8 +9227,8 @@
    "source": "fm3.pack.0040",
    "install_default": true,
    "package": "4d5309104800051f",
-   "rev": 2,
-   "rev_note": "The in-car shot of the race countdown now looks over the steering wheel.",
+   "rev": 3,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade.",
    "fm4_bank_needs": [
     {
      "bank": "10N1_Gallardo_Int.fsb",
@@ -9226,8 +9245,8 @@
    "source": "fm3.pack.0040",
    "install_default": true,
    "package": "4d53091048000520",
-   "rev": 3,
-   "rev_note": "Now stays in R1 after you buy it, set up like FM4's own R15 TDI."
+   "rev": 4,
+   "rev_note": "The bare metal in the cockpit is no longer too bright in tunnels and shade."
   },
   {
    "media": "DOD_ChargerFast7_70",
@@ -9630,6 +9649,166 @@
      ]
     }
    ]
+  },
+  {
+   "media": "POR_918Spyder_14",
+   "name": "2014 Porsche 918 Spyder",
+   "game": "fm2023",
+   "source": "fm2023.pack.hypercar",
+   "install_default": true,
+   "package": "4d530910480004b7",
+   "source_files": [
+    "media/pcfamily/cars/por_918spyder_14.zip"
+   ],
+   "rev": 7,
+   "rev_note": "The rear wing now rises above 60 mph, goes flat above 120 mph and lowers under 40 mph, as in Forza Motorsport.",
+   "own_sound": true,
+   "fm4_bank_needs": [
+    {
+     "make": 39,
+     "of": "POR_918Spyder_14",
+     "any_of": [
+      "fm4.pack.34"
+     ]
+    }
+   ]
+  },
+  {
+   "media": "LAM_Centenario_16",
+   "name": "2016 Lamborghini Centenario LP 770-4",
+   "game": "fm2023",
+   "source": "fm2023.pack.hypercar",
+   "install_default": true,
+   "package": "4d530910480003fb",
+   "source_files": [
+    "media/pcfamily/cars/lam_bellissima_17.zip"
+   ],
+   "rev": 1,
+   "own_sound": true,
+   "fm4_bank_needs": [
+    {
+     "make": 39,
+     "of": "POR_918Spyder_14",
+     "any_of": [
+      "fm4.pack.34"
+     ]
+    }
+   ]
+  },
+  {
+   "media": "MCL_Senna_18",
+   "name": "2018 McLaren Senna",
+   "game": "fm2023",
+   "source": "fm2023.pack.hypercar",
+   "install_default": true,
+   "package": "4d530910480003fd",
+   "source_files": [
+    "media/pcfamily/cars/mcl_wellington_18.zip"
+   ],
+   "rev": 3,
+   "rev_note": "The rear wing now rises as an air brake when braking hard at speed, and the front blades move as in Forza Motorsport.",
+   "own_sound": true,
+   "fm4_bank_needs": [
+    {
+     "make": 39,
+     "of": "POR_918Spyder_14",
+     "any_of": [
+      "fm4.pack.34"
+     ]
+    }
+   ]
+  },
+  {
+   "media": "BUG_Divo_19",
+   "name": "2019 Bugatti Divo",
+   "game": "fm2023",
+   "source": "fm2023.pack.hypercar",
+   "install_default": true,
+   "package": "4d530910480004bb",
+   "source_files": [
+    "media/pcfamily/cars/bug_divo_19.zip"
+   ],
+   "rev": 8,
+   "rev_note": "The backfire flames now come out of the exhaust pipes.",
+   "own_sound": true,
+   "fm4_bank_needs": [
+    {
+     "make": 39,
+     "of": "POR_918Spyder_14",
+     "any_of": [
+      "fm4.pack.34"
+     ]
+    }
+   ]
+  },
+  {
+   "media": "KOE_Jesko_20",
+   "name": "2020 Koenigsegg Jesko",
+   "game": "fm2023",
+   "source": "fm2023.pack.hypercar",
+   "install_default": true,
+   "package": "4d53091048000401",
+   "source_files": [
+    "media/pcfamily/cars/koe_jesko_20.zip"
+   ],
+   "rev": 2,
+   "rev_note": "The backfire flames now come out of the exhaust pipes.",
+   "own_sound": true,
+   "fm4_bank_needs": [
+    {
+     "make": 39,
+     "of": "POR_918Spyder_14",
+     "any_of": [
+      "fm4.pack.34"
+     ]
+    }
+   ]
+  },
+  {
+   "media": "GMA_T50_22",
+   "name": "2022 Gordon Murray Automotive T.50",
+   "game": "fm2023",
+   "source": "fm2023.pack.hypercar",
+   "install_default": true,
+   "package": "4d53091048000490",
+   "source_files": [
+    "media/pcfamily/cars/gma_t50_22.zip"
+   ],
+   "rev": 6,
+   "rev_note": "The active aero and the air-brake pose now work as in Forza Motorsport.",
+   "own_sound": true,
+   "fm4_bank_needs": [
+    {
+     "make": 39,
+     "of": "POR_918Spyder_14",
+     "any_of": [
+      "fm4.pack.34"
+     ]
+    }
+   ]
+  },
+  {
+   "media": "AST_Valkyrie_23",
+   "name": "2023 Aston Martin Valkyrie",
+   "game": "fm2023",
+   "source": "fm2023.pack.hypercar",
+   "install_default": true,
+   "package": "4d53091048000404",
+   "source_files": [
+    "media/pcfamily/cars/ast_valkyrie_23.zip"
+   ],
+   "rev": 3,
+   "rev_note": "The wings now rise above 60 mph and fold away again at 40 mph, as in Forza Motorsport.",
+   "own_sound": true,
+   "fm4_bank_needs": [
+    {
+     "make": 39,
+     "of": "POR_918Spyder_14",
+     "any_of": [
+      "fm4.pack.34"
+     ]
+    }
+   ]
   }
  ],
  "pending_ports": [],
@@ -9721,10 +9900,10 @@
     "fm1.disc"
    ],
    "builder": "fm1env",
-   "size": 84852206,
+   "size": 84926370,
    "note": "takes about 3 minutes and 4 GB of memory to build",
-   "rev": 8,
-   "rev_note": "Smoother scrolling through the menus that show this track."
+   "rev": 9,
+   "rev_note": "The rear-view mirror shows the whole scene again. Pieces of the road, trees, signs and grandstands were missing from it."
   }
  ],
  "homespaces": [

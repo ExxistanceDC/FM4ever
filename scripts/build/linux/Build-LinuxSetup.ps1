@@ -294,7 +294,7 @@ $tests = Join-Path $stage 'FM4ever-setup-tests'
 New-Item -ItemType Directory -Force $tests | Out-Null
 Copy-Item (Join-Path $setupLinux 'setup\fm4ever_setup_tests') $tests
 foreach ($rel in 'content\inventory.json', 'scripts\data\model3car.py', 'scripts\data\model2car.py', 'scripts\data\arcade_cars.json',
-                 'scripts\data\convert_manifest.json', 'scripts\data\disc_editions.json', 'scripts\data\jobcount_cases.json',
+                 'scripts\data\convert_manifest.json', 'scripts\data\disc_editions.json', 'scripts\data\jobcount_cases.json', 'scripts\data\horizon_ports.json',
                  'scripts\build\ReleaseFiles.ps1',
                  'setup\CMakeLists.txt') {
     $to = Join-Path (Join-Path $tests 'repo') $rel

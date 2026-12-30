@@ -36,6 +36,8 @@
 #include <rex/logging.h>
 #include <rex/ppc/func.h>
 
+#include "game/car_detail.h"
+#include "game/driver_view.h"
 #include "game/wheel_fix.h"
 
 
@@ -291,6 +293,11 @@ bool NoFlatSunShadow(const uint8_t* base) {
 REX_HOOK_RAW(sub_82312F60) {
   // The listed cars' wheels moved into their arches before any of them is drawn (game\wheel_fix.cpp).
   fm4::wheel_fix::BeforePlayback(base, ctx.r3.u32);
+  // The driver view's wheel and column pieces (game\driver_view.cpp).
+  const fm4::driver_view::Playback playback(base, ctx.r3.u32, ctx.r5.u32);
+  fm4::driver_view::ColumnBeforePlayback(ctx, base);
+  // CAR DETAIL: the close-up cabin's light for a car seen from outside (game\car_detail.cpp).
+  const fm4::car_detail::CabinLightScope cabin_light(base, ctx.r5.u32);
   // The caller uses no return value (0x82312F60's one call, then r30's view flags).
   if (ctx.r5.u32 && (base[ctx.r5.u32 + 588] & 0x08) && NoFlatSunShadow(base)) return;
 #if FM4EVER_DEV_TOOLS

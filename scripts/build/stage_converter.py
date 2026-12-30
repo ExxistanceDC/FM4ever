@@ -75,6 +75,7 @@ SCRIPTS = ("hzbatch.py", "hzcar.py", "hzcar_db.py", "fm3conv.py", "fm3carbin.py"
            "convert_manifest.json",
            "pack_install.py",   # every installer's replace: the installed pack stays until the new copy is in
            "store_packs.py",    # which packages in the content store are FM4's and FM4ever's: the builders read only those
+           "fm4reads.py",       # which FM4 files a conversion reads, for Setup's check after a failure (fzip.py loads it)
            "disc_listings.json",   # the known disc images' directory listings (convert_sources.py)
            # another edition's files made to read like the original's (the FM3 Ultimate Collection's Disc 1)
            "disc_editions.py", "disc_editions.json",

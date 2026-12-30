@@ -305,6 +305,18 @@ Pipelines::DrawPipeline Pipelines::Prepare(const ShaderSource& vertex_shader,
                                            const ShaderSource& pixel_shader, const RegisterFile& regs,
                                            bool motion, bool depth_stencil_read_only,
                                            bool motion_opaque, bool record) {
+  return PrepareKey(vertex_shader, pixel_shader, regs, motion, depth_stencil_read_only, motion_opaque, record, false);
+}
+
+void Pipelines::PrepareAhead(const ShaderSource& vertex_shader, const ShaderSource& pixel_shader,
+                             const RegisterFile& regs) {
+  PrepareKey(vertex_shader, pixel_shader, regs, false, false, false, true, true);
+}
+
+Pipelines::DrawPipeline Pipelines::PrepareKey(const ShaderSource& vertex_shader,
+                                              const ShaderSource& pixel_shader, const RegisterFile& regs,
+                                              bool motion, bool depth_stencil_read_only,
+                                              bool motion_opaque, bool record, bool ahead) {
   DrawPipeline out;
   const xenos::EdramMode edram_mode = regs.Get<reg::RB_MODECONTROL>().edram_mode;
   if (edram_mode == xenos::EdramMode::kCopy) {
@@ -699,6 +711,19 @@ Pipelines::DrawPipeline Pipelines::Prepare(const ShaderSource& vertex_shader,
   Entry* entry = last_entry_ && last_entry_->key == key ? last_entry_ : nullptr;
   if (!entry) {
     if (auto it = pipelines_.find(key); it != pipelines_.end()) entry = it->second.get();
+  }
+  if (ahead) {
+    out.skipped = "prepared ahead";
+    if (entry || (guard_ && guard_->Crashed(key))) return out;  // built, queued, or left to its draw
+    auto created = std::make_unique<Entry>();
+    created->key = key;
+    created->vs = vs_slot;
+    created->ps = ps_slot;
+    created->record_on_use = store_ != nullptr;
+    entry = pipelines_.emplace(key, std::move(created)).first->second.get();
+    ++stored_;
+    Enqueue({entry}, Clock::now());
+    return out;
   }
   if (entry) {
     uint8_t status = entry->status.load(std::memory_order_acquire);

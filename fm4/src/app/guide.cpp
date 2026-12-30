@@ -199,40 +199,6 @@ bool DecodePng(const unsigned char* bytes, size_t size, game_ui_art::Image* out)
 #endif
 }
 
-std::shared_ptr<game_ui_art::Image> LogoImage() {
-  std::lock_guard lock(g_logo_mutex);
-  if (g_logo.tried) return g_logo.image;
-  g_logo.tried = true;
-  game_ui_art::Image full;
-  if (!DecodePng(kGuideLogoPng, kGuideLogoPngSize, &full)) {
-    REXLOG_INFO("[guide] no logo picture: GUIDE alone in the header");
-    return nullptr;
-  }
-  // The ink's box.
-  uint32_t x0 = full.width, y0 = full.height, x1 = 0, y1 = 0;
-  for (uint32_t y = 0; y < full.height; ++y) {
-    for (uint32_t x = 0; x < full.width; ++x) {
-      if (full.rgba[(size_t(y) * full.width + x) * 4 + 3] > 8) {
-        x0 = std::min(x0, x);
-        y0 = std::min(y0, y);
-        x1 = std::max(x1, x + 1);
-        y1 = std::max(y1, y + 1);
-      }
-    }
-  }
-  if (x1 <= x0 || y1 <= y0) return nullptr;
-  auto image = std::make_shared<game_ui_art::Image>();
-  image->width = x1 - x0;
-  image->height = y1 - y0;
-  image->rgba.resize(size_t(image->width) * image->height * 4);
-  for (uint32_t y = 0; y < image->height; ++y) {
-    std::copy_n(&full.rgba[(size_t(y + y0) * full.width + x0) * 4], size_t(image->width) * 4,
-                &image->rgba[size_t(y) * image->width * 4]);
-  }
-  g_logo.image = image;
-  return image;
-}
-
 // ---- The clock and the battery ------------------------------------------------------------------------------------
 std::string ClockText() {
 #if defined(_WIN32)
@@ -1862,6 +1828,40 @@ Backdrop BackdropNow() {
     b.dim = std::max(b.dim, cover);
   }
   return b;
+}
+
+std::shared_ptr<const game_ui_art::Image> LogoImage() {
+  std::lock_guard lock(g_logo_mutex);
+  if (g_logo.tried) return g_logo.image;
+  g_logo.tried = true;
+  game_ui_art::Image full;
+  if (!DecodePng(kGuideLogoPng, kGuideLogoPngSize, &full)) {
+    REXLOG_INFO("[guide] no logo picture: GUIDE alone in the header");
+    return nullptr;
+  }
+  // The ink's box.
+  uint32_t x0 = full.width, y0 = full.height, x1 = 0, y1 = 0;
+  for (uint32_t y = 0; y < full.height; ++y) {
+    for (uint32_t x = 0; x < full.width; ++x) {
+      if (full.rgba[(size_t(y) * full.width + x) * 4 + 3] > 8) {
+        x0 = std::min(x0, x);
+        y0 = std::min(y0, y);
+        x1 = std::max(x1, x + 1);
+        y1 = std::max(y1, y + 1);
+      }
+    }
+  }
+  if (x1 <= x0 || y1 <= y0) return nullptr;
+  auto image = std::make_shared<game_ui_art::Image>();
+  image->width = x1 - x0;
+  image->height = y1 - y0;
+  image->rgba.resize(size_t(image->width) * image->height * 4);
+  for (uint32_t y = 0; y < image->height; ++y) {
+    std::copy_n(&full.rgba[(size_t(y + y0) * full.width + x0) * 4], size_t(image->width) * 4,
+                &image->rgba[size_t(y) * image->width * 4]);
+  }
+  g_logo.image = image;
+  return image;
 }
 
 float BehindVisibility() { return 1.0f - BackdropNow().strength; }

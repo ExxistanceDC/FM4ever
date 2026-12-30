@@ -78,6 +78,8 @@ REX_HOOK_RAW(sub_82689198) {
   __imp__sub_82689198(ctx, base);
 }
 
+void fm4::camera_cuts::NoteCut(uint32_t manager) { Pending(manager, "camera jump"); }
+
 void fm4::camera_cuts::OnCameraSync(uint8_t* base, uint32_t view) {
   const uint32_t manager = Load32(base, view + 4);
   std::lock_guard lock(g_mutex);

@@ -45,6 +45,7 @@
 #include "app/host_input.h"
 #include "app/options_prompt.h"
 #include "app/quit_dialog.h"
+#include "app/update_notice.h"
 #include "game/guest_call.h"
 #include "game/mode_select_options_gate.h"
 
@@ -160,6 +161,7 @@ bool OnModeSelectInput(PPCContext& ctx, uint8_t* base, uint32_t screen, uint32_t
   if (offered) {
     g_offered_at = now;
     fm4::options_prompt::Show();
+    fm4::update_notice::OnModeSelect();  // a new version's notice, when there is one
   }
   // The guide's OPTIONS.
   const int64_t asked = g_guide_asked.exchange(0);

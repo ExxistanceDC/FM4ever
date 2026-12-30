@@ -42,6 +42,18 @@
   "mca-wiki-f1": {
    "url": "https://en.wikipedia.org/wiki/McLaren_F1",
    "what": "Wikipedia, McLaren F1 chassis table (colours named per chassis): Creighton Brown, Gran Prix Red, Jet Black, Magnesium Silver (most road cars), Base Silver, Mercedes Brilliant Silver, Dark Burgundy (F1 #061 and the F1 GT #058), Titanium Yellow (#014), Historic Orange (F1 LM cars and road car #071), Silverstone Green (the XP GT prototype). F1 GT road cars: #054 black, #058 dark burgundy"
+  },
+  "mca-senna-launch-2018": {
+   "url": "https://www.oneshift.com/articles/news/new-facts-figures-and-a-shade-of-grey-revealed-for-mclaren-senna-ahead-of-geneva-international-motor-show/",
+   "what": "McLaren's February 2018 Senna release (republished): the five 'By McLaren' specifications' paints are Stealth Cosmos black, Trophy Kyanos blue, Trophy Mira orange, Vision Pure white and Vision Victory grey, each with front aero blades, fender inners and calipers in a contrasting colour (Stealth / Trophy / Vision are the specification themes)"
+  },
+  "mca-senna-guide-2018": {
+   "url": "https://www.carpaints.co/src/Frontend/Files/Cars/Models/OrderingGuides/mclaren-senna-product-guide-v3-march-2018_edc606ef9acfc7b52a6a583d991bad3146df7b65.pdf",
+   "what": "McLaren Senna product guide v3 (March 2018), pages 86-90, the five specifications' renders: Cosmos black with red accents, Mira orange with blue, Kyanos blue with orange, Pure white with blue, Victory grey with orange"
+  },
+  "mca-senna-calibre": {
+   "url": "https://cars.mclaren.com/en/ultimate-models/mclaren-senna/innovation",
+   "what": "McLaren's Senna page (seen as a search snippet): Calibre Black, a colour unique to the Senna, a lightweight paint"
   }
  },
  "cars": {
@@ -433,6 +445,81 @@
      ],
      "note": "the yellow; Volcano Yellow was the launch colour at Geneva 2013 (the code 2414 is from McLaren owner forum posts, seen as a search snippet)",
      "runner_up": "McLaren Orange"
+    }
+   }
+  },
+  "MCL_Senna_18": {
+   "car_id": 1021,
+   "year": 2018,
+   "make": "McLaren",
+   "model": "Senna",
+   "origin": "port from Forza Motorsport 2023 (newer_cars.json, in the Hypercar Royalty pack)",
+   "swatches": {
+    "1": {
+     "name": "Victory Grey / McLaren Orange Stripe",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mca-senna-launch-2018",
+      "mca-senna-guide-2018"
+     ],
+     "note": "Vision Victory grey with orange accents, the launch specification; a steel blue-grey"
+    },
+    "2": {
+     "name": "Mira Orange / Burton Blue Stripe",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-senna-launch-2018",
+      "mca-senna-guide-2018"
+     ],
+     "note": "Trophy Mira orange with blue accents; the accent's name (Burton Blue) is the source game's pairing, the guide shows a blue"
+    },
+    "3": {
+     "name": "Kyanos Blue / McLaren Orange Stripe",
+     "code": null,
+     "kind": "factory",
+     "confidence": "certain",
+     "source": [
+      "mca-senna-launch-2018",
+      "mca-senna-guide-2018"
+     ],
+     "note": "Trophy Kyanos blue with orange accents (the source game spells it 'Kyanoss')"
+    },
+    "4": {
+     "name": "Pure White / Kyanos Blue Stripe",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-senna-launch-2018",
+      "mca-senna-guide-2018"
+     ],
+     "note": "Vision Pure white with blue accents, the pair the source game's scheme copies; its material is named 'pearlwhite' and the swatch is metallic",
+     "runner_up": "Pearl White"
+    },
+    "5": {
+     "name": "Cosmos Black / Vermillion Red Stripe",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-senna-launch-2018",
+      "mca-senna-guide-2018"
+     ],
+     "note": "Stealth Cosmos black with red accents; the accent's name (Vermillion Red, a McLaren paint) is the source game's pairing"
+    },
+    "6": {
+     "name": "Calibre Black",
+     "code": null,
+     "kind": "factory",
+     "confidence": "likely",
+     "source": [
+      "mca-senna-calibre"
+     ],
+     "note": "the Senna's own lightweight black; the accents repeat the body paint, so no stripe in the name"
     }
    }
   }

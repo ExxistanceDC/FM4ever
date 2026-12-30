@@ -148,8 +148,9 @@ class ShadowRenderer : public rex::system::IGpuObserver {
     // Enhancements (0 = the baseline). Anisotropic filtering of
     // mipmapped surfaces: at least 2, 4, 8 or 16.
     uint32_t anisotropy = 0;
-    // The game's own camera motion blur (Executor::set_game_motion_blur; true = the baseline).
-    bool game_motion_blur = true;
+    // Whether the frame about to be drawn has the game's motion blurs (Executor::set_game_motion_blur),
+    // asked before every frame's first draw. Unset: always, the baseline.
+    std::function<bool()> motion_blur_here;
     // The game's vignette (Executor::set_vignette; true = the baseline). false removes it
     // where vignette_here says, asked before every frame's first draw (unset: everywhere).
     bool vignette = true;
@@ -404,7 +405,6 @@ class ShadowRenderer : public rex::system::IGpuObserver {
   // the next swap. A new resolution scale replaces the executor (its EDRAM, textures and
   // pipelines are rebuilt: a hitch, and a frame drawn from what guest memory holds).
   void RequestAnisotropy(uint32_t max) { requested_anisotropy_.store(max); }
-  void RequestGameMotionBlur(bool on) { requested_motion_blur_.store(on ? 1 : 0); }
   void RequestVignette(bool on) { requested_vignette_.store(on ? 1 : 0); }
   // (Rational, exec::PackScale; the executor runs whole scales only earlier)
   void RequestResolutionScale(exec::Ratio x, exec::Ratio y) { requested_scale_.store(exec::PackScale(x, y)); }
@@ -437,8 +437,8 @@ class ShadowRenderer : public rex::system::IGpuObserver {
   // The changes Request* asked for (command processor thread, between frames).
   void ApplyRequestedSettings();
   std::atomic<uint32_t> requested_anisotropy_{kNoRequest};
-  std::atomic<uint32_t> requested_motion_blur_{kNoRequest};
   std::atomic<uint32_t> requested_vignette_{kNoRequest};
+  bool motion_blur_here_ = true;  // the last frame's motion_blur_here (its changes logged)
   bool vignette_off_here_ = false;  // the vignette removed in the last frame (its changes logged)
   std::atomic<uint64_t> requested_scale_{kNoRequest64};
   std::atomic<uint32_t> requested_real_wheels_{kNoRequest};

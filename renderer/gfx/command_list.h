@@ -16,7 +16,8 @@
 // reads all of those only after a submission, which the worker issues in order after replaying
 // everything recorded before it. Objects a record refers to (resources, pipelines, layouts, heaps,
 // CPU descriptors) must live until the submission's fence has passed, as they always had to; the
-// executor releases them only then.
+// executor releases them only then. What a render target or depth view's slot holds is read when the
+// call naming it is replayed: a slot recorded calls may name is written again only after WaitReplayed.
 //
 // The calling thread waits for the worker (WaitSubmitted) before it waits for a fence, and before
 // anything else that needs the GPU to have the work: the swap, whose texture the SDK's presenter
@@ -121,6 +122,9 @@ class CommandList {
   // Waits until the submission signalling `fence_value` has been handed to the queue (at once in
   // direct mode). False if the worker failed (a submission call failed: the device is lost).
   bool WaitSubmitted(uint64_t fence_value);
+  // Waits until every call recorded so far is in the native list (at once in direct mode), submitted
+  // or not: a CPU descriptor slot they name can then hold another view.
+  void WaitReplayed();
   // The worker's time spent replaying and submitting, in ns, since the last call.
   uint64_t TakeWorkerNs() { return worker_ns_.exchange(0, std::memory_order_relaxed); }
 
@@ -228,10 +232,11 @@ class CommandList {
   // ones, under mutex_.
   std::unique_ptr<Chunk> open_;
   std::mutex mutex_;
-  std::condition_variable work_ready_, submitted_cv_;
+  std::condition_variable work_ready_, submitted_cv_, replayed_cv_;
   std::deque<std::unique_ptr<Chunk>> queue_chunks_;
   std::vector<std::unique_ptr<Chunk>> spare_;
   bool stop_ = false;
+  bool replaying_ = false;  // the worker has a chunk out of queue_chunks_
   std::atomic<uint64_t> submitted_{0};  // the last fence value handed to the queue
   std::atomic<bool> failed_{false};
   std::atomic<uint64_t> worker_ns_{0};

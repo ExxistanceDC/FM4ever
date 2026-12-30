@@ -306,6 +306,7 @@ bool Executor::StartHdrCoverage(Edram::RenderTarget& target, const int32_t rect[
     gfx::ViewDesc rtv;
     rtv.format = target.draw_format;
     rtv.dimension = desc.samples > 1 ? gfx::ViewDimension::kTexture2DMS : gfx::ViewDimension::kTexture2D;
+    list_->WaitReplayed();  // the slot's old view: recorded draws may still name it
     device_.CreateRenderTargetView(shadow->resource.get(), &rtv, shadow->rtv);
   }
   shadow->used = ++hdr_shadow_uses_;
@@ -435,6 +436,7 @@ bool Executor::PrepareSunFlareShadow(const Edram::RenderTarget& target) {
     gfx::ViewDesc rtv;
     rtv.format = target.draw_format;
     rtv.dimension = desc.samples > 1 ? gfx::ViewDimension::kTexture2DMS : gfx::ViewDimension::kTexture2D;
+    list_->WaitReplayed();  // the slot's old view: recorded draws may still name it
     device_.CreateRenderTargetView(shadow.resource.get(), &rtv, shadow.rtv);
   }
   // The layer: the scene texture's size at the target's raster (FM4's frame, 1280x720).

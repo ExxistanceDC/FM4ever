@@ -26,7 +26,9 @@ namespace {
 
 // ---- Screenshots (F12): the dialog drawn into the picture on the CPU, as on screen ---------------
 // A screenshot asked for while a dialog shows waits (on its encoder's worker thread) for the dialog's next drawing,
-// which keeps what it drew (Art::Capture); the picture gets it drawn in (shot_raster).
+// which keeps what it drew (Art::Capture); the picture gets it drawn in (shot_raster). Several can show at once (the
+// mode select's OPTIONS prompt and the new version's notice): all of one ImGui frame are kept, in the order drawn, and
+// the next frame's first drawing says that frame was whole.
 
 using Clock = std::chrono::steady_clock;
 int64_t Ticks() { return Clock::now().time_since_epoch().count(); }
@@ -35,34 +37,44 @@ std::atomic<int> g_arts{0};  // the dialogs' Arts alive (a dialog is up)
 std::mutex g_shot_mutex;
 std::condition_variable g_shot_cv;
 int64_t g_shot_wanted = 0;                             // under g_shot_mutex: a screenshot asked for at (ticks; 0 none)
-std::shared_ptr<const shot_raster::Capture> g_shot;    // under g_shot_mutex: the dialog drawn after it
+std::vector<std::shared_ptr<const shot_raster::Capture>> g_shots;  // under g_shot_mutex: the dialogs drawn after it
+int g_shots_frame = 0;                                 // under g_shot_mutex: the ImGui frame they were drawn in
+bool g_shots_whole = false;                            // under g_shot_mutex: that frame has ended
 
 void OnScreenshotRequested() {
   if (g_arts.load() <= 0) return;
   std::lock_guard lock(g_shot_mutex);
   g_shot_wanted = Ticks();
+  g_shots.clear();
+  g_shots_whole = false;
 }
 
 void CompositeScreenshot(uint32_t width, uint32_t height, std::vector<uint8_t>* rgb) {
-  std::shared_ptr<const shot_raster::Capture> capture;
+  std::vector<std::shared_ptr<const shot_raster::Capture>> captures;
   {
     std::unique_lock lock(g_shot_mutex);
     if (!g_shot_wanted) return;
     // The dialog draws itself at the window's next refresh after the request.
-    const int64_t wanted = g_shot_wanted;
-    g_shot_cv.wait_for(lock, std::chrono::milliseconds(300), [&] { return g_shot && g_shot->taken >= wanted; });
-    if (g_shot && g_shot->taken >= wanted) capture = g_shot;
+    g_shot_cv.wait_for(lock, std::chrono::milliseconds(300), [] { return g_shots_whole; });
+    captures = std::move(g_shots);
+    g_shots.clear();
+    g_shots_whole = false;
     g_shot_wanted = 0;
   }
-  if (!capture) {
+  if (captures.empty()) {
     REXLOG_WARN("[pop-up] screenshot: the dialog was not drawn in time (closed?); the game's frame alone");
     return;
   }
   const auto start = Clock::now();
-  shot_raster::Rasterize(*capture, width, height, rgb);
-  REXLOG_INFO("[pop-up] screenshot: the dialog drawn in ({} triangles, {} texts, {:.0f} ms)",
-              capture->triangles.size(), capture->texts.size(),
-              std::chrono::duration<double, std::milli>(Clock::now() - start).count());
+  size_t triangles = 0, texts = 0;
+  for (const auto& capture : captures) {
+    shot_raster::Rasterize(*capture, width, height, rgb);
+    triangles += capture->triangles.size();
+    texts += capture->texts.size();
+  }
+  REXLOG_INFO("[pop-up] screenshot: {} drawn in ({} triangles, {} texts, {:.0f} ms)",
+              captures.size() == 1 ? std::string("the dialog") : std::to_string(captures.size()) + " overlays",
+              triangles, texts, std::chrono::duration<double, std::milli>(Clock::now() - start).count());
 }
 
 std::shared_ptr<const game_ui_art::Image> CopyOf(const pad_glyphs::Picture& picture) {
@@ -378,7 +390,12 @@ float Art::Picture(ImDrawList* draw, pad_glyphs::Button button, float left, floa
 void Art::Capture(ImDrawList* draw, const ImVec2& display) {
   {
     std::lock_guard lock(g_shot_mutex);
-    if (!g_shot_wanted || (g_shot && g_shot->taken >= g_shot_wanted)) return;
+    if (!g_shot_wanted || g_shots_whole) return;
+    if (!g_shots.empty() && ImGui::GetFrameCount() != g_shots_frame) {
+      g_shots_whole = true;
+      g_shot_cv.notify_all();
+      return;
+    }
   }
   auto capture = std::make_shared<shot_raster::Capture>();
   capture->display_w = display.x;
@@ -464,9 +481,10 @@ void Art::Capture(ImDrawList* draw, const ImVec2& display) {
   capture->taken = Ticks();
   {
     std::lock_guard lock(g_shot_mutex);
-    g_shot = std::move(capture);
+    if (!g_shot_wanted) return;
+    g_shots.push_back(std::move(capture));
+    g_shots_frame = ImGui::GetFrameCount();
   }
-  g_shot_cv.notify_all();
 }
 
 void Dim(ImDrawList* draw, const ImVec2& display) { draw->AddRectFilled(ImVec2(0.0f, 0.0f), display, kDim); }

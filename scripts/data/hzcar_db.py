@@ -130,24 +130,29 @@ def merged_db(base, patches):
     for p in sorted(patches, key=number):
         p = Path(p)
         mode = p.stem.split("_", 1)[1].lower()
-        if mode == "execute":
-            mem.executescript(p.read_text(encoding="utf-8", errors="replace"))
-        elif mode in ("merge", "insertignore", "overwrite"):
-            mem.execute("ATTACH DATABASE ? AS filedb", (f"file:{p.as_posix()}?mode=ro&immutable=1",))
-            for name, sql in mem.execute("SELECT name, sql FROM filedb.sqlite_master WHERE type='table'").fetchall():
-                exists = mem.execute("SELECT 1 FROM main.sqlite_master WHERE type='table' AND name=?",
-                                     (name,)).fetchone()
-                if mode == "overwrite" and exists:
-                    mem.execute(f"DROP TABLE main.[{name}]")
-                    exists = None
-                if not exists:
-                    mem.execute(sql)
-                verb = "INSERT OR IGNORE" if mode == "insertignore" else "INSERT OR REPLACE"
-                mem.execute(f"{verb} INTO main.[{name}] SELECT * FROM filedb.[{name}]")
-            mem.commit()
-            mem.execute("DETACH DATABASE filedb")
-        else:
-            raise ValueError(f"unknown patch mode in {p.name}")
+        try:
+            if mode == "execute":
+                mem.executescript(p.read_text(encoding="utf-8", errors="replace"))
+            elif mode in ("merge", "insertignore", "overwrite"):
+                mem.execute("ATTACH DATABASE ? AS filedb", (f"file:{p.as_posix()}?mode=ro&immutable=1",))
+                for name, sql in mem.execute("SELECT name, sql FROM filedb.sqlite_master WHERE type='table'").fetchall():
+                    exists = mem.execute("SELECT 1 FROM main.sqlite_master WHERE type='table' AND name=?",
+                                         (name,)).fetchone()
+                    if mode == "overwrite" and exists:
+                        mem.execute(f"DROP TABLE main.[{name}]")
+                        exists = None
+                    if not exists:
+                        mem.execute(sql)
+                    verb = "INSERT OR IGNORE" if mode == "insertignore" else "INSERT OR REPLACE"
+                    mem.execute(f"{verb} INTO main.[{name}] SELECT * FROM filedb.[{name}]")
+                mem.commit()
+                mem.execute("DETACH DATABASE filedb")
+            else:
+                raise ValueError(f"unknown patch mode in {p.name}")
+        except (sqlite3.Error, ValueError) as e:
+            e.patch = p              # which one: the error alone ("datatype mismatch") doesn't say
+            mem.close()
+            raise
         applied.append(p.name)
     mem.commit()
     return mem, applied
@@ -1706,6 +1711,21 @@ def apply_countdown_forward(out, metres, report):
                                           f"{o['CamCockpitOffsetZ']:g} ({metres:g} m forward; race eye unchanged)")
 
 
+def apply_eye_raise(out, meters, report):
+    """The race cockpit eye `meters` up, or down when negative (registry eye_raise_m on an FM3 or Horizon port): CamCockpitOffsetY
+    only, so PartId 9 and with it the countdown's in-car camera stay; the hands follow DriverHandsOffset.  The driver
+    view's row holds distances from this eye: takes the move back (up=) and writes the
+    table again."""
+    o = next(iter(out.get("CameraOverrides", [])), None)
+    if o is None or not any(o[f"CamCockpitOffset{a}"] for a in "XYZ"):
+        raise SystemExit("eye_raise_m: the car has no CameraOverrides row, or its CamCockpitOffset is all 0 (FM4's default eye)")
+    if not 0 < abs(meters) <= 0.15:
+        raise SystemExit(f"eye_raise_m {meters!r}: a move of at most 0.15 m")
+    old = o["CamCockpitOffsetY"] or 0.0
+    o["CamCockpitOffsetY"] = round(old + meters, 6)
+    report["cockpit eye moved"] = f"CamCockpitOffsetY {old:g} -> {o['CamCockpitOffsetY']:g} ({meters:+g} m; PartId 9 kept)"
+
+
 # Data_Car's spec columns that Forza Horizon 2 Presents Fast & Furious leaves at -1 on all 49 of its cars
 # (FH1, FH2-360 and FM4 fill them on every car), and how the others derive them:
 # EngineConfigID / CylinderID / AspirationTypeId = the stock engine's Data_Engine ConfigID / CylinderID /
@@ -1753,7 +1773,7 @@ def convert(f, h, car_id, offer, offer_id64, mapping_ids, report, new_id=None, o
             classify=None, stripe_tints=None, physics=PHYSICS_CONVERSIONS, pi_index=None, drag_from_sibling=None,
             torque_from_sibling=None, card_ratings=None, chase_camera=None, tire_compounds_from=None,
             countdown_anchor=None, kit_maker_fix=False, kit_makers=None, kit_parts=None, countdown_forward=None,
-            rows_from_sibling_groups=None):
+            rows_from_sibling_groups=None, eye_raise=None):
     """The car's FM4 rows {table: [row]}.  car_id: Horizon's id; new_id: the FM4 id when it differs;
     others: ports_db() of the ports built before this one (their ids count as taken); names: the
     string names (DisplayName, ModelShort) the shared strings pack gives the car, default
@@ -1783,6 +1803,7 @@ def convert(f, h, car_id, offer, offer_id64, mapping_ids, report, new_id=None, o
     maker 1 take FM4's maker (kit_maker_rule); kit_makers: the registry's kit_makers, a chosen part maker on
     named kit rows (apply_kit_makers); kit_parts: the registry's kit_parts, a chosen part string on named bumper rows
     (apply_kit_parts); countdown_forward: the registry's countdown_forward_m or None (apply_countdown_forward);
+    eye_raise: the registry's eye_raise_m or None (apply_eye_raise);
     rows_from_sibling_groups: {group: evidence} from the registry's rows_from_sibling and rows_from_sibling_why
     (hzbatch.sibling_rows_of), physics rows of the FM4 sibling (rows_from_sibling)."""
     chase_camera = chase_camera or CHASE_CAMERA_DEFAULT
@@ -2283,6 +2304,8 @@ def convert(f, h, car_id, offer, offer_id64, mapping_ids, report, new_id=None, o
         apply_countdown_anchor(out, countdown_anchor[0], countdown_anchor[1], report)
     if countdown_forward is not None:
         apply_countdown_forward(out, countdown_forward, report)
+    if eye_raise is not None:
+        apply_eye_raise(out, eye_raise, report)
     report["fm4 rows"] = sum(len(v) for v in out.values())
     report["fm4 tables"] = len(out)
     return out

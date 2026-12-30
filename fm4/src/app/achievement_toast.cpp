@@ -26,6 +26,7 @@
 #endif
 
 #include <algorithm>
+#include <atomic>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -87,6 +88,7 @@ using Clock = std::chrono::steady_clock;
 class ToastDialog;
 std::mutex g_dialog_mutex;
 ToastDialog* g_dialog = nullptr;  // under g_dialog_mutex: the test toast's way in without a catalog
+std::atomic<bool> g_showing{false};  // toasts queued or on screen
 
 ImTextureRef Ref(const std::unique_ptr<rex::ui::ImmediateTexture>& texture) {
   return ImTextureRef(reinterpret_cast<ImTextureID>(texture.get()));
@@ -283,6 +285,7 @@ class ToastDialog final : public rex::ui::AchievementNotificationDialog {
       queue_.push_back({event, ++serial_, std::nullopt});
       attach = !attach_requested_;
       attach_requested_ = true;
+      g_showing = true;
     }
     if (attach) {
       imgui_drawer()->window()->app_context().CallInUIThread([handle = handle_] {
@@ -318,6 +321,7 @@ class ToastDialog final : public rex::ui::AchievementNotificationDialog {
       empty = queue_.empty();
       if (empty) {
         attach_requested_ = false;
+        g_showing = false;
       } else {
         toast = queue_.front();
       }
@@ -366,53 +370,14 @@ class ToastDialog final : public rex::ui::AchievementNotificationDialog {
     std::optional<Clock::time_point> shown_since;
   };
 
-  // A layer's rectangle in the atlas, as texture coordinates.
-  struct Place {
-    float u0 = 0.0f, v0 = 0.0f, u1 = 0.0f, v1 = 0.0f;
-  };
-
   struct Drawn {
     Layers layers;
-    Image atlas;  // the four layers in one texture (one upload: each costs the UI thread milliseconds)
-    Place places[4];  // by Layer
+    Atlas atlas;  // the four layers in one texture (one upload: each costs the UI thread milliseconds)
     std::vector<uint8_t> sound;  // the WAV file at its volume, or empty
     std::string logo_note, sound_note;  // for the log
     bool text = false;
     double ms = 0.0;
   };
-
-  // The layers side by side, each in a 1-texel apron of its border's colours, clear (so a layer
-  // drawn scaled blends into nothing darker at its edges): the pill on top, below it the badge and
-  // the two glyphs.
-  static void Pack(Drawn& drawn) {
-    const Layers& l = drawn.layers;
-    const Image* images[4] = {&l.pill, &l.badge, &l.glyph[0], &l.glyph[1]};
-    const uint32_t row = l.pill.height + 3;
-    const uint32_t at[4][2] = {{1, 1}, {1, row}, {l.badge.width + 3, row},
-                               {l.badge.width + 3 + l.glyph[0].width + 2, row}};
-    Image& atlas = drawn.atlas;
-    atlas.width = std::max(l.pill.width + 2, at[3][0] + l.glyph[1].width + 1);
-    atlas.height = row + std::max(l.badge.height, l.glyph[0].height) + 1;
-    atlas.rgba.assign(size_t(atlas.width) * atlas.height * 4, 0);
-    for (int i = 0; i < 4; ++i) {
-      const Image& image = *images[i];
-      const int w = int(image.width), h = int(image.height);
-      for (int y = -1; y <= h; ++y) {
-        for (int x = -1; x <= w; ++x) {
-          const int sx = std::clamp(x, 0, w - 1), sy = std::clamp(y, 0, h - 1);
-          const uint8_t* s = &image.rgba[(size_t(sy) * w + sx) * 4];
-          uint8_t* d = &atlas.rgba[(size_t(int(at[i][1]) + y) * atlas.width + size_t(int(at[i][0]) + x)) * 4];
-          d[0] = s[0];
-          d[1] = s[1];
-          d[2] = s[2];
-          d[3] = (x == sx && y == sy) ? s[3] : 0;
-        }
-      }
-      drawn.places[i] = {float(at[i][0]) / float(atlas.width), float(at[i][1]) / float(atlas.height),
-                         float(at[i][0] + image.width) / float(atlas.width),
-                         float(at[i][1] + image.height) / float(atlas.height)};
-    }
-  }
 
   // The toast's pictures at `height` are drawn on a worker thread (some milliseconds: kept off the
   // UI thread, which presents); once they are ready their textures are made here (UI thread). True
@@ -434,7 +399,7 @@ class ToastDialog final : public rex::ui::AchievementNotificationDialog {
         }
         drawn.text = Render("ACHIEVEMENT UNLOCKED", SecondLine(info.label, info.gamerscore), height,
                             &drawn.layers, &logo);
-        Pack(drawn);
+        drawn.atlas = Pack(drawn.layers);
         const int volume = REXCVAR_GET(fm4_achievement_sound_volume);
         const std::filesystem::path sound = ArtFile(kSoundFile);
         if (REXCVAR_GET(audio_mute) || volume <= 0) {
@@ -460,8 +425,9 @@ class ToastDialog final : public rex::ui::AchievementNotificationDialog {
       sound_serial_ = toast.serial;
     }
     const auto start = Clock::now();
-    texture_ = imgui_drawer()->CreateTexture(drawn.atlas.width, drawn.atlas.height, drawn.atlas.rgba.data());
-    for (int i = 0; i < 4; ++i) places_[i] = drawn.places[i];
+    texture_ = imgui_drawer()->CreateTexture(drawn.atlas.image.width, drawn.atlas.image.height,
+                                             drawn.atlas.image.rgba.data());
+    for (int i = 0; i < 4; ++i) places_[i] = drawn.atlas.places[i];
     const auto ms = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
     const auto& info = toast.event.achievement;
     REXLOG_INFO("[achievement] toast {:08X} '{}' ({}G): {}x{} px, drawn in {:.1f} ms (worker), textures "
@@ -527,6 +493,8 @@ std::unique_ptr<rex::ui::AchievementNotificationDialog> Create(rex::ui::ImGuiDra
   if (!drawer) return nullptr;
   return std::make_unique<ToastDialog>(drawer);
 }
+
+bool Showing() { return g_showing.load(std::memory_order_relaxed); }
 
 void StartDebugTrigger() {
 #if FM4EVER_DEV_TOOLS

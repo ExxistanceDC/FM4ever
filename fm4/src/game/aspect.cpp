@@ -176,6 +176,9 @@ std::atomic<bool> g_frame_paint[kFrameSlots];
 // By render frame: the world's mode as the render thread began it, plus 1 (0, the slots' start
 // value, reads as -1: no world; FrameWorldMode).
 std::atomic<int32_t> g_frame_world_mode[kFrameSlots];
+// By render frame: the camera's type then, plus 1 (0: not known; FrameCamera), and the last one a camera sync had.
+std::atomic<int32_t> g_frame_camera[kFrameSlots];
+std::atomic<int32_t> g_camera_type{0};
 // Until when (Clock ticks) menu scenes stay 16:9: a frame's 2D layer brought a full-screen picture
 // (fm4::aspect::OnMenuPicture) - the title menu's background, which widening would stretch.
 std::atomic<int64_t> g_menu_picture_until{0};
@@ -353,6 +356,8 @@ void fm4::aspect::OnRenderSwap() {
   g_frame_factor[(frame + 1) % kFrameSlots].store(1.0f, std::memory_order_relaxed);
   g_frame_world_mode[(frame + 1) % kFrameSlots].store(fm4::gpu::GameWorldMode() + 1,
                                                       std::memory_order_relaxed);
+  g_frame_camera[(frame + 1) % kFrameSlots].store(g_camera_type.load(std::memory_order_relaxed),
+                                                  std::memory_order_relaxed);
   g_render_frame.store(frame + 1, std::memory_order_release);
 }
 
@@ -566,6 +571,12 @@ int32_t FrameWorldMode() {
   return g_frame_world_mode[frame % kFrameSlots].load(std::memory_order_relaxed) - 1;
 }
 
+int32_t FrameCamera() {
+  uint32_t frame;
+  if (!GpuRenderFrame(&frame)) return g_camera_type.load(std::memory_order_relaxed) - 1;
+  return g_frame_camera[frame % kFrameSlots].load(std::memory_order_relaxed) - 1;
+}
+
 bool FrameIsPaintScene() {
   return g_frame_offset_known &&
          g_frame_paint[uint32_t(int64_t(g_gpu_frame) + g_frame_offset) % kFrameSlots].load(
@@ -663,6 +674,9 @@ float OnCameraSync(const uint8_t* base, uint32_t record) {
   }
   t_sync_factor = k;
   const uint32_t camera = Load32(base, record + 4);
+  if (camera && camera < 0xA0000000u) {
+    g_camera_type.store(int32_t(Load32(base, camera + 8)) + 1, std::memory_order_relaxed);
+  }
   g_tall_camera_factor.store(k, std::memory_order_relaxed);
   g_tall_camera.store(camera, std::memory_order_relaxed);
   if (k < 0.999f && g_tall_logged.exchange(k, std::memory_order_relaxed) != k && camera &&

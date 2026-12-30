@@ -5,6 +5,9 @@
 //
 //   fm4_toast_preview <out folder> [--background <image>] [--line "<second line>"] [--logo <png>]
 //                     [--frames <fps>]
+//   fm4_toast_preview <out folder> --notice "<first line>" [--line "<second line>"] --size <w>x<h> --name <file name>
+//                     [--corner <share>] [--middle <y of 720>] [--at <seconds>] [--background <image>] [--logo <png>]
+// --notice: one picture of the new version's notice (app\update_notice.h) on a mode select picture instead.
 // --logo: the badge's logo (the art folder's achievement\badge-logo.png in the game); without, the X.
 // --frames: only the animation, as frame-NNNN.png at 1440p, for a GIF or a video.
 //
@@ -29,6 +32,7 @@
 #include <vector>
 
 #include "app/achievement_toast_art.h"
+#include "app/update_notice_layout.h"
 #include "app/path_text.h"
 
 using Microsoft::WRL::ComPtr;
@@ -128,9 +132,9 @@ void Sample(const Image& image, float u, float v, float out[4]) {
   }
 }
 
-void DrawToast(Canvas& canvas, const Layers& layers, float t) {
+void DrawToast(Canvas& canvas, const Layers& layers, float t, const Style& style = {}) {
   Quad quads[kMaxQuads];
-  const int count = Frame(layers, t, float(canvas.width), float(canvas.height), quads);
+  const int count = Frame(layers, t, float(canvas.width), float(canvas.height), quads, style);
   for (int i = 0; i < count; ++i) {
     const Quad& q = quads[i];
     const Image& image = q.layer == Layer::kPill    ? layers.pill
@@ -216,6 +220,18 @@ int main() {
   std::filesystem::path background, logo_path;
   int frames = 0;  // --frames <fps>: the animation's frames instead (frame-NNNN.png)
   std::string line2 = SecondLine("Test Achievement", 15);
+  // --notice
+  std::string notice, notice_line2;
+  std::wstring name = L"notice.png";
+  int notice_w = 1920, notice_h = 1080;
+  float corner = fm4::update_notice::kCorner, middle = fm4::update_notice::kMiddle, at = 2.4f;
+  auto utf8 = [](const wchar_t* text) {
+    const int n = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
+    std::string s(size_t(std::max(n, 1)), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, text, -1, s.data(), n, nullptr, nullptr);
+    s.resize(std::strlen(s.c_str()));
+    return s;
+  };
   for (int i = 2; i + 1 < argc; i += 2) {
     const std::wstring key = argv[i];
     if (key == L"--background") {
@@ -225,11 +241,19 @@ int main() {
     } else if (key == L"--frames") {
       frames = std::wcstol(argv[i + 1], nullptr, 10);
     } else if (key == L"--line") {
-      const int n = WideCharToMultiByte(CP_UTF8, 0, argv[i + 1], -1, nullptr, 0, nullptr, nullptr);
-      std::string s(size_t(std::max(n, 1)), '\0');
-      WideCharToMultiByte(CP_UTF8, 0, argv[i + 1], -1, s.data(), n, nullptr, nullptr);
-      s.resize(std::strlen(s.c_str()));
-      line2 = s;
+      line2 = notice_line2 = utf8(argv[i + 1]);
+    } else if (key == L"--notice") {
+      notice = utf8(argv[i + 1]);
+    } else if (key == L"--name") {
+      name = argv[i + 1];
+    } else if (key == L"--size") {
+      std::swscanf(argv[i + 1], L"%dx%d", &notice_w, &notice_h);
+    } else if (key == L"--corner") {
+      corner = std::wcstof(argv[i + 1], nullptr);
+    } else if (key == L"--middle") {
+      middle = std::wcstof(argv[i + 1], nullptr);
+    } else if (key == L"--at") {
+      at = std::wcstof(argv[i + 1], nullptr);
     }
   }
   std::error_code ec;
@@ -262,6 +286,43 @@ int main() {
       ++failures;
     }
   };
+
+  if (!notice.empty()) {
+    Style style;
+    style.corner = corner;
+    style.min_width = 0.0f;
+    style.mark = true;
+    // The logo's ink alone, as the game takes it (guide.cpp LogoImage).
+    Image mark;
+    if (logo_ptr) {
+      uint32_t x0 = logo.width, y0 = logo.height, x1 = 0, y1 = 0;
+      for (uint32_t y = 0; y < logo.height; ++y) {
+        for (uint32_t x = 0; x < logo.width; ++x) {
+          if (logo.rgba[(size_t(y) * logo.width + x) * 4 + 3] <= 8) continue;
+          x0 = std::min(x0, x), y0 = std::min(y0, y), x1 = std::max(x1, x + 1), y1 = std::max(y1, y + 1);
+        }
+      }
+      if (x1 > x0 && y1 > y0) {
+        mark.width = x1 - x0;
+        mark.height = y1 - y0;
+        for (uint32_t y = y0; y < y1; ++y) {
+          const uint8_t* row = &logo.rgba[(size_t(y) * logo.width + x0) * 4];
+          mark.rgba.insert(mark.rgba.end(), row, row + size_t(mark.width) * 4);
+        }
+      }
+    }
+    Layers layers;
+    Render(notice, notice_line2, HeightFor(float(notice_w), float(notice_h)), &layers, &mark, style);
+    style.top = fm4::update_notice::TopOf(float(notice_w), float(notice_h), float(layers.height), middle);
+    Canvas canvas = Backdrop(backdrop, notice_w, notice_h);
+    DrawToast(canvas, layers, at, style);
+    write(canvas, fm4::PathText(std::filesystem::path(name)));
+    std::printf("  %ux%d px at y %.0f\n", layers.pill.width, layers.height, style.top);
+    wic.Reset();
+    CoUninitialize();
+    LocalFree(argv);
+    return failures ? 1 : 0;
+  }
 
   // The animation as frames at 1440p (the toast's band, `frames` a second), then 0.6 s without it so
   // a looping GIF reads as one toast after another.

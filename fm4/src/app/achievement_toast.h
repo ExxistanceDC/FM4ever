@@ -16,6 +16,9 @@ namespace fm4::achievement_toast {
 // the ImGui drawer only while a toast shows, so the presenter's pacing is untouched otherwise.
 std::unique_ptr<rex::ui::AchievementNotificationDialog> Create(rex::ui::ImGuiDrawer* drawer);
 
+// Whether a toast is on screen or queued (any thread): another notice waits for it (app\update_notice.h).
+bool Showing();
+
 // Development builds: fm4_debug_achievement_toast's test toasts (once the module runs).
 void StartDebugTrigger();
 

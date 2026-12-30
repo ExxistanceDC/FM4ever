@@ -115,11 +115,11 @@ HttpsReply CurlHttpsGet(const CurlApi& api, const std::string& url, const std::s
 // The update's DownloadTransport (https_download.h) on these functions (null if api can't download): WinHTTP's
 // contract on Linux. One GET per Open with no redirect followed (HttpsDownload follows each, by its host rules),
 // "Range: bytes=first-last" when asked, https only, the system's certificates and proxy, no cookies or credentials,
-// User-Agent FM4ever-Setup, Accept-Encoding identity (a body's size must be the one the reply names). The reply's
+// the User-Agent given, Accept-Encoding identity (a body's size must be the one the reply names). The reply's
 // status, Location, Content-Length, Content-Range and ETag come from its headers. The body comes through a buffer of
 // at most a few MB (curl paused while it is full). A blocked wait looks at the cancel every 25 ms and gives up after
 // stall_ms with nothing received.
-std::unique_ptr<DownloadTransport> MakeCurlTransport(const CurlApi& api);
+std::unique_ptr<DownloadTransport> MakeCurlTransport(const CurlApi& api, const std::string& user_agent = "FM4ever-Setup");
 
 // The system's libcurl (libcurl.so.4, else libcurl-gnutls.so.4), loaded once and kept; null when there
 // is none (or it lacks a function of complete() above; can_download() says whether the download's are there too).

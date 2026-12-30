@@ -13,6 +13,7 @@ add_library(fm4ever_setup_core STATIC
     core/src/desktop_entry.cpp
     core/src/download_address.cpp
     core/src/dlss_import.cpp
+    core/src/fm4_files.cpp
     core/src/gamebuild.cpp
     core/src/game_language.cpp
     core/src/music_folder.cpp
@@ -22,7 +23,9 @@ add_library(fm4ever_setup_core STATIC
     core/src/install.cpp
     core/src/jobs.cpp
     core/src/json.cpp
+    core/src/launch_check.cpp
     core/src/layout.cpp
+    core/src/online.cpp
     core/src/pack_folder.cpp
     core/src/packs_move.cpp
     core/src/ports_record.cpp
@@ -34,6 +37,7 @@ add_library(fm4ever_setup_core STATIC
     core/src/save360.cpp
     core/src/save_restore.cpp
     core/src/scan.cpp
+    core/src/setup_notes.cpp
     core/src/sha1.cpp
     core/src/sha256.cpp
     core/src/signature.cpp
@@ -44,6 +48,7 @@ add_library(fm4ever_setup_core STATIC
     core/src/uninstall.cpp
     core/src/update_check.cpp
     core/src/update_flow.cpp
+    core/src/update_record.cpp
     core/src/xiso.cpp
     core/src/zip.cpp
 )
@@ -412,6 +417,13 @@ target_link_libraries(fm4ever_setup_tests PRIVATE fm4ever_setup_core fm4ever_min
 target_include_directories(fm4ever_setup_tests PRIVATE native)  # fm4jobs.h: the job-count rule's table of cases
 add_test(NAME fm4ever_setup_core
     COMMAND fm4ever_setup_tests ${CMAKE_CURRENT_SOURCE_DIR}/.. $ENV{TEMP}/fm4ever_setup_tests)
+# The game's version check and its notice's record (core/src/launch_check.cpp), with made-up servers: no network.
+add_executable(fm4ever_launch_check_tests tests/launch_check_tests.cpp)
+target_link_libraries(fm4ever_launch_check_tests PRIVATE fm4ever_setup_core)
+if(WIN32)
+    target_link_libraries(fm4ever_launch_check_tests PRIVATE ws2_32)
+endif()
+add_test(NAME fm4ever_launch_check COMMAND fm4ever_launch_check_tests $ENV{TEMP}/fm4ever_launch_check_tests)
 # libvorbis's float M_PI wins over a system's double one (native/vorbis_float_pi.h): mdct.c built as
 # fm4ever_vorbis builds it, after a double M_PI defined as glibc's <math.h> does, makes the tables fm4sound expects.
 add_executable(fm4ever_vorbis_pi_test tests/vorbis_pi_test.c thirdparty/libvorbis/lib/mdct.c)
@@ -451,6 +463,13 @@ if(FM4SETUP_PYTHON)
     add_test(NAME fm4ever_setup_livery_native
         COMMAND ${FM4SETUP_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/data/liverymask.py selftest 200)
     set_tests_properties(fm4ever_setup_livery_native PROPERTIES ENVIRONMENT "FM4_NATIVE_LIB=$<TARGET_FILE:fm4native>")
+
+
+
+
+
+
+
     # The make logos' C against its Python on made-up images and textures, then the logos made from this PC's game
     # files against the recorded results (skipped where the files aren't; scripts\data\makelogos.py, native\fm4logos.c).
     add_test(NAME fm4ever_setup_logos_native

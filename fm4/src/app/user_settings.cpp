@@ -30,6 +30,7 @@
 #endif
 #include "gpu/hdr_display.h"
 #include "gpu/low_latency.h"
+#include "gpu/motion_blur_rules.h"
 #include "app/path_text.h"
 #if !defined(_WIN32)
 #include "app/display_sdl.h"
@@ -198,15 +199,12 @@ enum GameplayRow : size_t {
   kEventLength,
   kWorldTourLength,
   kLevelRewardCars,
-
-
-
+  kAiDrivers,  // AI DRIVER BEHAVIOR
   kGameplayCount
 };
-
-
-
-
+// AI DRIVERS' choices: fm4_rule_ai_drivers 0 / 1 / 2 / 3 (another value in the config is the game's own: ORIGINAL).
+constexpr std::pair<const char*, int> kAiDriverChoices[] = {
+    {"ORIGINAL", 0}, {"TO THE END", 1}, {"HARDER", 2}, {"UNBEATABLE", 3}};
 // PRIZE MONEY's choices, and EVENT LENGTH's and WORLD TOUR LENGTH's: fm4_rule_prize_money / fm4_rule_event_length /
 // fm4_rule_world_tour_length percents (another value in the config is the game's own, so it shows as ORIGINAL).
 constexpr std::pair<const char*, int> kPrizeMoneys[] = {{"ORIGINAL", 100}, {"HALF", 50}, {"DOUBLE", 200}};
@@ -322,9 +320,7 @@ constexpr const char* kKeys[] = {"fullscreen",
                                  "fm4_rule_event_length",
                                  "fm4_rule_world_tour_length",
                                  "fm4_rule_level_reward_cars",
-
-
-
+                                 "fm4_rule_ai_drivers",
                                  "fm4_prerace_vignette",
                                  "fm4_source_game_labels",
                                  "fm4_smooth_reflections",
@@ -366,7 +362,8 @@ constexpr const char* kRetiredKeys[] = {"fm4_dualsense_triggers",  // The first 
                                         "fm4_renderer_interpolate_mirror",
                                         "fm4_renderer_interpolate_reflections",
                                         "fm4_vignette",  // The first row, a few hours
-                                        "fm4_scene_one_pass"};  // FAST SCENE
+                                        "fm4_scene_one_pass",  // FAST SCENE
+                                        "fm4_road_blur"};      // ROAD BLUR, part of MOTION BLUR before any release
 
 // A row's words naming the A and B buttons, in the controller style in use: "Press A" ->
 // "Press Cross" on a PlayStation pad, "PRESS A" -> "PRESS CROSS", "B stops" -> "Circle stops".
@@ -1186,16 +1183,15 @@ std::vector<Setting> Build(const Values& value, const std::vector<Mode>& modes, 
   detail.choices = {"DEFAULT", "PLAYER MAX", "HIGH", "MAXIMUM"};
   detail.current = std::clamp(ToInt(value("fm4_car_detail")), 0, 3);
 
-  // fm4_motion_blur (gpu\shadow_capture.cpp): the game's own camera motion blur, which
-  // only some cameras use (replays, photo mode, the pre-race intro). OFF draws its pass without
-  // blur. Applies at once.
+  // fm4_motion_blur (gpu\shadow_capture.cpp, gpu\motion_blur_rules.h): the game's own motion blurs, the
+  // road's by speed and the whole picture's, which only the replay, intro and menu cameras use. Applies at once.
   Setting& blur = rows[kMotionBlur];
   blur.label = "MOTION BLUR";
   blur.description =
-      "Blurs the picture when the camera moves quickly in replays, the race intro and photo mode. "
-      "Races look the same either way. ON matches the Xbox 360 presentation.";
-  blur.choices = {"OFF", "ON"};
-  blur.current = value("fm4_motion_blur") == "false" ? 0 : 1;
+      "Blurs the road at speed in races, and the whole picture in replays. Photo mode has its own shutter speed. ON "
+      "matches the Xbox 360 presentation.";
+  blur.choices = {"OFF", "RACES ONLY", "REPLAYS ONLY", "ON"};
+  blur.current = int(motion_blur::ChoiceOf(value("fm4_motion_blur")));
 
   // fm4_smooth_reflections (game\reflection_rate.cpp): read at each draw of the cars'
   // reflection cube, so it applies at once. ON draws all six faces every rendered
@@ -1590,7 +1586,7 @@ void Apply(size_t row, int choice) {
       Set("fm4_car_detail", std::to_string(std::clamp(choice, 0, 3)));
       break;
     case kMotionBlur:
-      Set("fm4_motion_blur", choice == 0 ? "false" : "true");
+      Set("fm4_motion_blur", motion_blur::ValueOf(motion_blur::Choice(std::clamp(choice, 0, motion_blur::kChoices - 1))));
       break;
     case kSmoothReflections:
       Set("fm4_smooth_reflections", choice == 1 ? "true" : "false");
@@ -1978,13 +1974,12 @@ std::vector<Setting> BuildGameplay(const Values& value) {
       std::string("OFF gives no car when you reach a new driver level. Cars you already have stay.") + kRestartRequired;
   rewards.choices = {"ON", "OFF"};
   rewards.current = value("fm4_rule_level_reward_cars") == "false" ? 1 : 0;
-
-
-
-
-
-
-
+  percent(rows[kAiDrivers], "AI DRIVER BEHAVIOR",
+          "Works in career and Quick Race. TO THE END: no AI driver is held back below your difficulty, and World Tour "
+          "rivals never get easier after a race. HARDER also makes every AI driver faster and "
+          "their cars stronger. UNBEATABLE also makes every AI driver race at Pro level and more aggressively, and they "
+          "no longer slow down when far ahead of you.",
+          kAiDriverChoices, "fm4_rule_ai_drivers");
   return rows;
 }
 
@@ -2018,11 +2013,9 @@ void ApplyGameplay(size_t row, int choice) {
     case kLevelRewardCars:
       Set("fm4_rule_level_reward_cars", choice == 1 ? "false" : "true");
       break;
-
-
-
-
-
+    case kAiDrivers:
+      pick(kAiDriverChoices, "fm4_rule_ai_drivers");
+      break;
     default:
       break;
   }

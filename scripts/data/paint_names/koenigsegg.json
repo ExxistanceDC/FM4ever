@@ -229,6 +229,35 @@
      "note": "Koenigsegg paints each car to the customer's order and published no named standard palette; a violet metallic"
     }
    }
+  },
+  "KOE_Jesko_20": {
+   "car_id": 1025,
+   "year": 2020,
+   "make": "Koenigsegg",
+   "model": "Jesko",
+   "origin": "port from Forza Motorsport 2023 (newer_cars.json, in the Hypercar Royalty pack)",
+   "swatches": {
+    "1": {
+     "name": "White with Lime Stripe",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "the player's own name (registry paint_names); Koenigsegg publishes no standard palette"
+    },
+    "2": {
+     "name": "Maroon with Lime Stripe",
+     "code": null,
+     "kind": "plain",
+     "confidence": "certain",
+     "source": [
+      "hj-koenigsegg-none"
+     ],
+     "note": "the player's own name (registry paint_names); Koenigsegg publishes no standard palette"
+    }
+   }
   }
  }
 }

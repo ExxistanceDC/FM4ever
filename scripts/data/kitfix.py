@@ -44,6 +44,8 @@ The fixes (the operations are shared; each car's table below says where, with th
   bumper_shade  the stock bumper's baked shade on the body round a removable bumper: the body's per-vertex ambient
                 within a radius of that bumper lifted toward FM4's level (the body's median x the ratio FM4's own
                 removable bumpers keep, 0.86), fading with distance.
+  panel_dent    a dented patch on one side of a mirror-symmetric panel (the source model's own fault): its vertices set
+                back on the surface of the panel's other side, mirrored (depth, normal, baked ambient).
 
 Selections are made in model space at every LOD the part has (the LOD0 file and the lower-LOD file), on the kit part's
 own triangles (those its stock part doesn't share, positions welded at 0.5 mm), so a fix follows the geometry, not one
@@ -64,7 +66,7 @@ import carcut                                     # noqa: E402
 from carbin import CarbinError                    # noqa: E402
 
 FIXES = ("tow_hook", "lamp_cover", "blank_trim", "stripe_kit", "paint_wing", "kit_badge", "kit_shade", "bumper_shade",
-         "paint_kit", "bumper_strip", "mirror_part")
+         "paint_kit", "bumper_strip", "mirror_part", "panel_dent")
 WELD = 2000.0                                     # 0.5 mm
 FM4_REMOVABLE_RATIO = 0.86                        # FM4's 30 removable-bumper classics: body c00 within 4 cm of the
                                                   # bumper / the body's median, median 0.86 
@@ -136,8 +138,15 @@ TABLE = {
         ("BMW_M5Walmart_09", (0.03515625, 0.01953125), 16), ("BMW_X5_09", (0.34375, 0.16015625), 32),
         ("CHE_MonteCarloSSStockCar_07", (0.5859375, 0.1015625), 32),
         ("FOR_FusionStockCar_07", (0.1875, 0.1015625), 32), ("LR_RangeRover_12", (0.625, 0.14453125), 32),
-        ("MIT_LCELancerEvoXGSR_08", (0.6953125, 0.11328125), 32), ("POR_997GT2_08", (0.9296875, 0.125), 32),
-        ("POR_BoxsterS_03", (0.1875, 0.1484375), 32))},
+        ("MIT_LCELancerEvoXGSR_08", (0.6953125, 0.11328125), 32), ("POR_997GT2_08", (0.9296875, 0.125), 32))},
+    # panel_dent (GitHub issue 236; FM3's own fault, LOD0 only): the right end of the plate recess's floor on the stock
+    # rear bumper. One vertex at (0.301, 0.313) lies 3.8 mm too deep, those round it up to 0.9 mm off, with split normals
+    # up to 15 degrees apart; the left end is clean, and the rest of the recess is mirror-symmetric
+    "POR_BoxsterS_03": {
+        "tow_hook": [_hook((0.1875, 0.1484375), 32)],
+        "panel_dent": [dict(part="bumperRa", material="body", axis=2, lods=(0,),
+                            box=((0.255, 0.255, 2.07), (0.3165, 0.352, 2.10)))],
+    },
     # the race front bumper's red pieces already red (race_kit_red over a see-through texel), but only without a
     # livery: onto the red swatch too (spots found the same way, the hook's own triangles not counted)
     **{m: {"tow_hook": [_hook(uv)]} for m, uv in (
@@ -807,6 +816,85 @@ def op_mirror_part(c, name, lods, entry, counts, what):
     _radius_check(_part(c, dst), name, what)
 
 
+def op_panel_dent(e, entry, counts, what):
+    """The vertices of entry["box"] on one part / material that face along `axis` (0 x, 1 y, 2 z: normal cosine 0.9 or
+    more), set back on the surface of the part's own other side, mirrored (x -> -x): the position along the axis, the
+    normal and the baked ambient come from the mirrored triangle at the vertex's place seen along the axis; the other
+    two coordinates, the UVs, the tangent (squared to the new normal), the damage word and every index buffer stay.
+    Vertices already there (0.1 mm, 0.3 degrees) are not touched. Raises when the other side has no surface there or
+    the two are more than `limit` (m) apart."""
+    ax, cos = entry.get("axis", 2), 0.9
+    a0, a1 = [k for k in range(3) if k != ax]
+    limit = entry.get("limit", 0.006)
+
+    def facing(vp, i, s):
+        return s * vp.frame(i)[0][ax] >= cos
+
+    side = entry.get("side", 1)                       # the way the surface faces along the axis
+    for lod in [x for x in e.lods(entry["part"]) if x in entry.get("lods", range(6))]:
+        views = e.subs(entry["part"], [entry["material"]], [lod])
+        bx = entry["box"]
+        pad = 0.05                                    # the reference triangles: the mirrored box, wider
+        rb = ((-bx[1][0] - pad, bx[0][1] - pad, bx[0][2] - pad), (-bx[0][0] + pad, bx[1][1] + pad, bx[1][2] + pad))
+        ref = []
+        for v in views:
+            for t in v.ids():
+                if _inside(v.centroid(t), rb) and all(facing(v.vp, i, side) for i in v.tris[t]):
+                    ref.append((v.vp, [((-v.vp.pos[i][0],) + tuple(v.vp.pos[i][1:]), i) for i in v.tris[t]]))
+        todo = OrderedDict()                          # the pool is the part's: a vertex shared by two views once
+        for v in views:
+            for i in _verts(v, v.ids()):
+                if _inside(v.vp.pos[i], bx) and facing(v.vp, i, side):
+                    todo.setdefault(i, v.vp)
+        others = {i for p in e.subs(entry["part"], None, [x for x in range(6) if (x == 0) == (lod == 0)])
+                  if p not in views for i in _verts(p, p.ids())}
+        if others & set(todo):
+            raise CarbinError(f"{e.name}: {what}: {entry['part']} LOD{lod}: the patch shares vertices with another "
+                              f"material or LOD")
+        moves = []
+        for i, vp in todo.items():
+            p = vp.pos[i]
+            best = None
+            for rvp, tri in ref:
+                (a, ia), (b, ib), (c, ic) = tri
+                d = (b[a0] - a[a0]) * (c[a1] - a[a1]) - (c[a0] - a[a0]) * (b[a1] - a[a1])
+                if abs(d) < 1e-12:
+                    continue
+                wb = ((p[a0] - a[a0]) * (c[a1] - a[a1]) - (c[a0] - a[a0]) * (p[a1] - a[a1])) / d
+                wc = ((b[a0] - a[a0]) * (p[a1] - a[a1]) - (p[a0] - a[a0]) * (b[a1] - a[a1])) / d
+                w = (1.0 - wb - wc, wb, wc)
+                if best is None or min(w) > min(best[0]):
+                    best = (w, rvp, tri)
+            if best is None or min(best[0]) < -0.02:
+                raise CarbinError(f"{e.name}: {what}: {entry['part']} LOD{lod}: no surface on the other side at {p}")
+            w, rvp, tri = best
+            z = sum(k * q[ax] for k, (q, _) in zip(w, tri))
+            fr = [rvp.frame(j)[0] for _, j in tri]
+            n = [sum(k * f[c] for k, f in zip(w, fr)) for c in range(3)]
+            ln = math.sqrt(sum(x * x for x in n))
+            n = (-n[0] / ln, n[1] / ln, n[2] / ln)
+            sh = [struct.unpack_from(">4h", rvp.data, j * 32 + 24) for _, j in tri]
+            s = [sum(k * x[c] for k, x in zip(w, sh)) for c in range(4)]
+            s[3] = -s[3]                              # c11 is along x
+            d = z - p[ax]
+            if abs(d) > limit:
+                raise CarbinError(f"{e.name}: {what}: {entry['part']} LOD{lod}: the other side is {d * 1000:.1f} mm "
+                                  f"away at {p}")
+            cosn = sum(x * y for x, y in zip(n, carcut._norm(vp.frame(i)[0])))
+            if abs(d) > 1e-4 or cosn < math.cos(math.radians(0.3)):
+                moves.append((vp, i, d, n, s))
+        for vp, i, d, n, s in moves:                  # after every reading
+            if abs(d) > 1e-4:
+                vp.translate([i], tuple(d if k == ax else 0.0 for k in range(3)))
+            q = carcut.frame_quaternion(n, vp.frame(i)[1])
+            struct.pack_into(">4h", vp.data, i * 32 + 16, *(carcut.s16(c) for c in q))
+            struct.pack_into(">4h", vp.data, i * 32 + 24, *(max(-32767, min(32767, int(round(c)))) for c in s))
+            vp.turned = True
+        if moves:
+            counts[f"{e.name}: {what}: {entry['part']}/{entry['material']} LOD{lod}: vertices back on the surface "
+                   f"(moved at most {max(abs(m[2]) for m in moves) * 1000:.1f} mm)"] += len(moves)
+
+
 def op_bumper_strip(c, name, lods, entry, counts, what):
     """One model file (c: parsed, edited in place; lods: the LODs it holds)."""
     import copy
@@ -1143,6 +1231,9 @@ def apply(media, fixes, models, report=None, known=None):
                     continue
                 if f == "kit_shade":
                     op_kit_shade(e, entry, counts, f)
+                    continue
+                if f == "panel_dent":
+                    op_panel_dent(e, entry, counts, f)
                     continue
                 for lod in [x for x in e.lods(entry["part"]) if x in entry.get("lods", range(6))]:
                     sels = kit_tris(e, entry["part"], entry["material"], lod, entry.get("box"),

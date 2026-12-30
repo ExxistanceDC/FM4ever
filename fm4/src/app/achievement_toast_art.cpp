@@ -55,12 +55,14 @@ constexpr Ink kLine1 = {240, 240, 240}, kLine2 = {200, 202, 205};
 #endif
 
 // Layout, in H.
-constexpr float kMinWidth = 6.0f, kMaxWidth = 12.0f, kEdge = 0.028f;
+constexpr float kMaxWidth = 12.0f, kEdge = 0.028f;
 constexpr float kTextX = 1.14f, kTextRight = 0.62f, kCap = 0.165f;
 constexpr float kBaseline1 = 0.42f, kBaseline2 = 0.76f;
 constexpr float kPlateR = 0.44f, kPlateEdgeWidth = 0.022f, kRingIn = 0.285f, kRingOut = 0.392f;
 constexpr float kRingGap = 0.034f, kCentreR = 0.245f, kGlyphBox = 0.5f;
 constexpr float kLogoBox = 0.40f, kLogoClip = 0.235f;
+// Style::mark: the picture's height, the space at its left and between it and the text, and right of the text.
+constexpr float kMarkHeight = 0.56f, kMarkSpace = 0.27f, kMarkRight = 0.36f;
 
 // The display: the pill's height a share of the display's, its bottom this far above the bottom.
 constexpr float kHeightShare = 0.07f, kBottomGap = 0.075f;
@@ -164,16 +166,16 @@ float GlyphDistance(Glyph glyph, float x, float y) {
   return 1.0f;
 }
 
-void DrawPill(Image& image, int width, int height) {
+void DrawPill(Image& image, int width, int height, float corner) {
   Allocate(image, uint32_t(width), uint32_t(height));
-  const float h = float(height), w = float(width), r = h * 0.5f;
+  const float h = float(height), w = float(width), r = h * std::clamp(corner, 0.0f, 0.5f);
   const float edge = std::max(1.0f, std::round(kEdge * h));
   for (int y = 0; y < height; ++y) {
     const float py = float(y) + 0.5f;
     const Rgb fill = Mix(kPillTop, kPillBottom, py / h);
     for (int x = 0; x < width; ++x) {
       const float px = float(x) + 0.5f;
-      const float d = Len(std::max(std::abs(px - w * 0.5f) - (w * 0.5f - r), 0.0f), py - r) - r;
+      const float d = Box(px, py, w * 0.5f, h * 0.5f, w * 0.5f, h * 0.5f, r);
       // Outside the outline the colour is the edge's, so a scaled picture has no dark fringe.
       Put(image, uint32_t(x), uint32_t(y), Mix(fill, kPillEdge, Clamp01(d + edge + 0.5f)), Cover(d));
     }
@@ -255,6 +257,56 @@ void DrawLogo(Image& image, const Image& logo, int size, int height) {
       const Rgb colour = sum[3] > 0.0f ? Rgb{sum[0] / sum[3], sum[1] / sum[3], sum[2] / sum[3]} : Rgb{0, 0, 0};
       const float clip = Cover(Len(float(x) + 0.5f - c, float(y) + 0.5f - c) - kLogoClip * h);
       Put(image, uint32_t(x), uint32_t(y), colour, alpha * clip);
+    }
+  }
+}
+
+// A picture of flat shapes at another size with its edges sharp, larger or smaller: each pixel counts, of 8x8 points,
+// those inside the shape - where the picture's own coverage, read between its pixels (Catmull-Rom), is over a half.
+// Its colour is the opaque pixels' own.
+void DrawMark(Image& image, const Image& mark, int width, int height) {
+  Allocate(image, uint32_t(width), uint32_t(height));
+  const int mw = int(mark.width), mh = int(mark.height);
+  Rgb sum = {0, 0, 0};
+  float opaque = 0.0f;
+  for (size_t i = 0; i < size_t(mw) * mh; ++i) {
+    const uint8_t* p = &mark.rgba[i * 4];
+    if (p[3] < 255) continue;
+    sum = {sum.r + float(p[0]), sum.g + float(p[1]), sum.b + float(p[2])};
+    opaque += 1.0f;
+  }
+  const Rgb colour = opaque > 0.0f ? Rgb{sum.r / opaque, sum.g / opaque, sum.b / opaque} : kAccent;
+  auto coverage = [&](int x, int y) {
+    return x < 0 || y < 0 || x >= mw || y >= mh ? 0.0f : float(mark.rgba[(size_t(y) * mw + x) * 4 + 3]) / 255.0f;
+  };
+  auto weights = [](float f, float w[4]) {
+    w[0] = ((-0.5f * f + 1.0f) * f - 0.5f) * f;
+    w[1] = (1.5f * f - 2.5f) * f * f + 1.0f;
+    w[2] = ((-1.5f * f + 2.0f) * f + 0.5f) * f;
+    w[3] = (0.5f * f - 0.5f) * f * f;
+  };
+  constexpr int kPoints = 8;
+  for (int y = 0; y < height; ++y) {
+    for (int x = 0; x < width; ++x) {
+      int inside = 0;
+      for (int sy = 0; sy < kPoints; ++sy) {
+        const float v = (float(y) + (float(sy) + 0.5f) / kPoints) * float(mh) / float(height) - 0.5f;
+        const int iv = int(std::floor(v));
+        float wy[4];
+        weights(v - float(iv), wy);
+        for (int sx = 0; sx < kPoints; ++sx) {
+          const float u = (float(x) + (float(sx) + 0.5f) / kPoints) * float(mw) / float(width) - 0.5f;
+          const int iu = int(std::floor(u));
+          float wx[4];
+          weights(u - float(iu), wx);
+          float a = 0.0f;
+          for (int j = 0; j < 4; ++j) {
+            for (int i = 0; i < 4; ++i) a += wx[i] * wy[j] * coverage(iu + i - 1, iv + j - 1);
+          }
+          if (a > 0.5f) ++inside;
+        }
+      }
+      Put(image, uint32_t(x), uint32_t(y), colour, float(inside) / float(kPoints * kPoints));
     }
   }
 }
@@ -540,32 +592,57 @@ int HeightFor(float display_width, float display_height) {
 }
 
 bool Render(const std::string& line1, const std::string& line2, int height, Layers* out,
-            const Image* logo) {
+            const Image* logo, const Style& style) {
   height = std::max(8, height & ~1);
   const float h = float(height);
   out->height = height;
   TextDrawer text(kCap * h);
   const std::wstring first = Wide(line1);
   std::wstring second = Wide(line2);
-  const int text_x = int(std::lround(kTextX * h));
-  const int right = int(std::lround(kTextRight * h));
+  const bool has_logo = logo && logo->width && logo->height &&
+                        logo->rgba.size() >= size_t(logo->width) * logo->height * 4;
+  int text_x = int(std::lround(kTextX * h));
+  int right = int(std::lround(kTextRight * h));
+  int mark_w = 0, mark_h = 0;
+  out->closed = height;
+  out->badge_x = out->badge_y = 0;
+  if (style.mark) {
+    const int space = int(std::lround(kMarkSpace * h));
+    text_x = space;
+    right = int(std::lround(kMarkRight * h));
+    if (has_logo) {
+      mark_h = std::max(2, 2 * int(std::lround(kMarkHeight * h * 0.5f)));
+      mark_w = std::max(1, int(std::lround(float(mark_h) * float(logo->width) / float(logo->height))));
+      out->badge_x = space;
+      out->badge_y = (height - mark_h) / 2;
+      out->closed = space + mark_w + space;
+      text_x = out->closed;
+    }
+  }
   const int max_width = int(std::lround(kMaxWidth * h));
-  int width = int(std::lround(kMinWidth * h));
+  int width = int(std::lround(style.min_width * h));
   if (text.ok()) {
     second = text.Fit(second, max_width - text_x - right);
     const int longest = std::max(text.Width(first), text.Width(second));
     width = std::clamp(text_x + longest + right, width, max_width);
   }
-  DrawPill(out->pill, width, height);
-  DrawBadge(out->badge, height);
+  DrawPill(out->pill, width, height, style.corner);
   const int glyph = std::max(2, 2 * int(std::lround(kGlyphBox * h * 0.5f)));
-  const bool has_logo = logo && logo->width && logo->height &&
-                        logo->rgba.size() >= size_t(logo->width) * logo->height * 4;
-  for (int i = 0; i < 2; ++i) {
-    if (kBadgeGlyphs[i] == Glyph::kLogo && has_logo) {
-      DrawLogo(out->glyph[i], *logo, glyph, height);
+  if (style.mark) {
+    if (mark_w) {
+      DrawMark(out->badge, *logo, mark_w, mark_h);
     } else {
-      DrawGlyph(out->glyph[i], kBadgeGlyphs[i] == Glyph::kLogo ? Glyph::kX : kBadgeGlyphs[i], glyph, height);
+      Allocate(out->badge, 1, 1);
+    }
+    for (Image& none : out->glyph) Allocate(none, 1, 1);
+  } else {
+    DrawBadge(out->badge, height);
+    for (int i = 0; i < 2; ++i) {
+      if (kBadgeGlyphs[i] == Glyph::kLogo && has_logo) {
+        DrawLogo(out->glyph[i], *logo, glyph, height);
+      } else {
+        DrawGlyph(out->glyph[i], kBadgeGlyphs[i] == Glyph::kLogo ? Glyph::kX : kBadgeGlyphs[i], glyph, height);
+      }
     }
   }
   if (!text.ok()) return false;
@@ -574,12 +651,47 @@ bool Render(const std::string& line1, const std::string& line2, int height, Laye
   return a && b;
 }
 
-int Frame(const Layers& layers, float t, float display_width, float display_height, Quad* out) {
+// The layers side by side, each in a 1-texel apron of its border's colours, clear (so a layer
+// drawn scaled blends into nothing darker at its edges): the pill on top, below it the badge and
+// the two glyphs.
+Atlas Pack(const Layers& l) {
+  Atlas packed;
+  const Image* images[4] = {&l.pill, &l.badge, &l.glyph[0], &l.glyph[1]};
+  const uint32_t row = l.pill.height + 3;
+  const uint32_t at[4][2] = {{1, 1}, {1, row}, {l.badge.width + 3, row},
+                             {l.badge.width + 3 + l.glyph[0].width + 2, row}};
+  Image& atlas = packed.image;
+  atlas.width = std::max(l.pill.width + 2, at[3][0] + l.glyph[1].width + 1);
+  atlas.height = row + std::max(l.badge.height, l.glyph[0].height) + 1;
+  atlas.rgba.assign(size_t(atlas.width) * atlas.height * 4, 0);
+  for (int i = 0; i < 4; ++i) {
+    const Image& image = *images[i];
+    const int w = int(image.width), h = int(image.height);
+    for (int y = -1; y <= h; ++y) {
+      for (int x = -1; x <= w; ++x) {
+        const int sx = std::clamp(x, 0, w - 1), sy = std::clamp(y, 0, h - 1);
+        const uint8_t* s = &image.rgba[(size_t(sy) * w + sx) * 4];
+        uint8_t* d = &atlas.rgba[(size_t(int(at[i][1]) + y) * atlas.width + size_t(int(at[i][0]) + x)) * 4];
+        d[0] = s[0];
+        d[1] = s[1];
+        d[2] = s[2];
+        d[3] = (x == sx && y == sy) ? s[3] : 0;
+      }
+    }
+    packed.places[i] = {float(at[i][0]) / float(atlas.width), float(at[i][1]) / float(atlas.height),
+                        float(at[i][0] + image.width) / float(atlas.width),
+                        float(at[i][1] + image.height) / float(atlas.height)};
+  }
+  return packed;
+}
+
+int Frame(const Layers& layers, float t, float display_width, float display_height, Quad* out,
+          const Style& style) {
   const float h = float(layers.height), w_full = float(layers.pill.width);
   if (h <= 0.0f || w_full <= 0.0f || t < 0.0f || t >= kSeconds) return 0;
   const float left = std::round((display_width - w_full) * 0.5f);
-  const float top = std::round(display_height * (1.0f - kBottomGap) - h);
-  const float half = h * 0.5f;
+  const float top = std::round(style.top >= 0.0f ? style.top : display_height * (1.0f - kBottomGap) - h);
+  const float half = h * 0.5f, closed = float(layers.closed);
 
   // The badge's pop and shrink (scale and fade about its centre), the pill's opening.
   const float open_at = kPop, opened_at = kPop + kOpen;
@@ -600,8 +712,8 @@ int Frame(const Layers& layers, float t, float display_width, float display_heig
   } else if (t >= close_at) {
     open = 1.0f - EaseInOut((t - close_at) / kClose);
   }
-  const float width = std::round(h + (w_full - h) * open);
-  const float pivot_x = left + half, pivot_y = top + half;
+  const float width = std::round(closed + (w_full - closed) * open);
+  const float pivot_x = left + closed * 0.5f, pivot_y = top + half;
   int n = 0;
   auto add = [&](Layer layer, float x0, float y0, float x1, float y1, float u0, float u1, float xscale) {
     const float cx = (x0 + x1) * 0.5f;
@@ -615,7 +727,10 @@ int Frame(const Layers& layers, float t, float display_width, float display_heig
   // The pill: its left part as far as it is open, then its right end.
   add(Layer::kPill, left, top, left + width - half, top + h, 0.0f, (width - half) / w_full, 1.0f);
   add(Layer::kPill, left + width - half, top, left + width, top + h, (w_full - half) / w_full, 1.0f, 1.0f);
-  add(Layer::kBadge, left, top, left + h, top + h, 0.0f, 1.0f, 1.0f);
+  const float badge_x = left + float(layers.badge_x), badge_y = top + float(layers.badge_y);
+  add(Layer::kBadge, badge_x, badge_y, badge_x + float(layers.badge.width), badge_y + float(layers.badge.height), 0.0f,
+      1.0f, 1.0f);
+  if (style.mark) return n;
 
   // The badge's centre: which glyph, and how far it is turned.
   int shown = 0;

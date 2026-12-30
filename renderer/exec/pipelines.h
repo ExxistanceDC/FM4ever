@@ -213,6 +213,11 @@ class Pipelines {
                        const rex::graphics::RegisterFile& regs, bool motion = false,
                        bool depth_stencil_read_only = false, bool motion_opaque = false,
                        bool record = true);
+  // The pipeline Prepare would want for this draw, built ahead by a worker when no draw has needed it yet (nothing is
+  // waited for, nothing drawn): for a variant the executor knows a later frame will draw (a reversing lamp's copies,
+  // before any car reverses). It goes into the store at its first draw. Without workers it is built here. Draw thread.
+  void PrepareAhead(const ShaderSource& vertex_shader, const ShaderSource& pixel_shader,
+                    const rex::graphics::RegisterFile& regs);
 
   // Precompile. Records new keys (and their shaders) in `store` from now on, and takes the keys
   // stored so far: their shaders are analyzed now, their pipelines built by `threads` worker
@@ -360,6 +365,10 @@ class Pipelines {
                bool urgent = false, const std::vector<Entry*>& later = {});
   // A listed key's first draw: its shaders and key into the store.
   void RecordUse(Entry& entry);
+  // Prepare, and with `ahead` PrepareAhead: the key's entry queued rather than built or waited for.
+  DrawPipeline PrepareKey(const ShaderSource& vertex_shader, const ShaderSource& pixel_shader,
+                          const rex::graphics::RegisterFile& regs, bool motion, bool depth_stencil_read_only,
+                          bool motion_opaque, bool record, bool ahead);
   void StartWorkers();
   void WorkerMain();
   // The workers run below normal. While the draw thread waits for one to finish a

@@ -302,6 +302,8 @@ class Atlas:
         # registry paint_stripes "aa" (paint_stripe_coverage): (texel indices, alphas 1..255) drawn in place of the grown
         # opaque fill - the stripes' edges as coverage, as FM4's own striped bodies have them
         self.opaque_alpha = None
+        self.opaque_bands = OrderedDict()     # registry stripe_schemes "picture": {band: its triangles of self.opaque}
+        self.opaque_shares = None             # and their texels (stripe_picture_texels): (indices, each band's share, alphas)
         self.cols, self.grid = CELLS, (0, 0)  # the cell grid: cells per row, top-left corner (sheet texels)
         self.ext_size = size
         if not self.livery:
@@ -484,10 +486,11 @@ class Atlas:
         return (self.grid[0] * k + (i % self.cols) * self.cell * k, self.grid[1] * k + (i // self.cols) * self.cell * k,
                 self.cell * k)
 
-    def rgba(self, exterior=False, opaque=True, recolour=None):
+    def rgba(self, exterior=False, opaque=True, recolour=None, pair=None):
         """The sheet's RGBA bytes: interior_lod0's (size), or with `exterior` the outside's (ext_size; see the
         class).  opaque=False leaves Atlas.opaque out (the plain colours' body texture, STRIPE_LIVERY).  recolour:
-        (rgb, keys) - those pictures in that colour, their alpha kept (a factory colour's own sheet, DECAL_RECOLOUR_SHEETS)."""
+        (rgb, keys) - those pictures in that colour, their alpha kept (a factory colour's own sheet, DECAL_RECOLOUR_SHEETS).
+        pair: the stripes in another set of band colors (registry stripe_schemes "picture" "pairs")."""
         ext = exterior and self.livery
         size = self.ext_size if ext else self.size
         img = bytearray(bytes(PAINT) * (size * size)) if ext else bytearray(size * size * 4)
@@ -504,6 +507,9 @@ class Atlas:
             r, g, b = self.opaque_rgba[:3]
             for i, a in zip(idx, alpha):
                 img[4 * i:4 * i + 4] = bytes((r, g, b, a))
+        elif ext and opaque and self.opaque_shares is not None:
+            for i, px in stripe_picture_pixels(self, pair):
+                img[4 * i:4 * i + 4] = px
         elif ext and self.opaque and opaque:
             fill_opaque(img, size, self.opaque, self.opaque_rgba, self.opaque_grow)
         p = PICTURE_PAD
@@ -998,6 +1004,10 @@ def keep_stock_kits(kits):
 # views, the Top one the sheet's whole width: the build stopped "the livery layout leaves no room").  Unset, livery_area
 # as when the earlier ports were frozen
 LIVERY_EXACT = False
+# registry exterior_replace "data_livery": true - the paint's livery layout is the data's own ("LIV", per corner; NaN: no
+# livery), flat views at one scale as FM4's own cars have it, and the masks are made from the built car (liverymask.py), not
+# FM2023's: the source's paint left in the build gives no layout and its masks take no room on the sheet
+LIVERY_OWN = False
 
 # a car read from Forza Horizon 5 (build sets it): its wheels' `detail` metal is the hub cap's badge (wheel_material)
 FH5_WHEEL_DETAIL = False
@@ -1038,7 +1048,7 @@ def livery_area_exact(src, tris):
     its bounding box), then LIVERY_MARGIN wider all round."""
     g = SHEET // LIVERY_BLOCK
     area = bytearray(g * g)
-    for rel, data in modelbin.entries(str(src.zip), ("liverymasks/*",)):
+    for rel, data in () if LIVERY_OWN else modelbin.entries(str(src.zip), ("liverymasks/*",)):
         if not rel.lower().endswith(".swatchbin"):
             continue
         w, h, px = modelbin.swatch_rgba(data)
@@ -1095,7 +1105,7 @@ class Mat:
     material's library folder) and colour (sRGB: the tint parameter x the mean of the base-colour texture,
     in linear light), or None when the material has neither."""
     __slots__ = ("name", "base", "shader", "family", "colour", "eff", "off_paint", "outside", "wires", "clear", "tile",
-                 "relief")
+                 "relief", "picture", "grille_scale")
 
     def __init__(self, name, base="", shader="", family="standard", colour=None, eff=None):
         self.name, self.base, self.shader, self.family, self.colour = name, base, shader, family, colour
@@ -1105,7 +1115,9 @@ class Mat:
         self.wires = False                   # a defroster's wires as geometry (defrost_wires; Source.load)
         self.clear = False                   # a lower-detail decal left out of the models (outside_clear_decal)
         self.tile = False                    # a woven pattern as a repeating picture (registry fabric_tiles; tile_kind)
+        self.grille_scale = 1.0              # registry grille_scale: its repeats times this (Source.load, build_models)
         self.relief = False                  # a metal drawn on badge2 with its normal map's relief (registry relief_metals)
+        self.picture = None                  # a PNG under data\ on the outside sheet, UVs in .uv0 (exterior_replace classes "picture")
 
 
 def family_of(base, shader):
@@ -1279,6 +1291,60 @@ def _turn(v, a, s, c):
     return tuple(v[k] * c + x[k] * s + a[k] * d for k in range(3))
 
 
+def needle_insert(tris, piv, axis, cfg):
+    """Registry gauges "needle_insert" {"rgb": [r, g, b], "from", "to", "point" (fractions of the needle's length from its
+    pivot), "width_m"}: a colored strip down the middle of a needle's white blade, pointed toward the tip, cut into the
+    blade's own faces (no second layer over them).  Returns [(Tri, in the strip)] of the white triangles `tris`."""
+    pts = [p for t in tris for p in t.p]
+    far = max(math.dist(p, piv) for p in pts)
+    ends = [p for p in pts if math.dist(p, piv) > far - 0.0005]
+    d = vsub(tuple(sum(p[k] for p in ends) / len(ends) for k in range(3)), piv)
+    along = norm(tuple(d[k] - axis[k] * dot(d, axis) for k in range(3)))
+    side = cross(axis, along)
+    length, hw = max(dot(vsub(p, piv), along) for p in pts), cfg["width_m"] / 2
+    r0, r1, r2 = (cfg[k] * length for k in ("from", "to", "point"))
+    lines = [(1.0, 0.0, -r0), (0.0, 1.0, hw), (0.0, -1.0, hw), (-hw, r1 - r2, hw * r2), (-hw, r2 - r1, hw * r2)]
+
+    def made(poly, t):
+        out = []
+        for k in range(1, len(poly) - 1):
+            c = (poly[0], poly[k], poly[k + 1])
+            g = Tri(tuple(v[0] for v in c), t.src, tuple(v[2] for v in c) if t.ao else None)
+            if g.fn is not None and g.area > 1e-12:
+                g.n = [v[1] for v in c]
+                out.append(g)
+        return out
+    done = []
+    for t in tris:
+        poly = [(t.p[i], t.n[i], t.ao[i] if t.ao else None) for i in range(3)]
+        if dot(t.fn, axis) < 0.3:                   # the blade's sides stay whole
+            done.append((t, False))
+            continue
+        rest = []
+        for a, b, c in lines:                       # inside: a * along + b * across + c >= 0
+            keep, cut = [], []
+            for u, v in zip(poly, poly[1:] + poly[:1]):
+                fu, fv = (a * dot(vsub(q[0], piv), along) + b * dot(vsub(q[0], piv), side) + c for q in (u, v))
+                (keep if fu >= 0 else cut).append(u)
+                if (fu >= 0) != (fv >= 0):
+                    x = fu / (fu - fv)
+                    m = (tuple(u[0][k] + (v[0][k] - u[0][k]) * x for k in range(3)),
+                         norm(tuple(u[1][k] + (v[1][k] - u[1][k]) * x for k in range(3))),
+                         u[2] + (v[2] - u[2]) * x if t.ao else None)
+                    keep.append(m)
+                    cut.append(m)
+            if len(cut) > 2:
+                rest.append(cut)
+            poly = keep
+            if len(poly) < 3:
+                break
+        if len(poly) < 3:
+            done.append((t, False))                 # clear of the strip: the triangle as it was
+            continue
+        done += [(g, False) for q in rest for g in made(q, t)] + [(g, True) for g in made(poly, t)]
+    return done
+
+
 def needle_parts(src, gauges, eye, pieces, report):
     """FM4's moving needles from the source's needle meshes (Source.needles, by bone): per registry gauge
     (GAUGE_RECORDS name: {"bone", "sweep_deg", "ticks"}) the parts <prefix>_min / _mid / _max at 0, half and
@@ -1305,11 +1371,16 @@ def needle_parts(src, gauges, eye, pieces, report):
         # "rest_deg": a needle the source rests mid-scale (a fuel needle at about half a tank) is turned back
         # that far (anticlockwise as the driver sees it) to the scale's start before the sweep
         rest = math.radians(g["rest_deg"]) if g.get("rest_deg") else None
+        faces = [(t, False) for t in nd["tris"]]
+        if g.get("needle_insert"):
+            white = [t for t in nd["tris"] if min(t.src.colour or (230, 230, 230)) > 200]
+            faces = [(t, False) for t in nd["tris"] if min(t.src.colour or (230, 230, 230)) <= 200] + \
+                needle_insert(white, piv, axis, g["needle_insert"])
         for suf, f in zip(NEEDLE_SUFFIXES, (0.0, 0.5, 1.0)):
             s, c = math.sin(-f * sweep), math.cos(-f * sweep)
             if rest is not None:
                 s, c = math.sin(rest - f * sweep), math.cos(rest - f * sweep)
-            for i, t in enumerate(nd["tris"]):
+            for i, (t, strip) in enumerate(faces):
                 g2 = Tri(tuple(tuple(piv[k] + q[k] for k in range(3)) for q in (_turn(vsub(p, piv), axis, s, c)
                                                                                    for p in t.p)), t.src, t.ao)
                 g2.n = [_turn(n, axis, s, c) for n in t.n]
@@ -1318,6 +1389,8 @@ def needle_parts(src, gauges, eye, pieces, report):
                     mat, sw = cockpit_material(t.src) or ("metal", (120, 120, 120, 55))
                 else:
                     mat, sw = "gauge_needle", tuple(t.src.colour or (230, 230, 230)) + (0,)
+                    if strip:
+                        sw = tuple(g["needle_insert"]["rgb"]) + (0,)
                 pieces.add(prefix + suf, mat, sw, ("needle", name, suf), [0], g2)
         recs[name] = (piv, axis, sweep)
         tip = max(pts, key=lambda p: dot(vsub(p, piv), vsub(p, piv)))
@@ -1635,6 +1708,19 @@ STRIPE_OFF_SHARED = False
 # tint. The live texture swap ran a colour behind; fixed in stripe_fix.cpp the same day
 STRIPE_PLAIN_TEXTURE = "nodamage_nostripe.tga"
 STRIPE_SCHEME_CELL = (128, 128, 128, 255)   # the cell's own colour: every factory colour lays its stripe over it
+# registry stripe_schemes "picture": {"colors": [{"from": [r, g, b], "rgb": [r, g, b]}, ...], "line_rgb": [r, g, b], "pairs": {...}, "on": {...}} - stripes
+# of more than one color: the stripe meshes (carpaint_livery.materialbin) show a picture of the car's own
+# (PARAM_STRIPE_PICTURE), a color a band.  FM4's stripe tint is one color for every opaque texel, but without a
+# StripeColors row the sheet's opaque texels keep their own colors (sub_82415D80, stripe_fix.cpp): each stripe triangle's
+# texels take the picture's color at the triangle's centre ("from", the nearest) in FM4's value ("rgb"), and a scheme whose
+# livery slot is the car's own livery material gets no StripeColors row.  "line_rgb": the stripe line on the paint shop's
+# swatch (Combo_Colors_Exceptions).  "pairs": {key: {"colors": [[r, g, b], ...], "line_rgb": [r, g, b]}} - other sets of band
+# colors, in the order of "colors": each set a paint uses is an outside sheet of its own, nodamage_<key>(_lod0).xds, its
+# factory colors' Combo_Colors.BaseTexture (FM4 loads the chosen color's sheet alone; damage.tga stays shared).  "on": {paint
+# name: key or [keys]} ("own": the set in "colors") - those paints of the car's own list offered with each set, then plain;
+# colours_extra "stripe_pair": key gives an added color one.  Unset, one tint a color as before
+STRIPE_PICTURE = None
+PARAM_STRIPE_PICTURE = 0xBCAB0B74
 # registry "paint_stripes": factory stripes with no meshes of their own (a car built from another model, a manual car):
 # opaque texels on the outside sheet at the paint's own livery-layout UVs under the stripes' plan (paint_stripe_tris), in
 # the colour of colour 1's stripe ("cell": what a car with no StripeColors row shows, AI cars on their own paints), tinted
@@ -1917,6 +2003,8 @@ class TexCache:
         key = game_path.lower()
         if key not in self.got and key.startswith(DIAL_FACE_TAG):
             self.got[key] = dial_face_picture(self.get(game_path[len(DIAL_FACE_TAG):]))
+        if key not in self.got and key.startswith(DIAL_RECOLOR_TAG):
+            self.got[key] = dial_recolor_picture(self.get(game_path[len(DIAL_RECOLOR_TAG):]))
         if key not in self.got and key.startswith(DIAL_DARK_TAG):
             src = self.get(game_path[len(DIAL_DARK_TAG):])
             self.got[key] = (src[0], src[1], bytes(len(src[2]))) if src else None
@@ -1943,10 +2031,61 @@ class TexCache:
 # channel / 255: the face colour x (1 - a) + E; inside a region with "ink", the emissive's white marks (every channel
 # over half the brightest) take the ink colour instead: face x (1 - a) + ink x a (dark numerals on a light face).  Boxes in
 # sheet fractions, the first region holding a texel wins.  Unset, the faces are base + emissive, as on the frozen cars.
-# {"base_only": true} instead: the base colour sheet alone (decal_style), no emissive
+# {"base_only": true} instead: the base colour sheet alone (decal_style), no emissive.  With it "recolor": {"face": [r, g, b]
+# (the printed face's color on the sheet), "to": [r, g, b], "circle": [u, v, r] (the face's disc, sheet fractions), "marks":
+# [{"from": [r, g, b], "to": [r, g, b], "box": [u0, v0, u1, v1] optional}, ...]} - the face in another color and its marks in
+# theirs (dial_recolor_picture)
 DIAL_FACES = None
 DIAL_FACE_TAG = "dialface:"
 DIAL_DARK_TAG = "dialdark:"
+DIAL_RECOLOR_TAG = "dialrecolor:"
+
+
+def dial_recolor_picture(src):
+    """(w, h, RGBA bytes): a printed dial sheet with DIAL_FACES["recolor"]'s colors.  Each texel is read as a sum of the face's
+    color and a mark's (the first mark whose box holds it), the rest black: a x face + b x mark (least squares, a and b at
+    least 0), and written as the same shares of the new colors, so the marks' and the rim's soft edges stay soft.  Outside
+    the disc only the face's share changes (its soft rim), the marks there keep their color (the ring's white ticks)."""
+    if not src:
+        return None
+    import numpy as np
+    w, h, px = src
+    cfg = DIAL_FACES["recolor"]
+    c = np.frombuffer(bytes(px), np.uint8).reshape(h, w, 4)[:, :, :3].astype(np.float64)
+    ys, xs = np.mgrid[0:h, 0:w]
+    u, v = (xs + 0.5) / w, (ys + 0.5) / h
+    cu, cv, cr = cfg["circle"]
+    inside = np.hypot(u - cu, v - cv) <= cr
+    face, to = np.array(cfg["face"], float), np.array(cfg["to"], float)
+    # outside the disc: the face's soft rim (what is redder, or whatever the face is, than grey)
+    k = int(face.argmax())
+    share = np.clip((c[..., k] - np.delete(c, k, axis=2).max(axis=2)) / max(1.0, face[k] - np.delete(face, k).max()), 0.0, 1.0)
+    if any(not any(mk["from"]) for mk in cfg["marks"]):
+        # a face of two strong channels (yellow) with black marks: its rim by its color's direction off grey, as the largest
+        # channel alone stands too little over the next to tell it from a warm grey ring
+        fc = face - face.mean()
+        share = np.clip((c - c.mean(axis=2, keepdims=True)) @ fc / (fc @ fc), 0.0, 1.0)
+    out, done = c + share[..., None] * (to - face), np.zeros((h, w), bool)
+    for mk in cfg["marks"]:
+        u0, v0, u1, v1 = mk.get("box", (0.0, 0.0, 1.0, 1.0))
+        here = (u >= u0) & (u < u1) & (v >= v0) & (v < v1) & ~done
+        done |= here
+        mark, mark_to = np.array(mk["from"], float), np.array(mk["to"], float)
+        ff, mm, fm = face @ face, mark @ mark, face @ mark
+        if mm == 0:                     # black marks ("from" [0, 0, 0]): what the face does not cover
+            a = np.clip(c @ face / ff, 0.0, 1.0)
+            out = np.where((here & inside)[..., None], a[..., None] * to + (1.0 - a[..., None]) * mark_to, out)
+            continue
+        det = ff * mm - fm * fm
+        cf, cm = c @ face, c @ mark
+        a, b = (cf * mm - cm * fm) / det, (cm * ff - cf * fm) / det
+        a, b = np.where(b < 0, np.maximum(0.0, cf / ff), a), np.where(a < 0, np.maximum(0.0, cm / mm), b)
+        a, b = np.clip(a, 0.0, 1.0), np.clip(b, 0.0, 1.0)
+        new = a[..., None] * to + b[..., None] * mark_to
+        out = np.where((here & inside)[..., None], new, out)
+    rgba = np.dstack([np.clip(np.rint(out), 0, 255).astype(np.uint8), np.full((h, w), 255, np.uint8)])
+    return w, h, rgba.tobytes()
+
 
 
 def dial_face_picture(src):
@@ -2021,7 +2160,8 @@ def decal_style(mat, kind):
         if DIAL_FACES and emis and DIAL_FACES.get("base_only"):
             # registry dial_faces {"base_only": true}: FM2023's base colour sheet alone (a printed face, dark numerals on a
             # light dial, that base + emissive washed out: white numerals added over it), the emissive picture black
-            return ("gauge", base, None, DIAL_DARK_TAG + emis, (1.0, 1.0, 1.0), False)
+            return ("gauge", (DIAL_RECOLOR_TAG if DIAL_FACES.get("recolor") else "") + base, None, DIAL_DARK_TAG + emis,
+                    (1.0, 1.0, 1.0), False)
         if DIAL_FACES and emis:
             # registry dial_faces: the dial drawn from its emissive picture over the configured faces (dial_face_picture),
             # with a black emissive so the bake's base + emissive is that picture alone
@@ -2295,6 +2435,67 @@ def defrost_bands(tex, mat):
     if not bands:
         raise ConvError(f"defroster {mat.name}: no wires in its picture")
     return bands
+
+
+def defrost_rects(tex, mat):
+    """[(u0, u1, v0, v1)] of the heater drawn once over the whole pane (a picture whose wires stop short of its sides,
+    joined by upright bars): one box per run of a wire's rows and per run of a bar's columns, in the picture's 0..1.
+    None for a picture of even wires only (defrost_bands reads it)."""
+    v = mat.eff.get(PARAM_ALPHA_TEXTURE, (None, None))
+    got = tex.get(v[1]) if v[0] == 6 else None
+    if got is None:
+        raise ConvError(f"defroster {mat.name}: no wire picture ({v[1]})")
+    w, h, px = got
+    on = [[px[(y * w + x) * 4] >= 128 for x in range(w)] for y in range(h)]
+    red = [[px[(y * w + x) * 4] / 255.0 for x in range(w)] for y in range(h)]
+    if not any(sum(r) / w > DEFROST_ROW and max(r) - min(r) > DEFROST_EVEN for r in red):
+        return None                     # defrost_bands takes it (it stops on exactly the pictures cut here)
+
+    def runs(line, least):
+        out, i = [], 0
+        while i < len(line):
+            if not line[i]:
+                i += 1
+                continue
+            j = i
+            while j < len(line) and line[j]:
+                j += 1
+            if j - i >= least:
+                out.append((i, j))
+            i = j
+        return out
+
+    def boxes(lines, least):            # runs of `least` or more on neighbouring lines with the same ends: one box
+        done, live = [], {}
+        for k, line in enumerate(lines + [[False] * len(lines[0])]):
+            now = set(runs(line, least))
+            for r in [r for r in live if r not in now]:
+                done.append((r[0], r[1], live.pop(r), k))
+            for r in now:
+                live.setdefault(r, k)
+        return done
+    out = [(a / w, b / w, c / h, d / h) for a, b, c, d in boxes(on, w // 16)]
+    for a, b, c, d in boxes([[on[y][x] for y in range(h)] for x in range(w)], h // 16):
+        out.append((c / w, d / w, a / h, b / h))
+    if not out:
+        raise ConvError(f"defroster {mat.name}: no wires in its picture")
+    return out
+
+
+def defrost_boxes(tris, rects, src):
+    """[Tri] of material src: defrost_rects' boxes cut out of a defroster's triangles (each repeat of the picture)."""
+    out = []
+    for t in tris:
+        us, vs = [q[0] for q in t.uv0], [q[1] for q in t.uv0]
+        for i in range(math.floor(min(us)), math.ceil(max(us))):
+            for k in range(math.floor(min(vs)), math.ceil(max(vs))):
+                for u0, u1, v0, v1 in rects:
+                    if i + u1 <= min(us) or i + u0 >= max(us) or k + v1 <= min(vs) or k + v0 >= max(vs):
+                        continue
+                    for g in clip_uv(t, ((0, i + u0, 1), (0, i + u1, -1), (1, k + v0, 1), (1, k + v1, -1)), src):
+                        g.uv0 = None
+                        out.append(g)
+    return out
 
 
 def defrost_wires(tris, bands, src, drop_ends=False):
@@ -3799,10 +4000,24 @@ class Source:
         self.report = report
         self.part_map = {**PARTS, **car.get("part_map", {})}
         self.floor_clear = bool(car.get("floor_clear_wheels"))
+        # registry "cockpit_seen_skip" [[x0, y0, z0, x1, y1, z1], ...] model space, |x|: outside faces in these boxes get no
+        # copy in the cockpit file and its trims none in
+        # the cabin shell (a window frame's own edges, thin lines in the air beside the cabin's pillar)
+        self.seen_skip = [tuple(float(v) for v in b) for b in car.get("cockpit_seen_skip", ())]
+        # registry "cockpit_shell_skip": more such boxes for the cabin shell alone; "cockpit_seen_keep": material names whose faces
+        # are copied there all the same (a dark piece of the car's own that closes a corner seen from inside)
+        self.shell_skip = [tuple(float(v) for v in b) for b in car.get("cockpit_shell_skip", ())]
+        self.seen_keep = set(car.get("cockpit_seen_keep", ()))
+        # registry "cockpit_never" [material names]: no copy of these in the cockpit file at all (the black borders and seals
+        # round the windows: FM2023's own face outside only, and the glass goes on under them)
+        self.seen_never = set(car.get("cockpit_never", ()))
         self.floor_footprint = bool(car.get("floor_footprint"))      # floor_footprint
         self.brake_badge_fit = bool(car.get("brake_badge_fit"))      # fit_badge_ink
         self.solid_grilles = bool(car.get("solid_grilles"))          # grille_solid, GRILLE_BACKING
         self.angle_normals = bool(car.get("angle_normals"))          # smooth_normals_subset
+        self.shell_no_undersides = bool(car.get("shell_no_undersides"))      # the cabin shell (build_models)
+        # registry lights_full: lights_lod0 at the outside sheet's full size, not SHEET (a car whose lamps are pictures)
+        self.lights_full = bool(car.get("lights_full"))
         # SOURCE_FIRST: FM2023's own vertex normals on the car's own files (source_mesh_normals; build sets it, FM2023 only)
         self.source_normals = False
         # SOURCE_FIRST: the driver's hip from the skeleton's anchor_butt (driver_controls; build sets it)
@@ -3915,6 +4130,12 @@ class Source:
         self.slod_patches = {k.lower(): v for k, v in (car.get("slod_patches") or {}).items()}   # slod_patch_region
         self.grille_planar = {n.lower() for n in car.get("grille_planar", [])}                    # build_models grilles
         self.grille_materials = {n.lower() for n in car.get("grille_materials", [])}              # Source.load
+        # registry grille_scale {"file:material": factor}: that grille's repeats a UV unit times the factor (over 1 = smaller
+        # cells), on whichever UV set it is read: a mesh whose size in FM2023's data is not the real car's.  Two factors
+        # [u, v]: FM2023's U and V apart - a honeycomb picture of two cells (ptn_grillhexagon_005, twice as wide as high)
+        # against the four of FM4's.  A grille without a mapping of its own here (box-projected) takes it on its density
+        self.grille_scale = {n.lower(): tuple(float(x) for x in v) if isinstance(v, (list, tuple)) else float(v)
+                             for n, v in (car.get("grille_scale") or {}).items()}
 
         # registry "defrost_wires" (default true): the rear-window defroster as wire geometry (defrost_wires);
         # false leaves it out. The 2023 Lotus Emira's, then the 2016 NSX's and the 2015 Cayman GTS's at the
@@ -3939,6 +4160,12 @@ class Source:
         self.wheel_mount_depth = car.get("wheel_mount_depth_m")               # build_wheel xmap
         self.wheel_nut_flush = bool(car.get("wheel_nut_flush"))               # build_wheel nut_meshes
         self.grille_backing = {f.lower() for f in car.get("grille_backing", [])}   # build_models, solid_grilles
+        self.damage_parts = set(car.get("damage_parts", ()))        # registry: these dent though their name says a moving piece (make_part)
+        self.dent_cuts = car.get("dent_cuts", ())                   # build_models, dent_cuts
+        # registry "scuffs": "fm4" - the damaged sheet's paint in FM4's own style (damage_sheet_fm4); unset: damage_sheet
+        self.scuffs = car.get("scuffs")
+        if self.scuffs not in (None, "fm4"):
+            raise ConvError(f"registry scuffs: \"fm4\" or nothing, not {self.scuffs!r}")
         self.brakes_inboard = float(car.get("brakes_inboard_m", 0.0))         # build_brakes, build_wheel
         # registry "wheel_rear": {"mount_depth_m": the rear wheel's hub plane behind its outer face, "brakes_inboard_m": the
         # rear corners' own brakes_inboard_m} - the source's rear wheel (*wheelLR) built as a model of its own, FM4's
@@ -4028,6 +4255,13 @@ class Source:
         self.axles = (fa, ra, fy, ry, how)
         self.dz = None
         self.dy = None
+
+    def seen_skipped(self, c, name="", shell=False):
+        """a point (model space) in one of the registry's cockpit_seen_skip boxes (or, for the shell, cockpit_shell_skip)"""
+        if name in self.seen_never:
+            return True
+        return name not in self.seen_keep and any(b[0] <= abs(c[0]) <= b[3] and b[1] <= c[1] <= b[4] and b[2] <= c[2] <= b[5]
+                                                  for b in self.seen_skip + (self.shell_skip if shell else []))
 
     def place(self, donor_axle_mid_model_z, donor_wheel_y):
         """FM2023 (front +z) -> FM4 model space (front -z): x kept, z mirrored, the axle midpoint and the
@@ -4336,6 +4570,12 @@ class Source:
                     if outside_label(m):
                         mats[mid] = Mat(m.name, m.base, m.shader, m.family, m.colour, m.eff)
                         mats[mid].outside = True
+            if STRIPE_PICTURE and not interior:
+                # registry stripe_schemes "picture": the stripes' material (its own shader, not the paint's) as paint
+                for mid, m in list(mats.items()):
+                    if (m.name.lower() in STRIPE_MATERIALS and
+                            m.eff.get(PARAM_STRIPE_PICTURE, (None,))[0] == 6):
+                        mats[mid] = Mat(m.name, m.base, m.shader, "paint", m.colour, m.eff)
             if self.grille_materials:
                 # registry grille_materials ["file:material"]: a grille FM2023 draws on another base material (the V12
                 # hypercar's rear mesh panels, detail_ch1 with ptn_grillhexagon_019's alpha: as `standard` they drew as solid
@@ -4343,6 +4583,11 @@ class Source:
                 for mid, m in list(mats.items()):
                     if f"{base}:{m.name}".lower() in self.grille_materials:
                         mats[mid] = Mat(m.name, m.base, m.shader, "grille", m.colour, m.eff)
+            if self.grille_scale:
+                for mid, m in list(mats.items()):
+                    if f"{base}:{m.name}".lower() in self.grille_scale and m.family == "grille":
+                        mats[mid] = Mat(m.name, m.base, m.shader, m.family, m.colour, m.eff)
+                        mats[mid].grille_scale = self.grille_scale[f"{base}:{m.name}".lower()]
             if self.relief_keys and not interior:
                 # registry relief_metals ["file:material"]: a metal whose pattern is only in its normal map, drawn on badge2
                 # (relief_metal_parts; its UV0 read below)
@@ -4434,7 +4679,9 @@ class Source:
                               or (interior and (decal_kind(mat) or tile_kind(mat)))
                               or (interior and (base, mat.name.lower()) in self.fabric_tile_keys)
                               or badge_decal(mat) or mat.outside or wires or mat.relief
-                              or (base, mat.name.lower()) in self.edit_uv_keys else None)
+                              or (base, mat.name.lower()) in self.edit_uv_keys
+                              or (STRIPE_PICTURE and mat.family == "paint" and mat.name.lower() in STRIPE_MATERIALS
+                                  and PARAM_STRIPE_PICTURE in mat.eff) else None)
                 if mat.family == "grille":
                     # a grille_materials grille is a detail material: its pattern repeats over UV0 (the V12
                     # hypercar's rear panels: UV0 -4.8..5.0, set 1 0.16..1.94 - one hexagon across a panel on set 1)
@@ -4516,11 +4763,19 @@ class Source:
                         tex = TexCache(self.lib, self.zip)
                     wm = Mat(mat.name, mat.base, mat.shader, mat.family, mat.colour, mat.eff)
                     wm.wires = True
-                    bands = defrost_bands(tex, mat)
-                    tris = defrost_wires(tris, bands, wm, self.defrost_drop_ends)
-                    self.report["defroster wires"] = (
-                        f"{base} {m['name']}: {len(tris)} triangles, {len(bands)} wire(s) a repeat of its picture, "
-                        + ", ".join(f"v {b0:.3f}..{b1:.3f}" for b0, b1 in bands))
+                    rects = defrost_rects(tex, mat)
+                    if rects:
+                        tris = defrost_boxes(tris, rects, wm)
+                        self.report["defroster wires"] = (
+                            f"{base} {m['name']}: {len(tris)} triangles, a picture of the whole pane: "
+                            f"{sum(b - a >= d - c for a, b, c, d in rects)} wires and "
+                            f"{sum(b - a < d - c for a, b, c, d in rects)} upright bars")
+                    else:
+                        bands = defrost_bands(tex, mat)
+                        tris = defrost_wires(tris, bands, wm, self.defrost_drop_ends)
+                        self.report["defroster wires"] = (
+                            f"{base} {m['name']}: {len(tris)} triangles, {len(bands)} wire(s) a repeat of its picture, "
+                            + ", ".join(f"v {b0:.3f}..{b1:.3f}" for b0, b1 in bands))
                 if needle:
                     # a needle is modelled about its bone (fm2023-car-formats.md, "Bones"): the bone's origin is the
                     # pivot, its rows the local axes in the car's space (row-vector matrices); FM4 space as the
@@ -6319,6 +6574,9 @@ def closest_on_triangle(p, a, b, c):
         return b
     vc = d1 * d4 - d3 * d2
     if vc <= 0 and d1 >= 0 and d3 <= 0:
+        if d1 == d3:                # a and b are one point (a collapsed triangle in a calliper): the edge a-c
+            t = min(1.0, max(0.0, d2 / dot(ac, ac))) if dot(ac, ac) else 0.0
+            return tuple(a[k] + t * ac[k] for k in range(3))
         v = d1 / (d1 - d3)
         return tuple(a[k] + v * ab[k] for k in range(3))
     cp = vsub(p, c)
@@ -6820,6 +7078,7 @@ EXT_PIECE_MAJORITY = 3000        # pieces of fewer triangles take one FM4 part (
 EXT_LIVERY_FAR = 0.02            # metres: a paint triangle farther than this from the source's paint (a shape the source
                                  # lacks: the lid over an intake grille, a wing of another form) takes a region layout
 EXT_LIVERY_RING = 0.12           # metres: the source paint round such a region that chooses and fits its layout
+EXT_CABIN_MIDDLE = (0.0, 0.75, -0.3)   # a point inside the cabin (source car space): a pane's outer skin faces away from it
 EXT_CREASE_DEG = 30.0            # the new faces' normals: smoothed over faces within this angle, area-weighted
                                  # (a coarse model's big panel faces keep their own normal; at 40 degrees,
                                  # angle-weighted, half the big faces of the rear bumper bent over 10 degrees
@@ -7365,8 +7624,10 @@ def _ext_panel_edits(spec, P, K, piece, kinds, lvl, stats, lens_ref=None, graft_
         m = _ext_groove(P2, K2, kinds, e) & np.isnan(ao2)
         ao2[m] = float(e["ao"])
         stats[f"shut-line groove faces shaded (LOD{lvl})"] += int(m.sum())
-    if lvl == 0:
-        for e in spec.get("vertex_moves", ()):
+    for e in spec.get("vertex_moves", ()):
+        if "box" in e:
+            P2 = _ext_box_move(P2, K2, kinds, e, lvl, stats)
+        elif lvl == 0:
             P2 = _ext_vertex_moves(P2, e, stats)
     if graft_ref and lvl == 0:
         P2, K2, piece2, ao2 = _ext_graft(P2, K2, piece2, ao2, kinds, graft_ref, stats)
@@ -7396,6 +7657,24 @@ def _ext_vertex_moves(P, e, stats):
             biggest = max(biggest, float(np.linalg.norm(b - a)))
     stats[f"vertex_moves {e.get('name', '')}".rstrip() + " (LOD0)"] = f"{n} vertices moved, largest {biggest * 1000:.1f} mm"
     return flat.reshape(P.shape)
+
+
+def _ext_box_move(P, K, kinds, e, lvl, stats):
+    """Registry exterior_replace "vertex_moves" with a box: {"name", "box": [x0, y0, z0, x1, y1, z1], "kinds": [...], "offset":
+    [dx, dy, dz], "levels": [1, 2, ...]} (the other model's faces, source car space): every face of those kinds wholly inside the
+    box moved as one, on the levels named.  For a small part on the simplified levels, whose corners are not level 0's (the
+    2014 coupe's number plate: the recess behind it cut through its top edge)."""
+    import numpy as np
+    if lvl not in e["levels"]:
+        return P
+    b, k = np.array(e["box"], float), [kinds.index(x) for x in e["kinds"] if x in kinds]
+    m = np.isin(K, k) & (P >= b[:3]).all((1, 2)) & (P <= b[3:]).all((1, 2))
+    if not m.any():
+        raise ConvError(f"registry exterior_replace vertex_moves {e.get('name', '')}: no face in its box on LOD{lvl}")
+    P = P.copy()
+    P[m] += np.array(e["offset"], float)
+    stats[f"vertex_moves {e.get('name', '')}".rstrip() + f" (LOD{lvl})"] = f"{int(m.sum())} faces moved"
+    return P
 
 
 def _ext_lens_ref(src, cfg, file_maps=None):
@@ -7652,7 +7931,8 @@ def _ext_graft(P, K, piece, ao, kinds, gref, stats):
         dv = depth(V3)
         near = (rv < at(r_O, tv) + e.get("reach_mm", 30) / 1000 * 0.8) & (np.abs(dv) < 0.06)
         off = near & (np.abs(dv) > 0.0015) & np.repeat(paint, 3)
-        r_own = outline(rv[off], tv[off]) if off.sum() > 20 else np.zeros(NB)
+        # ("plain": true - the data's door has no recess of its own, nothing to clear)
+        r_own = outline(rv[off], tv[off]) if off.sum() > 20 and not e.get("plain") else np.zeros(NB)
         r_O2 = smooth(np.maximum(r_O + e.get("strip_mm", 3.0) / 1000, r_own + 0.0015), 3)
         stats[f"recess graft {e['door']}: outlines"] = (
             f"O {r_O.min() * 1000:.0f}..{r_O.max() * 1000:.0f} mm, the strip {(r_O2 - r_O).min() * 1000:.1f}.."
@@ -7746,7 +8026,12 @@ def _ext_graft(P, K, piece, ao, kinds, gref, stats):
             k = int(np.argmin(th_))
             L, th_ = np.roll(L, -k, 0), np.unwrap(np.roll(th_, -k))
             if (np.diff(th_) < -1e-9).any():
-                raise ConvError(f"registry exterior_replace recess_graft {e['door']}: a cut edge turns back")
+                # (a cut through small triangles may step back a little where it runs almost radially: the strip's match
+                # goes by the angle reached so far)
+                if (np.diff(th_) < -math.radians(4)).any():
+                    raise ConvError(f"registry exterior_replace recess_graft {e['door']}: a cut edge turns back "
+                                    f"{math.degrees(-np.diff(th_).min()):.1f} degrees")
+                th_ = np.maximum.accumulate(th_)
             return L, th_
         (Li, ti), (Lo, to) = ordered(Li), ordered(Lo)
         ti, to = ti - ti[0], to - ti[0]                      # both from the inner loop's first angle
@@ -7789,6 +8074,42 @@ def _ext_graft(P, K, piece, ao, kinds, gref, stats):
         ao = np.concatenate([ao, np.full(len(Fd) + len(Hh) + len(S3), np.nan)])
         conv_P, conv_K, conv_pc, conv_ao = [P], [K], [piece], [ao]
     return P, K, piece, ao
+
+
+def _ext_graft_normals(P, paint, given, stats, reach=0.012, agree_deg=12.0):
+    """"data_normals" beside a "recess_graft": the paint faces it cut or laid in have no normals of the data; where all three
+    corners lie within reach of data corners whose normals agree with the face's own, they take the nearest one's, so the
+    door shades as one surface round the handle.  Returns {face key: its corners' normals}."""
+    import numpy as np
+    keys = np.round(P * 1e5).astype(int).reshape(len(P), -1)
+    todo = [i for i in np.nonzero(paint)[0] if tuple(keys[i].tolist()) not in given]
+    if not todo:
+        return {}
+    kc = np.array(list(given), float).reshape(-1, 3) / 1e5
+    kn = np.array(list(given.values()), float).reshape(-1, 3)
+    grid = defaultdict(list)
+    for j, c in enumerate(np.floor(kc / reach).astype(int).tolist()):
+        grid[tuple(c)].append(j)
+    out, least = {}, math.cos(math.radians(agree_deg))
+    for i in todo:
+        fn = np.cross(P[i][1] - P[i][0], P[i][2] - P[i][0])
+        fn = fn / (np.linalg.norm(fn) + 1e-20)
+        ns = []
+        for p in P[i]:
+            c = np.floor(p / reach).astype(int)
+            js = [j for a in (-1, 0, 1) for b in (-1, 0, 1) for d in (-1, 0, 1)
+                  for j in grid.get((c[0] + a, c[1] + b, c[2] + d), ())]
+            js = [j for j in js if kn[j] @ fn > least]
+            if not js:
+                break
+            dd = np.linalg.norm(kc[js] - p, axis=1)
+            if dd.min() > reach:
+                break
+            ns.append(kn[js[int(dd.argmin())]])
+        if len(ns) == 3:
+            out[tuple(keys[i].tolist())] = np.array(ns)
+    stats["faces at a recess graft shaded from the data's normals beside them"] = len(out)
+    return out
 
 
 def _ext_close_t_junctions(F, pc, aa, sv, side):
@@ -8688,6 +9009,438 @@ def add_paint_band(src, cfg, report):
                             ", ".join(f"{k} LOD{l} {v}" for (k, l), v in sorted(n.items())))
 
 
+def _ext_edge_normals(group, own, crease):
+    """exterior_replace smooth_normals "edges": the normals of `own` by hard and soft edges, as modeling programs draw them:
+    an edge folding over `crease` degrees is hard, and a corner takes the corner-angle-weighted mean of the faces round it
+    reached without crossing one.  Where a fold passes the limit along a strip the two shadings meet at a shared corner and
+    fade over one face; deciding face by face (smooth_normals_subset) flips single triangles there (a window trim's
+    lower edge read as a dark, uneven line dipping into the glass)."""
+    lim = math.cos(math.radians(crease))
+    near = {_key(p) for t in own for p in t.p}
+    at = defaultdict(list)                         # welded corner -> (face, its corner)
+    for t in group:
+        if t.fn is None:
+            continue
+        for c in range(3):
+            k = _key(t.p[c])
+            if k in near:
+                at[k].append((t, c))
+
+    def angle(t, c):
+        a, b = norm(vsub(t.p[(c + 1) % 3], t.p[c])), norm(vsub(t.p[(c + 2) % 3], t.p[c]))
+        return math.acos(max(-1.0, min(1.0, dot(a, b)))) if a and b else 0.0
+    out = {}
+    for fans in at.values():
+        ways = defaultdict(list)                   # the edge's other end -> the fan's faces on it
+        for i, (t, c) in enumerate(fans):
+            for d in (1, 2):
+                ways[_key(t.p[(c + d) % 3])].append(i)
+        root = list(range(len(fans)))
+
+        def find(i):
+            while root[i] != i:
+                i = root[i]
+            return i
+        for ii in ways.values():
+            for a in range(len(ii)):
+                for b in range(a + 1, len(ii)):
+                    if dot(fans[ii[a]][0].fn, fans[ii[b]][0].fn) >= lim:
+                        root[find(ii[a])] = find(ii[b])
+        total = defaultdict(lambda: [0.0, 0.0, 0.0])
+        for i, (t, c) in enumerate(fans):
+            w, m = angle(t, c), total[find(i)]
+            for j in range(3):
+                m[j] += w * t.fn[j]
+        for i, (t, c) in enumerate(fans):
+            out[id(t), c] = norm(tuple(total[find(i)])) or t.fn
+    for t in own:
+        if t.fn is not None:
+            t.n = [out[id(t), c] for c in range(3)]
+
+
+def _ext_glass_normals(faces, points, normals, to_src, stats, exact=False):
+    """exterior_replace "glass_normals" [kinds]: a window's pane and the black border round it shade as one surface - each
+    corner takes the normal the exterior data gives its place (lodN.npz GP points / GN unit normals, source car space: one
+    smooth surface fitted per window), turned to the face's own side.  The downloaded model's border was only ever drawn
+    matte: its few long faces, smoothed as they are, bent the reflections where the glass runs into it.  A corner the data
+    does not hold (a lamp lens cut along its clear part's edge, lens_layout) takes the mean of the points within 8 mm, the
+    nearest counting most.  exact ("patch_normals": paint cut in the data, a fuel door's groove): such a corner keeps its own."""
+    def key(p):
+        return tuple(int(round(c * 1e4)) for c in p)
+    grid = defaultdict(list)
+    for i, p in enumerate(points.tolist()):
+        grid[key(p)].append((p, normals[i].tolist()))
+    wide = defaultdict(list)
+    for i, p in enumerate(points.tolist()):
+        wide[tuple(int(math.floor(c / 0.008)) for c in p)].append((p, normals[i].tolist()))
+    base = to_src((0.0, 0.0, 0.0))
+    left = between = 0
+    for t in faces:
+        fn = vsub(to_src(t.fn), base)
+        out = []
+        for c, p in enumerate(t.p):
+            q = to_src(p)
+            k = key(q)
+            near = [(sum((a - b) ** 2 for a, b in zip(q, g)), -abs(dot(n, fn)), n)
+                    for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)
+                    for g, n in grid.get((k[0] + dx, k[1] + dy, k[2] + dz), ())]
+            near = [e for e in near if e[0] < 4e-9]
+            if exact and not near:
+                out.append(t.n[c])
+                continue
+            if near:
+                n = min(near, key=lambda e: (round(e[0], 12), e[1]))[2]
+            else:
+                k = tuple(int(math.floor(v / 0.008)) for v in q)
+                m = [0.0, 0.0, 0.0]
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        for dz in (-1, 0, 1):
+                            for g, n in wide.get((k[0] + dx, k[1] + dy, k[2] + dz), ()):
+                                d2 = sum((a - b) ** 2 for a, b in zip(q, g))
+                                if d2 < 6.4e-5:
+                                    w = (1.0 - d2 / 6.4e-5) ** 2 / (d2 + 1e-7) * (1.0 if dot(n, fn) > 0 else -1.0)
+                                    m = [a + w * b for a, b in zip(m, n)]
+                n = norm(tuple(m))
+                if n is None:
+                    out.append(t.n[c])
+                    left += 1
+                    continue
+                between += 1
+            if dot(n, fn) < 0:
+                n = [-x for x in n]
+            if dot(n, fn) < 0.82:                      # over 35 degrees off: a lens's side wall, not the surface
+                out.append(t.n[c])
+                continue
+            # to_src is a rigid axis map (mirrored axes and a shift): its own inverse on directions
+            out.append(norm(vsub(to_src(tuple(n)), base)))
+        t.n = out
+    stats["cut paint faces shaded as uncut (patch_normals)" if exact else
+          "pane and border faces shaded by the window's own surface (glass_normals)"] += len(faces)
+    if between:
+        stats["corners between the data's points (glass_normals)"] += between
+    if left:
+        stats["pane and border corners without a data normal"] += left
+
+
+def _ext_seat_wires(src, cfg, faces, stats):
+    """Registry exterior_replace "seat_wires" {"file": the kept source file whose faces are a rear window's heater wires,
+    "kinds": [the other model's pane and its border], "depth": metres}: each wire laid that far under the new pane (its
+    nearest point there; the source's wires follow the source's own pane, a few mm to a cm away), its normals the pane's.
+    `faces`: those kinds' LOD0 outer faces.  A wire that runs past the border's edge is left out."""
+    base, depth = cfg["file"].lower(), float(cfg.get("depth", 0.001))
+    if base not in src.files or not faces:
+        raise ConvError(f"registry exterior_replace seat_wires: no {base} or no faces of {cfg['kinds']}")
+    near = _ExtNearest(faces)
+    part, interior, meshes = src.files[base]
+    out, moved, left = [], [], 0
+    for name, lv, tris in meshes:
+        ii, ww, _ = near.query([p for t in tris for p in t.p]) if tris else ((), (), ())
+        kept = []
+        for k, t in enumerate(tris):
+            pts, ns = [], []
+            for c in range(3):
+                q = 3 * k + c
+                if ii[q] < 0:
+                    break
+                g, w = faces[ii[q]], ww[q]
+                n = norm(tuple(sum(w[m] * g.n[m][j] for m in range(3)) for j in range(3))) if g.n else g.fn
+                on = tuple(sum(w[m] * g.p[m][j] for m in range(3)) for j in range(3))
+                off = vsub(t.p[c], on)
+                along = dot(off, n)
+                if math.dist(off, tuple(along * v for v in n)) > 0.002:        # beside the pane, not under it
+                    break
+                pts.append(tuple(on[j] - depth * n[j] for j in range(3)))
+                ns.append(n)
+                moved.append(abs(along + depth))
+            if len(pts) < 3:
+                left += 1
+                continue
+            g = Tri(tuple(pts), t.src, t.ao)
+            g.uv, g.uv0, g.uv1, g.liv, g.dmg, g.mat, g.swatch = t.uv, t.uv0, t.uv1, t.liv, t.dmg, t.mat, t.swatch
+            if g.fn is None:
+                continue
+            g.n = ns
+            kept.append(g)
+        out.append((name, lv, kept))
+    src.files[base] = (part, interior, out)
+    moved.sort()
+    stats[f"heater wires seated {depth * 1000:.1f} mm under the new pane (moved mm median / most "
+          f"{moved[len(moved) // 2] * 1000:.1f} / {moved[-1] * 1000:.1f}; past its edge, left out)"] = left
+
+
+def _ext_cabin_clear(src, cfg, faces, stats):
+    """Registry exterior_replace "cabin_clear" {"kinds": [the other model's panes and borders], "depth": metres, "reach":
+    metres}: the source's cabin fits its own glass; where a corner of it stands above the new glass, or less than `depth`
+    under it (within `reach`), it goes down to `depth` under it along the glass's normal (a door card's top edge or a rear
+    shelf drew as slivers over the glass).  `faces`: those kinds' LOD0 outer faces."""
+    depth, reach = float(cfg.get("depth", 0.003)), float(cfg.get("reach", 0.012))
+    near = _ExtNearest(faces)
+    n, most, by = 0, 0.0, Counter()
+    for base, (part, interior, meshes) in list(src.files.items()):
+        if not interior or base in {f.lower() for f in cfg.get("skip_files", ())}:
+            continue
+        out = []
+        for name, lv, tris in meshes:
+            if "0" not in lv or not tris:
+                out.append((name, lv, tris))
+                continue
+            ii, ww, dd = near.query([p for t in tris for p in t.p])
+            new = []
+            for k, t in enumerate(tris):
+                pts, hit = list(t.p), False
+                for c in range(3):
+                    q = 3 * k + c
+                    if ii[q] < 0 or dd[q] > reach:
+                        continue
+                    g, w = faces[ii[q]], ww[q]
+                    nn = norm(tuple(sum(w[m] * g.n[m][j] for m in range(3)) for j in range(3))) if g.n else g.fn
+                    on = tuple(sum(w[m] * g.p[m][j] for m in range(3)) for j in range(3))
+                    off = vsub(t.p[c], on)
+                    h = dot(off, nn)
+                    if h <= -depth or math.dist(off, tuple(h * v for v in nn)) > 0.0015:
+                        continue
+                    pts[c] = tuple(t.p[c][j] - (h + depth) * nn[j] for j in range(3))
+                    most, hit = max(most, h + depth), True
+                    n += 1
+                if hit:
+                    g = Tri(tuple(pts), t.src, t.ao)
+                    if g.fn is None:
+                        continue
+                    g.uv, g.uv0, g.uv1, g.liv, g.dmg, g.mat, g.swatch = t.uv, t.uv0, t.uv1, t.liv, t.dmg, t.mat, t.swatch
+                    g.n = t.n
+                    by[base] += 1
+                    t = g
+                new.append(t)
+            out.append((name, lv, new))
+        src.files[base] = (part, interior, out)
+    stats[f"cabin corners put {depth * 1000:.0f} mm under the new glass (most {most * 1000:.1f} mm; faces "
+          + ", ".join(f"{b} {v}" for b, v in sorted(by.items())) + ")"] = n
+
+
+def _ext_cabin_open(src, cfg, faces, stats):
+    """Registry exterior_replace "cabin_open" {"kinds": [borderless panes], "files": [kept outside files, the door
+    opening's seal], "inside": metres, "outside": metres, "depth": metres}: a door glass without a black border shows what
+    stands just behind its edge - the source's own door seal and pillar trims, fitted to its smaller glass, drew a black
+    band up to a centimetre wide inside the new outline.  Their corners between `outside` beyond the outline and `inside`
+    within it, up to `depth` behind the glass, are squeezed to beyond the outline (in order, so nothing folds), behind the
+    trim; along the pane's lower edge (the door card) nothing moves, fading in over 3 cm.  `faces`: those kinds' LOD0
+    outer faces."""
+    import numpy as np
+    ins, outs, depth = float(cfg.get("inside", 0.020)), float(cfg.get("outside", 0.012)), float(cfg.get("depth", 0.045))
+    sink = float(cfg.get("sink", 0.006))
+    hide = 0.0015
+    panes = defaultdict(list)
+    for t in faces:
+        panes[t.centroid()[0] > 0].append(t)
+    files = {f_.lower() for f_ in cfg.get("files", ())}
+    n, most, by = 0, 0.0, Counter()
+    for ts in panes.values():
+        T = np.array([t.p for t in ts])
+        fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]).sum(0)
+        nn = fn / np.linalg.norm(fn)
+        u = np.array([0.0, 0.0, 1.0]) - nn[2] * nn
+        u /= np.linalg.norm(u)
+        v = np.cross(nn, u)
+        v *= 1.0 if v[1] > 0 else -1.0
+        o = T.mean((0, 1))
+        edges = Counter()
+        for t in ts:
+            for a, b in ((0, 1), (1, 2), (2, 0)):
+                edges[frozenset((_key(t.p[a]), _key(t.p[b])))] += 1
+        rim = [(t.p[a], t.p[b]) for t in ts for a, b in ((0, 1), (1, 2), (2, 0))
+               if edges[frozenset((_key(t.p[a]), _key(t.p[b])))] == 1]
+        R = np.array(rim) - o
+        A, B = [np.stack([R[:, k] @ u, R[:, k] @ v], 1) for k in (0, 1)]
+        d = B - A
+        L2 = (d ** 2).sum(1) + 1e-18
+        away = np.stack([d[:, 1], -d[:, 0]], 1) / np.sqrt(L2)[:, None]
+        mid = (A + B) / 2
+        away *= np.sign((away * (mid - A.mean(0))).sum(1))[:, None]
+        low = away[:, 1] < -0.6
+        flat = np.stack([(T - o) @ u, (T - o) @ v], -1)
+        fa, fb, fc = flat[:, 0], flat[:, 1] - flat[:, 0], flat[:, 2] - flat[:, 0]
+        fdet = fb[:, 0] * fc[:, 1] - fb[:, 1] * fc[:, 0]
+        fdet = np.where(np.abs(fdet) < 1e-14, 1e-14, fdet)
+        near = _ExtNearest(ts)
+        for base, (part, interior, meshes) in list(src.files.items()):
+            if not interior and base not in files:
+                continue
+            new_meshes = []
+            for name, lv, tris in meshes:
+                if "0" not in lv or not tris:
+                    new_meshes.append((name, lv, tris))
+                    continue
+                P = np.array([t.p for t in tris])
+                q = (P - o).reshape(-1, 3)
+                q2 = np.stack([q @ u, q @ v], 1)
+                cand = np.nonzero((q2 > A.min(0) - outs).all(1) & (q2 < A.max(0) + outs).all(1)
+                                  & (np.abs(q @ nn) < depth + 0.06))[0]
+                moved = {}
+                if len(cand):
+                    ii, ww, _ = near.query([tuple(p) for p in P.reshape(-1, 3)[cand]])
+                    for c, i, w in zip(cand, ii, ww):
+                        if i < 0:
+                            continue
+                        x = q2[c]
+                        h = float(q[c] @ nn - (np.array(w) @ (T[i] - o)) @ nn)
+                        if not -depth < h < 0.002:
+                            continue
+                        s_ = np.clip(((x - A) * d).sum(1) / L2, 0, 1)
+                        to = x - (A + s_[:, None] * d)
+                        dist = np.sqrt((to ** 2).sum(1))
+                        k = int(np.argmin(dist + low * 1e-9))
+                        if low[k] or dist[k] > max(ins, outs):
+                            continue
+                        r = x - fa
+                        g1 = (r[:, 0] * fc[:, 1] - r[:, 1] * fc[:, 0]) / fdet
+                        g2 = (fb[:, 0] * r[:, 1] - fb[:, 1] * r[:, 0]) / fdet
+                        within = bool(((g1 >= -1e-9) & (g2 >= -1e-9) & (g1 + g2 <= 1 + 1e-9)).any())
+                        e = dist[k] if within else -dist[k]          # how far inside the outline
+                        if not -outs < e < ins:
+                            continue
+                        f_ = min(1.0, float(dist[low].min()) / 0.03) if low.any() else 1.0
+                        f_ = f_ * f_ * (3 - 2 * f_)
+                        goal = -outs + (e + outs) * (outs - hide) / (ins + outs)
+                        way = (-to[k] / dist[k] if within else to[k] / dist[k]) if dist[k] > 1e-5 else away[k]
+                        mv = (e - goal) * f_ * way
+                        # and as much deeper as it went sideways, up to `sink`: under the trim, not through it
+                        moved[int(c)] = tuple(P.reshape(-1, 3)[c] + mv[0] * u + mv[1] * v
+                                              - min(sink, float(np.hypot(*mv))) * nn)
+                        most = max(most, float(np.hypot(*mv)))
+                if not moved:
+                    new_meshes.append((name, lv, tris))
+                    continue
+                out = []
+                for k, t in enumerate(tris):
+                    if not any(3 * k + c in moved for c in range(3)):
+                        out.append(t)
+                        continue
+                    g = Tri(tuple(moved.get(3 * k + c, t.p[c]) for c in range(3)), t.src, t.ao)
+                    if g.fn is None:
+                        continue
+                    g.uv, g.uv0, g.uv1, g.liv, g.dmg, g.mat, g.swatch = t.uv, t.uv0, t.uv1, t.liv, t.dmg, t.mat, t.swatch
+                    g.n = t.n
+                    by[base] += 1
+                    out.append(g)
+                n += len(moved)
+                new_meshes.append((name, lv, out))
+            src.files[base] = (part, interior, new_meshes)
+    stats[f"cabin and seal corners put behind the door glass's trim (most {most * 1000:.1f} mm; faces "
+          + ", ".join(f"{b} {v_}" for b, v_ in sorted(by.items())) + ")"] = n
+
+
+def _ext_lamp_seat(src, cfg, faces, stats):
+    """Registry exterior_replace "lamp_seat" [{"kinds": [the other model's lamp lenses], "files": [the source's lamp files
+    kept behind them], "outside": metres, "inside": metres, "under": metres, "deeper": {material: metres}}]: the source's
+    lamp, made for its own opening, reached up to 15 mm past the other model's lens and stood up to 4 mm over it (its black
+    ring drew as teeth on the paint).  Its corners from `outside` beyond the lens's outline to `inside` within it are
+    squeezed to 1 mm inside, in order, and nothing within 3 cm of the lens stays less than `under` below it (`deeper`: a
+    material that far lower still, a backing that lay in its ring's own surface).  What lies deeper - reflectors, bulbs -
+    does not move; every level.  `faces`: the lenses' LOD0 faces, a lens a side."""
+    import numpy as np
+    outs, ins = float(cfg.get("outside", 0.016)), float(cfg.get("inside", 0.014))
+    under, rim_at = float(cfg.get("under", 0.0015)), 0.001
+    deeper = {k.lower(): float(v) for k, v in cfg.get("deeper", {}).items()}
+    files = {f_.lower() for f_ in cfg["files"]}
+    n_moved, most = 0, 0.0
+    for side in (False, True):
+        ts = [t for t in faces if (t.centroid()[0] > 0) == side]
+        if not ts:
+            continue
+        T = np.array([t.p for t in ts])
+        fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]).sum(0)
+        nn = fn / np.linalg.norm(fn)
+        u = np.array([0.0, 1.0, 0.0]) - nn[1] * nn
+        u /= np.linalg.norm(u)
+        v = np.cross(nn, u)
+        o = T.mean((0, 1))
+        edges = Counter()
+        for t in ts:
+            for a, b in ((0, 1), (1, 2), (2, 0)):
+                edges[frozenset((_key(t.p[a]), _key(t.p[b])))] += 1
+        R = np.array([(t.p[a], t.p[b]) for t in ts for a, b in ((0, 1), (1, 2), (2, 0))
+                      if edges[frozenset((_key(t.p[a]), _key(t.p[b])))] == 1]) - o
+        A, B = [np.stack([R[:, k] @ u, R[:, k] @ v], 1) for k in (0, 1)]
+        AH, BH = R[:, 0] @ nn, R[:, 1] @ nn
+        d = B - A
+        L2 = (d ** 2).sum(1) + 1e-18
+        F2 = np.stack([(T - o) @ u, (T - o) @ v], -1)
+        FH = (T - o) @ nn
+        fb, fc = F2[:, 1] - F2[:, 0], F2[:, 2] - F2[:, 0]
+        det = fb[:, 0] * fc[:, 1] - fb[:, 1] * fc[:, 0]
+        det = np.where(np.abs(det) < 1e-14, 1e-14, det)
+
+        def height(q):
+            """the lens's height over its plane at each point (nan outside its outline)"""
+            r = q[:, None] - F2[None, :, 0]
+            s = (r[..., 0] * fc[:, 1] - r[..., 1] * fc[:, 0]) / det
+            t = (fb[:, 0] * r[..., 1] - fb[:, 1] * r[..., 0]) / det
+            h = FH[:, 0] + s * (FH[:, 1] - FH[:, 0]) + t * (FH[:, 2] - FH[:, 0])
+            h = np.where((s >= -1e-9) & (t >= -1e-9) & (s + t <= 1 + 1e-9), h, -np.inf).max(1)
+            return np.where(np.isfinite(h), h, np.nan)
+
+        def rim(q):
+            """distance to the outline, the nearest point on it, the outline's height there"""
+            s = np.clip(((q[:, None] - A[None]) * d).sum(-1) / L2, 0, 1)
+            on = A[None] + s[..., None] * d
+            m = ((q[:, None] - on) ** 2).sum(-1)
+            k = m.argmin(1)
+            i = np.arange(len(q))
+            return np.sqrt(m[i, k]), on[i, k], AH[k] + s[i, k] * (BH[k] - AH[k])
+        for base in files & set(src.files):
+            part, interior, meshes = src.files[base]
+            new_meshes = []
+            for name, lv, tris in meshes:
+                if not tris:
+                    new_meshes.append((name, lv, tris))
+                    continue
+                P = np.array([t.p for t in tris]).reshape(-1, 3)
+                q = np.stack([(P - o) @ u, (P - o) @ v], 1)
+                h = (P - o) @ nn
+                near = np.nonzero(((q > F2.min((0, 1)) - outs) & (q < F2.max((0, 1)) + outs)).all(1))[0]
+                Q = P.copy()
+                if len(near):
+                    q_, h_ = q[near], h[near]
+                    dist, on, onh = rim(q_)
+                    H = height(q_)
+                    e = np.where(np.isnan(H), -dist, dist)
+                    below = h_ - np.where(np.isnan(H), onh, H)
+                    w = np.clip((below + 0.030) / 0.020, 0.0, 1.0)            # 1 down to 1 cm under the lens, 0 at 3
+                    go = (e > -outs) & (e < ins) & (w > 0)
+                    goal = rim_at + (e + outs) * (ins - rim_at) / (ins + outs)
+                    safe = np.maximum(dist, 1e-6)[:, None]
+                    inward = np.where((e > 0)[:, None], (q_ - on) / safe, (on - q_) / safe)
+                    q2 = q_ + np.where(go, (goal - e) * w, 0.0)[:, None] * inward
+                    H2 = height(q2)
+                    base_h = np.where(np.isnan(H2), onh, H2)
+                    extra = np.array([deeper.get((tris[i // 3].src.name or "").lower(), 0.0) for i in near])
+                    h2 = np.where(go, base_h + below, h_)
+                    inside = ~np.isnan(H2)
+                    h2 = np.where(inside & (h2 > base_h - under - extra) & (w > 0), base_h - under - extra, h2)
+                    Q[near] = o + q2[:, :1] * u + q2[:, 1:] * v + h2[:, None] * nn
+                mv = np.linalg.norm(Q - P, axis=1)
+                if mv.max() < 1e-6:
+                    new_meshes.append((name, lv, tris))
+                    continue
+                n_moved += int((mv > 1e-6).sum())
+                most = max(most, float(mv.max()))
+                out = []
+                for k, t in enumerate(tris):
+                    if mv[3 * k:3 * k + 3].max() < 1e-6:
+                        out.append(t)
+                        continue
+                    g = Tri(tuple(tuple(x) for x in Q[3 * k:3 * k + 3].tolist()), t.src, t.ao)
+                    if g.fn is None:
+                        continue
+                    g.uv, g.uv0, g.uv1, g.liv, g.dmg, g.mat, g.swatch = t.uv, t.uv0, t.uv1, t.liv, t.dmg, t.mat, t.swatch
+                    g.n = t.n
+                    out.append(g)
+                new_meshes.append((name, lv, out))
+            src.files[base] = (part, interior, new_meshes)
+    stats[f"lamp corners seated under {', '.join(cfg['kinds'])} (most {most * 1000:.1f} mm)"] = n_moved
+
+
 def _ext_seal_cuts(added, kids, capped, stats):
     """Registry exterior_replace "seal_island_cuts": true - the LOD0 faces beside a paint face cut at livery island edges
     (halved into four, its new corners on its edges' midpoints) split at those corners too, so no corner hangs on another
@@ -8793,7 +9546,16 @@ def exterior_replace(src, spec, report):
     metre for a "grille" kind's box mapping (default: the source grille's own)}, "skip_kinds": [kinds left out:
     the other model's badges, where the kept source's own badge files stand], "skip_boxes": [{"kinds": [...], "box": [x0, y0,
     z0, x1, y1, z1]}: faces of those kinds with every corner in the box (the source's car space) left out - the other
-    model's cabin pieces, where the source's cockpit has its own]}."""
+    model's cabin pieces, where the source's cockpit has its own], "seat_wires": see _ext_seat_wires, "cabin_clear": see _ext_cabin_clear, "cabin_open":
+    see _ext_cabin_open, "lamp_seat": see _ext_lamp_seat, "patch_normals" and "glass_normals": see _ext_glass_normals,
+    "data_normals": true - lodN.npz's CN (a unit normal per corner, source car space, NaN: none) shades the faces that have one:
+    panels fitted as smooth surfaces keep their own shading at any triangle count; classes "own": true - the kind's faces on a
+    material of their own ("family": its family, default the named source material's), so two kinds on one source material keep
+    their own "fm4"; classes "picture": a PNG under data\\ (RGBA) drawn on the kind through lodN.npz's UV (a (u, v) per corner,
+    0..1 over the picture, NaN: none), baked beside the livery layout on the outside sheet; "data_parts": true - lodN.npz's PT (index
+    into its "parts") names each face's FM4 part; "data_ao": true - its CA caps each face's AO (NaN: none)}.  The other model's own
+    windows come in as kinds like any other: its panes classed as the source's glass file and material (they join that
+    file's FM4 part), its black borders as an opaque kind beside them, the source's panes out by "drop_materials"."""
     import numpy as np
     d = DATA / spec["data"]
     if not (d / "lod0.npz").is_file():
@@ -8873,6 +9635,8 @@ def exterior_replace(src, spec, report):
     # 2. the transfer sources (LOD0, after the fit), then the source's outside files not kept dropped
     src_paint, src_all, src_part = [], [], []
     part_files = {b.lower() for b in spec["part_files"]}
+    liv_skip = {b.lower() for b in spec.get("livery_skip_files", ())}      # source files whose paint gives no livery layout (door jambs)
+    liv_file = {}
     for base, (part, interior, meshes) in src.files.items():
         if interior:
             continue
@@ -8883,8 +9647,9 @@ def exterior_replace(src, spec, report):
                 if t.fn is None:
                     continue
                 src_all.append(t)
-                if t.src.family == "paint" and t.liv:
+                if t.src.family == "paint" and t.liv and base.lower() not in liv_skip:
                     src_paint.append(t)
+                    liv_file[id(t)] = base
                 if base in part_files:
                     src_part.append((t, part))
     mats = {}
@@ -8898,6 +9663,16 @@ def exterior_replace(src, spec, report):
             if m is None:
                 raise ConvError(f"registry exterior_replace {kind}: no material {mn} in {b}")
             got.append((m, src.files[b.lower()][0]))
+        if cfg.get("own") or cfg.get("picture"):
+            own = []
+            for m, part_ in got:
+                m = Mat(f"own_{kind}".replace(":", "_"), m.base, m.shader, cfg.get("family", m.family), m.colour, {} if cfg.get("picture") else m.eff)
+                if cfg.get("picture"):
+                    m.picture = cfg["picture"]
+                    if not (DATA / m.picture).is_file():
+                        raise ConvError(f"registry exterior_replace {kind}: no picture {DATA / m.picture}")
+                own.append((m, part_))
+            got = own
         mats[kind] = got
     # registry "normal_from" {"files": [source files], "materials": [...], "within_mm": d, "blend_mm": b, "max_angle_deg": a}:
     # the new faces' shading normals taken from these source surfaces (after the fit) where a corner lies within d of
@@ -8950,6 +9725,35 @@ def exterior_replace(src, spec, report):
                     report["drop_boxes faces left out (LOD0)"] = stats_drop + len(ts) - len(keep_)
                 kept_.append((n, lv, keep_))
             src.files[base.lower()] = (part, interior, kept_)
+    # registry "keep_within" [{"files": [...], "x": metres, "y": metres}]: corners of kept source files farther out than x to a
+    # side, or lower than y, brought in to it (FM4 axes, every level): a wider car's wheel arches behind a narrower body's
+    for kw_ in spec.get("keep_within", ()):
+        xm, ym = float(kw_.get("x", 9.0)), float(kw_.get("y", -9.0))
+        for base in kw_["files"]:
+            if base.lower() not in src.files:
+                raise ConvError(f"registry exterior_replace keep_within: no kept file {base}")
+            part, interior, meshes = src.files[base.lower()]
+            new_ = []
+            for n, lv, ts in meshes:
+                out_ = []
+                for t in ts:
+                    q_ = tuple((max(-xm, min(xm, c[0])), max(ym, c[1]), c[2]) for c in t.p)
+                    if q_ != tuple(t.p):
+                        g = Tri(q_, t.src, t.ao)
+                        if g.fn is None:
+                            continue
+                        g.uv, g.uv0, g.uv1, g.liv, g.dmg, g.mat, g.swatch = t.uv, t.uv0, t.uv1, t.liv, t.dmg, t.mat, t.swatch
+                        g.n = t.n
+                        t = g
+                    out_.append(t)
+                new_.append((n, lv, out_))
+            src.files[base.lower()] = (part, interior, new_)
+    own_livery = bool(spec.get("data_livery"))
+    if own_livery:
+        for _part, _interior, meshes in src.files.values():
+            for _n, _lv, ts in meshes:
+                for t in ts:
+                    t.liv = None
     near_all = _ExtNearest(src_all)
     near_paint = _ExtNearest(src_paint)
     near_part = _ExtNearest([t for t, _ in src_part])
@@ -8973,6 +9777,26 @@ def exterior_replace(src, spec, report):
             else:
                 seen[k] = i
     island = [find(i) for i in range(len(src_paint))]
+    if spec.get("livery_min_island"):
+        # registry "livery_min_island": m2 - the source's paint islands under it (arch lips, sill and pillar feet, a point for
+        # no livery) give no layout: a new face there continues its panel's own
+        def liv_area(t):
+            (a_, b_), (c_, d_), (e_, f_) = t.liv
+            return abs((c_ - a_) * (f_ - b_) - (e_ - a_) * (d_ - b_)) / 2
+        whole_i = Counter()
+        for i, t in zip(island, src_paint):
+            whole_i[i] += t.area if liv_area(t) > LIVERY_POINT else 0.0
+        keep_i = [k for k, (i, t) in enumerate(zip(island, src_paint))
+                  if whole_i[i] >= float(spec["livery_min_island"]) and liv_area(t) > LIVERY_POINT]
+        report["livery islands"] = (f"{len(set(island))}, {len({island[k] for k in keep_i})} of them at or over "
+                                    f"{spec['livery_min_island']} m2 used (registry livery_min_island)")
+        by_i = defaultdict(set)
+        for k in keep_i:
+            by_i[island[k]].add(liv_file[id(src_paint[k])])
+        report["livery islands"] += ": " + "; ".join(f"{'+'.join(sorted(b_))} {whole_i[i]:.2f}" for i, b_ in
+                                                     sorted(by_i.items(), key=lambda q_: -whole_i[q_[0]]))
+        src_paint, island = [src_paint[k] for k in keep_i], [island[k] for k in keep_i]
+        near_paint = _ExtNearest(src_paint)
     grille_density = None
     for t in src_all:
         if t.src.family == "grille" and t.uv0 and t.area > 1e-6:
@@ -8990,6 +9814,17 @@ def exterior_replace(src, spec, report):
     kids = []                       # (new face, its whole face)
     far_by_part = Counter()         # LOD0 paint faces apart from the source's paint, by FM4 part
     capped = []                     # (new face, its AO cap: seam_ring "ao")
+    ao_swaps, swap_of, part_of = spec.get("ao_swaps") or [], {}, {}
+    seat, clear, opened = spec.get("seat_wires"), spec.get("cabin_clear"), spec.get("cabin_open")
+    open_faces = []
+    lamp_seat = [(e, []) for e in spec.get("lamp_seat", ())]
+    patch_faces = defaultdict(list)     # "patch_normals" [boxes] (source car space): level -> paint faces cut in the data, their corners' normals in it (GP / GN, exact places only)
+    patches = [(np.array(b_[:3]), np.array(b_[3:])) for b_ in spec.get("patch_normals", ())]
+    seat_faces, clear_faces = [], []    # LOD0 outer faces of the panes and borders (heater wires, the cabin's clearance)
+    glass_kinds = set(spec.get("glass_normals", ()))
+    kind_of = {} if any(e.get("kinds") for e in spec.get("smooth_normals", ())) else None    # id(new face) -> its kind
+    data_faces = []                     # "data_normals": (new face, its corners' normals in the data, FM4 space)
+    glass_faces, glass_field = defaultdict(list), {}    # level -> its panes and borders; -> (points, normals) of the data
     lens_ref = _ext_lens_ref(src, spec["lens_layout"], spec.get("file_maps")) if spec.get("lens_layout") else None
     graft_ref = _ext_graft_ref(src, spec["recess_graft"]) if spec.get("recess_graft") else None
     for lvl in range(6):
@@ -8998,7 +9833,32 @@ def exterior_replace(src, spec, report):
         P = z["P"].astype(float)
         K = z["K"]
         piece = z["piece"]
+        if (glass_kinds or patches) and "GP" in z.files:
+            glass_field[lvl] = z["GP"].astype(float), z["GN"].astype(float)
+        given = {}                      # a face's three corners (0.01 mm) -> its data normals (the edits below add, cut and drop faces)
+        if spec.get("data_normals") and "CN" in z.files:
+            CN = z["CN"].astype(float)
+            for i in np.nonzero(np.isfinite(CN).all(axis=(1, 2)))[0]:
+                given[tuple(np.round(P[i] * 1e5).astype(int).ravel().tolist())] = CN[i]
+        pic_uv = {}                     # a face's three corners -> its picture coordinates (classes "picture")
+        own_liv = {}                    # ... -> its livery layout ("data_livery")
+        if own_livery:
+            for i, q_ in enumerate(z["LIV"].astype(np.float64)):
+                if np.isfinite(q_).all():
+                    own_liv[tuple(np.round(P[i] * 1e5).astype(int).ravel().tolist())] = q_
+        if "UV" in z.files and any(c_.get("picture") for c_ in spec["classes"].values()):
+            UV_ = z["UV"].astype(float)
+            for i in np.nonzero(np.isfinite(UV_).all(axis=(1, 2)))[0]:
+                pic_uv[tuple(np.round(P[i] * 1e5).astype(int).ravel().tolist())] = UV_[i]
+        named, caps = {}, {}
+        for on_, key_, out_ in (("data_parts", "PT", named), ("data_ao", "CA", caps)):
+            if spec.get(on_) and key_ in z.files:
+                vals_ = [str(x) for x in z["parts"]] if key_ == "PT" else None
+                for i, v_ in enumerate(z[key_].tolist()):
+                    out_[tuple(np.round(P[i] * 1e5).astype(int).ravel().tolist())] = vals_[v_] if vals_ else v_
         P, K, piece, ao_cap = _ext_panel_edits(spec, P, K, piece, kinds, lvl, stats, lens_ref, graft_ref)
+        if given and spec.get("recess_graft") and lvl == 0:
+            given.update(_ext_graft_normals(P, K == kinds.index("paint"), given, stats))
         Pf = np.array([[to_fm4(tuple(p)) for p in t] for t in P])     # FM4 space, source order
         # the FM4 part: the nearest part-file face's, per face; small pieces as one
         cen = Pf.mean(1)
@@ -9008,6 +9868,12 @@ def exterior_replace(src, spec, report):
             m = piece == pc
             if m.sum() < EXT_PIECE_MAJORITY:
                 parts[m] = Counter(parts[m].tolist()).most_common(1)[0][0]
+        for i, key_ in enumerate(np.round(P * 1e5).astype(int).reshape(len(P), -1).tolist()) if named or caps else ():
+            key_ = tuple(key_)
+            parts[i] = named.get(key_, parts[i])
+            c_ = caps.get(key_, np.nan)
+            if c_ == c_:
+                ao_cap[i] = c_ if np.isnan(ao_cap[i]) else min(c_, ao_cap[i])
         # the nearest outside face of every corner (FM4 winding: source corners 0, 2, 1) and, for the paint, the nearest
         # livery face of every corner and centre, at once
         Pc = Pf[:, [0, 2, 1]].reshape(-1, 3)
@@ -9039,6 +9905,7 @@ def exterior_replace(src, spec, report):
                     out_box |= m_
                     stats[f"pieces left out (skip_pieces_in, LOD{lvl})"] += 1
         far_faces = []
+        panel_names = [str(x) for x in z["panels"]] if ao_swaps else []
         for fi in range(len(Pf)):
             kind = kinds[K[fi]]
             if kind in skip_kinds or out_box[fi]:
@@ -9055,10 +9922,36 @@ def exterior_replace(src, spec, report):
             if wt.fn is None:
                 continue
             whole[lvl].append(wt)
-            far = kind == "paint" and not pd_m[fi] <= EXT_LIVERY_FAR
+            if ao_swaps:
+                j_ = next((j for j, w in enumerate(ao_swaps) if part in w.get("parts", ()) or
+                           panel_names[piece[fi]:piece[fi] + 1] and panel_names[piece[fi]] in w.get("panels", ())), None)
+                swap_of[id(wt)], part_of[id(wt)] = j_, part
+            if kind_of is not None:
+                kind_of[id(wt)] = kind
+            fine = False                    # a face of the data's fitted surfaces: small already, cut once at most
+            if given:
+                g_n = given.get(tuple(np.round(P[fi] * 1e5).astype(int).ravel().tolist()))
+                if g_n is not None:
+                    fine = True
+                    data_faces.append((wt, [(float(n[0]), float(n[1]), -float(n[2])) for n in (g_n[0], g_n[2], g_n[1])]))
+            if kind in glass_kinds:
+                glass_faces[lvl].append(wt)
+            if patches and kind == "paint" and any(((P[fi] >= a_) & (P[fi] <= b_)).all() for a_, b_ in patches):
+                patch_faces[lvl].append(wt)
+            for e_, fs_ in lamp_seat if lvl == 0 else ():
+                if kind in e_["kinds"]:
+                    fs_.append(wt)
+            if lvl == 0 and (seat or clear or opened) and dot(wt.fn, vsub(wt.centroid(), to_fm4(EXT_CABIN_MIDDLE))) > 0:
+                if seat and kind in seat["kinds"] and wt.fn[1] > 0:
+                    seat_faces.append(wt)
+                if clear and kind in clear["kinds"]:
+                    clear_faces.append(wt)
+                if opened and kind in opened["kinds"]:
+                    open_faces.append(wt)
+            far = kind == "paint" and not own_livery and not pd_m[fi] <= EXT_LIVERY_FAR
             subs = [corners]
-            if kind == "paint" and not far and lvl == 0 and len({island[i] for i in pi_c[3 * fi:3 * fi + 3] if i >= 0}) > 1:
-                for _ in range(EXT_ISLAND_SPLITS):
+            if kind == "paint" and not own_livery and not far and lvl == 0 and len({island[i] for i in pi_c[3 * fi:3 * fi + 3] if i >= 0}) > 1:
+                for _ in range(1 if fine else EXT_ISLAND_SPLITS):
                     nxt = []
                     for c3 in subs:
                         ii, _, _ = near_paint.query(c3)
@@ -9091,7 +9984,12 @@ def exterior_replace(src, spec, report):
                 if any(c for v in dm for c in v):
                     t.dmg = tuple(dm)
                 t.ao = tuple(ao)
-                if kind == "paint":
+                if kind == "paint" and own_livery:
+                    q_ = own_liv.get(tuple(np.round(P[fi] * 1e5).astype(int).ravel().tolist()))
+                    stats["paint triangles with the data's own livery layout" if q_ is not None else "paint triangles without a layout (data_livery)"] += 1
+                    if q_ is not None:
+                        t.liv = tuple((float(q_[c][0]), float(q_[c][1])) for c in (0, 2, 1))
+                elif kind == "paint":
                     # the livery layout from one island: the face nearest the centre, its plane's weights at each corner;
                     # faces apart from the source's paint by region afterwards (_ext_far_livery)
                     ci = [-1] if far else [pi_m[fi]] if c3 is corners else near_paint.query([t.centroid()])[0]
@@ -9103,6 +10001,12 @@ def exterior_replace(src, spec, report):
                         far_faces.append(t)
                         if lvl == 0:
                             far_by_part[part] += 1
+                elif m.picture:
+                    q_ = pic_uv.get(tuple(np.round(P[fi] * 1e5).astype(int).ravel().tolist()))
+                    if q_ is not None:
+                        t.uv0 = tuple((float(q_[c][0]), float(q_[c][1])) for c in (0, 2, 1))
+                    else:
+                        stats[f"{kind} faces without picture coordinates"] += 1
                 elif uv0_kind.get(kind) == "grille":
                     t.uv0 = box_uv(t, uv0_density.get(kind) or grille_density or 30.0)
                 if not np.isnan(ao_cap[fi]):
@@ -9119,8 +10023,17 @@ def exterior_replace(src, spec, report):
     # face's normals interpolated, so the cuts leave no mark
     for lvl, ws in whole.items():
         smooth_normals_subset(ws, ws, False, EXT_CREASE_DEG)
+    if seat:
+        _ext_seat_wires(src, seat, seat_faces, stats)
+    if clear:
+        _ext_cabin_clear(src, clear, clear_faces, stats)
+    if opened:
+        _ext_cabin_open(src, opened, open_faces, stats)
+    for e_, fs_ in lamp_seat:
+        _ext_lamp_seat(src, e_, fs_, stats)
     # registry "smooth_normals" [{"boxes": [[x0, y0, z0, x1, y1, z1]] (source car space), "crease_deg": a, "angle": bool,
-    # "levels": [...]}]: the other model's faces whose centre lies in a box smoothed again at another crease, against all
+    # "levels": [...], "kinds": [...], "edges": see _ext_edge_normals}]: the other model's faces (of these kinds) whose centre lies in a box smoothed
+    # again at another crease, against all
     # its faces of the level (no seam at the box's edge), before the island cuts take their normals; "angle":
     # corner-angle weights (a long sliver counts by its thin corner, not its length).  A narrower crease makes a feature
     # line a hard edge with each side smooth (a port's rear bumper crease above the side vents: long slivers
@@ -9130,13 +10043,26 @@ def exterior_replace(src, spec, report):
         for lvl in [int(l) for l in e.get("levels", range(6))]:
             ws = whole.get(lvl, [])
             grp = [t for t in ws
-                   if any(all(b[k] <= to_src(t.centroid())[k] <= b[k + 3] for k in range(3)) for b in e["boxes"])]
+                   if (not e.get("kinds") or kind_of[id(t)] in e["kinds"])
+                   and any(all(b[k] <= to_src(t.centroid())[k] <= b[k + 3] for k in range(3)) for b in e["boxes"])]
             if grp:
-                smooth_normals_subset(ws, grp, bool(e.get("angle")), float(e.get("crease_deg", 60.0)))
+                if e.get("edges"):
+                    _ext_edge_normals(ws, grp, float(e.get("crease_deg", 60.0)))
+                else:
+                    smooth_normals_subset(ws, grp, bool(e.get("angle")), float(e.get("crease_deg", 60.0)))
                 n_s += len(grp)
         stats[f"faces smoothed at {e.get('crease_deg', 60.0)} degrees (smooth_normals)"] = n_s
     for e in spec.get("crease_normals", ()):
         stats.update(_ext_crease_normals(whole.get(0, []), e, to_src))
+    for lvl, ws in glass_faces.items():
+        _ext_glass_normals(ws, *glass_field[lvl], to_src, stats)
+    for lvl, ws in patch_faces.items():
+        if lvl in glass_field:
+            _ext_glass_normals(ws, *glass_field[lvl], to_src, stats, exact=True)
+    for t, ns in data_faces:
+        t.n = [norm(n) or t.fn for n in ns]
+    if data_faces:
+        stats["faces shaded by the data's own normals (data_normals)"] = len(data_faces)
     for t, wt in kids:
         if t.p == wt.p:
             t.n = wt.n
@@ -9192,7 +10118,32 @@ def exterior_replace(src, spec, report):
                                                 if not interior and base not in badge_files
                                                 for _, lv, ts in meshes if str(lvl) in lv for t in ts]
         new_tris = [t for levels in added.values() for t in levels.get(lvl, ())]
-        k_ao = _ext_bake_ao(new_tris, occluders, near_all, src_all, stats, k_ao)
+        if not ao_swaps:
+            k_ao = _ext_bake_ao(new_tris, occluders, near_all, src_all, stats, k_ao)
+            continue
+        # registry "ao_swaps" [{"parts": [...] and / or "panels": [...], "without": [parts], "alone": true}]: faces that are
+        # never seen together with the stock car's as it stands (another lid and wing in the shop, what a raised spoiler
+        # uncovers).  The stock car is baked as if they were not there; each set then on its own, in the stock car less
+        # the parts it replaces, or against its own faces only (alone)
+        whole_of = {id(t): id(wt) for t, wt in kids}
+        set_of = {id(t): swap_of.get(whole_of.get(id(t))) for t in new_tris}
+        stock = [t for t in occluders if swap_of.get(id(t)) is None]
+        k_ao = _ext_bake_ao([t for t in new_tris if set_of[id(t)] is None], stock, near_all, src_all, stats, k_ao)
+        for j, w in enumerate(ao_swaps):
+            mine = [t for t in occluders if swap_of.get(id(t)) == j]
+            rest = [] if w.get("alone") else [t for t in stock if part_of.get(id(t)) not in w.get("without", ())]
+            if w.get("from_stock"):
+                # the paint round a hole cut into a stock panel: the shade of the stock corner nearest to each of its own
+                import numpy as np
+                own = [t for t in new_tris if set_of[id(t)] == j]
+                near_ = [t for t in new_tris if set_of[id(t)] is None and t.src.name in {o.src.name for o in own}]
+                if own and near_:
+                    C = np.array([p for t in near_ for p in t.p])
+                    A = np.array([a for t in near_ for a in t.ao])
+                    for t in own:
+                        t.ao = tuple(float(A[((C - p) ** 2).sum(1).argmin()]) for p in np.array(t.p))
+            elif mine:
+                _ext_bake_ao([t for t in new_tris if set_of[id(t)] == j], mine + rest, near_all, src_all, stats, k_ao)
     for t, cap in capped:
         t.ao = tuple(min(v, cap) for v in t.ao)
     if capped:
@@ -9234,6 +10185,26 @@ def exterior_replace(src, spec, report):
     return new_files
 
 
+def touches_disc(p, o):
+    """Whether triangle p touches the disc o {"center", "normal", "r", "depth"}: seen along the normal, some of it lies
+    within r of the center, and one of its corners within `depth` of the disc's plane."""
+    c, n = o["center"], norm(tuple(o["normal"]))
+    a = norm(cross((0.0, 1.0, 0.0), n))
+    b = cross(n, a)
+    d = [vsub(q, c) for q in p]
+    if min(abs(dot(v, n)) for v in d) > o["depth"] or min(dot(v, v) for v in d) > 0.25:
+        return False
+    q = [(dot(v, a), dot(v, b)) for v in d]
+    near, turns = 9.0, []
+    for i in range(3):
+        (x0, y0), (x1, y1) = q[i], q[(i + 1) % 3]
+        ex, ey = x1 - x0, y1 - y0
+        f = min(1.0, max(0.0, -(x0 * ex + y0 * ey) / max(ex * ex + ey * ey, 1e-15)))
+        near = min(near, math.hypot(x0 + f * ex, y0 + f * ey))
+        turns.append(ex * -y0 - ey * -x0)
+    return near < o["r"] or all(v > 0 for v in turns) or all(v < 0 for v in turns)
+
+
 def add_kits(src, pieces, kits, report):
     """FM2023's visual upgrades as FM4 kit parts (registry "kits"; FM4 draws the part named by the selected
     upgrade row's PartsString and hides the other variants - fm4upgrades.py).  Per kit slot entry:
@@ -9245,6 +10216,11 @@ def add_kits(src, pieces, kits, report):
                   widened): the triangles both files share stay in their stock part, the stock file's own go
                   into the slot's stock part (skirtLa / skirtRa), the kit file's own into the variant;
       add         FM2023 kit files (an optional [material] / [!material] picks meshes by material name);
+      omit        [{"center": [x, y, z], "normal": [x, y, z], "r": metres, "depth": metres, "levels": [0, 1]}] (FM4 model
+                  space): with keep_stock, the stock triangles that touch that disc stay out of the variant (a tow hook's
+                  round cover, off while the hook is in; the data brings the paint round the hole, as the variant's own);
+      warp        [{"file", "material", "sigma", "points": [[x, y, z, dx, dy, dz], ...]}] (FM4 model space): that kit
+                  file's meshes moved by warp_point (a fin whose foot lies under the new bumper's paint);
     a "skirtLb,skirtRb" pair splits by side (x < 0 left, as skirtl_a).  Returns the added LOD0 triangles
     [(FM4 part, Tri, material, swatch)] for the cockpit file's eye-facing copies."""
     # a wing split into moving pieces (registry moving_parts): a kit copies them all
@@ -9269,8 +10245,14 @@ def add_kits(src, pieces, kits, report):
             for key, (levels, tris) in list(pieces.lists.items()):
                 if key[0] in stocks and tris:
                     dst = names[stocks.index(key[0])] if len(names) == len(stocks) else names[0]
-                    pieces.lists[(dst,) + key[1:]] = [set(levels), list(tris)]
-                    counts[dst + " (stock copy)"] += len(tris)
+                    out = [o for o in k.get("omit", []) if set(o["levels"]) & set(levels)]
+                    if out and not set(levels) <= set.intersection(*(set(o["levels"]) for o in out)):
+                        raise ConvError(f"registry kits omit: {dst}'s levels {sorted(levels)} are one list")
+                    kept = [t for t in tris if not any(touches_disc(t.p, o) for o in out)]
+                    pieces.lists[(dst,) + key[1:]] = [set(levels), kept]
+                    counts[dst + " (stock copy)"] += len(kept)
+                    if len(kept) < len(tris):
+                        counts[dst + " (stock left out: omit)"] += len(tris) - len(kept)
         # add_stock: copies of some stock files' triangles in the variant
         # (the 2015 Cayman GTS's engine-lid lettering lives in the stock
         # wing part, winga, so FM4 hides it with every wing kit; FM2023
@@ -9321,11 +10303,19 @@ def add_kits(src, pieces, kits, report):
             m = re.match(r"([\w]+)(?:\[(!?)(\w+)\])?$", spec)
             base, neg, matf = m.group(1).lower(), m.group(2), (m.group(3) or "").lower()
             _, interior, meshes = src.kits[base]
+            warps = [w for w in k.get("warp", []) if w["file"].lower() == base]
             for mi, (_, lv, tris) in enumerate(meshes):
                 levels = sorted(int(l) for l in lv)
                 for t in tris:
                     if matf and ((matf in t.src.name.lower()) == bool(neg)):
                         continue
+                    for w in warps:
+                        if w["material"].lower() in t.src.name.lower():
+                            g = Tri(tuple(warp_point(p, w) for p in t.p), t.src, t.ao)
+                            g.uv, g.uv0, g.uv1, g.liv, g.dmg = t.uv, t.uv0, t.uv1, t.liv, t.dmg
+                            g.n, g.mat, g.swatch = t.n, t.mat, t.swatch
+                            t = g
+                            counts[names[0] + " (warped)"] += 1
                     for group in ([l for l in levels if l == 0], [l for l in levels if l > 0]):
                         if group:
                             got = fm4_material(t.src, side(names, t), group[0], interior)
@@ -9587,6 +10577,465 @@ def damage_sheet(rgba, size, report=None, charts=None, seed=DAMAGE_SEED):
                                   f"streaks; the charts' alpha /32: " +
                                   ", ".join(f"{b}: {100 * hist[b] / n_hist:.0f} %" for b in range(8)) +
                                   f"); damagelights = lights at {DAMAGE_LIGHTS:.0%} luminance")
+    return out
+
+
+# Registry "scuffs": "fm4": the damaged paint in the style of FM4's own cars in place of
+# damage_sheet's hairlines and clouds (6h.6). FM4's sheets were measured, not copied: broad scrapes
+# dragged level along the body, their ends torn, worn patches with hard outlines along some panel
+# edges, more of both low down and on the bumpers, a gray primer with a level grain. Everything is
+# made from hashed noise in the car's own space (each texel's place and normal on the car, 1 / 4000
+# m), so a scrape runs level whichever way its chart lies and carries over from chart to chart.
+SCUFF_GROW = 12                    # texels of 2048 a chart is grown over the bare sheet (filtering, mips)
+SCUFF_BEND = 0.60                  # a panel's edge: the normal turned by over 53 degrees within 3 texels, or
+SCUFF_JUMP = 0.03 * 4000           # the place jumped by over 3 cm
+# the share of the charts' paint texels whose alpha is below 0, 32, 64 ... 224: between FM4's 911 GT3 RS (997) (22, 19, 15,
+# 11, 7, 5, 4, 17 % a step on its painted panels) and its R8 (27, 24, 20, 9, 3, 2, 2, 14); the top 14.5 % are 255
+SCUFF_SHARES = (0.0, 0.24, 0.44, 0.61, 0.71, 0.77, 0.81, 0.84, 0.855)
+SCUFF_BARE = (70, 115)             # alpha, gray of the paint no chart covers (the cell of the panels without a layout)
+
+
+def _scuff_map_py(p, n, uv, s):
+    """The paint triangles (p, n: 9 doubles each, uv: 6) on the s x s sheet, in Python (the reference): six int16 a texel,
+    the place x 4000 and the normal x 32767 (0, 0, 0: no paint); the first triangle on a texel stays."""
+    from array import array
+    out = array("h", bytes(12 * s * s))
+    for t in range(len(uv) // 6):
+        P, N = p[9 * t:9 * t + 9], n[9 * t:9 * t + 9]
+        px = [uv[6 * t + 2 * k] * s - 0.5 for k in range(3)]
+        py = [uv[6 * t + 2 * k + 1] * s - 0.5 for k in range(3)]
+        den = (py[1] - py[2]) * (px[0] - px[2]) + (px[2] - px[1]) * (py[0] - py[2])
+        if abs(den) < 1e-12:
+            continue
+        for y in range(max(0, math.floor(min(py))), min(s - 1, math.ceil(max(py))) + 1):
+            for x in range(max(0, math.floor(min(px))), min(s - 1, math.ceil(max(px))) + 1):
+                o = (y * s + x) * 6
+                w0 = ((py[1] - py[2]) * (x - px[2]) + (px[2] - px[1]) * (y - py[2])) / den
+                w1 = ((py[2] - py[0]) * (x - px[2]) + (px[0] - px[2]) * (y - py[2])) / den
+                w2 = 1.0 - w0 - w1
+                if not (w0 >= 0 and w1 >= 0 and w0 + w1 <= 1) or out[o + 3] or out[o + 4] or out[o + 5]:
+                    continue
+                m = [w0 * N[k] + w1 * N[3 + k] + w2 * N[6 + k] for k in range(3)]
+                l = math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2])
+                if l < 1e-9:
+                    continue
+                for k in range(3):
+                    out[o + k] = max(-32767, min(32767, round((w0 * P[k] + w1 * P[3 + k] + w2 * P[6 + k]) * 4000.0)))
+                    out[o + 3 + k] = round(m[k] / l * 32767.0)
+    return bytearray(out.tobytes())
+
+
+def _scuff_edges_py(m, s, grow, step, bend, jump):
+    """(dist, ends) of the map m in Python (the reference), m grown in place by `grow` texels: dist the chamfer distance
+    (uint16, 3 a side step) from a panel's edge; ends 0 bare, 1 a chart's texel, 2 one of a chart that faces the car's front
+    or rear, + 2 for the grown texels."""
+    from array import array
+    side = ((1, 0), (-1, 0), (0, 1), (0, -1))
+    near = side + ((1, 1), (-1, 1), (1, -1), (-1, -1))
+    a = array("h")
+    a.frombytes(bytes(m))
+    have = bytearray(1 if a[6 * i + 3] or a[6 * i + 4] or a[6 * i + 5] else 0 for i in range(s * s))
+    dist = array("H", [65535]) * (s * s)
+    for y in range(s):
+        for x in range(s):
+            i = y * s + x
+            if not have[i]:
+                continue
+            for dx, dy in side:
+                ax, ay, bx, by = x + dx, y + dy, x + step * dx, y + step * dy
+                if 0 <= ax < s and 0 <= ay < s and not have[ay * s + ax]:
+                    dist[i] = 0
+                    break
+                if 0 <= bx < s and 0 <= by < s and have[by * s + bx]:
+                    o, q = 6 * i, 6 * (by * s + bx)
+                    turn = (float(a[o + 3]) * a[q + 3] + float(a[o + 4]) * a[q + 4] + float(a[o + 5]) * a[q + 5]) / (32767.0 * 32767.0)
+                    d0, d1, d2 = float(a[o]) - a[q], float(a[o + 1]) - a[q + 1], float(a[o + 2]) - a[q + 2]
+                    if turn < bend or d0 * d0 + d1 * d1 + d2 * d2 > jump * jump:
+                        dist[i] = 0
+                        break
+    ends = bytearray(s * s)
+    for i0 in range(s * s):
+        if not have[i0] or ends[i0]:
+            continue
+        chart, sums = [i0], [0, 0, 0]
+        ends[i0] = 1
+        for i in chart:
+            for k in range(3):
+                sums[k] += abs(a[6 * i + 3 + k])
+            for dx, dy in side:
+                ax, ay = i % s + dx, i // s + dy
+                if 0 <= ax < s and 0 <= ay < s and have[ay * s + ax] and not ends[ay * s + ax]:
+                    ends[ay * s + ax] = 1
+                    chart.append(ay * s + ax)
+        if sums[2] > sums[0] and sums[2] > sums[1]:
+            for i in chart:
+                ends[i] = 2
+    for g in range(1, grow + 1):
+        for y in range(s):
+            for x in range(s):
+                i = y * s + x
+                if have[i]:
+                    continue
+                for dx, dy in near:
+                    ax, ay = x + dx, y + dy
+                    j = ay * s + ax
+                    if 0 <= ax < s and 0 <= ay < s and have[j] and have[j] <= g:
+                        a[6 * i:6 * i + 6] = a[6 * j:6 * j + 6]
+                        ends[i] = ends[j] + 2 if ends[j] < 3 else ends[j]
+                        have[i] = g + 1
+                        break
+    m[:] = a.tobytes()
+    for y, x, i, d in ((y, x, y * s + x, 1) for y in range(s) for x in range(s)):
+        v = dist[i]
+        if x > 0:
+            v = min(v, dist[i - 1] + 3)
+        if y > 0:
+            v = min(v, dist[i - s] + 3, dist[i - s - 1] + 4 if x > 0 else v, dist[i - s + 1] + 4 if x < s - 1 else v)
+        dist[i] = v
+    for y in range(s - 1, -1, -1):
+        for x in range(s - 1, -1, -1):
+            i = y * s + x
+            v = dist[i]
+            if x < s - 1:
+                v = min(v, dist[i + 1] + 3)
+            if y < s - 1:
+                v = min(v, dist[i + s] + 3, dist[i + s + 1] + 4 if x < s - 1 else v, dist[i + s - 1] + 4 if x > 0 else v)
+            dist[i] = v
+    return bytearray(dist.tobytes()), ends
+
+
+def _scuff_hash(x, y, seed):
+    h = (x * 0x8DA6B343 ^ y * 0xD8163841 ^ seed * 0xCB1AB31F) & 0xFFFFFFFF
+    h ^= h >> 15
+    h = h * 0x2C1B3C6D & 0xFFFFFFFF
+    h ^= h >> 12
+    h = h * 0x297A2D39 & 0xFFFFFFFF
+    h ^= h >> 15
+    return h / 4294967296.0
+
+
+def _scuff_noise(x, y, seed):
+    """Value noise 0 .. 1 over a hashed grid (smoothstep-bilinear)."""
+    ix, iy = math.floor(x), math.floor(y)
+    tx, ty = x - ix, y - iy
+    tx = tx * tx * (3 - 2 * tx)
+    ty = ty * ty * (3 - 2 * ty)
+    a = _scuff_hash(ix, iy, seed)
+    a = a + (_scuff_hash(ix + 1, iy, seed) - a) * tx
+    b = _scuff_hash(ix, iy + 1, seed)
+    b = b + (_scuff_hash(ix + 1, iy + 1, seed) - b) * tx
+    return a + (b - a) * ty
+
+
+def _scuff_ramp(lo, hi, v):
+    v = (v - lo) / (hi - lo)
+    return 0.0 if v < 0 else 1.0 if v > 1 else v
+
+
+def _scuff_face_py(u, v, e, low, seed):
+    """fm4newer.c's scuff_wear: (strength before ranking, grain) at u along the scrape, v across it, e from a panel's edge
+    (meters)."""
+    N, R = _scuff_noise, _scuff_ramp
+    w = v + (N(u / 0.35, v / 0.30, seed + 1) - 0.5) * 0.040
+    band = (0.46 * N(u / 0.40, w / 0.130, seed + 2) + 0.33 * N(u / 0.17, w / 0.050, seed + 3) +
+            0.21 * N(u / 0.075, w / 0.020, seed + 13) + 0.14 * low)
+    tear = N(u / 0.020, w / 0.0062, seed + 4)
+    drag = (0.40 * N(u / 0.21, w / 0.0125, seed + 5) + 0.35 * N(u / 0.13, w / 0.0066, seed + 6) +
+            0.25 * N(u / 0.075, w / 0.0038, seed + 7))
+    blot = 0.6 * N(u / 0.085, v / 0.040, seed + 8) + 0.4 * N(u / 0.030, v / 0.014, seed + 9)
+    some = N(u / 0.24, v / 0.24, seed + 10)
+    fine, speck = N(u / 0.060, v / 0.0034, seed + 11), N(u / 0.0090, v / 0.0045, seed + 12)
+    reach = 0.001 + 0.075 * R(0.52, 0.80, some) * (0.10 + 0.90 * blot) * (0.6 + 0.4 * low)
+    chip = R(0.42, 0.54, some) * R(1.06, 0.94, e / reach + 0.50 * (tear - 0.5) + 0.60 * (blot - 0.5))
+    h = 0.60 * band + 0.40 * drag + 0.08 * (tear - 0.5) + 0.05 * (fine - 0.5)
+    h = h + 0.45 * R(0.590, 0.615, 0.66 * band + 0.34 * drag + 0.10 * (tear - 0.5))
+    h = h + (1.10 + 0.10 * drag - h) * chip
+    return h, (0.55 * fine + 0.25 * drag + 0.20 * speck - 0.5) * 2
+
+
+def _scuff_wear_py(m, dist, ends, s, scale, seed):
+    """(high, gray) of the map in Python (the reference): the strength before ranking (uint16, 0 bare) and the grain (128
+    none); scale: meters a texel."""
+    from array import array
+    a, d = array("h"), array("H")
+    a.frombytes(bytes(m))
+    d.frombytes(bytes(dist))
+    high, gray = array("H", bytes(2 * s * s)), bytearray(b"\x80" * (s * s))
+    for i in range(s * s):
+        x, y, z, nx, ny, nz = a[6 * i:6 * i + 6]
+        if not nx and not ny and not nz:
+            continue
+        x, y, z = x / 4000.0, y / 4000.0, z / 4000.0
+        w = []
+        for v in (nx, ny, nz):
+            v = v / 32767.0
+            v = v * v
+            w.append(v * v)
+        w[1] = w[1] * 1.3
+        total = w[0] + w[1] + w[2]
+        e, end = d[i] / 3.0 * scale, ends[i] in (2, 4)
+        low = _scuff_ramp(0.85, 0.30, y)
+        if end and low < 0.8:
+            low = 0.8
+        h = g = 0.0
+        for k, face in enumerate(((z, y, 100 if nx < 0 else 200), (x, z, 600) if end else (z, x, 300),
+                                  (x, y, 400 if nz < 0 else 500))):
+            q = w[k] / total
+            if q < 0.02:
+                continue
+            r = _scuff_face_py(face[0], face[1], e, low, seed + face[2])
+            h = h + q * r[0]
+            g = g + q * r[1]
+        high[i] = min(65535, max(1, round(h / 1.6 * 65535.0)))
+        gray[i] = min(255, max(0, round(128.0 + 127.0 * g)))
+    return bytearray(high.tobytes()), gray
+
+
+def _scuff_count_py(paint, ends, high):
+    from array import array
+    h = array("H")
+    h.frombytes(bytes(high))
+    out = [0] * 65536
+    for i, v in enumerate(h):
+        if paint[i] and ends[i] in (1, 2):
+            out[v] += 1
+    return out
+
+
+def _scuff_texels_py(paint, high, gray, strength, tone, out):
+    from array import array
+    h = array("H")
+    h.frombytes(bytes(high))
+    for i, v in enumerate(h):
+        if paint[i]:
+            a = strength[v]
+            g = tone[gray[i] * 256 + a]
+            out[4 * i:4 * i + 4] = bytes((g, max(0, g - 1), max(0, g - 2), a))
+
+
+def scuff_strengths(count):
+    """The alpha of each of the 65536 strengths: ranked, so SCUFF_SHARES of the charts' texels lie below each step."""
+    total = max(1, sum(count) - count[0])
+    out, below = bytearray(65536), 0
+    out[0] = SCUFF_BARE[0]
+    steps = [32 * k for k in range(8)] + [255]
+    for v in range(1, 65536):
+        x = (below + count[v] / 2) / total
+        below += count[v]
+        a = 255.0
+        for k in range(8):
+            if x < SCUFF_SHARES[k + 1]:
+                a = steps[k] + (steps[k + 1] - steps[k]) * (x - SCUFF_SHARES[k]) / (SCUFF_SHARES[k + 1] - SCUFF_SHARES[k])
+                break
+        out[v] = int(a + 0.5)
+    return bytes(out)
+
+
+def scuff_tones():
+    """The gray of [grain * 256 + alpha]: about 128 +- the grain, darker where the wear is strongest (FM4's: 123 over the
+    paint, 100-105 in the strongest texels)."""
+    return bytes(int(min(175.0, max(40.0, 134.0 + (g - 128) * 42 / 127 - a * 30 / 255))) for g in range(256) for a in range(256))
+
+
+def stripe_pair_keys(picture, extra=()):
+    """The keys of the registry's stripe_schemes "picture" "pairs" that a paint uses ("on", colours_extra "stripe_pair")."""
+    got = {k for v in (picture.get("on") or {}).values() for k in ([v] if isinstance(v, str) else v)}
+    got |= {e["stripe_pair"] for e in extra if e.get("stripe_pair")}
+    got.discard("own")
+    for k in got:
+        pr = (picture.get("pairs") or {}).get(k)
+        if pr is None or not re.fullmatch(r"[a-z0-9]{1,16}", k) or len(pr["colors"]) != len(picture["colors"]):
+            raise ConvError(f"registry stripe_schemes picture: no pair {k!r} of {len(picture['colors'])} colors")
+    return sorted(got)
+
+
+def stripe_picture_variant(picture, key):
+    """factory_colours' variant of a paint in a set of band colors: ((the swatch's line, not metallic), its name, its sheet)."""
+    line = picture["line_rgb"] if key == "own" else picture["pairs"][key]["line_rgb"]
+    return (tuple(int(v) for v in line[:3]), False), f"{key} pair", None if key == "own" else key
+
+
+def stripe_picture_pixels(atlas, pair=None):
+    """(texel index, RGBA bytes) of the stripes on the outside sheet in a pair's band colors (None: "colors")."""
+    import numpy as np
+    idx, share, alpha = atlas.opaque_shares
+    cols = STRIPE_PICTURE["pairs"][pair]["colors"] if pair else [e["rgb"] for e in STRIPE_PICTURE["colors"]]
+    rgb = np.clip(np.rint(share @ np.array([[float(v) for v in c[:3]] for c in cols])), 0, 255).astype(np.uint8)
+    px = np.dstack([rgb[None], alpha[None, :, None].astype(np.uint8)])[0].tobytes()
+    return [(i, px[4 * k:4 * k + 4]) for k, i in enumerate(idx)]
+
+
+def stripe_picture_band(tex, t):
+    """Registry stripe_schemes "picture": which of "colors" a stripe triangle is, by the picture at its centre (UV0)."""
+    pic = tex.get(t.src.eff[PARAM_STRIPE_PICTURE][1])
+    if pic is None or t.uv0 is None:
+        raise ConvError(f"registry stripe_schemes picture: {t.src.name} has no picture or no UV0")
+    w, h, px = pic
+    u, v = (sum(c[k] for c in t.uv0) / 3 % 1.0 for k in range(2))
+    o = (min(h - 1, int(v * h)) * w + min(w - 1, int(u * w))) * 4
+    far = [sum((px[o + k] - e["from"][k]) ** 2 for k in range(3)) for e in STRIPE_PICTURE["colors"]]
+    if min(far) > 24 ** 2:
+        raise ConvError(f"registry stripe_schemes picture: the picture's {tuple(px[o:o + 3])} is none of its \"colors\"")
+    return far.index(min(far))
+
+
+def stripe_picture_texels(atlas, src, tex, samples=8):
+    """Registry stripe_schemes "picture": the stripes on the outside sheet as coverage, as paint_stripe_coverage's (a hard
+    edge that crosses the texel rows at a slant shows as a staircase under FM4's bilinear filter).  From LOD0's faces, each
+    texel sampled samples x samples: C = under any paint face, S = under a stripe piece, per band; its alpha is S / C (a
+    chart's border texel stays whole), its color the bands' by their share (the line between two).  Texels no chart
+    reaches take their strongest neighbour, 2 rings.  Returns ((texel indices, each band's share, alphas), a report note)."""
+    import numpy as np
+    size, K = atlas.ext_size, samples
+    stripes, charts = defaultdict(list), []
+    for base, (part, interior, meshes) in src.files.items():
+        if interior:
+            continue
+        for _, lv, ts in meshes:
+            if not any(int(l) == 0 for l in lv):
+                continue
+            for t in ts:
+                q = t.liv
+                if t.src.family != "paint" or not q or abs((q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) -
+                                                           (q[2][0] - q[0][0]) * (q[1][1] - q[0][1])) / 2 <= LIVERY_POINT:
+                    continue
+                uv = [atlas.livery_uv(*c) for c in q]
+                charts.append(uv)
+                if t.src.name.lower() in STRIPE_MATERIALS:
+                    stripes[stripe_picture_band(tex, t)].append(uv)
+    us = [c[0] * size for ts in stripes.values() for q in ts for c in q]
+    vs = [c[1] * size for ts in stripes.values() for q in ts for c in q]
+    x0, y0 = max(0, int(min(us)) - 4), max(0, int(min(vs)) - 4)
+    x1, y1 = min(size, int(max(us)) + 5), min(size, int(max(vs)) + 5)
+    w, h = x1 - x0, y1 - y0
+
+    def raster(tris):
+        """the share of each of the window's texels under the triangles, 0..1."""
+        mask = np.zeros((h * K, w * K), bool)
+        for q in tris:
+            (ax, ay), (bx, by), (cx, cy) = [((u * size - x0) * K - 0.5, (v * size - y0) * K - 0.5) for u, v in q]
+            i0, i1 = max(0, math.ceil(min(ax, bx, cx))), min(w * K - 1, math.floor(max(ax, bx, cx)))
+            j0, j1 = max(0, math.ceil(min(ay, by, cy))), min(h * K - 1, math.floor(max(ay, by, cy)))
+            if i1 < i0 or j1 < j0:
+                continue
+            X, Y = np.arange(i0, i1 + 1)[None, :], np.arange(j0, j1 + 1)[:, None]
+            e0 = (bx - ax) * (Y - ay) - (by - ay) * (X - ax)
+            e1 = (cx - bx) * (Y - by) - (cy - by) * (X - bx)
+            e2 = (ax - cx) * (Y - cy) - (ay - cy) * (X - cx)
+            mask[j0:j1 + 1, i0:i1 + 1] |= ((e0 >= 0) & (e1 >= 0) & (e2 >= 0)) | ((e0 <= 0) & (e1 <= 0) & (e2 <= 0))
+        return mask.reshape(h, K, w, K).mean((1, 3))
+    chart = raster(charts)
+    share = np.dstack([raster(stripes.get(band, ())) for band in range(len(STRIPE_PICTURE["colors"]))])
+    total = share.sum(2)
+    share = np.where(total[..., None] > 0, share / np.maximum(total, 1e-9)[..., None], 0.0)
+    alpha = np.where(chart > 0, np.minimum(1.0, total / np.maximum(chart, 1e-9)), 0.0)
+    known = chart > 0
+    for _ in range(2):
+        best, bshare = alpha.copy(), share.copy()
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            a_ = np.zeros_like(alpha)
+            c_ = np.zeros_like(share)
+            sy, ty = (slice(0, h - dy), slice(dy, h)) if dy >= 0 else (slice(-dy, h), slice(0, h + dy))
+            sx, tx = (slice(0, w - dx), slice(dx, w)) if dx >= 0 else (slice(-dx, w), slice(0, w + dx))
+            a_[ty, tx], c_[ty, tx] = alpha[sy, sx], share[sy, sx]
+            up = ~known & (a_ > best)
+            best, bshare = np.where(up, a_, best), np.where(up[..., None], c_, bshare)
+        new = ~known & (best > 0)
+        alpha, share, known = best, bshare, known | new
+    a8 = np.rint(alpha * 255).astype(int)
+    ys, xs = np.nonzero(a8)
+    idx = [int(i) for i in (ys + y0) * size + xs + x0]
+    part = int(((a8 > 0) & (a8 < 255)).sum())
+    return (idx, share[ys, xs], a8[ys, xs]), f"; edges as coverage ({K} x {K} samples a texel; {len(idx):,} texels, {part:,} partial)"
+
+
+def stripe_texels(atlas, sheet):
+    """The factory stripes' texels on the outside sheet (its RGBA bytes) as a mask, or None without any: Atlas.opaque's own
+    (stripe_schemes, paint_stripes, with their partly covered edge texels), less any a picture was drawn over."""
+    if not atlas.opaque:
+        return None
+    size = atlas.ext_size
+    rgb = bytes(atlas.opaque_rgba[:3])
+    out = bytearray(size * size)
+    if atlas.opaque_shares is not None:
+        for i, px in stripe_picture_pixels(atlas):
+            if sheet[4 * i:4 * i + 4] == px:
+                out[i] = 1
+        return out
+    if atlas.opaque_alpha is not None:
+        for i, a in zip(*atlas.opaque_alpha):
+            if sheet[4 * i:4 * i + 4] == rgb + bytes((a,)):
+                out[i] = 1
+        return out
+    cover = bytearray(size * size * 4)
+    fill_opaque(cover, size, atlas.opaque, (255, 255, 255, 255), atlas.opaque_grow)
+    cell = bytes(atlas.opaque_rgba)
+    for i in range(size * size):
+        if cover[4 * i] and sheet[4 * i:4 * i + 4] == cell:
+            out[i] = 1
+    return out
+
+
+def damage_sheet_fm4(rgba, size, tris, report=None, seed=DAMAGE_SEED, stripes=None, clean=()):
+    """damage_lod0's texels from the clean sheet (size x size RGBA) in FM4's style: the PAINT texels under `tris` (Tri with
+    a livery UV0, the ones that win a shared texel first) take scrapes and worn edges by their place on the car; every other
+    PAINT texel SCUFF_BARE.  stripes (stripe_texels): the factory stripes' texels, worn as the paint beside them - FM4's own
+    striped cars hold gray primer there, and the game's livery render mixes the stripe's tint in only where the wear is weak
+    (BlitPreMultipliedLiveryToDamage: damage.rgb x Da + livery.rgb x (1 - Da), alpha Da), so the stripe's own color at full
+    alpha showed on every factory color once hit.  clean: UVs that whole meshes read their color from (paint_band's
+    lettering): no wear on the texels a filter reads there, on this sheet and the one at a quarter of it.  All other texels
+    are kept."""
+    from array import array
+    nat = _newer_native()
+
+    def step(name, got, ref):
+        if got is None or nat.CHECK:
+            want = ref()
+            if got is not None:
+                nat.check(name, got, want)
+            return want
+        return got
+    out = bytearray(rgba)
+    got = nat.paint_mask(rgba, bytes(PAINT)) if nat else None
+    paint = got[0] if got else bytearray(1 if rgba[i:i + 4] == bytes(PAINT) else 0 for i in range(0, len(rgba), 4))
+    tris = [t for t in tris if t.fn or t.n]
+    p = array("d", [v for t in tris for c in t.p for v in c])
+    n = array("d", [v for t in tris for c in (t.n or (t.fn,) * 3) for v in c])
+    uv = array("d", [v for t in tris for c in t.uv for v in c])
+    on_car = sum(t.area for t in tris)
+    on_sheet = sum(abs((t.uv[1][0] - t.uv[0][0]) * (t.uv[2][1] - t.uv[0][1]) -
+                       (t.uv[2][0] - t.uv[0][0]) * (t.uv[1][1] - t.uv[0][1])) / 2 for t in tris) * size * size
+    scale = math.sqrt(on_car / on_sheet) if on_sheet > 0 else 1.0
+    m = step("scuff_map", nat.scuff_map(p, n, uv, size) if nat else None, lambda: _scuff_map_py(p, n, uv, size))
+    bare = bytearray(m) if nat and nat.CHECK else m
+    args = size, max(1, SCUFF_GROW * size // 2048), 3, SCUFF_BEND, SCUFF_JUMP
+    dist, ends = step("scuff_edges", nat.scuff_edges(m, *args) if nat else None, lambda: _scuff_edges_py(bare, *args))
+    high, gray = step("scuff_wear", nat.scuff_wear(m, dist, ends, size, scale, seed) if nat else None,
+                      lambda: _scuff_wear_py(m, dist, ends, size, scale, seed))
+    count = step("scuff_count", nat.scuff_count(paint, ends, high) if nat else None, lambda: _scuff_count_py(paint, ends, high))
+    strength, tone = scuff_strengths(count), scuff_tones()
+    worn = paint                       # ranked over the paint alone: it wears the same with stripes and without
+    if stripes is not None:
+        worn = bytearray((int.from_bytes(paint, "little") | int.from_bytes(stripes, "little")).to_bytes(size * size, "little"))
+    if not (nat and nat.scuff_texels(worn, high, gray, strength, tone, out)):
+        _scuff_texels_py(worn, high, gray, strength, tone, out)
+    for u, v in clean if stripes is not None else ():
+        # the 2 x 2 texels of the quarter sheet round the point: 8 x 8 here
+        x0, y0 = (4 * math.floor(c * size / 4 - 0.5) for c in (u, v))
+        for y in range(max(0, y0), min(size, y0 + 8)):
+            for x in range(max(0, x0), min(size, x0 + 8)):
+                if stripes[y * size + x]:
+                    out[4 * (y * size + x) + 3] = 0
+    if report is not None:
+        steps, total = [0] * 8, max(1, sum(count))
+        for v, c in enumerate(count):
+            steps[strength[v] // 32] += c
+        report["damage sheet"] = (f"damage_lod0 {size}: {sum(paint):,} paint texels in FM4's style (registry scuffs), {total:,} "
+                                  f"on the charts of {len(tris):,} triangles at {scale * 1000:.2f} mm a texel; the charts' alpha "
+                                  f"/32: " + ", ".join(f"{b}: {100 * c / total:.0f} %" for b, c in enumerate(steps)) +
+                                  (f"; the factory stripes' {sum(stripes):,} texels worn with them" +
+                                   (f", {len(clean)} color point(s) kept clean" if clean else "") if stripes is not None else "") +
+                                  f"; damagelights = lights at {DAMAGE_LIGHTS:.0%} luminance")
     return out
 
 
@@ -10035,6 +11484,90 @@ def backfire_direction(ca, yaw):
     return ca[:m[0].start()] + g + ca[m[0].end():]
 
 
+def own_pictures(src, atlas, report):
+    """exterior_replace classes "picture": each PNG once on the outside sheet (RGBA; a cut-out's clear texels in its nearest
+    drawn colour, bleed_rgb), its faces' UV0 over it (Tri.uv)."""
+    at, n, size = {}, Counter(), {}
+    room = atlas._largest_square(atlas.taken) * LIVERY_SCALE * LIVERY_BLOCK if atlas.livery else atlas.size
+    for _, (_, interior, meshes) in src.files.items():
+        for _, _, tris in (() if interior else meshes):
+            for t in tris:
+                if t.src.picture is None or t.uv0 is None:
+                    continue
+                f = at.get(t.src.picture)
+                if f is None:
+                    from PIL import Image
+                    im = Image.open(DATA / t.src.picture).convert("RGBA")
+                    k = 1
+                    while f is None:
+                        # room beside the livery layout decides: the picture halved until it fits
+                        q = im if k == 1 else im.resize((im.width // k, im.height // k), Image.Resampling.BOX)
+                        w, h, pix = q.width, q.height, q.tobytes()
+                        if min(pix[3::4]) < 255:
+                            pix = bytes(bleed_rgb(w, h, pix)[2])
+                        try:
+                            f = at[t.src.picture] = atlas.image(("own", t.src.picture), lambda: (w, h, pix))
+                        except ConvError:
+                            if k >= 8:
+                                raise
+                            k *= 2
+                    size[t.src.picture] = f"{w} x {h}" + (f" (1/{k})" if k > 1 else "")
+                t.uv = tuple(f(*q) for q in t.uv0)
+                n[t.src.picture] += 1
+    if n:
+        report["own pictures"] = (", ".join(f"{k.rsplit('/', 1)[-1]} {size[k]}, {v} triangles" for k, v in sorted(n.items())) +
+                                  f"; the largest free square beside the livery layout was {room} texels")
+
+
+def dent_cuts(pieces, cuts, report):
+    """Registry "dent_cuts" [{"box": [x0, y0, z0, x1, y1, z1] (FM4 model space), "materials": [FM4 materials], "levels": [0],
+    "edge_m": e}]: the faces of these materials lying wholly in a box cut at the middle of their longest edge until none is
+    longer than e, normals and AO interpolated: the same surface with more corners.  A dent is made per vertex from its
+    position (dentsynth), so a hidden face 10 cm across stays flat where the finer paint 1 cm in front of it dents between
+    its corners, and comes through it (the 2014 GT3's structure beside its right tail lamp).  Nothing else changes."""
+    n_in = n_out = 0
+
+    def halves(t, e):
+        d = [math.dist(t.p[k], t.p[(k + 1) % 3]) for k in range(3)]
+        if max(d) <= e:
+            return [t]
+        i = d.index(max(d))
+        a, b, c = i, (i + 1) % 3, (i + 2) % 3
+        p = tuple((t.p[a][k] + t.p[b][k]) / 2 for k in range(3))
+        n = norm(tuple(t.n[a][k] + t.n[b][k] for k in range(3))) or t.fn
+        out = []
+        for u, v in ((a, None), (None, b)):
+            g = Tri(tuple(p if j is None else t.p[j] for j in (u, v, c)), t.src,
+                    tuple((t.ao[a] + t.ao[b]) / 2 if j is None else t.ao[j] for j in (u, v, c)) if t.ao else None)
+            if g.fn is None:
+                return [t]
+            g.n = [n if j is None else t.n[j] for j in (u, v, c)]
+            g.mat, g.swatch = t.mat, t.swatch
+            out += halves(g, e)
+        return out
+    made = {}                                          # a face shared by a kit's copy of its panel: cut once
+    for (part, mat, _, _), e in pieces.lists.items():
+        if is_cockpit_part(part) or part.endswith(COCKPIT_COPY):
+            continue
+        for c in cuts:
+            if mat not in c["materials"] or not e[0] <= set(c["levels"]):
+                continue
+            lo, hi = c["box"][:3], c["box"][3:]
+            new = []
+            for t in e[1]:
+                if t.uv or t.uv0 or t.liv or not all(lo[k] <= p[k] <= hi[k] for p in t.p for k in range(3)):
+                    new.append(t)
+                    continue
+                if id(t) not in made:
+                    made[id(t)] = t, halves(t, float(c["edge_m"]))
+                got = made[id(t)][1]
+                n_in += len(got) > 1
+                n_out += len(got) if len(got) > 1 else 0
+                new += got
+            e[1] = new
+    report["dent cuts"] = f"{n_in} hidden faces cut into {n_out}, so they dent with the paint in front of them (registry dent_cuts)"
+
+
 def build_models(src, template, media, eye, report, lib, donor, own_dash=True, kits=None, gauges=None):
     """{file: bytes} of the car's models and textures, plus facts for the database (lamps, steering wheel).
     gauges: the registry's analog gauges (needle_parts), else the template's cockpit records stay."""
@@ -10062,6 +11595,7 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
         cell = atlas.uv(PAINT)
         n = Counter()
         band_pt, off_stripe = paint_stripes_on(atlas, src, report) if PAINT_STRIPES else (None, ())
+        pic_tex, pic_off = TexCache(lib, src.zip) if STRIPE_PICTURE else None, []
         for t in outside:
             q = t.liv
             if t.src.name.lower() in PAINT_BAND_POINT_MATERIALS:
@@ -10080,9 +11614,33 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
                 if STRIPE_LIVERY and t.src.name.lower() in STRIPE_MATERIALS:
                     atlas.opaque.append(t.uv)
                     n["stripes (opaque on the sheet)"] += 1
+                    if STRIPE_PICTURE:
+                        atlas.opaque_bands.setdefault(stripe_picture_band(pic_tex, t), []).append(t.uv)
+            elif STRIPE_PICTURE and t.src.name.lower() in STRIPE_MATERIALS:
+                pic_off.append(t)
             else:
                 t.uv = (cell, cell, cell)
                 n["paint swatch (no livery)"] += 1
+        if STRIPE_PICTURE:
+            if not atlas.opaque_bands:
+                raise ConvError("registry stripe_schemes picture: no stripe triangle on the livery layout")
+            # a stripe piece with no place on the livery layout (a sill between two lids): one point inside the largest triangle of
+            # its band, so it shows the stripe's color there and the body's on a plain color
+
+            def uv_area(q):
+                return abs((q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]))
+            points = {}
+            for band, ts in atlas.opaque_bands.items():
+                q = max(ts, key=uv_area)
+                points[band] = tuple(sum(c[k] for c in q) / 3 for k in range(2))
+            for t in pic_off:
+                pt = points.get(stripe_picture_band(pic_tex, t)) or next(iter(points.values()))
+                t.uv = (pt, pt, pt)
+                n["stripe pieces off the layout (one point inside their band)"] += 1
+            atlas.opaque_shares, note = stripe_picture_texels(atlas, src, pic_tex)
+            report["stripe picture"] = (", ".join(f"{len(ts)} triangles %02X%02X%02X" % tuple(STRIPE_PICTURE["colors"][band]["rgb"])
+                                                  for band, ts in atlas.opaque_bands.items()) + note +
+                                        "; the texels' own colors (no StripeColors row on the striped scheme)")
         if STRIPE_OFF_SHARED and atlas.opaque:
             # registry stripe_schemes "off_shared": other paint whose livery UVs lie on the stripes' opaque
             # texels would show the stripe colour: FM2023's layout can give a fin's outer face (carPaint) the
@@ -10111,6 +11669,7 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
                             f"masks' texture space); swatch cells {atlas.cell} texels of {SHEET}, {atlas.cols} a row "
                             f"at {atlas.grid}, clear of the masks; paint triangles (all LODs, kits included): " +
                             ", ".join(f"{k} {v}" for k, v in n.items()))
+    own_pictures(src, atlas, report)
     lod0_out = []                        # LOD0 outside triangles (not glass), for the floor and cockpit copies
     lod1_out = []                        # LOD1 outside triangles (glass too), for the floor and the thumbnail
     mats = Counter()
@@ -10283,6 +11842,9 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
             # FM2023's hexagons lie on their side, FM4's grille2_alpha stand upright; so the cells keep FM2023's
             # size, shape and orientation
             rep = [t.src.eff.get(h, (None, None))[1] for h in PARAM_UV_SCALE]
+            gk = t.src.grille_scale if isinstance(t.src.grille_scale, tuple) else (t.src.grille_scale,) * 2
+            if gk != (1.0, 1.0):
+                rep = [r * g if isinstance(r, (int, float)) else r for r, g in zip(rep, gk)]
             if (t.uv is None and mat == "grille2_alpha" and t.uv0 is not None
                     and all(isinstance(r, (int, float)) and r for r in rep)):
                 t.uv = tuple((q[1] * rep[1], q[0] * rep[0]) for q in t.uv0)
@@ -10298,7 +11860,7 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
             elif t.uv is None and t.fn is not None:
                 a = max(range(3), key=lambda k: abs(t.fn[k]))
                 u_ax, v_ax = {0: (2, 1), 1: (0, 2), 2: (0, 1)}[a]
-                t.uv = [(p[u_ax] * density, p[v_ax] * density) for p in t.p]
+                t.uv = [(p[u_ax] * density * gk[0], p[v_ax] * density * gk[1]) for p in t.p]
                 n_grille += 1
             elif t.uv is None:
                 t.uv = [(0.0, 0.0)] * 3
@@ -10385,10 +11947,15 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
     # so the outside panels facing the eye (fenders, bumper top, mirror bases) get copies there, inset so the
     # _lod0 copy stays in front where both files are drawn (model3car.py's rule)
     seen = []
+    # (a kit part the data itself brings is no stock panel: with the kit's own triangles below)
+    kit_names = {n for _, names in kit_parts_of(kits or {}) for n in names}
+    kit_lod0 = kit_lod0 + [q for q in lod0_out if q[0] in kit_names]
     for part, t, mat, sw in lod0_out:
-        if is_cockpit_part(part) or t.fn is None:
+        if is_cockpit_part(part) or t.fn is None or part in kit_names:
             continue
         c = t.centroid()
+        if src.seen_skipped(c, t.src.name):
+            continue
         if c[2] < eye[2] + 0.25 and c[1] > eye[1] - 0.6 and dot(t.fn, vsub(eye, c)) > 0.02:
             g = Tri(tuple(tuple(p[k] - n[k] * COCKPIT_INSET for k in range(3)) for p, n in zip(t.p, t.n)), t.src,
                     t.ao)
@@ -10426,6 +11993,10 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
         if part != "body" or t.fn is None:
             continue
         c = t.centroid()
+        if src.shell_no_undersides and t.fn[1] < -0.3 and c[1] < eye[1]:
+            continue                    # a panel's underside below the eye: turned round it faced up, a black sliver through the wing
+        if mat != "body" and src.seen_skipped(c, t.src.name, True):
+            continue
         if eye[2] - 1.3 <= c[2] <= eye[2] + 0.9 and c[1] > eye[1] - 0.35 and dot(t.fn, vsub(eye, c)) < 0:
             p = [tuple(q[k] - n[k] * SHELL_INSET for k in range(3)) for q, n in zip(t.p, t.n)]
             g = Tri((p[0], p[2], p[1]), Mat("shell"))
@@ -10449,9 +12020,11 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
         stock_sw = {sw for (part, _, sw, _) in pieces.lists if part.replace(COCKPIT_COPY, "") not in keep_parts}
         atlas.late.update(sw for (part, _, sw, _) in pieces.lists if part.replace(COCKPIT_COPY, "") in keep_parts
                           and isinstance(sw, tuple) and len(sw) == 4 and sw not in stock_sw and sw not in atlas.cells)
+    if src.dent_cuts:
+        dent_cuts(pieces, src.dent_cuts, report)
     lod0_parts, cockpit_parts = [], []
     for part, subs in pieces.subsections({0}).items():
-        p = make_part(part.replace(COCKPIT_COPY, ""), subs, True, report, atlas)
+        p = make_part(part.replace(COCKPIT_COPY, ""), subs, True, report, atlas, damage=part in src.damage_parts or None)
         (cockpit_parts if is_cockpit_part(part) or part.endswith((COCKPIT_COPY,) + NEEDLE_SUFFIXES)
          else lod0_parts).append(p)
     out = OrderedDict()
@@ -10473,7 +12046,7 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
                 continue
             keep.append(sub)
         if keep:
-            lod_parts.append(make_part(part, keep, False, report, atlas))
+            lod_parts.append(make_part(part, keep, False, report, atlas, damage=part in src.damage_parts or None))
     out[f"{low}.carbin"] = model3car.make_model(tmpl["lods"], lod_parts, [1, 2, 3, 4, 5])
     points = backfire_points(src, report)
     if points:
@@ -10517,8 +12090,13 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
         ext = atlas.rgba(exterior=True)
         ext_big = model3car.write_xds_dxt5(ext, es, report)
         cell = atlas.uv(PAINT)
-        dmg = damage_sheet(ext, es, report, charts=[t.uv for t in outside if t.uv and t.uv[0] != cell
-                                                              and id(t) not in kit_paint])
+        if src.scuffs:
+            on = [t for t in outside if t.uv and t.uv[0] != cell]
+            on.sort(key=lambda t: id(t) in kit_paint)          # the stock panels first: a kit's fill only what is left
+            dmg = damage_sheet_fm4(ext, es, on, report, stripes=stripe_texels(atlas, ext), clean=[band_pt] if band_pt else ())
+        else:
+            dmg = damage_sheet(ext, es, report, charts=[t.uv for t in outside if t.uv and t.uv[0] != cell
+                                                                  and id(t) not in kit_paint])
         dmg_big = model3car.write_xds_dxt5(dmg, es, report)
         while es > SHEET:
             ext = model3car.downscale(ext, es)
@@ -10540,6 +12118,19 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
                 pes //= 2
             out["nodamage_nostripe.xds"] = model3car.write_xds_dxt5(model3car.downscale(plain, SHEET), SHEET // 2, report)
             report["plain colours' body texture"] = "nodamage_nostripe(_lod0).xds: the outside sheet without the stripes"
+        for key in (STRIPE_PICTURE or {}).get("sheets", ()):
+            # registry stripe_schemes "picture" "pairs": a set of band colors' own outside sheet, all else as the car's
+            var = atlas.rgba(exterior=True, pair=key)
+            ves = atlas.ext_size
+            out[f"nodamage_{key}_lod0.xds"] = model3car.write_xds_dxt5(var, ves, report)
+            while ves > SHEET:
+                var = model3car.downscale(var, ves)
+                ves //= 2
+            out[f"nodamage_{key}.xds"] = model3car.write_xds_dxt5(model3car.downscale(var, SHEET), SHEET // 2, report)
+            report["stripe pairs' body textures"] = ", ".join(filter(None, (
+                report["stripe pairs' body textures"] if "stripe pairs' body textures" in report else "",
+                f"nodamage_{key}(_lod0).xds " + "/".join("%02X%02X%02X" % tuple(int(v) for v in q[:3])
+                                                          for q in STRIPE_PICTURE["pairs"][key]["colors"]))))
         if PAINT_BAND_SHEETS and PAINT_BAND_BLACK:
             # registry colours_extra "band_texture" / "band_rgb": a colour's own outside sheet, the side band's black cell
             # in its band colour.
@@ -10617,10 +12208,12 @@ def build_models(src, template, media, eye, report, lib, donor, own_dash=True, k
                  if cfg.get("carbon_secondary_rgb") else ""))))
         out["damage_lod0.xds"] = dmg_big
         out["damage.xds"] = model3car.write_xds_dxt5(model3car.downscale(dmg, SHEET), SHEET // 2, report)
-        out["lights_lod0.xds"], out["lights.xds"] = ext_full, half
+        out["lights_lod0.xds"], out["lights.xds"] = ext_big if src.lights_full else ext_full, half
         lit = ext
     else:
         half = model3car.write_xds_dxt5(model3car.downscale(img, SHEET), SHEET // 2, report)
+        if src.scuffs:
+            raise ConvError("registry scuffs: the car's paint has no livery layout to draw them on")
         dmg = damage_sheet(img, SHEET, report)
         out["nodamage_lod0.xds"], out["nodamage.xds"] = full, half
         out["damage_lod0.xds"] = model3car.write_xds_dxt5(dmg, SHEET, report)
@@ -11548,6 +13141,20 @@ def blur_disc_uv(y, z, radius):
 
 # registry rim_paint "body": the sidecar beside the package's zip (fm4\src\game\rim_paint.cpp)
 RIM_PAINT_FILE = b'<RimPaint Source="body"/>\r\n'
+
+
+def rim_paint_file(ask):
+    """RimPaint.xml's bytes for registry rim_paint: "body", or {body colour "RRGGBB": rim colour "RRGGBB"} (sRGB; the body
+    colour as the factory paint has it): those paints get that rim tint, every other keeps the wheel's own look."""
+    if ask == "body":
+        return RIM_PAINT_FILE
+    hexa = re.compile(r"[0-9A-Fa-f]{6}\Z")
+    if not isinstance(ask, dict) or not ask or not all(hexa.match(str(k)) and hexa.match(str(v)) for k, v in ask.items()):
+        raise SystemExit(f'registry rim_paint {ask!r}: "body" or {{"RRGGBB": "RRGGBB"}}')
+    rows = "".join(f'  <Paint Body="{k.upper()}" Rim="{v.upper()}"/>\r\n' for k, v in ask.items())
+    return f"<RimPaint>\r\n{rows}</RimPaint>\r\n".encode("ascii")
+
+
 # registry wheel_rear: the marker beside the package's zip that keeps the wheel's `_rightside` model on the rear axle
 # (fm4\src\game\rear_wheel.cpp)
 REAR_WHEEL_FILE = b'<RearWheel Slot="rightside"/>\r\n'
@@ -13747,7 +15354,36 @@ def windscreen_base(carbins):
     return None
 
 
-def own_dash(zp, media, report, paths=False, arcs=False, static_defaults=False, curves=False):
+def dash_pictures(text, tex, cfg, report):
+    """Registry "dash_pictures": {a picture of the dash page (its name, no extension): {"file": a PNG under data\\, "rect":
+    [left, top, width, height] on the page's canvas (optional), "why"}} -> (page text, textures): the car's own picture drawn
+    in place of the source's (a centre screen's start-up picture: the source car's shows another model)."""
+    from PIL import Image
+    tex = dict(tex)
+    for name, e in cfg.items():
+        key = name.lower()
+        if key not in tex:
+            raise ConvError(f"registry dash_pictures: the dash page has no picture {name} (it has {', '.join(sorted(tex))})")
+        with Image.open(DATA / e["file"]) as im:
+            im = im.convert("RGBA")
+            tex[key] = (im.width, im.height, im.tobytes())
+        if "rect" in e:
+            pat = re.compile(r'<Image\b[^>]*?[\\/]' + re.escape(name) + r'\.\w+"[^>]*>', re.I | re.S)
+            hits = pat.findall(text)
+            if len(hits) != 1:
+                raise ConvError(f"registry dash_pictures {name}: {len(hits)} images of the page show it, not one")
+            tag = hits[0]
+            for a, v in zip(("Canvas.Left", "Canvas.Top", "Width", "Height"), e["rect"]):
+                tag, n = re.subn(rf'(?<![\w.]){re.escape(a)}="[^"]*"', f'{a}="{v:g}"', tag)
+                if n != 1:
+                    raise ConvError(f"registry dash_pictures {name}: its image has no {a}")
+            text = text.replace(hits[0], tag)
+        report["dash pictures"] = ((report["dash pictures"] + ", ") if "dash pictures" in report else "") + (
+            f"{name} from {e['file']} ({tex[key][0]} x {tex[key][1]}" + (f", at {e['rect']}" if "rect" in e else "") + ")")
+    return text, tex
+
+
+def own_dash(zp, media, report, paths=False, arcs=False, static_defaults=False, curves=False, pictures=None):
     """{file: bytes} of digitalgauge\\: the FM2023 car's own dash page (UI\\<MediaName>.xaml) as an FM4 scene with
     its textures (xamldash.py).  Nothing of another car is used.
     A page that does not convert stops the build (the registry's "dash": "borrowed" is the fallback).
@@ -13758,6 +15394,8 @@ def own_dash(zp, media, report, paths=False, arcs=False, static_defaults=False, 
     import xamldash
     try:
         text, tex = xamldash.car_page(zp)
+        if pictures:
+            text, tex = dash_pictures(text, tex, pictures, report)
         b, conv, page = xamldash.convert(text, media, tex, paths, arcs, static_defaults, curves=curves)
         files = b.build()
     except (xamldash.PageError, anark.SceneError) as e:
@@ -14023,7 +15661,10 @@ def torque_curve(f, t, redline):
     low_rpm_shape_from from 0 to its torque peak (FM4's twin-turbo template: 0.606 at 0 rpm, 0.962 at 80 %).
     Electric: the crank motor's motor_crank_nm, at most electric_kw (the system's rated power less the
     engine's).  The sum capped at system_nm; over the redline falling by over_redline_drop_per_100rpm per
-    100 rpm (FM4's curves past the redline: the GT-R '10's falls about 2 % per 100 rpm)."""
+    100 rpm (FM4's curves past the redline: the GT-R '10's falls about 2 % per 100 rpm).
+    t["measured"] [[rpm, N m], ...] (a maker's printed torque chart, read off): the engine's torque is those points, in
+    straight lines between them, scaled to the two printed peaks (engine_nm at engine_nm_rpm[0], engine_kw at
+    power_peak_rpm; the factor runs in a line between the two); below the first point the FM4 shape, meeting it there."""
     sm = t["low_rpm_shape_from"]
     cid = f.execute("SELECT Id FROM Data_Car WHERE MediaName=?", (sm,)).fetchone()[0]
     cam = f.execute("SELECT c.TorqueCurveMaxRPM, c.NumRPMEntriesArray, c.TorqueCurveFullThrottleID FROM "
@@ -14048,9 +15689,27 @@ def torque_curve(f, t, redline):
     pp = t.get("power_peak_rpm")
     t_pp = t["engine_kw"] * 1000 / (pp * math.pi / 30) if pp else None
 
+    pts = [(float(r), float(v)) for r, v in t.get("measured") or []]
+
+    def chart(rpm):                                   # the printed chart, as read off
+        if rpm <= pts[0][0]:
+            return pts[0][1]
+        for (ra, va), (rb, vb) in zip(pts, pts[1:]):
+            if rpm <= rb:
+                return va + (vb - va) * (rpm - ra) / (rb - ra)
+        return pts[-1][1]
+
+    def measured(rpm):
+        if rpm < pts[0][0]:
+            return measured(pts[0][0]) * low(rpm / r0) / low(pts[0][0] / r0)
+        k0, k1 = t["engine_nm"] / chart(r0), t_pp / chart(pp)
+        return chart(rpm) * (k0 + (k1 - k0) * min(1.0, max(0.0, (rpm - r0) / (pp - r0))))
+
     def system(rpm):
         w = rpm * math.pi / 30
-        if pp and rpm >= r0:
+        if pts:
+            eng = measured(rpm)
+        elif pp and rpm >= r0:
             eng = (t["engine_nm"] if rpm <= r1 else
                    t["engine_nm"] + (t_pp - t["engine_nm"]) * (rpm - r1) / (pp - r1) if rpm < pp else
                    t["engine_kw"] * 1000 / w)
@@ -14463,6 +16122,58 @@ def _torque_rows(f, rows, ph, t, one, dc, eng, cam, old, c, rep):
                            f"{t['engine_nm_rpm'][0]} rpm {shape[0]}'s shape (its peak {shape[1]:.0f} rpm)")
 
 
+def engine_swap_rows(f, rows, ids, c, donor_id, tree, rep):
+    """Registry "engine_swap": one more engine in the engine shop (FM4's own: a List_UpgradeEngine row with IsStock 0 on
+    another car's engine).  Here the engine comes with the pack, under an id of its own, so the pack needs no other car:
+      {"engine_id": a free id, "name": EngineName, "price", "mass_diff", "weight_dist_diff",
+       "Data_Engine": {...}, "List_UpgradeEngineDisplacement": {...}, "List_UpgradeEngineCamshaft": {"RedlineRPM"},
+       "torque": as physics.torque}
+    It is this car's stock engine (the rows before the upgrade tree) with those values and that curve, then given FM4's
+    upgrade tree of its own; it plays this car's engine sound.  Returns {table: [rows]} to add to the car's."""
+    import copy
+    sw, old_id, new_id = c["engine_swap"], ids["engine"], int(c["engine_swap"]["engine_id"])
+    if f.execute("SELECT 1 FROM Data_Engine WHERE EngineID=?", (new_id,)).fetchone() or \
+            f.execute("SELECT 1 FROM List_TorqueCurve WHERE TorqueCurveID BETWEEN ? AND ?",
+                      (new_id * 1000, new_id * 1000 + 999)).fetchone():
+        raise ConvError(f"engine_swap: engine id {new_id} is FM4's")
+    mine = {t: copy.deepcopy(rs) for t, rs in rows.items()}
+    for t, rs in mine.items():
+        for r in rs:
+            if r.get("EngineID") == old_id:
+                r["EngineID"] = new_id
+                if "Id" in r and t != "List_UpgradeEngine" and r["Id"] // 1000 == old_id:
+                    r["Id"] = new_id * 1000 + r["Id"] % 1000
+            for col in ("TorqueCurveID", "TorqueCurveFullThrottleID"):
+                if t in ("List_TorqueCurve", "List_UpgradeEngineCamshaft") and r.get(col) and r[col] // 1000 == old_id:
+                    r[col] = new_id * 1000 + r[col] % 1000
+    one = {t: rs[0] for t, rs in mine.items() if len(rs) == 1}
+    for t in ("Data_Engine", "List_UpgradeEngineDisplacement", "List_UpgradeEngineCamshaft"):
+        for k, v in (sw.get(t) or {}).items():
+            if k not in one[t]:
+                raise ConvError(f"engine_swap: {t} has no column {k}")
+            one[t][k] = v
+    one["Data_Engine"]["EngineName"] = sw["name"]
+    names = ("SimPeakPower", "SimPeakTorque")
+    old = dict(zip(names, f.execute(f"SELECT {', '.join(names)} FROM Data_Car WHERE Id=?", (donor_id,)).fetchone()))
+    ph, notes = dict(c["physics"], torque=sw["torque"]), {}
+    eng = one["Data_Engine"]                      # the graph's axes: from the donor's again, not from this car's scaled ones
+    eng.update(zip(("EngineGraphingMaxTorque", "EngineGraphingMaxPower"), f.execute(
+        "SELECT e.EngineGraphingMaxTorque, e.EngineGraphingMaxPower FROM Data_Engine e JOIN List_UpgradeEngine u ON "
+        "u.EngineID=e.EngineID AND u.IsStock=1 WHERE u.Ordinal=?", (donor_id,)).fetchone()))
+    _torque_rows(f, mine, ph, sw["torque"], one, one["Data_Car"], eng, one["List_UpgradeEngineCamshaft"], old, c, notes)
+    tree(mine, dict(ids, engine=new_id), notes)
+    out = {t: [r for r in rs if r.get("EngineID") == new_id] for t, rs in mine.items() if t != "List_UpgradeEngine"}
+    out["List_TorqueCurve"] = [r for r in mine["List_TorqueCurve"] if r["TorqueCurveID"] // 1000 == new_id]
+    row = OrderedDict(next(r for r in rows["List_UpgradeEngine"] if r["IsStock"] == 1))
+    row.update({"Id": ids["car"] * 1000 + 1, "Level": 1, "EngineID": new_id, "IsStock": 0, "Price": sw["price"],
+                "MassDiff": sw["mass_diff"], "WeightDistDiff": sw["weight_dist_diff"]})
+    out["List_UpgradeEngine"] = [row]
+    out = {t: rs for t, rs in out.items() if rs}
+    rep["engine swap"] = (f"{sw['name']}, engine {new_id}, {sw['price']} credits: {notes['torque curve']}; rows " +
+                          ", ".join(f"{t.replace('List_UpgradeEngine', '')} {len(rs)}" for t, rs in out.items()))
+    return out
+
+
 def _chassis_rows(f, rows, ph, one, dc, old, corners, faces, rep, track=None):
     """Springs, dampers, bars, differential, ride heights and the body's wheel figures (apply_physics)."""
     # springs, dampers and anti-roll bars: the donor's ride frequencies and damping ratios at the NSX's axle
@@ -14705,6 +16416,7 @@ def factory_colours(zp, lib, car_id, rows, f, rep, extra=(), own=True, own_rgb=N
     # (a library with its own prefix, an FM7 media folder's: "carcolors\<name>" under its base materials)
     paths += [getattr(lib, "paint_library", PAINT_LIBRARY) + e["paint"] + ".materialbin" for e in extra]
     out, names, matte, stripe_of, plain_of, entry_of = [], [], [], [], [], []
+    pictured, picture_rows = set(), set()     # registry stripe_schemes "picture": those stripes' names, their colors' Sequences
     for pi, path in enumerate(paths):
         params = lib.base(path)[1]
         base = params.get(PAINT_BASE, (None, None))[1]
@@ -14743,6 +16455,9 @@ def factory_colours(zp, lib, car_id, rows, f, rep, extra=(), own=True, own_rgb=N
                           and stripes[pi].lower() == path.lower())
         if schemes and pi < own_count and stripes[pi] and not same_paint:
             got = paint_rgb(lib, stripes[pi])
+            if got is None and schemes.get("picture"):
+                got = (tuple(int(v) for v in schemes["picture"]["line_rgb"][:3]), False)
+                pictured.add(stripes[pi].rsplit("\\", 1)[-1][:-len(".materialbin")])
             sname = stripes[pi].rsplit("\\", 1)[-1][:-len(".materialbin")].lower()
             # stripe_schemes "rgb" {paint: [r, g, b]}: a flop paint (a black base turning to a bright second colour, mixed
             # low: Porsche's agate grey) reads far darker by the linear mix than FM2023 shows it (as colour_rgb)
@@ -14753,6 +16468,11 @@ def factory_colours(zp, lib, car_id, rows, f, rep, extra=(), own=True, own_rgb=N
                 # stripe_schemes "plain": false - the striped colour alone, without its plain twin
                 if schemes.get("plain", True) is False:
                     variants = variants[:1]
+        elif schemes and pi < own_count and name.lower() in ((schemes.get("picture") or {}).get("on") or {}):
+            on = schemes["picture"]["on"][name.lower()]
+            variants = [stripe_picture_variant(schemes["picture"], k) for k in ([on] if isinstance(on, str) else on)] + [None]
+        elif schemes and pi >= own_count and extra[pi - own_count].get("stripe_pair"):
+            variants = [stripe_picture_variant(schemes["picture"], extra[pi - own_count]["stripe_pair"])]
         elif schemes and pi >= own_count and extra[pi - own_count].get("stripe"):
             # colours_extra "stripe" on a stripe_schemes car: a colour the source has no scheme for, striped in its own
             # stripe colour (FM4's value) on the same stripe meshes; unset, such a colour stays plain as before
@@ -14766,6 +16486,10 @@ def factory_colours(zp, lib, car_id, rows, f, rep, extra=(), own=True, own_rgb=N
             out.append(r)
             entry_of.append(extra[pi - own_count] if pi >= own_count else None)
             stripe_of.append(var[0] if var else None)
+            if var and (var[1] in pictured or len(var) > 2):
+                picture_rows.add(r["Sequence"])
+                if len(var) > 2 and var[2]:
+                    r["BaseTexture"] = f"nodamage_{var[2]}.tga"
             plain_of.append(None if var else (rgb, bool(metallic)))
             if schemes and not var and STRIPE_PLAIN_TEXTURE:
                 r["BaseTexture"] = STRIPE_PLAIN_TEXTURE
@@ -14855,7 +16579,7 @@ def factory_colours(zp, lib, car_id, rows, f, rep, extra=(), own=True, own_rgb=N
         rows["StripeColors"] = [OrderedDict([("Ordinal", car_id), ("Sequence", r["Sequence"]),
                                              ("ColorStripe", rgb24((s or p)[0])), ("MetallicAmount", 1.0 if (s or p)[1] else 0.0)])
                                 for r, s, p, e in zip(out, stripe_of, plain_of, entry_of)
-                                if not (e is not None and e.get("carbon_texture"))]
+                                if not (e is not None and e.get("carbon_texture")) and r["Sequence"] not in picture_rows]
         rep["stripe colour"] = (f"per paint scheme (registry stripe_schemes; {', '.join(sorted(STRIPE_MATERIALS))} on an opaque "
                                 f"cell): " + ", ".join(f"{r['Sequence']} {s[0][0]:02X}{s[0][1]:02X}{s[0][2]:02X}" if s else
                                                         f"{r['Sequence']} plain (its own colour"
@@ -15061,9 +16785,10 @@ def build(args):
     import hzcar_db
     from fzip import write_zip, check_layout, CAR_PACKAGE_DEFLATE
     global DAMAGE_SCALE, BADGE_MAX_DENSITY, REVERSE_LIGHTS, UNLIT_LAMP_CHANNELS, LIT_TAIL_GLASS, STRIPE_MATERIALS, STRIPE_RGBA
+    global STRIPE_PICTURE
     global STRIPE_LIVERY, DIAL_FACES, PAINT_STRIPES, PAINT_BAND_POINT_MATERIALS, PAINT_BAND_BLACK, STRIPE_BADGES_CUT
     global PAINT_BAND_SHEETS, DECAL_RECOLOUR_SHEETS, BADGE_MAX_SIDE, BRAKE_INK_BOX, STRIPE_OVERLAYS, CARBON_SHEETS
-    global LIVERY_EXACT, DECAL_PART_DENSITY, BADGE_TEXTURE_DENSITY, TILE_PATTERNS, DECAL_UV_LIMIT, FH5_WHEEL_DETAIL, FH5_REVERSE_CHANNEL
+    global LIVERY_OWN, LIVERY_EXACT, DECAL_PART_DENSITY, BADGE_TEXTURE_DENSITY, TILE_PATTERNS, DECAL_UV_LIMIT, FH5_WHEEL_DETAIL, FH5_REVERSE_CHANNEL
     global KITS_KEEP_STOCK, STRIPE_STICKERS_CUT, STRIPE_OFF_SHARED, SOURCE_FIRST, SOURCE_LIB
     reg = load_registry()
     c = entry_of(reg, args.media)
@@ -15114,7 +16839,8 @@ def build(args):
     LIT_TAIL_GLASS = bool(c.get("lit_tail_glass"))
     # an FH5 car by default: FH5's lowest LODs carry paint triangles whose livery UVs span the sheet (the NSX's
     # bumperR_a_LOD5: one from (0.87, 0.88) to (0.24, 0.08)), whose bounding boxes filled the room for the cells
-    LIVERY_EXACT = bool(c.get("livery_exact_area", game == "fh5"))
+    LIVERY_OWN = bool((c.get("exterior_replace") or {}).get("data_livery"))
+    LIVERY_EXACT = LIVERY_OWN or bool(c.get("livery_exact_area", game == "fh5"))
     FH5_WHEEL_DETAIL = game == "fh5"
     FH5_REVERSE_CHANNEL = game == "fh5"
     STRIPE_LIVERY = bool(c.get("stripe_schemes"))
@@ -15122,6 +16848,9 @@ def build(args):
     STRIPE_MATERIALS = frozenset(m.lower() for m in (c.get("stripe_paint") or c.get("stripe_schemes") or {})
                                  .get("materials", ()))
     PAINT_STRIPES = c.get("paint_stripes") or None
+    STRIPE_PICTURE = (c.get("stripe_schemes") or {}).get("picture") or None
+    if STRIPE_PICTURE:
+        STRIPE_PICTURE = dict(STRIPE_PICTURE, sheets=stripe_pair_keys(STRIPE_PICTURE, c.get("colours_extra") or ()))
     STRIPE_BADGES_CUT = bool(c.get("stripe_badges_cut", bool(c.get("stripe_schemes") or c.get("stripe_paint"))
                                    and (c.get("offer") or 0) >= STRIPE_BADGES_FROM_OFFER))
     STRIPE_STICKERS_CUT = bool(c.get("stripe_stickers_cut"))
@@ -15335,6 +17064,9 @@ def build(args):
         (cars_dir / "caranimationevents.xml").write_bytes(events)
         ca, n_anim = re.subn(r"<Animations>.*?</Animations>", lambda _: "<Animations>\n" + lines + "  </Animations>", ca,
                              flags=re.S)
+        if n_anim == 0:
+            # a donor without animations (the 997 GT3 RS): its block is empty
+            ca, n_anim = re.subn(r"<Animations\s*/>", lambda _: "<Animations>\n" + lines + "  </Animations>", ca)
         if n_anim != 1:
             raise ConvError(f"carattribs.xml: {n_anim} <Animations> blocks, expected 1")
         rep["car attributes"] = "the donor's, its <Animations> FM2023's motions (moving parts)"
@@ -15599,7 +17331,7 @@ def build(args):
         rep["digital dash"] = "none: analog dials (needle parts and the cockpit's gauge records, above)"
     elif dash_mode == "own":
         dash = own_dash(zp, media, rep, bool(c.get("dash_paths")), bool(c.get("dash_arcs")),
-                        bool(c.get("dash_static_texts")), curves=bool(c.get("dash_curves")))
+                        bool(c.get("dash_static_texts")), curves=bool(c.get("dash_curves")), pictures=c.get("dash_pictures"))
     else:
         dash = borrowed_dash(media)
         rep["digital dash"] = (f"{DASH_DONOR}'s scene and textures as {media}'s ({len(dash)} files; "
@@ -15617,7 +17349,12 @@ def build(args):
         (cars_dir / "digitalgauge" / name).write_bytes(data)
     (cars_dir / "liverymasks").mkdir(exist_ok=True)
     masks = livery_masks(src, rep)
-    for k, data in dz.items():
+    if LIVERY_OWN:
+        import liverymask
+        lm_files, lines = liverymask.generate(cars_dir, media)
+        liverymask.write(cars_dir, lm_files)
+        rep["livery masks"] = "made from the car's own layout (exterior_replace data_livery): " + "; ".join(l.strip() for l in lines)
+    for k, data in () if LIVERY_OWN else dz.items():
         if k.startswith("liverymasks/"):
             name = k.split("/", 1)[1]
             (cars_dir / "liverymasks" / name).write_bytes(masks.get(name.lower()) or
@@ -15871,11 +17608,17 @@ def build(args):
             maker, maker_why = fm4upgrades.part_maker(f, dc["MakeID"], c.get("part_maker"))
             rep["part maker"] = f"{maker} ({maker_why})"
             if up:
-                fm4upgrades.upgrade_tree(f, rows, ids, rep, up["engine_template"], up.get("body_template", donor),
-                                         rim_steps=up.get("rim_steps"), tyre_steps=up.get("tyre_steps"),
-                                         race_chassis=bool(kits.get("roll_cage")),
-                                         lhd=geo["steering_wheel"][0] < 0, maker=maker,
-                                         supercharger_template=up.get("supercharger_template"), ride_floor=ride_floor)
+                def tree(rows_, ids_, rep_):
+                    fm4upgrades.upgrade_tree(f, rows_, ids_, rep_, up["engine_template"], up.get("body_template", donor),
+                                             rim_steps=up.get("rim_steps"), tyre_steps=up.get("tyre_steps"),
+                                             race_chassis=bool(kits.get("roll_cage")),
+                                             lhd=geo["steering_wheel"][0] < 0, maker=maker,
+                                             supercharger_template=up.get("supercharger_template"), ride_floor=ride_floor,
+                                             transmission=up.get("transmission"))
+                swap_rows = engine_swap_rows(f, rows, ids, c, donor_id, tree, rep) if c.get("engine_swap") else {}
+                tree(rows, ids, rep)
+                for t, rs in swap_rows.items():
+                    rows.setdefault(t, []).extend(rs)
                 # each axle's drop at each spring level (stock less the level's lowest ride height)
                 sp = {x["SpringDamperPhysicsID"]: x for x in rows["List_SpringDamperPhysics"]}
                 st_sd = next(r for r in rows["List_UpgradeSpringDamper"] if r["IsStock"] == 1)
@@ -16002,12 +17745,13 @@ def build(args):
         # paint as its rim tint while its rims are unpainted: FM4ever's game hook (fm4\src\game\rim_paint.cpp) reads this
         # file beside the zip; FM4 never asks for it.  The wheel's tinted parts are `rim` texels at alpha 0 (white for the
         # paint's own colour), the rest alpha 255 or another material.  Unset, no file
-        if c["rim_paint"] != "body":
-            raise SystemExit(f"registry rim_paint {c['rim_paint']!r}: only \"body\" is known")
+        # {"RRGGBB": "RRGGBB"}: a rim colour for some of the factory paints instead (rim_paint_file)
         dst = dzp / f"{c['offer']}_pri_65" / "Media" / "Wheels" / media / "RimPaint.xml"
         dst.parent.mkdir(parents=True, exist_ok=True)
-        dst.write_bytes(RIM_PAINT_FILE)
-        rep["rim paint"] = f"the body paint on the rims (loose Media/Wheels/{media}/RimPaint.xml)"
+        dst.write_bytes(rim_paint_file(c["rim_paint"]))
+        rep["rim paint"] = ("the body paint on the rims" if c["rim_paint"] == "body" else "rim colours by body colour: " +
+                            ", ".join(f"{k} -> {v}" for k, v in c["rim_paint"].items())) + \
+            f" (loose Media/Wheels/{media}/RimPaint.xml)"
     if c.get("wheel_rear"):
         # registry wheel_rear: FM4 loads the `_rightside` model into its second wheel slot and then binds the two slots
         # left / right; FM4ever's game hook (fm4\src\game\rear_wheel.cpp) reads this file beside the zip and keeps the

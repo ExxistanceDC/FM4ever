@@ -63,6 +63,7 @@
 #if FM4EVER_DEV_TOOLS && defined(_WIN32)
 #include "gpu/lock_report.h"
 #endif
+#include "gpu/motion_blur_rules.h"
 #include "gpu/render_rate.h"
 #include "gpu/screenshot.h"
 #include "gpu/shader_loads.h"
@@ -202,10 +203,11 @@ REXCVAR_DEFINE_INT32(fm4_renderer_anisotropic_filtering, 0, "FM4",
                      "(roads, terrain, cars) to at least this anisotropy - 2, 4, 8 or 16. 0 = what "
                      "the game asks for, as on the Xbox 360")
     .range(0, 16);
-REXCVAR_DEFINE_BOOL(fm4_motion_blur, true, "FM4",
-                    "PC GRAPHICS > MOTION BLUR: the game's own camera motion blur in replays, "
-                    "photo mode and the pre-race intro. true = as on the Xbox 360; false draws "
-                    "its pass without blur. Applies at once");
+REXCVAR_DEFINE_STRING(fm4_motion_blur, "true", "FM4",
+                      "PC GRAPHICS > MOTION BLUR: the game's own motion blur, the road's by speed and the whole "
+                      "picture's in replays and the pre-race intro. true = as on the Xbox 360; races = the road's while "
+                      "driving, none in replays and intros; replays = a sharp road while driving, both in replays and "
+                      "intros; false = neither. Photo mode keeps its own shutter speed. Applies at once");
 REXCVAR_DEFINE_BOOL(fm4_prerace_vignette, true, "FM4",
                     "ENHANCEMENTS > PRE-RACE VIGNETTE: the darkened screen edges of the camera "
                     "shots before a race starts: behind the PRE-RACE menu and the intro after "
@@ -480,26 +482,38 @@ void CheckDisplayScale() {
   }
 }
 
-// MOTION BLUR as drawn: the setting, but always on while RUN BENCHMARK runs, so every run shows the
-// same picture. Any thread.
-bool GameMotionBlurWanted() { return REXCVAR_GET(fm4_motion_blur) || fm4::benchmark::Active(); }
+// MOTION BLUR's choice now: the setting, but ON while RUN
+// BENCHMARK runs, so every run shows the same picture. Any thread.
+std::atomic<int> g_motion_blur{int(fm4::motion_blur::Choice::kOn)};
+fm4::motion_blur::Choice MotionBlurChoice() {
+  return fm4::benchmark::Active() ? fm4::motion_blur::Choice::kOn
+                                  : fm4::motion_blur::Choice(g_motion_blur.load(std::memory_order_relaxed));
+}
+
+// GPU thread: whether the frame it is about to draw has the game's motion blurs: by what the game's render
+// thread noted as it began that frame, so the choice changes with the picture, at a cut or a loading screen.
+bool MotionBlurHere() {
+  const fm4::motion_blur::Choice choice = MotionBlurChoice();
+  const int32_t mode = fm4::aspect::FrameWorldMode(), camera = fm4::aspect::FrameCamera();
+  const fm4::motion_blur::Scene scene =
+      fm4::motion_blur::SceneOf(mode, camera, fm4::gpu::GaragePhotoCameraRan(250));
+  static int logged = -1;
+  if (choice != fm4::motion_blur::Choice::kOn && logged != int(scene)) {
+    logged = int(scene);
+    REXLOG_INFO("[motion blur] {}: {} (world mode {}, camera {})", fm4::motion_blur::ValueOf(choice),
+                scene == fm4::motion_blur::Scene::kDriving ? "driving"
+                : scene == fm4::motion_blur::Scene::kPhoto ? "photo mode"
+                                                           : "a replay, an intro or a menu",
+                mode, camera);
+  }
+  return fm4::motion_blur::Drawn(choice, scene);
+}
 
 // Where PRE-RACE VIGNETTE OFF applies: the race world's pre-race scene (mode 0, the shots behind
 // the PRE-RACE menu) and the intro after START RACE (mode 1, its camera shots and the countdown).
 // the capture of an intro shot with the row OFF was a mode-1 frame drawn with the depth-of-field
 // + vignette composite. Replays (4), photo mode (5), races (2) and menus (-1) keep it.
 bool PreRaceWorldMode(int32_t mode) { return mode == 0 || mode == 1; }
-
-// GPU thread, at a swap: a change of GameMotionBlurWanted goes to the renderer, which applies it
-// between frames.
-void CheckGameMotionBlur() {
-  static int requested = -1;
-  const int wanted = GameMotionBlurWanted() ? 1 : 0;
-  renderer::live::ShadowRenderer* const live = g_live.load(std::memory_order_acquire);
-  if (!live || wanted == requested) return;
-  requested = wanted;
-  live->RequestGameMotionBlur(wanted != 0);
-}
 
 // The presenter's current image (after the gamma ramp) as 8-bit R, G, B rows.
 
@@ -683,7 +697,11 @@ std::string SequenceInfo(const std::string& request, int32_t images_every) {
   info += fmt::format("resolution_scale_x={}\n", requested_scale.x.ToString());
   info += fmt::format("resolution_scale_y={}\n", requested_scale.y.ToString());
   info += fmt::format("anisotropy={}\n", REXCVAR_GET(fm4_renderer_anisotropic_filtering));
-  info += fmt::format("motion_blur={}\n", GameMotionBlurWanted() ? 1 : 0);
+  // A sequence recorded on the key: as the scene has it then. One set up at the start: the setting (not OFF = on).
+  const bool live_blur = fm4::motion_blur::Drawn(
+      MotionBlurChoice(), fm4::motion_blur::SceneOf(fm4::gpu::GameWorldMode(), 0, fm4::gpu::GaragePhotoCameraRan(250)));
+  info += fmt::format("motion_blur={}\n",
+                      (request.starts_with("key") ? live_blur : MotionBlurChoice() != fm4::motion_blur::Choice::kOff) ? 1 : 0);
   // PRE-RACE VIGNETTE OFF removes it in the pre-race scene only.
   info += fmt::format("vignette={}\n",
                       !REXCVAR_GET(fm4_prerace_vignette) && PreRaceWorldMode(fm4::gpu::GameWorldMode())
@@ -878,7 +896,7 @@ renderer::live::ShadowRenderer* InstallShadowRenderer(rex::system::IGraphicsSyst
   options.check_resolves = REXCVAR_GET(fm4_renderer_shadow_check_resolves);
   options.answer_occlusion_queries = REXCVAR_GET(fm4_renderer_answer_occlusion_queries);
   options.anisotropy = uint32_t(std::max(0, REXCVAR_GET(fm4_renderer_anisotropic_filtering)));
-  options.game_motion_blur = GameMotionBlurWanted();
+  options.motion_blur_here = [] { return MotionBlurHere(); };
   options.vignette = REXCVAR_GET(fm4_prerace_vignette);
   // The pre-race shots (world modes 0 and 1, PreRaceWorldMode), by the frame the GPU
   // executes (game\aspect.h FrameWorldMode).
@@ -1012,7 +1030,6 @@ renderer::live::ShadowRenderer* InstallShadowRenderer(rex::system::IGraphicsSyst
   options.on_frame_presented = [] {
     fm4::aspect::OnGpuSwap();
     CheckDisplayScale();
-    CheckGameMotionBlur();
   };
   // The HUD's vertex shaders (HudShaders, with what each is).
   options.hud_shaders = HudShaders();
@@ -1292,6 +1309,10 @@ renderer::live::ShadowRenderer* InstallShadowRenderer(rex::system::IGraphicsSyst
       "fm4_real_wheels", [live](std::string_view, std::string_view value) {
         live->RequestRealWheels(value == "true" || value == "1");
       });
+  g_motion_blur.store(int(fm4::motion_blur::ChoiceOf(REXCVAR_GET(fm4_motion_blur))), std::memory_order_relaxed);
+  rex::cvar::RegisterChangeCallback("fm4_motion_blur", [](std::string_view, std::string_view value) {
+    g_motion_blur.store(int(fm4::motion_blur::ChoiceOf(value)), std::memory_order_relaxed);
+  });
   rex::cvar::RegisterChangeCallback(
       "fm4_prerace_vignette", [live](std::string_view, std::string_view value) {
         live->RequestVignette(value == "true" || value == "1");

@@ -55,8 +55,14 @@
 //     screen) is right at LOD0. Any other car - every car without that slot (model+0x4A0) - stays
 //     off LOD0 once it has damage (its damage lattice, presentation+0x13C0 +0xC, 32,000 bytes, not
 //     all zeros): the choice's last step (sub_82353800) gets LOD1, the Xbox 360's race model, in
-//     every view, also where the game's own focus rule or the in-car view would take LOD0.
+//     every view of its outside, also where the game's own focus rule would take LOD0.
 //     The whole grid's close-up damage sheets would not fit in guest memory.
+//   - The view from inside the car (cockpit and driver view: view+0x218 and view+0x24D bit 0x02) is left to
+//     the game, which takes LOD0 (GitHub issue 217): the cockpit's model, <car>_cockpit.carbin,
+//     is LOD0 only, and LOD1's cabin is a black outline for looking in from outside, with no gauges, pillars
+//     or mirror glass. A car's playback (sub_82312F60) leaves the body and bumpers (list 0) out of that
+//     view; the hood, mirrors and cage (list 0x12) come from the cockpit's model and take the far damage
+//     sheet, as on the Xbox 360, whose race cars have no other.
 //   - A livery with vinyls (GitHub issue 32) gets no close-up damage sheet. Its set is
 //     not filled by slot 10: the load step sub_828502E0 (job, installed) takes another path when
 //     sub_828407F0 (its layer count, sub_8283DC08(livery, 6), over the six sections) says the
@@ -66,11 +72,34 @@
 //     our flag with no resource behind it, and its readiness check read the null resource's +0x24
 //     (the race load's crash, lr 0x82917104). So a flag whose sheet did not load is taken back as
 //     soon as the load step returns (before the livery is queued for its render): such a car is one
-//     "without the close-up damage sheet" above (LOD1 once damaged). Drawing the vinyls into a
-//     close-up damage sheet would need the renderer's p 5 work for that livery. Hot Lap was not
+//     "without the close-up damage sheet" above (LOD1 once damaged). Hot Lap was not
 //     affected, most likely as its 1-car scenario keeps LOD0 (CarKeepLOD0): the race load's state
 //     machine then skips the LOD0 streaming step, and the car's livery loads in mode 4 as
 //     1 1 1 1 (p 5, which makes "LivDamage0" too).
+//   - The vinyls' own close-up damage sheet (GitHub issue 217). The game's p 6 is p 4 with that sheet: its load
+//     step makes "LivPristine0" and "LivDamage0" at 1024 (4 MB each). So the player's livery with vinyls runs
+//     the load step as p 6, and as p 4 again after it. The rest goes by the set's flags, the same for 4 and 6:
+//     the job (sub_828513A0) takes the four slots in turn (+0x1FC = 9 ... 0xC), and for a flagged one loads the
+//     colour's factory sheet (sub_828482F0 -> slot 10), waits for it (sub_82848420), has the vinyls drawn over it
+//     into the slot's texture, and lets the factory sheet go. The race load goes on once the job is done (+0x1FC =
+//     0x10, sub_826D9440), and LoadLOD0 gives the set to the model, whose textures are counted references, as
+//     slot 0's: the sheet goes when they do.
+//     What can fail, and what then happens (the car is one "without the close-up damage sheet", as before):
+//       no room in the car heaps (RoomForDrawnSheet) or damage textures off: the load step runs as p 4;
+//       the sheet's texture not made: its flag is taken back, as for any (below);
+//       it or the factory sheet failed to load, or did not come in time: the game would wait for ever; the slot is
+//       emptied and its flag taken back while the job waits (sub_82848420, below), before anything else sees it.
+//
+// The cabin's light (GitHub issues 218 and 238). A track's settings have two factors for the cabin materials only,
+// CockpitDirectionalScalar and CockpitHemisphericalScalar (read by sub_828D7240): 5 on the sun and 8 on the sky light in
+// races, 1 and 3 in the garage. The LOD choice's function copies them into every view it draws a car into (view+0x190 /
+// +0x194, stored at 0x82335550) and then calls the car's playback (sub_82312F60), which uploads them (sub_82316018, pixel
+// constant c69) before any of the car's cabin is drawn. Seen from outside, LOD0's cabin came out near white with light
+// seats, 2.5 times as bright in the sun as the same color on the body. So above DEFAULT a view from outside gets at
+// most the garage's two for the length of the playback (CabinLightScope, round it in game\car_shadow.cpp). The views from
+// inside keep the track's: the cockpit and driver views, the countdown's shot in the car (IsInCockpit in
+// 321Cams.xml) and photo mode's free camera in the cabin all set view+0x218. The driver's hands are drawn before the
+// playback, with an upload of their own.
 //
 // Debug: fm4_debug_car_lod logs, every 10 s, how many car LOD choices chose each LOD.
 #include <algorithm>
@@ -89,6 +118,8 @@
 
 #include "guest_call.h"
 #include "app/dev_tools.h"
+#include "game/car_detail.h"
+#include "game/car_detail_rules.h"
 
 REXCVAR_DEFINE_INT32(fm4_car_detail, 0, "FM4",
                      "Cars' level of detail in races: 0 = as on the Xbox 360; 1 = player max (the "
@@ -111,10 +142,21 @@ REX_EXTERN(__imp__sub_82852258);  // a livery's texture load (livery reference, 
 REX_EXTERN(__imp__sub_8240AA88);  // CLiverySetup slot 9: a texture set's flags (setup, set, mode)
 REX_EXTERN(__imp__sub_82353800);  // the model's LOD (model, LOD)
 REX_EXTERN(__imp__sub_828502E0);  // a livery's load step (job, installed)
+REX_EXTERN(__imp__sub_82848420);  // whether the factory sheet of a livery job's slot is there (job)
+REX_EXTERN(__imp__sub_82850288);  // a job's livery, a new reference (out, job)
+REX_EXTERN(__imp__sub_82479318);  // another reference (out, reference)
+REX_EXTERN(__imp__sub_828407F0);  // whether a livery is drawn: it has vinyls (reference, let go; p)
+REX_EXTERN(__imp__sub_828F9D20);  // a texture handle takes another resource (handle, resource or 0)
+REX_EXTERN(__imp__sub_822DC350);  // the thread's memory tag for a scope (scope, tag)
+REX_EXTERN(__imp__sub_822DC3A8);  // the heaps
+REX_EXTERN(__imp__sub_822DC208);  // the thread's memory tag (heaps, tag)
 
 namespace {
 
-enum Level : int32_t { kDefault = 0, kPlayerMax = 1, kHigh = 2, kMaximum = 3 };
+using namespace fm4::car_detail;
+
+// The view's cabin light, floats: the factors on the sun and on the sky light.
+constexpr uint32_t kViewCabinSun = 0x190, kViewCabinSky = 0x194;
 
 // The return address of the choice's call to the distance LOD (bl at 0x823351FC).
 constexpr uint32_t kDistanceLodReturn = 0x82335200;
@@ -135,6 +177,7 @@ constexpr uint32_t kChoiceSetLodReturn = 0x823353A0;
 // on this thread), and whether slot 9 set its flag.
 thread_local uint32_t t_close_damage_set = 0;
 thread_local bool t_close_damage_flagged = false;
+thread_local bool t_close_damage_drawn = false;  // it is the livery renderer's to draw
 // The model the LOD choice running on this thread keeps off LOD0 (damaged, no close-up damage
 // sheet).
 thread_local uint32_t t_lod1_model = 0;
@@ -196,12 +239,6 @@ uint32_t CarPresentationOf(PPCContext& ctx, uint8_t* base, uint32_t owner) {
   return presentation && Load32(base, presentation) == kPresentationVtable ? presentation : 0;
 }
 
-// Whether a car may take LOD0 whatever the camera follows: every car at HIGH and MAXIMUM, the
-// player's at PLAYER MAX.
-bool LiftFocusRules(const uint8_t* base, uint32_t model, Level level) {
-  return level >= kHigh || (level == kPlayerMax && IsPlayerCar(base, model));
-}
-
 // Whether the model's texture set (its copy at +0x440, four handles at +4 + 0x20 i, each with its
 // resource at +0x1C) holds the close-up damage sheet, DamageTexture _LOD0 (slot 2).
 bool HasCloseDamageSheet(const uint8_t* base, uint32_t model) {
@@ -225,11 +262,62 @@ bool Damaged(const uint8_t* base, uint32_t presentation) {
   return false;
 }
 
+// The guest memory free in a heap category's GPU heap (game\guest_memory.cpp), 0 while it is not in use.
+uint64_t FreeIn(const uint8_t* base, uint32_t category) {
+  const uint32_t entry = 0x82D9B910 + category * 0x22C, heap = entry + 0x11C;
+  if (!base[entry + 0x228]) return 0;
+  const uint32_t size = Load32(base, heap + 0x28), used = Load32(base, heap + 0x34);
+  return size > used ? size - used : 0;
+}
+constexpr uint32_t kFixedHeap = 2, kNuiHeap = 3, kCompressedHeap = 5;
+
+// A livery job: its step (9 to 0xC, one for each slot of a set), its p, and its sets: the factory sheets' and the livery's
+// own. Slot 2 is the close-up damage sheet.
+constexpr uint32_t kJobStep = 0x1FC, kJobP = 0x200, kJobFactorySet = 0x60, kJobSet = 0x170;
+constexpr uint32_t kSlot2 = 0x44, kSlot2Flag = 2, kStepSlot2 = 0xB;
+constexpr uint32_t kRaceCloseP = 4, kCloseWithDamageP = 6, kCloseTag = 0x25;
+
+Texture TextureIn(const uint8_t* base, uint32_t handle) {
+  const uint32_t resource = Load32(base, handle + 0x1C);
+  if (!resource) return {};
+  return {true, Load32(base, resource + 0x24), Load32(base, resource + 0x28)};
+}
+
+// Whether a job's livery is drawn, asked as the load step itself asks a moment later, under its memory tag.
+bool HasVinyls(PPCContext& ctx, uint8_t* base, uint32_t job) {
+  fm4::guest::Guest g(ctx, base);
+  const uint32_t scope = g.Alloc(8), livery = g.Alloc(4), again = g.Alloc(4);
+  g.Call(__imp__sub_822DC350, {scope, kCloseTag});
+  g.Call(__imp__sub_82850288, {livery, job});
+  g.Call(__imp__sub_82479318, {again, livery});
+  const bool drawn = (g.Call(__imp__sub_828407F0, {again, Load32(base, job + kJobP)}) & 0xFF) != 0;
+  if (const uint32_t object = Load32(base, livery)) g.CallVirtual(object, 8, {object});
+  if (const uint32_t tag = Load32(base, scope + 4); tag != 6) {
+    g.Call(__imp__sub_822DC208, {g.Call(__imp__sub_822DC3A8, {}), tag});
+  }
+  return drawn;
+}
+
+// The close-up damage sheet of a job given up: its texture and the factory sheet let go, no slot flagged.
+void DropSheet(PPCContext& ctx, uint8_t* base, uint32_t job) {
+  fm4::guest::Guest g(ctx, base);
+  for (const uint32_t set : {job + kJobSet, job + kJobFactorySet}) {
+    base[set + kSlot2Flag] = 0;
+    g.Call(__imp__sub_828F9D20, {set + kSlot2, 0});
+  }
+}
+
+int64_t NowMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
+      .count();
+}
+
 // Debug counts: car LOD choices per chosen LOD, for the player's car and for the others.
 std::atomic<uint64_t> g_player_counts[6];
 std::atomic<uint64_t> g_other_counts[6];
 std::atomic<uint64_t> g_lod0_without_data{0};  // LOD0 chosen while it is not in memory
 std::atomic<uint64_t> g_far_damage{0};  // choices kept off LOD0: damaged, no close-up damage sheet
+std::atomic<uint64_t> g_cabin_lowered{0}, g_cabin_inside{0};  // playbacks with the garage's cabin light; from inside
 std::atomic<int64_t> g_next_report{0};
 
 std::string Shares(std::atomic<uint64_t> (&counts)[6]) {
@@ -255,11 +343,38 @@ void CountLod(const uint8_t* base, uint32_t model) {
   const std::string player = Shares(g_player_counts), others = Shares(g_other_counts);
   REXLOG_INFO("[car-detail] last 10 s (fm4_car_detail {}): player's car {}; other cars {}; LOD0 "
               "without its data in memory: {}; kept at LOD1 for damage without the close-up damage "
-              "sheet: {}",
+              "sheet: {}; cabin light lowered {} times, left alone for a view from inside {} times",
               REXCVAR_GET(fm4_car_detail), player, others, g_lod0_without_data.exchange(0),
-              g_far_damage.exchange(0));
+              g_far_damage.exchange(0), g_cabin_lowered.exchange(0), g_cabin_inside.exchange(0));
 }
 }  // namespace
+
+namespace fm4::car_detail {
+
+CabinLightScope::CabinLightScope(uint8_t* base, uint32_t view) {
+  const Level level = CurrentLevel();
+  if (level == kDefault || !view) return;
+  const bool inside = InsideThisCar(base[view + kViewInCockpit], base[view + kViewFlags]);
+  if (inside) g_cabin_inside.fetch_add(1, std::memory_order_relaxed);
+  const CabinLight track{LoadFloat(base, view + kViewCabinSun), LoadFloat(base, view + kViewCabinSky)};
+  const CabinLight light = CabinLightFor(level, inside, track);
+  if (light.sun == track.sun && light.sky == track.sky) return;
+  base_ = base;
+  view_ = view;
+  sun_ = Load32(base, view + kViewCabinSun);
+  sky_ = Load32(base, view + kViewCabinSky);
+  StoreFloat(base, view + kViewCabinSun, light.sun);
+  StoreFloat(base, view + kViewCabinSky, light.sky);
+  g_cabin_lowered.fetch_add(1, std::memory_order_relaxed);
+}
+
+CabinLightScope::~CabinLightScope() {
+  if (!base_) return;
+  Store32(base_, view_ + kViewCabinSun, sun_);
+  Store32(base_, view_ + kViewCabinSky, sky_);
+}
+
+}  // namespace fm4::car_detail
 
 // CarKeepLOD0, for the race-start release only (sub_826DDFD0, which releases every car's LOD0
 // unless keep && !force; CarForceNoLOD0 still wins). PLAYER MAX, HIGH and MAXIMUM keep it, so the
@@ -307,18 +422,21 @@ REX_HOOK_RAW(sub_82953D40) {
 // The LOD choice (presentation, ?, view): sets model+0x8E02 for the call (every car at HIGH and
 // MAXIMUM, the player's at PLAYER MAX) when the model's LOD0 is in memory, so the car may take
 // LOD0 whatever the camera follows. A damaged car without the close-up damage sheet is marked for
-// the call instead, so the choice's last step gives it LOD1 (below; see the top).
+// the call instead, so the choice's last step gives it LOD1 (below; see the top), except in the view
+// from inside it, which needs LOD0 for the cockpit.
 REX_HOOK_RAW(sub_82334DB0) {
-  const uint32_t presentation = ctx.r3.u32;
+  const uint32_t presentation = ctx.r3.u32, view = ctx.r5.u32;
   const uint32_t model = Load32(base, presentation + 0x1588);
   const uint8_t lod0_flag = model ? base[model + 0x8E02] : 1;
-  const Level level = CurrentLevel();
-  const bool resident = level != kDefault && Lod0Resident(base, model);
-  const bool far_damage =
-      resident && !HasCloseDamageSheet(base, model) && Damaged(base, presentation);
-  const bool lift = !far_damage && !lod0_flag && LiftFocusRules(base, model, level) && resident;
+  Step step = Step::kGame;
+  if (const Level level = CurrentLevel(); level != kDefault && Lod0Resident(base, model)) {
+    step = StepFor({level, true, lod0_flag != 0, IsPlayerCar(base, model), HasCloseDamageSheet(base, model),
+                    InsideThisCar(base[view + kViewInCockpit], base[view + kViewFlags])},
+                   [&] { return Damaged(base, presentation); });
+  }
+  const bool lift = step == Step::kLift;
   if (lift) base[model + 0x8E02] = 1;
-  t_lod1_model = far_damage ? model : 0;
+  t_lod1_model = step == Step::kFarther ? model : 0;
   __imp__sub_82334DB0(ctx, base);
   t_lod1_model = 0;
   if (lift) base[model + 0x8E02] = lod0_flag;
@@ -326,8 +444,7 @@ REX_HOOK_RAW(sub_82334DB0) {
 }
 
 // The model's LOD (model, LOD): model+0xB50 = the LOD clamped to the model's range (+0xB54 /
-// +0xB58). From the choice (its last step, also after the in-car view's direct LOD0, which skips
-// the +0x8E02 gate), LOD0 becomes LOD1 for the car marked above.
+// +0xB58). From the choice (its last step), LOD0 becomes LOD1 for the car marked above.
 REX_HOOK_RAW(sub_82353800) {
   const bool lod1 = ctx.lr == kChoiceSetLodReturn && ctx.r3.u32 == t_lod1_model && t_lod1_model &&
                     int32_t(ctx.r4.u32) <= 0;
@@ -360,7 +477,7 @@ REX_HOOK_RAW(sub_82302658) {
 // entry is a livery reference, livery at +0x1C, owner at +0x20): sub_82852258(entry, p 4, ?)
 // loads the livery's textures into its set (livery+0x98+0x170) synchronously. For the player's car
 // at PLAYER MAX, HIGH and MAXIMUM the set's flags get the close-up damage sheet too (slot 9, below);
-// a livery with vinyls gets none, and its flag is taken back (sub_828502E0, below).
+// a livery with vinyls has it drawn (sub_828502E0, below).
 REX_HOOK_RAW(sub_82852258) {
   const uint32_t entry = ctx.r3.u32;
   uint32_t set = 0, presentation = 0;
@@ -376,14 +493,16 @@ REX_HOOK_RAW(sub_82852258) {
   }
   t_close_damage_set = set;
   t_close_damage_flagged = false;
+  t_close_damage_drawn = false;
   __imp__sub_82852258(ctx, base);
+  const bool drawn = t_close_damage_drawn;
   t_close_damage_set = 0;
   t_close_damage_flagged = false;
   if (set) {
     REXLOG_INFO("[car-detail] the player's car (car {}): close-up damage sheet {}",
                 Load32(base, set - 0x170 + 0x10),
-                Load32(base, set + 0x44 + 0x1C) ? "loaded"
-                : base[set + 2] ? "not loaded" : "not loaded (left out, e.g. a livery with vinyls)");
+                Load32(base, set + 0x44 + 0x1C) ? (drawn ? "to be drawn with the car's vinyls" : "loaded")
+                : base[set + 2] ? "not loaded" : "not loaded (left out)");
   }
 }
 
@@ -402,14 +521,59 @@ REX_HOOK_RAW(sub_8240AA88) {
 
 // The livery's load step (job, installed; called by sub_82852258 after slot 9): slot 10 fills the
 // set from the colour's textures, or, for a livery with vinyls, render targets are made for the
-// livery renderer (see the top). If the set marked above came back without its close-up damage
+// livery renderer (see the top): for the set marked above the close-up damage sheet's too, as p 6 makes
+// it, when it fits. If the set marked above came back without its close-up damage
 // sheet, the flag set by slot 9 is taken back here, before the livery is queued for its render or
 // handed to the model, so no reader finds the slot flagged without a resource.
 REX_HOOK_RAW(sub_828502E0) {
-  const uint32_t set = ctx.r3.u32 + 0x170;
-  __imp__sub_828502E0(ctx, base);
-  if (t_close_damage_flagged && set == t_close_damage_set && !Load32(base, set + 0x44 + 0x1C)) {
-    base[set + 2] = 0;
-    t_close_damage_flagged = false;
+  const uint32_t job = ctx.r3.u32, set = job + kJobSet;
+  const bool marked = t_close_damage_flagged && set == t_close_damage_set;
+  bool draw = false;
+  if (marked && (ctx.r4.u32 & 0xFF) && Load32(base, job + kJobP) == kRaceCloseP && HasVinyls(ctx, base, job)) {
+    const uint64_t own = FreeIn(base, kCompressedHeap), shared = FreeIn(base, kNuiHeap) + FreeIn(base, kFixedHeap);
+    draw = RoomForDrawnSheet(own, shared);
+    REXLOG_INFO("[car-detail] the player's car has vinyls: car memory free {:.1f} + {:.1f} MB, a close-up damage sheet {}",
+                double(own) / 1048576.0, double(shared) / 1048576.0, draw ? "fits" : "does not fit");
   }
+  if (draw) Store32(base, job + kJobP, kCloseWithDamageP);
+  __imp__sub_828502E0(ctx, base);
+  if (draw) Store32(base, job + kJobP, kRaceCloseP);
+  if (!marked) return;
+  if (!Load32(base, set + kSlot2 + 0x1C)) {
+    base[set + kSlot2Flag] = 0;
+    t_close_damage_flagged = false;
+  } else {
+    t_close_damage_drawn = draw;
+  }
+}
+
+// Whether a livery job may go on to draw the vinyls into the slot it is at (job): the slot's factory sheet is there. The
+// race's close-up livery has a slot 2 only from the hook above; it is given up rather than waited for for ever.
+REX_HOOK_RAW(sub_82848420) {
+  const uint32_t job = ctx.r3.u32;
+  __imp__sub_82848420(ctx, base);
+  if (Load32(base, job + kJobStep) != kStepSlot2 || Load32(base, job + kJobP) != kRaceCloseP ||
+      !base[job + kJobSet + kSlot2Flag]) {
+    return;
+  }
+  static std::atomic<uint32_t> waiting_job{0};
+  static std::atomic<int64_t> waiting_since{0};
+  const int64_t now = NowMs();
+  if (waiting_job.exchange(job) != job) waiting_since = now;
+  const Texture factory = TextureIn(base, job + kJobFactorySet + kSlot2), drawn = TextureIn(base, job + kJobSet + kSlot2);
+  const Wait wait = SheetWait(factory, drawn, now - waiting_since);
+  if (wait == Wait::kWait) {
+    ctx.r3.u64 = 0;
+    return;
+  }
+  waiting_job = 0;
+  if (wait == Wait::kGiveUp) {
+    REXLOG_WARN("[car-detail] the player's car: its close-up damage sheet is left out (factory sheet {} {}/{}, its own {} "
+                "{}/{}, waited {} ms)", factory.there, factory.state, factory.asked, drawn.there, drawn.state, drawn.asked,
+                now - waiting_since);
+    DropSheet(ctx, base, job);
+  } else {
+    REXLOG_INFO("[car-detail] the player's car: its close-up damage sheet is drawn with its vinyls");
+  }
+  ctx.r3.u64 = 1;
 }

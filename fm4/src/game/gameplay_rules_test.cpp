@@ -148,34 +148,49 @@ int main() {
   r.level_reward_cars = false;
   ExpectText("no reward cars", Sql(r), kNoRewardCarsSql);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  // AI DRIVERS: TO THE END its statements only, no AI limits written; HARDER TO THE END's plus its own, and the
+  // limits. Unknown values are ORIGINAL.
+  r = {};
+  r.ai_drivers = kAiToTheEnd;
+  ExpectText("ai to the end", Sql(r), kAiToTheEndSql);
+  Expect("ai to the end: no tire cap", AiTireCap(r) == 0.0f);
+  Expect("ai to the end: no upgrade limits", AiUpgradeLimits(r).max_torque == 0.0f &&
+                                                 AiUpgradeLimits(r).min_mass == 0.0f &&
+                                                 AiUpgradeLimits(r).pi_addition == 0);
+  r.ai_drivers = kAiHarder;
+  ExpectText("ai harder", Sql(r), std::string(kAiToTheEndSql) + kAiHarderSql);
+  Expect("harder: tire cap over TIRE GRIP ORIGINAL", AiTireCap(r) == 1.10f + 0.02f);
+  Expect("harder: upgrade limits", AiUpgradeLimits(r).min_mass == 0.89f && AiUpgradeLimits(r).max_torque == 1.53f &&
+                                       AiUpgradeLimits(r).pi_addition == 200);
+  r.tire_grip = true;
+  Expect("harder: tire cap over TIRE GRIP MORE", AiTireCap(r) == 1.15f + 0.02f);
+  Expect("harder: 1.17 with MORE", AiTireCap(r) > 1.1699f && AiTireCap(r) < 1.1701f);
+  Expect("harder: 1.12 without", AiTireCap(Rules{.ai_drivers = kAiHarder}) > 1.1199f &&
+                                     AiTireCap(Rules{.ai_drivers = kAiHarder}) < 1.1201f);
+  for (int v : {0, 4, -1, 99}) {
+    Rules odd_ai;
+    odd_ai.ai_drivers = v;
+    ExpectText("ai unknown value", Sql(odd_ai), "");
+    Expect("ai unknown value: no cap", AiTireCap(odd_ai) == 0.0f && AiUpgradeLimits(odd_ai).max_torque == 0.0f);
+  }
+  Expect("ai: one statement per line", OneStatementPerLine(std::string(kAiToTheEndSql) + kAiHarderSql));
+  // UNBEATABLE: HARDER's statements first, then its own three; HARDER's limits and tire caps, nothing above them.
+  Rules unbeatable;
+  unbeatable.ai_drivers = kAiUnbeatable;
+  ExpectText("ai unbeatable", Sql(unbeatable), std::string(kAiToTheEndSql) + kAiHarderSql + kAiUnbeatableSql);
+  Expect("unbeatable: the setting's value", kAiToTheEnd == 1 && kAiHarder == 2 && kAiUnbeatable == 3);
+  Expect("unbeatable: one statement per line", OneStatementPerLine(kAiUnbeatableSql));
+  for (bool grip : {false, true}) {
+    Rules harder;
+    harder.ai_drivers = kAiHarder;
+    harder.tire_grip = unbeatable.tire_grip = grip;
+    const AiUpgrade h = AiUpgradeLimits(harder), u = AiUpgradeLimits(unbeatable);
+    Expect("unbeatable: harder's tire cap", AiTireCap(unbeatable) == AiTireCap(harder));
+    Expect("unbeatable: harder's upgrade limits",
+           u.min_mass == h.min_mass && u.max_torque == h.max_torque && u.pi_addition == h.pi_addition);
+  }
+  Expect("unbeatable: no torque above the car's own",
+         std::string(kAiUnbeatableSql).find("NominalTorqueScale") == std::string::npos);
 
   // Every row on: all of them, in the page's order, each statement on its own line.
   Rules all;
@@ -186,10 +201,8 @@ int main() {
   std::string all_sql = std::string(kFuelTanksSql) + kTireWearSql + kCountersteerSql + kPrizeDoubleSql +
                         kEventLength150Sql + kNoRewardCarsSql;
   Expect("all on: AI cap", AiTireCap(all) == 1.15f);
-
-
-
-
+  all.ai_drivers = kAiHarder;
+  all_sql += std::string(kAiToTheEndSql) + kAiHarderSql;
   const std::string sql = Sql(all);
   ExpectText("all on", sql, all_sql);
   Expect("one statement per line", OneStatementPerLine(sql));

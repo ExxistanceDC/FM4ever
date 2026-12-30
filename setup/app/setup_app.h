@@ -21,6 +21,7 @@
 #include "fm4setup/arcade.h"
 #include "fm4setup/convert.h"
 #include "fm4setup/dlss_import.h"
+#include "fm4setup/fm4_files.h"
 #include "fm4setup/game_language.h"
 #include "fm4setup/game_version.h"
 #include "fm4setup/gamebuild.h"
@@ -32,11 +33,13 @@
 #include "fm4setup/packs_move.h"
 #include "fm4setup/save360.h"
 #include "fm4setup/save_restore.h"
+#include "fm4setup/setup_notes.h"
 #include "fm4setup/scan.h"
 #include "fm4setup/state.h"
 #include "fm4setup/uninstall.h"
 #include "fm4setup/update_check.h"
 #include "fm4setup/update_flow.h"
+#include "fm4setup/update_record.h"
 
 namespace fm4setup {
 
@@ -261,6 +264,9 @@ class SetupApp {
   // progress into install_progress_. False + a plain error and the log's tail (details) on a failure.
   bool RunConversion(const ConvertPlan& plan, uint64_t before, uint64_t weight, std::string* error,
                      std::string* details, int* converted, const Overlap& overlap = {});
+  // A converter's "career-left-out" line: a pack whose cars aren't among the career races' opponents.
+  void NoteCareerLine(const ConvertProgress& p);
+  void NoteRestore(const std::vector<const InventorySource*>& rows, const std::string& after);
   // On the worker thread, after FM4 packs went in while ported cars are installed: the shared strings
   // pack rebuilt on them from the names cache (hzbatch.py strings).
   bool RunNamesRefresh(uint64_t before, uint64_t weight, std::string* error, std::string* details);
@@ -546,6 +552,14 @@ class SetupApp {
   // After the last install, a third-party pack in the content folder whose string or camera zip would hide FM4ever's
   // (ForeignPacksNotice): said with the install's result; empty when none.
   std::string foreign_notice_;
+  // Packages left out of the career races' opponents by the last install (NoteCareerLine), and what the player is
+  // told of them (CareerPacksNotice).
+  std::set<std::string> career_left_out_;
+  std::string career_notice_, career_details_;
+  // What of FM4 has files that aren't the original ones (Disc 1, the update, packs), found after something didn't convert,
+  // and what to install once they are back (NoteRestore; under mu_).
+  std::set<const InventorySource*> restore_rows_;
+  std::set<std::string> restore_after_;
   // The ported tracks of the last install, likewise.
   size_t convert_tracks_ = 0;
   int built_tracks_ = 0;
@@ -633,7 +647,7 @@ class SetupApp {
 
   // The update checker (fm4setup/update_check.h): off until the player says yes (asked once,
   // kept in fm4_setup.txt); at most one check a start, on a thread of its own that nothing waits for.
-  enum class UpdatePref { kUnasked, kOff, kOn };
+  using UpdatePref = SetupNotes::UpdateCheck;
   UpdatePref update_pref_ = UpdatePref::kUnasked;
   std::string update_dismissed_;  // the version whose notice the player hid
   struct UpdateShared {

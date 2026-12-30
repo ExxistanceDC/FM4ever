@@ -2,7 +2,7 @@
 // world for one drawn wheel. Header-only and free of the guest memory so a test can check it
 // (game\wheel_fix_test.cpp).
 //
-// Seven of FM4's car bodies have arches modeled off the axles the physics stands on (an original-game
+// Eight of FM4's car bodies have arches modeled off the axles the physics stands on (an original-game
 // fault). Measured on each car's own body, every LOD: the arch opening against the wheel center FM4 draws
 // at (the physics': half its wheelbase either side of its reference point). The physics is right (the real
 // cars' wheelbases), so only the drawn wheels, tires and brakes move, along the car, by these amounts.
@@ -34,6 +34,7 @@ inline constexpr Entry kEntries[] = {
     {"SUZ_Liana_02", 0.0f, -0.014f},         // the rear wheel 14.1 mm behind its arch
     {"TOY_YarisS_08", 0.0f, -0.012f},        // the rear wheel 11.5 mm behind its arch
     {"AST_DBS_09", -0.015f, -0.013f},        // both wheels behind their arches: front 14-15 mm, rear 12-13 mm
+    {"VW_BoraVR6_03", 0.009f, -0.009f},      // front 9-10 mm ahead, rear 9-11 mm behind
 };
 
 inline bool SameName(std::string_view a, std::string_view b) {

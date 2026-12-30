@@ -281,6 +281,7 @@ Executor::WheelLayer* Executor::EnsureWheelLayer(const Edram::RenderTarget& targ
   gfx::ViewDesc view;
   view.dimension = msaa ? gfx::ViewDimension::kTexture2DMS : gfx::ViewDimension::kTexture2D;
   view.format = target.draw_format;
+  list_->WaitReplayed();  // the slots' old views: recorded draws may still name them
   device_.CreateRenderTargetView(layer->resource.get(), &view, layer->rtv);
   view.format = depth.draw_format;
   device_.CreateDepthStencilView(layer->depth.get(), &view, layer->dsv);

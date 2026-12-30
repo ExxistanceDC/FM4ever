@@ -47,11 +47,14 @@ using Clock = std::chrono::steady_clock;
 
 constexpr uint32_t kGameObject = 0x82DC3828;  // the game: its mode at +0x10
 constexpr uint32_t kGameMode = 0x10;
+constexpr uint32_t kCameraManager = 0x82DDF458;  // the camera manager being updated
+constexpr uint32_t kStillFrames = 0x7C;  // its int: the camera's velocity reads 0 for so many updates (sub_823897D0)
 // The object whose flags turn the look's left / right off (sub_822A4518 and the byte +0x1139, in sub_82386D78).
 constexpr uint32_t kSidewaysObject = 0x82DC3878;
 constexpr int64_t kStaleMs = 250;
 
 uint32_t Load32(const uint8_t* base, uint32_t a) { return rex::memory::load_and_swap<uint32_t>(base + a); }
+void Store32(uint8_t* base, uint32_t a, uint32_t v) { rex::memory::store_and_swap<uint32_t>(base + a, v); }
 float LoadF(const uint8_t* base, uint32_t a) { return rex::memory::load_and_swap<float>(base + a); }
 void StoreF(uint8_t* base, uint32_t a, float v) { rex::memory::store_and_swap<float>(base + a, v); }
 bool Plausible(uint32_t p) { return p >= 0x00100000u && p < 0xE0000000u && !(p & 3); }
@@ -165,11 +168,21 @@ namespace rmc = fm4::race_mouse_camera;
 // The look's read: the mouse's angle as its target.
 REX_HOOK_RAW(sub_82386D78) {
   const uint32_t look = ctx.r3.u32;
+  const uint32_t manager = rmc::Load32(base, rmc::kCameraManager);
+  const uint32_t still = rmc::Plausible(manager) ? rmc::Load32(base, manager + rmc::kStillFrames) : 0;
+  const bool was_driven = look != 0 && look == rmc::g_driven.load(std::memory_order_relaxed);
+  const bool was_back = rmc::Plausible(look) && base[look + rmc::look::kBack] != 0;
   __imp__sub_82386D78(ctx, base);
   float yaw = 0.0f;
   const bool driven = rmc::Plausible(look) && rmc::Wanted(&yaw) && rmc::GameAllowsLook(base) &&
                       base[look + rmc::look::kBack] == 0;
   if (driven) rmc::StoreF(base, look + rmc::look::kTarget, rmc::GameAngle(yaw));
+  // The read takes the centred stick for a look just ended, every frame, and stops the road's speed blur:
+  // only a real start or end does, as with the pad.
+  if (rmc::Plausible(manager) &&
+      rmc::FalseLookEnd(was_driven, driven, was_back, driven && base[look + rmc::look::kBack] != 0)) {
+    rmc::Store32(base, manager + rmc::kStillFrames, still);
+  }
   rmc::g_driven.store(driven ? look : 0, std::memory_order_relaxed);
   rmc::NoteHold(driven, look, base);
 }

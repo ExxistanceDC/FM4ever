@@ -24,6 +24,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "exec/dealership_layout.h"
@@ -253,9 +254,12 @@ class Executor {
     ForgetRepeat();
     textures_.set_anisotropy(max);
   }
-  // The game's own camera motion blur (PC GRAPHICS >
-  // MOTION BLUR): off, its full-screen pass (exec::kGameMotionBlurPixelShader) is drawn with
-  // identity reprojections, so it copies the scene unblurred. true = the Xbox 360. From the next draw.
+  // The game's motion blurs (PC GRAPHICS > MOTION BLUR), both kinds:
+  // off, the full-screen pass of the replay cameras (exec::kGameMotionBlurPixelShader) is drawn with identity
+  // reprojections, so it copies the scene unblurred, and the pass that mixes the road's grain
+  // (exec::kRoadBlurPixelShader) with the sharp map's share 1 and the smeared ones' 0, as the game itself draws it
+  // standing still. true = the Xbox 360. From the next draw; the game redraws the road's grain and its mipmaps over
+  // four frames.
   void set_game_motion_blur(bool on) {
     ForgetRepeat();
     game_motion_blur_ = on;
@@ -2224,6 +2228,8 @@ class Executor {
   // set_game_motion_blur(false): the replay motion blur's registers with identity reprojections.
   std::unique_ptr<rex::graphics::RegisterFile> game_blur_regs_;
   bool game_motion_blur_ = true;
+  // The same for the road grain pass: its registers with the sharp map only.
+  std::unique_ptr<rex::graphics::RegisterFile> road_blur_regs_;
   // set_vignette(false): a vignetting tone-map draw's registers with the vignette's strength 0.
   std::unique_ptr<rex::graphics::RegisterFile> vignette_regs_;
   bool vignette_ = true;
@@ -2407,6 +2413,23 @@ class Executor {
   // jittered as its colour draws are.
   bool scene_depth_pass_ = false;
   uint32_t scene_depth_pass_base_ = UINT32_MAX;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

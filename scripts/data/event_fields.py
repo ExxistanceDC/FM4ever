@@ -329,14 +329,34 @@ def title_update_patches(fm4_db, tu_media):
     raise SystemExit(f"the title update's database patches are not in {tu_media}")
 
 
-def load_store(store, fm4_db, work, jobs=None):
-    """(merged db, disc ids, {car: source label}, patches applied) of a content store: the disc's database, the title
-    update's patches (data\\research\\tu_media, as hzcar_db.default_fm4_patches has them) and every installed package's
-    (read_packages), applied as the game applies them (ascending number). The packages are read side by side."""
+class LeftOut(dict):
+    """{package folder: why}: the packages left out of the career opponents, because a database patch of theirs can't be
+    applied or holds a wrong value (edited cars unzipped into one of FM4's packs gave "datatype mismatch", SQLite's
+    words for a text in a table's whole-number key, and nobody's opponents were updated)."""
+
+
+def load_store(store, fm4_db, work, jobs=None, left_out=None):
+    """(merged db, disc ids, {car: source label}, patches applied, package names) of a content store: the disc's database,
+    the title update's patches (data\\research\\tu_media, as hzcar_db.default_fm4_patches has them) and every installed
+    package's (read_packages), applied as the game applies them (ascending number). The packages are read side by side.
+    With left_out (a LeftOut), a package whose patches can't be read or applied is added to it and the rest is loaded
+    without it, and so are the packages already in it; without, the error is raised."""
     base = Path(fm4_db)
-    pkgs = read_packages(store)
+    pkgs = [p for p in read_packages(store) if left_out is None or p.name not in left_out]
+
+    def patches_of(pkg):
+        try:
+            return package_patches(pkg)
+        except Exception as e:                      # a damaged zip
+            if left_out is None:
+                raise
+            return e
     with ThreadPoolExecutor(max(1, jobs or default_jobs())) as ex:
-        found = list(ex.map(package_patches, pkgs))
+        found = list(ex.map(patches_of, pkgs))
+    bad = {pkg.name: f"{type(e).__name__}: {e}" for pkg, e in zip(pkgs, found) if isinstance(e, Exception)}
+    if bad:
+        left_out.update(bad)
+        found, pkgs = [f for f in found if not isinstance(f, Exception)], [p for p in pkgs if p.name not in bad]
     paths, owner = [], {}
     for k, (pkg, patches) in enumerate(zip(pkgs, found)):
         for name, data in patches:
@@ -352,7 +372,14 @@ def load_store(store, fm4_db, work, jobs=None):
     if twice:
         # the game refuses both of a pair: not ours to settle; the merge would not be the game's
         print(f"warning: patch number(s) used twice in the content store: {twice[:8]}")
-    db, applied = hzcar_db.merged_db(base, tu + paths)
+    try:
+        db, applied = hzcar_db.merged_db(base, tu + paths)
+    except (sqlite3.Error, ValueError) as e:
+        p = getattr(e, "patch", None)
+        if left_out is None or p not in owner:      # the disc's or the update's own: no package to leave out
+            raise
+        left_out[owner[p]] = f"{p.name}: {e}"
+        return load_store(store, fm4_db, Path(work).with_name(f"without{len(left_out)}"), jobs, left_out)
     db.row_factory = sqlite3.Row
     disc_ids = disc_car_ids(base)
     source = {}
@@ -367,6 +394,56 @@ def load_store(store, fm4_db, work, jobs=None):
                     source[cid] = label
         pdb.close()
     return db, disc_ids, source, len(applied), [p.name for p in pkgs]
+
+
+PLAN_TABLES = ("Data_Car", "List_Country", "CarClasses", "CareerEventTypes", "EventShowroomChallenges", "Events",
+               "EventRestrictions", "EventParticipants")      # what gather reads
+
+
+def wrong_values(store, fm4_db, work, skip=()):
+    """{package folder: why} of the packages whose rows in PLAN_TABLES hold a text where FM4's table has a number, or
+    nothing where FM4's never has: such a row is applied without an error and stops the plan. Looked for only once the
+    plan has failed."""
+    out = {}
+    base = hzcar_db.connect_ro(fm4_db)
+    tables = {}
+    for t in PLAN_TABLES:
+        sql = base.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (t,)).fetchone()
+        if sql is None:
+            continue
+        numbers = [c[1] for c in base.execute(f"PRAGMA table_info([{t}])")
+                   if re.search("INT|REAL|FLOA|DOUB", c[2] or "", re.I)]
+        full = {c for c in numbers if base.execute(f"SELECT 1 FROM [{t}] WHERE [{c}] IS NULL LIMIT 1").fetchone() is None}
+        tables[t] = (sql[0], numbers, full)
+    base.close()
+    for pkg in read_packages(store, quiet=True):
+        if pkg.name in skip:
+            continue
+        for k, (name, data) in enumerate(package_patches(pkg)):
+            if not name.lower().endswith(".slt"):
+                continue
+            p = Path(work) / f"{k}_{name}"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(data)
+            mem = sqlite3.connect("file:wrong?mode=memory&cache=private", uri=True)
+            try:
+                mem.execute("ATTACH DATABASE ? AS filedb", (f"file:{p.as_posix()}?mode=ro&immutable=1",))
+                for t, (sql, numbers, full) in tables.items():
+                    if mem.execute("SELECT 1 FROM filedb.sqlite_master WHERE type='table' AND name=?",
+                                   (t,)).fetchone() is None:
+                        continue
+                    mem.execute(sql)
+                    mem.execute(f"INSERT OR REPLACE INTO main.[{t}] SELECT * FROM filedb.[{t}]")
+                    for c in numbers:
+                        if mem.execute(f"SELECT 1 FROM main.[{t}] WHERE typeof([{c}]) IN ('text', 'blob') LIMIT 1").fetchone():
+                            out.setdefault(pkg.name, f"{name}: a text in {t}.{c}")
+                        elif c in full and mem.execute(f"SELECT 1 FROM main.[{t}] WHERE [{c}] IS NULL LIMIT 1").fetchone():
+                            out.setdefault(pkg.name, f"{name}: no value in {t}.{c}")
+            except sqlite3.Error as e:
+                out.setdefault(pkg.name, f"{name}: {e}")
+            finally:
+                mem.close()
+    return out
 
 
 def source_of(cid, disc_ids, source):
@@ -813,11 +890,15 @@ def summary(rows, report, disc_ids, source, n):
 # ----------------------------------------------------------------------------------------------
 # install: from a profile's own content store (FM4ever Setup)
 
-def stamp_of(pkg_names):
-    """What a package built now is built from: the installed packages, the rule's revision, the switches."""
-    return {"rev": REV, "packages": hashlib.sha1("\n".join(n.lower() for n in pkg_names).encode()).hexdigest(),
-            "unreleased": os.environ.get("FM4EVER_UNRELEASED") == "1",
-            "dev_cars": os.environ.get("FM4EVER_DEV_CARS") == "1"}
+def stamp_of(pkg_names, left_out=()):
+    """What a package built now is built from: the installed packages, the rule's revision, the switches; and the packages
+    left out, so it is never "up to date" and their cars join once the pack is whole again."""
+    stamp = {"rev": REV, "packages": hashlib.sha1("\n".join(n.lower() for n in pkg_names).encode()).hexdigest(),
+             "unreleased": os.environ.get("FM4EVER_UNRELEASED") == "1",
+             "dev_cars": os.environ.get("FM4EVER_DEV_CARS") == "1"}
+    if left_out:
+        stamp["left_out"] = sorted(n.lower() for n in left_out)
+    return stamp
 
 
 def installed_stamp(root):
@@ -828,10 +909,12 @@ def installed_stamp(root):
         return None
 
 
-def refresh(root, out, allow_player_profile=False, force=False, fm4_db=None, jobs=None, log=print):
+def refresh(root, out, allow_player_profile=False, force=False, fm4_db=None, jobs=None, log=print, left_out=None):
     """The career rows for the cars installed in `root`'s content store, installed there (or the package removed when
     no car adds a row); nothing when the installed package was built from the same packages. Returns the row count, or
-    None when it was up to date."""
+    None when it was up to date. A package with a database patch that can't be used is left out, named in the log and in
+    left_out (a LeftOut)."""
+    left_out = LeftOut() if left_out is None else left_out
     hzcar.guard_profile(root, allow_player_profile)
     store = store_of(root)
     names = [d.name for d in read_packages(store, quiet=True)]
@@ -845,11 +928,31 @@ def refresh(root, out, allow_player_profile=False, force=False, fm4_db=None, job
     work.mkdir(parents=True, exist_ok=True)
     # a patch file a virus scanner still holds must not fail the install (Setup removes its staging anyway)
     with tempfile.TemporaryDirectory(dir=work, ignore_cleanup_errors=True) as tmp:
-        db, disc_ids, source, n, _ = load_store(store, fm4_db or default_fm4_db(), Path(tmp) / "patches", jobs)
-        inp = gather(db, disc_ids, excluded_cars(db))
-        rows = plan_rows(inp)
-        problems = check(db, rows, disc_ids)
-        db.close()
+        base = fm4_db or default_fm4_db()
+
+        def planned(folder):
+            db, disc_ids, _, _, _ = load_store(store, base, Path(tmp) / folder, jobs, left_out)
+            try:
+                rows = plan_rows(gather(db, disc_ids, excluded_cars(db)))
+                return rows, check(db, rows, disc_ids)
+            finally:
+                db.close()
+        try:
+            rows, problems = planned("patches")
+            failed = None
+        except Exception as e:
+            rows, problems, failed = [], [], e
+        if failed is not None or problems:
+            wrong = wrong_values(store, base, Path(tmp) / "wrong", left_out)
+            if wrong:
+                left_out.update(wrong)
+                rows, problems = planned("again")
+            elif failed is not None:
+                raise failed
+    for name, why in sorted(left_out.items()):
+        shown = store_packs.header_name(store, name)
+        log(f"pack {name}" + (f" ({shown})" if shown else "") + f": left out of the career opponents, its database can't be "
+            f"used: {why}")
     if problems:
         raise SystemExit("career opponents: the check failed:\n  " + "\n  ".join(problems[:20]))
     if not rows:
@@ -857,7 +960,7 @@ def refresh(root, out, allow_player_profile=False, force=False, fm4_db=None, job
             hzcar.uninstall(argparse.Namespace(root=root, allow_player_profile=allow_player_profile, package=PACKAGE))
         log("== career opponents: no DLC car or port installed adds one; FM4's own fields")
         return 0
-    pkg = write_package(rows, work / "pack", stamp)
+    pkg = write_package(rows, work / "pack", stamp_of(names, left_out))
     hzcar.install(argparse.Namespace(root=root, allow_player_profile=allow_player_profile, pack=str(pkg), license=None))
     log(f"== career opponents: {len(rows)} rows in {len({e for _, e, _, _ in rows})} career events, "
         f"{len({c for _, _, _, c in rows})} cars ({'C' if native() else 'Python'})")
@@ -959,6 +1062,65 @@ def selftest_update_patches():
     return bad
 
 
+def selftest_left_out():
+    """load_store and wrong_values on a made-up database and store: one of FM4's packs with a text in a table's
+    whole-number key in a loose folder (SQLite: "datatype mismatch"), one with a damaged zip, one with a text for a rating
+    (applied without an error), one good: the good one's car alone is there, the bad ones named. Returns the number of
+    failures."""
+    global DATA
+    kept, bad = DATA, 0
+    names = sorted(store_packs.FM4_PACKAGES)[:4]
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+
+        def database(path, rows, key="INTEGER PRIMARY KEY"):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            db = sqlite3.connect(path)
+            db.execute(f"CREATE TABLE Data_Car (Id {key}, MediaName TEXT, PerformanceIndex REAL)")
+            db.executemany("INSERT INTO Data_Car VALUES (?, ?, ?)", rows)
+            db.commit()
+            db.close()
+        base = tmp / "gamedb.slt"
+        database(base, [(1, "disc", 0.5)])
+        db = sqlite3.connect(base)
+        db.execute(f"CREATE TABLE {UPDATE_TABLE} (Id INTEGER)")
+        db.commit()
+        db.close()
+        store = tmp / "store"
+        patch = Path("media") / "db" / "patch"
+
+        def loose(name):
+            return store / name / "Media" / "DLCZips" / "27_pri_65" / patch
+        database(loose(names[0]) / "1000_merge.slt", [("two", "text key", 0.5)], key="TEXT")
+        (store / names[1] / "Media" / "DLCZips").mkdir(parents=True)
+        (store / names[1] / "Media" / "DLCZips" / "1_pri_65.zip").write_bytes(b"PK, but no zip")
+        database(loose(names[2]) / "2000_merge.slt", [(3, "text rating", "fast")])
+        database(loose(names[3]) / "3000_merge.slt", [(4, "good", 0.25)])
+        try:
+            DATA = tmp / "data"
+            out = LeftOut()
+            db, _, _, n, pkgs = load_store(store, base, tmp / "w" / "patches", 1, out)
+            cars = {r[0] for r in db.execute("SELECT Id FROM Data_Car")}
+            db.close()
+            wrong = wrong_values(store, base, tmp / "w" / "wrong", out)
+            want = (sorted(names[:2]), {1, 3, 4}, 2, [names[2]])
+            got = (sorted(out), cars, n, sorted(wrong))
+            if [x.lower() if isinstance(x, str) else x for x in got] != list(want) or \
+                    "datatype mismatch" not in out[names[0]] or "Data_Car.PerformanceIndex" not in wrong[names[2]]:
+                bad += 1
+                print(f"  packs left out: {got} {dict(out)} {wrong}, expected {want}")
+            try:
+                load_store(store, base, tmp / "w" / "strict", 1)
+                bad += 1
+                print("  packs left out: no error without left_out")
+            except Exception:
+                pass
+        finally:
+            DATA = kept
+    print("selftest: packs with a bad database left out: " + ("as expected" if not bad else f"{bad} failed"))
+    return bad
+
+
 def selftest(rounds, real=False):
     lib = native()
     if lib is None:
@@ -992,6 +1154,7 @@ def selftest(rounds, real=False):
     print(f"selftest: {rounds} made-up sets x 2, {total} rows: {'C == Python' if not bad else f'{bad} differences'}; "
           f"helpers: 20000 hashes and roundings")
     bad += selftest_update_patches()
+    bad += selftest_left_out()
     if real:
         # this PC's own data, where it is: the dev tree's FM4 packs and built ports (skipped where they aren't)
         if not (default_fm4_db().is_file() and (DATA / "research" / "tu_media" / "db" / "patch").is_dir()):

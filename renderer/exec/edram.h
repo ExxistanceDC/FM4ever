@@ -197,6 +197,8 @@ class Edram {
   // Where a render target's resource replaced by a larger one goes, for the caller to free once
   // the GPU is done with it (the executor's releases; unset: kept until the model goes).
   void set_releases(std::vector<gfx::Ref<gfx::Resource>>* releases) { releases_ = releases; }
+  // The list the model's calls are recorded into (CreateResource waits for its worker).
+  void set_list(gfx::CommandList* list) { list_ = list; }
 
   // Guest 2x MSAA samples at the positions the Xenos reference renders them (ROV path: samples 0
   // and 3 of the standard 4x pattern, top-left and bottom-right) instead of the host 2x pattern;
@@ -289,7 +291,8 @@ class Edram {
   RenderTarget* GetRenderTarget(const Binding& binding, uint32_t rows);
   RenderTarget* GetRenderTargetSlow(const Binding& binding, uint32_t rows);
   // The render target's resource and views (`first`: its view slots taken now; else the same
-  // slots again, after ReleaseIdle or Fit). False if it cannot be made.
+  // slots again, after ReleaseIdle or Fit, once the calls recorded with the old views are replayed).
+  // False if it cannot be made.
   bool CreateResource(RenderTarget& rt, bool first);
   // Render targets hold only the rows draws reach: every row the EDRAM can hold from
   // a base, at the resolution scale, made a target of a 32x32 thumbnail 240x16383 pixels and the
@@ -306,6 +309,7 @@ class Edram {
   bool full_height_ = false;  // FM4_DEBUG_RT_FULL_HEIGHT=1: every target as earlier
   uint32_t grow_stress_ = 0, grow_stress_count_ = 0;  // FM4_DEBUG_RT_GROW_STRESS (BindForDraw)
   std::vector<gfx::Ref<gfx::Resource>>* releases_ = nullptr;
+  gfx::CommandList* list_ = nullptr;
   std::vector<gfx::Ref<gfx::Resource>> retired_;  // no releases_: kept until the model goes
   uint32_t seconds_ = 0;
   // Makes the EDRAM buffer hold the latest data of [start, start + count) (absolute tiles).

@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <fstream>
 
+#include "gpu/motion_blur_rules.h"
+
 namespace fm4::presets {
 
 namespace {
@@ -10,6 +12,8 @@ namespace {
 constexpr int kOff = 0, kOn = 1;
 constexpr int kAaOff = 0, kAaDefault = 1, kAa4x = 3;  // AA (MSAA): OFF, DEFAULT, 2X, 4X
 constexpr int kAnisotropyGame = 0, kAnisotropy16 = 4;  // ANISOTROPIC FILTERING: DEFAULT, 2X, 4X, 8X, 16X
+// MOTION BLUR: OFF, RACES ONLY, REPLAYS ONLY, ON.
+constexpr int kBlurOff = int(motion_blur::Choice::kOff), kBlurOn = int(motion_blur::Choice::kOn);
 constexpr int kUpscalingOff = 0;                       // UPSCALING: OFF, then the upscalers
 constexpr int kMatchDisplay = 0, kXbox360 = 1;         // INTERNAL RESOLUTION: MATCH DISPLAY, DEFAULT, then sizes
 
@@ -18,19 +22,19 @@ std::vector<Target> DetailRows(int preset) {
   switch (preset) {
     case kLow:
       return {{Row::kAntiAliasing, kAaOff},    {Row::kTextureFiltering, kAnisotropyGame},
-              {Row::kCarDetail, 0},            {Row::kMotionBlur, kOff},
+              {Row::kCarDetail, 0},            {Row::kMotionBlur, kBlurOff},
               {Row::kSmoothReflections, kOff}, {Row::kSmoothMirror, kOff}};
     case kDefault:
       return {{Row::kAntiAliasing, kAaDefault}, {Row::kTextureFiltering, kAnisotropyGame},
-              {Row::kCarDetail, 0},             {Row::kMotionBlur, kOn},
+              {Row::kCarDetail, 0},             {Row::kMotionBlur, kBlurOn},
               {Row::kSmoothReflections, kOff},  {Row::kSmoothMirror, kOff}};
     case kUltra:
       return {{Row::kAntiAliasing, kAaDefault}, {Row::kTextureFiltering, kAnisotropy16},
-              {Row::kCarDetail, 2},             {Row::kMotionBlur, kOn},
+              {Row::kCarDetail, 2},             {Row::kMotionBlur, kBlurOn},
               {Row::kSmoothReflections, kOn},   {Row::kSmoothMirror, kOff}};
     case kExtreme:
       return {{Row::kAntiAliasing, kAa4x},     {Row::kTextureFiltering, kAnisotropy16},
-              {Row::kCarDetail, 3},            {Row::kMotionBlur, kOn},
+              {Row::kCarDetail, 3},            {Row::kMotionBlur, kBlurOn},
               {Row::kSmoothReflections, kOn},  {Row::kSmoothMirror, kOn}};
     default:
       return {};

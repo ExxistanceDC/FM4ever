@@ -136,8 +136,15 @@ LONG VerifyTrust(const fs::path& file) {
 
 }  // namespace
 
-DlssFileCheck CheckDlssFile(const fs::path& file) {
+DlssFileCheck CheckDlssFile(const fs::path& file, DlssSystem system) {
+  // Before anything about Windows' DLL: earlier the DLL check came first, so every library was refused on Linux.
+  if (system == DlssSystem::kLinux) return CheckDlssLinuxFile(file);
   DlssFileCheck c;
+  if (system == DlssSystem::kOther) {
+    c.verdict = DlssVerdict::kNotDll;
+    c.problem = "DLSS works on Windows and Linux only.";
+    return c;
+  }
   std::error_code ec;
   if (!fs::is_regular_file(file, ec)) {
     c.verdict = DlssVerdict::kMissing;
@@ -212,11 +219,10 @@ DlssFileCheck CheckDlssFile(const fs::path& file) {
   }
   c.verdict = trust == 0 ? DlssVerdict::kOk : DlssVerdict::kUnverified;
   return c;
-#elif defined(__linux__)
-  return CheckDlssLinuxFile(file);
 #else
-  c.verdict = DlssVerdict::kNotDll;
-  c.problem = "DLSS works on Windows and Linux only.";
+  c.verdict = DlssVerdict::kNotSigned;  // Windows' signature check is Windows' own
+  c.problem = "This file can't be checked on this system.";
+  c.detail = pe;
   return c;
 #endif
 }
@@ -354,14 +360,11 @@ bool RemoveDlssLinuxFiles(const fs::path& folder, std::string* error) {
   return true;
 }
 
-fs::path InstalledDlssFile(const fs::path& folder) {
-#ifdef _WIN32
+fs::path InstalledDlssFile(const fs::path& folder, DlssSystem system) {
+  if (system != DlssSystem::kWindows) return DlssLinuxLibrary(folder);
   std::error_code ec;
   const fs::path file = folder / kDlssFileName;
   return fs::is_regular_file(file, ec) ? file : fs::path();
-#else
-  return DlssLinuxLibrary(folder);
-#endif
 }
 
 namespace {
@@ -380,10 +383,8 @@ bool InUse(int code) {
 constexpr const char* kInUse = "FM4ever is using it right now. Close the game (every copy that's running), then try again";
 }  // namespace
 
-bool ImportDlssFile(const fs::path& file, const fs::path& folder, std::string* error) {
-#ifndef _WIN32
-  return ImportDlssLinuxFile(file, folder, error);
-#endif
+bool ImportDlssFile(const fs::path& file, const fs::path& folder, std::string* error, DlssSystem system) {
+  if (system != DlssSystem::kWindows) return ImportDlssLinuxFile(file, folder, error);
   std::error_code ec;
   const fs::path dest = folder / kDlssFileName;
   if (fs::exists(dest, ec) && fs::equivalent(file, dest, ec)) return true;  // the one already in place
@@ -418,10 +419,8 @@ bool ImportDlssFile(const fs::path& file, const fs::path& folder, std::string* e
   return true;
 }
 
-bool RemoveDlssFile(const fs::path& folder, std::string* error) {
-#ifndef _WIN32
-  return RemoveDlssLinuxFiles(folder, error);
-#endif
+bool RemoveDlssFile(const fs::path& folder, std::string* error, DlssSystem system) {
+  if (system != DlssSystem::kWindows) return RemoveDlssLinuxFiles(folder, error);
   std::error_code ec;
   const fs::path dest = folder / kDlssFileName;
   if (fs::exists(dest, ec) && !fs::remove(dest, ec)) {
@@ -630,14 +629,13 @@ bool DlssPossibleHere(std::string* why) {
 
 // --- Downloaded from NVIDIA's GitHub (see dlss_import.h) ----------------------------------------------------
 
-const NvidiaFilePin* NvidiaDlssPinHere() {
-#ifdef _WIN32
-  return &kNvidiaDlssWindows;
-#elif defined(__linux__)
-  return &kNvidiaDlssLinux;
-#else
+const NvidiaFilePin* NvidiaDlssPinHere(DlssSystem system) {
+  switch (system) {
+    case DlssSystem::kWindows: return &kNvidiaDlssWindows;
+    case DlssSystem::kLinux: return &kNvidiaDlssLinux;
+    case DlssSystem::kOther: break;
+  }
   return nullptr;
-#endif
 }
 
 const char* NvidiaDownloadOutcomeName(NvidiaDownloadOutcome outcome) {
@@ -767,7 +765,7 @@ bool Cancelled(const std::atomic<bool>* cancel) { return cancel && cancel->load(
 }  // namespace
 
 NvidiaDownloadResult DownloadNvidiaDlss(const fs::path& folder, const NvidiaDownloadOptions& o) {
-  const NvidiaFilePin* pin = o.dlss_pin ? o.dlss_pin : NvidiaDlssPinHere();
+  const NvidiaFilePin* pin = o.dlss_pin ? o.dlss_pin : NvidiaDlssPinHere(o.system);
   if (!pin) return Ended(NvidiaDownloadOutcome::kNotAvailable, false, "no DLSS on this system", 0);
   DownloadWork work(folder);
   if (!work.Make()) return Ended(NvidiaDownloadOutcome::kDisk, false, "cannot make " + PathToUtf8(work.path()), 0);
@@ -789,7 +787,7 @@ NvidiaDownloadResult DownloadNvidiaDlss(const fs::path& folder, const NvidiaDown
   if (o.tamper) o.tamper(file);
   if (!PinnedHash(file, *pin, &detail)) return Ended(NvidiaDownloadOutcome::kWrongFile, false, detail, d.bytes);
   // The importer's own checks and copy: a downloaded file ends as an imported one does.
-  const DlssFileCheck c = CheckDlssFile(file);
+  const DlssFileCheck c = CheckDlssFile(file, o.system);
   detail += "; " + c.detail;
   if (!c.usable()) {
     return Ended(c.verdict == DlssVerdict::kNotSigned ? NvidiaDownloadOutcome::kNotSigned : NvidiaDownloadOutcome::kWrongFile,
@@ -797,7 +795,7 @@ NvidiaDownloadResult DownloadNvidiaDlss(const fs::path& folder, const NvidiaDown
   }
   if (Cancelled(o.cancel)) return Ended(NvidiaDownloadOutcome::kCancelled, false, detail, d.bytes);
   std::string error;
-  if (!ImportDlssFile(file, folder, &error)) {
+  if (!ImportDlssFile(file, folder, &error, o.system)) {
     return Ended(NvidiaDownloadOutcome::kCopyFailed, false, detail + "; " + error, d.bytes, error);
   }
   return Ended(NvidiaDownloadOutcome::kAdded, false, detail, d.bytes);

@@ -20,11 +20,13 @@
 
 #include "fm4jobs.h"
 #include "fm4setup/arcade.h"
+#include "fm4setup/car_fixes.h"
 #include "fm4setup/convert.h"
 #include "fm4setup/curl_https.h"
 #include "fm4setup/desktop_entry.h"
 #include "fm4setup/dlss.h"
 #include "fm4setup/dlss_import.h"
+#include "fm4setup/fm4_files.h"
 #include "fm4setup/game_code_stamp.h"
 #include "fm4setup/game_language.h"
 #include "fm4setup/music_folder.h"
@@ -889,6 +891,53 @@ static void DlssTests(const fs::path& repo, const fs::path& scratch) {
     std::ofstream(folder / "keep.txt") << "not ours\n";
     Check(RemoveDlssLinuxFiles(folder, &error) && DlssLinuxLibrary(folder).empty() && fs::exists(folder / "keep.txt", ec),
           "dlss linux: removed, nothing else in the folder touched " + error);
+    // The page's own way in, CheckDlssFile and the rest of its path, as on Linux (the DLL check came first there,
+    // so no library was ever accepted; the checks above call the Linux forms and missed it).
+    {
+      constexpr DlssSystem kLinux = DlssSystem::kLinux;
+      const DlssFileCheck yes = CheckDlssFile(lx / "libnvidia-ngx-dlss.so.310.5.3", kLinux);
+      Check(yes.verdict == DlssVerdict::kOk && yes.version == "310.5.3" && yes.problem.empty(),
+            std::string("dlss linux: CheckDlssFile takes a library: ") + VerdictName(yes.verdict) + " " + yes.problem);
+      // A Windows DLL by its headers (MZ, PE, x64, a DLL), under NVIDIA's name for Windows.
+      {
+        std::string dll(256, '\0');
+        dll[0] = 'M', dll[1] = 'Z', dll[0x3C] = char(0x80), dll[0x80] = 'P', dll[0x81] = 'E';
+        dll[0x84] = 0x64, dll[0x85] = char(0x86), dll[0x97] = 0x20;
+        std::ofstream(lx / "nvngx_dlss.dll", std::ios::binary).write(dll.data(), std::streamsize(dll.size()));
+      }
+      // Every refusal in Linux's own words.
+      int linux_words = 0;
+      for (const char* name : {"nvngx_dlss.dll", "libnvidia-ngx-dlss.so.1.2.3", "libnvidia-ngx-dlss.so.310.9.2",
+                               "libnvidia-ngx-dlssg.so.310.9.1", "libnvidia-ngx-dlss.so", "none.so"}) {
+        const DlssFileCheck no = CheckDlssFile(lx / name, kLinux);
+        linux_words += !no.usable() && !no.problem.empty() && no.problem.find("Windows") == std::string::npos &&
+                       no.problem.find(".dll") == std::string::npos;
+      }
+      Check(linux_words == 6, "dlss linux: CheckDlssFile refuses the rest without a word about Windows (" +
+                                  std::to_string(linux_words) + " of 6)");
+      Check(CheckDlssFile(lx / "nvngx_dlss.dll", kLinux).verdict == DlssVerdict::kNotDll &&
+                CheckDlssFile(lx / "nvngx_dlss.dll", DlssSystem::kOther).verdict == DlssVerdict::kNotDll,
+            "dlss linux: a Windows DLL refused");
+#if defined(__linux__)
+      Check(CheckDlssFile(lx / "libnvidia-ngx-dlss.so.310.5.3").usable(), "dlss linux: and without being told the system");
+#elif defined(_WIN32)
+      Check(CheckDlssFile(lx / "libnvidia-ngx-dlss.so.310.5.3").verdict == DlssVerdict::kNotDll,
+            "dlss: a Linux library refused on Windows");
+#endif
+      const fs::path into = lx / "page" / "dlss";
+      std::string why;
+      const bool in = ImportDlssFile(lx / "libnvidia-ngx-dlss.so.310.5.3", into, &why, kLinux);
+      const fs::path there = InstalledDlssFile(into, kLinux);
+      Check(in && there == into / "libnvidia-ngx-dlss.so.310.5.3" && there == DlssLinuxLibrary(into) &&
+                CheckDlssFile(there, kLinux).usable(),
+            "dlss linux: the page's copy is the file the game looks for " + why);
+#ifndef _WIN32
+      const fs::perms mode = fs::status(there, ec).permissions();
+      Check((mode & fs::perms::owner_read) != fs::perms::none && (mode & fs::perms::owner_exec) != fs::perms::none,
+            "dlss linux: the copy can be read and run");
+#endif
+      Check(RemoveDlssFile(into, &why, kLinux) && !fs::exists(into, ec), "dlss linux: the page's Remove " + why);
+    }
     // NVIDIA's own, when Tools\dlss has it (bootstrap\toolchain.json "dlss").
     const fs::path nvidia = repo / "Tools" / "dlss" / "lib" / "Linux_x86_64" / "rel" / "libnvidia-ngx-dlss.so.310.9.1";
     if (fs::exists(nvidia, ec)) {
@@ -1294,7 +1343,7 @@ static const std::vector<std::pair<std::string, std::string>>& PlayerFiles() {
       {"benchmarks/history.csv", "results"},
       {"arcade/scud.zip", "the player's ROMs"},
       {"gamebuild/work/fm4/object.o", "the kept build"},
-      {"my notes.txt", "not FM4ever's"},
+      {"my", "not FM4ever's"},
   };
   return k;
 }
@@ -1755,7 +1804,7 @@ static void FlowTests(const fs::path& base) {
           "update plan: unchanged files are left alone (" + std::to_string(plan.unchanged) + ")");
     Check(touched.count("oldpkg/deep/gone.dll") == 1 && touched.count("python/old_mod.py") == 1 && touched.count("was/never/here.txt") == 0,
           "update plan: what the old list had and this lacks goes, and retired names that exist");
-    Check(touched.count("my notes.txt") == 0 && touched.count("fm4_game.dll") == 0, "update plan: the player's files and the game code aren't in it");
+    Check(touched.count("my") == 0 && touched.count("fm4_game.dll") == 0, "update plan: the player's files and the game code aren't in it");
     Check(!plan.settings_kept, "update plan: fm4.toml wasn't edited");
     Check(UpdateSpaceNeeded(plan, rel.list, 100) == 100 + plan.stage_bytes + kGameBuildBytes, "update plan: the space needed, with a game-code build");
     CheckedRelease none = rel;
@@ -2643,6 +2692,38 @@ void NvidiaTests(const fs::path& repo, const fs::path& scratch) {
   fs::remove_all(base, ec);
   fs::create_directories(base, ec);
   const NvidiaFilePin* here = NvidiaDlssPinHere();
+  // Linux's download on every system: NVIDIA's library when Tools\dlss has it, and a made-up one under a made-up
+  // pin (the tests on a Linux PC have no Tools\dlss).
+  {
+    const fs::path library = repo / "Tools" / "dlss" / "lib" / "Linux_x86_64" / "rel" / kNvidiaDlssLinux.name;
+    std::string made_up(4096, 'x');
+    const unsigned char elf[20] = {0x7F, 'E', 'L', 'F', 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 62, 0};
+    made_up.replace(0, sizeof(elf), reinterpret_cast<const char*>(elf), sizeof(elf));
+    const std::string made_up_hash = Sha256Text(made_up);
+    NvidiaFilePin made_up_pin = kNvidiaDlssLinux;
+    made_up_pin.size = made_up.size();
+    made_up_pin.sha256 = made_up_hash.c_str();
+    for (const bool real : {false, true}) {
+      if (real && !fs::exists(library, ec)) {
+        std::printf("skip  nvidia download, linux: no NVIDIA library at %s\n", PathToUtf8(library).c_str());
+        continue;
+      }
+      const NvidiaFilePin& pin = real ? kNvidiaDlssLinux : made_up_pin;
+      const fs::path into = base / (real ? "linux-real" : "linux") / "dlss";
+      FakeTransport fake;
+      fake.files[NvidiaKey(pin.url)].bytes = real ? ReadBytes(library) : made_up;
+      NvidiaDownloadOptions o;
+      o.transport = &fake;
+      o.system = DlssSystem::kLinux;
+      if (!real) o.dlss_pin = &pin;
+      const NvidiaDownloadResult r = DownloadNvidiaDlss(into, o);
+      const fs::path added = DlssLinuxLibrary(into);
+      Check(r.outcome == NvidiaDownloadOutcome::kAdded && r.message.empty() && added.filename() == pin.name &&
+                Sha256File(added) == pin.sha256 && DownloadLeftNothing(into, true),
+            std::string("nvidia download, linux: ") + (real ? "NVIDIA's library" : "a made-up library") +
+                " added under the name the game looks for: " + NvidiaDownloadOutcomeName(r.outcome) + " " + r.message);
+    }
+  }
   // The SDK's own file (Tools\dlss, bootstrap's fetch from the same address), served as NVIDIA's GitHub would.
 #ifdef _WIN32
   const fs::path sdk = repo / "Tools" / "dlss" / "lib" / "Windows_x86_64" / "rel" / "nvngx_dlss.dll";
@@ -7664,6 +7745,170 @@ static void EuropeanUpdateTests(const Inventory& real, const fs::path& scratch) 
 
 // A new version unzipped into a new folder of a normal install (the data folder shared) names the earlier
 // install that has the game files; the same folder, a portable install, or an earlier one without them: nothing.
+// After a conversion failed, the FM4 files it read against the original ones. A made-up inventory (two prints of
+// Disc 1, two updates, two packs, one with another release) and made-up installs: missing, changed, not an original, not
+// installed; a file of another edition never called changed; a print without a list said to be unchecked.
+static void Fm4FilesTests(const Inventory& real, const fs::path& scratch) {
+  std::error_code ec;
+  const fs::path base = scratch / "fm4-files";
+  fs::remove_all(base, ec);
+  auto write = [](const fs::path& f, const std::vector<uint8_t>& d) {
+    std::error_code wec;
+    fs::create_directories(f.parent_path(), wec);
+    std::ofstream(f, std::ios::binary | std::ios::trunc).write(reinterpret_cast<const char*>(d.data()), std::streamsize(d.size()));
+  };
+  auto text = [](const std::string& s) { return std::vector<uint8_t>(s.begin(), s.end()); };
+  auto listed = [](const std::string& path, const std::vector<uint8_t>& d) {
+    return PackFile{path, d.size(), ToHex(Sha1::Of(d.data(), d.size()))};
+  };
+  // The real inventory: every print, update and pack has its list, so only a print setup doesn't know goes unchecked.
+  size_t without = 0;
+  bool supra = false;
+  for (const auto* list : {&real.sources, &real.editions}) {
+    for (const InventorySource& s : *list) {
+      if (s.game != "fm4" && s.edition_of.empty()) continue;
+      if (s.id != "fm4.disc2") without += s.files.empty();
+    }
+  }
+  for (const PackFile& f : real.Find("fm4.disc1")->files) supra = supra || (f.path == "Media/cars/TOY_6_Supra_05.zip" && f.size == 8646847);
+  Check(without == 0 && supra, "FM4 files: a list for every print, update and pack in the inventory");
+
+  const std::vector<uint8_t> car = text("the car"), us_strings = text("US strings"), eu_strings = text("EU strings"),
+                             us_xexp = FakeXexp(0x00000008, 0x00000408, 0xFF, 0x11), eu_xexp = FakeXexp(0x00000009, 0x00000309, 0xFF0000, 0x12),
+                             update = text("the update"), pack = text("the pack"), names = text("names"), names2 = text("names, again");
+  Inventory inv;
+  auto row = [](const char* id, const char* kind, const char* name, const char* file) {
+    InventorySource s;
+    s.id = id, s.game = "fm4", s.kind = kind, s.display_name = name, s.file_name = file, s.title_id = kTitleFm4;
+    return s;
+  };
+  InventorySource disc = row("fm4.disc1", "disc", "Disc 1", "");
+  disc.media_id = 0x26FF1101;
+  disc.files = {listed("Media/cars/A.zip", car), listed("Media/Strings.str", us_strings), listed("Media/US.bin", car)};
+  InventorySource tu = row("fm4.tu8", "title_update", "Title Update", "tu00000008_00000000");
+  tu.files = {listed("default.xexp", us_xexp), listed("media.zip", update)};
+  InventorySource one = row("fm4.pack.1", "disc2_pack", "First Car Pack", "4d53091000000001");
+  one.files = {listed("Media/DLCZips/1_pri_65.zip", pack)};
+  InventorySource two = row("fm4.pack.27", "dlc", "January Pack", "02FDAA4D");
+  two.files = {listed("Media/DLCZips/27_pri_65.zip", pack), listed("Media/Names.str", names)};
+  PackRelease again;
+  again.files = {listed("Media/DLCZips/27_pri_65.zip", pack), listed("Media/Names.str", names2)};
+  two.other_releases = {again};
+  inv.sources = {disc, tu, one, two};
+  InventorySource eu = row("fm4.disc1.eu", "disc", "Disc 1, Europe", "");
+  eu.edition_of = "fm4.disc1", eu.media_id = 0x61D62D9F;
+  eu.files = {listed("Media/cars/A.zip", car), listed("Media/Strings.str", eu_strings)};
+  InventorySource eu_tu = row("fm4.tu8.eu", "title_update", "Title Update, Europe", "tu00000009_00000000");
+  eu_tu.edition_of = "fm4.tu8", eu_tu.version = "0.0.3.9";
+  eu_tu.files = {listed("default.xexp", eu_xexp), listed("media.zip", update)};
+  inv.editions = {eu, eu_tu};
+
+  Layout l;
+  auto fresh = [&](uint32_t media) {
+    fs::remove_all(base / "in", ec);
+    l = {};
+    l.exe_dir = base / "in";
+    l.paths.game = l.exe_dir / "game";
+    l.paths.update = l.exe_dir / "update";
+    l.paths.user = l.paths.content = l.exe_dir / "user";
+    write(l.paths.game / "default.xex", FakeXex(media, 1, 2));
+    write(l.paths.game / "Media" / "cars" / "A.zip", car);
+    write(l.paths.game / "Media" / "Strings.str", us_strings);
+    write(l.paths.game / "Media" / "US.bin", car);
+    write(l.paths.game / "default.xexp", us_xexp);
+    write(l.paths.update / "default.xexp", us_xexp);
+    write(l.paths.update / "media.zip", update);
+    write(ContentStore(l) / "00000002" / "02FDAA4D" / "Media" / "DLCZips" / "27_pri_65.zip", pack);
+    write(ContentStore(l) / "00000002" / "02FDAA4D" / "Media" / "Names.str", names);
+  };
+  auto said = [](const Fm4FileReport& r) {
+    std::string s;
+    for (const Fm4FileProblem& p : r.problems) {
+      s += p.src->id + ":" + (p.fault == Fm4FileFault::kMissing ? "missing:" : p.fault == Fm4FileFault::kChanged ? "changed:"
+                              : p.fault == Fm4FileFault::kNotOriginal ? "extra:" : "unreadable:") + p.path + " ";
+    }
+    for (const InventorySource* p : r.no_list) s += p->id + ":unchecked ";
+    return s;
+  };
+  auto check = [&](const Fm4Reads& reads) { return Fm4FileChecker(inv, l).Check(reads, 4); };
+  const Fm4Reads all = {"game\tmedia/cars/a.zip", "game\tMedia/Strings.str", "game\tmedia/us.bin", "game\tdefault.xexp",
+                        "game\tmedia/cars", "game\tmedia/cars/NOT_ON_DISC_99.zip", "update\tmedia.zip", "update\tdefault.xexp",
+                        "store\t02fdaa4d/media/dlczips/27_pri_65.zip", "store\t02FDAA4D/Media/Names.str",
+                        "store\t02FDAA4D/Media/DLCZips/28_pri_65.zip", "store\t4d53091000000001/Media/DLCZips/1_pri_65.zip",
+                        "store\t4d53091048000999/Media/x.zip", "elsewhere\tx"};
+  fresh(0x26FF1101);
+  Check(said(check(all)).empty(), "FM4 files: an original install: nothing wrong, whatever was only looked for (" + said(check(all)) + ")");
+  fs::remove(l.paths.game / "Media" / "cars" / "A.zip", ec);
+  write(l.paths.update / "media.zip", text("the updatE"));
+  write(ContentStore(l) / "00000002" / "02FDAA4D" / "Media" / "DLCZips" / "28_pri_65.zip", car);
+  Fm4FileReport r = check(all);
+  Check(said(r) == "fm4.disc1:missing:Media/cars/A.zip fm4.tu8:changed:media.zip fm4.pack.27:extra:Media/DLCZips/28_pri_65.zip ",
+        "FM4 files: missing, changed (the same size) and not an original, in inventory order (" + said(r) + ")");
+#ifdef _WIN32
+  const char *zip = "Media\\cars\\A.zip", *extra = "Media\\DLCZips\\28_pri_65.zip";
+#else
+  const char *zip = "Media/cars/A.zip", *extra = "Media/DLCZips/28_pri_65.zip";
+#endif
+  Check(Fm4FilesText(r) == std::string("In your installed Disc 1, ") + zip + " is missing. In your installed Title Update, media.zip was "
+                           "changed or is damaged. In your installed January Pack, " + extra + " isn't one of its original files.",
+        "FM4 files: the message: " + Fm4FilesText(r));
+  const std::string restore = RestoreFm4Text(r.Rows(), l, "the cars");
+  Check(restore == "You'll need your Forza Motorsport 4 disc files, the Title Update's file and the January Pack's file again. "
+                   "To restore the original files, close Setup and delete the folders " + DisplayPath(l.paths.game) + ", " +
+                       DisplayPath(l.paths.update) + " and " + DisplayPath(ContentStore(l) / "00000002" / "02FDAA4D") +
+                       ". Open Setup again and install Disc 1, the Title Update and the January Pack, then the cars.",
+        "FM4 files: how to put them back: " + restore);
+  Check(RestoreFm4Text({inv.Find("fm4.pack.1")}, l).starts_with("You'll need your Forza Motorsport 4 disc files again. To restore "),
+        "FM4 files: a pack of Disc 2 needs the disc files");
+  Check(RestoreFm4Text({inv.Find("fm4.pack.1")}, l).ends_with("Open Setup again and install Disc 2."),
+        "FM4 files: a pack of Disc 2 comes back with Disc 2");
+  // what the message says works: the folder gone, setup counts it as not installed, so it installs again
+  Check(ComputeState(inv, l, {}).Find("fm4.disc1")->light == Light::kInstalled, "FM4 files: Disc 1 counts as installed with a file missing");
+  fs::remove_all(l.paths.game, ec);
+  Check(ComputeState(inv, l, {}).Find("fm4.disc1")->light == Light::kNotFound, "FM4 files: its folder deleted, Disc 1 can be installed again");
+
+  // Another edition's genuine files are never called changed, and never missing from a print that hasn't them.
+  fresh(0x61D62D9F);
+  fs::remove(l.paths.game / "Media" / "US.bin", ec);
+  Check(said(check(all)).empty(), "FM4 files: the European print with the US print's strings and update: all original (" + said(check(all)) + ")");
+  write(l.paths.game / "Media" / "Strings.str", eu_strings);
+  write(l.paths.update / "default.xexp", eu_xexp);
+  write(ContentStore(l) / "00000002" / "02FDAA4D" / "Media" / "Names.str", names2);
+  Check(said(check(all)).empty(), "FM4 files: its own strings, update and a pack's other release: all original (" + said(check(all)) + ")");
+  write(l.paths.game / "Media" / "Strings.str", text("no strings"));
+  Check(said(check(all)) == "fm4.disc1:changed:Media/Strings.str ", "FM4 files: a file no print has: changed (" + said(check(all)) + ")");
+  // A print or an update setup has no list of: an unknown file is unchecked, never changed; a known one is fine.
+  fresh(0x12345678);
+  Check(said(check(all)).empty(), "FM4 files: an unknown print whose files are known ones: nothing to say (" + said(check(all)) + ")");
+  write(l.paths.game / "Media" / "Strings.str", text("other strings"));
+  fs::remove(l.paths.game / "Media" / "cars" / "A.zip", ec);
+  write(l.paths.update / "default.xexp", FakeXexp(0x00000008, 0x00000108, 0xFF, 0x55));
+  r = check(all);
+  Check(said(r) == "fm4.disc1:unchecked fm4.tu8:unchecked " && Fm4FilesText(r).empty(),
+        "FM4 files: an unknown print and update: said to be unchecked (" + said(r) + ")");
+
+  // The lists fm4reads.py writes, and the packs left out of the career races.
+  fresh(0x26FF1101);
+  write(base / "reads" / "CAR_1" / "100.txt", text("game\tMedia/cars/A.zip\nstore\t02FDAA4D/Media/Names.str\n"));
+  write(base / "reads" / "CAR_1" / "101.txt", text("game\tMedia/cars/A.zip\r\nnot a line\n"));
+  write(base / "reads" / "CAR_2" / "102.txt", text("update\tmedia.zip\n"));
+  Check(LoadFm4Reads(base / "reads", {"CAR_1", "CAR_3"}) == Fm4Reads{"game\tMedia/cars/A.zip", "store\t02FDAA4D/Media/Names.str"},
+        "FM4 files: a car's lists read, its processes' together");
+  InventoryPort port;
+  port.name = "2010 Test Car", port.package = "4d53091048000999";
+  inv.ports = {port};
+  Fm4FileReport found;
+  std::string notice = CareerPacksNotice(inv, l, {"02FDAA4D", "4d53091048000999"}, 2, &found);
+  Check(found.problems.empty() && notice == "Setup left the January Pack and the 2010 Test Car out of the career races, because a file couldn't be used.",
+        "FM4 files: packs left out of the career races, nothing wrong seen: " + notice);
+  write(ContentStore(l) / "00000002" / "02FDAA4D" / "Media" / "DLCZips" / "27_pri_65" / "media" / "db" / "patch" / "1_merge.slt", car);
+  notice = CareerPacksNotice(inv, l, {"02FDAA4D"}, 2, &found);
+  Check(found.Rows().size() == 1 && notice.starts_with("The cars of the January Pack were left out of the career races. In your installed January Pack, Media") &&
+            notice.ends_with("1_merge.slt isn't one of its original files.") && CareerPacksNotice(inv, l, {}, 2, &found).empty(),
+        "FM4 files: a pack left out with a file that isn't its own: " + notice);
+  fs::remove_all(base, ec);
+}
+
 static void ProgramFolderRecordTests(const fs::path& scratch) {
   std::error_code ec;
   const fs::path base = scratch / "program-record";
@@ -8238,19 +8483,19 @@ static void PacksMoveTests(const fs::path& scratch) {
     const PacksMovePlan plan = PlanPacksMove(l, PacksTargetFor(l, PacksChoice::kOther, other));
     Check(MovePacks(l, toml, plan, no_cancel, nullptr).ok, "packs: moved to another folder for the uninstall");
     put(other / kPacksFolderName / "fm4_setup_staging" / "x.package", "half");
-    put(other / kPacksFolderName / "my notes.txt", "mine");
+    put(other / kPacksFolderName / "my", "mine");
     l = layout_now();
     const UninstallPlan up = PlanUninstall(l);
     bool store_planned = false, notes_planned = false;
     for (const UninstallPart& p : up.remove) {
       store_planned = store_planned || (p.path == other / kPacksFolderName / "0000000000000000" && p.what == "Installed optional content");
-      notes_planned = notes_planned || p.path.filename() == "my notes.txt";
+      notes_planned = notes_planned || p.path.filename() == "my";
     }
     Check(up.refused.empty() && up.packs_folder == other / kPacksFolderName && store_planned && !notes_planned,
           "packs: the uninstall plans the packs folder's own entries only");
     const UninstallResult ur = RunUninstall(up, SavesChoice::kRemove, {}, base / "not-this-exe", nullptr);
     Check(ur.ok && none_at(other / kPacksFolderName) && !fs::exists(other / kPacksFolderName / "fm4_setup_staging", ec) &&
-              read(other / kPacksFolderName / "my notes.txt") == "mine",
+              read(other / kPacksFolderName / "my") == "mine",
           "packs: uninstalled: the packs and setup's staging gone, the player's file and its folder kept");
   }
   // The drive's kind (the mild warning): Linux's rule; Windows' scratch is a fixed drive.
@@ -8270,6 +8515,122 @@ static void PacksMoveTests(const fs::path& scratch) {
         "setup log: an install's logs folder; a --shots run's own output folder");
   Check(!ReleasePathProblem("Optional Content/0000000000000000/x").empty(), "packs: an update never writes into Optional Content\\");
   fs::remove_all(base, ec);
+}
+
+extern "C" int fm4lzx_decompress(const uint8_t* src, size_t src_size, uint8_t* out, size_t out_size, int window_bits,
+                                 int32_t* stats, char* err, size_t err_size);
+
+// The car fixes' step on a car whose shader settings change too (the Ferrari F50): on a game folder of its own with that one car's
+// zip, made from the development tree's Disc 1 file (skipped without it).
+static void CarFixesTests(const fs::path& repo, const fs::path& scratch) {
+  const fs::path own = repo / "data" / "extracted" / "disc1" / "Media" / "cars" / "FER_F50_95.zip";
+  std::error_code ec;
+  if (!fs::is_regular_file(LongPath(own), ec)) {
+    std::printf("      (the car fixes' settings: skipped, no Disc 1 car in the tree)\n");
+    return;
+  }
+  const fs::path base = scratch / "car_fixes";
+  fs::remove_all(LongPath(base), ec);
+  auto bytes = [](const fs::path& p) {
+    std::ifstream f(LongPath(p), std::ios::binary);
+    return std::vector<uint8_t>(std::istreambuf_iterator<char>(f), {});
+  };
+  // the car's files, unpacked
+  std::vector<ZipEntry> dir;
+  std::string why;
+  Check(ReadZipDirectory(LongPath(own), dir, &why), "car fixes: the F50's zip reads " + why);
+  const std::vector<uint8_t> raw = bytes(own);
+  std::map<std::string, std::vector<uint8_t>> car;
+  for (const ZipEntry& e : dir) {
+    if (e.name != "fer_f50_95.carbin" && e.name != "fer_f50_95_lod0.carbin" && e.name != "fer_f50_95_cockpit.carbin" && e.name != "shadersettings.xml") continue;
+    const uint8_t* h = raw.data() + e.local_offset;
+    const uint8_t* data = h + 30 + (h[26] | h[27] << 8) + (h[28] | h[29] << 8);
+    std::vector<uint8_t> out(size_t(e.size));
+    char err[256] = {};
+    if (e.method == 0) {
+      out.assign(data, data + e.size);
+    } else {
+      fm4lzx_decompress(data, size_t(e.compressed), out.data(), out.size(), 17, nullptr, err, sizeof err);
+    }
+    car[e.name] = std::move(out);
+  }
+  Check(car.size() == 4, "car fixes: the F50's three models and its settings");
+  Layout layout;
+  layout.paths.user = base / "user";
+  layout.paths.game = base / "game";
+  const fs::path zip = base / "game" / "Media" / "cars" / "FER_F50_95.zip";
+  const fs::path made = CarFixesFolder(layout) / "Media" / "DLCZips" / "4010_pri_140.zip";
+  auto put = [&](const std::map<std::string, std::vector<uint8_t>>& files) {
+    std::vector<ZipIn> in;
+    for (const auto& [n, d] : files) in.push_back({n, d, 0});
+    fs::create_directories(LongPath(zip.parent_path()), ec);
+    fs::remove(LongPath(zip), ec);
+    return WriteZip(zip, in, false);
+  };
+  auto run = [&](CarFixesResult& r) {
+    std::string err;
+    r = {};
+    return ApplyCarFixes(layout, &r, &err);
+  };
+  CarFixesResult r;
+  Check(put(car) && run(r) && r.fixed == 1 && r.refused == 0 && r.changed, "car fixes: the F50 fixed, the package written");
+  std::vector<ZipEntry> got;
+  Check(ReadZipDirectory(LongPath(made), got, &why), "car fixes: the package's zip reads " + why);
+  const std::vector<uint8_t> first = bytes(made);
+  std::map<std::string, std::string> in_zip;
+  for (const ZipEntry& e : got) {
+    const uint8_t* h = first.data() + e.local_offset;
+    const uint8_t* data = h + 30 + (h[26] | h[27] << 8) + (h[28] | h[29] << 8);
+    in_zip[e.name] = std::string(reinterpret_cast<const char*>(data), size_t(e.size));
+  }
+  const std::string at = "media/cars/FER_F50_95/";
+  Check(in_zip.size() == 6 && in_zip.count(at + "fer_f50_95.carbin") && in_zip.count(at + "fer_f50_95_cockpit.carbin") &&
+            in_zip.count(at + "shadersettings.xml") && in_zip.count(at + "colorshadersettings1.xml") &&
+            in_zip.count(at + "colorshadersettings2.xml") && in_zip.count(at + "colorshadersettings4.xml"),
+        "car fixes: two models, the car's settings and those of colors 1, 2 and 4, none for the yellow one");
+  {
+    const std::string was(car["shadersettings.xml"].begin(), car["shadersettings.xml"].end()), now = in_zip[at + "shadersettings.xml"];
+    const std::string tail = "</ShaderSettings>\r\n";
+    const size_t cut = was.size() - tail.size();
+    Check(was.size() > tail.size() && was.compare(cut, tail.size(), tail) == 0 && now.compare(0, cut, was, 0, cut) == 0 &&
+              now.size() > was.size() && now.compare(now.size() - tail.size(), tail.size(), tail) == 0 &&
+              now.find("<cockpit_stitching>", cut) != std::string::npos && now.find("<matte>", cut) != std::string::npos,
+          "car fixes: the player's own settings kept to the byte, the two new blocks at the end");
+    Check(in_zip[at + "colorshadersettings1.xml"] == in_zip[at + "colorshadersettings4.xml"] &&
+              in_zip[at + "colorshadersettings1.xml"].find("0.500000") != std::string::npos &&
+              in_zip[at + "colorshadersettings2.xml"].find("0.280000") != std::string::npos,
+          "car fixes: the red of colors 1 and 4, the darker one of color 2");
+  }
+  const auto time = fs::last_write_time(LongPath(made), ec);
+  Check(run(r) && r.fixed == 1 && !r.changed && bytes(made) == first && fs::last_write_time(LongPath(made), ec) == time,
+        "car fixes: a second run writes nothing");
+  // a changed source: the car left as FM4 has it, nothing of it in the package; the right one brings the same package back
+  auto refused = [&](const std::map<std::string, std::vector<uint8_t>>& files, const std::string& named, const std::string& what) {
+    const bool ok = put(files) && run(r);
+    Check(ok && r.fixed == 0 && r.refused == 1 && r.changed && !fs::exists(LongPath(CarFixesFolder(layout)), ec) &&
+              !fs::exists(LongPath(CarFixesHeader(layout)), ec) && r.lines.size() > 0 &&
+              std::any_of(r.lines.begin(), r.lines.end(), [&](const std::string& l) { return l.find(named) != std::string::npos; }),
+          "car fixes: refused whole, " + what);
+    Check(put(car) && run(r) && r.fixed == 1 && r.changed && bytes(made) == first, "car fixes: the same package again after " + what);
+  };
+  auto other = car;
+  other["shadersettings.xml"][40] ^= 1;
+  refused(other, "shadersettings.xml", "changed settings");
+  other = car;
+  other.erase("shadersettings.xml");
+  refused(other, "shadersettings.xml", "no settings");
+  other = car;
+  other["ColorShaderSettings2.xml"] = {'<', 'a', '/', '>'};
+  refused(other, "colorshadersettings2.xml", "a color file FM4's own car doesn't have");
+  other = car;
+  other["fer_f50_95_cockpit.carbin"][5000] ^= 1;
+  refused(other, "model files", "a changed cockpit model");
+  std::string err;
+  const std::vector<uint8_t> source = bytes(zip);
+  Check(RemoveCarFixes(layout, &err) && !fs::exists(LongPath(CarFixesFolder(layout)), ec) && !fs::exists(LongPath(CarFixesHeader(layout)), ec) &&
+            bytes(zip) == source,
+        "car fixes: removed with the package, the player's own files untouched " + err);
+  fs::remove_all(LongPath(base), ec);
 }
 
 int main(int argc, char** argv) {
@@ -8359,6 +8720,12 @@ int main(int argc, char** argv) {
     std::printf("%s\n", g_failed ? "FAILED" : "all passed");
     return g_failed ? 1 : 0;
   }
+  if (argc >= 4 && std::string(argv[3]) == "--car-fixes") {  // the car fixes' step alone
+    CarFixesTests(repo, scratch);
+    std::printf("%s\n", g_failed ? "FAILED" : "all passed");
+    return g_failed ? 1 : 0;
+  }
+  CarFixesTests(repo, scratch);
   JobTests();
   JobRuleTests(repo);
   if (argc >= 4 && std::string(argv[3]) == "--jobs") {  // the job budget's and pool's checks alone
@@ -8533,8 +8900,9 @@ int main(int argc, char** argv) {
   const bool loaded = LoadInventory(repo / "content" / "inventory.json", inv, &err);
   Check(loaded, "inventory loads " + err);
   // Ported the 9 pending; added Forza Horizon 2 Presents Fast & Furious (a source, 9 cars); FM3's Ultimate Collection Disc 1 (a source); FM1's disc (a source);
-  // Forza Motorsport (2023)'s folder and its Mid-engine Madness Launch Pack (two sources, 7 cars)
-  Check(inv.sources.size() == 78 && inv.ports.size() == 185 && inv.pending.size() == 0,
+  // Forza Motorsport (2023)'s folder and its Mid-engine Madness Launch Pack (two sources, 7 cars); its Hypercar Royalty
+  // Car Pack (a source, 7 cars)
+  Check(inv.sources.size() == 79 && inv.ports.size() == 192 && inv.pending.size() == 0,
         "inventory counts: " + std::to_string(inv.sources.size()) + " sources, " +
             std::to_string(inv.ports.size()) + " ports, " + std::to_string(inv.pending.size()) + " pending");
   // The January Jalopnik Pack's second release: its SHA-1 and content id, its list the row's with two files
@@ -8567,10 +8935,11 @@ int main(int argc, char** argv) {
   }
   {
     auto needs = ComputePackNeeds(inv);
-    // Porsche: 7 for an engine bank, 5 more for their FM4 sibling's files
-    // (the no-packs test), and the 7 cars of FM2023's Mid-engine Madness
-    // Launch Pack (the Cayman GTS's donor; the pack is all or nothing)
-    Check(NeededByText(needs["fm4.pack.34"]) == "Needed by 19 ported cars, used by 4 more",
+    // Porsche: 7 for an engine bank, 5 more for their FM4 sibling's files (the
+    // no-packs test), the 7 cars of FM2023's Mid-engine Madness Launch Pack (the
+    // Cayman GTS's donor; the pack is all or nothing) and the 7 of its Hypercar
+    // Royalty pack (the 918 Spyder's make: FM4's Porsche make is the pack's)
+    Check(NeededByText(needs["fm4.pack.34"]) == "Needed by 26 ported cars, used by 4 more",
           "needed by: Porsche (" + NeededByText(needs["fm4.pack.34"]) + ")");
     // (the November Speed Pack: 7 earlier ports, now 14; the February pack: 7, used by 6 earlier ones)
     Check(NeededByText(needs["fm4.pack.25"]) == "Needed by 14 ported cars, used by 6 more" &&
@@ -8621,7 +8990,7 @@ int main(int argc, char** argv) {
         if (ss.src->id == "fm3.disc1" || ss.src->id == "fh1.disc") ss.found.clear(), ss.light = Light::kNotProvided;
       }
       const ConvertPlan plan = PlanConversion(inv, nodisc, {});
-      // (the two Horizon 2 games: a disc and a download, each its own source and nothing else; FM2023's pack waits for
+      // (the two Horizon 2 games: a disc and a download, each its own source and nothing else; FM2023's packs wait for
       // the Porsche Expansion Pack, not found since the check above)
       const bool only_fh2 = std::all_of(plan.cars.begin(), plan.cars.end(), [](const InventoryPort* p) {
         return p->game == "fh2" || p->game == "fh2ff";
@@ -8959,8 +9328,10 @@ int main(int argc, char** argv) {
       for (char& c : current_pkg) c = char(std::tolower(static_cast<unsigned char>(c)));
       Check(!s2.behind_ports.count(m(current_car)) && InstalledPorts(l, &inv2).at(m(current_car)).package == current_pkg,
             "store: a renamed copy of a car's package: the inventory's package is the car's, its recorded revision current");
-      Check(InstalledPorts(l).at(m(current_car)).package == "4d53091048fff999",
-            "store: without the inventory, the last package in directory order (as before)");
+      // (a folder is read in no fixed order on Linux: either package there; only the car's name is used without the inventory)
+      const std::string loose = InstalledPorts(l).at(m(current_car)).package;
+      Check(loose == "4d53091048fff999" || loose == current_pkg,
+            "store: without the inventory, the car read from one of its two packages");
       // a third-party pack: a car folder, string and camera zips above the strings pack's, its header's display name;
       // FM4's own packs (Disc 2's) are never foreign; a leftover of a stopped install
       const std::string mod = "2A0B0C0D0E0F101112131415161718191A1B1C1D4D";
@@ -9160,6 +9531,7 @@ int main(int argc, char** argv) {
   UpdateLocationTests(inv, scratch);
   EuropeanUpdateTests(inv, scratch);
   ProgramFolderRecordTests(scratch);
+  Fm4FilesTests(inv, scratch);
   // The October Car Pack and the LCE: Day1 DLC Pack, one row
   PackCopyRowTests(inv, scratch);
 
@@ -9168,10 +9540,20 @@ int main(int argc, char** argv) {
   {
     const InventorySource* steam = inv.Find("fm2023.steam");
     const InventorySource* pack = inv.Find("fm2023.pack.launch");
-    std::vector<const InventoryPort*> cars;
+    const InventorySource* hpack = inv.Find("fm2023.pack.hypercar");
+    std::vector<const InventoryPort*> cars, hcars;
     for (const InventoryPort& p : inv.ports) {
       if (p.source == "fm2023.pack.launch") cars.push_back(&p);
+      if (p.source == "fm2023.pack.hypercar") hcars.push_back(&p);
     }
+    // the second pack (Hypercar Royalty): every donor and sound donor on Disc 1, but the 918 Spyder is a Porsche, whose
+    // make only the Porsche Expansion Pack adds: all seven need that pack and no other
+    const bool hneeds_porsche = std::all_of(hcars.begin(), hcars.end(), [](const InventoryPort* p) {
+      std::set<std::string> packs;
+      for (const BankNeed& n : p->bank_needs) packs.insert(n.any_of.begin(), n.any_of.end());
+      return packs == std::set<std::string>{"fm4.pack.34"} && p->source_files.size() == 1 && p->game == "fm2023" &&
+             p->package.rfind("4d53091048", 0) == 0 && p->own_sound;
+    });
     const bool needs_all = std::all_of(cars.begin(), cars.end(), [](const InventoryPort* p) {
       std::set<std::string> packs;
       for (const BankNeed& n : p->bank_needs) packs.insert(n.any_of.begin(), n.any_of.end());
@@ -9190,7 +9572,11 @@ int main(int argc, char** argv) {
               std::string(GameName("fm2023")) == "Forza Motorsport (2023)" && std::string(GameDiscSource("fm2023")) == "fm2023.steam",
           "fm2023: the game's folder (markers), the launch pack's row with its 7 cars, each needing the 3 FM4 packs any of "
           "them reads; no car of no pack in the inventory");
-    // A made-up install folder: the markers, the seven car zips, and many files deeper in (never looked at)
+    Check(hpack && IsPortSourceRow(*hpack) && hpack->made_from == "fm2023.steam" &&
+              hpack->display_name == "Hypercar Royalty Car Pack" && hpack->ports == 7 && hpack->size > 0 && hcars.size() == 7 &&
+              hneeds_porsche && hcars.front()->media == "POR_918Spyder_14" && hcars.back()->media == "AST_Valkyrie_23",
+          "fm2023: the Hypercar Royalty pack's row with its 7 cars in shop order, each needing the Porsche Expansion Pack only");
+    // A made-up install folder: the markers, both packs' car zips, and many files deeper in (never looked at)
     const fs::path game = scratch / "fm2023" / "steamapps" / "common" / "Forza Motorsport";
     std::error_code ec;
     fs::remove_all(scratch / "fm2023", ec);
@@ -9201,6 +9587,7 @@ int main(int argc, char** argv) {
       }
     }
     for (const InventoryPort* p : cars) std::ofstream(game / PathFromUtf8(p->source_files[0]), std::ios::binary) << "z";
+    for (const InventoryPort* p : hcars) std::ofstream(game / PathFromUtf8(p->source_files[0]), std::ios::binary) << "z";
     fs::create_directories(game / "media" / "pcfamily" / "audio", ec);
     for (int i = 0; i < 40; ++i) std::ofstream(game / "media" / "pcfamily" / "audio" / ("bank" + std::to_string(i) + ".bank")) << "b";
     std::ofstream(scratch / "fm2023" / "steamapps" / "other.txt") << "o";
@@ -9237,31 +9624,56 @@ int main(int argc, char** argv) {
     install_fm4("fm4.pack.29");
     ScanResult found = scan_of(game);
     const ContentState wait = ComputeState(inv, l, found);
+    // how many of a plan's cars come from each pack
+    auto planned_from = [](const ConvertPlan& p, const char* source) {
+      return static_cast<size_t>(std::count_if(p.cars.begin(), p.cars.end(), [source](const InventoryPort* c) {
+        return c->source == source;
+      }));
+    };
     const SourceState* row = wait.Find("fm2023.pack.launch");
+    const SourceState* hrow = wait.Find("fm2023.pack.hypercar");
+    const ConvertPlan wait_plan = PlanConversion(inv, wait, {});
     Check(row && !game_found.empty() && row->found == game_found && row->light == Light::kFound && row->ports_waiting == 7 &&
-              row->waiting_for == "November Speed Pack" && PlanConversion(inv, wait, {}).cars.empty(),
-          "fm2023: one FM4 pack missing (November Speed Pack): all seven wait, nothing is converted");
+              row->waiting_for == "November Speed Pack" && planned_from(wait_plan, "fm2023.pack.launch") == 0,
+          "fm2023: one FM4 pack missing (November Speed Pack): all seven of the launch pack wait");
+    Check(hrow && hrow->found == game_found && hrow->light == Light::kFound && hrow->ports_waiting == 0 &&
+              planned_from(wait_plan, "fm2023.pack.hypercar") == 7 && wait_plan.cars.size() == 7 &&
+              PlanConversion(inv, wait, {"fm2023.pack.hypercar"}).cars.empty(),
+          "fm2023: the Hypercar Royalty pack needs only the Porsche Expansion Pack, which is in: its seven are converted, "
+          "unticked nothing");
     install_fm4("fm4.pack.25");
     const ContentState ready = ComputeState(inv, l, found);
     row = ready.Find("fm2023.pack.launch");
+    hrow = ready.Find("fm2023.pack.hypercar");
     const ConvertPlan plan = PlanConversion(inv, ready, {});
-    size_t planned = 0;
-    for (const InventoryPort* p : plan.cars) planned += p->source == "fm2023.pack.launch";
+    const size_t planned = planned_from(plan, "fm2023.pack.launch");
     Check(row && row->light == Light::kFound && row->ports_waiting == 0 && row->ports_default == 7 && planned == 7 &&
-              plan.games.count("fm2023") && plan.cars.size() == 7,
-          "fm2023: the game's folder and the three FM4 packs: all seven are converted, nothing else");
-    Check(plan.install_bytes == pack->size / 7 * 7, "fm2023: the install's size is the pack's own, not the per-car estimate");
-    Check(PlanConversion(inv, ready, {"fm2023.pack.launch"}).cars.empty(), "fm2023: the pack unticked: nothing");
+              hrow && hrow->light == Light::kFound && hrow->ports_default == 7 &&
+              planned_from(plan, "fm2023.pack.hypercar") == 7 && plan.games.count("fm2023") && plan.cars.size() == 14,
+          "fm2023: the game's folder and the three FM4 packs: both packs' fourteen are converted, nothing else");
+    Check(plan.install_bytes == pack->size / 7 * 7 + (hpack ? hpack->size / 7 * 7 : 0),
+          "fm2023: the install's size is the packs' own, not the per-car estimate");
+    const ConvertPlan launch_only = PlanConversion(inv, ready, {"fm2023.pack.hypercar"});
+    Check(PlanConversion(inv, ready, {"fm2023.pack.launch", "fm2023.pack.hypercar"}).cars.empty() &&
+              launch_only.cars.size() == 7 && planned_from(launch_only, "fm2023.pack.launch") == 7 &&
+              launch_only.install_bytes == pack->size / 7 * 7,
+          "fm2023: both packs unticked: nothing; one unticked: the other's seven");
     const ContentState none = ComputeState(inv, l, ScanResult{});
     row = none.Find("fm2023.pack.launch");
-    Check(row && row->found.empty() && row->light == Light::kNotProvided && row->ports_waiting == 7 &&
-              PlanConversion(inv, none, {}).cars.empty(),
+    hrow = none.Find("fm2023.pack.hypercar");
+    Check(row && row->found.empty() && row->light == Light::kNotProvided && row->ports_waiting == 7 && hrow &&
+              hrow->found.empty() && hrow->light == Light::kNotProvided && PlanConversion(inv, none, {}).cars.empty(),
           "fm2023: the game's folder not added: not provided, nothing converted");
     if (!cars.empty()) fs::remove(game / PathFromUtf8(cars.back()->source_files[0]), ec);
     const ContentState partial = ComputeState(inv, l, found);
     row = partial.Find("fm2023.pack.launch");
-    Check(row && row->found.empty() && !row->problem.empty() && PlanConversion(inv, partial, {}).cars.empty(),
-          "fm2023: a copy of the folder without one car's file: the pack is not offered (" + (row ? row->problem : "") + ")");
+    hrow = partial.Find("fm2023.pack.hypercar");
+    const ConvertPlan partial_plan = PlanConversion(inv, partial, {});
+    Check(row && row->found.empty() && !row->problem.empty() && planned_from(partial_plan, "fm2023.pack.launch") == 0 &&
+              hrow && hrow->found == game_found && planned_from(partial_plan, "fm2023.pack.hypercar") == 7 &&
+              partial_plan.cars.size() == 7,
+          "fm2023: a copy of the folder without one car's file: that pack is not offered, the other is (" +
+              (row ? row->problem : "") + ")");
     // ConvertSourcesJson names the game's folder for the converter (setup passes it as --fm2023 as well)
     const std::string sj = ConvertSourcesJson(inv, ready, l, plan);
     Check(sj.find("\"fm2023.steam\"") != std::string::npos, "fm2023: the game's folder in the converter's sources.json");
@@ -10768,7 +11180,7 @@ int main(int argc, char** argv) {
       put(dir / "game" / "default.xex", std::string(5000, 'g'));
       put(dir / "update" / "default.xexp", std::string(300, 'u'));
       put(dir / "screenshots" / "FM4 1.png", std::string(200, 's'));
-      put(dir / "my notes.txt", "not FM4ever's");
+      put(dir / "my", "not FM4ever's");
       put(dir / "benchmark" / "amalfi-stock" / "DatabaseReservedName4001", std::string(60, 'r'));
       put(dir / "benchmarks" / "history.csv", std::string(40, 'h'));
       put(data / "user" / "0000000000000000" / "4D530910" / "00000002" / "pack" / "a", std::string(7000, 'p'));
@@ -10853,7 +11265,7 @@ int main(int argc, char** argv) {
     }
     UninstallPlan np = PlanUninstall(nl);
     Check(np.refused.empty() && !np.portable && np.data_root == local / "FM4ever", "uninstall plan: a normal install");
-    Check(np.others.size() == 1 && np.others[0].filename() == "my notes.txt", "uninstall plan: other files are left");
+    Check(np.others.size() == 1 && np.others[0].filename() == "my", "uninstall plan: other files are left");
     Check(np.saves.size() == 6 && np.saves[0].what == "Profile Tester" && np.saves_bytes == 900 + 50 + 300 + 200 + 30 + 40,
           "uninstall plan: the saves (profile Tester, achievements, save backups, screenshots, benchmark results)");
     Check(np.remove_bytes == 6000 + 5000 + 300 + 7000 + 500 + 20 + 25 + 15 + 12 + 16 + 400 + 3 + 200 + 10 + 60 + 70 +
@@ -10881,7 +11293,7 @@ int main(int argc, char** argv) {
               !fs::exists(local / "FM4ever" / "user" / "fm4_ported_names.json", ec),
           "uninstall (normal): game, packs (a ported track's too) and their revisions, cache, setup's notes and logs, the benchmark replay gone");
     Check(fs::exists(local / "FM4ever" / "user" / "E000123456789ABC" / "4D530910" / "00000001" / "ForzaProfile" / "a", ec) &&
-              fs::exists(normal / "screenshots" / "FM4 1.png", ec) && fs::exists(normal / "my notes.txt", ec) &&
+              fs::exists(normal / "screenshots" / "FM4 1.png", ec) && fs::exists(normal / "my", ec) &&
               fs::exists(local / "FM4ever" / "user" / "achievements" / "4D530910.toml", ec) &&
               fs::exists(local / "FM4ever" / "backups" / "auto-20261016-211033" / "E000123456789ABC" / "a", ec) &&
               fs::exists(normal / "benchmarks" / "history.csv", ec) && fs::exists(local / "FM4ever" / "screenshots" / "FM4 2.png", ec),
@@ -10896,7 +11308,7 @@ int main(int argc, char** argv) {
       make_install(roms, roms);
       put(roms / "portable.txt", "portable");
       std::error_code e3;
-      fs::remove(roms / "my notes.txt", e3);
+      fs::remove(roms / "my", e3);
       put(roms / "arcade" / "scud.zip", std::string(64, 'r'));
       UninstallPlan rp = PlanUninstall(ResolveLayout(roms));
       Check(rp.others.size() == 1 && rp.others[0].filename() == "arcade", "uninstall plan: an arcade folder with ROM zips is left");
@@ -10910,7 +11322,7 @@ int main(int argc, char** argv) {
     make_install(port, port);
     put(port / "portable.txt", "portable");
     std::error_code e2;
-    fs::remove(port / "my notes.txt", e2);
+    fs::remove(port / "my", e2);
     UninstallPlan pp = PlanUninstall(ResolveLayout(port));
     Check(pp.refused.empty() && pp.portable && pp.others.empty() && pp.saves.size() == 5,
           "uninstall plan: a portable install (backups\\ is the game's, not left as someone else's)");

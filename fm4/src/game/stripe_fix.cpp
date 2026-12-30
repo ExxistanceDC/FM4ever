@@ -30,6 +30,14 @@
 // texture set as loading the livery does (sub_828502E0) and requested from the streamer, and the
 // showroom car applies the livery again once they are in memory so its materials take them, then the livery is drawn again on the new
 // texture.
+//
+// In the paint shop the texture set does not hold the body texture, though: it holds the livery's own
+// render target ("LivPristine0"), the body texture with the stripe tint and the vinyls drawn over it.
+// Loading a color's sheet into that set put the plain sheet on the car, and from then on every color
+// showed the stripes as they are painted on the sheet, whatever tint was drawn into the target nobody
+// showed any more (seen on a car with eight colors on one sheet and one on another; red
+// stripes on all of them once the odd one was involved). There the sheet goes to the livery's renderer
+// as its source instead (LoadSource, HandOver, sub_82850068), and the car keeps the render target.
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -60,6 +68,7 @@ REX_EXTERN(__imp__sub_82530900);
 REX_EXTERN(__imp__sub_82526FE8);
 REX_EXTERN(__imp__sub_823FBDD8);
 REX_EXTERN(__imp__sub_824DB470);
+REX_EXTERN(__imp__sub_82850068);
 
 namespace {
 
@@ -198,6 +207,8 @@ bool SameBodyTexture(Guest& g, uint8_t* base, uint32_t car, uint32_t a, uint32_t
 struct Reload {
   uint32_t livery = 0, job = 0, serial = 0, set = 0;
   uint8_t index = 0, loaded[4] = {};
+  bool source = false;  // a sheet for the livery's renderer (LoadSource), not the car's own set
+  uint32_t render = 0, sheet = 0;  // with it: the job's render data and the sheet's resource (SourceStands)
   uint32_t res_before[4] = {}, tex_before[4] = {};
   bool resident = false;  // every loaded texture in memory when the car applied the livery
   bool predrawn = false;  // the job's copies refreshed and the livery drawn from them
@@ -296,6 +307,7 @@ std::string ModelState(const uint8_t* base, uint32_t car) {
 uint32_t TextureCar(uint32_t car);
 
 void DebugScan(const uint8_t* base, const struct Reload& r);  // fm4_debug_paint_scan
+int DebugSheetWait();                                         // fm4_debug_paint_sheet_wait
 std::atomic<uint32_t> g_showroom_car{0};  // the showroom car that last took a reload (logs)
 std::mutex g_reload_mutex;
 Reload g_reload;
@@ -330,10 +342,10 @@ double RequestTextures(Guest& g, const uint8_t* base, uint32_t set, const uint8_
 // until it is in memory. Reading it in on this thread instead (priority 0x7FFFFFFF, ~22 ms)
 // crashed the game on the 2013 GT500's first swatch: the hooked preview call then ran with r3
 // = 0x0500FFFF, the guest code's file reading and waits having run inside the hook.
-void LoadBodyTextures(const PPCContext& ctx, uint8_t* base, uint32_t livery, uint32_t job) {
+void LoadBodyTextures(const PPCContext& ctx, uint8_t* base, uint32_t livery, uint32_t job, uint32_t set) {
   Guest g(ctx, base);
-  const uint32_t set = job + kJobTextureSet;
   Reload r;
+  r.source = set != job + kJobTextureSet;
   r.livery = livery;
   r.job = job;
   r.set = set;
@@ -352,14 +364,17 @@ void LoadBodyTextures(const PPCContext& ctx, uint8_t* base, uint32_t livery, uin
   HandleState(base, set, 0, res1, tex1);
   const bool resident = Swapped(base, r);
   const uint32_t streamer = Load32(base, kStreamer);
-  REXLOG_INFO("[paint] car {}: colour {}'s body textures loaded (handles {}{}{}{}; handle 0 resource {:08X} -> {:08X}, "
+  REXLOG_INFO("[paint] car {}: colour {}'s body textures loaded{} (handles {}{}{}{}; handle 0 resource {:08X} -> {:08X}, "
               "texture {:08X} -> {:08X}{}){}",
-              Load32(base, job + kJobCar), r.index, r.loaded[0], r.loaded[1], r.loaded[2], r.loaded[3],
+              Load32(base, job + kJobCar), r.index, r.source ? " for the livery's renderer" : "", r.loaded[0],
+              r.loaded[1], r.loaded[2], r.loaded[3],
               r.res_before[0], res1, r.tex_before[0], tex1,
               queued ? fmt::format(", requested in {:.2f} ms; streamer paused {} (last first hold lr {:08X})", ms,
                                    streamer ? Load32(base, streamer + kStreamerPaused) : 0, g_pause_lr.load())
                      : std::string(),
               resident ? "" : ": the car waits for them");
+  r.render = Load32(base, job + kJobRender);
+  r.sheet = res1;
   std::lock_guard lock(g_reload_mutex);
   r.serial = ++g_reload_serial;
   g_reload = r;
@@ -406,6 +421,77 @@ void RefreshJobTextures(const PPCContext& ctx, uint8_t* base, uint32_t job) {
   }
   g.Call(kJobSnapshot, {job});
   if (lock) g.Call(kUnlock, {lock, 1});
+}
+
+// A livery whose set holds its render target, drawn by the livery's renderer. The load step
+// sub_828502E0 asks sub_828407F0 (kept at job+0x1F5): presentation 2, the paint shop's, always is, and
+// its renderer stays set up once the livery is loaded (sub_828512D8 leaves it alone).
+//
+// The renderer (CLiveryRenderer) is CLiveryRenderManager's, found by the livery's render data
+// (sub_82840340: out reference, manager, render data reference). It keeps the parameters the load gave
+// it at +0x14: the target, the set of source sheets at +0x24 (job+0x60 when they were given) and the
+// vinyls' masks. The job let its own copies of these go, so handing it all of them again would lose the
+// masks: only the source set is replaced. The manager and its list are the render thread's, so that is
+// done there, at the start of the draw asked for after it (sub_82850068), under the livery lock with
+// the render thread's owner, 2, which keeps out owner 1's.
+constexpr uint32_t kJobDrawn = 0x1F5, kPaintShopPresentation = 2, kJobSourceSet = 0x60;
+constexpr uint32_t kJobState = 0x1FC, kJobDone = 0x10;  // sub_828513A0's step; the last one: the livery is loaded
+constexpr uint32_t kSetReset = 0x82444CD8, kSetAssign = 0x823BB9B8, kSetCopy = 0x823BBFD8, kSetBytes = 0x88;
+constexpr uint32_t kOperatorNew = 0x82853370, kFindRenderer = 0x82840340, kRendererSourceSet = 0x14 + 0x24;
+uint32_t g_source_set = 0;               // guest memory, made once: the set on its way (livery lock)
+std::atomic<uint32_t> g_source_render{0};  // the render data it is for, 0 = none (livery lock)
+
+bool DrawnLivery(const uint8_t* base, uint32_t job) {
+  return base[job + kJobDrawn] && Load32(base, job + kJobPresentation) == kPaintShopPresentation;
+}
+
+// Lets go of a set's textures (its two levels, as sub_828512D8 does).
+void ResetSet(Guest& g, uint32_t set) {
+  for (uint32_t level = 0; level < 2; ++level) g.Call(kSetReset, {set, level});
+}
+
+// The body sheet of the job's color into the job's source set, as the load's step 9 does
+// (sub_828482F0). The set is empty between loads.
+void LoadSource(const PPCContext& ctx, uint8_t* base, uint32_t livery, uint32_t job) {
+  Guest g(ctx, base);
+  ResetSet(g, job + kJobSourceSet);
+  base[job + kJobSourceSet] = 1;
+  LoadBodyTextures(ctx, base, livery, job, job + kJobSourceSet);
+}
+
+// The job's source set, in memory now, on its way to the livery's renderer: it takes it at its next draw.
+void HandOver(const PPCContext& ctx, uint8_t* base, uint32_t job) {
+  Guest g(ctx, base);
+  const uint32_t lock = Load32(base, kLiveryLockGlobal), source = job + kJobSourceSet;
+  if (lock) g.Call(kLock, {lock, 1});
+  if (g_source_set) {
+    g.Call(kSetAssign, {g_source_set, source});
+  } else if ((g_source_set = g.Call(kOperatorNew, {kSetBytes})) != 0) {
+    g.Call(kSetCopy, {g_source_set, source});
+  }
+  g_source_render = g_source_set ? Load32(base, job + kJobRender) : 0;
+  if (lock) g.Call(kUnlock, {lock, 1});
+  REXLOG_INFO("[paint] car {}: colour {}'s sheet {} goes to the livery's renderer", Load32(base, job + kJobCar),
+              base[job + kJobIndex], HandleText(base, source + kSetHandles));
+  ResetSet(g, source);
+}
+
+// The render thread: the renderer of the render data `reference` names takes the set.
+void TakeSource(const PPCContext& ctx, uint8_t* base, uint32_t manager, uint32_t reference) {
+  Guest g(ctx, base);
+  const uint32_t lock = Load32(base, kLiveryLockGlobal);
+  if (lock) g.Call(kLock, {lock, 2});
+  if (g_source_render.load() == Load32(base, reference)) {
+    const uint32_t out = g.Alloc(4);
+    g.Call(kFindRenderer, {out, manager, reference});
+    if (const uint32_t renderer = Load32(base, out)) {
+      g.Call(kSetAssign, {renderer + kRendererSourceSet, g_source_set});
+      g.CallVirtual(renderer, 8, {renderer});
+    }
+    ResetSet(g, g_source_set);
+    g_source_render = 0;
+  }
+  if (lock) g.Call(kUnlock, {lock, 2});
 }
 
 // The showroom car showing the colour screen's livery (its update records it), for ApplyToModelNow.
@@ -459,7 +545,8 @@ uint32_t FactorySequence(const uint8_t* base, uint32_t screen, uint32_t item) {
 // livery's texture shows.
 struct Session {
   uint32_t screen = 0, livery = 0;
-  uint8_t original = 0, textured = 0, shown = 0;
+  uint8_t original = 0, textured = 0;
+  int shown = 0;  // -1 = none: another sheet, to be drawn again whatever its tint
 };
 Session g_session;
 
@@ -492,6 +579,34 @@ void KeepIndex(uint8_t* base, uint32_t livery, uint8_t index, const char* where)
   }
 }
 
+// True while the job a sheet was loaded for is still that livery's. The paint shop can be left while the
+// sheet is being read in, and the game makes the next car's livery at the same address: its load step
+// uses the same set and waits for its own sheet there, which must not be taken from it.
+bool SourceStands(const uint8_t* base, const Reload& r) {
+  return Load32(base, r.job + kJobState) == kJobDone && Load32(base, r.job + kJobRender) == r.render &&
+         Load32(base, r.set + kSetHandles + kHandleResource) == r.sheet;
+}
+
+// A sheet loaded for the livery's renderer handed over once it is in memory; true when it was. For a
+// livery known to be there (the color screen's, or the one the showroom car shows).
+bool TakeReadySource(const PPCContext& ctx, uint8_t* base) {
+  uint32_t job;
+  {
+    std::lock_guard lock(g_reload_mutex);
+    if (!g_reload.job || !g_reload.source) return false;
+    if (!SourceStands(base, g_reload)) {
+      REXLOG_INFO("[paint] colour {}'s sheet dropped: its livery is gone", g_reload.index);
+      g_reload = {};
+      return false;
+    }
+    if (!Swapped(base, g_reload) || g_reload.frames < DebugSheetWait()) return false;
+    job = g_reload.job;
+    g_reload = {};
+  }
+  HandOver(ctx, base, job);
+  return true;
+}
+
 // Before the paint context paints the livery: loads the body textures of the livery's factory
 // colour when they are other textures than the loaded ones. The painting marks the livery's
 // layers for the game thread to rebuild their materials, which must find the new textures (a
@@ -505,8 +620,12 @@ void LoadTextures(const PPCContext& ctx, uint8_t* base, Session& session) {
     Guest g(ctx, base);
     same = SameBodyTexture(g, base, TextureCar(Load32(base, job + kJobCar)), index, session.textured);
   }
-  if (!same) {
-    LoadBodyTextures(ctx, base, session.livery, job);
+  if (!same && DrawnLivery(base, job)) {
+    LoadSource(ctx, base, session.livery, job);
+    TakeReadySource(ctx, base);
+    session.shown = -1;
+  } else if (!same) {
+    LoadBodyTextures(ctx, base, session.livery, job, job + kJobTextureSet);
     RefreshJobTextures(ctx, base, job);
     ApplyToModelNow(ctx, base, session.livery);
   }
@@ -590,6 +709,14 @@ REX_HOOK_RAW(sub_823FBDD8) {
   __imp__sub_823FBDD8(ctx, base);
 }
 
+// CLiveryRenderManager's draw of a livery (manager, render data reference, force), on the render thread:
+// a sheet handed over for that livery is taken first.
+REX_HOOK_RAW(sub_82850068) {
+  const uint32_t render = g_source_render.load();
+  if (render && Load32(base, ctx.r4.u32) == render) TakeSource(ctx, base, ctx.r3.u32, ctx.r4.u32);
+  __imp__sub_82850068(ctx, base);
+}
+
 // The showroom car's update (every frame, on the game thread): the car showing a livery with newly
 // loaded body textures applies the livery again (asked by +0xB01, done by the next update), so its
 // materials take them, then the livery's texture is drawn again on the new body texture. A reload
@@ -606,7 +733,13 @@ REX_HOOK_RAW(sub_824DB470) {
     r = g_reload;
   }
   bool draw = false, predraw = false;
-  if (Load32(base, car + kCarLiveryRef + kReferencePointer) == r.livery) {
+  const bool shown = Load32(base, car + kCarLiveryRef + kReferencePointer) == r.livery;
+  if (r.source) {  // the car keeps its render target: only the livery is drawn again
+    if (shown && TakeReadySource(ctx, base)) {
+      DrawStripes(ctx, base, r.job);
+      return;
+    }
+  } else if (shown) {
     g_showroom_car = car;
     if (r.wait > 0) {
       --r.wait;  // the settle pass's delay
@@ -687,6 +820,13 @@ uint32_t TextureCar(uint32_t car) {
   const int32_t other = REXCVAR_GET(fm4_debug_paint_texture_car);
   return other > 0 ? uint32_t(other) : car;
 }
+}  // namespace
+
+REXCVAR_DEFINE_INT32(fm4_debug_paint_sheet_wait, 0, "FM4",
+                     "Debug: a colour's body sheet counts as still being read in for this many "
+                     "showroom car updates (the paint shop left meanwhile); 0 = off");
+namespace {
+int DebugSheetWait() { return REXCVAR_GET(fm4_debug_paint_sheet_wait); }
 }  // namespace
 
 REXCVAR_DEFINE_BOOL(fm4_debug_paint_scan, false, "FM4",
@@ -996,6 +1136,7 @@ REX_HOOK_RAW(sub_828FF108) {
 namespace {
 uint32_t TextureCar(uint32_t car) { return car; }
 void DebugScan(const uint8_t*, const Reload&) {}
+int DebugSheetWait() { return 0; }
 }  // namespace
 namespace fm4::paint {
 void DebugSwapTick(PPCContext&, uint8_t*) {}

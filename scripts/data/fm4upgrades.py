@@ -203,7 +203,8 @@ def _new_id(f, rows, t, pk, value):
 
 
 def upgrade_tree(f, rows, ids, rep, engine_template, body_template, rim_steps=None, tyre_steps=None,
-                 race_chassis=False, lhd=True, maker=None, supercharger_template=None, ride_floor=None):
+                 race_chassis=False, lhd=True, maker=None, supercharger_template=None, ride_floor=None,
+                 transmission=None):
     """Performance upgrade rows over the port's stock rows (`rows`: table -> [row dict], stock parts only, ids
     renumbered).  ids: car / carbody / engine / drivetrain of the port.  engine_template: FM4 car whose engine-
     keyed rows decide the engine's stock levels, gains and race turbo; body_template: FM4 car (normally the
@@ -215,6 +216,8 @@ def upgrade_tree(f, rows, ids, rep, engine_template, body_template, rim_steps=No
     displacement supercharger whose race row sets the race boost of a port's stock DSC (default: engine_template).
     ride_floor: {"Front" / "Rear": metres or None} the lowest ride height an upgrade spring may set (fm23car's
     ride_floor: max lowering keeps the tyre under the arch lip); None leaves the template's ratios as they are.
+    transmission: {level: {column: value}} over the gearbox rows' own (a sport box quicker than a stock one that
+    already shifts in the sport level's time; its price).
     Returns {table: [rows added]}."""
     et_rows, et = template_rows(f, engine_template)
     bt_rows, bt = template_rows(f, body_template)
@@ -413,6 +416,10 @@ def upgrade_tree(f, rows, ids, rep, engine_template, body_template, rim_steps=No
                     # a nine-speed stock gearbox's CVTShiftTime carries its ninth ratio (fm23car "nine_gears"); FM4's
                     # race six-speed gets a non-CVT gearbox's -1.0
                     r["CVTShiftTime"] = -1.0
+            for col, v in ((transmission or {}).get(str(lv)) or {}).items():
+                if col not in r:
+                    raise UpgradeError(f"transmission L{lv}: no column {col}")
+                r[col] = v
             add(t, r)
         notes.append(f"Transmission stock {lvl} (shift {st['GearShiftTime']} s) -> " + ", ".join(
             f"L{r['Level']} shift {r['GearShiftTime']}" + (" FM4's race 6-speed" if r["Level"] == 3 else "")
@@ -724,6 +731,12 @@ def kit_rows(f, rows, ids, kits, rep, mass, maker=None):
                         a = _aero_row(sa, aid, 0.75 * s + 50 * LB, 1.25 * s + 100 * LB, 10.0, 20.0)
                     else:
                         a = _aero_row(sa, aid, 0.75 * s + 75 * LB, 1.25 * s + 200 * LB, 20.0, 45.0)
+                # registry slot "aero_row" {column: value}: the kit's own aero (a wing FM4 or its sibling cars have figures
+                # for), over the level's formulas
+                for c, v in (k.get("aero_row") or {}).items():
+                    if c not in a:
+                        raise UpgradeError(f"{k['part']}: aero_row column {c}")
+                    a[c] = v
                 add("List_AeroPhysics", a)
                 r["AeroPhysicsID"] = aid
                 aero = f"aero {a['Downforce0']}-{a['Downforce1']} kg, drag {a['Drag0']}-{a['Drag1']} (stock {s})"
@@ -739,6 +752,10 @@ def kit_rows(f, rows, ids, kits, rep, mass, maker=None):
             aero = "no aero"
         else:
             raise UpgradeError(f"kit slot {k['slot']} has no rows")
+        for c, v in (k.get("row") or {}).items():       # registry slot "row" {column: value} (price, mass ...)
+            if c not in r:
+                raise UpgradeError(f"{k['part']}: row column {c}")
+            r[c] = v
         add(t, r)
         notes.append(f"{k['part']} ({t[12:]} L{lv}, PartsString {r['PartsStringId']}, maker {r['ManufacturerId']}): "
                      f"+{r['MassDiff']} kg, drag x{r['DragScale']}, {aero}")

@@ -24,6 +24,9 @@ namespace fm4::camera_cuts {
 // pushes the view: a cut pending for the view's camera manager goes with the pushed view.
 void OnCameraSync(uint8_t* base, uint32_t view);
 
+// Game thread: this camera manager's next view is a cut (a jump of the camera that is no switch of the game's).
+void NoteCut(uint32_t manager);
+
 // GPU thread: whether the frame it executes is the first after a camera cut. Ask at its swap.
 bool FrameIsCut();
 

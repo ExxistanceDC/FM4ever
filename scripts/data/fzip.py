@@ -68,6 +68,9 @@ import zipfile
 import zlib
 from pathlib import Path
 
+if os.environ.get("FM4_READS"):
+    import fm4reads                # noqa: F401  (FM4ever Setup: which FM4 files a conversion reads)
+
 METHOD_LZX = 21
 FRAME = 0x8000
 WINDOW_BITS = 17

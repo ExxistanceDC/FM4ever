@@ -153,7 +153,7 @@ bool HeaderValue(std::string_view line, std::string_view name, std::string& out)
 
 class CurlTransport final : public DownloadTransport {
  public:
-  explicit CurlTransport(const CurlApi& api) : api_(api) {}
+  CurlTransport(const CurlApi& api, std::string user_agent) : api_(api), user_agent_(std::move(user_agent)) {}
   ~CurlTransport() override {
     CurlTransport::Close();
     if (multi_) api_.multi_cleanup(multi_);
@@ -189,7 +189,7 @@ class CurlTransport final : public DownloadTransport {
     set(curl::kOptPathAsIs, 1L);
     set(curl::kOptNoSignal, 1L);  // no SIGALRM from the name lookup's timeout (setup has threads)
     set(curl::kOptConnectTimeoutMs, long(std::max(1, stall_ms)));
-    set(curl::kOptUserAgent, "FM4ever-Setup");
+    set(curl::kOptUserAgent, user_agent_.c_str());
     if (headers_) set(curl::kOptHttpHeader, headers_);
     if (range) {
       range_ = std::to_string(range->first) + "-" + std::to_string(range->last);
@@ -357,6 +357,7 @@ class CurlTransport final : public DownloadTransport {
   }
 
   const CurlApi& api_;
+  const std::string user_agent_;
   void* multi_ = nullptr;
   void* easy_ = nullptr;
   void* headers_ = nullptr;
@@ -372,9 +373,9 @@ class CurlTransport final : public DownloadTransport {
 
 }  // namespace
 
-std::unique_ptr<DownloadTransport> MakeCurlTransport(const CurlApi& api) {
+std::unique_ptr<DownloadTransport> MakeCurlTransport(const CurlApi& api, const std::string& user_agent) {
   if (!api.can_download()) return nullptr;
-  return std::make_unique<CurlTransport>(api);
+  return std::make_unique<CurlTransport>(api, user_agent);
 }
 
 #ifndef _WIN32
